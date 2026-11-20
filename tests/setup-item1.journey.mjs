@@ -171,6 +171,11 @@ function check(name, cond, detail = '') {
   check('code: the safe-word banner needs a level above the ceiling', safeThreshold === 7, `threshold=${safeThreshold}`);
   check('copy: the safe-word rail does not promise it fires tonight', /it shows above heat 6/.test(railText) && !/say it any time/i.test(railText), railText);
 
+  // the teaching line's "stop whenever you want" must be backed by a real control: the
+  // two-step end-the-night button in the top bar (src/App.svelte:552, UX-2)
+  check('code: an end-the-night control is always available', /onclick=\{requestEnd\}/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
+  check('copy: the teaching line says you can stop', /stop whenever you want/.test(teachText), teachText);
+
   // ---- the call to action stays above the fold on a wide screen too -----------
   // MEASURED: before the wide-screen rule the Start button sat at y=906..960 in a
   // 1280x900 viewport and at y=821..875 in 1280x720 — i.e. the primary CTA had fallen
