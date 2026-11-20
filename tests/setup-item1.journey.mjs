@@ -1,0 +1,208 @@
+/**
+ * Ember setup (first screen) journey — UI/UX ITEM 1.
+ * Owner task: switchboard msg 1794520593112 (Fred via muse-vm, 2026-11-20).
+ * Run: node tests/setup-item1.journey.mjs   (needs a preview; BASE env overrides the URL)
+ *
+ * It asserts the FIVE deliverables of ITEM 1 against the REAL rendered screen:
+ *   1. one plain teaching line (two names / pick a vibe / draw cards together / stop any time),
+ *      and NO invented duration
+ *   2. the two name fields are labelled as PLAYERS (typed name + the blue/pink player colour),
+ *      not unexplained dots
+ *   3. a disabled "Start the night" says WHY, right there
+ *   4. ONE primary selector: the 4 vibe tiles; the 6 deck pills are demoted to Advanced with
+ *      precedence copy, an override that is visible, and a way back
+ *   5. one compact safety-rails panel naming only rails that REALLY exist (no invented pause)
+ */
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || 'C:/Users/HP/repos/semantic-explorer';
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+let fail = 0;
+function check(name, cond, detail = '') {
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
+  if (!cond) fail++;
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+
+  // ---- 1. one plain teaching line -------------------------------------------
+  const teach = page.getByTestId('teach-line');
+  check('teaching line present exactly once', (await teach.count()) === 1);
+  const teachText = ((await teach.textContent()) || '').trim().toLowerCase();
+  check('teaching line says two names', teachText.includes('two names'), teachText);
+  check('teaching line says pick a vibe', teachText.includes('pick a vibe'), teachText);
+  check('teaching line says draw cards together', teachText.includes('draw cards together'), teachText);
+  check('teaching line says you can stop', teachText.includes('stop'), teachText);
+  check('teaching line invents NO duration', !/\d+\s*(min|mins|minute|minutes|hour|hours)/.test(teachText), teachText);
+
+  // ---- 3. a disabled Start says WHY, right there ----------------------------
+  const startBtn = page.getByTestId('start');
+  check('start is disabled with no names', await startBtn.isDisabled());
+  const reason0 = ((await page.getByTestId('start-reason').textContent()) || '').trim();
+  check('reason asks for both names', /add both names/i.test(reason0), reason0);
+  // "right there" means ON SCREEN with the button, not just present in the DOM. Measured
+  // defect: the reason used to render below the fold (y=847 inside an 844-tall .wrap
+  // scroll container), so the user saw a dead button and had to scroll to learn why.
+  const reasonBox = await page.getByTestId('start-reason').boundingBox();
+  const btnBox = await startBtn.boundingBox();
+  check('the reason is visible on screen, not below the fold', !!reasonBox && reasonBox.y >= 0 && reasonBox.y + reasonBox.height <= 844, reasonBox ? `y=${Math.round(reasonBox.y)} h=${Math.round(reasonBox.height)}` : 'no box');
+  check('the disabled button is on screen too', !!btnBox && btnBox.y >= 0 && btnBox.y + btnBox.height <= 844, btnBox ? `y=${Math.round(btnBox.y)} h=${Math.round(btnBox.height)}` : 'no box');
+  check('the reason sits directly above the button', !!reasonBox && !!btnBox && Math.abs(btnBox.y - (reasonBox.y + reasonBox.height)) < 40, reasonBox && btnBox ? `reasonBottom=${Math.round(reasonBox.y + reasonBox.height)} buttonTop=${Math.round(btnBox.y)}` : '');
+  await page.getByTestId('name-a').fill('Fred');
+  await page.waitForTimeout(120);
+  const reason1 = ((await page.getByTestId('start-reason').textContent()) || '').trim();
+  check('reason asks for the other name', /other name/i.test(reason1), reason1);
+  await page.getByTestId('name-b').fill('Christen');
+  await page.waitForTimeout(120);
+  check('start is enabled with both names', await startBtn.isEnabled());
+  check('no reason shown once ready', (await page.getByTestId('start-reason').count()) === 0);
+
+  // ---- 2. the name fields are labelled as PLAYERS ---------------------------
+  check('exactly two name inputs', (await page.locator('input[data-testid^="name-"]').count()) === 2);
+  const labelA = ((await page.locator('label[for="name-a"]').textContent()) || '').trim();
+  const labelB = ((await page.locator('label[for="name-b"]').textContent()) || '').trim();
+  check('player one label shows the typed name', labelA.includes('Fred'), labelA);
+  check('player two label shows the typed name', labelB.includes('Christen'), labelB);
+  check('player one keeps its blue dot', (await page.locator('label[for="name-a"] .dot.p1').count()) === 1);
+  check('player two keeps its pink dot', (await page.locator('label[for="name-b"] .dot.p2').count()) === 1);
+  const p1 = await page.locator('label[for="name-a"]').evaluate((el) => getComputedStyle(el).color);
+  const p2 = await page.locator('label[for="name-b"]').evaluate((el) => getComputedStyle(el).color);
+  check('player one label uses the blue token', p1 === 'rgb(74, 158, 255)', p1);
+  check('player two label uses the pink token', p2 === 'rgb(255, 61, 110)', p2);
+  const nameA = await page.getByTestId('name-a').evaluate((el) => el.getAttribute('aria-label') || '');
+  const nameB = await page.getByTestId('name-b').evaluate((el) => el.getAttribute('aria-label') || '');
+  check('player one input keeps a stable accessible name', /player one/i.test(nameA), nameA);
+  check('player two input keeps a stable accessible name', /player two/i.test(nameB), nameB);
+
+  // ---- 4. ONE primary selector ----------------------------------------------
+  check('vibe tiles are visible (the primary)', await page.getByTestId('modes').isVisible());
+  check('there are exactly 4 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 4);
+  check('deck pills are NOT shown by default (demoted)', (await page.getByTestId('decks').count()) === 0);
+  const summary0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('summary names the decks the vibe picked', summary0.includes('Spark') && summary0.includes('Inferno') === false, summary0);
+
+  await page.getByTestId('advanced-toggle').click();
+  await page.waitForTimeout(200);
+  check('advanced opens the deck pills', (await page.getByTestId('decks').count()) === 1);
+  check('all 6 deck pills are there', (await page.locator('[data-testid^="deckchip-"]').count()) === 6);
+  const adv0 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
+  check('advanced copy states which one wins', /win|replace/i.test(adv0), adv0);
+
+  await page.getByTestId('deckchip-spark').click();
+  await page.waitForTimeout(200);
+  const summary1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('an override is labelled as YOUR decks', /your decks/i.test(summary1), summary1);
+  check('a way back to the vibe is offered', (await page.getByTestId('back-to-vibe').count()) === 1);
+  const adv1 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
+  check('override precedence is spelled out', /replace/i.test(adv1), adv1);
+
+  await page.getByTestId('back-to-vibe').click();
+  await page.waitForTimeout(200);
+  const summary2 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('back-to-vibe restores the vibe decks', summary2.includes('Spark'), summary2);
+  check('the override flag is cleared', !/your decks/i.test(summary2), summary2);
+
+  // the Inferno overlap: the vibe owns the deck, so the pills lock while it is active
+  await page.getByTestId('mode-inferno').click();
+  await page.waitForTimeout(300);
+  check('the inferno warning appears', (await page.getByTestId('inferno-warning').count()) === 1);
+  const adv2 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
+  check('inferno precedence copy explains the lock', /whole inferno deck/i.test(adv2), adv2);
+  check('the inferno deck chip is locked', await page.getByTestId('deckchip-inferno').isDisabled());
+  const summary3 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('inferno means the inferno deck only', summary3.includes('Inferno') && !summary3.includes('Spark'), summary3);
+  await page.getByTestId('mode-mixup').click();
+  await page.waitForTimeout(200);
+  check('switching back to mixup unlocks the pills', !(await page.getByTestId('deckchip-inferno').isDisabled()));
+
+  // ---- 5. one compact safety-rails panel ------------------------------------
+  const rails = page.getByTestId('rails');
+  check('the rails panel is present', (await rails.count()) === 1);
+  const railText = ((await rails.textContent()) || '').trim();
+  check('rails name the heat ceiling', /heat ceiling/i.test(railText), railText);
+  check('rails name Soften', /soften/i.test(railText));
+  check('rails name Never again', /never again/i.test(railText));
+  check('rails name the safe word', /safe word/i.test(railText));
+  check('rails say where they live', /under the card/i.test(railText), railText);
+  check('rails do NOT invent a pause control', !/pause/i.test(railText), railText);
+
+  // ---- 5b. the rails copy must still MATCH THE CODE ---------------------------
+  // The rails panel is user-facing copy about mechanisms. A journey that only asserts
+  // its own text is circular: it passed while the copy claimed "on a card" (wrong — the
+  // dock under the card) and "say it any time" (wrong — the banner needs level >= 7 and
+  // the ceiling of 6 means no level-7+ card is ever dealt). So read the source and hold
+  // the copy to it.
+  const fs = await import('node:fs');
+  const src = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
+  const appSrc = src('src/App.svelte');
+  const cardSrc = src('src/components/Card.svelte');
+  const gameSrc = src('src/lib/game.svelte.ts');
+  const schemaSrc = src('src/lib/schema.ts');
+
+  check('code: the heat ceiling is 6 by default', /DEFAULT_HEAT_CEILING: HeatLevel = 6/.test(gameSrc));
+  const ceilingSetters = [...appSrc.matchAll(/heatCeiling\s*=\s*[^?;\n]+/g)].map((m) => m[0]);
+  check('code: nothing in the app raises the heat ceiling', ceilingSetters.length === 0, ceilingSetters.join(' | '));
+  check('code: the ceiling really filters the pool', /clampLevel\(c\.level\) <= ceiling/.test(gameSrc));
+  check('code: clampLevel validates, it does not lower to the ceiling', /if \(r > HEAT_MAX\)/.test(schemaSrc) && !/HEAT_CEILING/.test(schemaSrc));
+  check('copy: the heat-ceiling rail matches the constant 6', /heat level 6 of 10/.test(railText), railText);
+
+  check('code: Soften is a control in the dock under the card', /class="lbl">\{soft \? 'Back up' : 'Soften'\}/.test(appSrc));
+  check('code: the softer version comes from the card itself', /card\.soften/.test(cardSrc));
+  check('copy: the Soften rail says it lives under the card', /Soften\s+—\s+under the card/.test(railText), railText);
+
+  check('code: Never again is a control in the dock', /aria-label="Never again"/.test(appSrc) && /onclick=\{retire\}/.test(appSrc));
+  check('code: retiring removes the card from the pool', /retiredSet\.has\(c\.id\)/.test(gameSrc));
+  check('copy: the Never again rail says it lives under the card', /Never again\s+—\s+under the card/.test(railText), railText);
+
+  const safeThreshold = Number((cardSrc.match(/shown\.level >= (\d+)/) || [])[1]);
+  check('code: the safe-word banner needs a level above the ceiling', safeThreshold === 7, `threshold=${safeThreshold}`);
+  check('copy: the safe-word rail does not promise it fires tonight', /it shows above heat 6/.test(railText) && !/say it any time/i.test(railText), railText);
+
+  // ---- the call to action stays above the fold on a wide screen too -----------
+  // MEASURED: before the wide-screen rule the Start button sat at y=906..960 in a
+  // 1280x900 viewport and at y=821..875 in 1280x720 — i.e. the primary CTA had fallen
+  // below the fold on desktop while the phone stayed fine. Lock the desktop position.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForTimeout(250);
+  // earlier steps may have scrolled the .wrap container; measure from the top or the
+  // "above the fold" claim is not honest
+  await page.evaluate(() => { const w = document.querySelector('.wrap'); if (w) w.scrollTop = 0; });
+  await page.waitForTimeout(150);
+  // clear both names so the button is disabled again and the reason is on screen
+  await page.getByTestId('name-a').fill('');
+  await page.getByTestId('name-b').fill('');
+  await page.waitForTimeout(150);
+  const dBtn = await page.getByTestId('start').boundingBox();
+  const dReason = await page.getByTestId('start-reason').boundingBox();
+  check('desktop: the Start button is above the 1280x900 fold', !!dBtn && dBtn.y >= 0 && dBtn.y + dBtn.height <= 900, dBtn ? `y=${Math.round(dBtn.y)} h=${Math.round(dBtn.height)}` : 'no box');
+  check('desktop: the reason is on screen with the button', !!dReason && dReason.y >= 0 && dReason.y + dReason.height <= 900, dReason ? `y=${Math.round(dReason.y)} h=${Math.round(dReason.height)}` : 'no box');
+  const dOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check('no horizontal overflow at desktop width', dOverflow <= 0, `docOverflow=${dOverflow}`);
+  await page.getByTestId('name-a').fill('Fred');
+  await page.getByTestId('name-b').fill('Christen');
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // ---- global sanity ---------------------------------------------------------
+  const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
+  check('every button still has an accessible name', unnamed === 0, `${unnamed} unnamed`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check('no horizontal overflow at phone width', overflow <= 0, `docOverflow=${overflow}`);
+  check('zero console/page errors', errors.length === 0, errors[0] || '');
+
+  await browser.close();
+  console.log(fail ? `\nSETUP ITEM 1 JOURNEY FAIL (${fail})` : '\nSETUP ITEM 1 JOURNEY PASS');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('journey error:', e.message); process.exit(2); });

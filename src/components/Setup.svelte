@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, type DeckId } from '../lib/game.svelte';
 
   let {
     names = $bindable(),
@@ -44,6 +44,29 @@
   }
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0 && decks.length > 0);
   const deckCards = (id: DeckId) => DECKS[id]?.cards.length ?? 0;
+
+  // --- ITEM 1 (owner task 1794520593112, 2026-11-20) -------------------------------
+  // ONE primary selector: the 4 vibe tiles. The 6 deck pills are DEMOTED to an "Advanced"
+  // disclosure with explicit precedence copy, because both sets chose content and both
+  // offered Inferno — setMode overwrites `decks`, toggleDeck edits it: two controls, one
+  // state, no stated order. The vibe tiles now own that order and say so.
+  let advancedOpen = $state(false);
+  const vibeDecks = $derived(decksFor(mode));
+  const customDecks = $derived(decks.length !== vibeDecks.length || vibeDecks.some((d) => !decks.includes(d)));
+  const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
+  const deckSummary = $derived(decks.map((d) => DECKS[d]?.name ?? d).join(' · '));
+  const infernoVibe = $derived(mode === 'inferno');
+
+  // Why the button is disabled, said RIGHT THERE instead of leaving a mystery disabled button.
+  const startReason = $derived(
+    names.a.trim() && names.b.trim()
+      ? decks.length === 0
+        ? 'Pick at least one deck to start.'
+        : ''
+      : names.a.trim() || names.b.trim()
+        ? 'Add the other name to start.'
+        : 'Add both names to start.',
+  );
 </script>
 
 <div class="wrap enter">
@@ -51,6 +74,10 @@
     <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
     <h1 class="display">Played best <em>tangled up</em> together.</h1>
     <p class="dim">Cuddle in, get comfortable — the phone is the only thing allowed between you tonight.</p>
+    <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
+         length and no timer (no duration anywhere in src), so this line states the four real
+         steps and claims no duration. -->
+    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
   </header>
 
   {#if resumeLabel}
@@ -63,46 +90,131 @@
     <button class="fresh" onclick={onRestart}>start fresh instead</button>
   {/if}
 
-  <section class="names">
-    <label class="n1"><span class="dot p1"></span><input type="text" class="p1" placeholder="First name" maxlength="14" bind:value={names.a} /></label>
-    <div class="amp display">&</div>
-    <label class="n2"><input type="text" class="p2" placeholder="First name" maxlength="14" bind:value={names.b} /><span class="dot p2"></span></label>
-  </section>
-
-  <section class="modes" data-testid="modes">
-    {#each MODES as m (m.id)}
-      <button class="mode" class:on={mode === m.id} data-mode={m.id} onclick={() => { setMode(m.id); warn = m.id === 'inferno'; }}>
-        <span class="m-name">{m.name}</span>
-        <span class="m-blurb dim">{m.blurb}</span>
-      </button>
-    {/each}
-  </section>
-
-  <section class="decks" data-testid="decks">
-    {#each ALL_DECKS as id (id)}
-      <button class="dchip" class:on={decks.includes(id)} class:off={!decks.includes(id)} class:adult={DECKS[id]?.adult} onclick={() => toggleDeck(id)}>
-        {DECKS[id]?.name}<span class="count dim">{deckCards(id)}</span>
-      </button>
-    {/each}
-  </section>
-
-  {#if warn}
-    <!-- UX-1 (audit 2026-11-10): the warning rendered below the fold, so tapping Inferno
-         looked like the tap did nothing. Scroll it into view when it mounts. -->
-    <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
-      <Icon name="warning" size={20} />
-      <div>
-        <strong>Inferno is all spice bombs — the whole deck, extreme, no gates past this point.</strong>
-        <span class="dim">Pick a safe word (optional). Skip is always free and always shameless.</span>
-        <input type="text" placeholder="safe word — optional" maxlength="20" bind:value={safeword} />
-      </div>
-      <button class="btn btn-primary" onclick={onStart} disabled={!canStart}>Light it</button>
+  <section class="names" data-testid="names">
+    <!-- ITEM 1: the two dots were unexplained. Each field is now labelled as a PLAYER, and
+         the label becomes that player's name in their colour once it is typed. The input's
+         accessible name stays stable (aria-label wins over <label for>) so a screen reader
+         does not lose the role when the visible label changes to a name. -->
+    <div class="nfield">
+      <label class="plabel p1" for="name-a">
+        <span class="dot p1"></span><span class="pname">{names.a.trim() || 'Player one'}</span>
+      </label>
+      <input id="name-a" data-testid="name-a" type="text" class="p1" placeholder="Your name" maxlength="14" aria-label="Your name (player one)" bind:value={names.a} />
     </div>
-  {:else}
-    <button class="btn btn-primary start" onclick={onStart} disabled={!canStart} data-testid="start">
-      Start the night
+    <div class="amp display">&</div>
+    <div class="nfield">
+      <label class="plabel p2" for="name-b">
+        <span class="pname">{names.b.trim() || 'Player two'}</span><span class="dot p2"></span>
+      </label>
+      <input id="name-b" data-testid="name-b" type="text" class="p2" placeholder="Their name" maxlength="14" aria-label="Their name (player two)" bind:value={names.b} />
+    </div>
+  </section>
+
+  <!-- ITEM 1: ONE primary selector. The vibe tiles choose the content; the deck pills are
+       demoted to an "Advanced" disclosure and the copy says which one wins. -->
+  <section class="picker" data-testid="modes">
+    <div class="phead">
+      <span class="sec-label">Pick a vibe</span>
+      <span class="dim tiny">the vibe picks your decks</span>
+    </div>
+    <div class="modes">
+      {#each MODES as m (m.id)}
+        <button class="mode" class:on={mode === m.id} data-mode={m.id} data-testid="mode-{m.id}" onclick={() => { setMode(m.id); warn = m.id === 'inferno'; }}>
+          <span class="m-name">{m.name}</span>
+          <span class="m-blurb dim">{m.blurb}</span>
+        </button>
+      {/each}
+    </div>
+    <p class="deckline dim" data-testid="deck-summary">
+      {#if customDecks}
+        <span class="custom-flag">Your decks</span> {deckSummary}
+        <button class="linkbtn" data-testid="back-to-vibe" onclick={() => setMode(mode)}>back to {modeName}</button>
+      {:else}
+        Tonight: {deckSummary}
+      {/if}
+    </p>
+  </section>
+
+  <section class="advanced" data-testid="advanced">
+    <button class="adv-toggle" data-testid="advanced-toggle" aria-expanded={advancedOpen} onclick={() => (advancedOpen = !advancedOpen)}>
+      <Icon name="expand" size={15} />
+      <span>Advanced — choose your own decks</span>
+      <span class="dim tiny">{advancedOpen ? 'hide' : 'show'}</span>
     </button>
-  {/if}
+    {#if advancedOpen}
+      <div class="adv-body">
+        <p class="adv-copy dim" data-testid="advanced-copy">
+          {#if infernoVibe}
+            Inferno is the whole inferno deck. Pick another vibe to mix decks — then add Inferno back here.
+          {:else if customDecks}
+            Your picks replace {modeName}'s decks until you go back to the vibe.
+          {:else}
+            {modeName} picks the decks. Choose here and your picks win.
+          {/if}
+        </p>
+        <div class="decks" data-testid="decks">
+          {#each ALL_DECKS as id (id)}
+            <button class="dchip" class:on={decks.includes(id)} class:off={!decks.includes(id)} class:adult={DECKS[id]?.adult} disabled={infernoVibe} data-testid="deckchip-{id}" onclick={() => toggleDeck(id)}>
+              {DECKS[id]?.name}<span class="count dim">{deckCards(id)}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+  </section>
+
+  <!-- ITEM 1: the safety rails, one compact panel, BEFORE a night starts. Only rails that
+       REALLY exist are named: Soften and Never again live in the dock UNDER the card
+       (src/App.svelte:518 <span class="lbl">Soften</span> and :523 aria-label="Never
+       again"), NOT on the card face. The heat ceiling is automatic: DEFAULT_HEAT_CEILING = 6
+       (src/lib/game.svelte.ts:5), nothing in src/ raises it, and draw() filters the pool with
+       `clampLevel(c.level) <= ceiling` — clampLevel is a VALIDATOR (schema.ts:40, rounds into
+       1..10), not a clamp, so cards natively above 6 are never in the pool. MEASURED: 133 of
+       inferno's 200 cards are level 7-9 and can never be dealt. The safe word's banner renders
+       only when shown.level >= 7 (src/components/Card.svelte:251), so under the default
+       ceiling of 6 it cannot fire today — this rail says so instead of promising it. There is
+       NO pause control in src (grep 'pause' = 0 hits), so none is claimed. -->
+  <!-- ITEM 1: the safety rails + the call to action share one row. On a phone they stack
+       (rails, then the reason, then the button). On a wide screen they sit side by side,
+       which is what pulls the Start button back above the fold: MEASURED at 1280x900 the
+       button sat at y=906..960 (below the 900 fold) and at 1280x720 at y=821..875, while
+       the pre-ITEM-1 baseline had it visible at y~589 on a 1280x720 screen. -->
+  <div class="cta-row">
+    <section class="rails" data-testid="rails">
+      <span class="sec-label">Before you start</span>
+      <ul class="rail-list">
+        <li><strong>Heat ceiling</strong> — nothing above heat level 6 of 10. Automatic.</li>
+        <li><strong>Soften</strong> — under the card, shows the easier version.</li>
+        <li><strong>Never again</strong> — under the card, retires it for good.</li>
+        <li><strong>Safe word</strong> — set it with Inferno; it shows above heat 6.</li>
+      </ul>
+    </section>
+
+    <div class="cta">
+      {#if warn}
+        <!-- UX-1 (audit 2026-11-10): the warning rendered below the fold, so tapping Inferno
+             looked like the tap did nothing. Scroll it into view when it mounts. -->
+        <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
+          <Icon name="warning" size={20} />
+          <div>
+            <strong>Inferno is all spice bombs — the whole deck, extreme, no gates past this point.</strong>
+            <span class="dim">Pick a safe word (optional). Skip is always free and always shameless.</span>
+            <input type="text" placeholder="safe word — optional" maxlength="20" bind:value={safeword} />
+          </div>
+          <!-- ITEM 1: the reason sits IMMEDIATELY ABOVE the button, not below it. Measured: the
+               reason rendered BELOW the fold (y=847 in an 844-tall .wrap scroll container), so a
+               user saw a dead button and had to scroll to learn why. -->
+          {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
+          <button class="btn btn-primary" onclick={onStart} disabled={!canStart}>Light it</button>
+        </div>
+      {:else}
+        {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
+        <button class="btn btn-primary start" onclick={onStart} disabled={!canStart} data-testid="start">
+          Start the night
+        </button>
+      {/if}
+    </div>
+  </div>
   <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
     <Icon name="truth" size={15} /> Browse the decks first
   </button>
@@ -121,7 +233,11 @@
   .wrap {
     flex: 1;
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
-    gap: clamp(14px, 2.6vmin, 26px);
+    /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
+       panel, and the measurement showed the Start button pushed to y=809..863 in an
+       844-tall .wrap scroll container — i.e. the primary CTA fell below the fold. The
+       rail panel and the summary line pay for it back (see .rails below). */
+    gap: clamp(12px, 2.4vmin, 24px);
     /* S23 play-test defect 1 (2026-11-10), CORRECTED 07:1xZ. Two attempts, only one works:
        (1) env(safe-area-inset-top) does NOT help here — MainActivity sets
            SYSTEM_UI_FLAG_FULLSCREEN, which hides the status bar entirely, so the inset
@@ -155,6 +271,8 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
+  /* ITEM 1: the one plain teaching line. */
+  .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
 
   .resume {
     display: inline-flex; align-items: center; gap: 8px;
@@ -170,8 +288,17 @@
     min-height: 36px;
   }
 
-  .names { display: flex; align-items: center; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 500px); }
-  .names label { flex: 1; display: flex; align-items: center; gap: 10px; }
+  /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
+     name in their colour once it is typed, so the old unexplained dots now mean something. */
+  .names { display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); }
+  .nfield { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .plabel {
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
+  }
+  .plabel.p1 { color: var(--p1); }
+  .plabel.p2 { color: var(--p2); }
+  .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }
@@ -181,7 +308,13 @@
     50% { opacity: 1; text-shadow: 0 0 20px rgba(255, 179, 92, 0.3); }
   }
 
-  .modes { display: grid; grid-template-columns: repeat(2, minmax(130px, 170px)); gap: 8px; width: min(92vw, 480px); }
+  /* ITEM 1: the vibe tiles are the ONE primary selector; the deck pills live under
+     "Advanced" below them. */
+  .picker { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
+  .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .sec-label { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-soft); }
+  .tiny { font-size: 11.5px; }
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(130px, 170px)); gap: 8px; width: 100%; justify-content: center; }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
     padding: 12px 16px; border-radius: var(--r-sm);
@@ -250,6 +383,69 @@
   }
   .dchip.adult:not(.off) { border-color: rgba(255, 82, 115, 0.45); }
   .dchip.adult.on { border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 82, 115, 0.2); }
+  /* ITEM 1: the Inferno vibe owns the Inferno deck, so its chips are locked while that
+     vibe is active. The ACTIVE chip keeps full contrast (it is the current choice, locked);
+     only the unselected ones dim. */
+  .dchip:disabled { cursor: not-allowed; }
+  .dchip:disabled.off { opacity: 0.45; }
+
+  /* ITEM 1: the deck summary line under the vibe tiles. */
+  .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
+  .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }
+  .linkbtn {
+    background: none; border: none; color: var(--ember-soft); cursor: pointer;
+    font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; padding: 2px 4px;
+  }
+  .linkbtn:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+
+  /* ITEM 1: the demoted deck selector. */
+  .advanced { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
+  .adv-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center;
+    padding: 9px 18px; border-radius: var(--r-pill); min-height: 38px;
+    background: transparent; border: 1px solid var(--edge); color: var(--ink-dim);
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.2s var(--spring), border-color 0.2s var(--spring);
+  }
+  .adv-toggle:hover { color: var(--ink); border-color: var(--edge-strong); }
+  .adv-toggle:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+  .adv-body { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .adv-copy { font-size: 12.5px; text-align: center; max-width: 46ch; }
+
+  /* ITEM 1: the safety rails, one compact panel before the night starts. */
+  .rails {
+    width: min(92vw, 560px); display: flex; flex-direction: column; gap: 6px;
+    padding: 12px 16px; border-radius: var(--r-md);
+    background: var(--glass); border: 1px solid var(--edge);
+  }
+  .rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
+  .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
+  .rail-list strong { color: var(--ink); font-weight: 700; }
+
+  /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
+     button stays above the fold. Measured before this rule: at 1280x900 the button sat
+     at y=906..960 (below the fold) and at 1280x720 at y=821..875. */
+  .cta-row { display: flex; flex-direction: column; gap: 12px; width: min(92vw, 560px); }
+  .cta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .cta .start { align-self: center; }
+  @media (min-width: 1000px) {
+    .cta-row {
+      width: min(92vw, 860px);
+      display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: end;
+    }
+    .cta-row .rails { width: 100%; }
+    /* the Inferno warning is a full-width panel, not a column beside the rails */
+    .cta-row .warning { grid-column: 1 / -1; width: 100%; }
+    /* four vibes in one row instead of two by two — the same row the old deck pills had */
+    .picker { width: min(92vw, 860px); }
+    .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .advanced { width: min(92vw, 860px); }
+  }
+
+  /* ITEM 1: why the start button is disabled, said right there. */
+  .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
+  /* inside the Inferno warning the reason is a full-width row directly above the button */
+  .warning .start-reason { flex: 1 0 100%; text-align: left; margin-bottom: 2px; }
 
   .warning {
     width: min(92vw, 560px);

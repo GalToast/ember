@@ -26,7 +26,10 @@ function check(name, cond, detail) {
 async function beginNight(page) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
-  const inputs = page.locator('input[placeholder="First name"]');
+  // ITEM 1 (2026-11-20): the setup name fields are now labelled as players, so their
+  // placeholders changed from the ambiguous "First name" to "Your name"/"Their name".
+  // The selector follows the stable data-testid instead of the placeholder copy.
+  const inputs = page.locator('input[data-testid^="name-"]');
   await inputs.nth(0).fill('Fred');
   await inputs.nth(1).fill('Christen');
   await page.getByTestId('start').click();
