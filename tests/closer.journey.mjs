@@ -1,0 +1,170 @@
+/**
+ * Ember Closer journey — the closeness / teamwork / togetherness suite, end to end.
+ * Run: node tests/closer.journey.mjs   (needs the preview on :4173)
+ *
+ * What this proves, on a 390x844 phone in a real browser:
+ *  1. A game starts from the games hub and shows its own name and framing line.
+ *  2. The timer actually counts down (the reducer owns it; the screen renders it).
+ *  3. Skip is free: it closes on the SAME warm line a completed round gets, and it
+ *     does not spend a night skip.
+ *  4. "Back to the night" goes to the night — the dock is there when it returns.
+ *  5. The touch game's comfort pick is the way IN (choosing how to land starts it).
+ *  6. A one-phone game makes no external network requests.
+ *  7. The comfort pick is not persisted into the night.
+ *  8. A reveal game shows its payoff, and Done moves on to the warm close.
+ *  9. Zero console/page errors.
+ *
+ * The reveal check uses in-sync (30s) — the shortest reveal game — so the suite stays
+ * honest without waiting out a 90-second round.
+ */
+
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || 'C:/Users/HP/repos/semantic-explorer';
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+let fail = 0;
+function check(name, cond, detail = '') {
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
+  if (!cond) fail++;
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+
+  await page.locator('input').nth(0).fill('Fred');
+  await page.locator('input').nth(1).fill('Christen');
+  await page.getByTestId('start').click();
+  await page.waitForTimeout(500);
+  // The FIRST night opens on the splash ("Get close."); step through it to the night.
+  const splash = (await page.getByTestId('begin').count()) ? page.getByTestId('begin') : page.getByTestId('begin-late');
+  await splash.click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
+  check('night started, dock visible', await page.getByTestId('dock').count() === 1);
+
+  // ---- helpers -------------------------------------------------------------
+  async function openGame(id) {
+    await page.getByTestId('games-open').click();
+    await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
+    await page.getByTestId(`games-game-${id}`).click();
+    await page.waitForSelector('[data-testid="closer-screen"]', { state: 'visible', timeout: 10000 });
+  }
+  async function stage() {
+    return page.getByTestId('closer-screen').getAttribute('data-stage');
+  }
+  async function skipsLeft() {
+    // what the couple SEES: the skip dots in the topbar. Counting the DOM beats
+    // reading localStorage — it is the surface that has to stay honest.
+    return page.locator('[data-testid="skips"] i').count();
+  }
+
+  // ---- Test 1: a game starts ----------------------------------------------
+  console.log('\n--- Test 1: a game starts ---');
+  await openGame('hold-thought');
+  check('closer screen rendered', await page.getByTestId('closer-screen').count() === 1);
+  check('stage is intro', (await stage()) === 'intro', `stage=${await stage()}`);
+  const introText = (await page.getByTestId('closer-intro').textContent()) || '';
+  check('game name shown', /Hold That Thought/.test(introText), introText.slice(0, 60).trim());
+
+  // ---- Test 2: the timer counts -------------------------------------------
+  console.log('\n--- Test 2: the timer counts ---');
+  await page.getByTestId('closer-begin').click();
+  await page.waitForSelector('[data-testid="closer-timer"]', { state: 'visible', timeout: 10000 });
+  const before = parseInt((await page.getByTestId('closer-timer').textContent()) || '0', 10);
+  await page.waitForTimeout(1300);
+  const after = parseInt((await page.getByTestId('closer-timer').textContent()) || '0', 10);
+  check('timer counts down', after < before, `before=${before} after=${after}`);
+
+  // ---- Test 3: skip is free and closes warmly -----------------------------
+  console.log('\n--- Test 3: skip is free and closes warmly ---');
+  const skipsBefore = await skipsLeft();
+  await page.getByTestId('closer-skip').click();
+  await page.waitForSelector('[data-testid="closer-close"]', { state: 'visible', timeout: 10000 });
+  check('close stage reached by skip', (await stage()) === 'close', `stage=${await stage()}`);
+  const warm = (await page.getByTestId('closer-warm-line').textContent()) || '';
+  check('warm line shown after skip', /You both broke/.test(warm), warm.slice(0, 60).trim());
+  check('night skips untouched', (await skipsLeft()) === skipsBefore, `before=${skipsBefore} after=${await skipsLeft()}`);
+
+  // ---- Test 4: back to the night ------------------------------------------
+  console.log('\n--- Test 4: back to the night ---');
+  await page.getByTestId('closer-back').click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+  check('the night is back, dock visible', await page.getByTestId('dock').count() === 1);
+  check('hub closed', await page.getByTestId('games-hub').count() === 0);
+
+  // ---- Test 5: the comfort pick is the way in -----------------------------
+  console.log('\n--- Test 5: the comfort pick is the way in ---');
+  await openGame('anchor');
+  check('comfort pick visible', await page.getByTestId('closer-comfort').count() === 1);
+  check('no separate Begin button for a touch game', await page.getByTestId('closer-begin').count() === 0);
+  await page.getByTestId('closer-comfort-hands').click();
+  await page.waitForSelector('[data-testid="closer-timer"]', { state: 'visible', timeout: 10000 });
+  check('choosing how to land starts the round', (await stage()) === 'run', `stage=${await stage()}`);
+  const comfortPersisted = await page.evaluate(() => {
+    const night = localStorage.getItem('ember.night') || '';
+    return night.includes('comfort');
+  });
+  check('comfort not persisted to the night', comfortPersisted === false);
+  await page.getByTestId('closer-skip').click();
+  await page.waitForSelector('[data-testid="closer-close"]', { state: 'visible', timeout: 10000 });
+  await page.getByTestId('closer-back').click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+
+  // ---- Test 6: one phone, no outside calls -------------------------------
+  console.log('\n--- Test 6: one phone, no outside calls ---');
+  let externalRequests = 0;
+  const watcher = (req) => {
+    try {
+      const host = new URL(req.url()).hostname;
+      if (host && host !== '127.0.0.1' && host !== 'localhost') externalRequests++;
+    } catch {}
+  };
+  page.on('request', watcher);
+  await openGame('hold-thought');
+  await page.getByTestId('closer-begin').click();
+  await page.waitForSelector('[data-testid="closer-timer"]', { state: 'visible', timeout: 10000 });
+  await page.waitForTimeout(2500);
+  page.off('request', watcher);
+  check('no external network requests during a one-phone game', externalRequests === 0, `found ${externalRequests}`);
+  await page.getByTestId('closer-skip').click();
+  await page.waitForSelector('[data-testid="closer-close"]', { state: 'visible', timeout: 10000 });
+  await page.getByTestId('closer-back').click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+
+  // ---- Test 7: a reveal game shows its payoff ----------------------------
+  console.log('\n--- Test 7: a reveal game shows its payoff ---');
+  // The hub closes the moment a game opens, so read the chip BEFORE navigating.
+  await page.getByTestId('games-open').click();
+  await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
+  const twoPhone = (await page.getByTestId('games-game-in-sync').textContent()) || '';
+  check('hub marks a two-phone game', /two phones/.test(twoPhone), twoPhone.replace(/\s+/g, ' ').trim());
+  await page.getByTestId('games-game-in-sync').click();
+  await page.waitForSelector('[data-testid="closer-screen"]', { state: 'visible', timeout: 10000 });
+  await page.getByTestId('closer-begin').click();
+  await page.waitForSelector('[data-testid="closer-reveal"]', { state: 'visible', timeout: 45000 });
+  check('reveal stage reached', (await stage()) === 'reveal', `stage=${await stage()}`);
+  const reveal = (await page.getByTestId('closer-reveal-text').textContent()) || '';
+  check('reveal text shown', reveal.trim().length > 0, reveal.slice(0, 60).trim());
+  await page.getByTestId('closer-done').click();
+  await page.waitForSelector('[data-testid="closer-close"]', { state: 'visible', timeout: 10000 });
+  check('Done moves to the warm close', (await stage()) === 'close', `stage=${await stage()}`);
+
+  // ---- Test 8: zero errors ------------------------------------------------
+  console.log('\n--- Test 8: zero errors ---');
+  check('zero console/page errors', errors.length === 0, errors[0] || 'no errors');
+
+  await browser.close();
+  console.log(`\n${fail ? `${fail} JOURNEY FAILS` : 'ALL JOURNEY TESTS PASS'}`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('journey error:', e.message); process.exit(2); });

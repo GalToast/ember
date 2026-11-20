@@ -7,11 +7,14 @@ import { join } from 'node:path';
 const DECKS_DIR = 'content/decks';
 const TYPES = ['truth', 'dare', 'challenge', 'ice', 'topic'];
 const STILTED = /^Invite them to |^Invite a |^Invite an /;
-const BANNED = [/reconnect/i, /\brepair\b/i, /\bhealing\b/i, /communication exercise/i, /emotional intimacy/i, /therapy/i, /therapist/i];
+const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
 // v2.5.2: sense + anatomy gates now live in lint (was: post-hoc scripts)
 const SENSE_MY = /\bmy\b/i;
 const SENSE_I = /^I /;
-const SENSE_SLASH = /\s\/\s|\/\s|\s\//;  // slash-construction choices ("inside you / to be inside them")
+// A slash-construction is two alternatives written with a slash. The spaced forms are
+// obvious ("inside you / to be inside them"); the tight form ("kiss/hug", "and/or") is
+// the same construction and used to slip straight through the gate.
+const SENSE_SLASH = /\s\/\s|\/\s|\s\/|\w\/\w/;
 const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;
 // Bands on the 1-10 scale (owner decision 2026-11-10): spark 1-2, closer 2-3, slowburn 3-4,
 // afterdark 4-6 (target 4-5; nine 'Specific' cards sit at 6 by judgment — see heat-migration receipt),

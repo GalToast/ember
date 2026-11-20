@@ -16,6 +16,7 @@
     onBrowse,
     onPtp,
     onCustom,
+    onGames,
     seedsPlanted = 0,
     onSeeds,
   }: {
@@ -32,6 +33,7 @@
     onBrowse?: () => void;
     onPtp?: () => void;
     onCustom?: () => void;
+    onGames?: () => void;
     seedsPlanted?: number;
     onSeeds?: () => void;
   } = $props();
@@ -215,6 +217,9 @@
       {/if}
     </div>
   </div>
+  <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
+    <Icon name="challenge" size={15} /> Play a game instead
+  </button>
   <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
     <Icon name="truth" size={15} /> Browse the decks first
   </button>

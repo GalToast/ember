@@ -10,11 +10,14 @@
  * stay in App.svelte until Phase 3.
  */
 
-import type { Card } from './schema';
+import type { Card, DeckId } from './schema';
 import type { NightState } from './game.svelte';
 import { draw, drawWarmLanding, save, saveNight, clearNight, trackLove, seedSeen, load } from './game.svelte';
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
+import { makeRound } from './closer';
+import { WHEEL_SEGMENTS, eligibleSegments, pickSegment } from './wheel';
+import type { WheelSegment } from './wheel';
 
 // ---- Transition helpers ----
 
@@ -22,7 +25,35 @@ function playScreen(card: Card, soft: boolean, landing: boolean): Screen {
   return { type: 'play', card, soft, landing };
 }
 
-function advanceNight(state: State, except?: Card): State {
+/**
+ * What a wheel segment asks the draw for. The promise and the draw live in the same
+ * place: a segment can never ask for more than the pool rules allow, and the copy the
+ * couple reads (WHEEL_PROMISE) says exactly this.
+ */
+function wheelDrawOpts(
+  seg: WheelSegment,
+  state: State,
+  types?: string[],
+): { types?: string[]; minLevel?: number; decks?: DeckId[] } {
+  // Mystery: anything but the kind that came last.
+  const mystery =
+    seg.id === 'H12'
+      ? (['truth', 'dare', 'challenge', 'ice', 'topic'] as string[]).filter(
+          (t) => t !== state.night.lastType,
+        )
+      : undefined;
+  return {
+    types: types ?? seg.types ?? mystery,
+    // Golden: the hottest cards this couple has agreed to.
+    minLevel: seg.id === 'H13' ? state.night.heatCeiling ?? 6 : seg.minLevel,
+    // After Dark draws from the after-dark decks - and inferno only if it is in play.
+    decks: seg.decks
+      ? (seg.decks.filter((d) => d !== 'inferno' || state.night.decks.includes('inferno')) as DeckId[])
+      : undefined,
+  };
+}
+
+function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
   // shape as any other card and carries no author badge — the finale names the
@@ -48,14 +79,29 @@ function advanceNight(state: State, except?: Card): State {
     return { ...state, screen: playScreen(seeded, false, false), night };
   }
 
-  const c = draw(
+  let c = draw(
     state.night.mode,
-    state.night.decks,
+    opts?.decks ?? state.night.decks,
     state.persisted.retired,
     state.night,
     except,
     state.persisted.custom ?? [],
+    opts,
   );
+  if (!c && opts?.types?.length) {
+    // The wheel promised a KIND of card the pool no longer has. A plain card beats
+    // ending the night over an empty filter - and the copy on the wheel only ever
+    // promised a kind, so a plain card still keeps the promise honest.
+    c = draw(
+      state.night.mode,
+      opts?.decks ?? state.night.decks,
+      state.persisted.retired,
+      state.night,
+      except,
+      state.persisted.custom ?? [],
+      { minLevel: opts.minLevel },
+    );
+  }
   if (!c) return endNight(state);
 
   const night: NightState = {
@@ -178,11 +224,203 @@ export function reducer(state: State, event: Event): State {
       if (
         state.screen.type === 'play' ||
         state.screen.type === 'handoff' ||
-        state.screen.type === 'private'
+        state.screen.type === 'private' ||
+        state.screen.type === 'closer' ||
+        state.screen.type === 'shoot'
       ) {
         return endNight(state);
       }
       return state;
+
+    // ---- games layer (2026-11-20) --------------------------------------------
+    // The shoot round's PAYOFF is a real card, dealt by advanceNight() - the same path
+    // NEXT uses - so the night tally, the seen list, the turn, the retired ids and the
+    // warm landing all stay honest. A shoot round that called draw() itself would drift
+    // from the night's numbers and the finale would lie.
+    case 'SHOOT_START':
+      return {
+        ...state,
+        screen: { type: 'shoot', mode: event.mode, stage: 'camera', shotCount: 0, returnTo: event.returnTo },
+      };
+
+    case 'SHOOT_HIT': {
+      if (state.screen.type !== 'shoot') return state;
+      return { ...state, screen: { ...state.screen, shotCount: state.screen.shotCount + 1 } };
+    }
+
+    case 'SHOOT_FALLBACK': {
+      // the camera was refused or is unavailable: the tap-the-shape game is the
+      // primary path, not a consolation prize.
+      if (state.screen.type !== 'shoot') return state;
+      return { ...state, screen: { ...state.screen, stage: 'fallback' } };
+    }
+
+    case 'SHOOT_ROUND_END': {
+      if (state.screen.type !== 'shoot') return state;
+      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
+    }
+
+    case 'SHOOT_EXIT': {
+      if (state.screen.type !== 'shoot') return state;
+      return { ...state, screen: state.screen.returnTo };
+    }
+
+    // ---- closeness / teamwork / togetherness rounds --------------------------
+    // A round is NOT a card: it never touches night.count / drawIndex / seen. The
+    // round state is built here (not imported) so the reducer stays the single writer
+    // of the night's numbers; closer.ts owns the same shape for the component.
+    case 'CLOSER_START': {
+      // The round is built by closer.ts's makeRound — the games module owns its own
+      // round shape. The hand-rolled literal here needed an `as unknown as` cast, and
+      // a cast is exactly the hole a shape mismatch would hide.
+      const round = makeRound(event.game, {
+        seconds: event.seconds,
+        turn: state.night.turn,
+        players: event.players,
+      });
+      return {
+        ...state,
+        screen: {
+          type: 'closer',
+          game: event.game,
+          stage: 'intro',
+          round,
+          needsReveal: event.needsReveal,
+          returnTo: event.returnTo,
+        },
+      };
+    }
+
+    case 'CLOSER_BEGIN': {
+      if (state.screen.type !== 'closer') return state;
+      return {
+        ...state,
+        screen: {
+          ...state.screen,
+          stage: 'run',
+          round: { ...state.screen.round, secondsLeft: state.screen.round.secondsTotal },
+        },
+      };
+    }
+
+    case 'CLOSER_TICK': {
+      if (state.screen.type !== 'closer') return state;
+      const left = Math.max(0, state.screen.round.secondsLeft - 1);
+      const round = { ...state.screen.round, secondsLeft: left };
+      // The timer is the success signal for most games: at zero the round either
+      // reveals its payoff or closes warm - never both, never a dead screen.
+      const stage =
+        left === 0 && state.screen.stage === 'run'
+          ? state.screen.needsReveal
+            ? 'reveal'
+            : 'close'
+          : state.screen.stage;
+      return { ...state, screen: { ...state.screen, stage, round } };
+    }
+
+    case 'CLOSER_PICK_COMFORT': {
+      if (state.screen.type !== 'closer') return state;
+      return {
+        ...state,
+        screen: { ...state.screen, round: { ...state.screen.round, comfort: event.value } },
+      };
+    }
+
+    case 'CLOSER_TAP': {
+      if (state.screen.type !== 'closer') return state;
+      return {
+        ...state,
+        screen: { ...state.screen, round: { ...state.screen.round, rally: state.screen.round.rally + 1 } },
+      };
+    }
+
+    case 'CLOSER_CLOSE': {
+      // The warm line ALWAYS comes before the exit: from 'run' or 'reveal' this moves
+      // to the close stage, and only the close stage's button actually leaves. That
+      // ordering is the peak-end rule enforced in one place instead of by convention.
+      if (state.screen.type !== 'closer') return state;
+      if (state.screen.stage === 'close') return { ...state, screen: state.screen.returnTo };
+      return { ...state, screen: { ...state.screen, stage: 'close' } };
+    }
+
+    case 'CLOSER_SKIP': {
+      // Opting out never costs a skip token and never punishes: a skipped round closes
+      // on the SAME warm line a completed round gets.
+      if (state.screen.type !== 'closer') return state;
+      return { ...state, screen: { ...state.screen, stage: 'close' } };
+    }
+
+    // ---- the naughty wheel ---------------------------------------------------
+    // The reducer picks the segment, so the spin is never the source of truth: a
+    // component that claims a DIFFERENT segment landed is overruled here.
+    case 'WHEEL_START': {
+      const base = eligibleSegments({
+        heatCeiling: state.night.heatCeiling ?? 6,
+        infernoUnlocked: state.night.decks.includes('inferno'),
+      });
+      // The UI names the segments on the wheel; the reducer picks from THAT list, so
+      // the wheel can never land on something the couple was never shown.
+      const pool = event.segments?.length
+        ? base.filter((s) => event.segments!.includes(s.id))
+        : base;
+      const target = pickSegment(pool.length ? pool : base);
+      return {
+        ...state,
+        screen: { type: 'wheel', stage: 'spin', targetId: target.id, landedId: null, returnTo: event.returnTo },
+      };
+    }
+
+    case 'WHEEL_LANDED': {
+      if (state.screen.type !== 'wheel') return state;
+      // The reducer's own pick wins. If the component reports a different segment,
+      // the screen shows the one the reducer chose - the wheel cannot lie.
+      const landedId = event.id === state.screen.targetId ? event.id : state.screen.targetId;
+      return { ...state, screen: { ...state.screen, stage: 'landed', landedId } };
+    }
+
+    case 'WHEEL_ACCEPT': {
+      if (state.screen.type !== 'wheel') return state;
+      const seg = WHEEL_SEGMENTS.find((s) => s.id === state.screen.landedId);
+      if (!seg) return { ...state, screen: state.screen.returnTo };
+      if (seg.category === 'card') {
+        // The payoff is a REAL card through the same path NEXT uses, so the night's
+        // count, seen list, turn and warm landing stay honest.
+        return advanceNight(state, undefined, wheelDrawOpts(seg, state, event.types));
+      }
+      // Move segments never consume a card.
+      switch (seg.move) {
+        case 'swap-turns':
+          return {
+            ...state,
+            night: { ...state.night, turn: state.night.turn === 'a' ? 'b' : 'a' },
+            screen: state.screen.returnTo,
+          };
+        case 'double-down':
+          return {
+            ...state,
+            night: { ...state.night, heatCeiling: Math.min(10, (state.night.heatCeiling ?? 6) + 1) },
+            screen: state.screen.returnTo,
+          };
+        case 'wildcard':
+        case 'your-call':
+          // The player (or the other player) picks the kind; the pick IS the draw.
+          if (event.types?.length) return advanceNight(state, undefined, { types: event.types });
+          return { ...state, screen: state.screen.returnTo };
+        default:
+          return { ...state, screen: state.screen.returnTo };
+      }
+    }
+
+    case 'WHEEL_SKIP': {
+      // Skipping the wheel costs nothing: no card was dealt, so no token is spent.
+      if (state.screen.type !== 'wheel') return state;
+      return { ...state, screen: state.screen.returnTo };
+    }
+
+    case 'WHEEL_EXIT': {
+      if (state.screen.type !== 'wheel') return state;
+      return { ...state, screen: state.screen.returnTo };
+    }
 
     case 'HOME':
       return { ...state, screen: { type: 'setup' } };

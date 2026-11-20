@@ -1422,7 +1422,7 @@
       "type": "challenge",
       "level": 5,
       "bomb": true,
-      "text": "Yes/no/maybe extreme: each write ten boundary-pushing acts, trade papers, mark yes/no/maybe. All maybes get discussed tonight.",
+      "text": "Yes, no, maybe extreme: each write ten boundary-pushing acts, trade papers, mark yes, no, or maybe. All maybes get discussed tonight.",
       "soften": "Each list three items; the discussion is gentle.",
       "timebox": 600,
       "together": true,

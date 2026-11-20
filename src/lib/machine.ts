@@ -8,6 +8,11 @@
 import type { Card, DeckId } from './schema';
 import type { Mode, NightState, Persisted } from './game.svelte';
 import { DEFAULT_HEAT_CEILING, load, loadNight } from './game.svelte';
+// The games layer owns its own vocabulary: closer.ts is the single source of truth for
+// the game ids, the round shape and the stage names. This is a TYPE-only import, so the
+// bundler erases it - the reducer's runtime never depends on the games module.
+import type { GameId, CloserStage, CloserRound } from './closer';
+import type { WheelSegmentId } from './wheel';
 
 // ---- Screens (discriminated union) ----
 
@@ -19,7 +24,21 @@ export type Screen =
   | { type: 'handoff'; turn: 'a' | 'b'; ptp: boolean }
   | { type: 'private'; card: Card; turn: 'a' | 'b' }
   | { type: 'custom' }
-  | { type: 'celebrate'; cards: number; nights: number; tokens: Tokens; release: ReleaseState | null };
+  | { type: 'celebrate'; cards: number; nights: number; tokens: Tokens; release: ReleaseState | null }
+  // ---- games layer (2026-11-20) ----
+  /** the games hub: spin the wheel, shoot, and the closeness/teamwork/togetherness suite */
+  | { type: 'games' }
+  /** the shoot round; its payoff is a real card dealt by the app's own card flow */
+  | { type: 'shoot'; mode: ShootMode; stage: ShootStage; shotCount: number; returnTo: Screen }
+  /** a closeness/teamwork/togetherness round; it never consumes a card */
+  | { type: 'closer'; game: GameId; stage: CloserStage; round: CloserRound; needsReveal: boolean; returnTo: Screen }
+  /** the naughty wheel: the reducer picks the segment, the spin lands it, the segment decides what happens */
+  | { type: 'wheel'; stage: WheelStage; targetId: WheelSegmentId; landedId: WheelSegmentId | null; returnTo: Screen };
+
+export type WheelStage = 'spin' | 'landed';
+
+export type ShootMode = 'target' | 'hunt' | 'partner';
+export type ShootStage = 'camera' | 'fallback' | 'card';
 
 // ---- Events (discriminated union) ----
 
@@ -47,7 +66,26 @@ export type Event =
   | { type: 'PTP_HANDOFF_DONE' }
   | { type: 'PTP_EXIT' }
   | { type: 'PTP_END' }
-  | { type: 'SET_STAGE_MODE'; value: boolean };
+  | { type: 'SET_STAGE_MODE'; value: boolean }
+  // ---- games layer (2026-11-20) ----
+  | { type: 'SHOOT_START'; mode: ShootMode; returnTo: Screen }
+  | { type: 'SHOOT_HIT' }
+  | { type: 'SHOOT_FALLBACK' }
+  | { type: 'SHOOT_ROUND_END' }
+  | { type: 'SHOOT_EXIT' }
+  | { type: 'CLOSER_START'; game: GameId; seconds: number; needsReveal: boolean; players: 1 | 2; returnTo: Screen }
+  | { type: 'CLOSER_BEGIN' }
+  | { type: 'CLOSER_TICK' }
+  | { type: 'CLOSER_PICK_COMFORT'; value: 'hands' | 'shoulder' | 'close' }
+  | { type: 'CLOSER_TAP' }
+  | { type: 'CLOSER_CLOSE' }
+  | { type: 'CLOSER_SKIP' }
+  // ---- the naughty wheel ---------------------------------------------------
+  | { type: 'WHEEL_START'; returnTo: Screen; segments?: WheelSegmentId[] }
+  | { type: 'WHEEL_LANDED'; id: WheelSegmentId }
+  | { type: 'WHEEL_ACCEPT'; types?: string[] }
+  | { type: 'WHEEL_SKIP' }
+  | { type: 'WHEEL_EXIT' };
 
 // ---- Supporting types ----
 
@@ -119,6 +157,14 @@ export function isPrivateScreen(screen: Screen): screen is Extract<Screen, { typ
 
 export function isHandoffScreen(screen: Screen): screen is Extract<Screen, { type: 'handoff' }> {
   return screen.type === 'handoff';
+}
+
+export function isCloserScreen(screen: Screen): screen is Extract<Screen, { type: 'closer' }> {
+  return screen.type === 'closer';
+}
+
+export function isShootScreen(screen: Screen): screen is Extract<Screen, { type: 'shoot' }> {
+  return screen.type === 'shoot';
 }
 
 // ---- Selector helpers (derived state) ----

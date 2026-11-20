@@ -9,10 +9,17 @@
   import PrivateCard from './components/PrivateCard.svelte';
   import Celebration from './components/Celebration.svelte';
   import SeedSetup from './components/SeedSetup.svelte';
+  import GamesHub from './components/GamesHub.svelte';
+  import Shoot from './components/Shoot.svelte';
+  import Closer from './components/Closer.svelte';
+  import Wheel from './components/Wheel.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, type Mode, MODES, ALL_DECKS } from './lib/game.svelte';
-  import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event } from './lib/machine';
+  import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
+  import type { GameId, CloserStage, CloserRound } from './lib/closer';
+  import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
+  import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   import type { Card, DeckId } from './lib/schema';
@@ -29,6 +36,12 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     let screenState: Screen;
     if (screen === 'play' && card) {
       screenState = { type: 'play', card, soft, landing };
+    } else if (screen === 'shoot' && shootState) {
+      screenState = { type: 'shoot', ...shootState };
+    } else if (screen === 'closer' && closerState) {
+      screenState = { type: 'closer', ...closerState, needsReveal: closerNeedsReveal };
+    } else if (screen === 'wheel' && wheelState) {
+      screenState = { type: 'wheel', ...wheelState };
     } else {
       screenState = { type: screen } as Screen;
     }
@@ -47,6 +60,34 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       soft = next.screen.soft;
       landing = next.screen.landing;
     }
+    // Write back: the games screens carry their own payload, the same way the play
+    // screen's card/soft/landing are written back - the UI renders the reducer's truth,
+    // never a local guess.
+    if (next.screen.type === 'shoot') {
+      shootState = {
+        mode: next.screen.mode,
+        stage: next.screen.stage,
+        shotCount: next.screen.shotCount,
+        returnTo: next.screen.returnTo,
+      };
+    }
+    if (next.screen.type === 'closer') {
+      closerState = {
+        game: next.screen.game,
+        stage: next.screen.stage,
+        round: next.screen.round,
+        returnTo: next.screen.returnTo,
+      };
+      closerNeedsReveal = next.screen.needsReveal;
+    }
+    if (next.screen.type === 'wheel') {
+      wheelState = {
+        stage: next.screen.stage,
+        targetId: next.screen.targetId,
+        landedId: next.screen.landedId,
+        returnTo: next.screen.returnTo,
+      };
+    }
     // Write back: celebrate screen tokens (the celebration reads night.tokens)
     if (next.screen.type === 'celebrate') {
       night.tokens = { ...next.screen.tokens };
@@ -63,6 +104,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.lastType = next.night.lastType;
       night.typeRun = next.night.typeRun;
       night.lastBombIndex = next.night.lastBombIndex;
+      // Double Down raises the ceiling - without this the wheel's move would change
+      // the night in the reducer and vanish in the UI.
+      if (next.night.heatCeiling !== undefined) night.heatCeiling = next.night.heatCeiling;
       if (next.night.loveCounts) night.loveCounts = next.night.loveCounts;
       // Seeds carry `at`/`cardId` once dealt; without this write-back the persisted
       // night kept the pre-deal array and a resumed night could not rebuild the card.
@@ -101,7 +145,30 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let mode = $state<Mode>('mixup');
   let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno')]);
   let safeword = $state('');
-  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed'>('setup');
+  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel'>('setup');
+  // ---- games layer (2026-11-20) ----
+  /** where the hub was opened from, so 'back' returns to the screen the couple left */
+  let gamesFrom = $state<'setup' | 'play'>('setup');
+  /** the shoot round's payload; the reducer owns it, this mirrors it for rendering */
+  let shootState = $state<{ mode: ShootMode; stage: ShootStage; shotCount: number; returnTo: Screen } | null>(null);
+  /** the closeness round's payload; the reducer owns it, this mirrors it for rendering */
+  let closerState = $state<{ game: GameId; stage: CloserStage; round: CloserRound; returnTo: Screen } | null>(null);
+  /** whether the current round ends on a reveal before its warm close */
+  let closerNeedsReveal = $state(false);
+  /** the wheel's payload; the reducer owns the target and the landing, this mirrors it */
+  let wheelState = $state<{ stage: WheelStage; targetId: WheelSegmentId; landedId: WheelSegmentId | null; returnTo: Screen } | null>(null);
+  /** the wildcard / your-call picker: null until the couple must choose a kind of card */
+  let wheelPick = $state<'wildcard' | 'your-call' | null>(null);
+  /** a night is in progress - the shoot round deals a card, so it needs one */
+  const nightLive = () => count > 0 || (night.drawIndex ?? 0) > 0;
+  /**
+   * Where a games round returns when it ends: the night if one is live (so "Back to
+   * the night" actually goes to the night), otherwise the setup screen. The round's
+   * exit button must land where the couple expects — the hub is a corridor, not a
+   * destination.
+   */
+  const gamesReturnTo = (): Screen =>
+    gamesFrom === 'play' && card ? { type: 'play', card, soft, landing } : { type: 'setup' };
   /** Seeds planted but not yet carried into a night (lib/seeds.ts). */
   let pendingSeeds = $state<Seed[]>(loadSeeds());
   /** pass-the-phone: when true, every draw deals the holder a PRIVATE card (PrivateCard flow) */
@@ -387,6 +454,72 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     resumeAvailable = loadNight();
   }
 
+  // ---- the naughty wheel ---------------------------------------------------
+  /**
+   * The segments on the wheel right now: the heat rules, plus the moves that only
+   * make sense while a night is live. The reducer picks from THIS list, so what the
+   * couple sees is exactly what can land.
+   */
+  function wheelPool(): WheelSegment[] {
+    const base = eligibleSegments({
+      heatCeiling: night.heatCeiling ?? 6,
+      infernoUnlocked: night.decks.includes('inferno'),
+    });
+    const live = nightLive();
+    // Pass the phone and End the Night both need a night to act on.
+    return base.filter((s) => live || (s.id !== 'H11' && s.id !== 'H14'));
+  }
+
+  function wheelSegment(): WheelSegment | null {
+    if (!wheelState?.landedId) return null;
+    return WHEEL_SEGMENTS.find((s) => s.id === wheelState!.landedId) ?? null;
+  }
+
+  function wheelPromise(): string {
+    const seg = wheelSegment();
+    return seg ? WHEEL_PROMISE[seg.id] : '';
+  }
+
+  function wheelAccept(types?: string[]) {
+    const seg = wheelSegment();
+    if (!seg) {
+      dispatch({ type: 'WHEEL_EXIT' });
+      return;
+    }
+    if (seg.category === 'move') {
+      // Wildcard and Your Call ask before they act: the pick IS the draw.
+      if ((seg.move === 'wildcard' || seg.move === 'your-call') && !types?.length) {
+        wheelPick = seg.move;
+        return;
+      }
+      // The moves the reducer cannot see: the decks, the softened card, the phone
+      // changing hands, the night ending.
+      switch (seg.move) {
+        case 'switch-decks':
+          setMode(mode === 'mixup' ? 'heat' : mode === 'heat' ? 'chill' : 'mixup');
+          persistNight();
+          break;
+        case 'soften-only':
+          soft = true;
+          break;
+        case 'pass-phone':
+          wheelPick = null;
+          // The app's own pass-the-phone flow: it draws the private card and hands
+          // the phone over. PTP_START is not a reducer transition, so calling the
+          // real entry point is what actually changes the phone.
+          startPtp();
+          return;
+        case 'end-night':
+          wheelPick = null;
+          dispatch({ type: 'END' });
+          return;
+        default:
+          break;
+      }
+    }
+    dispatch({ type: 'WHEEL_ACCEPT', types });
+  }
+
   function setMode(m: Mode) {
     mode = m;
     decks = m === 'inferno' ? ['inferno'] : [...ALL_DECKS.filter((d) => (m === 'chill' ? d === 'spark' || d === 'closer' : m === 'heat' ? d !== 'spark' && d !== 'closer' && d !== 'inferno' : d !== 'inferno'))];
@@ -414,6 +547,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     onStart={() => { clearNight(); (screen = 'splash'); }}
     onBrowse={() => { screen = 'browse'; }}
     onCustom={() => { screen = 'custom'; }}
+    onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
     seedsPlanted={pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
     onPtp={() => { clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp(); }}
@@ -500,6 +634,15 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       </div>
     {/if}
 
+    <!-- the games door: a floating button, NOT a seventh dock button. The dock row is
+         already at capacity on a 390px screen (four ghost buttons + Next + end), so a
+         seventh button there would clip. Floating above the dock costs no layout. -->
+    {#if !landing && !commanding && !retiredUndo}
+      <button class="gamefab" onclick={() => { gamesFrom = 'play'; screen = 'games'; }} data-testid="games-open" title="play a game instead of a card" aria-label="Play a game">
+        <Icon name="challenge" size={22} />
+      </button>
+    {/if}
+
     <nav class="dock glass" data-testid="dock">
       {#if landing}
         <button class="btn btn-primary" onclick={end} data-testid="finish">
@@ -553,6 +696,72 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       {/if}
     </nav>
   </main>
+{:else if screen === 'games'}
+  <GamesHub
+    onplay={(g) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesReturnTo() })}
+    onshoot={() => {
+      // With no night running, the shoot round OPENS one: it begins silently (no card
+      // yet) and the round's payoff card becomes the night's first card. That keeps the
+      // night tally honest - the card is dealt by the reducer's own draw path.
+      if (!nightLive()) { clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
+    }}
+    onclose={() => { screen = gamesFrom === 'play' ? 'play' : 'setup'; }}
+    onwheel={() => {
+      // With no night running, the wheel OPENS one: it begins silently (no card yet)
+      // so a card segment has a night to land in. Same rule as the shoot round.
+      if (!nightLive()) { clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      wheelPick = null;
+      dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
+    }}
+  />
+{:else if screen === 'shoot' && shootState}
+  <Shoot
+    mode={shootState.mode}
+    stage={shootState.stage}
+    shotCount={shootState.shotCount}
+    onhit={() => dispatch({ type: 'SHOOT_HIT' })}
+    onfallback={() => dispatch({ type: 'SHOOT_FALLBACK' })}
+    onroundend={() => dispatch({ type: 'SHOOT_ROUND_END' })}
+    onexit={() => dispatch({ type: 'SHOOT_EXIT' })}
+  />
+{:else if screen === 'closer' && closerState}
+  <Closer
+    game={closerState.game}
+    stage={closerState.stage}
+    round={closerState.round}
+    onbegin={() => dispatch({ type: 'CLOSER_BEGIN' })}
+    ontick={() => dispatch({ type: 'CLOSER_TICK' })}
+    onpickcomfort={(value) => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
+    ontap={() => dispatch({ type: 'CLOSER_TAP' })}
+    onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
+    onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
+    backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
+  />
+{:else if screen === 'wheel' && wheelState}
+  <Wheel
+    segments={wheelPool()}
+    targetId={wheelState.targetId}
+    spinning={wheelState.stage === 'spin'}
+    landedId={wheelState.landedId}
+    promise={wheelPromise()}
+    controls={!wheelPick}
+    onlanded={(id: WheelSegmentId) => dispatch({ type: 'WHEEL_LANDED', id })}
+    onaccept={() => wheelAccept()}
+    onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
+    onsoften={() => { soft = true; }}
+    onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
+  />
+  {#if wheelPick}
+    <div class="wheel-pick" data-testid="wheel-pick">
+      <p>{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
+      <div class="wheel-pick-row">
+        <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['truth']); }} data-testid="wheel-pick-truth">Truth</button>
+        <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['dare']); }} data-testid="wheel-pick-dare">Dare</button>
+        <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['challenge']); }} data-testid="wheel-pick-challenge">Challenge</button>
+      </div>
+    </div>
+  {/if}
 {:else if screen === 'celebrate'}
   <Celebration cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} onAgain={() => begin()} onHome={home} />
 {/if}
@@ -572,6 +781,19 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
      never fades. Desktop-width card treatment reused (the >=1024px breakpoint), plus a
      wider cap since the chrome is out of the way. */
   .stage.stage-mode { padding: clamp(10px, 1.6vmin, 20px); }
+  /* the wheel's kind-picker: the couple picks what the wheel promised to ask for */
+  .wheel-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: clamp(12px, 3vmin, 22px);
+    background: var(--glass);
+    border-top: 1px solid var(--edge);
+    z-index: 2;
+  }
+  .wheel-pick p { margin: 0; color: var(--ink); font-size: 1rem; }
+  .wheel-pick-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
   .stage.stage-mode .topbar:hover,
@@ -730,6 +952,24 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     color: var(--ember-soft); font-weight: 700; font-size: inherit;
   }
   .undobtn:active { transform: scale(0.96); }
+  /* the games door: floating above the dock so it never competes with the dock row */
+  .gamefab {
+    position: fixed;
+    right: clamp(12px, 3vmin, 24px);
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--glass);
+    border: 1px solid var(--edge-strong);
+    color: var(--ember-soft);
+    z-index: 35;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .gamefab:active { transform: scale(0.94); }
   .dock {
     display: flex;
     align-items: center;

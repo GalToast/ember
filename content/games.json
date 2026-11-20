@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "hold-thought",
+      "name": "Hold That Thought",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 45,
+      "intro": "A staring contest where losing is the point. Find the fleck you've never named.",
+      "warm": "You both broke. That's the game.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [
+        { "at": 0, "text": "Notice the exact colour of their eyes." },
+        { "at": 30, "text": "Find the fleck you've never named." }
+      ],
+      "suggests": []
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror, Mirror",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 60,
+      "intro": "Move slowly. Player A leads. Player B copies exactly. Slow.",
+      "warm": "You moved as one. Look how easily.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "compliment-rally",
+      "name": "Compliment Rally",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 60,
+      "intro": "Each compliment must add a new detail. Build a rally of specific praise.",
+      "warm": "The one you'll keep: {best line}.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [
+        { "at": 0, "text": "Give one specific compliment." },
+        { "at": 30, "text": "Add a detail to your partner's compliment." }
+      ],
+      "suggests": []
+    },
+    {
+      "id": "one-thing",
+      "name": "One Thing at a Time",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 90,
+      "intro": "Your move — one small tender thing. Then swap. No stacking.",
+      "warm": "Small things, on repeat. That's the whole secret.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "yes-and",
+      "name": "Yes, And…",
+      "group": "teamwork",
+      "players": 1,
+      "seconds": 60,
+      "intro": "We're opening a tiny restaurant on the moon. Each sentence starts with Yes, and…",
+      "warm": "You built a whole world and agreed the whole way.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "blind-build",
+      "name": "Blind Build",
+      "group": "togetherness",
+      "players": 1,
+      "seconds": 90,
+      "intro": "Player A sees a shape. Describe it without naming it. Player B draws what they hear.",
+      "warm": "Look what you made together.",
+      "touch": false,
+      "needsReveal": true,
+      "prompts": [
+        { "at": 0, "text": "A cat wearing a hat" },
+        { "at": 15, "text": "Describe without naming it." }
+      ],
+      "suggests": [
+        "The moon owes me three dollars.",
+        "A purple dragon with glasses."
+      ]
+    },
+    {
+      "id": "hot-cold",
+      "name": "Hot & Cold",
+      "group": "togetherness",
+      "players": 1,
+      "seconds": 120,
+      "intro": "One player walks. The other guides with warmth. The room itself becomes the game board.",
+      "warm": "You found it. Together.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "in-sync",
+      "name": "In Sync",
+      "group": "togetherness",
+      "players": 2,
+      "seconds": 30,
+      "intro": "Both phones show a shared 3-2-1 countdown. Tap when you feel the moment.",
+      "warm": "Close enough to count as one.",
+      "touch": false,
+      "needsReveal": true,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "slow-dance",
+      "name": "Slow Dance",
+      "group": "togetherness",
+      "players": 1,
+      "seconds": 90,
+      "intro": "A soft pulse sets the sway. Hold each other and move at 60 BPM.",
+      "warm": "One more song?",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "hand-stack",
+      "name": "Hand Stack",
+      "group": "togetherness",
+      "players": 1,
+      "seconds": 60,
+      "intro": "Hands stacked. No talking. Just breathe together for 60 seconds.",
+      "warm": "That was the whole conversation.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper It",
+      "group": "togetherness",
+      "players": 1,
+      "seconds": 60,
+      "intro": "Player A invents a silly sentence. Whisper it once into B's ear. B whispers what they hear.",
+      "warm": "You both heard something lovely.",
+      "touch": false,
+      "needsReveal": true,
+      "prompts": [
+        { "at": 0, "text": "The moon owes me three dollars." }
+      ],
+      "suggests": [
+        "The moon owes me three dollars.",
+        "A purple dragon with glasses."
+      ]
+    },
+    {
+      "id": "anchor",
+      "name": "The Anchor",
+      "group": "togetherness",
+      "players": 1,
+      "seconds": 75,
+      "intro": "Hands, shoulder, or just sit close? Choose how you want to land. Then share one true thing.",
+      "warm": "You said it, and you held on.",
+      "touch": true,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    }
+  ]
+}

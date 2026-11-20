@@ -158,7 +158,7 @@ export function newCustomCard(type: Card['type'], author: 'a' | 'b'): Card {
 
 const seen = new Set<string>();
 
-export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[]): Card | null {
+export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
   // into a deck would be dealt to couples who never opted into that band. `night.heatCeiling` is the
@@ -166,10 +166,18 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   // Default 6 preserves the pre-migration feel (everything used to be level 4) while leaving the
   // negotiable tiers opt-in only.
   const ceiling = ns.heatCeiling ?? DEFAULT_HEAT_CEILING;
+  // The wheel asks for a KIND of card (a truth or a dare, the hottest one left).
+  // The filter lives INSIDE the draw so the pool rules - ceiling, seen, retired,
+  // bomb pacing - stay in one place and a wheel draw can never slip past them.
+  const typeFilter = opts?.types;
+  const minLevel = opts?.minLevel;
+  const fits = (c: Card) =>
+    (!typeFilter || typeFilter.includes(c.type)) &&
+    (minLevel === undefined || clampLevel(c.level) >= minLevel);
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
     .concat(customCards ?? [])
-    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && clampLevel(c.level) <= ceiling);
+    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
   if (bombGap < 3) {
@@ -179,7 +187,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   if (pool.length === 0) {
     // deck exhausted: reset seen, retry once (custom cards stay in the pool)
     seen.clear();
-    pool = decks.flatMap((id) => DECKS[id].cards).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling);
+    pool = decks.flatMap((id) => DECKS[id].cards).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) return null;
   }
   // love-language balancing: half the time, prefer the least-served love language

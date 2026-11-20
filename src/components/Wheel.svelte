@@ -1,0 +1,235 @@
+<script lang="ts">
+  // The naughty wheel.
+  //
+  // GEOMETRY CONTRACT (the thing that makes this honest): every segment's BISECTOR
+  // is measured clockwise from the pointer at 12 o'clock. A segment i owns the wedge
+  // [i*step, (i+1)*step); its bisector sits at i*step + step/2. The spin's final
+  // rotation is `turns*360 - bisector(target)`, so the wedge the reducer chose lands
+  // EXACTLY under the pointer. The couple sees the segment that takes effect, and
+  // onlanded() reports that same segment - the reducer still owns the truth.
+  import type { WheelSegment, WheelSegmentId } from '../lib/wheel';
+
+  let {
+    segments,
+    targetId,
+    spinning,
+    landedId = null,
+    promise = '',
+    controls = true,
+    onlanded,
+    onaccept,
+    onskip,
+    onsoften,
+    onexit,
+  } = $props();
+
+  const CX = 175;
+  const CY = 175;
+  const R = 150;
+  const LABEL_R = 86;
+
+  let landed = $state(false);
+  let fired = $state(false);
+  let finalRotation = $state(0);
+  let wheelGroup = $state<SVGGElement | null>(null);
+  let frame: number | null = null;
+  /** plain (untracked) so the spin effect never re-enters itself */
+  let wasSpinning = false;
+
+  const n = $derived(segments.length);
+  const step = $derived(n > 0 ? 360 / n : 0);
+
+  const landedSegment = $derived(segments.find((s) => s.id === landedId) ?? null);
+
+  /** a point at `deg` degrees clockwise from 12 o'clock */
+  function point(deg: number, radius: number): { x: number; y: number } {
+    const rad = (deg * Math.PI) / 180;
+    return { x: CX + radius * Math.sin(rad), y: CY - radius * Math.cos(rad) };
+  }
+
+  /** the wedge path for segment i: [i*step, (i+1)*step) clockwise from the top */
+  function wedgePath(i: number): string {
+    const a = point(i * step, R);
+    const b = point((i + 1) * step, R);
+    const large = step > 180 ? 1 : 0;
+    return `M${CX} ${CY} L${a.x.toFixed(2)} ${a.y.toFixed(2)} A${R} ${R} 0 ${large} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)} A${R} ${R} 0 ${large} 0 ${CX} ${CY} Z`;
+  }
+
+  /** where a segment's middle sits, clockwise from the pointer */
+  function bisector(id: WheelSegmentId): number {
+    const i = segments.findIndex((s) => s.id === id);
+    if (i < 0) return 0;
+    return i * step + step / 2;
+  }
+
+  function applyRotation(deg: number): void {
+    if (wheelGroup) wheelGroup.style.transform = `rotate(${deg}deg)`;
+  }
+
+  function finish(): void {
+    if (frame !== null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+    applyRotation(finalRotation);
+    landed = true;
+    if (!fired) {
+      fired = true;
+      onlanded?.(targetId);
+    }
+  }
+
+  function startSpin(): void {
+    if (landed || fired) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // the target's bisector comes to the pointer; the randomness is in the NUMBER of
+    // turns, never in the landing - a spin that stops on a different segment than the
+    // one that takes effect is the one thing this wheel must never do.
+    const turns = 4;
+    finalRotation = turns * 360 - bisector(targetId);
+    if (reduced) {
+      finish();
+      return;
+    }
+    const duration = 3000;
+    let start: number | null = null;
+    const animate = (t: number): void => {
+      if (start === null) start = t;
+      const p = Math.min(1, (t - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      applyRotation(finalRotation * eased);
+      if (p < 1) frame = requestAnimationFrame(animate);
+      else finish();
+    };
+    frame = requestAnimationFrame(animate);
+  }
+
+  $effect(() => {
+    const now = spinning;
+    if (now && !wasSpinning) {
+      // a fresh spin: reset the wheel and the one-shot latch
+      landed = false;
+      fired = false;
+      finalRotation = 0;
+      applyRotation(0);
+      startSpin();
+    }
+    wasSpinning = now;
+  });
+</script>
+
+<div class="wheel-screen" data-testid="wheel-screen">
+  <svg
+    class="wheel"
+    viewBox="0 0 350 350"
+    aria-label="the naughty wheel"
+    data-testid="wheel-svg"
+  >
+    <circle cx={CX} cy={CY} r={R} fill="var(--glass)" />
+    <g bind:this={wheelGroup} class="wheel-disc">
+      {#each segments as segment, i (segment.id)}
+        <path
+          d={wedgePath(i)}
+          fill={segment.category === 'card' ? 'var(--ember-soft)' : 'var(--ink-dim)'}
+          stroke="var(--edge)"
+          stroke-width="1"
+          data-segment={segment.id}
+        />
+        {@const mid = point(i * step + step / 2, LABEL_R)}
+        <text
+          x={mid.x.toFixed(2)}
+          y={mid.y.toFixed(2)}
+          text-anchor="middle"
+          dominant-baseline="middle"
+          font-size="11"
+          fill="var(--ink)"
+          style="pointer-events: none;"
+        >
+          {segment.label}
+        </text>
+      {/each}
+    </g>
+    <!-- the pointer: fixed at 12 o'clock, outside the rotating disc -->
+    <path d={`M${CX} 14 L${CX - 9} 0 L${CX + 9} 0 Z`} fill="var(--ember)" />
+  </svg>
+
+  {#if spinning && !landed}
+    <p class="wheel-status" data-testid="wheel-spinning">Spinning…</p>
+  {/if}
+
+  {#if landedSegment}
+    <p class="wheel-landed" data-testid="wheel-landed">{landedSegment.label}</p>
+    {#if promise}
+      <p class="wheel-promise" data-testid="wheel-promise">{promise}</p>
+    {/if}
+  {/if}
+
+  {#if landed && controls}
+    <div class="wheel-actions">
+      <button class="btn btn-primary" onclick={() => onaccept?.()} data-testid="wheel-accept">
+        Take it
+      </button>
+      <button class="btn btn-ghost" onclick={() => onskip?.()} data-testid="wheel-skip">
+        Skip
+      </button>
+      <button class="btn btn-ghost" onclick={() => onsoften?.()} data-testid="wheel-soften">
+        Soften next
+      </button>
+      <button class="btn btn-ghost" onclick={() => onexit?.()} data-testid="wheel-exit">
+        Done
+      </button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .wheel-screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: clamp(12px, 3vmin, 28px);
+    text-align: center;
+    z-index: 1;
+  }
+  .wheel {
+    width: min(88vw, 350px);
+    height: auto;
+    max-height: 56vh;
+    overflow: visible;
+  }
+  .wheel-disc {
+    transform-box: view-box;
+    transform-origin: 175px 175px;
+    transition: none;
+  }
+  .wheel-status {
+    margin: 0;
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+  }
+  .wheel-landed {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(1.2rem, 4.4vmin, 1.9rem);
+    font-weight: 700;
+  }
+  .wheel-promise {
+    margin: 0;
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    max-width: 34ch;
+  }
+  .wheel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+</style>
