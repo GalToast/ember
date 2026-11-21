@@ -109,6 +109,7 @@ export interface State {
   persisted: Persisted;
   stageMode: boolean;
   commanding?: 'a' | 'b' | null;
+  ptp: boolean;
 }
 
 // ---- Initial state factory ----
@@ -139,6 +140,7 @@ export function createInitialState(): State {
     night,
     persisted,
     stageMode: false,
+    ptp: false,
   };
 }
 

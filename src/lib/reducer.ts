@@ -53,6 +53,71 @@ function wheelDrawOpts(
   };
 }
 
+/**
+ * Deal a private card for pass-the-phone.
+ * Unlike advanceNight, this does NOT flip the turn — the turn flips in PTP_DONE.
+ * All six mutations (count, drawIndex, seen, loveCounts, cardId, the deal) are atomic.
+ */
+function dealPrivateCard(state: State): State {
+  // ---- seeded authorship (same as advanceNight) ----
+  const nextCardNumber = state.night.drawIndex + 1;
+  const seed = dueSeed(state.night.seeds, nextCardNumber);
+  if (seed) {
+    const seeded = seedToCard(seed, nextCardNumber);
+    const seeds = (state.night.seeds ?? []).map((s) =>
+      s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s,
+    );
+    const night: NightState = {
+      ...state.night,
+      seeds,
+      drawIndex: nextCardNumber,
+      seen: [...state.night.seen, seeded.id],
+      cardId: seeded.id,
+      count: state.night.count + 1,
+      loveCounts: { ...state.night.loveCounts },
+      // turn is NOT flipped here — PTP_DONE flips it
+    };
+    trackLove(night, seeded);
+
+    return {
+      ...state,
+      screen: { type: 'private', card: seeded, turn: state.night.turn },
+      night,
+      ptp: true,
+      commanding: null,
+    };
+  }
+
+  const c = draw(
+    state.night.mode,
+    state.night.decks,
+    state.persisted.retired,
+    state.night,
+    undefined,
+    state.persisted.custom ?? [],
+  );
+  if (!c) return endNight(state);
+
+  const night: NightState = {
+    ...state.night,
+    count: state.night.count + 1,
+    drawIndex: state.night.drawIndex + 1,
+    seen: [...state.night.seen, c.id],
+    cardId: c.id,
+    loveCounts: { ...state.night.loveCounts }, // deep copy to avoid mutating input
+    // turn is NOT flipped here — PTP_DONE flips it
+  };
+  trackLove(night, c);
+
+  return {
+    ...state,
+    screen: { type: 'private', card: c, turn: state.night.turn },
+    night,
+    ptp: true,
+    commanding: null, // private cards are never command cards
+  };
+}
+
 function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; command?: 'a' | 'b' }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
@@ -223,11 +288,57 @@ export function reducer(state: State, event: Event): State {
       // the reducer refuses outside 'play' — so "Leave private mode" was a dead
       // button on the handoff screen (passthephone.journey: "exit returns to play").
       // This is the same advance as NEXT, but reachable from handoff/private, and it
-      // counts the public card it deals.
+      // counts the public card it deals. ptp is cleared because the flow ends.
       return advanceNight({
         ...state,
+        ptp: false,
         night: { ...state.night, count: state.night.count + 1 },
       });
+
+    // ---- pass-the-phone (slice 4) -------------------------------------------
+    // The private card lives in the SCREEN (type: 'private'), never in NightState.
+    // State.ptp is the flow flag spanning private -> handoff -> private.
+    // The turn flips ONLY in PTP_DONE (not in the deal).
+    case 'PTP_START': {
+      // Enter the flow and deal the FIRST private card to the current turn holder.
+      // No public draw first — the App's current behaviour.
+      if (state.ptp) return state; // already in flow: identity
+      return dealPrivateCard({ ...state, ptp: true });
+    }
+
+    case 'PTP_NEXT': {
+      // Deal the next private card (the SIX mutations from nextPrivate: count,
+      // drawIndex, seen, loveCounts, cardId, and the deal) as ONE transition.
+      // Turn does NOT flip here — PTP_DONE flips it.
+      if (!state.ptp) return state; // flow not active: identity
+      return dealPrivateCard(state);
+    }
+
+    case 'PTP_DONE': {
+      // Private card has been read; phone passes to other player.
+      // Clear private card, FLIP night.turn exactly once, keep cardId, go to handoff.
+      if (!state.ptp || state.screen.type !== 'private') return state;
+      const flippedTurn = state.night.turn === 'a' ? 'b' : 'a';
+      return {
+        ...state,
+        screen: { type: 'handoff', turn: flippedTurn, ptp: true },
+        night: { ...state.night, turn: flippedTurn },
+        // ptp stays true, commanding already null from dealPrivateCard
+      };
+    }
+
+    case 'PTP_HANDOFF_DONE': {
+      // If flow not active, return to setup (identity-safe).
+      // Otherwise deal the next private card (i.e. PTP_NEXT).
+      if (!state.ptp) return { ...state, screen: { type: 'setup' } };
+      return dealPrivateCard(state);
+    }
+
+    case 'PTP_END': {
+      // Leave the flow: ptp = false, no private card, end the night.
+      if (!state.ptp) return state;
+      return endNight({ ...state, ptp: false });
+    }
 
     case 'END':
       // Ending is legal from the private/handoff screens too: a couple can decide to

@@ -36,6 +36,10 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     let screenState: Screen;
     if (screen === 'play' && card) {
       screenState = { type: 'play', card, soft, landing };
+    } else if (screen === 'private') {
+      screenState = { type: 'private', card: null as any, turn: night.turn };
+    } else if (screen === 'handoff') {
+      screenState = { type: 'handoff', turn: night.turn, ptp: true };
     } else if (screen === 'shoot' && shootState) {
       screenState = { type: 'shoot', ...shootState };
     } else if (screen === 'closer' && closerState) {
@@ -45,7 +49,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     } else {
       screenState = { type: screen } as Screen;
     }
-    const state: State = { screen: screenState, night, persisted, stageMode };
+    const state: State = { screen: screenState, night, persisted, stageMode, ptp };
+    // ptp is a local mirror of the reducer's State.ptp, updated in write-back below.
     const next = reducer(state, event);
     // Write back: screen string + play payloads
     screen = next.screen.type as typeof screen;
@@ -59,6 +64,19 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       card = next.screen.card;
       soft = next.screen.soft;
       landing = next.screen.landing;
+    }
+    // Write back: private screen carries the private card
+    if (next.screen.type === 'private') {
+      // Mirror the private card for the PrivateCard component to render.
+      // The reducer owns the state; this is a render mirror only.
+      privateCard = next.screen.card;
+    } else {
+      // Clear private card mirror when leaving private screen
+      privateCard = null;
+    }
+    // Write back: handoff screen carries turn + ptp flag
+    if (next.screen.type === 'handoff') {
+      // ptp flag comes from screen.ptp (reducer sets it)
     }
     // Write back: the games screens carry their own payload, the same way the play
     // screen's card/soft/landing are written back - the UI renders the reducer's truth,
@@ -140,6 +158,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     // the celebrate transition: the reducer CLEARS the night there, and re-saving
     // it would resurrect a ghost night the couple already finished.
     if (next.night !== state.night && next.screen.type !== 'celebrate') persistNight();
+    // Mirror ptp from reducer (State.ptp is the flow flag)
+    // Note: ptp is also on the handoff/private screens, but State.ptp is the canonical flag.
+    ptp = next.ptp;
     stageMode = next.stageMode;
   }
   let names = $state(persisted.names);
@@ -179,10 +200,6 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     gamesFrom === 'play' && card ? { type: 'play', card, soft, landing } : { type: 'setup' };
   /** Seeds planted but not yet carried into a night (lib/seeds.ts). */
   let pendingSeeds = $state<Seed[]>(loadSeeds());
-  /** pass-the-phone: when true, every draw deals the holder a PRIVATE card (PrivateCard flow) */
-  let ptp = $state(false);
-  /** the private card currently held (already drawn + marked seen) */
-  let privateCard = $state<Card | null>(null);
   let card = $state<Card | null>(null);
   let soft = $state(false);
   // UX-10(C) (audit 2026-11-10): stage mode — what the 'fullscreen for the TV' button
@@ -194,6 +211,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let count = $state(0);
   let landing = $state(false);
   let commanding = $state<'a' | 'b' | null>(null); // whose command the current card is
+  let ptp = $state(false); // pass-the-phone flow flag (mirrored from reducer)
+  let privateCard = $state<Card | null>(null); // private card for rendering (mirrored from reducer's private screen)
   let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'spent' | 'gifted' } | null>(null); // celebration line
   let relOpen = $state(false); // release popover
   // UX-2 (audit 2026-11-10): 'End the night' is the most destructive action on the dock and
@@ -239,11 +258,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   function persistNight() {
     night.decks = [...decks];
     night.mode = mode;
-    // in pass-the-phone the dealt card lives in privateCard (public `card` stays null);
-    // while a handoff is pending BOTH are null — keep the last persisted cardId so the
-    // night never looks dead mid-handoff (resume lands on the handoff screen)
-    const nextCardId = card?.id ?? privateCard?.id ?? null;
-    if (nextCardId !== null || !ptp) night.cardId = nextCardId;
+    // night.cardId is managed by the reducer (PTP_START/PTP_NEXT set it;
+    // PTP_DONE keeps it pointing at the last dealt card for resume).
+    // The App just mirrors the reducer's night, so no local privateCard logic needed.
     night.ptp = ptp;
     night.count = count;
     night.skips = skips;
@@ -329,7 +346,6 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     // turn becomes 'b' (next dealer) while release.holder stays 'a' — matching the card in play.
     night.release = { holder: 'b', state: 'held' }; // starts with the NEXT dealer; gift/keep shows on their turn
     ptp = false;
-    privateCard = null;
     // Carry the planted seeds into the night. They are the only part of the night
     // written by the couple rather than dealt to them, so they survive begin()
     // and are cleared from pre-night storage the moment the night owns them.
@@ -351,42 +367,23 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 
   // ---- pass-the-phone flow ----
   function startPtp() {
-    ptp = true;
-    nextPrivate(); // first private card goes to the turn holder (a) directly — no public draw first
-  }
-
-  function nextPrivate() {
-    const c = draw(mode, decks, persisted.retired, night, undefined);
-    if (!c) { end(); return; }
-    privateCard = c;
-    count += 1;
-    night.drawIndex += 1;
-    night.seen = [...night.seen, c.id];
-    trackLove(night, c);
-    night.cardId = c.id;
+    dispatch({ type: 'PTP_START' });
     persistNight();
-    screen = 'private';
   }
 
   function privateDone() {
-    // the private card has been read; the phone passes; the other player gets theirs
-    privateCard = null;
-    night.turn = night.turn === 'a' ? 'b' : 'a';
-    // keep cardId pointing at the last dealt card so an interruption here resumes into the handoff
+    dispatch({ type: 'PTP_DONE' });
     persistNight();
-    screen = 'handoff';
   }
 
   function handoffDone() {
-    if (!ptp) { screen = 'setup'; return; }
-    nextPrivate();
+    dispatch({ type: 'PTP_HANDOFF_DONE' });
+    persistNight();
   }
 
   function endPtp() {
-    // leaving pass-the-phone: back to normal play (tokens/skips/skips carry over)
-    ptp = false;
-    privateCard = null;
-    end();
+    dispatch({ type: 'PTP_END' });
+    // PTP_END goes to celebrate via endNight; unlockScreen/swell happen in end()
   }
 
   function resume() {
@@ -407,9 +404,10 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     // pass-the-phone resume: NEVER render the stored card publicly (privacy).
     // Mid-handoff (ptp=true): go to the handoff screen. Mid-private-card: re-deal a fresh
     // private card for the turn holder (the old one stays seen — no reuse, no leak).
+    // NOTE: The reducer's RESUME case (slice 5) will handle the mid-private-card case.
+    // For now, the App resumes to handoff for any ptp night, preserving privacy.
     if (n.ptp) {
       ptp = true;
-      privateCard = null;
       night.seen = n.seen || [];
       night.loveCounts = n.loveCounts || {};
       night.drawIndex = n.drawIndex || 0;
@@ -577,7 +575,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
       <button class="btn primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
-        <button class="btn ghost" onclick={() => { ptp = false; privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
+        <button class="btn ghost" onclick={() => { ptp = false; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
         <button class="btn ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
       </div>
     </div>
