@@ -15,7 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start preview and run journeys
+        env:
+          BASE: http://127.0.0.1:4173
+          PW_ROOT: ${{ github.workspace }}
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          PREVIEW_PID=$!
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173 >/dev/null && break
+            sleep 1
+          done
+          npm run test:journeys
+          kill $PREVIEW_PID
   deploy:
+    needs: journeys
     runs-on: ubuntu-latest
     environment:
       name: github-pages
