@@ -546,8 +546,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
     onStart={() => { clearNight(); (screen = 'splash'); }}
-    onBrowse={() => { screen = 'browse'; }}
-    onCustom={() => { screen = 'custom'; }}
+    onBrowse={() => { dispatch({ type: 'BROWSE' }) }}
+    onCustom={() => { dispatch({ type: 'CUSTOM' }) }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
     seedsPlanted={pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
@@ -565,10 +565,10 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     retired={persisted.retired}
     onRetire={(id) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
-    onClose={() => { screen = 'setup'; }}
+    onClose={() => { dispatch({ type: 'BROWSE_CLOSE' }) }}
   />
 {:else if screen === 'custom'}
-  <CustomDeck names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />
+  <CustomDeck names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />
 {:else if screen === 'handoff'}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
