@@ -108,6 +108,7 @@ export interface State {
   night: NightState;
   persisted: Persisted;
   stageMode: boolean;
+  commanding?: 'a' | 'b' | null;
 }
 
 // ---- Initial state factory ----

@@ -50,12 +50,12 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     // Write back: screen string + play payloads
     screen = next.screen.type as typeof screen;
     if (next.screen.type === 'play') {
-      // A command is consumed by the very next deal. `commanding = null` used to live
-      // in advance(); with advance() gone, the banner stayed mounted forever after the
-      // first command and the dock never came back (tokens.journey: "dock restored
-      // after command"). Cleared only when the card actually changed, so a SOFTEN
-      // cannot be used to escape a command card.
-      if (next.screen.card.id !== card?.id) commanding = null;
+      // The reducer owns the commanding flag: advanceNight sets it on a COMMAND deal
+      // and clears it on every other deal (NEXT, SKIP, RETIRE, WHEEL_ACCEPT card,
+      // SHOOT_ROUND_END, PTP_EXIT, START_NIGHT). SOFTEN does NOT deal, so it preserves
+      // commanding — a soften cannot be used to escape a command card.
+      // Mirror the reducer's value (undefined -> null for the UI).
+      commanding = next.commanding ?? null;
       card = next.screen.card;
       soft = next.screen.soft;
       landing = next.screen.landing;
@@ -122,6 +122,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       // (Phase 6 deleted advance(), which was the only thing that wrote them.)
       count = next.night.count;
       skips = next.night.skips;
+      // Tokens are owned by the reducer (COMMAND, RELEASE_SPEND, etc.); mirror them.
+      night.tokens = next.night.tokens;
     }
     // Write back: persisted. The reducer appends to `nights` in endNight() and
     // saves it, but the component kept its pre-night array — so the finale said
@@ -284,11 +286,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   function spendToken() {
     // spend the CURRENT player's token: their next card is a command they issue —
     // the draw engine serves it, and the card plays with 'command' framing (no skip)
-    const who = night.turn;
-    if ((night.tokens?.[who] ?? 0) <= 0) return;
-    night.tokens = { ...night.tokens, [who]: night.tokens[who] - 1 };
-    next();
-    commanding = who; // AFTER advance — advance clears it; this card is now the command
+    // The reducer handles the spend AND the deal atomically in one COMMAND event.
+    dispatch({ type: 'COMMAND' });
     persistNight();
   }
 

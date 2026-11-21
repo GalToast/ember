@@ -53,7 +53,7 @@ function wheelDrawOpts(
   };
 }
 
-function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): State {
+function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; command?: 'a' | 'b' }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
   // shape as any other card and carries no author badge — the finale names the
@@ -76,7 +76,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       lastType: seeded.type,
       typeRun: state.night.lastType === seeded.type ? (state.night.typeRun ?? 0) + 1 : 1,
     };
-    return { ...state, screen: playScreen(seeded, false, false), night };
+    return { ...state, screen: playScreen(seeded, false, false), night, commanding: opts?.command ?? null };
   }
 
   let c = draw(
@@ -119,6 +119,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     ...state,
     screen: playScreen(c, false, false),
     night,
+    commanding: opts?.command ?? null,
   };
 }
 
@@ -196,6 +197,17 @@ export function reducer(state: State, event: Event): State {
     case 'SOFTEN': {
       if (state.screen.type !== 'play') return state;
       return { ...state, screen: { ...state.screen, soft: !state.screen.soft } };
+    }
+
+    case 'COMMAND': {
+      if (state.screen.type !== 'play') return state;
+      const who = state.night.turn;
+      if ((state.night.tokens?.[who] ?? 0) <= 0) return state;
+      const spent = {
+        ...state,
+        night: { ...state.night, count: state.night.count + 1, tokens: { ...state.night.tokens, [who]: state.night.tokens[who] - 1 } },
+      };
+      return advanceNight(spent, state.screen.card, { command: who });
     }
 
     case 'RETIRE': {
