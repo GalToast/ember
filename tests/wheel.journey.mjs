@@ -11,6 +11,33 @@ const check = (name, ok, detail = '') => {
   if (!ok) fail++;
 };
 
+// Segment outcome expectations (derived from WHEEL_PROMISE and reducer behavior)
+// Card segments: deal a NEW card → play screen with card text + dock
+// Move segments returning to night (H05,H06,H07,H10): existing card stays → play screen with card text + dock
+// Move-pick segments (H08,H09): deal NEW card after pick → play screen with card text + dock
+// H11 (pass-phone): private screen (no play card, no dock)
+// H14 (end-night): celebration screen (no play card, no dock)
+const SEGMENT_OUTCOME = {
+  // Card segments: produce a visible card, night continues with dock
+  H01: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'a card from tonight\'s decks' },
+  H02: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'a card from the after-dark decks' },
+  H03: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'a truth, a dare, or a challenge' },
+  H04: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'a dare or a challenge' },
+  H12: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'a surprise — anything but what came last' },
+  H13: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'the hottest card still in tonight\'s pool' },
+  // Move segments returning to night with dock (existing card remains visible)
+  H05: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'the night switches to a different set of decks' },
+  H06: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'the night deals from the hot decks from now on' },
+  H07: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'the next card shows its softened version' },
+  H10: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'the turn swaps hands' },
+  // Move segments with picker then card
+  H08: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'you pick the kind of card' },
+  H09: { type: 'play-screen', hasCardText: true, hasDock: true, desc: 'the other player picks the kind of card' },
+  // Move segments with distinct screens
+  H11: { type: 'private-screen', hasCardText: false, hasDock: false, hasPrivateScreen: true, desc: 'the phone changes hands for a private card' },
+  H14: { type: 'celebration-screen', hasCardText: false, hasDock: false, hasCelebrationScreen: true, desc: 'the night ends, warm' },
+};
+
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -99,19 +126,50 @@ const check = (name, ok, detail = '') => {
   // ---- Test 5: taking it does something ------------------------------------
   console.log('\n--- Test 5: taking it does something ---');
   const segmentId = visual.ids[idx];
+  const expected = SEGMENT_OUTCOME[segmentId];
   check('the accept button is there', (await page.getByTestId('wheel-accept').count()) === 1);
+  check('segment has known outcome contract', !!expected, `segment=${segmentId}`);
+  
   await page.getByTestId('wheel-accept').click();
-  // a card segment deals a real card; a move segment changes the night. Either way
-  // the wheel screen must be gone.
+  
+  // For H08/H09 (wildcard/your-call), a picker appears before the card is dealt
+  if (segmentId === 'H08' || segmentId === 'H09') {
+    await page.waitForSelector('[data-testid="wheel-pick"]', { state: 'visible', timeout: 5000 });
+    check('wheel pick screen shown for wildcard/your-call', (await page.getByTestId('wheel-pick').count()) === 1);
+    // Pick 'truth' as a valid type (always available in the pool)
+    await page.getByTestId('wheel-pick-truth').click();
+  }
+  
+  // The wheel screen must close for all segments
   await page.waitForSelector('[data-testid="wheel-screen"]', { state: 'detached', timeout: 15000 });
   check('the wheel closed on accept', (await page.getByTestId('wheel-screen').count()) === 0);
+  
+  // Segment-aware outcome verification
   const cardText = await page.locator('.card .text').first().textContent().catch(() => null);
   const cardDealt = (cardText || '').trim().length > 0;
   const nightStill = (await page.getByTestId('dock').count()) === 1;
+  const privateScreen = (await page.getByTestId('private-card').count()) === 1;
+  const handoffScreen = (await page.getByTestId('handoff').count()) === 1;
+  const celebrationScreen = (await page.getByTestId('celebration').count()) === 1;
+  
+  let outcomeOk = false;
+  let outcomeDetail = '';
+  
+  if (expected.type === 'play-screen') {
+    outcomeOk = cardDealt && nightStill;
+    outcomeDetail = `card=${cardDealt} dock=${nightStill} (expected: play screen with card + dock)`;
+  } else if (expected.type === 'private-screen') {
+    outcomeOk = privateScreen || handoffScreen;
+    outcomeDetail = `private=${privateScreen} handoff=${handoffScreen} (expected: private or handoff screen)`;
+  } else if (expected.type === 'celebration-screen') {
+    outcomeOk = celebrationScreen;
+    outcomeDetail = `celebration=${celebrationScreen} (expected: celebration screen)`;
+  }
+  
   check(
-    'the landing produced a card or a live night',
-    cardDealt || nightStill,
-    `segment=${segmentId} card=${cardDealt ? 'yes' : 'no'} night=${nightStill}`,
+    `the landing produced the correct outcome for ${segmentId} (${expected.desc})`,
+    outcomeOk,
+    `segment=${segmentId} ${outcomeDetail}`,
   );
 
   // ---- Test 6: zero errors -------------------------------------------------
