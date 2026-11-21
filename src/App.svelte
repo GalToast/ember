@@ -100,6 +100,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.drawIndex = next.night.drawIndex;
       night.cardId = next.night.cardId;
       night.turn = next.night.turn;
+      night.release = next.night.release;
       night.landing = next.night.landing;
       night.lastType = next.night.lastType;
       night.typeRun = next.night.typeRun;
@@ -294,14 +295,13 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   // ---- release token: one per night, spend or gift (transfer is implicit in gifting) ----
   function spendRelease() {
     if (!night.release || night.release.state !== 'held') return;
-    night.release = { holder: night.release.holder, state: 'spent' };
+    dispatch({ type: 'RELEASE_SPEND' });
     persistNight();
     releaseUsed = night.release;
   }
   function giftRelease() {
     if (!night.release || night.release.state !== 'held') return;
-    const to = night.release.holder === 'a' ? 'b' : 'a';
-    night.release = { holder: to, state: 'held' }; // gifted = the OTHER player now holds it
+    dispatch({ type: 'RELEASE_GIFT' });
     persistNight();
   }
 

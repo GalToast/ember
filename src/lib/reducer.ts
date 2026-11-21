@@ -437,6 +437,27 @@ export function reducer(state: State, event: Event): State {
       return { ...state, screen: state.screen.returnTo };
     }
 
+    case 'RELEASE_SPEND': {
+      const release = state.night.release;
+      if (!release || release.state !== 'held') return state;
+      return {
+        ...state,
+        night: { ...state.night, release: { holder: release.holder, state: 'spent' } },
+      };
+    }
+
+    case 'RELEASE_GIFT': {
+      const release = state.night.release;
+      if (!release || release.state !== 'held') return state;
+      return {
+        ...state,
+        night: {
+          ...state.night,
+          release: { holder: release.holder === 'a' ? 'b' : 'a', state: 'held' },
+        },
+      };
+    }
+
     case 'HOME':
       return { ...state, screen: { type: 'setup' } };
 
