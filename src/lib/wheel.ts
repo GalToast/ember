@@ -41,7 +41,7 @@ export const WHEEL_PROMISE: Record<WheelSegmentId, string> = {
 	H03: 'a truth, a dare, or a challenge',
 	H04: 'a dare or a challenge',
 	H05: 'the night switches to a different set of decks',
-	H06: 'the night gets one level hotter',
+	H06: 'the night deals from the hot decks from now on',
 	H07: 'the next card shows its softened version',
 	H08: 'you pick the kind of card',
 	H09: 'the other player picks the kind of card',

@@ -15,7 +15,7 @@
   import Wheel from './components/Wheel.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
-  import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, type Mode, MODES, ALL_DECKS } from './lib/game.svelte';
+  import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
@@ -104,9 +104,14 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.lastType = next.night.lastType;
       night.typeRun = next.night.typeRun;
       night.lastBombIndex = next.night.lastBombIndex;
-      // Double Down raises the ceiling - without this the wheel's move would change
-      // the night in the reducer and vanish in the UI.
-      if (next.night.heatCeiling !== undefined) night.heatCeiling = next.night.heatCeiling;
+      // The wheel's "Switch Decks" and "Double Down" change the night's vibe. The
+      // REDUCER decides it and the App mirrors it - the App never writes the night
+      // itself for a game move. The heat ceiling is deliberately absent: nothing in
+      // this app may raise it (setup-item1.journey asserts exactly that).
+      if (next.night.mode !== night.mode) mode = next.night.mode;
+      if (next.night.decks?.length && next.night.decks.join() !== decks.join()) {
+        decks = [...next.night.decks];
+      }
       if (next.night.loveCounts) night.loveCounts = next.night.loveCounts;
       // Seeds carry `at`/`cardId` once dealt; without this write-back the persisted
       // night kept the pre-deal array and a resumed night could not rebuild the card.
@@ -492,13 +497,10 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
         wheelPick = seg.move;
         return;
       }
-      // The moves the reducer cannot see: the decks, the softened card, the phone
-      // changing hands, the night ending.
+      // The moves the reducer cannot see: the softened card, the phone changing
+      // hands, the night ending. The night's OWN numbers (the vibe, the decks) are
+      // the reducer's - the App only mirrors them.
       switch (seg.move) {
-        case 'switch-decks':
-          setMode(mode === 'mixup' ? 'heat' : mode === 'heat' ? 'chill' : 'mixup');
-          persistNight();
-          break;
         case 'soften-only':
           soft = true;
           break;
@@ -522,7 +524,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 
   function setMode(m: Mode) {
     mode = m;
-    decks = m === 'inferno' ? ['inferno'] : [...ALL_DECKS.filter((d) => (m === 'chill' ? d === 'spark' || d === 'closer' : m === 'heat' ? d !== 'spark' && d !== 'closer' && d !== 'inferno' : d !== 'inferno'))];
+    decks = decksForMode(m);
   }
 
   function toggleDeck(id: DeckId) {

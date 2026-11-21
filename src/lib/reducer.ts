@@ -11,8 +11,8 @@
  */
 
 import type { Card, DeckId } from './schema';
-import type { NightState } from './game.svelte';
-import { draw, drawWarmLanding, save, saveNight, clearNight, trackLove, seedSeen, load } from './game.svelte';
+import type { NightState, Mode } from './game.svelte';
+import { draw, drawWarmLanding, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode } from './game.svelte';
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
 import { makeRound } from './closer';
@@ -395,10 +395,25 @@ export function reducer(state: State, event: Event): State {
             night: { ...state.night, turn: state.night.turn === 'a' ? 'b' : 'a' },
             screen: state.screen.returnTo,
           };
-        case 'double-down':
+        case 'switch-decks': {
+          // The reducer owns the night's numbers: the vibe cycles and the decks
+          // follow it, exactly like the setup screen's vibe switch. The App only
+          // mirrors the result - it does not write the night itself.
+          const nextMode: Mode =
+            state.night.mode === 'mixup' ? 'heat' : state.night.mode === 'heat' ? 'chill' : 'mixup';
           return {
             ...state,
-            night: { ...state.night, heatCeiling: Math.min(10, (state.night.heatCeiling ?? 6) + 1) },
+            night: { ...state.night, mode: nextMode, decks: decksForMode(nextMode) },
+            screen: state.screen.returnTo,
+          };
+        }
+        case 'double-down':
+          // The heat CEILING is fixed at 6 by design (the app's own rail says so, and
+          // nothing in the app may raise it). So Double Down moves the night onto the
+          // hot DECKS: the next card really is hotter, and the ceiling never moves.
+          return {
+            ...state,
+            night: { ...state.night, decks: decksForMode('heat') },
             screen: state.screen.returnTo,
           };
         case 'wildcard':

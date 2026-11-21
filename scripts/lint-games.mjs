@@ -23,15 +23,17 @@ function hasSlashConstruction(text) {
   if (unquoted.startsWith('/') && unquoted.length > 1 && unquoted[1] !== '/') return true;
   // Pattern 3: trailing whitespace + "/" (simple check)
   if (unquoted.endsWith('/')) return true;
-  // Pattern 4: a tight slash construction - no spaces at all ("kiss/hug", "and/or").
-  // Same banned construction, and it used to walk straight through the gate.
+  // Pattern 4: a slash with space on ONE side only ("kiss /hug", "kiss/ hug") - the
+  // same banned construction, and it used to walk straight through the gate.
+  if (/\s\/|\/\s/.test(unquoted)) return true;
+  // Pattern 5: a tight slash construction - no spaces at all ("kiss/hug", "and/or").
   if (/[A-Za-z0-9)\]"]\/[A-Za-z0-9(\["']/.test(unquoted)) return true;
   return false;
 }
 
 // --- Regex gates (mirror lint-decks.mjs) ---
 
-const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
+const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ed|ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
 const SENSE_MY = /\bmy\b/i;
 const SENSE_I = /^I /;
 const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;

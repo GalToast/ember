@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const DECKS_DIR = 'content/decks';
 const TYPES = ['truth', 'dare', 'challenge', 'ice', 'topic'];
 const STILTED = /^Invite them to |^Invite a |^Invite an /;
-const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
+const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ed|ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
 // v2.5.2: sense + anatomy gates now live in lint (was: post-hoc scripts)
 const SENSE_MY = /\bmy\b/i;
 const SENSE_I = /^I /;

@@ -118,6 +118,70 @@ const check = (name, ok, detail = '') => {
   console.log('\n--- Test 6: zero errors ---');
   check('zero console/page errors', errors.length === 0, errors[0] || 'no errors');
 
+  // ---- Test 7: reduced motion lands instantly, AND lands correctly ---------
+  console.log('\n--- Test 7: reduced motion lands instantly ---');
+  const rmCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  });
+  const rm = await rmCtx.newPage();
+  rm.on('pageerror', (e) => errors.push('pageerror(reduced): ' + e.message));
+  rm.on('console', (m) => {
+    if (m.type() === 'error') errors.push('console(reduced): ' + m.text());
+  });
+  await rm.addInitScript(() => {
+    const md = navigator.mediaDevices;
+    if (md)
+      md.getUserMedia = async () => {
+        throw new DOMException('Permission denied', 'NotAllowedError');
+      };
+  });
+  await rm.goto(BASE, { waitUntil: 'networkidle' });
+  await rm.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await rm.reload({ waitUntil: 'networkidle' });
+  await rm.waitForTimeout(400);
+  await rm.getByTestId('name-a').fill('Fred');
+  await rm.getByTestId('name-b').fill('Christen');
+  await rm.getByTestId('start').click();
+  await rm.waitForTimeout(500);
+  const rmSplash = (await rm.getByTestId('begin').count())
+    ? rm.getByTestId('begin')
+    : rm.getByTestId('begin-late');
+  await rmSplash.click();
+  await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
+  await rm.getByTestId('games-open').click();
+  await rm.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
+  const t0 = Date.now();
+  await rm.getByTestId('games-wheel').click();
+  await rm.waitForSelector('[data-testid="wheel-landed"]', { state: 'visible', timeout: 6000 });
+  const elapsed = Date.now() - t0;
+  check('reduced motion lands without the 3s spin', elapsed < 2500, `${elapsed}ms`);
+  const rmLanded = ((await rm.getByTestId('wheel-landed').textContent()) || '').trim();
+  const rmVisual = await rm.evaluate(() => {
+    const disc = document.querySelector('.wheel-disc');
+    const m = new DOMMatrixReadOnly(getComputedStyle(disc).transform);
+    let rot = (Math.atan2(m.b, m.a) * 180) / Math.PI;
+    if (rot < 0) rot += 360;
+    const ids = [...document.querySelectorAll('.wheel-disc path[data-segment]')].map((p) =>
+      p.getAttribute('data-segment'),
+    );
+    const labels = [...document.querySelectorAll('.wheel-disc text')].map((t) => t.textContent.trim());
+    return { rot, ids, labels };
+  });
+  const rmStep = 360 / rmVisual.ids.length;
+  const rmBisector = (((-rmVisual.rot % 360) + 360) % 360);
+  const rmIdx = Math.round((rmBisector - rmStep / 2) / rmStep);
+  const rmUnder = rmVisual.labels[((rmIdx % rmVisual.ids.length) + rmVisual.ids.length) % rmVisual.ids.length];
+  check(
+    'reduced motion still lands on the segment that takes effect',
+    rmUnder === rmLanded,
+    `pointer="${rmUnder}" landed="${rmLanded}"`,
+  );
+  await rmCtx.close();
+
   await browser.close();
   console.log(`\n${fail ? `${fail} JOURNEY FAILS` : 'ALL JOURNEY TESTS PASS'}`);
   process.exit(fail ? 1 : 0);

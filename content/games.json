@@ -12,8 +12,14 @@
       "touch": false,
       "needsReveal": false,
       "prompts": [
-        { "at": 0, "text": "Notice the exact colour of their eyes." },
-        { "at": 30, "text": "Find the fleck you've never named." }
+        {
+          "at": 0,
+          "text": "Notice the exact colour of their eyes."
+        },
+        {
+          "at": 30,
+          "text": "Find the fleck you've never named."
+        }
       ],
       "suggests": []
     },
@@ -41,8 +47,14 @@
       "touch": false,
       "needsReveal": false,
       "prompts": [
-        { "at": 0, "text": "Give one specific compliment." },
-        { "at": 30, "text": "Add a detail to your partner's compliment." }
+        {
+          "at": 0,
+          "text": "Give one specific compliment."
+        },
+        {
+          "at": 30,
+          "text": "Add a detail to your partner's compliment."
+        }
       ],
       "suggests": []
     },
@@ -83,8 +95,14 @@
       "touch": false,
       "needsReveal": true,
       "prompts": [
-        { "at": 0, "text": "A cat wearing a hat" },
-        { "at": 15, "text": "Describe without naming it." }
+        {
+          "at": 0,
+          "text": "A cat wearing a hat"
+        },
+        {
+          "at": 15,
+          "text": "Describe without naming it."
+        }
       ],
       "suggests": [
         "The moon owes me three dollars.",
@@ -154,7 +172,10 @@
       "touch": false,
       "needsReveal": true,
       "prompts": [
-        { "at": 0, "text": "The moon owes me three dollars." }
+        {
+          "at": 0,
+          "text": "The moon owes me three dollars."
+        }
       ],
       "suggests": [
         "The moon owes me three dollars.",

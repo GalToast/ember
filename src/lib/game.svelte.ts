@@ -16,6 +16,23 @@ export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] 
 
 export const ALL_DECKS: DeckId[] = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'inferno'];
 
+/**
+ * The decks that belong to a vibe. ONE place, because the setup screen's vibe pills
+ * and the wheel's "Switch Decks" move must agree on what a vibe means.
+ */
+export function decksForMode(m: Mode): DeckId[] {
+  if (m === 'inferno') return ['inferno'];
+  return [
+    ...ALL_DECKS.filter((d) =>
+      m === 'chill'
+        ? d === 'spark' || d === 'closer'
+        : m === 'heat'
+          ? d !== 'spark' && d !== 'closer' && d !== 'inferno'
+          : d !== 'inferno',
+    ),
+  ];
+}
+
 import spark from '../../content/decks/spark.json';
 import closer from '../../content/decks/closer.json';
 import slowburn from '../../content/decks/slowburn.json';
