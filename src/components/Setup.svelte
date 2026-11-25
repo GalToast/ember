@@ -500,6 +500,18 @@
      reason. On short viewports the decorative intro line yields (the teaching line below it says
      the same thing in fewer words) and the column tightens, so setup fits one screen. */
   @media (max-height: 900px) {
+    /* Phone ordering (2026-11-25). S23 reports 360x780 CSS px (1080x2340 @ density 480), and
+       with a RESUMED night the column ran past the fold even after compaction: name fields,
+       four vibe tiles, the Advanced disclosure and the rails summary all sat between the user
+       and the only action that matters. `display: contents` lets the CTA and the details become
+       direct children of the column, so order can put Start right under the vibe picker and
+       leave the rails/Advanced/secondary entries below it — same DOM, same handlers, same
+       testids; only the visual order changes on short screens. */
+    .cta-row { display: contents; }
+    .cta { order: 1; width: min(92vw, 560px); }
+    .advanced { order: 2; }
+    .rails { order: 3; width: min(92vw, 560px); }
+    .more { order: 4; }
     .wrap { gap: 9px; padding-block: 14px; }
     header p.dim { display: none; }
     h1 { font-size: clamp(24px, 5vmin, 34px); }
