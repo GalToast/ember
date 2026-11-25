@@ -1,0 +1,116 @@
+/**
+ * Ember card-fit journey � validates that timed card with speak (slowburn-006)
+ * is fully readable at 360x780: no clipping of prompt or speak text,
+ * timer is compact, and fade affordances render.
+ * Run: node tests/card-fit.journey.mjs   (needs preview on :4183)
+ */
+import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+let fail = 0;
+function check(name, cond, detail) {
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` � ${detail}` : ''));
+  if (!cond) fail++;
+}
+const body = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  // Seed both global and live night state so the night is never empty
+  await page.evaluate(() => {
+    localStorage.setItem('ember.v1', JSON.stringify({
+      names: { a: 'Fred', b: 'Christen' },
+      nights: [{ date: '2026-11-25', cards: 1, mode: 'mixup' }],
+      retired: []
+    }));
+    localStorage.setItem('ember.night', JSON.stringify({
+      mode: 'mixup',
+      decks: ['slowburn'],
+      cardId: 'slowburn-006',
+      count: 1,
+      skips: 6,
+      seen: [],
+      loveCounts: {},
+      drawIndex: 0,
+      lastBombIndex: -1,
+      safeword: '',
+      landing: false,
+      heatCeiling: 6,
+      tokens: { a: 3, b: 3 },
+      turn: 'a',
+      release: { holder: 'a', state: 'held' }
+    }));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  // Resume the night (proven pattern from verify-ember-p1p2.mjs): target the VISIBLE BUTTON,
+  // not a text node — the setup copy also contains the word 'tonight'.
+  const resume = page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
+  check('resume offer visible', await resume.count() > 0);
+  if (await resume.count()) await resume.click();
+  await page.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
+  await page.waitForTimeout(400);
+
+  // Check the card is visible and has the expected content
+  const card = page.locator('[data-testid="card"]');
+  check('card rendered after night seed', await card.count() > 0);
+
+  // Check prompt text is fully rendered (not clipped) using scrollHeight check
+  const textscrollHeight = await page.evaluate(() => {
+    const w = document.querySelector('.textscroll');
+    return w ? w.scrollHeight - w.clientHeight : 0;
+  });
+  check('prompt scroll gap <= 4px (no clip)', textscrollHeight <= 4, textscrollHeight + 'px gap');
+
+  // Check .textscroll .more tracks real overflow (no false fade once the card fits)
+  const textscrollHasMore = await page.locator('.textscroll.more').count() > 0;
+  check('.textscroll.more tracks overflow', textscrollHasMore === (textscrollHeight > 4),
+    `more=${textscrollHasMore} gap=${textscrollHeight}`);
+
+  // Check speak text is fully rendered (not clipped)
+  const speakSection = page.locator('.speak');
+  const speakHasSection = await speakSection.count() > 0;
+  check('speak section rendered after seed', speakHasSection);
+  if (speakHasSection) {
+    // Check speak overflow gap
+    const speakGap = await page.evaluate(() => {
+      const w = document.querySelector('.speak');
+      return w ? w.scrollHeight - w.clientHeight : 0;
+    });
+    check('speak scroll gap <= 4px (no clip)', speakGap <= 4, speakGap + 'px gap');
+
+    // Check .speak .more tracks real overflow (no false fade once the card fits)
+    const speakHasMore = await page.locator('.speak.more').count() > 0;
+    check('.speak.more tracks overflow', speakHasMore === (speakGap > 4),
+      `more=${speakHasMore} gap=${speakGap}`);
+  }
+
+  // Check timer is compact (texty class should be applied since shown.speak && timebox > 0)
+  const cardHasTexty = await card.first().getAttribute('class');
+  check('timer compact for timed card with speak (texty class)', cardHasTexty && cardHasTexty.includes('texty'),
+    cardHasTexty ? cardHasTexty : '');
+
+  // Check position: relative on .speak
+  const speakPos = await page.locator('.speak').evaluate((el) => {
+    return window.getComputedStyle(el).position;
+  });
+  check('.speak has position: relative', speakPos === 'relative', speakPos);
+
+  check('no console/page errors', errors.length === 0, errors[0] || '');
+
+  await browser.close();
+  console.log(fail ? '\nCARD-FIT JOURNEY FAIL (' + String(fail) + ')' : '\nCARD-FIT JOURNEY PASS');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('journey error:' + e.message); process.exit(1); });

@@ -67,6 +67,23 @@
     return () => clearTimeout(t);
   });
 
+  /* Speak overflow tracking - mirrors textscroll pattern */
+  let speakWrap = $state<HTMLDivElement | null>(null);
+  let speakOverflowing = $state(false);
+  function updateSpeakOverflow() {
+    const w = speakWrap;
+    if (!w) { speakOverflowing = false; return; }
+    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
+    if (more !== speakOverflowing) speakOverflowing = more;
+  }
+  $effect(() => {
+    const _spk = shown.speak;
+    const _cls = sizeClass;
+    void _spk; void _cls;
+    const t = setTimeout(updateSpeakOverflow, 0);
+    return () => clearTimeout(t);
+  });
+
   const fill = (s: string | undefined) =>
     s ? s.replaceAll('{a}', names.a || 'you').replaceAll('{b}', names.b || 'them') : s;
 
@@ -191,7 +208,7 @@
    * number is the information, the ring is not - so an inline style is used here because ringStyle
    * above is inline and would otherwise win over a class.
    */
-  const texty = $derived(sizeClass === 'sm' || sizeClass === 'xs');
+  const texty = $derived(sizeClass === 'sm' || sizeClass === 'xs' || (shown.speak && (shown.timebox ?? 0) > 0));
   const timerStyle = $derived(
     texty
       ? 'background: rgba(255,179,92,0.10); border: 1px solid rgba(255,179,92,0.28); padding: 5px 14px; width: auto; height: auto; aspect-ratio: auto; border-radius: 999px;'
@@ -242,7 +259,7 @@
   </div>
 
   {#if shown.speak && !isSoft}
-    <aside class="speak">
+    <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} onscroll={() => updateSpeakOverflow()}>
       <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
       <p>{shown.speak}</p>
     </aside>
@@ -368,7 +385,7 @@
      292px of content, so a long card was mostly scrolled out of sight. Shrink the type one step
      and let the window keep more of the card before it starts to scroll. */
   @media (max-height: 480px) {
-    .card { padding: 10px 14px; gap: 6px; }
+    .card { padding: 10px 14px; gap: 4px; }
     .text.lg { font-size: clamp(15px, 3.9vmin, 22px); line-height: 1.35; }
     .text.xl { font-size: clamp(17px, 4.2vmin, 26px); line-height: 1.3; }
     .textscroll { min-height: 2.8em; }
@@ -383,6 +400,16 @@
     scrollbar-width: none;
   }
   .textscroll::-webkit-scrollbar { display: none; }
+  .textscroll.more::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
   .textscroll.more::after { opacity: 1; }
   .text::-webkit-scrollbar { display: none; }
   .text.xl { font-size: clamp(27px, 6.4vmin, 66px); }
@@ -414,14 +441,27 @@
     text-align: left;
     /* Secondary content yields to the prompt. 38% was still too generous on a 618px card: with
        prompt 203px + timer 112px + badges, the speak block had 138px for 88 chars and clipped
-       mid-word with no cue. Cap tighter and let it scroll; the fade below applies to .text only. */
+       mid-word with no cue. Cap tighter and let it scroll; the fade below applies when more content remains. */
     flex: 0 1 auto;
     max-height: 30%;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+    position: relative;
   }
   .speak::-webkit-scrollbar { display: none; }
+  /* Bottom fade affordance on speak: dark-to-transparent gradient at bottom when content overflows. */
+  .speak.more::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .speak.more::after { opacity: 1; }
   .speak-label {
     display: flex; align-items: center; gap: 6px;
     font-size: clamp(10px, 1.3vmin, 12px); font-weight: 700; letter-spacing: 0.16em;
@@ -446,7 +486,11 @@
   /* The timer RING is 112px of decoration. On a text-heavy card (sizeClass sm/xs) that is the
      single biggest non-essential consumer, and taking it back is what lets the prompt fit instead of
      being dimmed behind a fade. Compact form keeps the number - which is the actual information. */
-  .card.texty .timer {
+  .card.texty :global(.band) {
+    height: clamp(48px, 12%, 80px);
+  }
+
+.card.texty .timer {
     width: auto;
     aspect-ratio: auto;
     height: auto;

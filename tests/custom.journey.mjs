@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const BASE = process.env.BASE || 'http://127.0.0.1:4183';
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
@@ -17,7 +17,7 @@ function check(name, cond, detail = '') {
 
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -34,6 +34,25 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(400);
   check('custom deck opens', await page.getByTestId('custom-deck').count() === 1);
   check('empty state shown', /No cards yet/.test(await page.locator('body').textContent() || ''));
+
+  // P2: at 390px the brand stays one line and both author-tab bounding boxes are inside the viewport
+  const head = page.locator('.head');
+  const brand = page.locator('.brand');
+  const whoBtns = page.locator('.who-btn');
+  check('brand text fully inside viewport rect', await page.evaluate(
+    (el) => el.getBoundingClientRect().right <= window.innerWidth,
+    await brand.elementHandle()
+  ));
+  check('both author buttons present', await whoBtns.count() === 2);
+  // bounding box checks: each author button must be fully inside viewport
+  check('author button a fully inside viewport', await page.evaluate(
+    (btn) => btn.getBoundingClientRect().right <= window.innerWidth && btn.getBoundingClientRect().bottom <= window.innerHeight,
+    await whoBtns.nth(0).elementHandle()
+  ));
+  check('author button b fully inside viewport', await page.evaluate(
+    (btn) => btn.getBoundingClientRect().right <= window.innerWidth && btn.getBoundingClientRect().bottom <= window.innerHeight,
+    await whoBtns.nth(1).elementHandle()
+  ));
 
   // 1. write a dare: validation should demand a soften
   await page.getByTestId('write-dare').click();
