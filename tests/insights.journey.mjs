@@ -4,6 +4,7 @@
  * Run: node tests/insights.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -43,7 +44,7 @@ const seedNights = [
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   // UX-8: seeded nights mean Start lands on the late splash
-  await page.getByTestId('begin-late').click().catch(() => page.getByTestId('begin').click());
+  await stepThroughSplash(page);
   await page.waitForTimeout(400);
   // end immediately (landing → finish)
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
@@ -72,7 +73,7 @@ const seedNights = [
   await page2.locator('input').nth(1).fill('B');
   await page2.getByTestId('start').click();
   await page2.waitForTimeout(300);
-  await page2.getByTestId('begin').click();
+  await stepThroughSplash(page2);
   await page2.waitForTimeout(400);
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
   await page2.locator('.icon-btn.end').click();

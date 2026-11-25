@@ -2,7 +2,6 @@
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
   import Splash from './components/Splash.svelte';
-  import SplashLate from './components/SplashLate.svelte';
   import CardView from './components/Card.svelte';
   import Browse from './components/Browse.svelte';
   import CustomDeck from './components/CustomDeck.svelte';
@@ -314,6 +313,22 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     dispatch({ type: 'RETIRE' });
   }
 
+  // Whether the one-time 'Get close.' ritual precedes this night. Only the FIRST night gets it:
+  // a returning couple already knows the game, and SplashLate was costing them a mandatory tap
+  // (its 2.2 s timer set a flag nothing read). See the splash block's comment.
+  let beginAfterSplash = $state(false);
+
+  function onStartNight() {
+    clearNight();
+    if (persisted.nights.length === 0) {
+      beginAfterSplash = true;
+      screen = 'splash';
+    } else {
+      beginAfterSplash = false;
+      begin();
+    }
+  }
+
   function begin(silent = false) {
     unlockAudio();
     lockScreen();
@@ -546,7 +561,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     resumeLabel={resumeAvailable ? `Resume your night — ${resumeAvailable.count} cards in` : ''}
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
-    onStart={() => { clearNight(); (screen = 'splash'); }}
+    onStart={() => { clearNight(); onStartNight(); }}
     onBrowse={() => { screen = 'browse'; }}
     onCustom={() => { screen = 'custom'; }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
@@ -593,12 +608,12 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 {:else if screen === 'splash'}
   <!-- UX-8 (audit 2026-11-10): 'Get close.' is a fact (the phone is the only thing between
        you), not a choice — it earns its modal moment on the FIRST night, then gets out of
-       the way. Later nights start straight into play. -->
-  {#if persisted.nights.length === 0}
-    <Splash onBegin={() => begin()} />
-  {:else}
-    <SplashLate onBegin={() => begin()} />
-  {/if}
+       the way. Later nights start straight into play.
+       2026-11-25: 'straight into play' was a lie — returning nights rendered SplashLate, whose
+       2.2 s timer set a `ready` flag nothing ever read, so every return night demanded a second
+       tap after 'Start the night'. That component is no longer in the flow (deleted): a night in
+       the books means begin() immediately, so 'Start the night' is the only tap. -->
+  <Splash onBegin={() => { beginAfterSplash = false; begin(); }} />
 {:else if screen === 'play' && card}
   <main class="stage" class:stage-mode={stageMode} data-testid="stage">
     <div class="topbar">

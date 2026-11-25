@@ -11,6 +11,7 @@
  * Run: node tests/reporting.journey.mjs   (needs the preview server on :4173)
  */
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -33,10 +34,7 @@ async function beginNight(page) {
   await inputs.nth(0).fill('Fred');
   await inputs.nth(1).fill('Christen');
   await page.getByTestId('start').click();
-  const begin = (await page.getByTestId('begin').count())
-    ? page.getByTestId('begin')
-    : page.getByTestId('begin-late');
-  await begin.click();
+  await stepThroughSplash(page);
   await page.waitForTimeout(600);
 }
 

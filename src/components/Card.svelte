@@ -364,6 +364,15 @@
      The `local` gradient trick painted a band across the first line instead (visible as a dark
      rectangle behind the opening words), because `local` positions relative to the scroll origin.
      A sibling overlay anchored to the scroll container's bottom is predictable. */
+  /* Short viewports (landscape phones). Measured at 780x360: the text window was 196px tall for
+     292px of content, so a long card was mostly scrolled out of sight. Shrink the type one step
+     and let the window keep more of the card before it starts to scroll. */
+  @media (max-height: 480px) {
+    .card { padding: 10px 14px; gap: 6px; }
+    .text.lg { font-size: clamp(15px, 3.9vmin, 22px); line-height: 1.35; }
+    .text.xl { font-size: clamp(17px, 4.2vmin, 26px); line-height: 1.3; }
+    .textscroll { min-height: 2.8em; }
+  }
   .textscroll {
     position: relative;
     flex: 1 1 auto;

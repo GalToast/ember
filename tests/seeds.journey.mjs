@@ -12,6 +12,7 @@
  * Run: node tests/seeds.journey.mjs   (needs the preview server on :4173)
  */
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 // PW_ROOT: the shared box installs Playwright under semantic-explorer; override with
 // PW_ROOT when running elsewhere. See AGENTS/README for the shared-tooling convention.
@@ -79,8 +80,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   // ---- play: the wishes must stay hidden until their cards ----
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
-  const begin = (await page.getByTestId('begin').count()) ? page.getByTestId('begin') : page.getByTestId('begin-late');
-  await begin.click();
+  await stepThroughSplash(page);
   await page.waitForTimeout(600);
 
   check('card 1 does not leak a seed', !(await body(page)).includes(WISH_A));

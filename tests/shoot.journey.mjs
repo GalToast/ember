@@ -18,6 +18,7 @@
  */
 
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -60,8 +61,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('start').click();
   await page.waitForTimeout(500);
   // The FIRST night opens on the splash ("Get close."); step through it to the night.
-  const splash = (await page.getByTestId('begin').count()) ? page.getByTestId('begin') : page.getByTestId('begin-late');
-  await splash.click();
+  await stepThroughSplash(page);
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
 
   // ---- Test 1: the round is reachable -------------------------------------
@@ -147,8 +147,7 @@ function check(name, cond, detail = '') {
   await page2.locator('input').nth(1).fill('Christen');
   await page2.getByTestId('start').click();
   await page2.waitForTimeout(500);
-  const splash2 = (await page2.getByTestId('begin').count()) ? page2.getByTestId('begin') : page2.getByTestId('begin-late');
-  await splash2.click();
+  await stepThroughSplash(page2);
   await page2.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
   await page2.getByTestId('games-open').click();
   await page2.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });

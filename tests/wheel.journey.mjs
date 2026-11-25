@@ -1,6 +1,7 @@
 // The naughty wheel: a spin lands the segment the reducer picked, the segment under
 // the pointer IS the segment that takes effect, and the promise on screen is kept.
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -66,10 +67,7 @@ const SEGMENT_OUTCOME = {
   await page.getByTestId('name-b').fill('Christen');
   await page.getByTestId('start').click();
   await page.waitForTimeout(500);
-  const splash = (await page.getByTestId('begin').count())
-    ? page.getByTestId('begin')
-    : page.getByTestId('begin-late');
-  await splash.click();
+  await stepThroughSplash(page);
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
 
   // ---- Test 1: the hub offers the wheel ------------------------------------
@@ -205,10 +203,7 @@ const SEGMENT_OUTCOME = {
   await rm.getByTestId('name-b').fill('Christen');
   await rm.getByTestId('start').click();
   await rm.waitForTimeout(500);
-  const rmSplash = (await rm.getByTestId('begin').count())
-    ? rm.getByTestId('begin')
-    : rm.getByTestId('begin-late');
-  await rmSplash.click();
+  await stepThroughSplash(rm);
   await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
   await rm.getByTestId('games-open').click();
   await rm.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });

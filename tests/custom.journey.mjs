@@ -3,6 +3,7 @@
  * Run: node tests/custom.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -82,7 +83,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   // UX-8: seeded nights mean Start lands on the late splash
-  await page.getByTestId('begin-late').click().catch(() => page.getByTestId('begin').click());
+  await stepThroughSplash(page);
   await page.waitForTimeout(500);
   let found = false;
   for (let i = 0; i < 6 && !found; i++) {

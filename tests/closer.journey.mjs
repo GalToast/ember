@@ -19,6 +19,7 @@
  */
 
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -48,8 +49,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('start').click();
   await page.waitForTimeout(500);
   // The FIRST night opens on the splash ("Get close."); step through it to the night.
-  const splash = (await page.getByTestId('begin').count()) ? page.getByTestId('begin') : page.getByTestId('begin-late');
-  await splash.click();
+  await stepThroughSplash(page);
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
   check('night started, dock visible', await page.getByTestId('dock').count() === 1);
 

@@ -39,6 +39,9 @@
   } = $props();
 
   let warn = $state(false);
+  // 'start fresh instead' sits one thumb-width under 'Resume your night' and throws away a night
+  // in progress. It now asks first (2026-11-25); the confirm is inline so it never leaves setup.
+  let freshArmed = $state(false);
   // Land at the top (2026-11-25). The setup column is a scroll container, and the S23 play-test
   // showed it opening mid-page (the resume button cut off at the top) — a restored scroll
   // position from a previous visit, not a layout fault. A returning user should see the brand
@@ -97,7 +100,15 @@
     <!-- UX-12 (audit 2026-11-10): the resume counter grows unbounded across test sessions
          and there was no way to discard an old night. A quiet 'start fresh' link, not a
          destructive-looking control — most nights you just resume. -->
-    <button class="fresh" onclick={onRestart}>start fresh instead</button>
+    {#if freshArmed}
+      <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
+        <span class="fc-q">Discard the night in progress?</span>
+        <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
+        <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
+      </div>
+    {:else}
+      <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh instead</button>
+    {/if}
   {/if}
 
   <section class="names" data-testid="names">
@@ -129,8 +140,13 @@
     </div>
     <div class="modes">
       {#each MODES as m (m.id)}
-        <button class="mode" class:on={mode === m.id} data-mode={m.id} data-testid="mode-{m.id}" onclick={() => { setMode(m.id); warn = m.id === 'inferno'; }}>
-          <span class="m-name">{m.name}</span>
+        <button class="mode" class:on={mode === m.id} data-mode={m.id} data-testid="mode-{m.id}" aria-pressed={mode === m.id} onclick={() => { setMode(m.id); warn = m.id === 'inferno'; }}>
+          <span class="m-top">
+            <span class="m-name">{m.name}</span>
+            <!-- selected state must not rely on colour alone (2026-11-25): a filled check renders
+                 for colour-blind users and in direct sunlight, where the orange border reads as grey -->
+            {#if mode === m.id}<span class="m-check" aria-hidden="true">✓</span>{/if}
+          </span>
           <span class="m-blurb dim">{m.blurb}</span>
         </button>
       {/each}
@@ -197,7 +213,7 @@
            four lines are in the DOM (tests read textContent, and it opens on demand). -->
       <details class="rails-d">
         <summary>
-          <span class="sec-label">Before you start</span>
+          <span class="sec-label">Safety</span>
           <span class="glance dim">heat ≤6 · soften · never again · safe word</span>
         </summary>
         <ul class="rail-list">
@@ -308,6 +324,14 @@
     background: rgba(126, 201, 138, 0.1); border: 1px solid rgba(126, 201, 138, 0.4);
     color: var(--good); font-weight: 600; font-size: clamp(13px, 1.8vmin, 15px);
   }
+  .fresh-confirm {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 14px; padding: 8px 12px; border-radius: var(--r-sm);
+    border: 1px solid rgba(255, 122, 61, 0.45); background: rgba(179, 69, 31, 0.12);
+  }
+  .fc-q { font-size: 13px; color: var(--ink); }
+  .fresh-confirm .fresh { margin: 0; min-height: 44px; }
+  .fc-yes { color: var(--ember-soft); font-weight: 700; }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;
@@ -368,6 +392,8 @@
     0%, 100% { box-shadow: 0 0 32px rgba(255, 61, 110, 0.22); }
     50% { box-shadow: 0 0 44px rgba(255, 61, 110, 0.35); }
   }
+  .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
   .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
   .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
 
@@ -535,6 +561,25 @@
     .rail-list { font-size: 12.5px; }
     .more { gap: 6px; }
     .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; min-height: 44px; }
+  }
+
+  /* Landscape phones (<=460px tall). Measured 2026-11-25 at 780x360: the column needed 709px
+     against a 360px fold, so the CTA sat at y=446 — completely off screen — and the four vibe
+     tiles stacked two-by-two. Landscape is a real surface here: the Android manifest sets no
+     screenOrientation, so the app rotates. One row of vibes, no blurbs, no brand, and the CTA
+     lands inside the fold; the secondary entries stay below it. */
+  @media (max-height: 460px) {
+    .wrap { gap: 5px; padding-block: 6px; }
+    .brand { display: none; }
+    h1 { font-size: clamp(17px, 3.4vmin, 24px); }
+    header, .teach { gap: 2px; }
+    .teach { display: none; }
+    .resume, .fresh { min-height: 40px; }
+    .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .m-blurb { display: none; }
+    .mode { padding: 7px 9px; }
+    .start { padding: 10px 26px; font-size: 15px; }
+    .rails-d > summary { padding-block: 4px; }
   }
 
   /* Very short phones (<=780 CSS px, e.g. 360x740). Measured: the last row of
