@@ -183,13 +183,22 @@
        the pre-ITEM-1 baseline had it visible at y~589 on a 1280x720 screen. -->
   <div class="cta-row">
     <section class="rails" data-testid="rails">
-      <span class="sec-label">Before you start</span>
-      <ul class="rail-list">
-        <li><strong>Heat ceiling</strong> — nothing above heat level 6 of 10. Automatic.</li>
-        <li><strong>Soften</strong> — under the card, shows the easier version.</li>
-        <li><strong>Never again</strong> — under the card, retires it for good.</li>
-        <li><strong>Safe word</strong> — set it with Inferno; it shows above heat 6.</li>
-      </ul>
+      <!-- UX (2026-11-25): the four rails used to print as four full lines above the CTA,
+           which is most of what pushed the Start button below an 844-tall phone fold. They are
+           now a one-line glanceable summary that expands on tap. Nothing is removed: the same
+           four lines are in the DOM (tests read textContent, and it opens on demand). -->
+      <details class="rails-d">
+        <summary>
+          <span class="sec-label">Before you start</span>
+          <span class="glance dim">heat ≤6 · soften · never again · safe word</span>
+        </summary>
+        <ul class="rail-list">
+          <li><strong>Heat ceiling</strong> — nothing above heat level 6 of 10. Automatic.</li>
+          <li><strong>Soften</strong> — under the card, shows the easier version.</li>
+          <li><strong>Never again</strong> — under the card, retires it for good.</li>
+          <li><strong>Safe word</strong> — set it with Inferno; it shows above heat 6.</li>
+        </ul>
+      </details>
     </section>
 
     <div class="cta">
@@ -217,21 +226,26 @@
       {/if}
     </div>
   </div>
-  <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
-    <Icon name="challenge" size={15} /> Play a game instead
-  </button>
-  <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
-    <Icon name="truth" size={15} /> Browse the decks first
-  </button>
-  <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
-    <Icon name="skip" size={15} /> Pass-the-phone night
-  </button>
-  <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
-    <Icon name="heart" size={15} /> Write your own card
-  </button>
-  <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
-    <Icon name="bomb" size={15} /> {seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed for tonight` : 'Plant something for them'}
-  </button>
+  <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
+       single biggest reason a phone user had to scroll past the primary action. They keep every
+       handler and testid but sit in a two-column grid, so the fold ends after Start. -->
+  <div class="more" data-testid="more">
+    <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
+      <Icon name="challenge" size={15} /> Play a game instead
+    </button>
+    <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
+      <Icon name="truth" size={15} /> Browse the decks first
+    </button>
+    <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
+      <Icon name="skip" size={15} /> Pass-the-phone night
+    </button>
+    <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
+      <Icon name="heart" size={15} /> Write your own card
+    </button>
+    <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+      <Icon name="bomb" size={15} /> {seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed for tonight` : 'Plant something for them'}
+    </button>
+  </div>
 </div>
 
 <style>
@@ -471,11 +485,43 @@
     50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
   }
   .browse-btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 24px; border-radius: var(--r-pill);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 14px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
-    font-size: clamp(13px, 1.8vmin, 15px); font-weight: 700;
+    font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
     transition: all 0.2s var(--spring);
+  }
+  /* two columns, so five entries cost three rows instead of five full-width pills */
+  .more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(92vw, 560px); }
+  .more > .browse-btn:last-child { grid-column: 1 / -1; }
+
+  /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
+     four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no
+     reason. On short viewports the decorative intro line yields (the teaching line below it says
+     the same thing in fewer words) and the column tightens, so setup fits one screen. */
+  @media (max-height: 900px) {
+    .wrap { gap: 9px; padding-block: 14px; }
+    header p.dim { display: none; }
+    h1 { font-size: clamp(24px, 5vmin, 34px); }
+    .mode { padding: 9px 12px; gap: 1px; }
+    /* one line of blurb per vibe: the full text stays in the DOM for screen readers/tests,
+       the tile just stops charging 2 lines of height for it */
+    .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .rail-list { font-size: 12.5px; }
+    .more { gap: 6px; }
+    .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; }
+  }
+
+  /* Very short phones (<=780 CSS px, e.g. 360x740). Measured: the last row of
+     secondary entries still cost 54px more than the viewport, so trim padding and the
+     disclosure summary rather than hiding any entry. */
+  @media (max-height: 780px) {
+    .wrap { gap: 6px; padding-block: 9px; }
+    h1 { font-size: clamp(22px, 4.6vmin, 30px); }
+    .rails-d > summary { padding-block: 4px; }
+    .more { gap: 5px; }
+    .browse-btn { padding: 8px 9px; font-size: 11.5px; }
+    .browse-btn :global(svg) { display: none; }
   }
   .browse-btn:active { transform: scale(0.96); }
   .browse-btn:hover { color: var(--ink); border-color: var(--edge-strong); }
