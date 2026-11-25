@@ -365,7 +365,7 @@
   .picker { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
   .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .sec-label { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-soft); }
-  .tiny { font-size: 11.5px; }
+  .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
   .modes { display: grid; grid-template-columns: repeat(2, minmax(130px, 170px)); gap: 8px; width: 100%; justify-content: center; }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -470,6 +470,12 @@
     width: min(92vw, 560px); display: flex; flex-direction: column; gap: 6px;
     padding: 12px 16px; border-radius: var(--r-md);
     background: var(--glass); border: 1px solid var(--edge);
+  }
+  /* Measured 2026-11-25: the safety disclosure rendered 297x24 — the smallest target in the app
+     and the only way into the consent rails. 44px floor, same as every other control. */
+  .rails-d > summary {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    min-height: 44px; padding-block: 8px; cursor: pointer;
   }
   .rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }

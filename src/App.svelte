@@ -180,6 +180,18 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   /** the private card currently held (already drawn + marked seen) */
   let privateCard = $state<Card | null>(null);
   let card = $state<Card | null>(null);
+  /**
+   * Screen-reader announcement for the deal (2026-11-25). The card swaps in place with no focus
+   * move, so without a live region a screen-reader user hears nothing when a new card arrives —
+   * the game is silent for them. Polite, not assertive: it must not interrupt text being read.
+   */
+  let cardAnnounce = $state('');
+  $effect(() => {
+    const c = card;
+    if (!c) { cardAnnounce = ''; return; }
+    const kind = c.type === 'ice' ? 'warm-up' : c.type;
+    cardAnnounce = `New ${kind} card. Heat ${c.level} of 10.`;
+  });
   let soft = $state(false);
   // UX-10(C) (audit 2026-11-10): stage mode — what the 'fullscreen for the TV' button
   // always promised. Fullscreen + a .stage-mode class on the app root; CSS fades the
@@ -615,6 +627,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
        the books means begin() immediately, so 'Start the night' is the only tap. -->
   <Splash onBegin={() => { beginAfterSplash = false; begin(); }} />
 {:else if screen === 'play' && card}
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   <main class="stage" class:stage-mode={stageMode} data-testid="stage">
     <div class="topbar">
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>

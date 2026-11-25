@@ -12,8 +12,25 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Ember</title>
+    <!-- FIRST PAINT (2026-11-25): measured ~1.5s of pure black before the app mounted, which is
+         the single most-seen frame in the product. This is inline so it paints with the document
+         and costs no request; main.ts removes it once Svelte has mounted. It is aria-hidden and
+         replaces nothing: #app mounts above it. -->
+    <style>
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #1a0d12 0%, #0a0609 70%); }
+      #boot .b-mark { display: grid; place-items: center; gap: 14px; animation: bootBreath 2.4s ease-in-out infinite; }
+      #boot svg { width: 44px; height: 44px; color: #ff6b35; filter: drop-shadow(0 0 18px rgba(255, 107, 53, 0.45)); }
+      #boot .b-word { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.34em; text-transform: uppercase; color: #ffc46b; }
+      @keyframes bootBreath { 0%, 100% { opacity: 0.75; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1.02); } }
+      @media (prefers-reduced-motion: reduce) { #boot .b-mark { animation: none; } }
+      #boot.gone { opacity: 0; transition: opacity 240ms ease; pointer-events: none; }
+    </style>
   </head>
   <body>
+    <div id="boot" aria-hidden="true"><div class="b-mark">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12c-1.8 4.3-9.3 9-9.3 9z"/></svg>
+      <span class="b-word">Ember</span>
+    </div></div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
