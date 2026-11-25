@@ -5,7 +5,7 @@
  */
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { chromium } = require('C:/Users/HP/repos/semantic-explorer/node_modules/playwright/index.js');
+const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 let fail = 0;

@@ -12,7 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const PW_ROOT = process.env.PW_ROOT || 'C:/Users/HP/repos/semantic-explorer';
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
 const PORT = Number(process.env.EMBER_JOURNEY_PORT || 4180);

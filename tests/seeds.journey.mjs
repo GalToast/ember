@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 // PW_ROOT: the shared box installs Playwright under semantic-explorer; override with
 // PW_ROOT when running elsewhere. See AGENTS/README for the shared-tooling convention.
-const PW_ROOT = process.env.PW_ROOT || 'C:/Users/HP/repos/semantic-explorer';
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
