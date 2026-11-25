@@ -39,6 +39,14 @@
   } = $props();
 
   let warn = $state(false);
+  // Land at the top (2026-11-25). The setup column is a scroll container, and the S23 play-test
+  // showed it opening mid-page (the resume button cut off at the top) — a restored scroll
+  // position from a previous visit, not a layout fault. A returning user should see the brand
+  // and headline first, never a half-scrolled setup.
+  function landAtTop(node: HTMLElement) {
+    node.scrollTop = 0;
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
+  }
   // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
   // bring it into view so the state change is visible feedback, not a silent no-op.
   function warnReveal(node: HTMLElement) {
@@ -71,7 +79,7 @@
   );
 </script>
 
-<div class="wrap enter">
+<div class="wrap enter" use:landAtTop>
   <header>
     <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
     <h1 class="display">Played best <em>tangled up</em> together.</h1>
@@ -528,6 +536,18 @@
      secondary entries still cost 54px more than the viewport, so trim padding and the
      disclosure summary rather than hiding any entry. */
   @media (max-height: 780px) {
+    /* Last 50px with a RESUMED night on the S23 (360x780): once a name is typed its label
+       repeats the input under it, and the deck summary is the longest text on screen. Both are
+       redundant vertically, so they give up their second line rather than pushing the optional
+       entries (and the page scroll) past the fold. Nothing is removed from the DOM. */
+    .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
+    /* The deck list under the tiles repeats what the selected vibe already says and what the
+       Advanced panel lists in full, and it is the longest single line on the screen. On a phone
+       it yields entirely so that a RESUMED night still fits one screen; the information stays one
+       tap away in Advanced. */
+    .picker .deckline { display: none; }
+    .deckline { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .rails-d > summary { font-size: 12px; }
     .wrap { gap: 6px; padding-block: 9px; }
     h1 { font-size: clamp(22px, 4.6vmin, 30px); }
     .rails-d > summary { padding-block: 4px; }
