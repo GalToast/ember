@@ -148,7 +148,7 @@
   <section class="advanced" data-testid="advanced">
     <button class="adv-toggle" data-testid="advanced-toggle" aria-expanded={advancedOpen} onclick={() => (advancedOpen = !advancedOpen)}>
       <Icon name="expand" size={15} />
-      <span>Advanced — choose your own decks</span>
+      <span>Advanced · pick decks</span>
       <span class="dim tiny">{advancedOpen ? 'hide' : 'show'}</span>
     </button>
     {#if advancedOpen}
@@ -239,19 +239,19 @@
        handler and testid but sit in a two-column grid, so the fold ends after Start. -->
   <div class="more" data-testid="more">
     <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
-      <Icon name="challenge" size={15} /> Play a game instead
+      <Icon name="challenge" size={15} /> Play a game
     </button>
     <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
-      <Icon name="truth" size={15} /> Browse the decks first
+      <Icon name="truth" size={15} /> Browse decks
     </button>
     <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
-      <Icon name="skip" size={15} /> Pass-the-phone night
+      <Icon name="skip" size={15} /> Pass the phone
     </button>
     <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
-      <Icon name="heart" size={15} /> Write your own card
+      <Icon name="heart" size={15} /> Write a card
     </button>
     <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
-      <Icon name="bomb" size={15} /> {seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed for tonight` : 'Plant something for them'}
+      <Icon name="bomb" size={15} /> {seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}
     </button>
   </div>
 </div>
@@ -303,6 +303,7 @@
 
   .resume {
     display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; /* 44px floor */
     padding: 11px 22px; border-radius: var(--r-pill);
     background: rgba(126, 201, 138, 0.1); border: 1px solid rgba(126, 201, 138, 0.4);
     color: var(--good); font-weight: 600; font-size: clamp(13px, 1.8vmin, 15px);
@@ -312,7 +313,7 @@
     display: block; margin: 8px auto 0; padding: 6px 14px;
     background: none; border: none; color: var(--ink-dim);
     font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px;
-    min-height: 36px;
+    min-height: 44px; /* was 36: a destructive action needs a reliable target */
   }
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
@@ -429,7 +430,7 @@
   .advanced { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
   .adv-toggle {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center;
-    padding: 9px 18px; border-radius: var(--r-pill); min-height: 38px;
+    padding: 9px 18px; border-radius: var(--r-pill); min-height: 44px; /* 44px floor */
     background: transparent; border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.2s var(--spring), border-color 0.2s var(--spring);
   }
@@ -494,6 +495,10 @@
   }
   .browse-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    /* 44px floor: the 2026-11-25 compaction had these at 33px, which is below both the WCAG
+       2.5.5 (44x44) and Android (48dp) guidance. Accessibility outranks the last few pixels of
+       fold budget — the primary CTA stays above the fold either way. */
+    min-height: 44px;
     padding: 11px 14px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
@@ -529,7 +534,7 @@
     .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .rail-list { font-size: 12.5px; }
     .more { gap: 6px; }
-    .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; }
+    .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; min-height: 44px; }
   }
 
   /* Very short phones (<=780 CSS px, e.g. 360x740). Measured: the last row of
@@ -552,7 +557,7 @@
     h1 { font-size: clamp(22px, 4.6vmin, 30px); }
     .rails-d > summary { padding-block: 4px; }
     .more { gap: 5px; }
-    .browse-btn { padding: 8px 9px; font-size: 11.5px; }
+    .browse-btn { padding: 8px 9px; font-size: 11.5px; min-height: 44px; }
     .browse-btn :global(svg) { display: none; }
   }
   .browse-btn:active { transform: scale(0.96); }

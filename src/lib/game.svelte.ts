@@ -8,10 +8,10 @@ export type Mode = 'chill' | 'heat' | 'mixup' | 'inferno';
 export type Love = 'words' | 'time' | 'touch' | 'service' | 'gifts';
 
 export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] = [
-  { id: 'chill', name: 'Chill', blurb: 'easy laughs and warm talk' },
-  { id: 'mixup', name: 'Mixup', blurb: 'everything but Inferno, shuffled' },
+  { id: 'chill', name: 'Chill', blurb: 'easy, warm talk' },
+  { id: 'mixup', name: 'Mixup', blurb: 'all but inferno' },
   { id: 'heat', name: 'Heat', blurb: 'turn it up' },
-  { id: 'inferno', name: 'Inferno', blurb: 'all spice bombs. you were warned (literally)', bomb: true },
+  { id: 'inferno', name: 'Inferno', blurb: 'all spice bombs', bomb: true },
 ];
 
 export const ALL_DECKS: DeckId[] = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'inferno'];
