@@ -291,7 +291,11 @@
            hidden. `safe center` is the spec-correct answer: centre when the content fits,
            fall back to start alignment when it overflows. Keeps the desktop look, fixes the APK.
        Regression test: uiautomator dump -> the h1 bounds top must be > 0. */
-    padding: max(clamp(16px, 3vmin, 40px), env(safe-area-inset-top)) clamp(16px, 3vmin, 40px) max(clamp(16px, 3vmin, 40px), env(safe-area-inset-bottom));
+    /* CUTOUT (2026-11-25): the S23's front camera is a centred punch-hole and the brand line sat
+       24px from the top edge, i.e. straight under it. env(safe-area-inset-top) is 0 in this WebView
+       (the activity draws fullscreen), so the clearance has to be an explicit floor, not a max()
+       that resolves to the old 16-24px clamp. */
+    padding: max(34px, env(safe-area-inset-top)) clamp(16px, 3vmin, 40px) max(clamp(16px, 3vmin, 40px), env(safe-area-inset-bottom));
     z-index: 1; overflow-y: auto;
   }
   header { text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
@@ -536,9 +540,20 @@
     font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
     transition: all 0.2s var(--spring);
   }
-  /* two columns, so five entries cost three rows instead of five full-width pills */
-  .more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(92vw, 560px); }
-  .more > .browse-btn:last-child { grid-column: 1 / -1; }
+  /* ONE swipeable row (2026-11-25). As a 2-column grid these five entries cost three rows and the
+     first page still scrolled ~35px with a resumed night — the exact "unnecessary scroll" the owner
+     reported. A single horizontal row keeps every entry reachable with one thumb swipe and pulls the
+     whole page inside the fold. The mask is the affordance that says "there is more to the right". */
+  .more {
+    display: flex; gap: 8px; width: min(92vw, 560px);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  }
+  .more::-webkit-scrollbar { display: none; }
+  .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
+  .more > .browse-btn:last-child { grid-column: auto; }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
      four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no

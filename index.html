@@ -20,6 +20,9 @@
       #boot { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 40%, #1a0d12 0%, #0a0609 70%); }
       #boot .b-mark { display: grid; place-items: center; gap: 14px; animation: bootBreath 2.4s ease-in-out infinite; }
       #boot svg { width: 44px; height: 44px; color: #ff6b35; filter: drop-shadow(0 0 18px rgba(255, 107, 53, 0.45)); }
+      #boot .b-wait { opacity: 0; animation: bootWait 400ms ease 2600ms forwards; }
+      @keyframes bootWait { to { opacity: 0.8; } }
+      @media (prefers-reduced-motion: reduce) { #boot .b-wait { animation-duration: 1ms; } }
       #boot .b-word { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.34em; text-transform: uppercase; color: #ffc46b; }
       @keyframes bootBreath { 0%, 100% { opacity: 0.75; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1.02); } }
       @media (prefers-reduced-motion: reduce) { #boot .b-mark { animation: none; } }
@@ -30,6 +33,10 @@
     <div id="boot" aria-hidden="true"><div class="b-mark">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12c-1.8 4.3-9.3 9-9.3 9z"/></svg>
       <span class="b-word">Ember</span>
+      <!-- Only ever seen on a slow start: the skeleton is instant, so a stall past ~2.6s would
+           otherwise look frozen. Nothing is claimed about progress, because the boot has no
+           progress to report. -->
+      <span class="b-wait">still warming up</span>
     </div></div>
     <!-- The room's heat layer lives OUTSIDE #app on purpose (2026-11-25): mounted inside the app's
          flex column it changed the stage's flex resolution (780px -> 260px). As static markup the
