@@ -111,6 +111,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       // COMMAND spends a request token in the reducer; mirror it here so the dock
       // tally and persisted night cannot disagree with the card just dealt.
       if (next.night.tokens) night.tokens = { ...next.night.tokens };
+      // RESUME restores the saved token/turn/release triple through the reducer.
+      night.release = next.night.release;
       // The wheel's "Switch Decks" and "Double Down" change the night's vibe. The
       // REDUCER decides it and the App mirrors it - the App never writes the night
       // itself for a game move. The chosen heat ceiling and adult opt-in travel with
@@ -526,9 +528,12 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     skips = n.skips;
     count = n.count;
     landing = n.landing || false;
-    night.tokens = n.tokens ?? { a: 3, b: 3 };
-    night.turn = n.turn ?? 'a';
-    night.release = n.release ?? { holder: 'a', state: 'held' };
+    dispatch({
+      type: 'RESUME',
+      tokens: n.tokens ?? { a: 3, b: 3 },
+      turn: n.turn ?? 'a',
+      release: n.release ?? { holder: 'a', state: 'held' },
+    });
     commanding = null;
     // pass-the-phone resume: NEVER render the stored card publicly (privacy).
     // Mid-handoff (ptp=true): go to the handoff screen. Mid-private-card: re-deal a fresh

@@ -177,6 +177,21 @@ export function reducer(state: State, event: Event): State {
         screen: { type: 'splash', firstNight: state.persisted.nights.length === 0 },
       };
 
+    case 'RESUME': {
+      // The saved night's token/turn/release triple is reducer truth, not a set of
+      // component writes. App.svelte still owns audio, screen choice, and the private
+      // card's privacy path; only the night's state transitions through here.
+      return {
+        ...state,
+        night: {
+          ...state.night,
+          tokens: { ...event.tokens },
+          turn: event.turn,
+          release: { ...event.release },
+        },
+      };
+    }
+
     case 'START_NIGHT':
       // begin() dispatches this after resetting night state. It draws the first
       // card and transitions to play. Unlike NEXT, it works from ANY screen

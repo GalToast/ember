@@ -46,7 +46,7 @@ export type ShootStage = 'camera' | 'fallback' | 'card';
 export type Event =
   | { type: 'START' }
   | { type: 'START_NIGHT' }
-  | { type: 'RESUME' }
+  | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
   | { type: 'RESTART' }
   | { type: 'NEXT' }
   | { type: 'SKIP' }
