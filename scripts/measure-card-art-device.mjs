@@ -61,6 +61,11 @@ try {
     await page.bringToFront();
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // The renderer throttles rAF for a page it considers backgrounded/occluded — the notification
+    // shade holding OS focus is enough to do it. This is the lifecycle lever that actually governs
+    // that throttling, unlike focus emulation alone.
+    await cdp.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 }).catch(() => {});
     console.log('focus emulation: enabled (rAF does not depend on OS window focus)');
   } catch (e) {
     console.log('focus emulation: unavailable —', String(e).slice(0, 80));
