@@ -9,7 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "lint:decks": "node scripts/lint-decks.mjs",
     "lint:games": "node scripts/lint-games.mjs",
-    "test": "node --experimental-strip-types --no-warnings tests/game.test.mjs && node --experimental-strip-types --no-warnings tests/shoot.test.mjs && node --experimental-strip-types --no-warnings tests/closer.test.mjs && node --experimental-strip-types --no-warnings tests/wheel.test.mjs && node tests/apk-path.test.mjs && node tests/signing-verify.test.mjs && node tests/sw-cache.test.mjs && node tests/heat-ceiling.test.mjs && node tests/lint-art.test.mjs && node tests/lint-recipes.test.mjs && node tests/lint-decks-anatomy.test.mjs",
+    "test": "node --experimental-strip-types --no-warnings tests/game.test.mjs && node --experimental-strip-types --no-warnings tests/shoot.test.mjs && node --experimental-strip-types --no-warnings tests/closer.test.mjs && node --experimental-strip-types --no-warnings tests/wheel.test.mjs && node tests/apk-path.test.mjs && node tests/signing-verify.test.mjs && node tests/sw-cache.test.mjs && node tests/heat-ceiling.test.mjs && node tests/lint-art.test.mjs && node tests/lint-recipes.test.mjs && node tests/lint-decks-anatomy.test.mjs && node tests/preflight-extreme-import.test.mjs",
     "test:decks": "npm run lint:decks",
     "verify:apk": "node scripts/verify-apk.mjs",
     "verify:staging": "node scripts/verify-apk.mjs --staging",
@@ -21,7 +21,8 @@
     "truth:board": "node scripts/board-roster-truth.mjs --tasks",
     "truth:board:json": "node scripts/board-roster-truth.mjs --json",
     "lint:art": "node scripts/lint-art.mjs --dir content/art",
-    "lint:recipes": "node scripts/lint-recipes.mjs"
+    "lint:recipes": "node scripts/lint-recipes.mjs",
+    "preflight:extreme": "node scripts/preflight-extreme-import.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
