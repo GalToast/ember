@@ -197,6 +197,19 @@ export function reducer(state: State, event: Event): State {
       return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips } }, except);
     }
 
+    case 'COMMAND': {
+      // A request token buys the next card as a command. The token decrement and
+      // the advance are ONE reducer transition; App.svelte only mirrors the result.
+      if (state.screen.type !== 'play') return state;
+      const who = state.night.turn;
+      if ((state.night.tokens?.[who] ?? 0) <= 0) return state;
+      const tokens = { ...(state.night.tokens ?? {}), [who]: (state.night.tokens?.[who] ?? 0) - 1 };
+      return advanceNight(
+        { ...state, night: { ...state.night, count: state.night.count + 1, tokens } },
+        state.screen.card,
+      );
+    }
+
     case 'SOFTEN': {
       if (state.screen.type !== 'play') return state;
       const soft = !state.screen.soft;

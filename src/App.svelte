@@ -108,6 +108,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.adultConsent = next.night.adultConsent;
       night.timeRemaining = next.night.timeRemaining;
       night.softenNext = next.night.softenNext;
+      // COMMAND spends a request token in the reducer; mirror it here so the dock
+      // tally and persisted night cannot disagree with the card just dealt.
+      if (next.night.tokens) night.tokens = { ...next.night.tokens };
       // The wheel's "Switch Decks" and "Double Down" change the night's vibe. The
       // REDUCER decides it and the App mirrors it - the App never writes the night
       // itself for a game move. The chosen heat ceiling and adult opt-in travel with
@@ -361,9 +364,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     // the draw engine serves it, and the card plays with request framing while skip/soften stay available.
     const who = night.turn;
     if ((night.tokens?.[who] ?? 0) <= 0) return;
-    night.tokens = { ...night.tokens, [who]: night.tokens[who] - 1 };
-    next();
-    commanding = who; // AFTER advance — advance clears it; this card is now the command
+    dispatch({ type: 'COMMAND' });
+    commanding = who; // AFTER dispatch — advance clears it; this card is now the command
     persistNight();
   }
 
