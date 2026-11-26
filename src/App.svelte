@@ -220,6 +220,31 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let commanding = $state<'a' | 'b' | null>(null); // whose command the current card is
   let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'spent' | 'gifted' } | null>(null); // celebration line
   let relOpen = $state(false); // release popover
+  let relStar = $state<HTMLButtonElement | null>(null);
+
+  /**
+   * The release popover is a DECISION panel (gift it / keep it), but it was a bare div: no role, no
+   * label for a screen reader, no focus move on open, no Escape, and focus was left wherever it had
+   * been — so a keyboard or screen-reader user opened a panel and stayed outside it. This makes it
+   * behave like the dialog it is: focus the first action on open, keep Tab inside, Escape closes and
+   * returns focus to the star that opened it (2026-11-25).
+   */
+  function dialogFocus(node: HTMLElement) {
+    const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
+    const first = node.querySelector<HTMLElement>(sel);
+    first?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); relOpen = false; relStar?.focus(); return; }
+      if (e.key !== 'Tab') return;
+      const items = [...node.querySelectorAll<HTMLElement>(sel)].filter((el) => !el.hasAttribute('disabled'));
+      if (!items.length) return;
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      if (e.shiftKey && (i <= 0)) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && (i === items.length - 1)) { e.preventDefault(); items[0].focus(); }
+    };
+    node.addEventListener('keydown', onKey);
+    return { destroy() { node.removeEventListener('keydown', onKey); } };
+  }
   // UX-2 (audit 2026-11-10): 'End the night' is the most destructive action on the dock and
   // sat 22px from Next with no confirmation — one mis-tap ended the night. Arm-to-confirm:
   // first tap asks, second tap (or the confirm pill) ends. No modal — a dialog in bed
@@ -652,7 +677,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦</button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦</button>
         {/if}
       </span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
@@ -716,13 +741,14 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
           <Icon name="bomb" /> <span class="lbl">Command</span>
         </button>
         {#if relOpen && night.release && night.release.state === 'held'}
-          <div class="rel-pop" data-testid="release-pop">
+          <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus>
             <p class="rel-h dim">{(night.release.holder === 'a' ? names.a : names.b) || 'They'} hold{names.a || names.b ? 's' : ''} the release</p>
             {#if night.release.holder === night.turn}
               <button class="btn btn-ghost" onclick={giftRelease} data-testid="release-gift">Gift it — they decide</button>
               <button class="btn btn-ghost" onclick={spendRelease} data-testid="release-spend">Keep it — I finish</button>
             {:else}
               <p class="rel-h dim">tap the star again to close</p>
+              <button class="btn btn-ghost" onclick={() => { relOpen = false; relStar?.focus(); }} data-testid="release-close">Close</button>
             {/if}
           </div>
         {/if}
