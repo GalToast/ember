@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const DECKS_DIR = 'content/decks';
+const DECKS_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
 const TYPES = ['truth', 'dare', 'challenge', 'ice', 'topic'];
 const STILTED = /^Invite them to |^Invite a |^Invite an /;
 const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ed|ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
@@ -20,7 +20,15 @@ const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;
 // afterdark 4-6 (target 4-5; nine 'Specific' cards sit at 6 by judgment — see heat-migration receipt),
 // curious 2-6 (consent/scaffolding cards as low as 2-3 — mis-tiered at 4 under the old flat scale),
 // inferno 4-10 (where the new headroom lives). Spice bombs = one level above deck baseline.
-const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4, 5, 6], curious: [2, 3, 4, 5, 6], inferno: [4, 5, 6, 7, 8, 9, 10] };
+const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4, 5, 6], curious: [2, 3, 4, 5, 6], inferno: [4, 5, 6, 7, 8, 9, 10], extreme: [7, 8, 9, 10] };
+
+// ANATOMY EXEMPTION — OWNER DECISION (Fred, relayed by muse-vm 2026-11-26, board msg 1794520594080):
+// "We can use anatomy and slang anatomy (vulgarity)." The exception is scoped to the EXTREME DECK
+// ONLY — the heat 7-10 pack. Every base deck keeps the anatomy-neutral house style, and this is
+// enforced by tests/lint-decks-anatomy.test.mjs, which fails if a base deck can carry anatomy.
+// This is repo house style, not a store-policy question: Ember ships as a GitHub Pages PWA plus a
+// sideloaded APK, so no store listing is implicated.
+const ANATOMY_EXEMPT_DECKS = new Set(['extreme']);
 const files = existsSync(DECKS_DIR) ? readdirSync(DECKS_DIR).filter((f) => f.endsWith('.json')) : [];
 
 if (files.length === 0) {
@@ -55,7 +63,8 @@ for (const f of files) {
       if (!c.text || typeof c.text !== 'string') fail(f, c.id, 'missing text');
       else if (c.text.length > 160) fail(f, c.id, `text too long (${c.text.length} > 160)`);
       else if (BANNED.some((r) => r.test(c.text))) fail(f, c.id, 'banned clinical word in text');
-      else if (ANATOMY.test(c.text)) fail(f, c.id, 'gendered anatomy in text (house style is anatomy-neutral)');
+      else if (!ANATOMY_EXEMPT_DECKS.has(deckId) && ANATOMY.test(c.text))
+        fail(f, c.id, `gendered anatomy in text (house style is anatomy-neutral for base decks; exempt: ${[...ANATOMY_EXEMPT_DECKS].join(', ')})`);
       else {
         // sense gates: first-person outside quoted speech + slash constructions (strip quotes first)
         const unquoted = c.text.replace(/"[^"]*"|'[^']*'/g, ' ');
