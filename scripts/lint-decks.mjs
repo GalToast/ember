@@ -22,13 +22,16 @@ const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;
 // inferno 4-10 (where the new headroom lives). Spice bombs = one level above deck baseline.
 const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4, 5, 6], curious: [2, 3, 4, 5, 6], inferno: [4, 5, 6, 7, 8, 9, 10], extreme: [7, 8, 9, 10] };
 
-// ANATOMY EXEMPTION — OWNER DECISION (Fred, relayed by muse-vm 2026-11-26, board msg 1794520594080):
-// "We can use anatomy and slang anatomy (vulgarity)." The exception is scoped to the EXTREME DECK
-// ONLY — the heat 7-10 pack. Every base deck keeps the anatomy-neutral house style, and this is
-// enforced by tests/lint-decks-anatomy.test.mjs, which fails if a base deck can carry anatomy.
-// This is repo house style, not a store-policy question: Ember ships as a GitHub Pages PWA plus a
+// ANATOMY EXEMPTION — OWNER DECISIONS (Fred, relayed by muse-vm 2026-11-26):
+//   msg 1794520594080: "We can use anatomy and slang anatomy (vulgarity)." — extreme deck (heat 7-10)
+//   msg 1794520594087: "Inferno is already extreme, should have vulgar anatomy." — inferno also exempt
+// SCOPE IS EXPLICIT AND CLOSED: only these two decks. spark/closer/slowburn/afterdark/curious keep the
+// anatomy-neutral house style, and tests/lint-decks-anatomy.test.mjs proves it per deck for all five.
+// Widening the set is an owner decision, never a lane's convenience. Note "adult" is NOT the key —
+// afterdark, curious and inferno are all `adult: true`, and only inferno is exempt.
+// Repo house style only, not a store-policy question: Ember ships as a GitHub Pages PWA plus a
 // sideloaded APK, so no store listing is implicated.
-const ANATOMY_EXEMPT_DECKS = new Set(['extreme']);
+const ANATOMY_EXEMPT_DECKS = new Set(['extreme', 'inferno']);
 const files = existsSync(DECKS_DIR) ? readdirSync(DECKS_DIR).filter((f) => f.endsWith('.json')) : [];
 
 if (files.length === 0) {
