@@ -1,0 +1,123 @@
+/**
+ * Tap-target and overflow gate.
+ *
+ * WHY: the app adopted a 44px floor for touch targets (the dock was fixed to it, the release star got
+ * a 44px hit area), but nothing enforced it on the secondary screens. A sweep on 2026-11-26 found the
+ * Browse close button at 38px, deck chips at 34px, and Custom Deck's back/P1/P2/Export/Import between
+ * 32 and 38px — all fixed by hand, all free to regress. This makes the standard a gate.
+ *
+ * Two rules, per screen:
+ *   1. Every visible interactive control is at least 44x44 CSS px. A checkbox/radio is judged by its
+ *      WRAPPING LABEL, because that is the real hit area (the 20px box inside a 297x56 label is fine).
+ *   2. The page does not scroll horizontally. This is the symptom a user can feel, and it is the only
+ *      overflow rule that is honest: decorative layers (the heat glow, the orbs) are DELIBERATELY
+ *      larger than the viewport and clipped by their container, so flagging them per-element produced
+ *      five false failures on the first run of this gate. Text and interactive content still get an
+ *      element-level check, excluding elements inside a deliberate horizontal scroller.
+ */
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+
+let failed = 0;
+const ok = (name, cond, detail = '') => {
+  if (cond) console.log(`ok   ${name}`);
+  else {
+    failed++;
+    console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`);
+  }
+};
+
+const SCREENS = [
+  ['setup', null],
+  ['games hub', 'games-open'],
+  ['browse', 'browse-open'],
+  ['custom deck', 'custom-open'],
+  ['pass-the-phone', 'ptp-open'],
+];
+
+const audit = (page) =>
+  page.evaluate(() => {
+    const vis = (e) => {
+      const r = e.getBoundingClientRect();
+      const s = getComputedStyle(e);
+      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+    };
+    const inHScroller = (el) => {
+      let n = el.parentElement;
+      while (n) {
+        const s = getComputedStyle(n);
+        if (s.overflowX === 'auto' || s.overflowX === 'scroll') return true;
+        n = n.parentElement;
+      }
+      return false;
+    };
+    const label = 'button, a, input, select, textarea, summary, [role="button"], [role="link"], [role="switch"], [role="checkbox"]';
+    const small = [];
+    for (const e of document.querySelectorAll(label)) {
+      if (!vis(e)) continue;
+      // A checkbox/radio is judged by its label: the wrapping label is the hit area.
+      let box = e;
+      if (e.tagName === 'INPUT' && /checkbox|radio/.test(e.type)) {
+        const lab = e.closest('label');
+        if (lab) box = lab;
+      }
+      const r = box.getBoundingClientRect();
+      if (r.height < 43.5 || r.width < 43.5) {
+        const name = (e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 20);
+        small.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+    }
+    // Interactive or textual content that escapes the viewport — decoration excluded, because a
+    // glow layer larger than the screen is the design, not a defect.
+    const overflow = [];
+    for (const e of document.querySelectorAll('body *')) {
+      if (!vis(e)) continue;
+      const s = getComputedStyle(e);
+      if (s.position === 'fixed' || s.pointerEvents === 'none' || e.getAttribute('aria-hidden') === 'true') continue;
+      const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      const interactive = e.matches('button, a, input, select, textarea, [role="button"]');
+      if (!hasText && !interactive) continue;
+      const r = e.getBoundingClientRect();
+      if (r.right > innerWidth + 2 && !inHScroller(e)) {
+        overflow.push(`${e.tagName}.${String(e.className).slice(0, 14)} right=${Math.round(r.right)}`);
+        if (overflow.length >= 4) break;
+      }
+    }
+    return { small: [...new Set(small)].slice(0, 8), overflow, docScroll: document.documentElement.scrollWidth - innerWidth };
+  });
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 80)));
+
+  for (const [name, testid] of SCREENS) {
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(800);
+    if (testid) {
+      const btn = page.getByTestId(testid);
+      if ((await btn.count()) === 0) {
+        ok(`${name}: screen reachable`, false, `no ${testid}`);
+        continue;
+      }
+      await btn.click({ force: true }).catch(() => {});
+      await page.waitForTimeout(800);
+    }
+    const { small, overflow, docScroll } = await audit(page);
+    ok(`${name}: every control is at least 44x44`, small.length === 0, small.join(' | '));
+    ok(`${name}: the page does not scroll horizontally`, docScroll <= 2, `scrollWidth exceeds viewport by ${docScroll}px`);
+    ok(`${name}: no text or control escapes the viewport`, overflow.length === 0, overflow.join(' | '));
+  }
+
+  ok('zero console/page errors', errors.length === 0, errors[0] || '');
+} finally {
+  await browser.close();
+}
+
+console.log(failed === 0 ? '\nTAP-TARGET JOURNEY PASS' : `\n${failed} tap-target check(s) FAILED`);
+process.exit(failed === 0 ? 0 : 1);

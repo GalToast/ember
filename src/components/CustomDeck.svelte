@@ -162,9 +162,9 @@
   .wrap { flex: 1; display: flex; flex-direction: column; gap: clamp(10px, 1.8vmin, 18px); z-index: 1; padding: clamp(12px, 2.4vmin, 28px); min-height: 0; overflow-y: auto; }
   .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .brand { font-weight: 800; font-size: clamp(14px, 2vmin, 18px); display: inline-flex; align-items: center; gap: 8px; }
-  .back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-size: 13px; font-weight: 700; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-size: 13px; font-weight: 700; }
   .who { display: flex; flex-wrap: wrap; gap: 6px; }
-  .who-btn { padding: 7px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }
+  .who-btn { min-height: 44px; min-width: 44px; padding: 7px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }
   .who-btn.on { color: var(--ink); border-color: var(--ember); box-shadow: 0 0 14px rgba(255, 122, 61, 0.2); }
   .hint { font-size: clamp(12px, 1.6vmin, 14px); max-width: 60ch; text-align: center; margin: 0 auto; line-height: 1.45; }
   .typewrap { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -189,7 +189,7 @@
   .okline { color: var(--good); font-size: 14px; font-weight: 700; }
   .erow { display: flex; gap: 10px; justify-content: flex-end; }
   .io { display: flex; gap: 10px; align-items: center; justify-content: center; }
-  .mini { padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }
+  .mini { min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }
   .mini.save { background: linear-gradient(135deg, #ff7a3d, #ff5273); color: #fff; border-color: transparent; }
   .mini:disabled { opacity: 0.4; }
 </style>

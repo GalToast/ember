@@ -134,9 +134,13 @@
     padding: clamp(12px, 2.4vmin, 28px);
     min-height: 0;
   }
-  .head { display: flex; align-items: center; gap: 10px; }
-  .brand { font-weight: 800; letter-spacing: 0.08em; font-size: clamp(13px, 1.8vmin, 16px); white-space: nowrap; }
-  .pos { margin-left: auto; font-variant-numeric: tabular-nums; font-size: clamp(12px, 1.6vmin, 14px); white-space: nowrap; }
+  /* MEASURED 2026-11-26 at 360px: the header overflowed by 14px because .brand could not shrink. The
+     brand elides now so the position readout always stays on screen: the count is information, the
+     long label is not. */
+  .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand { font-weight: 800; letter-spacing: 0.08em; font-size: clamp(13px, 1.8vmin, 16px);
+    white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pos { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; font-size: clamp(12px, 1.6vmin, 14px); white-space: nowrap; }
   /* UX-7: deck progress bar — position at a glance, deck-colored */
   .prog {
     margin-left: auto; width: 56px; flex: none; height: 3px; border-radius: 2px;
@@ -153,6 +157,7 @@
   .prog-fill[data-deck="inferno"] { background: rgba(255, 61, 110, 0.8); }
   .icon-btn {
     display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; /* 38px measured 2026-11-26; every other control meets the 44px tap floor */
     padding: 8px 14px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 700;
@@ -160,7 +165,7 @@
   .deckrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 6px 12px; border-radius: var(--r-pill); min-height: 34px;
+    padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
     font-size: clamp(11px, 1.5vmin, 13px); font-weight: 600;
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     transition: all 0.2s var(--spring);
