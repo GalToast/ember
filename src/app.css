@@ -198,3 +198,32 @@ input[type='text']:focus {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+
+/* ---- heat layer (App.svelte writes --heat / --band here) -------------------------------------
+   Colour temperature and vignette scale with the card's 1-10 level. Static properties carry the
+   level; only the pulse animates, and it stops under prefers-reduced-motion. Nothing here reads
+   layout: it is a fixed overlay behind .stage. */
+#heat-aura { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: 1; transition: opacity 600ms ease; }
+#heat-aura.off { opacity: 0; }
+#heat-aura[data-band="amber"]   { --glow: rgba(255, 196, 107, 0.16); --deep: rgba(255, 122, 61, 0.10); }
+#heat-aura[data-band="ember"]   { --glow: rgba(255, 107, 53, 0.22);  --deep: rgba(179, 69, 31, 0.14); }
+#heat-aura[data-band="crimson"] { --glow: rgba(194, 49, 79, 0.24);   --deep: rgba(143, 29, 58, 0.18); }
+#heat-aura[data-band="reserve"] { --glow: rgba(122, 15, 34, 0.26);   --deep: rgba(42, 3, 8, 0.30); }
+#heat-aura .h-glow {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(60% 50% at 50% 78%, var(--glow) 0%, transparent 70%),
+    radial-gradient(80% 60% at 50% 100%, var(--deep) 0%, transparent 65%);
+  opacity: calc(0.35 + var(--heat, 0) * 0.65);
+  animation: heatBreath var(--period, 2.6s) ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+@keyframes heatBreath {
+  0%, 100% { transform: scale(1); opacity: calc(0.30 + var(--heat, 0) * 0.55); }
+  50%      { transform: scale(calc(1 + var(--heat, 0) * 0.06)); opacity: calc(0.45 + var(--heat, 0) * 0.55); }
+}
+#heat-aura .h-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 55%, transparent 40%, rgba(6, 2, 4, calc(0.25 + var(--heat, 0) * 0.55)) 100%);
+}
+@media (prefers-reduced-motion: reduce) { #heat-aura .h-glow { animation: none; } }

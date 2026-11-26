@@ -31,6 +31,10 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12c-1.8 4.3-9.3 9-9.3 9z"/></svg>
       <span class="b-word">Ember</span>
     </div></div>
+    <!-- The room's heat layer lives OUTSIDE #app on purpose (2026-11-25): mounted inside the app's
+         flex column it changed the stage's flex resolution (780px -> 260px). As static markup the
+         app only ever writes CSS variables to it, so it cannot participate in layout at all. -->
+    <div id="heat-aura" aria-hidden="true" data-heat="0"><div class="h-glow"></div><div class="h-vignette"></div></div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

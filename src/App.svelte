@@ -185,6 +185,22 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
    * move, so without a live region a screen-reader user hears nothing when a new card arrives —
    * the game is silent for them. Polite, not assertive: it must not interrupt text being read.
    */
+  /**
+   * Drive the room's heat layer (index.html #heat-aura, outside #app). Written as data attributes
+   * and CSS variables rather than a mounted component: as a component in this flex column it
+   * measurably collapsed .stage (780 -> 260), and an overlay has no business in that layout.
+   */
+  $effect(() => {
+    const el = document.getElementById('heat-aura');
+    if (!el) return;
+    const lv = Math.min(10, Math.max(0, Number(card?.level ?? 0)));
+    const band = lv >= 9 ? 'reserve' : lv >= 7 ? 'crimson' : lv >= 4 ? 'ember' : 'amber';
+    el.dataset.heat = String(lv);
+    el.dataset.band = band;
+    el.classList.toggle('off', !card);
+    el.style.setProperty('--heat', String(lv / 10));
+    el.style.setProperty('--period', `${(3.2 - 2.2 * (lv / 10)).toFixed(2)}s`);
+  });
   let cardAnnounce = $state('');
   $effect(() => {
     const c = card;
