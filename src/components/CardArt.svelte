@@ -21,8 +21,13 @@
    * prefers-reduced-motion the stroke is drawn instantly (no animation), never hidden.
    */
   import type { DeckId } from '../lib/schema';
+  import AdultMotion from './AdultMotion.svelte';
 
   let { deck, cardId = '' }: { deck: DeckId; cardId?: string } = $props();
+
+  // Explicit-adult art belongs only to the 18+ decks; the gentler decks keep the original motif.
+  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno']);
+  const adult = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
   // motif there, add it here, or the band goes blank for that deck).
@@ -52,12 +57,16 @@
   const d = $derived(motifs[deck] ?? motifs.spark);
 </script>
 
-<div class="band" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9"
-       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-</div>
+{#if adult}
+  <AdultMotion {deck} {cardId} />
+{:else}
+  <div class="band" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  </div>
+{/if}
 
 <style>
   .band {

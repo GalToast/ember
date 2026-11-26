@@ -57,11 +57,11 @@ A `bomb: true` card is hotter than its deck's baseline — the "OH!" moment. Rul
 
 ## The v2.4 voice escalation (Inferno + 18+ decks)
 
-The 18+ register is now **filthy but anatomy-neutral, and always direct**:
+The 18+ register is now **filthy, anatomy-forward in the 18+ decks, and always direct**:
 
 - **Direct command voice.** No "Invite them to…" / "Offer a…" stilted prefixes anywhere (lint warns on them). A card is the dare: "Edge them, hold them right there, count down slowly from twenty."
 - **Raunch vocabulary**: beg, ache, wreck, ruined (the orgasm sense), soaked, desperate, trembling, own/owned, use, greedy, fuck (as a verb: "fuck them slow", "fuck your mouth", "ride them until they're shaking"). Words do the work the old euphemisms did.
-- **Anatomy stays neutral.** No gendered anatomy (no cock/pussy), no gender-role scripts, {a}/{b} or "they/them" only. "On your knees", "your mouth", "inside you", "between your legs" are the register — filthy is achieved through verbs and heat, not body-part naming.
+- **Anatomy belongs in 18+ decks only.** In afterdark/curious/inferno, cock/pussy/ass are allowed when they carry consensual heat. Keep {a}/{b} and "they/them" framing — do not assign gendered bodies to a role, and do not use "her/his" for an undefined partner. spark, closer and slowburn stay anatomy-neutral.
 - **"slut" sparingly** and ONLY inside a loving consensual dirty-talk frame (e.g. "Use your words like a good little slut"). Never "whore", never body-shaming, never as an insult.
 - **speak: lines are the filth carrier** — first person, imperative-adjacent, short ("Not yet. You come when I decide you've earned it.").
 - **Hard-excluded territory** (house rule, matches consent rails): breath play/choking, blades, required intoxication, third parties physically present, anything involving strangers or the public, anything illegal.
@@ -75,6 +75,10 @@ The owner's verdict on v2.4: some cards don't make sense, and the language shoul
 - **Sense-audit gates every deck** (part of lint now): no card may force an impossible choice ("them inside you / to be inside them"), flip narrator mid-card, or address an undefined "me". Scan: `\bmy\b`, `^I `, ` / ` constructions outside quoted speech = flag.
 - **Quoted speech is the only first-person zone.** "Kiss my neck" inside a command example is correct; a narrator saying "Give me..." is not.
 - **The 18+ decks do not do polite.** A card in After Dark/Inferno/Curious that could appear in a PG-13 game un-escalated is a bug. Escalate the act in the card, not around it: massage → "push them onto their back and take them slowly with your mouth"; "describe how it feels when they say your name" → "mid-fuck, they say your name — describe exactly what that does to your body".
-- **Filth = verbs + specificity, still anatomy-neutral.** "fuck" (verb) required, "come" freely used, spit/ruin/use/wreck/beg/own encouraged; gendered anatomy and gender roles stay banned.
+- **Filth = verbs + specificity + anatomy where the deck is 18+.** "fuck" (verb) required, "come" freely used, spit/ruin/use/wreck/beg/own encouraged; anatomy words name bodies, not genders, and gender roles stay banned.
 - **Hardcore territories unlocked by owner taste-pass (v2.5):** deepthroat/throat rounds with tap-rule consent, spit-as-lube, overstimulation + the again-round, hair-grip rhythm setting, strap-on giving and taking, owned-hour scenarios, window fucks, cruel silence rules, taste-yourself kisses, ruined-on-purpose, whole-night stakes, mutual simultaneous ruin. Still excluded forever: breath play, blades, required intoxication, third parties physically present, public strangers, body-shaming, scorekeeping.
 - **Escalate with consent rails intact**: every hardcore card keeps soften (still sexual, genuinely gentler), safeword culture assumed, invitations not commands at unwilling bodies.
+
+## Owner anatomy decision (2026-11-25)
+
+The earlier anatomy-neutral rule is overturned for **18+ decks only** (`adult: true`: afterdark, curious, inferno). The targeted register uses cock/pussy/ass naturally in explicit consensual play; `scripts/lint-decks.mjs` rejects those words in spark, closer and slowburn. Every other v2.5 hard exclusion (breath play, blades, required intoxication, third parties present, public strangers, body-shaming, scorekeeping) remains in force. Avoid clumsy coinages like "cocked"/"cocking" and keep the neutral partner voice.
