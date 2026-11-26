@@ -24,13 +24,16 @@ Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (
 
 - **Five card types:** TRUTH · DARE · CHALLENGE (both play) · ICE BREAKER · TOPIC
 - **Heat scale 1-10** — the old flat 1-4 scale is now ten rungs so "hotter" is additive, not a redefinition; the meter is five dots with half-steps (each dot owns two levels, an odd level renders half-lit); content was reclassified onto the scale (afterdark widened to [4,5,6], eight curious cards corrected down, inferno re-mapped)
-- **Heat ceiling** — a night can cap the draw pool (`night.heatCeiling`, default 6); the safeword reminder fires from level 7 (the negotiation gate), not the adult gate
+- **Heat ceiling + adult preflight** — choose a ceiling before the night (default 6); adult decks require both people to confirm they are 18+ and choosing together. Changing mode or decks clears that opt-in. The ceiling persists with the night and the safeword reminder fires from level 7
+- **Pause/resume** — pause from the play screen; card timers freeze and their remaining seconds survive reload. Hiding the document auto-pauses a live card
+- **Privacy & data** — export/import every `ember.*` store, or arm a two-step delete-all. Data stays in browser localStorage (not encrypted); Android backups are disabled and screenshot/recents protection is optional
+- **Request tokens** — 3 each per night; spend one and the next card is a playful invitation. Skip and Soften remain available. Unspent requests are named at the finale without guilt or obligation
 - **`speak:` dares** — a second line delivered *while* the dare happens: physical act + meaningful words at the same time
 - **Soften** — every dare and challenge ships with a lower-heat variant, one tap away; the retire undo bar echoes the card's own words so a mis-tap is recognizable in the dark
 - **Skip economy** — 6 skips a night, shown as tally bars (a count looks like a count, not a second meter), always shameless
 - **Arm-to-confirm ending** — "End the night" is a two-step: the first tap arms an inline "End it?" pill, the second confirms; a stray thumb can't end a night (the dock's most destructive action is no longer its smallest unlabeled target)
-- **First-night splash** — "Get close." earns its modal moment on night 1; later nights get a two-second "Welcome back. Cuddle in." with tap-anywhere begin
-- **Command tokens** — 3 each per night; spend one and the next card is *yours to command* (no skip, no soften). Unspent tokens compound: the celebration names the debt — as a promise between the two of you, not an ultimatum — paid before the week ends
+- **First-night splash** — "Get close." earns its modal moment on night 1; later nights start straight into play
+- **Wheel promises** — H02 and deck-escalation moves require adult opt-in; H07 softens exactly the next card; H14 asks for confirmation before the warm ending
 - **Pass-the-Phone** — sealed private cards (press-and-hold to read, 3 presses to latch); handoff screen between players; resume never leaks a private card
 - **Spice bombs** — cards hotter than their deck's baseline, occasionally favored by the draw; the badge is suppressed in Inferno mode where every card is one (a badge that fires always means nothing)
 - **Love languages** — every card is tagged; draw-time balancing keeps all five flowing
@@ -62,7 +65,8 @@ the fit envelope: the card is `overflow:hidden`, so text that doesn't fit is sil
 npm run preview -- --port 4173     # then:
 node tests/resume.journey.mjs      # mid-night resume
 node tests/browse.journey.mjs      # deck browser + retirement persistence
-node tests/tokens.journey.mjs      # command tokens + finale
+node tests/tokens.journey.mjs      # request tokens + finale
+node tests/consent-release.journey.mjs # consent, heat, privacy, pause, wheel, totals
 node tests/passthephone.journey.mjs# private cards + handoff + resume privacy
 node tests/sound.journey.mjs       # audio wiring + mute persistence
 node tests/custom.journey.mjs      # write/validate/persist/draw custom cards
@@ -146,6 +150,7 @@ exits **2** and prints the exact adb failure before you lose a data directory.
 ## Stack
 
 Vite + Svelte 5 + TypeScript, static build. State is one module + a handful of
-localStorage keys (names/nights/retired, live night, custom deck, mute). Deploy
-`dist/` anywhere static; GitHub Pages deploy runs the gates on every push to master
+localStorage keys (names/nights/retired, live night including consent/heat/timers,
+custom deck, planted wishes, mute). Data is local-only but not encrypted at rest.
+Deploy `dist/` anywhere static; GitHub Pages deploy runs the gates on every push to master
 (.github/workflows/deploy.yml).

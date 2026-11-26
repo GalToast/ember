@@ -3,6 +3,7 @@
  * Run: node tests/resume.journey.mjs   (needs the preview server on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -32,11 +33,10 @@ function check(name, cond, detail) {
   check('setup has name inputs', await nameInputs.count() >= 2, `${await nameInputs.count()} inputs`);
   if ((await nameInputs.count()) >= 2) {
     await nameInputs.nth(0).fill('Fred');
-    await nameInputs.nth(1).fill('Christen');
+  await nameInputs.nth(1).fill('Christen');
   }
-  const startBtn = page.getByRole('button', { name: /start|begin|let'?s/i }).first();
-  if (await startBtn.count()) await startBtn.click();
-  else page.locator('button').first().click();
+  await acceptAdultConsent(page);
+  await page.getByTestId('start').click();
   await page.waitForTimeout(400);
 
   // 2. play to a card, then advance twice and assert a resume offer exists

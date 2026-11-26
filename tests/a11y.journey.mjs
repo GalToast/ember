@@ -4,6 +4,7 @@
  * Run: node tests/a11y.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -31,6 +32,7 @@ function check(name, cond, detail = '') {
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   await page.locator('button', { hasText: /ready/i }).click();

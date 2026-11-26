@@ -1,0 +1,123 @@
+<script lang="ts">
+  import Icon from './Icon.svelte';
+
+  let { onClose, onRestore }: { onClose: () => void; onRestore: () => void } = $props();
+
+  let armed = $state(false);
+  let message = $state('');
+  let secure = $state(localStorage.getItem('ember.secure') === '1');
+
+  type NativePrivacy = { setSecure: (enabled: boolean) => void };
+  const nativePrivacy = () => (window as unknown as { EmberPrivacy?: NativePrivacy }).EmberPrivacy;
+  $effect(() => { nativePrivacy()?.setSecure(secure); });
+
+  function toggleSecure() {
+    secure = !secure;
+    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); } catch { /* private mode */ }
+  }
+
+  function exportAll() {
+    const data = Object.fromEntries(
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('ember.'))
+        .map((key) => [key, localStorage.getItem(key)]),
+    );
+    const blob = new Blob([JSON.stringify({ version: 1, data }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ember-private-data.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    message = 'Export ready. Keep the file somewhere private.';
+  }
+
+  async function importAll(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    try {
+      const payload = JSON.parse(await file.text());
+      if (!payload || payload.version !== 1 || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
+        throw new Error('unsupported file');
+      }
+      for (const [key, value] of Object.entries(payload.data)) {
+        if (key.startsWith('ember.')) {
+          localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+        }
+      }
+      secure = localStorage.getItem('ember.secure') === '1';
+      message = 'Imported. Close this screen to use the restored data.';
+      onRestore();
+    } catch {
+      message = 'That file could not be imported.';
+    }
+    (event.target as HTMLInputElement).value = '';
+  }
+
+  function deleteAll() {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('ember.')) localStorage.removeItem(key);
+    }
+    armed = false;
+    secure = false;
+    message = 'All Ember data was deleted from this device.';
+    onRestore();
+  }
+</script>
+
+<div class="wrap enter" data-testid="privacy-screen">
+  <header class="head">
+    <div>
+      <div class="brand"><Icon name="heart" size={18} /> Ember</div>
+      <h1 class="display">Privacy & data.</h1>
+    </div>
+    <button class="back" onclick={onClose} data-testid="privacy-close"><Icon name="skip" /> Back</button>
+  </header>
+
+  <div class="panel glass">
+    <p class="dim">Names, nights, custom cards, wishes, boundaries, and the current night stay in this browser’s local storage. Ember has no account and no cloud sync. Local storage is not encrypted at rest.</p>
+    <label class="secure-toggle">
+      <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
+      <span><strong>Block screenshots and recents previews</strong><small>Android app only. Uses FLAG_SECURE on this device.</small></span>
+    </label>
+    <div class="actions">
+      <button class="btn primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
+      <label class="btn ghost import">
+        Import everything
+        <input type="file" accept="application/json" data-testid="privacy-import" onchange={importAll} />
+      </label>
+    </div>
+    {#if message}<p class="message" role="status">{message}</p>{/if}
+    <div class="danger">
+      {#if armed}
+        <p>Delete every Ember night, card, wish, name, and setting on this device?</p>
+        <div class="row">
+          <button class="btn ghost" onclick={() => (armed = false)} data-testid="privacy-delete-cancel">Keep it</button>
+          <button class="btn danger-btn" onclick={deleteAll} data-testid="privacy-delete-confirm">Delete everything</button>
+        </div>
+      {:else}
+        <button class="btn ghost" onclick={() => (armed = true)} data-testid="privacy-delete">Delete all data</button>
+      {/if}
+    </div>
+  </div>
+</div>
+
+<style>
+  .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); overflow-y: auto; z-index: 1; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--ember-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+  h1 { margin: 8px 0 0; font-size: clamp(30px, 5vmin, 52px); }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); }
+  .panel { width: min(100%, 720px); margin-inline: auto; padding: clamp(20px, 4vmin, 36px); display: flex; flex-direction: column; gap: 18px; }
+  .panel p { margin: 0; line-height: 1.5; }
+  .actions, .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .import { position: relative; cursor: pointer; }
+  .import input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .message { color: var(--good); font-size: 14px; }
+  .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); cursor: pointer; }
+  .secure-toggle input { margin-top: 4px; accent-color: var(--ember); }
+  .secure-toggle span { display: flex; flex-direction: column; gap: 4px; }
+  .secure-toggle small { color: var(--ink-dim); }
+  .danger { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .danger-btn { background: var(--p2); color: #fff; }
+</style>

@@ -12,6 +12,7 @@
  * Run: node tests/seeds.journey.mjs   (needs the preview server on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 // PW_ROOT: the shared box installs Playwright under semantic-explorer; override with
@@ -32,7 +33,7 @@ function check(name, cond, detail) {
 const body = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--mute-audio'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -78,6 +79,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   check('setup does not reveal either wish', !setupText.includes(WISH_A) && !setupText.includes(WISH_B));
 
   // ---- play: the wishes must stay hidden until their cards ----
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   await stepThroughSplash(page);

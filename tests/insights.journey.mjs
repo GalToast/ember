@@ -5,6 +5,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -41,6 +42,7 @@ const seedNights = [
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   // UX-8: seeded nights mean Start lands on the late splash
@@ -71,6 +73,7 @@ const seedNights = [
   await page2.waitForTimeout(300);
   await page2.locator('input').nth(0).fill('A');
   await page2.locator('input').nth(1).fill('B');
+  await acceptAdultConsent(page2);
   await page2.getByTestId('start').click();
   await page2.waitForTimeout(300);
   await stepThroughSplash(page2);

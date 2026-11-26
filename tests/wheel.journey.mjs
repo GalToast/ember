@@ -2,6 +2,7 @@
 // the pointer IS the segment that takes effect, and the promise on screen is kept.
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -65,6 +66,7 @@ const SEGMENT_OUTCOME = {
   await page.waitForTimeout(400);
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(500);
   await stepThroughSplash(page);
@@ -137,6 +139,12 @@ const SEGMENT_OUTCOME = {
     // Pick 'truth' as a valid type (always available in the pool)
     await page.getByTestId('wheel-pick-truth').click();
   }
+  if (segmentId === 'H14') {
+    await page.waitForSelector('[data-testid="wheel-end-confirm"]', { state: 'visible', timeout: 5000 });
+    check('end-night outcome asks for confirmation', (await page.getByTestId('wheel-end-confirm').count()) === 1);
+    await page.getByTestId('wheel-end-yes').click();
+    if (await page.getByTestId('finish').count()) await page.getByTestId('finish').click();
+  }
   
   // The wheel screen must close for all segments
   await page.waitForSelector('[data-testid="wheel-screen"]', { state: 'detached', timeout: 15000 });
@@ -201,6 +209,7 @@ const SEGMENT_OUTCOME = {
   await rm.waitForTimeout(400);
   await rm.getByTestId('name-a').fill('Fred');
   await rm.getByTestId('name-b').fill('Christen');
+  await acceptAdultConsent(rm);
   await rm.getByTestId('start').click();
   await rm.waitForTimeout(500);
   await stepThroughSplash(rm);

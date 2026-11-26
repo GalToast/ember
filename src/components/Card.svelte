@@ -15,8 +15,11 @@
     names = { a: '', b: '' },
     safeword = '',
     landing = false,
-    /** command card: the night's command token is being spent — golden flash */
+    /** command card: the night's request token is being spent — golden flash */
     command = false,
+    paused = false,
+    remainingSeconds,
+    onRemaining,
     /** suppress the SPICE BOMB badge (UX-5): in inferno mode EVERY card is a bomb,
      *  so the badge carries no information there — it only means "surprising heat"
      *  when the card's deck is hotter than the night's ambient mode. */
@@ -30,6 +33,9 @@
     safeword?: string;
     landing?: boolean;
     command?: boolean;
+    paused?: boolean;
+    remainingSeconds?: number;
+    onRemaining?: (seconds: number) => void;
     onSwipe?: (dir: 'next' | 'skip') => void;
   } = $props();
 
@@ -192,23 +198,35 @@
   }
 
   // ---- timer ----
-  let remaining = $state(0);
-  let total = $state(0);
+  let remaining = $state(remainingSeconds ?? shown.timebox ?? 0);
+  let total = $state(shown.timebox ?? 0);
   let running = $state(false);
   let interval: ReturnType<typeof setInterval> | undefined;
 
   import { chime, tick as tickSound, deal as dealSound, bomb as bombSound } from '../lib/audio.svelte';
   let lastTick = $state(-1);
+  let lastTimebox: number | undefined;
 
   $effect(() => {
-    total = shown.timebox ?? 0;
-    remaining = total;
-    running = total > 0;
-    lastTick = -1;
+    const nextTotal = shown.timebox ?? 0;
+    const isPaused = paused;
+    if (lastTimebox === undefined) {
+      lastTimebox = nextTotal;
+      total = nextTotal;
+    } else if (nextTotal !== lastTimebox) {
+      remaining = nextTotal;
+      lastTick = -1;
+      lastTimebox = nextTotal;
+      total = nextTotal;
+    }
+    running = total > 0 && !isPaused;
     if (interval) clearInterval(interval);
-    if (total > 0) {
+    if (total > 0 && !isPaused) {
       interval = setInterval(() => {
-        if (running && remaining > 0) remaining -= 1;
+        if (running && remaining > 0) {
+          remaining -= 1;
+          onRemaining?.(remaining);
+        }
         if (remaining <= 10 && remaining > 0 && running && lastTick !== remaining) {
           lastTick = remaining;
           tickSound();

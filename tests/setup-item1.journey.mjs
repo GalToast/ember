@@ -11,9 +11,11 @@
  *   3. a disabled "Start the night" says WHY, right there
  *   4. ONE primary selector: the 4 vibe tiles; the 6 deck pills are demoted to Advanced with
  *      precedence copy, an override that is visible, and a way back
- *   5. one compact safety-rails panel naming only rails that REALLY exist (no invented pause)
+ *   5. one compact safety-rails panel naming only rails that REALLY exist; pause is
+ *      verified separately on the play screen
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -67,7 +69,11 @@ function check(name, cond, detail = '') {
   check('reason asks for the other name', /other name/i.test(reason1), reason1);
   await page.getByTestId('name-b').fill('Christen');
   await page.waitForTimeout(120);
-  check('start is enabled with both names', await startBtn.isEnabled());
+  check('start waits for explicit adult consent', await startBtn.isDisabled());
+  const adultReason = ((await page.getByTestId('start-reason').textContent()) || '').trim();
+  check('reason asks both adults to choose together', /18\+|choose together/i.test(adultReason), adultReason);
+  await acceptAdultConsent(page);
+  check('start is enabled after mutual consent', await startBtn.isEnabled());
   check('no reason shown once ready', (await page.getByTestId('start-reason').count()) === 0);
 
   // ---- 2. the name fields are labelled as PLAYERS ---------------------------
@@ -137,7 +143,7 @@ function check(name, cond, detail = '') {
   check('rails name Never again', /never again/i.test(railText));
   check('rails name the safe word', /safe word/i.test(railText));
   check('rails say where they live', /under the card/i.test(railText), railText);
-  check('rails do NOT invent a pause control', !/pause/i.test(railText), railText);
+  check('pause exists but is not invented in the setup rails', !/pause/i.test(railText), railText);
 
   // ---- 5b. the rails copy must still MATCH THE CODE ---------------------------
   // The rails panel is user-facing copy about mechanisms. A journey that only asserts
@@ -148,16 +154,18 @@ function check(name, cond, detail = '') {
   const fs = await import('node:fs');
   const src = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
   const appSrc = src('src/App.svelte');
+  const setupSrc = src('src/components/Setup.svelte');
   const cardSrc = src('src/components/Card.svelte');
   const gameSrc = src('src/lib/game.svelte.ts');
   const schemaSrc = src('src/lib/schema.ts');
 
   check('code: the heat ceiling is 6 by default', /DEFAULT_HEAT_CEILING: HeatLevel = 6/.test(gameSrc));
   const ceilingSetters = [...appSrc.matchAll(/heatCeiling\s*=\s*[^?;\n]+/g)].map((m) => m[0]);
-  check('code: nothing in the app raises the heat ceiling', ceilingSetters.length === 0, ceilingSetters.join(' | '));
+  check('code: the app exposes a heat-ceiling selector', /data-testid="heat-ceiling"/.test(setupSrc) && /bind:value=\{heatCeiling\}/.test(setupSrc));
+  check('code: heat choice is persisted into the night', /night\.heatCeiling = heatCeiling/.test(appSrc), ceilingSetters.join(' | '));
   check('code: the ceiling really filters the pool', /clampLevel\(c\.level\) <= ceiling/.test(gameSrc));
   check('code: clampLevel validates, it does not lower to the ceiling', /if \(r > HEAT_MAX\)/.test(schemaSrc) && !/HEAT_CEILING/.test(schemaSrc));
-  check('copy: the heat-ceiling rail matches the constant 6', /heat level 6 of 10/.test(railText), railText);
+  check('copy: the heat-ceiling rail matches the default selector value', /level 6 of 10/.test(railText), railText);
 
   check('code: Soften is a control in the dock under the card', /class="lbl">\{soft \? 'Back up' : 'Soften'\}/.test(appSrc));
   check('code: the softer version comes from the card itself', /card\.soften/.test(cardSrc));
@@ -169,11 +177,12 @@ function check(name, cond, detail = '') {
 
   const safeThreshold = Number((cardSrc.match(/shown\.level >= (\d+)/) || [])[1]);
   check('code: the safe-word banner needs a level above the ceiling', safeThreshold === 7, `threshold=${safeThreshold}`);
-  check('copy: the safe-word rail does not promise it fires tonight', /it shows above heat 6/.test(railText) && !/say it any time/i.test(railText), railText);
+  check('copy: the safe-word rail matches the card threshold', /level 7 or higher/i.test(railText) && !/say it any time/i.test(railText), railText);
 
   // the teaching line's "stop whenever you want" must be backed by a real control: the
   // two-step end-the-night button in the top bar (src/App.svelte:552, UX-2)
   check('code: an end-the-night control is always available', /onclick=\{requestEnd\}/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
+  check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(appSrc));
   check('copy: the teaching line says you can stop', /stop whenever you want/.test(teachText), teachText);
 
   // ---- the call to action stays above the fold on a wide screen too -----------

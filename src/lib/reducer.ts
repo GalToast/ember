@@ -12,7 +12,7 @@
 
 import type { Card, DeckId } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode } from './game.svelte';
+import { draw, drawWarmLanding, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
 import { makeRound } from './closer';
@@ -46,9 +46,9 @@ function wheelDrawOpts(
     types: types ?? seg.types ?? mystery,
     // Golden: the hottest cards this couple has agreed to.
     minLevel: seg.id === 'H13' ? state.night.heatCeiling ?? 6 : seg.minLevel,
-    // After Dark draws from the after-dark decks - and inferno only if it is in play.
+    // After Dark draws only from adult decks the couple explicitly selected.
     decks: seg.decks
-      ? (seg.decks.filter((d) => d !== 'inferno' || state.night.decks.includes('inferno')) as DeckId[])
+      ? (seg.decks.filter((d) => state.night.decks.includes(d)) as DeckId[])
       : undefined,
   };
 }
@@ -75,8 +75,10 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       turn: state.night.turn === 'a' ? 'b' : 'a',
       lastType: seeded.type,
       typeRun: state.night.lastType === seeded.type ? (state.night.typeRun ?? 0) + 1 : 1,
+      softenNext: false,
+      timeRemaining: (state.night.softenNext ?? false) ? undefined : seeded.timebox,
     };
-    return { ...state, screen: playScreen(seeded, false, false), night };
+    return { ...state, screen: playScreen(seeded, state.night.softenNext ?? false, false), night };
   }
 
   let c = draw(
@@ -112,12 +114,14 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     turn: state.night.turn === 'a' ? 'b' : 'a',
     lastType: c.type,
     typeRun: state.night.lastType === c.type ? (state.night.typeRun ?? 0) + 1 : 1,
+    softenNext: false,
+    timeRemaining: (state.night.softenNext ?? false) ? undefined : c.timebox,
   };
   trackLove(night, c);
 
   return {
     ...state,
-    screen: playScreen(c, false, false),
+    screen: playScreen(c, state.night.softenNext ?? false, false),
     night,
   };
 }
@@ -195,7 +199,12 @@ export function reducer(state: State, event: Event): State {
 
     case 'SOFTEN': {
       if (state.screen.type !== 'play') return state;
-      return { ...state, screen: { ...state.screen, soft: !state.screen.soft } };
+      const soft = !state.screen.soft;
+      return {
+        ...state,
+        screen: { ...state.screen, soft },
+        night: { ...state.night, timeRemaining: soft ? undefined : state.screen.card.timebox },
+      };
     }
 
     case 'RETIRE': {
@@ -226,7 +235,8 @@ export function reducer(state: State, event: Event): State {
         state.screen.type === 'handoff' ||
         state.screen.type === 'private' ||
         state.screen.type === 'closer' ||
-        state.screen.type === 'shoot'
+        state.screen.type === 'shoot' ||
+        state.screen.type === 'wheel'
       ) {
         return endNight(state);
       }
@@ -356,7 +366,8 @@ export function reducer(state: State, event: Event): State {
     case 'WHEEL_START': {
       const base = eligibleSegments({
         heatCeiling: state.night.heatCeiling ?? 6,
-        infernoUnlocked: state.night.decks.includes('inferno'),
+        adultUnlocked: (state.night.adultConsent ?? false)
+          && hasAdultDeck(state.night.decks),
       });
       // The UI names the segments on the wheel; the reducer picks from THAT list, so
       // the wheel can never land on something the couple was never shown.
@@ -382,10 +393,13 @@ export function reducer(state: State, event: Event): State {
       if (state.screen.type !== 'wheel') return state;
       const seg = WHEEL_SEGMENTS.find((s) => s.id === state.screen.landedId);
       if (!seg) return { ...state, screen: state.screen.returnTo };
+      const softened = event.softenNext
+        ? { ...state, night: { ...state.night, softenNext: true } }
+        : state;
       if (seg.category === 'card') {
         // The payoff is a REAL card through the same path NEXT uses, so the night's
         // count, seen list, turn and warm landing stay honest.
-        return advanceNight(state, undefined, wheelDrawOpts(seg, state, event.types));
+        return advanceNight(softened, undefined, wheelDrawOpts(seg, softened, event.types));
       }
       // Move segments never consume a card.
       switch (seg.move) {
@@ -408,12 +422,17 @@ export function reducer(state: State, event: Event): State {
           };
         }
         case 'double-down':
-          // The heat CEILING is fixed at 6 by design (the app's own rail says so, and
-          // nothing in the app may raise it). So Double Down moves the night onto the
-          // hot DECKS: the next card really is hotter, and the ceiling never moves.
+          // Double Down keeps the couple's chosen ceiling and moves onto the hot
+          // DECKS. The wheel only offers this move after adult opt-in.
           return {
             ...state,
             night: { ...state.night, decks: decksForMode('heat') },
+            screen: state.screen.returnTo,
+          };
+        case 'soften-only':
+          return {
+            ...state,
+            night: { ...state.night, softenNext: true },
             screen: state.screen.returnTo,
           };
         case 'wildcard':

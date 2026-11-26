@@ -12,16 +12,17 @@
   import Shoot from './components/Shoot.svelte';
   import Closer from './components/Closer.svelte';
   import Wheel from './components/Wheel.svelte';
+  import Privacy from './components/Privacy.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
-  import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
+  import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
-  import type { Card, DeckId } from './lib/schema';
+  import type { Card, DeckId, HeatLevel } from './lib/schema';
 
   const persisted = $state(load());
   loadMuted(); // sound preference before any sound fires
@@ -103,10 +104,14 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.lastType = next.night.lastType;
       night.typeRun = next.night.typeRun;
       night.lastBombIndex = next.night.lastBombIndex;
+      night.heatCeiling = next.night.heatCeiling;
+      night.adultConsent = next.night.adultConsent;
+      night.timeRemaining = next.night.timeRemaining;
+      night.softenNext = next.night.softenNext;
       // The wheel's "Switch Decks" and "Double Down" change the night's vibe. The
       // REDUCER decides it and the App mirrors it - the App never writes the night
-      // itself for a game move. The heat ceiling is deliberately absent: nothing in
-      // this app may raise it (setup-item1.journey asserts exactly that).
+      // itself for a game move. The chosen heat ceiling and adult opt-in travel with
+      // the night; setup is the only place either is changed.
       if (next.night.mode !== night.mode) mode = next.night.mode;
       if (next.night.decks?.length && next.night.decks.join() !== decks.join()) {
         decks = [...next.night.decks];
@@ -149,7 +154,11 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let mode = $state<Mode>('mixup');
   let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno')]);
   let safeword = $state('');
-  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel'>('setup');
+  let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
+  let adultConsent = $state(false);
+  let paused = $state(false);
+  let wheelEndArmed = $state(false);
+  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy'>('setup');
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -165,6 +174,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let wheelPick = $state<'wildcard' | 'your-call' | null>(null);
   /** a night is in progress - the shoot round deals a card, so it needs one */
   const nightLive = () => count > 0 || (night.drawIndex ?? 0) > 0;
+  const canBeginNight = () => names.a.trim().length > 0 && names.b.trim().length > 0
+    && decks.length > 0
+    && (!hasAdultDeck(decks) || adultConsent);
   /**
    * Where a games round returns when it ends: the night if one is live (so "Back to
    * the night" actually goes to the night), otherwise the setup screen. The round's
@@ -217,7 +229,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let skips = $state(6);
   let count = $state(0);
   let landing = $state(false);
-  let commanding = $state<'a' | 'b' | null>(null); // whose command the current card is
+  let commanding = $state<'a' | 'b' | null>(null); // who made the current card's request
+  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
   let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'spent' | 'gifted' } | null>(null); // celebration line
   let relOpen = $state(false); // release popover
   let relStar = $state<HTMLButtonElement | null>(null);
@@ -261,6 +274,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     if (endArmTimer) { clearTimeout(endArmTimer); endArmTimer = null; }
   }
   let resumeAvailable = $state(loadNight());
+  let resumeConsentPending = $state(false);
   /** S23 play-test defect 3 (2026-11-10): 'Never again' is irreversible AND sits 180px from
    *  'Skip' at the same size, so a mis-tap silently retires a card forever. Retiring still
    *  happens immediately (a modal in bed interrupts the moment and is its own harm), but an
@@ -288,6 +302,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   function persistNight() {
     night.decks = [...decks];
     night.mode = mode;
+    night.heatCeiling = heatCeiling;
+    night.adultConsent = adultConsent;
     // in pass-the-phone the dealt card lives in privateCard (public `card` stays null);
     // while a handoff is pending BOTH are null — keep the last persisted cardId so the
     // night never looks dead mid-handoff (resume lands on the handoff screen)
@@ -327,14 +343,22 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 
   function next() { dispatch({ type: 'NEXT' }); }
 
+  function togglePause() { paused = !paused; }
+
+  $effect(() => {
+    const onVisibility = () => { if (document.hidden && screen === 'play' && nightLive()) paused = true; };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  });
+
   function skip() {
     if (skips <= 0) return;
     dispatch({ type: 'SKIP' });
   }
 
   function spendToken() {
-    // spend the CURRENT player's token: their next card is a command they issue —
-    // the draw engine serves it, and the card plays with 'command' framing (no skip)
+    // spend the CURRENT player's token: their next card is a request they issue —
+    // the draw engine serves it, and the card plays with request framing while skip/soften stay available.
     const who = night.turn;
     if ((night.tokens?.[who] ?? 0) <= 0) return;
     night.tokens = { ...night.tokens, [who]: night.tokens[who] - 1 };
@@ -390,6 +414,12 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     night.loveCounts = {};
     night.drawIndex = 0;
     night.lastBombIndex = -99;
+    night.mode = mode;
+    night.decks = [...decks];
+    night.heatCeiling = heatCeiling;
+    night.adultConsent = adultConsent;
+    night.timeRemaining = undefined;
+    night.softenNext = false;
     night.tokens = { a: 3, b: 3 };
     night.turn = 'a';
     // release starts with player b: the first advance flips turn to 'b' after dealing to
@@ -461,11 +491,36 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   function resume() {
     const n = loadNight();
     if (!n) return;
+    const savedDecks = n.decks?.length ? [...n.decks] : decks;
+    // Adult nights written before the consent field (or with an explicit false) must
+    // renew mutual opt-in before any adult card is rendered again.
+    if (hasAdultDeck(savedDecks) && !n.adultConsent) {
+      mode = n.mode;
+      decks = savedDecks;
+      safeword = n.safeword || '';
+      heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
+      if (!resumeConsentPending || !adultConsent) {
+        resumeConsentPending = true;
+        adultConsent = false;
+        resumeAvailable = n;
+        screen = 'setup';
+        return;
+      }
+      adultConsent = true;
+    } else {
+      resumeConsentPending = false;
+    }
     unlockAudio();
     lockScreen();
     mode = n.mode;
-    decks = n.decks?.length ? n.decks : decks;
+    decks = savedDecks;
     safeword = n.safeword || '';
+    heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
+    adultConsent = n.adultConsent ?? adultConsent;
+    night.heatCeiling = heatCeiling;
+    night.adultConsent = adultConsent;
+    night.timeRemaining = n.timeRemaining;
+    night.softenNext = n.softenNext;
     skips = n.skips;
     count = n.count;
     landing = n.landing || false;
@@ -500,6 +555,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.lastBombIndex = n.lastBombIndex ?? -99;
       seedSeen(card.id ? [...night.seen, card.id] : night.seen);
       screen = 'play';
+      persistNight();
     } else {
       next();
     }
@@ -512,7 +568,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   import { DECKS as DECKS_MAP } from './lib/game.svelte';
   const lookupCardFn = (id: string): Card | null => {
     const deckId = id.split('-')[0] as DeckId;
-    return DECKS_MAP[deckId]?.cards.find((c) => c.id === id) ?? null;
+    return DECKS_MAP[deckId]?.cards.find((c) => c.id === id)
+      ?? loadCustom().find((c) => c.id === id)
+      ?? null;
   };
 
   function end() {
@@ -527,6 +585,47 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     resumeAvailable = loadNight();
   }
 
+  function restoreData() {
+    const restoredState = createInitialState();
+    const restored = restoredState.persisted;
+    const restoredNight = restoredState.night;
+    persisted.names = restored.names;
+    persisted.nights = restored.nights;
+    persisted.retired = restored.retired;
+    persisted.custom = restored.custom ?? [];
+    names = restored.names;
+    pendingSeeds = loadSeeds();
+    Object.assign(night, restoredNight);
+    mode = restoredNight.mode;
+    decks = [...restoredNight.decks];
+    safeword = restoredNight.safeword;
+    heatCeiling = restoredNight.heatCeiling ?? DEFAULT_HEAT_CEILING;
+    adultConsent = restoredNight.adultConsent ?? false;
+    count = restoredNight.count;
+    skips = restoredNight.skips;
+    card = null;
+    soft = false;
+    landing = false;
+    commanding = null;
+    ptp = false;
+    privateCard = null;
+    releaseUsed = null;
+    relOpen = false;
+    resumeAvailable = restoredNight.cardId ? restoredNight : null;
+    resumeConsentPending = false;
+    wheelPick = null;
+    wheelEndArmed = false;
+    wheelState = null;
+    shootState = null;
+    closerState = null;
+    closerNeedsReveal = false;
+    paused = false;
+    stageMode = false;
+    seedSeen(restoredNight.seen ?? []);
+    cancelEndArm();
+    clearRetiredUndo();
+  }
+
   // ---- the naughty wheel ---------------------------------------------------
   /**
    * The segments on the wheel right now: the heat rules, plus the moves that only
@@ -535,8 +634,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
    */
   function wheelPool(): WheelSegment[] {
     const base = eligibleSegments({
-      heatCeiling: night.heatCeiling ?? 6,
-      infernoUnlocked: night.decks.includes('inferno'),
+      heatCeiling: night.heatCeiling ?? heatCeiling,
+      adultUnlocked: (night.adultConsent ?? adultConsent)
+        && hasAdultDeck(night.decks),
     });
     const live = nightLive();
     // Pass the phone and End the Night both need a night to act on.
@@ -570,7 +670,6 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       // the reducer's - the App only mirrors them.
       switch (seg.move) {
         case 'soften-only':
-          soft = true;
           break;
         case 'pass-phone':
           wheelPick = null;
@@ -581,7 +680,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
           return;
         case 'end-night':
           wheelPick = null;
-          dispatch({ type: 'END' });
+          wheelEndArmed = true;
           return;
         default:
           break;
@@ -593,11 +692,15 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   function setMode(m: Mode) {
     mode = m;
     decks = decksForMode(m);
+    adultConsent = false;
+    resumeConsentPending = false;
   }
 
   function toggleDeck(id: DeckId) {
     decks = decks.includes(id) ? decks.filter((d) => d !== id) : [...decks, id];
     if (decks.length === 0) decks = [...ALL_DECKS.filter((d) => d !== 'inferno')];
+    adultConsent = false;
+    resumeConsentPending = false;
   }
 </script>
 
@@ -609,19 +712,27 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     bind:mode
     bind:decks
     bind:safeword
+    bind:heatCeiling
+    bind:adultConsent
     {setMode}
     {toggleDeck}
     resumeLabel={resumeAvailable ? `Resume your night — ${resumeAvailable.count} cards in` : ''}
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
-    onStart={() => { clearNight(); onStartNight(); }}
+    onStart={() => { if (!canBeginNight()) return; clearNight(); onStartNight(); }}
     onBrowse={() => { screen = 'browse'; }}
     onCustom={() => { screen = 'custom'; }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
+    onPrivacy={() => { screen = 'privacy'; }}
     seedsPlanted={pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
-    onPtp={() => { clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp(); }}
+    onPtp={() => {
+      if (!canBeginNight()) return;
+      clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp();
+    }}
   />
+{:else if screen === 'privacy'}
+  <Privacy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />
 {:else if screen === 'seed'}
   <SeedSetup
     names={names}
@@ -672,7 +783,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   <main class="stage" class:stage-mode={stageMode} data-testid="stage">
     <div class="topbar">
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
-      <span class="tokens" data-testid="tokens" title="command tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
+      <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
         {#each ['a', 'b'] as who (who)}
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
@@ -686,12 +797,13 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
       <button class="icon-btn" onclick={goFullscreen} title="fullscreen for the TV" aria-label="Fullscreen"><Icon name="expand" /><span class="ib-lbl">TV</span></button>
+      <button class="icon-btn" onclick={togglePause} title={paused ? 'resume the night' : 'pause the night'} data-testid="pause" aria-label={paused ? 'Resume' : 'Pause'}><Icon name={paused ? 'pass' : 'soften'} size={17} /><span class="ib-lbl">{paused ? 'play' : 'pause'}</span></button>
       <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound off' : 'sound on'} data-testid="mute" aria-label={isMuted() ? 'Sound on' : 'Sound off'}><Icon name={isMuted() ? 'skip' : 'heart'} size={17} /><span class="ib-lbl">{isMuted() ? 'off' : 'on'}</span></button>
     </div>
 
     <div class="cardzone">
       {#key card.id}
-        <CardView {card} playerColor="p1" {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
+        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
       {/key}
     </div>
 
@@ -719,15 +831,13 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
         <button class="btn btn-primary" onclick={end} data-testid="finish">
           End the night warm <Icon name="heart" />
         </button>
-      {:else if commanding}
-        <div class="commandbanner" data-testid="command-banner">
-          <Icon name="bomb" size={15} />
-          {commanding === 'a' ? (names.a || 'You') : (names.b || 'They')} command{commanding === 'a' ? '' : 's'} — no skip, no soften. Then pass it on.
-        </div>
-        <button class="btn btn-primary" onclick={next} data-testid="next">
-          Done <Icon name="pass" />
-        </button>
       {:else}
+        {#if commanding}
+          <div class="commandbanner" data-testid="command-banner">
+            <Icon name="bomb" size={15} />
+            {commanding === 'a' ? (names.a || 'You') : (names.b || 'They')} made a request — skip or soften anytime.
+          </div>
+        {/if}
         <button class="btn btn-ghost" onclick={() => dispatch({ type: 'SOFTEN' })} disabled={!card.soften} title="show the softer variant">
           <Icon name="soften" /> <span class="lbl">{soft ? 'Back up' : 'Soften'}</span>
         </button>
@@ -737,15 +847,15 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
         <button class="btn btn-ghost retire" onclick={retire} title="never show this card again" aria-label="Never again">
           <Icon name="ban" /> <span class="lbl">Never again</span>
         </button>
-        <button class="btn btn-ghost token" onclick={spendToken} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a command token — the next card is an order that can't be refused">
-          <Icon name="bomb" /> <span class="lbl">Command</span>
+        <button class="btn btn-ghost token" onclick={spendToken} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+          <Icon name="bomb" /> <span class="lbl">Request</span>
         </button>
         {#if relOpen && night.release && night.release.state === 'held'}
           <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus>
             <p class="rel-h dim">{(night.release.holder === 'a' ? names.a : names.b) || 'They'} hold{names.a || names.b ? 's' : ''} the release</p>
             {#if night.release.holder === night.turn}
               <button class="btn btn-ghost" onclick={giftRelease} data-testid="release-gift">Gift it — they decide</button>
-              <button class="btn btn-ghost" onclick={spendRelease} data-testid="release-spend">Keep it — I finish</button>
+              <button class="btn btn-ghost" onclick={spendRelease} data-testid="release-spend">Choose our last move</button>
             {:else}
               <p class="rel-h dim">tap the star again to close</p>
               <button class="btn btn-ghost" onclick={() => { relOpen = false; relStar?.focus(); }} data-testid="release-close">Close</button>
@@ -753,7 +863,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
           </div>
         {/if}
         <button class="btn btn-primary" onclick={next} data-testid="next">
-          Next <Icon name="pass" />
+          {commanding ? 'Done' : 'Next'} <Icon name="pass" />
         </button>
         <!-- UX-2: two-step end. Tap 1 arms (pill shows), tap 2 or 'End it' confirms.
              Larger target (44px btn), moved visually apart by the armed pill itself. -->
@@ -767,11 +877,23 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
         <button class="icon-btn end" class:armed={endArmed} onclick={requestEnd} title="end the night warm" aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="ib-lbl">end</span></button>
       {/if}
     </nav>
+    {#if paused}
+      <div class="pause-overlay" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-label="Night paused">
+        <div class="pause-card glass">
+          <h2 class="display">Take your time.</h2>
+          <p class="dim">The cards and timers are paused. Nothing moves until you’re ready.</p>
+          <button class="btn primary" onclick={togglePause} data-testid="pause-resume">Resume the night</button>
+        </div>
+      </div>
+    {/if}
   </main>
 {:else if screen === 'games'}
   <GamesHub
     onplay={(g) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesReturnTo() })}
     onshoot={() => {
+      // A saved legacy night may be live without the new consent field. The guard
+      // must run before the live-night shortcut or Shoot can deal an adult card.
+      if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the shoot round OPENS one: it begins silently (no card
       // yet) and the round's payoff card becomes the night's first card. That keeps the
       // night tally honest - the card is dealt by the reducer's own draw path.
@@ -780,6 +902,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     }}
     onclose={() => { screen = gamesFrom === 'play' ? 'play' : 'setup'; }}
     onwheel={() => {
+      // Same legacy-consent rule as Shoot: a live saved night is not proof of opt-in.
+      if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the wheel OPENS one: it begins silently (no card yet)
       // so a card segment has a night to land in. Same rule as the shoot round.
       if (!nightLive()) { clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
@@ -801,8 +925,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   <Closer
     game={closerState.game}
     stage={closerState.stage}
-    round={closerState.round}
-    onbegin={() => dispatch({ type: 'CLOSER_BEGIN' })}
+    round={closerState.round}    onbegin={() => dispatch({ type: 'CLOSER_BEGIN' })}
     ontick={() => dispatch({ type: 'CLOSER_TICK' })}
     onpickcomfort={(value) => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
@@ -817,11 +940,11 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     spinning={wheelState.stage === 'spin'}
     landedId={wheelState.landedId}
     promise={wheelPromise()}
-    controls={!wheelPick}
+    controls={!wheelPick && !wheelEndArmed}
     onlanded={(id: WheelSegmentId) => dispatch({ type: 'WHEEL_LANDED', id })}
     onaccept={() => wheelAccept()}
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
-    onsoften={() => { soft = true; }}
+    onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
   />
   {#if wheelPick}
@@ -831,6 +954,15 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['truth']); }} data-testid="wheel-pick-truth">Truth</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['dare']); }} data-testid="wheel-pick-dare">Dare</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['challenge']); }} data-testid="wheel-pick-challenge">Challenge</button>
+      </div>
+    </div>
+  {/if}
+  {#if wheelEndArmed}
+    <div class="wheel-pick" data-testid="wheel-end-confirm" role="alertdialog" aria-label="End the night?">
+      <p>End the night here?</p>
+      <div class="wheel-pick-row">
+        <button class="btn ghost" onclick={() => (wheelEndArmed = false)} data-testid="wheel-end-no">Keep playing</button>
+        <button class="btn primary" onclick={() => { wheelEndArmed = false; end(); }} data-testid="wheel-end-yes">End it</button>
       </div>
     </div>
   {/if}
@@ -866,6 +998,9 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   }
   .wheel-pick p { margin: 0; color: var(--ink); font-size: 1rem; }
   .wheel-pick-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
+  .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
+  .pause-card h2, .pause-card p { margin: 0; }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
   .stage.stage-mode .topbar:hover,
@@ -922,13 +1057,17 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   .tk.a.cur { background: color-mix(in srgb, var(--p1) 25%, transparent); }
   .tk.b.cur { background: color-mix(in srgb, var(--p2) 25%, transparent); }
   .commandbanner {
+    position: absolute;
+    left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
     display: inline-flex; align-items: center; gap: 8px;
+    width: max-content; max-width: calc(100vw - 32px);
     padding: 12px 20px; min-height: 52px;
     border-radius: var(--r-pill);
     background: linear-gradient(135deg, rgba(179, 69, 31, 0.5), rgba(143, 29, 58, 0.5));
     border: 1px solid var(--ember);
     color: #ffd9a0; font-weight: 700; font-size: clamp(13px, 1.8vmin, 16px);
-    white-space: nowrap;
+    white-space: normal; text-align: center;
+    z-index: 4;
   }
   .rel {
     position: relative; /* anchor for the 44px hit area below */
@@ -1054,6 +1193,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   }
   .gamefab:active { transform: scale(0.94); }
   .dock {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;

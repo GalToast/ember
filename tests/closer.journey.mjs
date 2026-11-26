@@ -20,6 +20,7 @@
 
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -46,6 +47,7 @@ function check(name, cond, detail = '') {
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(500);
   // The FIRST night opens on the splash ("Get close."); step through it to the night.

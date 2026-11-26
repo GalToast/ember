@@ -80,11 +80,11 @@
     'One thing you\'re doing again — soon, on purpose.',
     'One thing you said tonight that was brave.',
   ];
-  const totalCards = $derived(history.reduce((s, n) => s + n.cards, 0) + cards);
+  const totalCards = $derived(history.reduce((s, n) => s + n.cards, 0));
   const recent = $derived(history.slice(-3).reverse());
   const firstNight = $derived(history.length ? history[0].date.slice(5) : new Date().toISOString().slice(5));
-  const longestNight = $derived(Math.max(cards, ...history.map((n) => n.cards)));
-  const avgCards = $derived(history.length ? Math.round((history.reduce((s, n) => s + n.cards, 0) + cards) / (nights)) : cards);
+  const longestNight = $derived(history.length ? Math.max(...history.map((n) => n.cards)) : cards);
+  const avgCards = $derived(history.length ? Math.round(history.reduce((s, n) => s + n.cards, 0) / nights) : cards);
   const LOVE_NAMES: Record<string, string> = { words: 'words', time: 'time together', touch: 'touch', service: 'care', gifts: 'surprises' };
   const topLove = $derived.by(() => {
     const totals: Record<string, number> = {};
@@ -127,27 +127,25 @@
       <div class="finale" data-testid="token-finale">
         <Icon name="bomb" size={16} />
         <span>
-          <!-- UX-6 (audit 2026-11-10): celebration tone. The token banner repeated the
-               play-screen's threat voice ('No refusal.') at the peak-end moment — wrong
-               register. The contract is real but it's a promise between the two of you,
-               not an ultimatum from the app. -->
-          {tokens.a + tokens.b} command token{tokens.a + tokens.b === 1 ? '' : 's'} unspent. 
+          <!-- Request tokens are invitations, not orders. The finale keeps that same
+               consent-first register at the peak-end moment. -->
+          {tokens.a + tokens.b} request token{tokens.a + tokens.b === 1 ? '' : 's'} unspent.
           {#if tokens.a > 0 && tokens.b > 0}
-            Neither spent everything — each of you names one unspent command before the week ends.
+            Neither spent everything — each of you can name one unspent request together, or simply let it go.
           {:else if tokens.a > 0}
-            {names.a || 'You'} still hold {tokens.a} — name {tokens.a === 1 ? 'it' : 'them'} before the week ends.
+            {names.a || 'You'} still hold {tokens.a} — an invitation for next time, never a debt.
           {:else}
-            {names.b || 'They'} still hold {tokens.b} — name {tokens.b === 1 ? 'it' : 'them'} before the week ends.
+            {names.b || 'They'} still hold {tokens.b} — an invitation for next time, never a debt.
           {/if}
         </span>
       </div>
     {/if}
     {#if nights >= 2}
-      <p class="streak dim">{nights} nights · {totalCards} cards all time</p>
+      <p class="streak dim">{nights} nights · <span data-testid="total-cards">{totalCards}</span> cards all time</p>
     {/if}
     {#if release}
       <p class="rel-line dim" data-testid="release-line">
-        {#if release.state === 'spent'}{(release.holder === 'a' ? names.a : names.b) || 'One of you'} kept the release tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
+        {#if release.state === 'spent'}You chose your last move together tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
       </p>
     {/if}
     {#if seeds.length > 0}
@@ -176,7 +174,7 @@
       <div class="insights" data-testid="insights">
         <div class="i-row"><span class="i-label">first night</span><span class="i-val">{firstNight}</span></div>
         <div class="i-row"><span class="i-label">longest night</span><span class="i-val">{longestNight} cards</span></div>
-        <div class="i-row"><span class="i-label">avg night</span><span class="i-val">{avgCards} cards</span></div>
+        <div class="i-row"><span class="i-label">avg night</span><span class="i-val"><span data-testid="average-cards">{avgCards}</span> cards</span></div>
         {#if topLove}
           <div class="i-row"><span class="i-label">you run on</span><span class="i-val">{topLove}</span></div>
         {/if}

@@ -154,18 +154,21 @@ async function main() {
   /* ---- F5: eligibleSegments drops H02 when heatCeiling < 4, NEVER returns empty ---- */
   {
     // heatCeiling < 4 should drop H02
-    const hot = ELIGIBLE({ heatCeiling: 3, infernoUnlocked: true });
+    const hot = ELIGIBLE({ heatCeiling: 3, adultUnlocked: true });
     const hasH02 = hot.some((s) => s.id === 'H02');
     ok('F5a: H02 dropped when heatCeiling < 4', !hasH02, `H02 still present in list: ${hot.map(s => s.id).join(', ')}`);
 
-    // heatCeiling >= 4 should keep H02
-    const hot2 = ELIGIBLE({ heatCeiling: 5, infernoUnlocked: true });
+    // heatCeiling >= 4 keeps H02 only when adult content is explicitly unlocked.
+    const hot2 = ELIGIBLE({ heatCeiling: 5, adultUnlocked: true });
     const hasH02_2 = hot2.some((s) => s.id === 'H02');
-    ok('F5b: H02 kept when heatCeiling >= 4', hasH02_2, 'H02 missing when it should be present');
+    ok('F5b: H02 kept when heatCeiling >= 4 and adultUnlocked', hasH02_2, 'H02 missing when it should be present');
+    const locked = ELIGIBLE({ heatCeiling: 5, adultUnlocked: false });
+    ok('F5b2: H02 excluded without adult consent', !locked.some((s) => s.id === 'H02'), 'H02 bypassed adult consent');
+    ok('F5b3: deck-escalation moves excluded without adult consent', !locked.some((s) => s.id === 'H05' || s.id === 'H06'), 'wheel could introduce adult decks without consent');
 
     // Never returns empty list - test with extreme inputs
-    const emptyTest1 = ELIGIBLE({ heatCeiling: 1, infernoUnlocked: false });
-    const emptyTest2 = ELIGIBLE({ heatCeiling: 10, infernoUnlocked: false });
+    const emptyTest1 = ELIGIBLE({ heatCeiling: 1, adultUnlocked: false });
+    const emptyTest2 = ELIGIBLE({ heatCeiling: 10, adultUnlocked: false });
     ok('F5c: never empty (heatCeiling=1)', emptyTest1.length > 0, `got ${emptyTest1.length} segments`);
     ok('F5d: never empty (heatCeiling=10)', emptyTest2.length > 0, `got ${emptyTest2.length} segments`);
 

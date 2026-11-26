@@ -24,6 +24,7 @@ export type Screen =
   | { type: 'handoff'; turn: 'a' | 'b'; ptp: boolean }
   | { type: 'private'; card: Card; turn: 'a' | 'b' }
   | { type: 'custom' }
+  | { type: 'privacy' }
   | { type: 'celebrate'; cards: number; nights: number; tokens: Tokens; release: ReleaseState | null }
   // ---- games layer (2026-11-20) ----
   /** the games hub: spin the wheel, shoot, and the closeness/teamwork/togetherness suite */
@@ -83,7 +84,7 @@ export type Event =
   // ---- the naughty wheel ---------------------------------------------------
   | { type: 'WHEEL_START'; returnTo: Screen; segments?: WheelSegmentId[] }
   | { type: 'WHEEL_LANDED'; id: WheelSegmentId }
-  | { type: 'WHEEL_ACCEPT'; types?: string[] }
+  | { type: 'WHEEL_ACCEPT'; types?: string[]; softenNext?: boolean }
   | { type: 'WHEEL_SKIP' }
   | { type: 'WHEEL_EXIT' };
 

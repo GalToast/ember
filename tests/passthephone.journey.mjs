@@ -3,6 +3,7 @@
  * Run: node tests/passthephone.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -28,6 +29,7 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(400);
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('ptp-open').click();
   await page.waitForTimeout(600);
 
@@ -98,6 +100,7 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(400);
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('ptp-open').click();
   await page.waitForTimeout(600);
   const pc = page.locator('.pcard');

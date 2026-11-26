@@ -4,6 +4,7 @@
  * Run: node tests/release.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -31,6 +32,7 @@ function check(name, cond, detail = '') {
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   // UX-8: seeded nights mean Start lands on the late splash
@@ -97,7 +99,7 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(500);
   check('celebration reached', await page.getByTestId('celebration').count() === 1);
   const relLine = await page.getByTestId('release-line').textContent() || '';
-  check('celebration names the release', /kept the release/.test(relLine), relLine);
+  check('celebration names the mutual last move', /last move together/.test(relLine), relLine);
 
   check('zero console/page errors', errors.length === 0, errors[0] || '');
   await browser.close();

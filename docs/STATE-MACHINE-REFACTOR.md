@@ -18,6 +18,7 @@ export type Screen =
   | { type: 'handoff'; turn: 'a' | 'b' }
   | { type: 'private'; card: Card }
   | { type: 'custom' }
+  | { type: 'privacy' }
   | { type: 'celebrate'; cards: number; tokens: Tokens };
 
 export type Event =

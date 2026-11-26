@@ -54,13 +54,13 @@ export const WHEEL_PROMISE: Record<WheelSegmentId, string> = {
 
 export const WHEEL_TOTAL_WEIGHT = WHEEL_SEGMENTS.reduce((sum, s) => sum + s.weight, 0); // 107
 
-/* ---- eligibleSegments: drop H02 when heatCeiling < 4, never empty ---- */
-export function eligibleSegments(opts: { heatCeiling: number; infernoUnlocked: boolean }): WheelSegment[] {
-	const { heatCeiling, infernoUnlocked } = opts;
+/* ---- eligibleSegments: H02 needs both heat consent and an adult deck already in play ---- */
+export function eligibleSegments(opts: { heatCeiling: number; adultUnlocked: boolean }): WheelSegment[] {
+	const { heatCeiling, adultUnlocked } = opts;
 	let result = [...WHEEL_SEGMENTS];
-	// H02 (After Dark) requires heatCeiling >= 4 (and adult gate handled by draw())
-	if (heatCeiling < 4) {
-		result = result.filter((s) => s.id !== 'H02');
+	// H02 and the deck-escalation moves must never introduce adult content without opt-in.
+	if (heatCeiling < 4 || !adultUnlocked) {
+		result = result.filter((s) => s.id !== 'H02' && s.id !== 'H05' && s.id !== 'H06');
 	}
 	// Never return empty — at minimum H01/H03/H14 survive any input
 	if (result.length === 0) {

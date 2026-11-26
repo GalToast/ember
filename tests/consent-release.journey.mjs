@@ -1,0 +1,248 @@
+/** Ember consent/trust release: red-first behavioral contract. */
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { acceptAdultConsent } from './lib/consent.mjs';
+
+const require = createRequire(import.meta.url);
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const { chromium } = require(ROOT + 'node_modules/playwright/index.js');
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+let failures = 0;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+  if (!ok) failures++;
+};
+
+async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = null } = {}) {
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate(({ custom, nights }) => {
+    localStorage.clear();
+    if (custom) {
+      localStorage.setItem('ember.custom', JSON.stringify(custom));
+      localStorage.setItem('ember.focusCustom', '1');
+    }
+    if (nights) localStorage.setItem('ember.v1', JSON.stringify({ names: { a: '', b: '' }, nights, retired: [] }));
+  }, { custom, nights });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByTestId('name-a').fill('Fred');
+  await page.getByTestId('name-b').fill('Christen');
+  if (mode !== 'mixup') await page.getByTestId(`mode-${mode}`).click();
+  await page.getByTestId('heat-ceiling').selectOption(String(heat));
+}
+
+async function start(page, opts = {}) {
+  await fresh(page, opts);
+  await acceptAdultConsent(page);
+  await page.getByTestId('start').click();
+  await page.waitForTimeout(350);
+  const splash = page.getByTestId('begin');
+  if (await splash.count()) await splash.click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+}
+
+async function endNight(page) {
+  await page.locator('.icon-btn.end').click();
+  await page.getByTestId('end-confirm-yes').click();
+  await page.getByTestId('finish').click();
+  await page.waitForSelector('[data-testid="celebration"]', { state: 'visible', timeout: 10000 });
+}
+
+const timedCard = [{
+  id: 'custom-timed', deck: 'custom', type: 'dare', level: 3,
+  text: 'Hold their gaze and tell them one thing you love about tonight.',
+  soften: 'Hold their hand and say one thing you appreciate.', timebox: 120,
+  love: 'touch', author: 'a',
+}];
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+
+  // Consent + heat preflight.
+  await fresh(page);
+  check('heat ceiling defaults to 6', await page.getByTestId('heat-ceiling').inputValue() === '6');
+  check('eligible count is visible', /600/.test(await page.getByTestId('eligible-count').textContent() || ''));
+  check('adult decks require consent', await page.getByTestId('start').isDisabled());
+  check('disabled reason explains consent', /consent|18\+/i.test(await page.getByTestId('start-reason').textContent() || ''));
+  await page.getByTestId('adult-consent').check();
+  check('consent enables start', await page.getByTestId('start').isEnabled());
+  await page.getByTestId('mode-inferno').click();
+  check('mode change resets consent', await page.getByTestId('start').isDisabled());
+  check('Inferno ceiling 6 exposes 67/200', /67\s*\/\s*200/.test(await page.getByTestId('eligible-count').textContent() || ''));
+  await page.getByTestId('heat-ceiling').selectOption('9');
+  check('Inferno ceiling 9 exposes 200/200', /200\s*\/\s*200/.test(await page.getByTestId('eligible-count').textContent() || ''));
+  await page.getByTestId('adult-consent').check();
+  await page.getByTestId('start').click();
+  await page.waitForTimeout(350);
+  if (await page.getByTestId('begin').count()) await page.getByTestId('begin').click();
+  await page.waitForSelector('[data-testid="dock"]');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+  check('night persists heat ceiling', saved.heatCeiling === 9, String(saved.heatCeiling));
+  check('night persists adult consent', saved.adultConsent === true, String(saved.adultConsent));
+  check('first card belongs to player one', await page.getByTestId('card').evaluate(el => el.classList.contains('p1')));
+  await page.getByTestId('next').click();
+  check('second card belongs to player two', await page.getByTestId('card').evaluate(el => el.classList.contains('p2')));
+
+  // Legacy adult nights saved before the consent field must renew opt-in before resume.
+  await page.evaluate(() => {
+    const n = JSON.parse(localStorage.getItem('ember.night') || '{}');
+    delete n.adultConsent;
+    localStorage.setItem('ember.night', JSON.stringify(n));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /resume/i }).click();
+  check('legacy adult night requires renewed consent', await page.getByTestId('adult-consent').count() === 1 && await page.getByTestId('start').isDisabled());
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-wheel').click();
+  check('legacy adult night cannot launch the wheel before renewed consent', await page.getByTestId('wheel-screen').count() === 0 && await page.getByTestId('start').isVisible());
+  await page.getByTestId('adult-consent').check();
+  await page.getByRole('button', { name: /resume/i }).click();
+  await page.waitForSelector('[data-testid="dock"]');
+  check('legacy adult night resumes after renewed consent', await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').adultConsent) === true);
+
+  // Pause / resume / persisted card timer.
+  await start(page, { mode: 'inferno', custom: timedCard });
+  check('deterministic custom timed card is dealt', await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').cardId) === 'custom-timed');
+  await page.getByTestId('pause').click();
+  const pausedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
+  check('pause overlay is visible', await page.getByTestId('pause-overlay').isVisible());
+  await page.waitForTimeout(2200);
+  const stillPaused = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
+  check('timer does not decrement while paused', pausedAt === stillPaused, `${pausedAt} -> ${stillPaused}`);
+  await page.getByTestId('pause-resume').click();
+  await page.waitForTimeout(1300);
+  const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
+  check('timer resumes after pause', resumed < pausedAt, `${pausedAt} -> ${resumed}`);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /resume/i }).click();
+  await page.waitForSelector('[data-testid="card"]');
+  const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
+  check('timer remaining survives reload', restored > 0 && restored <= resumed, `${resumed} -> ${restored}`);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  check('hidden document auto-pauses', await page.getByTestId('pause-overlay').isVisible());
+
+  // Consent-first power-ups.
+  await page.evaluate(() => { localStorage.clear(); localStorage.removeItem('ember.focusCustom'); });
+  await start(page, { mode: 'inferno' });
+  await page.getByTestId('token').click();
+  const banner = await page.getByTestId('command-banner').textContent() || '';
+  check('request banner preserves skip/soften', /skip|soften/i.test(banner), banner);
+  check('skip remains available during request', await page.getByTestId('skip').count() === 1);
+  check('soften remains available during request', await page.locator('.dock .btn-ghost', { hasText: 'Soften' }).count() === 1);
+  await page.getByTestId('next').click();
+  await page.getByTestId('release').click();
+  check('release copy is mutual', /Choose our last move/i.test(await page.getByTestId('release-pop').textContent() || ''));
+  await page.getByTestId('release').click();
+  await endNight(page);
+  check('finale uses request language', /request token/i.test(await page.getByTestId('token-finale').textContent() || ''));
+
+  // Privacy export/import/delete.
+  await start(page, { mode: 'chill' });
+  await endNight(page);
+  await page.getByRole('button', { name: /change the mode/i }).click();
+  await page.evaluate((card) => {
+    localStorage.setItem('ember.seeds', JSON.stringify([{ who: 'a', wish: 'More walks', boundary: '' }]));
+    localStorage.setItem('ember.custom', JSON.stringify(card));
+    localStorage.setItem('ember.muted', '1');
+    localStorage.setItem('ember.secure', '1');
+    localStorage.setItem('ember.night', JSON.stringify({ mode: 'chill', decks: ['spark'], cardId: 'spark-001', count: 1, skips: 6, seen: ['spark-001'], loveCounts: {}, drawIndex: 1, lastBombIndex: -99, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a' }));
+  }, timedCard);
+  await page.getByTestId('privacy-open').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('privacy-export').click()]);
+  const exportPath = await download.path();
+  const exported = JSON.parse(readFileSync(exportPath, 'utf8'));
+  check('export contains all private stores', ['ember.v1', 'ember.night', 'ember.custom', 'ember.seeds', 'ember.muted', 'ember.secure'].every(k => k in exported.data), Object.keys(exported.data || {}).join(','));
+  check('screenshot protection control is present', await page.getByTestId('privacy-secure').isChecked());
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('ember.v1') || '{}');
+    p.names = { a: 'Wrong', b: 'Wrong' };
+    localStorage.setItem('ember.v1', JSON.stringify(p));
+  });
+  await page.getByTestId('privacy-import').setInputFiles(exportPath);
+  await page.waitForTimeout(300);
+  const restoredNames = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').names);
+  check('import restores private data', restoredNames.a === 'Fred' && restoredNames.b === 'Christen', JSON.stringify(restoredNames));
+  check('import preserves raw scalar stores', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === '1'));
+  await page.getByTestId('privacy-delete').click();
+  await page.getByTestId('privacy-delete-confirm').click();
+  await page.waitForTimeout(300);
+  check('delete-all clears every Ember store', await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ember.')).length === 0));
+  await page.getByTestId('privacy-close').click();
+  await page.getByTestId('name-a').fill('Fred');
+  await page.getByTestId('name-b').fill('Christen');
+  await page.getByTestId('mode-chill').click();
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-wheel').click();
+  check('delete-all also clears the in-memory live night', await page.getByTestId('wheel-screen').count() === 1 && await page.locator('[data-segment="H11"]').count() === 0 && await page.locator('[data-segment="H14"]').count() === 0);
+  await page.getByTestId('wheel-exit').click();
+  const manifest = readFileSync(ROOT + 'android/app/src/main/AndroidManifest.xml', 'utf8');
+  check('Android backup is disabled', /android:allowBackup=\"false\"/.test(manifest));
+  const activity = readFileSync(ROOT + 'android/app/src/main/java/com/fredcouples/ember/MainActivity.java', 'utf8');
+  check('Android screenshot protection is available', /FLAG_SECURE/.test(activity) && /EmberPrivacy/.test(activity) && /setSecure/.test(activity));
+
+  // Wheel boundaries and promises.
+  await page.evaluate(() => { localStorage.clear(); });
+  await start(page, { mode: 'chill' });
+  const chillNight = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+  check('Chill start persists the selected non-adult decks', chillNight.mode === 'chill' && chillNight.decks.join(',') === 'spark,closer', JSON.stringify({ mode: chillNight.mode, decks: chillNight.decks }));
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-wheel').click();
+  await page.waitForSelector('[data-testid="wheel-screen"]');
+  check('Chill wheel excludes H02', await page.locator('[data-segment=\"H02\"]').count() === 0);
+  await page.getByTestId('wheel-exit').click();
+
+  await page.evaluate(() => { localStorage.clear(); });
+  await start(page, { mode: 'inferno', custom: timedCard });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /resume/i }).click();
+  await page.waitForSelector('[data-testid="dock"]');
+  await page.evaluate(() => { Math.random = () => 0.70; });
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-wheel').click();
+  await page.waitForSelector('[data-testid="wheel-landed"]', { state: 'visible', timeout: 10000 });
+  check('deterministic wheel lands H07', /Soften Only/i.test(await page.getByTestId('wheel-landed').textContent() || ''));
+  await page.getByTestId('wheel-accept').click();
+  await page.getByTestId('next').click();
+  check('H07 softens the next card once', await page.getByTestId('card').evaluate(el => el.classList.contains('soft')));
+  await page.getByTestId('next').click();
+  check('H07 does not soften the following card', !(await page.getByTestId('card').evaluate(el => el.classList.contains('soft'))));
+
+  await page.evaluate(() => { Math.random = () => 0.99; });
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-wheel').click();
+  await page.waitForSelector('[data-testid="wheel-landed"]', { state: 'visible', timeout: 10000 });
+  check('deterministic wheel lands H14', /End the Night/i.test(await page.getByTestId('wheel-landed').textContent() || ''));
+  await page.getByTestId('wheel-accept').click();
+  check('H14 asks before ending', await page.getByTestId('wheel-end-confirm').isVisible());
+  await page.getByTestId('wheel-end-no').click();
+  check('cancel keeps the wheel open', await page.getByTestId('wheel-screen').count() === 1);
+  await page.getByTestId('wheel-accept').click();
+  await page.getByTestId('wheel-end-yes').click();
+  if (await page.getByTestId('finish').count()) await page.getByTestId('finish').click();
+  await page.waitForSelector('[data-testid="celebration"]');
+
+  // Inclusive celebration totals.
+  await page.evaluate(() => { localStorage.clear(); });
+  await start(page, { mode: 'chill', nights: [
+    { date: '2026-11-20', cards: 12, mode: 'chill' },
+    { date: '2026-11-21', cards: 18, mode: 'chill' },
+  ] });
+  await endNight(page);
+  const expectedTotal = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').nights.reduce((s, n) => s + n.cards, 0));
+  check('all-time total equals inclusive history', await page.getByTestId('total-cards').textContent() === String(expectedTotal), `expected ${expectedTotal}`);
+  const expectedAvg = Math.round(expectedTotal / await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').nights.length));
+  check('average uses inclusive history', await page.getByTestId('average-cards').textContent() === String(expectedAvg), `expected ${expectedAvg}`);
+  check('zero console/page errors', errors.length === 0, errors[0] || '');
+
+  await browser.close();
+  console.log(failures ? `\nCONSENT RELEASE FAIL (${failures})` : '\nCONSENT RELEASE PASS');
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error('journey error:', e.message); process.exit(2); });

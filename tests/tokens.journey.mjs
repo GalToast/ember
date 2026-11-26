@@ -1,8 +1,9 @@
 /**
- * Ember token-economy journey — command tokens: spend, banner, no-skip, finale.
+ * Ember token-economy journey — request tokens: spend, banner, skip/soften, finale.
  * Run: node tests/tokens.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -25,6 +26,7 @@ function check(name, cond, detail = '') {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
   await page.getByText(/We'?re ready/i).click();
@@ -36,12 +38,14 @@ function check(name, cond, detail = '') {
   const cur = await page.locator('.tk.cur').textContent();
   check('current turn highlighted', !!cur, cur || '');
 
-  // 2. spend a token: command banner appears, skip/soften gone
+  // 2. spend a token: request banner appears, skip/soften remain available
   await page.getByTestId('token').click();
   await page.waitForTimeout(400);
-  check('command banner shows', await page.getByTestId('command-banner').count() === 1);
-  check('banner says no skip no soften', /no skip/i.test(await page.getByTestId('command-banner').textContent() || ''));
-  check('skip hidden during command', await page.getByTestId('skip').count() === 0);
+  check('request banner shows', await page.getByTestId('command-banner').count() === 1);
+  check('request card belongs to the requesting player', await page.getByTestId('card').evaluate(el => el.classList.contains('p2')));
+  check('banner preserves skip and soften', /skip or soften/i.test(await page.getByTestId('command-banner').textContent() || ''));
+  check('skip stays available during request', await page.getByTestId('skip').count() === 1);
+  check('soften stays available during request', await page.locator('.btn-ghost', { hasText: 'Soften' }).count() === 1);
   check('next becomes Done', /Done/.test(await page.getByTestId('next').textContent() || ''));
 
   // 3. token decremented
@@ -73,7 +77,7 @@ function check(name, cond, detail = '') {
   const finale = await page.getByTestId('token-finale').count();
   check('unspent-token finale shows', finale === 1);
   const finaleText = await page.getByTestId('token-finale').textContent() || '';
-  check('finale names the debt', /unspent|owe|command/i.test(finaleText), finaleText.slice(0, 60));
+  check('finale names the unspent request', /unspent|request/i.test(finaleText), finaleText.slice(0, 60));
 
   check('zero console/page errors', errors.length === 0, errors[0] || '');
   await browser.close();

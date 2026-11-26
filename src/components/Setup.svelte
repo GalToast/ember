@@ -1,12 +1,15 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, hasAdultDeck, type DeckId } from '../lib/game.svelte';
+  import type { HeatLevel } from '../lib/schema';
 
   let {
     names = $bindable(),
     mode = $bindable(),
     decks = $bindable(),
     safeword = $bindable(),
+    heatCeiling = $bindable(),
+    adultConsent = $bindable(),
     setMode,
     toggleDeck,
     resumeLabel = '',
@@ -17,6 +20,7 @@
     onPtp,
     onCustom,
     onGames,
+    onPrivacy,
     seedsPlanted = 0,
     onSeeds,
   }: {
@@ -24,6 +28,8 @@
     mode: Mode;
     decks: DeckId[];
     safeword: string;
+    heatCeiling: HeatLevel;
+    adultConsent: boolean;
     setMode: (m: Mode) => void;
     toggleDeck: (id: DeckId) => void;
     resumeLabel?: string;
@@ -34,6 +40,7 @@
     onPtp?: () => void;
     onCustom?: () => void;
     onGames?: () => void;
+    onPrivacy?: () => void;
     seedsPlanted?: number;
     onSeeds?: () => void;
   } = $props();
@@ -55,7 +62,11 @@
   function warnReveal(node: HTMLElement) {
     node.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
-  const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0 && decks.length > 0);
+  const adultSelected = $derived(hasAdultDeck(decks));
+  const eligibleCount = $derived(decks.reduce((sum, id) =>
+    sum + (DECKS[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
+  const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
+    && decks.length > 0 && (!adultSelected || adultConsent));
   const deckCards = (id: DeckId) => DECKS[id]?.cards.length ?? 0;
 
   // --- ITEM 1 (owner task 1794520593112, 2026-11-20) -------------------------------
@@ -75,7 +86,9 @@
     names.a.trim() && names.b.trim()
       ? decks.length === 0
         ? 'Pick at least one deck to start.'
-        : ''
+        : adultSelected && !adultConsent
+          ? 'Confirm you’re both 18+ and opting in.'
+          : ''
       : names.a.trim() || names.b.trim()
         ? 'Add the other name to start.'
         : 'Add both names to start.',
@@ -161,6 +174,16 @@
     </p>
   </section>
 
+  <section class="heat-picker" data-testid="heat-picker">
+    <label for="heat-ceiling">Heat ceiling</label>
+    <select id="heat-ceiling" data-testid="heat-ceiling" bind:value={heatCeiling}>
+      {#each Array.from({ length: 10 }, (_, i) => i + 1) as level}
+        <option value={level}>{level}</option>
+      {/each}
+    </select>
+    <span class="dim" data-testid="eligible-count">{eligibleCount} / {decks.reduce((sum, id) => sum + deckCards(id), 0)} cards in reach</span>
+  </section>
+
   <section class="advanced" data-testid="advanced">
     <button class="adv-toggle" data-testid="advanced-toggle" aria-expanded={advancedOpen} onclick={() => (advancedOpen = !advancedOpen)}>
       <Icon name="expand" size={15} />
@@ -189,17 +212,11 @@
     {/if}
   </section>
 
-  <!-- ITEM 1: the safety rails, one compact panel, BEFORE a night starts. Only rails that
-       REALLY exist are named: Soften and Never again live in the dock UNDER the card
-       (src/App.svelte:518 <span class="lbl">Soften</span> and :523 aria-label="Never
-       again"), NOT on the card face. The heat ceiling is automatic: DEFAULT_HEAT_CEILING = 6
-       (src/lib/game.svelte.ts:5), nothing in src/ raises it, and draw() filters the pool with
-       `clampLevel(c.level) <= ceiling` — clampLevel is a VALIDATOR (schema.ts:40, rounds into
-       1..10), not a clamp, so cards natively above 6 are never in the pool. MEASURED: 133 of
-       inferno's 200 cards are level 7-9 and can never be dealt. The safe word's banner renders
-       only when shown.level >= 7 (src/components/Card.svelte:251), so under the default
-       ceiling of 6 it cannot fire today — this rail says so instead of promising it. There is
-       NO pause control in src (grep 'pause' = 0 hits), so none is claimed. -->
+  <!-- Safety rails shown before a night. Soften and Never again live in the dock under
+       the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
+       `clampLevel(c.level) <= ceiling`. Adult decks also require the explicit mutual
+       opt-in above. Pause/resume is available on the play screen and is verified by
+       tests/consent-release.journey.mjs rather than duplicated in this compact panel. -->
   <!-- ITEM 1: the safety rails + the call to action share one row. On a phone they stack
        (rails, then the reason, then the button). On a wide screen they sit side by side,
        which is what pulls the Start button back above the fold: MEASURED at 1280x900 the
@@ -207,20 +224,22 @@
        the pre-ITEM-1 baseline had it visible at y~589 on a 1280x720 screen. -->
   <div class="cta-row">
     <section class="rails" data-testid="rails">
-      <!-- UX (2026-11-25): the four rails used to print as four full lines above the CTA,
-           which is most of what pushed the Start button below an 844-tall phone fold. They are
-           now a one-line glanceable summary that expands on tap. Nothing is removed: the same
-           four lines are in the DOM (tests read textContent, and it opens on demand). -->
+      {#if adultSelected}
+        <label class="consent-check">
+          <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
+          We’re both 18+ and we choose these decks together.
+        </label>
+      {/if}
       <details class="rails-d">
         <summary>
           <span class="sec-label">Safety</span>
-          <span class="glance dim">heat ≤6 · soften · never again · safe word</span>
+          <span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span>
         </summary>
         <ul class="rail-list">
-          <li><strong>Heat ceiling</strong> — nothing above heat level 6 of 10. Automatic.</li>
+          <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
           <li><strong>Soften</strong> — under the card, shows the easier version.</li>
           <li><strong>Never again</strong> — under the card, retires it for good.</li>
-          <li><strong>Safe word</strong> — set it with Inferno; it shows above heat 6.</li>
+          <li><strong>Safe word</strong> — optional; it appears on cards at level 7 or higher.</li>
         </ul>
       </details>
     </section>
@@ -232,15 +251,15 @@
         <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
           <Icon name="warning" size={20} />
           <div>
-            <strong>Inferno is all spice bombs — the whole deck, extreme, no gates past this point.</strong>
-            <span class="dim">Pick a safe word (optional). Skip is always free and always shameless.</span>
+            <strong>Inferno is the whole deck, filtered by your heat ceiling.</strong>
+            <span class="dim">Pick a safe word (optional). Skip and Soften are always available.</span>
             <input type="text" placeholder="safe word — optional" maxlength="20" bind:value={safeword} />
           </div>
           <!-- ITEM 1: the reason sits IMMEDIATELY ABOVE the button, not below it. Measured: the
                reason rendered BELOW the fold (y=847 in an 844-tall .wrap scroll container), so a
                user saw a dead button and had to scroll to learn why. -->
           {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-          <button class="btn btn-primary" onclick={onStart} disabled={!canStart}>Light it</button>
+          <button class="btn btn-primary" onclick={onStart} disabled={!canStart} data-testid="start">Light it</button>
         </div>
       {:else}
         {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
@@ -265,6 +284,9 @@
     </button>
     <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
       <Icon name="heart" size={15} /> Write a card
+    </button>
+    <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
+      <Icon name="heart" size={15} /> Privacy & data
     </button>
     <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
       <Icon name="bomb" size={15} /> {seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}
@@ -321,6 +343,15 @@
   /* ITEM 1: the one plain teaching line. */
   .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
 
+  .heat-picker {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px;
+    width: min(100%, 640px); padding: 10px 14px; border-radius: var(--r-pill);
+    background: var(--glass); border: 1px solid var(--edge);
+  }
+  .heat-picker label { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+  .heat-picker select { min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; }
+  .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
+  .consent-check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--ember); }
   .resume {
     display: inline-flex; align-items: center; gap: 8px;
     min-height: 44px; /* 44px floor */
@@ -546,6 +577,10 @@
      whole page inside the fold. The mask is the affordance that says "there is more to the right". */
   .more {
     display: flex; gap: 8px; width: min(92vw, 560px);
+    /* Consent's heat preflight makes this column taller than base Setup. Without a hard
+       basis, the flex column shrinks the horizontal scroller to 0px and its 44px buttons
+       overflow the scroll container, leaving games-open unclickable below the fold. */
+    flex: 0 0 auto; min-height: 44px;
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);

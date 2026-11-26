@@ -1,9 +1,29 @@
 package com.fredcouples.ember;
 
 import com.getcapacitor.BridgeActivity;
+import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 
 public class MainActivity extends BridgeActivity {
+  @Override
+  public void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    getBridge().getWebView().addJavascriptInterface(new Object() {
+      @JavascriptInterface
+      public void setSecure(final boolean enabled) {
+        runOnUiThread(() -> {
+          if (enabled) {
+            getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+          } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+          }
+        });
+      }
+    }, "EmberPrivacy");
+  }
+
   @Override
   public void onWindowFocusChanged(boolean hasFocus) {
     super.onWindowFocusChanged(hasFocus);

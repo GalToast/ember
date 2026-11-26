@@ -44,6 +44,11 @@ export const DECKS: Record<DeckId, Deck> = Object.fromEntries(
   [spark, closer, slowburn, afterdark, curious, inferno].map((d) => [d.id, d as unknown as Deck]),
 ) as Record<DeckId, Deck>;
 
+/** One authority for adult-content gating in setup, wheel, and reducer paths. */
+export function hasAdultDeck(decks: DeckId[]): boolean {
+  return decks.some((id) => Boolean(DECKS[id]?.adult));
+}
+
 export function decksFor(mode: Mode): DeckId[] {
   if (mode === 'chill') return ['spark', 'closer'];
   if (mode === 'mixup') return ['spark', 'closer', 'slowburn', 'afterdark', 'curious'];
@@ -61,9 +66,9 @@ export interface Persisted { names: { a: string; b: string }; nights: NightLog[]
 export function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { retired: [], ...JSON.parse(raw) };
+    if (raw) return { retired: [], ...JSON.parse(raw), custom: loadCustom() };
   } catch { /* fresh start */ }
-  return { names: { a: '', b: '' }, nights: [], retired: [] };
+  return { names: { a: '', b: '' }, nights: [], retired: [], custom: loadCustom() };
 }
 
 export function save(p: Persisted) {
@@ -88,7 +93,13 @@ export interface NightState {
    * Optional so existing persisted nights keep working; draw() falls back to DEFAULT_HEAT_CEILING.
    */
   heatCeiling?: HeatLevel;
-  /** command tokens: 3 per player per night, spent on unrefusable orders */
+  /** explicit mutual opt-in for adult decks; required whenever adult content is selected */
+  adultConsent?: boolean;
+  /** remaining seconds on the current timed card; restored on resume */
+  timeRemaining?: number;
+  /** H07: soften exactly the next dealt card, then clear */
+  softenNext?: boolean;
+  /** request tokens: 3 per player per night, spent on a playful invitation */
   tokens: { a: number; b: number };
   /** whose turn the night is on (alternates each draw) — token display + fair spending */
   turn: 'a' | 'b';

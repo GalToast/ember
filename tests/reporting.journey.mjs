@@ -11,6 +11,7 @@
  * Run: node tests/reporting.journey.mjs   (needs the preview server on :4173)
  */
 import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -33,6 +34,7 @@ async function beginNight(page) {
   const inputs = page.locator('input[data-testid^="name-"]');
   await inputs.nth(0).fill('Fred');
   await inputs.nth(1).fill('Christen');
+  await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await stepThroughSplash(page);
   await page.waitForTimeout(600);
