@@ -27,6 +27,32 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
+async function threadGeometry(page) {
+  return page.evaluate(() => {
+    const r = (el) => {
+      const b = el.getBoundingClientRect();
+      return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(b.right), bottom: Math.round(b.bottom) };
+    };
+    const path = document.querySelector('.ember-path[data-ember-thread]');
+    const dots = [...document.querySelectorAll('.dot.p1, .dot.p2')];
+    const labels = [...document.querySelectorAll('.plabel')];
+    if (!path || dots.length !== 2 || labels.length !== 2) return null;
+    const p = r(path);
+    const d = dots.map(r);
+    const l = labels.map(r);
+    return {
+      path: p,
+      dx0: Math.abs(p.x - (d[0].x + 4)),
+      dx1: Math.abs(p.right - (d[1].x + 4)),
+      yOverlap: p.bottom >= Math.min(l[0].y, l[1].y) - 8 && p.y <= Math.max(l[0].bottom, l[1].bottom) + 8,
+      count: document.querySelectorAll('.ember-path[data-ember-thread]').length,
+      stops: [...document.querySelectorAll('#name-thread-gradient stop')].map((s) => s.getAttribute('stop-color')),
+      d: path.getAttribute('d'),
+      pointer: getComputedStyle(path.ownerSVGElement).pointerEvents,
+    };
+  });
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -92,6 +118,12 @@ function check(name, cond, detail = '') {
   const nameB = await page.getByTestId('name-b').evaluate((el) => el.getAttribute('aria-label') || '');
   check('player one input keeps a stable accessible name', /player one/i.test(nameA), nameA);
   check('player two input keeps a stable accessible name', /player two/i.test(nameB), nameB);
+
+  // ---- 2b. ONE ember thread connects the two player colours ----------------
+  const threadPhone = await threadGeometry(page);
+  check('phone: exactly one setup ember path', threadPhone && threadPhone.count === 1, threadPhone ? `count=${threadPhone.count}` : 'no thread');
+  check('phone: path endpoints land on both dots', !!threadPhone && threadPhone.dx0 <= 24 && threadPhone.dx1 <= 24 && threadPhone.yOverlap, threadPhone ? `dx=${threadPhone.dx0}/${threadPhone.dx1} overlap=${threadPhone.yOverlap}` : 'no thread');
+  check('phone: valid numeric path and p1/ember/p2 gradient', !!threadPhone && !/%/.test(threadPhone.d) && threadPhone.stops.join('|') === 'var(--p1)|var(--ember)|var(--p2)' && threadPhone.pointer === 'none', threadPhone ? `${threadPhone.d} / ${threadPhone.stops.join('|')} / ${threadPhone.pointer}` : '');
 
   // ---- 4. ONE primary selector ----------------------------------------------
   check('vibe tiles are visible (the primary)', await page.getByTestId('modes').isVisible());
@@ -205,6 +237,8 @@ function check(name, cond, detail = '') {
   check('desktop: the reason is on screen with the button', !!dReason && dReason.y >= 0 && dReason.y + dReason.height <= 900, dReason ? `y=${Math.round(dReason.y)} h=${Math.round(dReason.height)}` : 'no box');
   const dOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('no horizontal overflow at desktop width', dOverflow <= 0, `docOverflow=${dOverflow}`);
+  const threadDesktop = await threadGeometry(page);
+  check('desktop: path endpoints land on both dots', !!threadDesktop && threadDesktop.dx0 <= 24 && threadDesktop.dx1 <= 24 && threadDesktop.yOverlap, threadDesktop ? `dx=${threadDesktop.dx0}/${threadDesktop.dx1} overlap=${threadDesktop.yOverlap}` : 'no thread');
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   await page.setViewportSize({ width: 390, height: 844 });

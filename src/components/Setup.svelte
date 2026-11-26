@@ -125,6 +125,19 @@
   {/if}
 
   <section class="names" data-testid="names">
+    <!-- ONE signature: a continuous thread from p1 blue through ember to p2 pink, anchored to
+         the two player dots. Numeric viewBox + preserveAspectRatio=none keeps the endpoints on
+         both dots at every viewport width; CSS/variables do the colour and the reduced-motion stop. -->
+    <svg class="ember-thread" data-ember-thread viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="name-thread-gradient" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="var(--p1)" />
+          <stop offset="50%" stop-color="var(--ember)" />
+          <stop offset="100%" stop-color="var(--p2)" />
+        </linearGradient>
+      </defs>
+      <path class="ember-path" data-ember-thread d="M0 13 Q50 2 100 13" fill="none" stroke="url(#name-thread-gradient)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+    </svg>
     <!-- ITEM 1: the two dots were unexplained. Each field is now labelled as a PLAYER, and
          the label becomes that player's name in their colour once it is typed. The input's
          accessible name stays stable (aria-label wins over <label for>) so a screen reader
@@ -377,19 +390,34 @@
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  .names { display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); }
-  .nfield { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); }
+  .ember-thread {
+    position: absolute; left: 0; top: 0; width: 100%; height: 24px;
+    overflow: visible; pointer-events: none; z-index: 0;
+  }
+  .ember-path {
+    opacity: 0.82; filter: drop-shadow(0 0 5px var(--ember));
+    animation: threadGlow 4s ease-in-out infinite;
+  }
+  @keyframes threadGlow {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ember-path { animation: none !important; opacity: 0.82; }
+  }
+  .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   .plabel {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
   }
   .plabel.p1 { color: var(--p1); }
-  .plabel.p2 { color: var(--p2); }
+  .plabel.p2 { color: var(--p2); justify-content: flex-end; }
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }
-  .amp { font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
+  .amp { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }
     50% { opacity: 1; text-shadow: 0 0 20px rgba(255, 179, 92, 0.3); }
