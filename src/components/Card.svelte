@@ -6,6 +6,8 @@
   import CardArt from './CardArt.svelte';
   import { haptics } from '../lib/haptics';
 
+  let cardEl = $state<HTMLElement | null>(null);
+
   let {
     card,
     playerColor,
@@ -33,6 +35,44 @@
 
   const isSoft = $derived(soft === true);
   const raw = $derived(isSoft && card.soften ? { ...card, text: card.soften, speak: undefined, timebox: undefined } : card);
+
+
+  /**
+   * RUNTIME FIT (2026-11-25). The size envelope above is a CHARACTER COUNT, not a measurement, so
+   * it cannot know how a font actually wraps. Measured on the S23: the pinned slowburn-006 card
+   * passed card-fit.journey headless (prompt gap 0, speak gap 0) and still clipped on the device,
+   * because the variable font (Fraunces) needs more lines there. Character counts cannot fix that;
+   * only measuring the rendered box can.
+   *
+   * So after every card change, and again once webfonts have actually loaded, we shrink the type in
+   * 4% steps (floor 0.68) until NEITHER the prompt nor the speak panel overflows. Bounded at eight
+   * steps, so it is a few synchronous reads on a card change, not a layout loop. The result is that
+   * a card either fits or is as close as the floor allows — on any device, with any font metrics.
+   */
+  $effect(() => {
+    // dependencies: the content that determines the height
+    void shown.text; void shown.speak; void shown.timebox;
+    const el = cardEl;
+    if (!el) return;
+    let dead = false;
+    const over = (node: Element | null) => (node ? node.scrollHeight - node.clientHeight : 0);
+    const run = () => {
+      if (dead || !cardEl) return;
+      let k = 1;
+      cardEl.style.setProperty('--fit', '1');
+      for (let i = 0; i < 8; i++) {
+        const ts = cardEl.querySelector('.textscroll');
+        const sp = cardEl.querySelector('.speak');
+        if (over(ts) <= 2 && over(sp) <= 2) break;
+        k -= 0.04;
+        cardEl.style.setProperty('--fit', String(k));
+      }
+    };
+    run();
+    // fonts land after first paint; re-run so the fit reflects the real metrics
+    document.fonts?.ready.then(() => { if (!dead) run(); });
+    return () => { dead = true; };
+  });
 
   const sizeClass = $derived.by(() => {
     const len = raw.text.length + (raw.speak ? raw.speak.length * 1.6 : 0) + (raw.timebox ? 40 : 0);
@@ -218,6 +258,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
+  bind:this={cardEl}
   class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''}"
   data-level={shown.level}
   data-type={shown.type}
@@ -386,8 +427,8 @@
      and let the window keep more of the card before it starts to scroll. */
   @media (max-height: 480px) {
     .card { padding: 10px 14px; gap: 4px; }
-    .text.lg { font-size: clamp(15px, 3.9vmin, 22px); line-height: 1.35; }
-    .text.xl { font-size: clamp(17px, 4.2vmin, 26px); line-height: 1.3; }
+    .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
+    .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
     .textscroll { min-height: 2.8em; }
   }
   .textscroll {
@@ -412,11 +453,11 @@
   }
   .textscroll.more::after { opacity: 1; }
   .text::-webkit-scrollbar { display: none; }
-  .text.xl { font-size: clamp(27px, 6.4vmin, 66px); }
-  .text.lg { font-size: clamp(25px, 5.4vmin, 54px); }
-  .text.md { font-size: clamp(22px, 4.6vmin, 44px); line-height: 1.22; }
-  .text.sm { font-size: clamp(20px, 4vmin, 36px); line-height: 1.3; }
-  .text.xs { font-size: clamp(17px, 3.2vmin, 28px); line-height: 1.3; }
+  .text.xl { font-size: calc(clamp(27px, 6.4vmin, 66px) * var(--fit, 1)); }
+  .text.lg { font-size: calc(clamp(25px, 5.4vmin, 54px) * var(--fit, 1)); }
+  .text.md { font-size: calc(clamp(22px, 4.6vmin, 44px) * var(--fit, 1)); line-height: 1.22; }
+  .text.sm { font-size: calc(clamp(20px, 4vmin, 36px) * var(--fit, 1)); line-height: 1.3; }
+  .text.xs { font-size: calc(clamp(17px, 3.2vmin, 28px) * var(--fit, 1)); line-height: 1.3; }
 
   /* UX-10(B) (audit 2026-11-10): the wide-screen card. Below 1024px nothing changes —
      mobile is the design center and is bit-identical. On a desk/tablet canvas the
@@ -425,11 +466,11 @@
      the card is the product, let it breathe. Pure CSS, no new DOM. */
   @media (min-width: 1024px) and (min-height: 700px) {
     .card { width: min(88vw, 880px); }
-    .text.xl { font-size: clamp(30px, 5.4vmin, 84px); }
-    .text.lg { font-size: clamp(28px, 4.8vmin, 72px); }
-    .text.md { font-size: clamp(25px, 4.1vmin, 58px); }
-    .text.sm { font-size: clamp(23px, 3.6vmin, 48px); }
-    .text.xs { font-size: clamp(20px, 3vmin, 38px); }
+    .text.xl { font-size: calc(clamp(30px, 5.4vmin, 84px) * var(--fit, 1)); }
+    .text.lg { font-size: calc(clamp(28px, 4.8vmin, 72px) * var(--fit, 1)); }
+    .text.md { font-size: calc(clamp(25px, 4.1vmin, 58px) * var(--fit, 1)); }
+    .text.sm { font-size: calc(clamp(23px, 3.6vmin, 48px) * var(--fit, 1)); }
+    .text.xs { font-size: calc(clamp(20px, 3vmin, 38px) * var(--fit, 1)); }
   }
 
   .speak {
@@ -474,7 +515,7 @@
   .speak p {
     font-family: var(--font-display);
     font-variation-settings: 'SOFT' 60, 'opsz' 30;
-    font-size: clamp(16px, 2.5vmin, 25px);
+    font-size: calc(clamp(16px, 2.5vmin, 25px) * var(--fit, 1));
     font-weight: 480;
     font-style: italic;
     line-height: 1.4;

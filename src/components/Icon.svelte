@@ -6,56 +6,59 @@
     | 'bomb' | 'flame' | 'timer' | 'pass' | 'skip' | 'soften' | 'end' | 'expand' | 'heart' | 'warning' | 'ban';
   let { name, size = 20 }: { name: IconName; size?: number } = $props();
 
-  // Refined paths: slightly organic, more distinctive, with personality.
-  // The "eccentric designer" touch: perfect symmetry is mechanical; these have character.
+  // One consistent set (2026-11-25). The previous paths were deliberately "organic" — hand-wobbled
+  // circles, off-centre bolts, a chevron standing in for "soften" — which reads as sloppy rather
+  // than expressive at the 18-20px sizes the UI actually uses, and several metaphors were unclear
+  // (two arrows + a link for "challenge"). These are drawn on a strict 24 grid: circles centred on
+  // 12, one stroke weight, round caps, and every shape recognisable at 16px.
   const paths: Record<IconName, string> = {
-    // TRUTH — speech bubble with a small sparkle inside (truth has a light)
-    truth: 'M12 19c4.2.1 7.8-2.4 7.9-6.2.1-3.9-3.4-6.9-7.9-6.8-4.4.1-7.8 3-7.9 6.7-.1 1.7.6 3.2 1.8 4.2L5.5 20.5l3.4-1.7c1 .4 2.1.6 3.1.5ZM9.5 12l1.8 1.5 3.4-3.6',
+    // TRUTH — speech bubble with two lines (a statement being made)
+    truth: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9.2L5 19.4V16a2.5 2.5 0 0 1-1-2V6.5A2.5 2.5 0 0 1 6.5 4Z M9 9h6 M9 12h4',
 
-    // DARE — lightning with a slight curve (energy, not geometry)
-    dare: 'M13.5 2.5C11 6 8.5 8 5.5 12.5H10l-1 9c2.5-3.5 5-5.5 8-10l-4.5.5 1-9.5Z',
+    // DARE — lightning bolt, symmetric about the vertical axis
+    dare: 'M13.2 2.5 5.5 13.2h5.1L10.8 21.5l7.7-10.7h-5.1l-.2-8.3Z',
 
-    // CHALLENGE — opposing arrows with a link in the middle (two sides, one bond)
-    challenge: 'M7.5 3.5 3.5 8l4 4.5M3.5 8h9M16.5 20.5l4-4.5-4-4.5M20.5 16h-9M9 12h6m-6 0 1.5-1.5M15 12l-1.5 1.5',
+    // CHALLENGE — two arrows driving inward (opposition), one line each
+    challenge: 'M3.5 8h6.5M20.5 8h-6.5M10 5.2 6.8 8l3.2 2.8M14 5.2 17.2 8 14 10.8 M3.5 17h17',
 
-    // ICE — starburst with slightly organic rays (light, airy, hand-drawn)
-    ice: 'M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.5 3.5M15.2 15.2l3.5 3.5M5.3 18.7l3.5-3.5M15.2 8.8l3.5-3.5',
+    // ICE — snowflake, six even spokes
+    ice: 'M12 3.2v17.6M4.4 7.6l15.2 8.8M19.6 7.6 4.4 16.4',
 
-    // TOPIC — thought balloon with more distinct thought dots (conversation, flow)
-    topic: 'M21 11.5a8 8 0 1 0-3.1 6.3L21 19.5l-.6-3.2a7.9 7.9 0 0 0 .6-4.8ZM8.5 12h.01m3.5 0h.01m3.5 0h.01',
+    // TOPIC — thought bubble with three dots
+    topic: 'M12 4a7.5 7.5 0 0 1 0 15 7.6 7.6 0 0 1-3-.6L4.5 20l1.1-3.6A7.5 7.5 0 0 1 12 4Z M9 11.5h.01M12 11.5h.01M15 11.5h.01',
 
-    // BOMB — classic round bomb with a lit fuse (danger, spice)
-    bomb: 'M14.5 8.5a6 6 0 1 1-4.2 10.3M14.5 8.5l2.2-2.2m-2.2 2.2a6 6 0 0 0-2.2-.4M16.8 4.8l1.5-1.5M16.8 4.8l1.5 1.5M16.8 4.8l-1.5-1.5M5.5 5.5l.01.01M7.5 3.5l.01.01',
+    // BOMB — round body, fuse, spark
+    bomb: 'M11 8.6a6.4 6.4 0 1 1 0 12.8 6.4 6.4 0 0 1 0-12.8Z M14 7.2l2.4-2.4 M17.6 2.6l-.9 2 1.9.9.9-2-1.9-.9Z',
 
-    // FLAME — organic flame with a curl (warmth, passion)
-    flame: 'M12.5 2.5c.8 3-2.8 4.5-2.8 8.2a2.8 2.8 0 0 0 5.6.2c.2-2.8 2.8-1.8 2.3 1.8a5.5 5.5 0 0 1-11 0c-.6-4.5 3.9-6 5.9-10.2Z',
+    // FLAME — flame with an inner curl
+    flame: 'M12 2.6c.8 3.1-2.6 4.7-2.6 7.9a2.6 2.6 0 0 0 5.2 0c0-.9.6-1.3 1.1-.7 1.4 1.4 1.8 2.9 1.8 4.4A5.5 5.5 0 0 1 6.5 14c0-4.6 4-6.7 5.5-11.4Z',
 
-    // TIMER — clock with a slight lean (time is organic)
-    timer: 'M12 8.5v4.5l3 1.8M12 21a8 8 0 1 0 .1-16A8 8 0 0 0 12 21ZM9 2.5h6',
+    // TIMER — clock face centred on 12, tick on top
+    timer: 'M12 20.5a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z M12 8.5V12.5l2.8 1.7 M9.5 2.5h5',
 
-    // PASS — arrow right with a slight curve (forward motion)
-    pass: 'M4.5 12.5h13.8m0 0-4.8-5m4.8 5-4.8 5',
+    // PASS — arrow right
+    pass: 'M4 12h15M14 7l5 5-5 5',
 
-    // SKIP — organic X (not perfect cross)
-    skip: 'M6.5 6.5c3.7 3.7 7.3 7.3 11 11M17.5 6.5c-3.7 3.7-7.3 7.3-11 11',
+    // SKIP — plain cross
+    skip: 'M6 6l12 12M18 6L6 18',
 
-    // BAN — slashed circle (never again, prohibition)
-    ban: 'M7.5 3.5a8.5 8.5 0 1 0 .1 17 8.5 8.5 0 0 0-.1-17zM4.2 7.8l9.6 9.6',
+    // SOFTEN — chevron down onto a baseline: reduce, bring it back down
+    soften: 'M4.5 7.5 12 15l7.5-7.5 M4.5 19.5h15',
 
-    // SOFTEN — chevron down (yielding, cooling)
-    soften: 'M4.5 9.5c2.5 2.5 5 5 7.5 7.5 2.5-2.5 5-5 7.5-7.5',
+    // END — power symbol, centred
+    end: 'M12 3v8.5 M7.4 5.9a7.6 7.6 0 1 0 9.2 0',
 
-    // END — power symbol (shutdown, ending)
-    end: 'M12 3.5v8.5M6.3 6.3a8 8 0 1 0 11.4 0',
+    // EXPAND — four corners
+    expand: 'M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5',
 
-    // EXPAND — fullscreen corners (TV, projection)
-    expand: 'M4.5 9V4.5H9M20 9V4.5h-4.5M4.5 15v4.5H9M20 15v4.5h-4.5',
+    // HEART — the app's mark
+    heart: 'M12 20.3c-4.6-3.2-8.2-6.4-8.2-10A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8.2 3c0 3.6-3.6 6.8-8.2 10Z',
 
-    // HEART — organic heart (the mute-on quirk: sound = heart, deliberately)
-    heart: 'M12 20.5C7 16.5 3.5 13 3.5 9.4 3.5 6.9 5.4 5 7.9 5c1.6 0 3.1.9 4.1 2.3C13 5.9 14.5 5 16.1 5c2.5 0 4.4 1.9 4.4 4.4 0 3.6-3.5 7.1-8.5 11.1Z',
+    // WARNING — equilateral triangle + exclamation
+    warning: 'M12 3.6 2.9 19.6a1.4 1.4 0 0 0 1.2 2.1h15.8a1.4 1.4 0 0 0 1.2-2.1L12 3.6Z M12 9.2v4.4 M12 17.6h.01',
 
-    // WARNING — triangle with a slight lean (caution, alert)
-    warning: 'M12 9.5v3.5m0 3.5v.01M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z',
+    // BAN — circle with a true diagonal
+    ban: 'M12 20.6a8.6 8.6 0 1 0 0-17.2 8.6 8.6 0 0 0 0 17.2Z M5.9 5.9l12.2 12.2',
   };
 </script>
 

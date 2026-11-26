@@ -1046,10 +1046,15 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(8px, 1.8vmin, 16px);
-    padding: clamp(10px, 1.8vmin, 16px);
+    /* MEASURED 2026-11-25 at 360px: the row needed 369px inside a 334px pill, so 'Soften' was
+       clipped at left:-22 and 'End the night' at right:382 — the strip visibly ran off both edges.
+       Gaps and padding come down, and the buttons below are tightened to fit the 360px device
+       without dropping any control. No horizontal scrolling on a primary action bar. */
+    gap: clamp(5px, 1.1vmin, 10px);
+    padding: clamp(7px, 1.2vmin, 12px);
     border-radius: 999px;
     flex-wrap: nowrap;
+    max-width: calc(100vw - 16px);
   }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
@@ -1072,12 +1077,19 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   }
   .dock .retire:active,
   .dock .retire:focus-visible { opacity: 1; }
-  .dock .btn { white-space: nowrap; font-size: clamp(13px, 1.8vmin, 16px); padding: 12px 22px; min-height: 52px; }
+  .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; }
   /* small screens: ghost buttons drop their labels (icons carry the meaning) so the dock never overflows the viewport */
   @media (max-width: 560px) {
-    .dock { gap: 10px; }
+    /* Six controls on a 360px screen. Measured before: 369px of content in a 334px pill, with
+       'Soften' at left:-22 and 'End' at right:382. Labels already drop here; the remaining cost was
+       the 10px gaps, 12px ghost padding and the retire separator's 14px margin. */
+    .dock { gap: 5px; padding: 6px; }
     .dock .btn-ghost .lbl { display: none; }
-    .dock .btn-ghost { padding: 12px 14px; }
+    .dock .btn-ghost { padding: 10px 11px; min-width: 44px; }
+    .dock .btn-primary { padding: 10px 14px; }
+    /* the separation survives as a divider, not as 14px of dead space */
+    .dock .retire { margin-left: 6px; }
+    .dock .retire::before { left: -3px; }
   }
   .retire { color: var(--ink-dim); }
 
