@@ -931,6 +931,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     white-space: nowrap;
   }
   .rel {
+    position: relative; /* anchor for the 44px hit area below */
     min-width: 22px; height: 22px;
     display: grid; place-items: center;
     border-radius: 50%;
@@ -938,6 +939,16 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
     box-shadow: 0 0 10px rgba(255, 179, 92, 0.4);
+  }
+  /* MEASURED 2026-11-25: the release star was a 22x22 hit target -- the control that decides who
+     finishes, and the smallest target in the app. The glyph stays 22px (a 44px disc would crowd
+     the topbar), but the TOUCH area expands to 44x44 through an invisible pseudo-element, which
+     costs no layout at all. */
+  .rel::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+    border-radius: 50%;
   }
   .rel-pop {
     position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);

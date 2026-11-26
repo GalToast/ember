@@ -60,11 +60,14 @@
       if (dead || !cardEl) return;
       let k = 1;
       cardEl.style.setProperty('--fit', '1');
-      for (let i = 0; i < 8; i++) {
+      const floor = innerHeight < 500 ? 0.54 : 0.68;
+      const step = 0.04;
+      for (let i = 0; i < 12; i++) {
         const ts = cardEl.querySelector('.textscroll');
         const sp = cardEl.querySelector('.speak');
         if (over(ts) <= 2 && over(sp) <= 2) break;
-        k -= 0.04;
+        if (k - step < floor) { k = floor; cardEl.style.setProperty('--fit', String(k)); break; }
+        k -= step;
         cardEl.style.setProperty('--fit', String(k));
       }
     };
@@ -426,10 +429,32 @@
      292px of content, so a long card was mostly scrolled out of sight. Shrink the type one step
      and let the window keep more of the card before it starts to scroll. */
   @media (max-height: 480px) {
-    .card { padding: 10px 14px; gap: 4px; }
+    /* LANDSCAPE (measured 2026-11-25 at 780x360): the card needed 235px inside a 172px box — 63px
+       clipped — and no amount of type shrinking fixes a 172px-tall column that must hold a prompt,
+       a speak panel and a timer. But landscape has 780px of WIDTH doing nothing, so the fix is
+       two columns, not smaller type: prompt left, speak right, meta and timer spanning both.
+       Decoration (hairline, badge) goes entirely. */
+    .hairline, .badge-badge { display: none; }
+    .card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      column-gap: 14px; row-gap: 6px; align-items: start;
+      padding: 8px 12px;
+      /* Even two columns cannot fit a prompt + speak + timer into the ~172px a 360px-tall phone
+         leaves after the topbar and dock. Rather than shrink type into illegibility or hide the
+         timer, the card scrolls in landscape — the content stays reachable and nothing is cut off
+         with no way to see it. */
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    header.meta { grid-column: 1 / -1; grid-row: 1; }
+    .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
+    aside.speak { grid-column: 2; grid-row: 2; max-height: none; }
+    .timer, .swipe-tip, .safeword { grid-column: 1 / -1; }
+    .swipe-tip { display: none; }
     .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
     .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
-    .textscroll { min-height: 2.8em; }
   }
   .textscroll {
     position: relative;
