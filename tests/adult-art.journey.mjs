@@ -27,6 +27,7 @@ const NIGHT = {
   lastBombIndex: -1,
   safeword: '',
   landing: false,
+  adultConsent: true,
   heatCeiling: 10,
   tokens: { a: 3, b: 3 },
   turn: 'a',
