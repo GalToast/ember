@@ -2,6 +2,13 @@
 @import '@fontsource-variable/outfit';
 
 :root {
+  /* Device cutout (measured 2026-11-25 on the S23 via `dumpsys window displays`):
+     displayCutout insets = Rect(0, 98 - 0, 0) at density 3.0, i.e. 32.7dp, bounding box
+     x 510..570 / y 0..98 -- a centred punch-hole. env(safe-area-inset-top) resolves to 0 in this
+     WebView (MainActivity draws fullscreen), so the clearance has to be an explicit number.
+     34px clears 32.7dp with a pixel to spare, and #app is the single place that applies it, so no
+     screen can forget. */
+  --safe-top: 34px;
   /* two players, two colors — they meet in ember light */
   --p1: #4a9eff;
   --p1-deep: #1b4d99;
@@ -227,3 +234,8 @@ input[type='text']:focus {
   background: radial-gradient(120% 90% at 50% 55%, transparent 40%, rgba(6, 2, 4, calc(0.25 + var(--heat, 0) * 0.55)) 100%);
 }
 @media (prefers-reduced-motion: reduce) { #heat-aura .h-glow { animation: none; } }
+
+/* Every screen's top edge starts below the cutout. This is deliberately on #app rather than on each
+   screen: the setup page had its own floor, but the play screen's topbar (mode tag / tokens /
+   skips) sat at ~8px and ran straight under the punch-hole. One authority, no screen can drift. */
+#app { padding-top: var(--safe-top); box-sizing: border-box; }

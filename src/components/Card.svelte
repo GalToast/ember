@@ -443,7 +443,11 @@
        prompt 203px + timer 112px + badges, the speak block had 138px for 88 chars and clipped
        mid-word with no cue. Cap tighter and let it scroll; the fade below applies when more content remains. */
     flex: 0 1 auto;
-    max-height: 30%;
+    /* 34% not 30% (2026-11-25): #app now reserves the S23's cutout (32.7dp), which cost the card
+       34px of height and pushed the speak panel to a 14px clip on the pinned slowburn-006 card.
+       The panel is the part that should grow — it is bounded by the 260-char fit envelope anyway —
+       so the space comes from here rather than from weakening the ≤4px no-clip assertion. */
+    max-height: 34%;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
