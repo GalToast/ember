@@ -6,7 +6,14 @@
  * compares it against the same screen with the band's animation switched off. Absolute timings in
  * headless Chromium are noisy and machine-specific, so the verdict is relative (see frame-stats).
  *
- * Usage: node scripts/measure-card-art.mjs [--base http://127.0.0.1:4195] [--secs 6]
+
+ * METHOD LIMITATION (measured 2026-11-26): `--target` measures EVERY animation on the screen as
+ * "band", against a one-element control. That is like-for-like only when the screen carries a single
+ * effect (the card band does). On a screen with several animations the band-vs-trivial test can FAIL
+ * on pre-existing effects that are not the one under review. For those, compare the SAME target across
+ * two builds (with and without the effect) and read the p50 difference — that is what resolved the
+ * setup-thread drop-shadow: 14.1ms with it, 14.0ms without, p50 spread 0.1ms.
+ * Usage: node scripts/measure-card-art.mjs [--base URL] [--secs 6] [--runs 3] [--target setup|card] [--headed]
  * Exit 1 if the band adds more than 4ms at p95 or more than 2 percentage points of dropped frames.
  */
 import { createRequire } from 'node:module';
@@ -22,6 +29,10 @@ const argOf = (flag, dflt) => {
 const BASE = argOf('--base', 'http://127.0.0.1:4195');
 const SECS = Number(argOf('--secs', '6'));
 const HEADED = process.argv.includes('--headed'); // real GPU: headless here is software raster
+// Which screen to measure. 'card' is the art band; 'setup' is the setup screen (the ember thread lives
+// there). Both get the same three-state protocol, so a visual effect can be measured where it renders
+// rather than argued about.
+const TARGET = argOf('--target', 'card');
 const RUNS = Math.max(1, Number(argOf('--runs', '3'))); // one sample is noise; distributions only
 
 const NIGHT = {
@@ -51,6 +62,10 @@ async function reachCard(page) {
   }, NIGHT);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(900);
+  if (TARGET === 'setup') {
+    // The setup screen is what you see before a night exists; leave the seeded night unclicked.
+    return (await page.locator('svg').count()) > 0;
+  }
   const resume = page.locator('button', { hasText: /resume|continue|tonight/i }).first();
   if (await resume.count()) await resume.click().catch(() => {});
   await page.waitForTimeout(1200);
@@ -148,7 +163,7 @@ try {
   const TARGET_60FPS = 1000 / 60;
   const fpsOk = withArt.p95 <= TARGET_60FPS;
 
-  console.log(`card art band @ ${BASE} (${SECS}s x ${RUNS} runs, 360x780, ${HEADED ? 'headed/GPU' : 'headless/software'})`);
+  console.log(`${TARGET} screen @ ${BASE} (${SECS}s x ${RUNS} runs, 360x780, ${HEADED ? 'headed/GPU' : 'headless/software'})`);
   console.log(`  animated svg elements     ${animatedSvgCount}`);
   console.log(`  with band    p50 ${withArt.p50}  p95 ${withArt.p95}   (p50 spread across runs: ${bandSpread}ms)`);
   console.log(`  animations off p50 ${without.p50}  p95 ${without.p95}`);
