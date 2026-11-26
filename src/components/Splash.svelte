@@ -47,4 +47,15 @@
 
   .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .btn-primary:active { transform: scale(0.96); }
+  /**
+   * Reduced motion (2026-11-25): the 1px hover lift is a MOTION effect, and under
+   * prefers-reduced-motion it caused a real interaction bug rather than merely ignoring the setting:
+   * the lift moved the button out from under the pointer, which un-hovered it, which dropped it back
+   * under the pointer, every frame — an oscillation that made 'We're ready' fail to receive a stable
+   * click in the wheel journey. Hover state keeps the shadow (a static cue); the geometry never moves.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary:hover { transform: none; }
+    .btn-primary:active { transform: none; }
+  }
 </style>
