@@ -9,7 +9,12 @@
   //
   // The rows come from GAME_LIST, which src/lib/closer.ts DERIVES from
   // content/games.json. The hub therefore never re-reads the content file: one roster,
-  // one list, one set of names.
+  // one list, one set of names. This surface RENDERS the roster; it never filters or
+  // re-orders it, so every curated game stays reachable.
+  //
+  // The one signature element of the games layer lives under the header: the ember
+  // thread (see the block in src/app.css). Here it is the rule the roster hangs from,
+  // and it wakes when you reach for a game — pointer or keyboard, the same response.
 
   import Icon from './Icon.svelte';
   import { GAME_LIST } from '../lib/closer';
@@ -37,6 +42,36 @@
 
   const byGroup = (id: string) => rows.filter((g) => g.group === id);
   const span = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : `${s}s`);
+
+  // The thread's energy: resting when you arrive, awake while you are reaching for
+  // something. The hub is handed no heat/turn/timer (App.svelte passes only the four
+  // callbacks), so it reads the only live signal it owns — the hand on the roster.
+  let reaching = $state(false);
+  const energyLevel = $derived(reaching ? 0.78 : 0.32);
+  const energy = $derived(energyLevel.toFixed(2));
+
+  // Is the roster taller than the screen? Then the bottom edge fades, which is the
+  // honest "there is more this way" — no invented arrows, no scrollbar styling. It
+  // disappears at the end of the list, so the fade never dims the last game.
+  let scrollEl = $state<HTMLElement | null>(null);
+  let canScroll = $state(false);
+  let atBottom = $state(false);
+  const moreBelow = $derived(canScroll && !atBottom);
+
+  function syncScroll(): void {
+    if (!scrollEl) return;
+    canScroll = scrollEl.scrollHeight > scrollEl.clientHeight + 4;
+    atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 8;
+  }
+
+  $effect(() => {
+    if (!scrollEl) return;
+    syncScroll();
+    const ro = new ResizeObserver(syncScroll);
+    ro.observe(scrollEl);
+    if (scrollEl.firstElementChild) ro.observe(scrollEl.firstElementChild);
+    return () => ro.disconnect();
+  });
 </script>
 
 <div class="hub" data-testid="games-hub">
@@ -48,43 +83,77 @@
     <button class="x" onclick={onclose} data-testid="games-close" aria-label="Back">✕</button>
   </header>
 
-  <div class="hub-scroll">
-    <section>
-      <h3>Camera</h3>
-      <button class="tile" onclick={onshoot} data-testid="games-shoot">
-        <span class="tile-row">
-          <span class="tile-name">Shoot</span>
-          <Icon name="challenge" size={18} />
-        </span>
-        <span class="tile-sub">Tap what you see. The camera is optional.</span>
-      </button>
-    </section>
-
-    <section>
-      <h3>Let chance choose</h3>
-      <button class="tile" onclick={onwheel} data-testid="games-wheel">
-        <span class="tile-row">
-          <span class="tile-name">Spin the wheel</span>
-          <Icon name="challenge" size={18} />
-        </span>
-        <span class="tile-sub">It picks. It tells you what it picked. You decide.</span>
-      </button>
-    </section>
-
-    {#each groups as group (group.id)}
-      <section>
-        <h3>{group.label}</h3>
-        <div class="chips">
-          {#each byGroup(group.id) as g (g.id)}
-            <button class="chip" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
-              <span class="chip-name">{g.name}</span>
-              <span class="chip-meta">{span(g.seconds)}{g.players === 2 ? ' · two phones' : ''}</span>
-            </button>
-          {/each}
-        </div>
-      </section>
-    {/each}
+  <!-- the ember thread: p1 blue on the left, p2 pink on the right, ember between.
+       It is the rule under the header and the one bold line on this screen. -->
+  <div class="ethread hub-thread" data-testid="ember-thread" style="--thread-energy:{energy}">
+    <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ethread-grad-hub" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="var(--thread-a)" />
+          <stop offset="0.44" stop-color="var(--thread-mid-a)" />
+          <stop offset="0.56" stop-color="var(--thread-mid-b)" />
+          <stop offset="1" stop-color="var(--thread-b)" />
+        </linearGradient>
+      </defs>
+      <path class="ethread-line" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" stroke="url(#ethread-grad-hub)" />
+      <path class="ethread-spark" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" pathLength="100" />
+    </svg>
+    <span class="ethread-cap from" aria-hidden="true"></span>
+    <span class="ethread-cap to" aria-hidden="true"></span>
   </div>
+
+  <section
+    class="hub-scroll"
+    aria-label="Games"
+    bind:this={scrollEl}
+    onscroll={syncScroll}
+    onpointerenter={() => (reaching = true)}
+    onpointerleave={() => (reaching = false)}
+    onfocusin={() => (reaching = true)}
+    onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) reaching = false; }}
+  >
+    <div class="hub-list">
+      <section>
+        <h3>Camera</h3>
+        <button class="tile" onclick={onshoot} data-testid="games-shoot">
+          <span class="tile-row">
+            <span class="tile-name">Shoot</span>
+            <Icon name="challenge" size={18} />
+          </span>
+          <span class="tile-sub">Tap what you see. The camera is optional.</span>
+        </button>
+      </section>
+
+      <section>
+        <h3>Let chance choose</h3>
+        <button class="tile" onclick={onwheel} data-testid="games-wheel">
+          <span class="tile-row">
+            <span class="tile-name">Spin the wheel</span>
+            <Icon name="challenge" size={18} />
+          </span>
+          <span class="tile-sub">It picks. It tells you what it picked. You decide.</span>
+        </button>
+      </section>
+
+      {#each groups as group (group.id)}
+        <section>
+          <h3>{group.label}</h3>
+          <div class="rack">
+            {#each byGroup(group.id) as g (g.id)}
+              <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
+                <span class="chip-name">{g.name}</span>
+                <span class="chip-meta">{span(g.seconds)}{g.players === 2 ? ' · two phones' : ''}</span>
+              </button>
+            {/each}
+          </div>
+        </section>
+      {/each}
+    </div>
+  </section>
+
+  {#if moreBelow}
+    <div class="hub-fade" aria-hidden="true"></div>
+  {/if}
 </div>
 
 <style>
@@ -93,15 +162,19 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 0;
     padding: clamp(16px, 3vmin, 32px);
     z-index: 1;
+    position: relative;
   }
   .hub-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
   }
   .hub-head h2 {
     margin: 0;
@@ -125,17 +198,42 @@
     font-size: 15px;
     cursor: pointer;
   }
+  /* the thread is the header's rule: it costs the roster no height */
+  .hub-thread {
+    flex: none;
+    width: 100%;
+    max-width: 760px;
+    margin: 2px auto 0;
+    height: 24px;
+  }
   .hub-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    width: 100%;
+    padding-top: 12px;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 18px);
+  }
+  .hub-list {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+    gap: 16px;
+  }
+  .hub-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--bg) 78%);
   }
   h3 {
-    margin: 0 0 8px;
+    margin: 0 0 6px;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.18em;
@@ -154,26 +252,37 @@
     color: var(--ink);
     cursor: pointer;
     text-align: left;
+    transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
   .tile:active { transform: scale(0.98); }
+  .tile:hover, .tile:focus-visible { border-color: var(--edge-strong); }
   .tile-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .tile-name { font-size: clamp(16px, 2.4vmin, 20px); font-weight: 700; }
   .tile-sub { font-size: 13px; color: var(--ink-dim); }
-  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
-  .chip {
+  /* the roster reads as a rack, not a wall: two comfortable columns on a phone,
+     more only when the width is really there */
+  .rack {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .game {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
     min-height: 52px;
-    padding: 10px 16px;
-    border-radius: var(--r-pill);
+    padding: 10px 14px;
+    border-radius: var(--r-md);
     background: var(--glass);
     border: 1px solid var(--edge);
     color: var(--ink);
     cursor: pointer;
     text-align: left;
+    transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
-  .chip:active { transform: scale(0.97); }
-  .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); }
+  .game:active { transform: scale(0.97); }
+  .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
+  .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); line-height: 1.15; }
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
 </style>

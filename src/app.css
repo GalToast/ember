@@ -239,3 +239,103 @@ input[type='text']:focus {
    screen: the setup page had its own floor, but the play screen's topbar (mode tag / tokens /
    skips) sat at ~8px and ran straight under the punch-hole. One authority, no screen can drift. */
 #app { padding-top: var(--safe-top); box-sizing: border-box; }
+/* ---- ember thread (the games-frame signature) -----------------------------
+   ONE element carries the boldness of this layer: a thread that ties p1 blue on the
+   left to p2 pink on the right and passes through ember light in the middle. It is
+   defined ONCE, here, so GamesHub / Closer / Wheel / Shoot all render the same
+   object instead of four lookalikes. A surface only sets two things:
+
+     --thread-energy  0..1   how awake the thread is (heat / turn / timer / progress)
+     data-turn=a|b           which end is lit (whose beat it is, or none)
+
+   Motion budget: exactly one travelling pulse, 4-9s depending on energy. Nothing
+   else in this layer animates, and the pulse is decorative, never a second progress
+   meter — the timer/tally stays the only number that counts.
+
+   Reduced motion: the pulse stops and the thread stays lit and static (a still
+   spark at the midpoint), so the signature survives with no movement at all.
+
+   Additive only: no existing selector is modified by this block. */
+:root {
+  --thread-a: var(--p1);
+  --thread-mid-a: var(--ember-soft);
+  --thread-mid-b: var(--ember);
+  --thread-b: var(--p2);
+  --thread-rest: 0.5;
+}
+
+.ethread {
+  --thread-energy: 0.35;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 26px;
+  pointer-events: none;
+}
+.ethread-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ethread-line {
+  fill: none;
+  stroke-width: calc(1.1px + 1.4px * var(--thread-energy));
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: calc(var(--thread-rest) + 0.45 * var(--thread-energy));
+  filter: drop-shadow(0 0 calc(3px + 7px * var(--thread-energy)) var(--ember));
+}
+.ethread-spark {
+  fill: none;
+  stroke: var(--ember-soft);
+  stroke-width: calc(1px + 1.1px * var(--thread-energy));
+  stroke-linecap: round;
+  stroke-dasharray: 7 93;
+  stroke-dashoffset: 100px;
+  vector-effect: non-scaling-stroke;
+  opacity: calc(0.22 + 0.6 * var(--thread-energy));
+  animation: ethread-travel calc(9s - 5s * var(--thread-energy)) linear infinite;
+}
+@keyframes ethread-travel {
+  from { stroke-dashoffset: 100px; }
+  to { stroke-dashoffset: 0px; }
+}
+.ethread-cap {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  opacity: 0.55;
+  transition: opacity 0.4s ease, width 0.4s ease, height 0.4s ease, margin 0.4s ease;
+}
+.ethread-cap.from {
+  left: 0;
+  background: var(--thread-a);
+  box-shadow: 0 0 calc(4px + 8px * var(--thread-energy)) var(--thread-a);
+}
+.ethread-cap.to {
+  right: 0;
+  background: var(--thread-b);
+  box-shadow: 0 0 calc(4px + 8px * var(--thread-energy)) var(--thread-b);
+}
+/* whose beat it is: the lit end grows, the other end waits */
+.ethread[data-turn='a'] .ethread-cap.from,
+.ethread[data-turn='b'] .ethread-cap.to {
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  opacity: 1;
+}
+.ethread[data-turn='a'] .ethread-cap.to,
+.ethread[data-turn='b'] .ethread-cap.from {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* still lit, still connected, nothing moving: a spark resting at the middle */
+  .ethread-spark { animation: none !important; stroke-dashoffset: 50px; }
+}

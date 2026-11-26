@@ -118,9 +118,34 @@
     }
     wasSpinning = now;
   });
+
+  // The thread above the wheel is the same signature element the hub and the closer
+  // carry (see src/app.css): it answers the spin, never competes with it. Restrained
+  // while idle, fully awake while the disc is turning, warm and settled once the
+  // segment is under the pointer.
+  const energyLevel = $derived(spinning && !landed ? 0.95 : landedSegment ? 0.7 : 0.34);
+  const energy = $derived(energyLevel.toFixed(2));
 </script>
 
 <div class="wheel-screen" data-testid="wheel-screen">
+  <!-- the ember thread: p1 on the left, p2 on the right; the wheel lands between them -->
+  <div class="ethread wheel-thread" data-testid="ember-thread" style="--thread-energy:{energy}">
+    <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ethread-grad-wheel" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="var(--thread-a)" />
+          <stop offset="0.44" stop-color="var(--thread-mid-a)" />
+          <stop offset="0.56" stop-color="var(--thread-mid-b)" />
+          <stop offset="1" stop-color="var(--thread-b)" />
+        </linearGradient>
+      </defs>
+      <path class="ethread-line" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" stroke="url(#ethread-grad-wheel)" />
+      <path class="ethread-spark" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" pathLength="100" />
+    </svg>
+    <span class="ethread-cap from" aria-hidden="true"></span>
+    <span class="ethread-cap to" aria-hidden="true"></span>
+  </div>
+
   <svg
     class="wheel"
     viewBox="0 0 350 350"
@@ -197,10 +222,14 @@
     text-align: center;
     z-index: 1;
   }
+  .wheel-thread {
+    flex: none;
+    width: min(88vw, 350px);
+  }
   .wheel {
     width: min(88vw, 350px);
     height: auto;
-    max-height: 56vh;
+    max-height: 50vh;
     overflow: visible;
   }
   .wheel-disc {

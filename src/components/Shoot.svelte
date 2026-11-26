@@ -42,6 +42,16 @@
   // counter is the single source of truth for that — not "are there any targets left".
   const roundDone = $derived(shotCount >= shotsToRoundEnd(mode));
 
+  // The thread is the same signature element the hub, closer and wheel carry (see
+  // src/app.css). Here its energy is the round's own progress — every hit adds light —
+  // plus one short flare on the hit itself, so the shot registers in the corner of the
+  // eye without a screen-wide flash. What it is NOT: a second progress meter. The
+  // shot counter stays the only number in this game.
+  let hitFlash = $state(0);
+  const progress = $derived(Math.min(1, shotCount / Math.max(1, shotsToRoundEnd(mode))));
+  const energyLevel = $derived(Math.min(1, 0.26 + 0.5 * progress + hitFlash));
+  const energy = $derived(energyLevel.toFixed(2));
+
   // ---- Camera lifecycle ----
   let cameraStarting = false;
 
@@ -136,6 +146,8 @@
       chime();
       haptics.next();
       targets = targets.filter((t) => t.id !== target.id);
+      hitFlash = 0.3;
+      setTimeout(() => { hitFlash = 0; }, 420);
       onhit();
     }
   }
@@ -208,10 +220,29 @@
       muted
       autoplay
       aria-hidden="true"
-    />
+    ></video>
   {:else if stage === 'fallback'}
-    <div class="shoot-fallback" aria-hidden="true" />
+    <div class="shoot-fallback" aria-hidden="true"></div>
   {/if}
+
+  <!-- the ember thread: p1 blue to p2 pink across the top of the round. It sits below
+       the exit button and never covers a target. -->
+  <div class="ethread shoot-thread" data-testid="ember-thread" style="--thread-energy:{energy}">
+    <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ethread-grad-shoot" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="var(--thread-a)" />
+          <stop offset="0.44" stop-color="var(--thread-mid-a)" />
+          <stop offset="0.56" stop-color="var(--thread-mid-b)" />
+          <stop offset="1" stop-color="var(--thread-b)" />
+        </linearGradient>
+      </defs>
+      <path class="ethread-line" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" stroke="url(#ethread-grad-shoot)" />
+      <path class="ethread-spark" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" pathLength="100" />
+    </svg>
+    <span class="ethread-cap from" aria-hidden="true"></span>
+    <span class="ethread-cap to" aria-hidden="true"></span>
+  </div>
 
   <div class="shoot-overlay" role="group" aria-label="Shoot game">
     {#each targets as target (target.id)}
@@ -232,7 +263,7 @@
         {#if target.kind === 'heart'}
           <Icon name="heart" size={target.r * 0.7} />
         {:else if target.kind === 'shape'}
-          <div class="shape-icon" style="--r: {target.r * 0.6}px;" />
+          <div class="shape-icon" style="--r: {target.r * 0.6}px;"></div>
         {:else}
           <Icon name="target" size={target.r * 0.7} />
         {/if}
@@ -274,7 +305,7 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    background: #0e0a12;
+    background: color-mix(in srgb, var(--bg) 88%, var(--bg-2));
     overflow: hidden;
   }
 
@@ -292,9 +323,9 @@
     inset: 0;
     z-index: 0;
     background:
-      radial-gradient(ellipse at 20% 30%, rgba(90, 167, 255, 0.08), transparent 60%),
-      radial-gradient(ellipse at 80% 70%, rgba(255, 82, 115, 0.06), transparent 60%),
-      #0e0a12;
+      radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--p1) 9%, transparent), transparent 60%),
+      radial-gradient(ellipse at 80% 70%, color-mix(in srgb, var(--p2) 7%, transparent), transparent 60%),
+      color-mix(in srgb, var(--bg) 88%, var(--bg-2));
   }
 
   .shoot-overlay {
@@ -316,30 +347,30 @@
   }
 
   .shoot-target.heart {
-    background: radial-gradient(circle at 30% 30%, rgba(255, 82, 115, 0.25), rgba(255, 82, 115, 0.05) 70%);
-    border: 2px solid rgba(255, 82, 115, 0.4);
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--p2) 26%, transparent), color-mix(in srgb, var(--p2) 5%, transparent) 70%);
+    border: 2px solid color-mix(in srgb, var(--p2) 42%, transparent);
     box-shadow:
-      0 0 20px rgba(255, 82, 115, 0.2),
+      0 0 20px color-mix(in srgb, var(--p2) 22%, transparent),
       inset 0 0 20px rgba(255, 255, 255, 0.05);
   }
-  .shoot-target.heart :global(svg) { color: #ff5273; }
+  .shoot-target.heart :global(svg) { color: var(--p2); }
 
   .shoot-target.shape {
-    background: radial-gradient(circle at 30% 30%, rgba(90, 167, 255, 0.2), rgba(90, 167, 255, 0.05) 70%);
-    border: 2px solid rgba(90, 167, 255, 0.4);
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--p1) 21%, transparent), color-mix(in srgb, var(--p1) 5%, transparent) 70%);
+    border: 2px solid color-mix(in srgb, var(--p1) 42%, transparent);
     box-shadow:
-      0 0 20px rgba(90, 167, 255, 0.15),
+      0 0 20px color-mix(in srgb, var(--p1) 17%, transparent),
       inset 0 0 20px rgba(255, 255, 255, 0.05);
   }
 
   .shoot-target.object {
-    background: radial-gradient(circle at 30% 30%, rgba(255, 179, 92, 0.2), rgba(255, 179, 92, 0.05) 70%);
-    border: 2px solid rgba(255, 179, 92, 0.4);
+    background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--ember-soft) 21%, transparent), color-mix(in srgb, var(--ember-soft) 5%, transparent) 70%);
+    border: 2px solid color-mix(in srgb, var(--ember-soft) 42%, transparent);
     box-shadow:
-      0 0 20px rgba(255, 179, 92, 0.15),
+      0 0 20px color-mix(in srgb, var(--ember-soft) 17%, transparent),
       inset 0 0 20px rgba(255, 255, 255, 0.05);
   }
-  .shoot-target.object :global(svg) { color: #ffb35c; }
+  .shoot-target.object :global(svg) { color: var(--ember-soft); }
 
   .shape-icon {
     position: relative;
@@ -356,6 +387,15 @@
     border: 2px solid currentColor;
     border-radius: 2px;
     transform: rotate(-24deg);
+  }
+
+  .shoot-thread {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 12px) + 54px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(58%, 360px);
+    z-index: 1;
   }
 
   .shoot-hud {
@@ -376,8 +416,8 @@
     align-items: center;
     gap: 8px;
     padding: 8px 16px;
-    background: rgba(14, 10, 18, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    border: 1px solid var(--edge);
     border-radius: 999px;
     backdrop-filter: blur(12px);
     font-family: var(--font-display);
@@ -402,7 +442,7 @@
     align-items: center;
     justify-content: center;
     gap: 20px;
-    background: rgba(14, 10, 18, 0.92);
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
     backdrop-filter: blur(20px);
     z-index: 20;
     padding: env(safe-area-inset-top, 20px) env(safe-area-inset-right, 20px) env(safe-area-inset-bottom, 20px) env(safe-area-inset-left, 20px);
@@ -428,19 +468,24 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: rgba(14, 10, 18, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border: 1px solid var(--edge);
     backdrop-filter: blur(12px);
     color: var(--ink-dim);
     transition: background 0.2s, color 0.2s, transform 0.1s;
   }
   .shoot-exit:active { transform: scale(0.95); }
-  .shoot-exit:hover,
+  .shoot-exit:hover {
+    background: color-mix(in srgb, var(--p2) 20%, transparent);
+    border-color: color-mix(in srgb, var(--p2) 42%, transparent);
+    color: var(--p2);
+  }
+  /* the ring is the app's own (app.css button:focus-visible) — this rule used to set
+     outline:none, which made the exit button the one control a keyboard could not see. */
   .shoot-exit:focus-visible {
-    background: rgba(255, 82, 115, 0.2);
-    border-color: rgba(255, 82, 115, 0.4);
-    color: #ff5273;
-    outline: none;
+    background: color-mix(in srgb, var(--p2) 16%, transparent);
+    border-color: color-mix(in srgb, var(--p2) 42%, transparent);
+    color: var(--ink);
   }
   .shoot-exit :global(svg) { width: 20px; height: 20px; }
 </style>

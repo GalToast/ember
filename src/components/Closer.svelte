@@ -50,6 +50,21 @@
   const def = $derived(GAMES[game]);
   const prompt = $derived(runPrompt(game, round));
 
+  // The thread's energy is the round's own clock — the only live number this screen
+  // owns. It wakes as the timer drains (the room warming), sits quiet on the intro,
+  // and comes up warm on the two closing beats. Nothing else here animates.
+  const drained = $derived(
+    stage === 'run'
+      ? 1 - Math.min(1, Math.max(0, round.secondsLeft / Math.max(1, round.secondsTotal)))
+      : 0,
+  );
+  const energyLevel = $derived(
+    stage === 'run' ? 0.3 + 0.6 * drained : stage === 'intro' ? 0.28 : 0.82,
+  );
+  const energy = $derived(energyLevel.toFixed(2));
+  /** whose beat it is — lights that end of the thread, dims the other */
+  const turn = $derived(round.turn ?? null);
+
   // Tap is a mechanic of two games only (hot-cold and in-sync). On every other game a
   // Tap button would be a control that does nothing, which is worse than no control.
   const TAP_GAMES: GameId[] = ['hot-cold', 'in-sync'];
@@ -57,6 +72,26 @@
 </script>
 
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
+  <!-- the ember thread, here as the connector the round hangs from: p1 on the left,
+       p2 on the right, and the lit end is whose beat it is. -->
+  <div class="ethread closer-thread" data-testid="ember-thread" data-turn={turn} style="--thread-energy:{energy}">
+    <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ethread-grad-closer" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="var(--thread-a)" />
+          <stop offset="0.44" stop-color="var(--thread-mid-a)" />
+          <stop offset="0.56" stop-color="var(--thread-mid-b)" />
+          <stop offset="1" stop-color="var(--thread-b)" />
+        </linearGradient>
+      </defs>
+      <path class="ethread-line" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" stroke="url(#ethread-grad-closer)" />
+      <path class="ethread-spark" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" pathLength="100" />
+    </svg>
+    <span class="ethread-cap from" aria-hidden="true"></span>
+    <span class="ethread-cap to" aria-hidden="true"></span>
+  </div>
+
+  <div class="closer-inner">
   {#if stage === 'intro'}
     <div class="closer-card" data-testid="closer-intro">
       <h2 class="game-name">{def.name}</h2>
@@ -114,6 +149,7 @@
       <button class="btn btn-primary" onclick={onclose} data-testid="closer-back">{backlabel}</button>
     </div>
   {/if}
+  </div>
 </div>
 
 <style>
@@ -124,10 +160,26 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 18px;
+    gap: clamp(8px, 1.6vmin, 14px);
     padding: clamp(16px, 4vmin, 32px);
     text-align: center;
     z-index: 1;
+    overflow-y: auto;
+  }
+  /* auto margins rather than justify-content: centre — when a long prompt makes the
+     column taller than the phone, the top stays reachable instead of being clipped
+     above the scroll origin (the classic flex-centring overflow bug). */
+  .closer-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(14px, 2.6vmin, 22px);
+    margin-block: auto;
+    width: 100%;
+  }
+  .closer-thread {
+    flex: none;
+    width: min(560px, 100%);
   }
   .closer-card {
     width: min(560px, 100%);
