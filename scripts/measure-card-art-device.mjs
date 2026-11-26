@@ -139,9 +139,25 @@ try {
       { secs: SECS, mode },
     );
 
+  // NODE-SIDE timeout. The in-page timer cannot fire if the CDP connection dies or the renderer stops
+  // responding, so the guard has to live on this side of the wire. A hung measurement is worse than a
+  // missing one: it hides the fact that nothing was measured.
+  const withTimeout = (promise, ms) =>
+    Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(`sample timed out after ${ms}ms`)), ms)),
+    ]);
+
   const collect = async (mode) => {
     const out = [];
-    for (let i = 0; i < RUNS; i++) out.push(summarize(await sample(mode)));
+    for (let i = 0; i < RUNS; i++) {
+      try {
+        out.push(summarize(await withTimeout(sample(mode), SECS * 1000 + 8000)));
+      } catch (e) {
+        console.log(`  note: ${mode} run ${i + 1} failed — ${String(e.message || e).slice(0, 70)}`);
+        out.push(summarize([])); // recorded as NO measurement, filtered out later
+      }
+    }
     return out;
   };
   const stalled = (runs) => runs.every((r) => r.frames < 10);
@@ -149,20 +165,59 @@ try {
   const off = await collect('off');
   const nul = await collect('null');
 
-  const med = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-  const band = { ...on[0], p50: med(on.map((r) => r.p50)), p95: med(on.map((r) => r.p95)) };
-  const base = { ...off[0], p50: med(off.map((r) => r.p50)), p95: med(off.map((r) => r.p95)) };
-  const nullCtl = { ...nul[0], p50: med(nul.map((r) => r.p50)), p95: med(nul.map((r) => r.p95)) };
-  const spread = +(Math.max(...on.map((r) => r.p50)) - Math.min(...on.map((r) => r.p50))).toFixed(2);
+  // A run that produced no frames is not a slow run, it is NO measurement. Averaging it in made med()
+  // return NaN for a mixed set, which then read as a FAIL against a control it never measured. Runs
+  // must be filtered to valid ones BEFORE any statistic is computed.
+  const valid = (runs) => runs.filter((r) => r.frames >= 10);
+  const med = (xs) => {
+    const v = [...xs].sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)];
+  };
+  const summary = (runs) => {
+    const v = valid(runs);
+    return {
+      runs: v.length,
+      p50: v.length ? med(v.map((r) => r.p50)) : NaN,
+      p95: v.length ? med(v.map((r) => r.p95)) : NaN,
+      frames: v.map((r) => r.frames).join('/'),
+    };
+  };
+  const band = summary(on);
+  const base = summary(off);
+  const nullCtl = summary(nul);
+  const spread = valid(on).length > 1
+    ? +(Math.max(...valid(on).map((r) => r.p50)) - Math.min(...valid(on).map((r) => r.p50))).toFixed(2)
+    : 0;
 
-  const refresh = base.p50 > 0 ? base.p50 : 1000 / 60;
+  // REFRESH DETECTION must be anomaly-proof. The "animations off" run is normally the vsync-locked
+  // baseline, but on a real phone it can be the SLOWEST run of all: with nothing animating the panel
+  // dims / the compositor idles, and rAF drops to 24Hz. Taking that as the panel refresh produced a
+  // nonsense '24Hz' and made an animated band look like it was running faster than the display.
+  // The fastest cadence any mode achieved is the best available estimate of the panel period.
+  const candidates = [band.p50, base.p50, nullCtl.p50].filter((v) => Number.isFinite(v) && v > 0);
+  const refresh = candidates.length ? Math.min(...candidates) : 1000 / 60;
+  const baselineAnomaly = Number.isFinite(base.p50) && Number.isFinite(band.p50) && base.p50 > band.p50 * 1.5;
   console.log(`\ncard art band on device (${SECS}s x ${RUNS} runs)`);
-  console.log(`  band     p50 ${band.p50}  p95 ${band.p95}   (p50 spread ${spread}ms)`);
+  console.log(`  band     p50 ${band.p50}  p95 ${band.p95}   (p50 spread ${spread}ms, valid ${band.runs}/${RUNS})`);
   console.log(`  off      p50 ${base.p50}  p95 ${base.p95}`);
   console.log(`  trivial  p50 ${nullCtl.p50}  p95 ${nullCtl.p95}`);
   console.log(`  refresh  ~${refresh.toFixed(2)}ms (${Math.round(1000 / refresh)}Hz)`);
   console.log(`  band     p50 ${(band.p50 / refresh).toFixed(2)} refreshes, p95 ${(band.p95 / refresh).toFixed(2)} refreshes`);
+  if (baselineAnomaly) {
+    console.log(`  note     the idle baseline (${base.p50}ms) is SLOWER than the animated band (${band.p50}ms), which is`);
+    console.log('           physically impossible as frame cost: the device throttled during that window');
+    console.log('           (panel dim / compositor idle). Baseline ignored for refresh detection.');
+  }
 
+  const deadModes = [['band', band], ['animations off', base], ['trivial control', nullCtl]].filter(([, r]) => r.runs === 0);
+  if (deadModes.length) {
+    console.log(`  VERDICT  INCONCLUSIVE — no usable frames for: ${deadModes.map(([n]) => n).join(', ')}.`);
+    console.log('           Valid runs per mode (frames): band', valid(on).length + '/' + RUNS, '| off', valid(off).length + '/' + RUNS, '| trivial', valid(nul).length + '/' + RUNS);
+    console.log('           A run with zero frames is not a slow run, it is no measurement: the WebView was');
+    console.log('           backgrounded, the screen slept, or the page was navigated away mid-run. Keep the app');
+    console.log('           in the foreground, screen on, and the phone otherwise idle.');
+    process.exit(3);
+  }
   if (stalled(on) || stalled(off)) {
     console.log('  VERDICT  INCONCLUSIVE — the WebView is not drawing (rAF stalled). The app must be');
     console.log('           FOREGROUND and the screen on; a backgrounded window throttles rAF to nothing.');
@@ -178,8 +233,7 @@ try {
   }
   if (near(band.p50, nullCtl.p50) && near(band.p95, nullCtl.p95)) {
     console.log('  VERDICT  PASS — band indistinguishable from a trivial animation on this device');
-    if (!idleTooSlow) console.log('           and the idle screen holds 60fps, so the device is not throttling.');
-    else console.log('           note: this device does not hold 60fps even idle; band is still not the cost.');
+    if (baselineAnomaly) console.log('           (baseline anomaly noted above; the comparison that matters is band vs trivial)');
     process.exit(0);
   }
   if (idleTooSlow) {
