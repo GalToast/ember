@@ -102,6 +102,8 @@ async function motionState(page) {
   check('motif is not clipped by the band', first.svgHeight <= first.bandHeight + 1,
     `svg ${Math.round(first.svgHeight)} / band ${Math.round(first.bandHeight)}px`);
   check('no horizontal overflow at 360x780', first.overflow <= 1, `${first.overflow}px`);
+  // Let the 900ms draw-on stroke finish before capturing visual proof.
+  await page.waitForTimeout(1000);
   await page.screenshot({ path: `${SHOT_DIR}/adult-360x780.png` });
 
   // Same card id after reload must produce the same seed and shape.
@@ -144,6 +146,7 @@ async function motionState(page) {
   check('no horizontal overflow at 1280x720', !!wide && wide.overflow <= 1, `${wide?.overflow}px`);
   check('landscape motif is not clipped', !!wide && wide.svgHeight <= wide.bandHeight + 1,
     wide ? `svg ${Math.round(wide.svgHeight)} / band ${Math.round(wide.bandHeight)}px` : 'no band');
+  await lp.waitForTimeout(1000);
   await lp.screenshot({ path: `${SHOT_DIR}/adult-1280x720.png` });
 
   check('no page errors', errors.length === 0, errors.join(' | '));
