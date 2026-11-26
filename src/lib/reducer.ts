@@ -243,6 +243,25 @@ export function reducer(state: State, event: Event): State {
       return advanceNight({ ...state, persisted, night: { ...state.night, count: state.night.count + 1 } }, state.screen.card);
     }
 
+    case 'RELEASE_SPEND': {
+      // The event existed in the Event union since the release feature landed but had NO reducer
+      // case and no dispatcher: spendRelease() wrote night.release by hand. Spending is a night
+      // transition like any other, so it lives here (2026-11-26).
+      if (!state.night.release || state.night.release.state !== 'held') return state;
+      return {
+        ...state,
+        night: { ...state.night, release: { holder: state.night.release.holder, state: 'spent' } },
+      };
+    }
+
+    case 'RELEASE_GIFT': {
+      // Gifting hands the held release to the OTHER player; it stays 'held' for them to use.
+      if (!state.night.release || state.night.release.state !== 'held') return state;
+      const to = state.night.release.holder === 'a' ? 'b' : 'a';
+      return { ...state, night: { ...state.night, release: { holder: to, state: 'held' } } };
+    }
+
+
     case 'PTP_EXIT':
       // Leaving pass-the-phone mid-night. The exit button used to fire NEXT, which
       // the reducer refuses outside 'play' — so "Leave private mode" was a dead

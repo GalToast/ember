@@ -374,14 +374,16 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   // ---- release token: one per night, spend or gift (transfer is implicit in gifting) ----
   function spendRelease() {
     if (!night.release || night.release.state !== 'held') return;
-    night.release = { holder: night.release.holder, state: 'spent' };
+    // RELEASE_SPEND is reducer truth now; App mirrors the result for the celebration read.
+    // dispatch() is VOID: it mirrors the reducer's night itself, so read night.release afterwards.
+    dispatch({ type: 'RELEASE_SPEND' });
     persistNight();
     releaseUsed = night.release;
   }
   function giftRelease() {
     if (!night.release || night.release.state !== 'held') return;
-    const to = night.release.holder === 'a' ? 'b' : 'a';
-    night.release = { holder: to, state: 'held' }; // gifted = the OTHER player now holds it
+    // gifted = the OTHER player now holds it; the reducer decides who
+    dispatch({ type: 'RELEASE_GIFT' });
     persistNight();
   }
 
