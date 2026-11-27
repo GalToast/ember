@@ -91,12 +91,32 @@ Harness rules, each earned by a real failure:
 
 ## Content rules that gate the pack
 
-| gate | limit | measured on the 600-card drop |
+Measured on Muse's **edited** 600-card drop (2026-11-27) by producing the real deck and linting it —
+not on the original drop, which is what the earlier version of this table described:
+
+| gate | limit | the edited drop |
 |---|---|---|
-| `TEXT_MAX` | 160 chars | 593 / 600 exceed |
-| fit ceiling | 260 effective | 141 / 600 exceed |
-| `type` field | required by schema | 600 / 600 missing |
-| `soften` field | required on dare/challenge | 600 / 600 missing |
+| `TEXT_MAX` | **260 for `extreme`**, 160 for the other decks | longest card 258 → passes |
+| fit ceiling | 260 effective (`lint-fit`) | 1400 cards over 7 decks, max 258 → passes |
+| `type` field | required by schema | 600/600 present (dare 379, challenge 208, truth 12, topic 1) |
+| `soften` field | required on dare/challenge | 587/587 present |
+| banned vocabulary | therapy-speak list | 0 hits |
+| first-person outside quotes | house style | 2 cards |
+
+**The gates run in a fixed order and each one blocks the next**, so a green early does not imply a green
+late — the failure this caused is described under gate 2.
+
+1. `npm run preflight:extreme` — structure only, never prints card text.
+2. `node scripts/import-extreme.mjs --source <drop.md> --meta <sidecar.json> --expected-count 600 --out <deck.json>`
+   — applies its **own** `TEXT_MAX`. Lifting the cap in `lint-decks` does not unblock ingest: measured
+   2026-11-27, the importer refused 590 cards and wrote no deck at all before lint was ever reached.
+3. `node scripts/lint-decks.mjs` — on the produced deck (`EMBER_DECKS_DIR` selects the directory).
+4. `node scripts/lint-fit.mjs` — reads `content/decks` only (**no** `EMBER_DECKS_DIR`), so stage the
+   deck in a tree where `content/decks` is that directory.
+
+`type`/`soften`/`love` come **only** from the sidecar, never from a rule — see the rejected typing
+analysis above. A sidecar transcribed from the drop's own `- Type:` / `- Soften:` fields is therefore a
+faithful cross-check of a hand-authored one.
 
 Measure with `npm run preflight:extreme`. A rule-based `type` derivation was **measured and rejected**:
 `npm run analyze:typing` classifies 25.7 % imperative, 0.2 % question, **74.2 % ambiguous**, because
