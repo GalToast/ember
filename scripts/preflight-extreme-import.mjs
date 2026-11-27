@@ -18,8 +18,12 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 
-const TEXT_MAX = 160; // scripts/lint-decks.mjs
-const FIT_CEILING = 260; // scripts/lint-fit.mjs
+// OWNER DECISION 2026-11-27 (Fred via muse-vm): the extreme deck is capped at 260 characters, not
+// 160. 160 was calibrated for the base decks; the extreme median is 233 and carries the specificity
+// that IS the content; 260 is the existing fit ceiling. The cap applies to the extreme deck ONLY —
+// widening it to another deck is not authorized, and scripts/lint-decks.mjs enforces that scoping.
+const TEXT_MAX = 260; // extreme deck cap (owner decision 2026-11-27)
+const FIT_CEILING = 260; // scripts/lint-fit.mjs — same ceiling, so a card that passes lint fits the band
 const REQUIRED_FIELDS = ['type']; // deck schema minimum supplied per card
 // The drop labels the prompt bullet "card"; the deck schema calls it "text". Treat them as aliases
 // so a naming difference does not get reported as a missing required field.
@@ -72,6 +76,13 @@ const present = new Map();
 for (const c of cards) for (const k of Object.keys(c.fields)) present.set(k, (present.get(k) ?? 0) + 1);
 
 const hasText = TEXT_ALIASES.some((a) => present.has(a));
+// Per-card field coverage — the contract Muse's edit has to satisfy.
+const TYPES = new Set(['truth', 'dare', 'challenge', 'ice', 'topic']);
+const withType = cards.filter((c) => TYPES.has(String(c.fields.type ?? '').trim().toLowerCase())).length;
+const needsSoften = cards.filter((c) => ['dare', 'challenge'].includes(String(c.fields.type ?? '').trim().toLowerCase()));
+const needsSoftenWithSoften = needsSoften.filter((c) => String(c.fields.soften ?? '').trim().length > 0).length;
+const badTypeValues = [...new Set(cards.map((c) => String(c.fields.type ?? '').trim()).filter((v) => v && !TYPES.has(v.toLowerCase())))];
+
 const missingRequired = [...REQUIRED_FIELDS.filter((f) => !present.has(f)), ...(hasText ? [] : ['text'])];
 const missingConditional = CONDITIONAL_FIELDS.filter((f) => !present.has(f));
 const overLint = lengths.filter((L) => L > TEXT_MAX).length;
@@ -98,8 +109,18 @@ const report = {
   },
   heat: { parsed: heats.length, histogram: heatHistogram, min: Math.min(...heats), max: Math.max(...heats) },
   verdict: {
-    ingestableAsIs: missingRequired.length === 0 && overLint === 0 && dupes.length === 0,
+    ingestableAsIs:
+      hasText && withType === cards.length && overLint === 0 && dupes.length === 0 &&
+      needsSoftenWithSoften === needsSoften.length,
+    typeCoverage: `${withType}/${cards.length}`,
+    softenCoverage: `${needsSoftenWithSoften}/${needsSoften.length} dare|challenge`,
+    badTypeValues,
     blockers: [
+      ...(withType < cards.length ? [`type: only ${withType} of ${cards.length} cards carry a valid truth/dare/challenge/ice/topic`] : []),
+      ...(needsSoftenWithSoften < needsSoften.length
+        ? [`soften: only ${needsSoftenWithSoften} of ${needsSoften.length} dare/challenge cards have one`]
+        : []),
+      ...(badTypeValues.length ? [`type: invalid values present: ${badTypeValues.slice(0, 5).join(', ')}`] : []),
       ...missingRequired.map((f) => `${f}: absent from every card (deck schema requires it)`),
       ...(overLint ? [`text: ${overLint} of ${cards.length} prompts exceed the ${TEXT_MAX}-char lint cap`] : []),
       ...(dupes.length ? [`ids: ${dupes.length} duplicate card ids`] : []),
@@ -125,5 +146,7 @@ console.log(`    over ${FIT_CEILING} (fit)    ${report.promptLength.overFitCeili
 console.log(`  heat                 ${JSON.stringify(report.heat.histogram)} (min ${report.heat.min}, max ${report.heat.max})`);
 if (report.missingRequiredFields.length) console.log(`  MISSING REQUIRED     ${report.missingRequiredFields.join(', ')}`);
 if (report.missingConditionalFields.length) console.log(`  MISSING CONDITIONAL  ${report.missingConditionalFields.join(', ')}`);
+console.log(`  type coverage        ${report.verdict.typeCoverage}`);
+console.log(`  soften coverage      ${report.verdict.softenCoverage}`);
 console.log(`\ningestable as-is: ${report.verdict.ingestableAsIs ? 'YES' : 'NO'}`);
 for (const b of report.verdict.blockers) console.log(`  BLOCKER  ${b}`);
