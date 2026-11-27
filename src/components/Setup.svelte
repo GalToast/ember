@@ -363,7 +363,10 @@
   }
   .heat-picker label { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   .heat-picker select { min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; }
-  .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
+  /* MEASURED 2026-11-26: the LABEL is the tap target for this checkbox, and in landscape (780x360) the
+     copy fits on one line, so the label measured 41px — under the 44px floor — while portrait measured
+     56px and looked fine. The floor is on the label, not the 20px box. */
+  .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
   .consent-check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--ember); }
   .resume {
     display: inline-flex; align-items: center; gap: 8px;

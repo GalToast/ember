@@ -9,7 +9,10 @@
  * Two rules, per screen:
  *   1. Every visible interactive control is at least 44x44 CSS px. A checkbox/radio is judged by its
  *      WRAPPING LABEL, because that is the real hit area (the 20px box inside a 297x56 label is fine).
- *   2. The page does not scroll horizontally. This is the symptom a user can feel, and it is the only
+ *   2. Both rules hold at EVERY viewport the app is used at, not just the one that happened to be open
+ *      when the gate was written: 320x568 (small phone), 360x780 (the reference device) and 780x360
+ *      (landscape). The consent label measured 41px in landscape while portrait measured 56px — one
+ *      viewport was enough to hide it. This is the symptom a user can feel, and it is the only
  *      overflow rule that is honest: decorative layers (the heat glow, the orbs) are DELIBERATELY
  *      larger than the viewport and clipped by their container, so flagging them per-element produced
  *      five false failures on the first run of this gate. Text and interactive content still get an
@@ -30,6 +33,8 @@ const ok = (name, cond, detail = '') => {
     console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`);
   }
 };
+
+const VIEWPORTS = [[320, 568], [360, 780], [780, 360]];
 
 const SCREENS = [
   ['setup', null],
@@ -92,11 +97,13 @@ const audit = (page) =>
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } }); // set per VIEWPORT below
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 80)));
 
-  for (const [name, testid] of SCREENS) {
+  for (const [vw, vh] of VIEWPORTS) {
+    await page.setViewportSize({ width: vw, height: vh });
+for (const [name, testid] of SCREENS) {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.waitForTimeout(800);
     if (testid) {
@@ -109,10 +116,12 @@ try {
       await page.waitForTimeout(800);
     }
     const { small, overflow, docScroll } = await audit(page);
-    ok(`${name}: every control is at least 44x44`, small.length === 0, small.join(' | '));
-    ok(`${name}: the page does not scroll horizontally`, docScroll <= 2, `scrollWidth exceeds viewport by ${docScroll}px`);
-    ok(`${name}: no text or control escapes the viewport`, overflow.length === 0, overflow.join(' | '));
+    const at = `${name} @${vw}x${vh}`;
+    ok(`${at}: every control is at least 44x44`, small.length === 0, small.join(' | '));
+    ok(`${at}: the page does not scroll horizontally`, docScroll <= 2, `scrollWidth exceeds viewport by ${docScroll}px`);
+    ok(`${at}: no text or control escapes the viewport`, overflow.length === 0, overflow.join(' | '));
   }
+}
 
   ok('zero console/page errors', errors.length === 0, errors[0] || '');
 } finally {
