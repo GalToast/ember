@@ -7,7 +7,13 @@ import { join } from 'node:path';
 const DECKS_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
 const TYPES = ['truth', 'dare', 'challenge', 'ice', 'topic'];
 const STILTED = /^Invite them to |^Invite a |^Invite an /;
-const BANNED = [/reconnect\w*/i, /repair(s|ing|ed)?\b/i, /heal(ed|ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
+// BANNED = therapy-speak. 'repair' was a bare word match until 2026-11-27, when it flagged a
+// role-play card whose narrator is literally "the repair tech" — an OCCUPATION, not a couple
+// "repairing their relationship". The lookahead allows the noun compounds and still catches the
+// therapy sense, which is the only sense this list exists for. It is a style heuristic, not a
+// security control: a writer can always dodge it, and a dodge that reads as an occupation is fine.
+const REPAIR_OCCUPATION = /repair(s|ing|ed)?\b(?!\s+(tech|shop|man|woman|person|worker|guy|job|van|kit)\b)/i;
+const BANNED = [/reconnect\w*/i, REPAIR_OCCUPATION, /heal(ed|ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
 // v2.5.2: sense + anatomy gates now live in lint (was: post-hoc scripts)
 const SENSE_MY = /\bmy\b/i;
 const SENSE_I = /^I /;
