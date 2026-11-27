@@ -2,6 +2,7 @@
 // through EVERY gate (length, sense, anatomy, soften, dupes, JSON validity).
 // Dry-run default; --apply to write. Any gate failure on a rewrite = skipped + logged.
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { stripQuotedSpeech } from './lib/strip-quoted-speech.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const DIR = 'tmp/review';
@@ -23,7 +24,7 @@ function gate(card, kind, text) {
   const limit = kind === 'speak' ? 120 : 160;
   if (text.length > limit) errs.push(`len ${text.length}>${limit}`);
   // first-person inside quotes is legal: strip "..." before scanning
-  const unquoted = text.replace(/"[^"]*"|'[^']*'/g, ' ');
+  const unquoted = stripQuotedSpeech(text);
   if (kind !== 'speak' && SENSE.some(r => r.test(unquoted))) errs.push('sense');
   if (ANATOMY.test(text)) errs.push('anatomy');
   if (CLINICAL.test(text)) errs.push('clinical');

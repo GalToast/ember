@@ -115,6 +115,6 @@ inferno is exempt.
 ## Gates wired into `npm test`
 
 `lint-decks`, `lint-fit`, `lint-games`, `sw-cache`, `heat-ceiling`, `lint-art`, `lint-recipes`,
-`anatomy-scoping`, `text-cap-scoping`, `preflight-extreme`, `frame-stats`, `art-recipe`, `analyze-typing`. The two
+`anatomy-scoping`, `text-cap-scoping`, `quote-sense`, `preflight-extreme`, `frame-stats`, `art-recipe`, `analyze-typing`. The two
 content scanners no-op loudly when `content/art` or `content/recipes` does not exist yet, so they can be
 wired before any art lands.

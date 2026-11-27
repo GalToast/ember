@@ -5,6 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { stripQuotedSpeech } from './lib/strip-quoted-speech.mjs';
 
 const FILE = 'content/games.json';
 
@@ -16,7 +17,7 @@ const FILE = 'content/games.json';
 //   3. Whitespace-slash (e.g. "a/")
 function hasSlashConstruction(text) {
   if (typeof text !== 'string') return false;
-  const unquoted = text.replace(/"[^"]*"|'[^']*'/g, ' ');
+  const unquoted = stripQuotedSpeech(text);
   // Pattern 1: whitespace + "/" + whitespace
   if (unquoted.includes(' / ') || unquoted.startsWith('/ ') || unquoted.endsWith(' /')) return true;
   // Pattern 2: "/" at start followed by non-slash character (simple check)

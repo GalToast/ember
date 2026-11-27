@@ -3,6 +3,7 @@
 // text length caps, soften presence on dares/challenges, banned clinical words.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { stripQuotedSpeech } from './lib/strip-quoted-speech.mjs';
 
 const DECKS_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
 const TYPES = ['truth', 'dare', 'challenge', 'ice', 'topic'];
@@ -75,7 +76,7 @@ for (const f of files) {
         fail(f, c.id, `gendered anatomy in text (house style is anatomy-neutral for base decks; exempt: ${[...ANATOMY_EXEMPT_DECKS].join(', ')})`);
       else {
         // sense gates: first-person outside quoted speech + slash constructions (strip quotes first)
-        const unquoted = c.text.replace(/"[^"]*"|'[^']*'/g, ' ');
+        const unquoted = stripQuotedSpeech(c.text);
         if (SENSE_MY.test(unquoted) || SENSE_I.test(unquoted) || SENSE_SLASH.test(unquoted)) fail(f, c.id, 'sense bug: first-person outside quotes or slash construction');
         else if (STILTED.test(c.text)) console.log(`warn ${f}:${c.id}: stilted prefix (rewrite: direct command)`);
       }
