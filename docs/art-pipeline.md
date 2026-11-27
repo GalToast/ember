@@ -93,7 +93,7 @@ Harness rules, each earned by a real failure:
 
 | gate | limit | measured on the 600-card drop |
 |---|---|---|
-| `TEXT_MAX` | 160 chars | 593 / 600 exceed |
+| `TEXT_MAX` | 260 chars for extreme only; 160 for all other decks | 141 / 600 exceed |
 | fit ceiling | 260 effective | 141 / 600 exceed |
 | `type` field | required by schema | 600 / 600 missing |
 | `soften` field | required on dare/challenge | 600 / 600 missing |
@@ -115,6 +115,6 @@ inferno is exempt.
 ## Gates wired into `npm test`
 
 `lint-decks`, `lint-fit`, `lint-games`, `sw-cache`, `heat-ceiling`, `lint-art`, `lint-recipes`,
-`anatomy-scoping`, `preflight-extreme`, `frame-stats`, `art-recipe`, `analyze-typing`. The two
+`anatomy-scoping`, `text-cap-scoping`, `preflight-extreme`, `frame-stats`, `art-recipe`, `analyze-typing`. The two
 content scanners no-op loudly when `content/art` or `content/recipes` does not exist yet, so they can be
 wired before any art lands.

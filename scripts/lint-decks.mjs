@@ -32,6 +32,10 @@ const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4,
 // Repo house style only, not a store-policy question: Ember ships as a GitHub Pages PWA plus a
 // sideloaded APK, so no store listing is implicated.
 const ANATOMY_EXEMPT_DECKS = new Set(['extreme', 'inferno']);
+// TEXT CAP — OWNER DECISION 2026-11-27 (Fred via muse-vm, msg 1794520594261):
+// extreme may carry 260-character prompts; every other deck remains at 160. This is independent of
+// the anatomy exemption: inferno is anatomy-exempt but is NOT text-cap-exempt.
+const TEXT_CAP_BY_DECK = { extreme: 260 };
 const files = existsSync(DECKS_DIR) ? readdirSync(DECKS_DIR).filter((f) => f.endsWith('.json')) : [];
 
 if (files.length === 0) {
@@ -49,6 +53,7 @@ for (const f of files) {
   catch (e) { fail(f, null, `invalid JSON: ${e.message}`); continue; }
 
   const deckId = f.replace('.json', '');
+  const textCap = TEXT_CAP_BY_DECK[deckId] ?? 160;
   if (deck.id !== deckId) fail(f, null, `deck.id "${deck.id}" != filename "${deckId}"`);
   if (!deck.name || typeof deck.name !== 'string') fail(f, null, 'missing deck.name');
   if (typeof deck.adult !== 'boolean') fail(f, null, 'missing deck.adult boolean');
@@ -64,7 +69,7 @@ for (const f of files) {
       if (!TYPES.includes(c.type)) fail(f, c.id, `bad type "${c.type}"`);
       if (!LEVELS[deckId]?.includes(c.level)) fail(f, c.id, `level ${c.level} not allowed for deck ${deckId} (want ${LEVELS[deckId]})`);
       if (!c.text || typeof c.text !== 'string') fail(f, c.id, 'missing text');
-      else if (c.text.length > 160) fail(f, c.id, `text too long (${c.text.length} > 160)`);
+      else if (c.text.length > textCap) fail(f, c.id, `text too long (${c.text.length} > ${textCap})`);
       else if (BANNED.some((r) => r.test(c.text))) fail(f, c.id, 'banned clinical word in text');
       else if (!ANATOMY_EXEMPT_DECKS.has(deckId) && ANATOMY.test(c.text))
         fail(f, c.id, `gendered anatomy in text (house style is anatomy-neutral for base decks; exempt: ${[...ANATOMY_EXEMPT_DECKS].join(', ')})`);

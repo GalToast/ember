@@ -79,6 +79,10 @@ The owner's verdict on v2.4: some cards don't make sense, and the language shoul
 - **Hardcore territories unlocked by owner taste-pass (v2.5):** deepthroat/throat rounds with tap-rule consent, spit-as-lube, overstimulation + the again-round, hair-grip rhythm setting, strap-on giving and taking, owned-hour scenarios, window fucks, cruel silence rules, taste-yourself kisses, ruined-on-purpose, whole-night stakes, mutual simultaneous ruin. Still excluded forever: breath play, blades, required intoxication, third parties physically present, public strangers, body-shaming, scorekeeping.
 - **Escalate with consent rails intact**: every hardcore card keeps soften (still sexual, genuinely gentler), safeword culture assumed, invitations not commands at unwilling bodies.
 
+## Owner text-cap decision (2026-11-27)
+
+Board msg 1794520594261 sets the extreme deck prompt cap at **260 characters**; every other deck remains at **160**. `TEXT_CAP_BY_DECK` in `scripts/lint-decks.mjs` is the source of truth, and `tests/lint-decks-text-cap.test.mjs` pins both boundaries for all seven decks. This is independent of the anatomy exemption: Inferno may use exempt anatomy but still has the 160-character cap.
+
 ## Owner anatomy decisions (2026-11-26)
 
 Board msg 1794520594080 allowed anatomy/vulgarity for the extreme pack; msg 1794520594087 added Inferno ("already extreme"). The mechanism is `ANATOMY_EXEMPT_DECKS = new Set(['extreme', 'inferno'])` in `scripts/lint-decks.mjs`, with `tests/lint-decks-anatomy.test.mjs` proving every base deck stays clean. **Adult is not the key**: afterdark and curious are `adult: true` but not exempt. In exempt decks, cock/pussy/ass belong in explicit consensual play; every v2.5 hard exclusion (breath play, blades, required intoxication, third parties present, public strangers, body-shaming, scorekeeping) still holds. Avoid clumsy coinages like "cocked"/"cocking" and keep the neutral partner voice.
