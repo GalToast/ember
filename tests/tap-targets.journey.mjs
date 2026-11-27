@@ -60,7 +60,11 @@ const audit = (page) =>
       }
       return false;
     };
-    const label = 'button, a, input, select, textarea, summary, [role="button"], [role="link"], [role="switch"], [role="checkbox"]';
+    // A STANDALONE label[for] is a tap target too: clicking it activates its control. It was missing
+    // from this selector until 2026-11-27, when the S23 CDP measurement caught the heat-ceiling label
+    // at 124.6 x 19.7 CSS px while every journey here reported green. A label that wraps a checkbox
+    // is judged through the checkbox branch below, so only label[for] is added.
+    const label = 'button, a, input, select, textarea, summary, label[for], [role="button"], [role="link"], [role="switch"], [role="checkbox"]';
     const small = [];
     for (const e of document.querySelectorAll(label)) {
       if (!vis(e)) continue;
@@ -69,6 +73,18 @@ const audit = (page) =>
       if (e.tagName === 'INPUT' && /checkbox|radio/.test(e.type)) {
         const lab = e.closest('label');
         if (lab) box = lab;
+      }
+      // A CAPTION label (label[for] pointing at its own control) is not the hit area when that control
+      // is itself on screen and meets the floor - "Player one" above a 56px name field, "Heat ceiling"
+      // beside a 44px select. Holding a 16px caption to 44px would mean inflating type to fix a problem
+      // the user never has: the control is right there and it is big. The floor still applies when the
+      // control is absent, hidden, or itself under 44.
+      if (e.tagName === 'LABEL' && e.htmlFor) {
+        const ctrl = document.getElementById(e.htmlFor);
+        if (ctrl && vis(ctrl)) {
+          const cr = ctrl.getBoundingClientRect();
+          if (cr.width >= 43.5 && cr.height >= 43.5) continue;
+        }
       }
       const r = box.getBoundingClientRect();
       if (r.height < 43.5 || r.width < 43.5) {

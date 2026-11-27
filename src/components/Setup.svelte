@@ -361,7 +361,11 @@
     width: min(100%, 640px); padding: 10px 14px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge);
   }
-  .heat-picker label { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+  /* MEASURED ON THE S23 (2026-11-27): this label is a `<label for="heat-ceiling">`, so tapping it
+     activates the select — it is a tap target, and it measured 124.6 x 19.7 CSS px. The journeys missed
+     it because their selector listed button/a/input/select but not a standalone label[for]; the device
+     CDP measurement caught it. The floor applies to the whole label box, not to its 12px text. */
+  .heat-picker label { display: flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   .heat-picker select { min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; }
   /* MEASURED 2026-11-26: the LABEL is the tap target for this checkbox, and in landscape (780x360) the
      copy fits on one line, so the label measured 41px — under the 44px floor — while portrait measured
