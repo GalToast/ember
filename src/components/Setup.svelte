@@ -866,9 +866,10 @@
   @media (max-height: 660px) {
     .teach { display: none; }
     .hero h1, h1 { font-size: 19px; margin: 4px 0 0; }
-    .brand { font-size: 10.5px; }
-    .names { margin-top: 8px; }
+    .brand { display: none; }
+    .names { margin-top: 4px; }
     .plabel { display: none; }
+    .resume-row .fresh { margin: 0; }
     .modes > .mode { width: 108px; padding: 6px 9px; }
     .matrix-inline { margin-top: 4px; }
     .go-row { gap: 2px 8px; }

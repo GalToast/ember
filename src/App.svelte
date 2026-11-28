@@ -1251,6 +1251,20 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     .dock .retire { margin-left: 6px; }
     .dock .retire::before { left: -3px; }
   }
+  /* Smallest supported phone (320x568): the topbar's informational labels and the dock's Next
+     glyph yield space, never touch area. The release star becomes a real 44px target here instead
+     of relying on its pseudo-element hit area. */
+  @media (max-width: 360px) {
+    .topbar { gap: 4px; }
+    .topbar .modetag, .topbar .skips-lbl { display: none; }
+    .topbar .tokens { gap: 3px; }
+    .topbar .tk { min-width: 20px; height: 20px; padding: 0 4px; }
+    .topbar .rel { width: 44px; min-width: 44px; height: 44px; }
+    .topbar .rel::after { display: none; }
+    .dock { gap: 3px; padding: 4px; }
+    .dock .btn-primary { padding: 9px 10px; font-size: 12px; }
+    .dock .btn-primary :global(svg) { display: none; }
+  }
   .retire { color: var(--ink-dim); }
 
   /* ---- pass-the-phone handoff screen ---- */

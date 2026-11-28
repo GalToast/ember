@@ -334,6 +334,72 @@ async function threadGeometry(page) {
   await page.getByTestId('name-b').fill('Christen');
   await page.setViewportSize({ width: 390, height: 844 });
 
+  // ---- the shortest supported phone: the first screen must still be one screen ------------------
+  // Tap-target coverage already proves 44px targets at 320x568; this asserts the missing vertical
+  // contract: the matrix and primary CTA stay in the first viewport and the setup column does not
+  // need a scroll to reach Start.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => { const w = document.querySelector('.wrap'); if (w) w.scrollTop = 0; });
+  await page.waitForTimeout(250);
+  const shortFit = await page.evaluate(() => {
+    const wrap = document.querySelector('.wrap');
+    const matrix = document.querySelector('[data-testid="heat-matrix"]');
+    const start = document.querySelector('[data-testid="start"]');
+    const rect = (el) => el ? el.getBoundingClientRect() : null;
+    const m = rect(matrix);
+    const s = rect(start);
+    return {
+      scrolls: !!wrap && wrap.scrollHeight > wrap.clientHeight + 1,
+      scrollHeight: wrap?.scrollHeight ?? 0,
+      clientHeight: wrap?.clientHeight ?? 0,
+      matrixBottom: m ? Math.round(m.bottom) : null,
+      startBottom: s ? Math.round(s.bottom) : null,
+      startHeight: s ? Math.round(s.height) : null,
+      docOverflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  check('320x568: setup does not scroll vertically', !shortFit.scrolls, JSON.stringify(shortFit));
+  check('320x568: the matrix stays in the first viewport', shortFit.matrixBottom !== null && shortFit.matrixBottom <= 568, JSON.stringify(shortFit));
+  check('320x568: Start stays in the first viewport', shortFit.startBottom !== null && shortFit.startBottom <= 568, JSON.stringify(shortFit));
+  check('320x568: Start keeps the 44px touch floor', !!shortFit.startHeight && shortFit.startHeight >= 44, JSON.stringify(shortFit));
+  check('320x568: no horizontal overflow', shortFit.docOverflow <= 0, `docOverflow=${shortFit.docOverflow}`);
+
+  // A saved night adds the resume/discard row. It must stay one line and keep the same first-screen
+  // contract; otherwise the short-screen rule only works for first-time setup.
+  await page.evaluate(() => {
+    localStorage.setItem('ember.v1', JSON.stringify({
+      names: { a: 'Fred', b: 'Christen' },
+      nights: [{ date: '2026-11-25', cards: 1, mode: 'mixup' }],
+      retired: [],
+    }));
+    localStorage.setItem('ember.night', JSON.stringify({
+      mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-006', count: 1, skips: 6,
+      seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -1, safeword: '', landing: false,
+      heatCeiling: 6, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' },
+    }));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(250);
+  const resumedShort = await page.evaluate(() => {
+    const wrap = document.querySelector('.wrap');
+    const row = document.querySelector('[data-testid="resume-row"]');
+    const start = document.querySelector('[data-testid="start"]');
+    const resume = row?.querySelector('.resume');
+    const fresh = row?.querySelector('[data-testid="fresh"]');
+    const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; };
+    return {
+      row: rect(row), resume: rect(resume), fresh: rect(fresh), start: rect(start),
+      scrolls: !!wrap && wrap.scrollHeight > wrap.clientHeight + 1,
+      scrollHeight: wrap?.scrollHeight ?? 0, clientHeight: wrap?.clientHeight ?? 0,
+    };
+  });
+  check('320x568 resumed: resume controls stay on one line', !!resumedShort.row && resumedShort.row.h <= 48, JSON.stringify(resumedShort));
+  check('320x568 resumed: resume and start-fresh keep the 44px floor',
+    !!resumedShort.resume && resumedShort.resume.h >= 44 && !!resumedShort.fresh && resumedShort.fresh.h >= 44, JSON.stringify(resumedShort));
+  check('320x568 resumed: setup does not scroll vertically', !resumedShort.scrolls, JSON.stringify(resumedShort));
+  check('320x568 resumed: Start stays in the first viewport',
+    !!resumedShort.start && resumedShort.start.bottom <= 568, JSON.stringify(resumedShort));
+
   // ---- global sanity ---------------------------------------------------------
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
   check('every button still has an accessible name', unnamed === 0, `${unnamed} unnamed`);
