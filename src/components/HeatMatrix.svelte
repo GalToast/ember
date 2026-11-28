@@ -158,22 +158,11 @@
     >
       <div class="mx-rail-inner">
         <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
-        <div class="mx-ticks" aria-hidden="true">
-          {#each Array.from({ length: 10 }, (_, i) => i + 1) as n}
-            <span class:on={n === heatCeiling}>{n}</span>
-          {/each}
-        </div>
       </div>
     </div>
   </div>
 
-  <div class="mx-foot">
-    <span class="mx-edge-label">tonight stops here · edge {heatCeiling}</span>
-    <span class="mx-key">
-      <i class="k-awake"></i>awake <i class="k-asleep"></i>asleep <i class="k-off"></i>deck off
-    </span>
-  </div>
-
+  <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
 </div>
 
@@ -250,7 +239,7 @@
   .mx-rail {
     position: relative;
     height: 44px;
-    margin-top: 2px;
+    margin-top: 0;
     padding-left: 82px;
     box-sizing: border-box;
     cursor: ew-resize;
@@ -433,10 +422,11 @@
     color: rgba(255, 255, 255, 0.42);
     letter-spacing: 0.04em;
   }
-  .mx-edge-label {
-    text-transform: uppercase;
-    color: var(--warm, #ffd9a8);
-    font-weight: 700;
+  .mx-legend {
+    margin: 0;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.42);
+    letter-spacing: 0.02em;
   }
   .mx-key i {
     display: inline-block;

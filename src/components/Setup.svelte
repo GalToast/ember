@@ -60,6 +60,13 @@
   }
   // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
   // bring it into view so the state change is visible feedback, not a silent no-op.
+    /** The edge lives in the matrix (Advanced). Tapping the summary opens it and brings the control into
+     *  view, so the line is an affordance instead of a second, redundant selector. */
+    let matrixEl = $state<HTMLElement | null>(null);
+    function jumpToEdge() {
+      if (!advancedOpen) advancedOpen = true;
+      setTimeout(() => matrixEl?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+    }
   function warnReveal(node: HTMLElement) {
     node.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
@@ -215,15 +222,15 @@
     </p>
   </section>
 
-  <section class="heat-picker" data-testid="heat-picker">
-    <label for="heat-ceiling">Heat ceiling</label>
-    <select id="heat-ceiling" data-testid="heat-ceiling" bind:value={heatCeiling}>
-      {#each Array.from({ length: 10 }, (_, i) => i + 1) as level}
-        <option value={level}>{level}</option>
-      {/each}
-    </select>
-    <span class="dim" data-testid="eligible-count">{eligibleCount} cards in reach · {libraryTotal} in the library</span>
-  </section>
+    <!-- ONE CONTROL (2026-11-28): this used to be a HEAT CEILING <select> plus a count line, and the
+         matrix added an edge rail that set the same value — two controls for one state, which is how a
+         screen starts feeling like a dashboard. The select is gone; this line reports and jumps.
+         The tap target is the whole line (44px), so nothing shrinks below the floor. -->
+    <button type="button" class="edge-line" data-testid="edge-line" onclick={jumpToEdge}>
+      <span class="edge-num">edge {heatCeiling}</span>
+      <span class="dim" data-testid="eligible-count">{eligibleCount} awake · {libraryTotal} in the box</span>
+      <span class="edge-jump">change</span>
+    </button>
 
   <section class="advanced" data-testid="advanced">
     <button class="adv-toggle" data-testid="advanced-toggle" aria-expanded={advancedOpen} onclick={() => (advancedOpen = !advancedOpen)}>
@@ -250,7 +257,7 @@
                seven were disabled, so this panel could show seven dead controls. The matrix makes the
                edge the control and the decks the information. Cells stay decorative; the rows and the
                slider are the >=44px targets (tests/tap-targets.journey.mjs). -->
-          <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} />
+          <div bind:this={matrixEl}><HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} /></div>
         </div>
       </div>
     {/if}
@@ -387,6 +394,15 @@
   /* ITEM 1: the one plain teaching line. */
   .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
 
+  /* the one-line edge summary: a real 44px target, no border chrome, reads as a sentence */
+  .edge-line { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap;
+    min-height: 44px; width: min(100%, 640px); margin: 0 auto; padding: 8px 12px; border-radius: var(--r-pill);
+    background: var(--glass); border: 1px solid var(--edge); color: var(--ink); font: inherit; cursor: pointer;
+    font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+  .edge-line .dim { overflow: hidden; text-overflow: ellipsis; }
+  .edge-num { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; color: var(--warm, #ffd9a8); }
+  .edge-jump { flex: none; font-size: 11.5px; font-weight: 700; color: var(--ember);
+    text-decoration: underline; text-underline-offset: 3px; }
   .heat-picker {
     display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px;
     width: min(100%, 640px); padding: 10px 14px; border-radius: var(--r-pill);

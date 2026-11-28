@@ -241,11 +241,12 @@ async function threadGeometry(page) {
 
   check('code: the heat ceiling is 6 by default', /DEFAULT_HEAT_CEILING: HeatLevel = 6/.test(gameSrc));
   const ceilingSetters = [...appSrc.matchAll(/heatCeiling\s*=\s*[^?;\n]+/g)].map((m) => m[0]);
-  check('code: the app exposes a heat-ceiling selector', /data-testid="heat-ceiling"/.test(setupSrc) && /bind:value=\{heatCeiling\}/.test(setupSrc));
+  check('code: the edge is bound to the matrix, not to a second selector',
+    /<HeatMatrix[^>]*bind:heatCeiling/.test(setupSrc) && !/data-testid="heat-ceiling"/.test(setupSrc));
   check('code: heat choice is persisted into the night', /night\.heatCeiling = heatCeiling/.test(appSrc), ceilingSetters.join(' | '));
   check('code: the ceiling really filters the pool', /clampLevel\(c\.level\) <= ceiling/.test(gameSrc));
   check('code: clampLevel validates, it does not lower to the ceiling', /if \(r > HEAT_MAX\)/.test(schemaSrc) && !/HEAT_CEILING/.test(schemaSrc));
-  check('copy: the heat-ceiling rail matches the default selector value', /level 6 of 10/.test(railText), railText);
+  check('copy: the safety rail quotes the edge in words', /level 6 of 10/.test(railText), railText);
 
   check('code: Soften is a control in the dock under the card', /class="lbl">\{soft \? 'Back up' : 'Soften'\}/.test(appSrc));
   check('code: the softer version comes from the card itself', /card\.soften/.test(cardSrc));

@@ -34,7 +34,19 @@ async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = n
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   if (mode !== 'mixup') await page.getByTestId(`mode-${mode}`).click();
-  await page.getByTestId('heat-ceiling').selectOption(String(heat));
+  // The <select> is gone (2026-11-28): the matrix rail is the ONE edge control, so the test drives the real
+  // slider. Keyboard is the deterministic way in — pointer drags are covered by setup-item1.
+  await page.getByTestId('advanced-toggle').click();
+  const rail = page.getByTestId('heat-matrix-track');
+  await rail.waitFor({ timeout: 8000 });
+  await rail.focus();
+  await page.keyboard.press(heat >= 6 ? 'End' : 'Home');
+  const target = Number(heat);
+  let now = Number(await rail.getAttribute('aria-valuenow'));
+  while (now !== target) {
+    await page.keyboard.press(now < target ? 'ArrowRight' : 'ArrowLeft');
+    now = Number(await rail.getAttribute('aria-valuenow'));
+  }
 }
 
 async function start(page, opts = {}) {
@@ -71,10 +83,10 @@ const timedCard = [{
 
   // Consent + heat preflight.
   await fresh(page);
-  check('heat ceiling defaults to 6', await page.getByTestId('heat-ceiling').inputValue() === '6');
+  check('edge defaults to 6', /edge 6/.test((await page.getByTestId('edge-line').textContent()) || ''));
   const counter = async () => (await page.getByTestId('eligible-count').textContent() || '').replace(/\s+/g, ' ');
-  check('eligible count is visible', /600 cards in reach/.test(await counter()));
-  check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} in the library`).test(await counter()));
+  check('eligible count is visible', /600 awake/.test(await counter()));
+  check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} in the box`).test(await counter()));
   check('adult decks require consent', await page.getByTestId('start').isDisabled());
   check('disabled reason explains consent', /consent|18\+/i.test(await page.getByTestId('start-reason').textContent() || ''));
   await page.getByTestId('adult-consent').check();
@@ -83,9 +95,16 @@ const timedCard = [{
   check('mode change resets consent', await page.getByTestId('start').isDisabled());
   // Was "67 / 200": the 67 is what the ceiling exposes, the 200 was that deck's size, and together they
   // read like a library count. Deck sizes are still listed per deck, so the counter keeps the moving number.
-  check('Inferno ceiling 6 exposes 67 reachable', /67 cards in reach/.test(await counter()));
-  await page.getByTestId('heat-ceiling').selectOption('9');
-  check('Inferno ceiling 9 exposes all 200', /200 cards in reach/.test(await counter()));
+  check('Inferno ceiling 6 exposes 67 reachable', /67 awake/.test(await counter()));
+  await page.getByTestId('edge-line').click(); // the summary line jumps to the one control
+  {
+    const rail2 = page.getByTestId('heat-matrix-track');
+    await rail2.waitFor({ timeout: 8000 });
+    await rail2.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+  }
+  check('Inferno ceiling 9 exposes all 200', /200 awake/.test(await counter()));
   await page.getByTestId('adult-consent').check();
   await page.getByTestId('start').click();
   await page.waitForTimeout(350);
