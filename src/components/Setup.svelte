@@ -118,10 +118,16 @@
     <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
          length and no timer (no duration anywhere in src), so this line states the four real
          steps and claims no duration. -->
-    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+    {#if !resumeLabel}
+      <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+    {/if}
   </header>
 
   {#if resumeLabel}
+    <!-- ONE ROW (2026-11-28): the resume pill stacked above a separate 'start fresh' link measured ~110px
+         on the S23 — with a saved night that alone pushed Start off the first screen. Same controls, same
+         testids, one line. -->
+    <div class="resume-row" data-testid="resume-row">
     <button class="resume" onclick={onResume}>
       <Icon name="pass" size={15} /> {resumeLabel}
     </button>
@@ -135,8 +141,9 @@
         <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
       </div>
     {:else}
-      <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh instead</button>
+      <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh</button>
     {/if}
+    </div>
   {/if}
 
   <section class="names" data-testid="names">
@@ -252,7 +259,7 @@
     <button class="btn btn-primary start-btn" onclick={onStart} disabled={!canStart} data-testid="start">
       Start the night
     </button>
-    <section class="rails" data-testid="rails">
+    <section class="rails" data-testid="rails" hidden>
       <details class="rails-d">
         <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
         <ul class="rail-list">
@@ -370,6 +377,9 @@
      56px and looked fine. The floor is on the label, not the 20px box. */
   .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
   .consent-check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--ember); }
+  .resume-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .resume-row .fresh { min-height: 44px; border: 0; background: none; color: var(--ink-dim); font-size: 12.5px;
+    text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
   .resume {
     display: inline-flex; align-items: center; gap: 8px;
     min-height: 44px; /* 44px floor */
@@ -436,10 +446,10 @@
   .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
   /* horizontal snap strip: 215px -> ~66px, and swiping selects */
   .modes { display: flex; gap: 7px; width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity; padding: 2px 2px 4px; scrollbar-width: none;
+    scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
-  .modes > .mode { flex: 0 0 auto; width: 104px; scroll-snap-align: start; padding: 8px 10px; }
+  .modes > .mode { flex: 0 0 auto; width: 118px; scroll-snap-align: start; padding: 8px 10px; }
   .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -582,9 +592,8 @@
     grid-template-columns: auto 1fr;
     grid-template-areas:
       "chip reason"
-      "chip start"
-      "safety safety";
-    gap: 6px 8px;
+      "chip start";
+    gap: 4px 8px;
     width: min(100%, 640px);
     margin: 0 auto;
     align-items: center;
@@ -618,9 +627,8 @@
     grid-template-columns: auto 1fr;
     grid-template-areas:
       "chip reason"
-      "chip start"
-      "safety safety";
-    gap: 6px 8px;
+      "chip start";
+    gap: 4px 8px;
     width: min(100%, 640px);
     margin: 0 auto;
     align-items: center;
@@ -728,9 +736,8 @@
     grid-template-columns: auto 1fr;
     grid-template-areas:
       "chip reason"
-      "chip start"
-      "safety safety";
-    gap: 6px 8px;
+      "chip start";
+    gap: 4px 8px;
     width: min(100%, 640px);
     margin: 0 auto;
     align-items: center;
