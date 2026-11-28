@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+/**
+ * Extreme-deck ingest wiring gate: the deck is only really ingested when ALL SIX sites agree.
+ *
+ * WHY (2026-11-28): decks are explicitly imported in src/lib/game.svelte.ts, not globbed, so dropping
+ * content/decks/extreme.json into the tree does NOTHING on its own. Ingest is six separate edits:
+ *   1. src/lib/schema.ts      DeckId union gains 'extreme'
+ *   2. game.svelte.ts         import extreme from '../../content/decks/extreme.json'
+ *   3. game.svelte.ts         ALL_DECKS gains 'extreme'
+ *   4. game.svelte.ts         the DECKS map entry
+ *   5a. game.svelte.ts        decksFor(mode) offers it — Setup's DISPLAY mapping
+ *   5b. game.svelte.ts        decksForMode(m) agrees — the REDUCER's mapping, i.e. what a night draws
+ *
+ * 5a/5b exist because there are TWO live authorities and they are not the same code:
+ *   Setup.svelte:86          -> decksFor(mode)        (explicit lists)
+ *   App.svelte:703, reducer:467,476 -> decksForMode(m) (derives from ALL_DECKS.filter(...))
+ * So adding 'extreme' to ALL_DECKS leaks it into heat and mixup automatically, whatever decksFor says:
+ * the UI promises one set of cards and the night draws another. That is silent at runtime, which is
+ * exactly the class of bug a gate should own.
+ *
+ * The vibe CHOICE (own tile vs folded into inferno vs mixup) is not asserted — that is Fred's product
+ * decision. 5a only requires that some vibe reaches it, and 5b only requires agreement.
+ *
+ * Skips with exit 0 while content/decks/extreme.json is absent, the way signing-verify skips without
+ * an APK: a deck that has not landed must not turn the suite red.
+ */
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const DECK_PATH = `${ROOT}content/decks/extreme.json`;
+const SCHEMA = `${ROOT}src/lib/schema.ts`;
+const GAME = `${ROOT}src/lib/game.svelte.ts`;
+
+let failures = 0;
+const ok = (msg) => console.log(`  ok   ${msg}`);
+const bad = (msg) => {
+  console.log(`  FAIL ${msg}`);
+  failures++;
+};
+
+if (!existsSync(DECK_PATH)) {
+  console.log('  SKIP extreme ingest wiring — content/decks/extreme.json is not in the tree.');
+  console.log('       The deck is built and verified (C:/tmp/extreme-deck-final.json, sha256 a17f4388…),');
+  console.log('       waiting on the vibe decision. This gate turns itself on when the file lands.');
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------- the artifact
+const deck = JSON.parse(readFileSync(DECK_PATH, 'utf8'));
+const cards = Array.isArray(deck.cards) ? deck.cards : [];
+const longest = cards.reduce((m, c) => Math.max(m, String(c.text ?? '').length), 0);
+const unprefixed = cards.filter((c) => !String(c.id).startsWith('extreme-'));
+const withSoften = cards.filter((c) => String(c.soften ?? '').trim()).length;
+
+deck.id === 'extreme' ? ok("deck id is 'extreme'") : bad(`deck id is '${deck.id}', expected 'extreme'`);
+cards.length === 600 ? ok('600 cards') : bad(`${cards.length} cards, expected 600`);
+deck.adult === true ? ok('adult=true (drives the 18+ consent gate)') : bad('deck is not marked adult=true');
+unprefixed.length === 0
+  ? ok('every id is prefixed extreme- (no collision with the six base decks)')
+  : bad(`${unprefixed.length} ids are not prefixed, e.g. ${unprefixed.slice(0, 3).map((c) => c.id).join(', ')}`);
+longest <= 260 ? ok(`longest card ${longest} <= 260 (fit ceiling)`) : bad(`longest card ${longest} > 260 fit ceiling`);
+withSoften >= 587 ? ok(`${withSoften} cards carry a soften variant`) : bad(`only ${withSoften} softens, expected >= 587`);
+
+// ---------------------------------------------------------------- the wiring sites
+const schema = existsSync(SCHEMA) ? readFileSync(SCHEMA, 'utf8') : '';
+const game = existsSync(GAME) ? readFileSync(GAME, 'utf8') : '';
+
+/export type DeckId =[^;]*'extreme'/.test(schema)
+  ? ok("1/6 schema.ts: DeckId union includes 'extreme'")
+  : bad("1/6 schema.ts: DeckId union is missing 'extreme' — the deck type-checks out of existence");
+
+/import\s+extreme\s+from\s+['"][^'"]*content\/decks\/extreme\.json['"]/.test(game)
+  ? ok('2/6 game.svelte.ts: extreme.json is imported')
+  : bad("2/6 game.svelte.ts: no import of content/decks/extreme.json — the file on disk is invisible");
+
+/export const ALL_DECKS[^=]*=\s*\[[^\]]*'extreme'/.test(game)
+  ? ok("3/6 game.svelte.ts: ALL_DECKS includes 'extreme'")
+  : bad("3/6 game.svelte.ts: ALL_DECKS is missing 'extreme' — pickers and counts skip it");
+
+// The DECKS map: the deck spread appears in the array that is Object.fromEntries'd.
+const mapBlock = (game.match(/export const DECKS[\s\S]{0,600}?\n\)\s*as\s*Record/) ?? [])[0] ?? '';
+/\bextreme\b/.test(mapBlock)
+  ? ok('4/6 game.svelte.ts: the DECKS map entry is present')
+  : bad('4/6 game.svelte.ts: extreme is not in the DECKS map — every DECKS[id] lookup returns undefined');
+
+// 5a — Setup's display mapping (which vibe is Fred's decision; that SOME vibe reaches it is not)
+const decksForBody = (game.match(/export function decksFor\(mode[^{]*\{([\s\S]*?)\n\}/) ?? [])[1] ?? '';
+!decksForBody
+  ? bad('5a/6 decksFor(): function not found — the gate needs the display mapping')
+  : decksForBody.includes("'extreme'")
+    ? ok('5a/6 decksFor(): reaches extreme from at least one vibe')
+    : bad('5a/6 decksFor(): no vibe offers extreme — Setup could not select the deck at all');
+
+// 5b — the reducer's mapping must not disagree
+const modeBody = (game.match(/export function decksForMode[^{]*\{([\s\S]*?)\n\}/) ?? [])[1] ?? '';
+if (!modeBody) {
+  bad('5b/6 decksForMode(): function not found — both authorities must be checked');
+} else if (/\bdecksFor\(/.test(modeBody)) {
+  ok('5b/6 decksForMode() delegates to decksFor — one authority, divergence impossible');
+} else if (modeBody.includes("'extreme'")) {
+  ok('5b/6 decksForMode() handles extreme explicitly — two authorities, both updated');
+} else {
+  bad(
+    '5b/6 decksForMode() would DIVERGE from decksFor. It derives from ALL_DECKS.filter(...), so adding ' +
+      "'extreme' to ALL_DECKS leaks it into heat and mixup automatically while Setup's decksFor says " +
+      'otherwise: the UI promises one set of cards and the night draws another. Delegate decksForMode to ' +
+      'decksFor (preferred — one authority), or handle extreme explicitly there too.',
+  );
+}
+
+console.log('');
+if (failures) {
+  console.log(
+    `EXTREME INGEST WIRING FAILED — ${failures} site(s) disagree. A partial ingest is silent at runtime: fix every site listed above.`,
+  );
+  process.exit(1);
+}
+console.log('EXTREME INGEST WIRING PASS — artifact and all 6 sites agree (both vibe authorities included).');
