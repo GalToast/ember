@@ -439,7 +439,7 @@
     padding: 8px 10px 6px;
   }
   .mx.compact .mx-rail {
-    height: 46px;
+    height: 44px;
   }
   .mx.compact .mx-legend { display: none; }
   .mx.compact .mx-hist {

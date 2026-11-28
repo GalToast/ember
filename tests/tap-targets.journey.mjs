@@ -136,6 +136,18 @@ for (const [name, testid] of SCREENS) {
     ok(`${at}: every control is at least 44x44`, small.length === 0, small.join(' | '));
     ok(`${at}: the page does not scroll horizontally`, docScroll <= 2, `scrollWidth exceeds viewport by ${docScroll}px`);
     ok(`${at}: no text or control escapes the viewport`, overflow.length === 0, overflow.join(' | '));
+    // LAYOUT BUDGET (2026-11-28): the setup screen must fit one screen at every supported size. This is a
+    // property of the build, not a preference — the first screen had grown to 1.5 screens with the matrix
+    // below the fold, and every scroll removed since was a duplicate control rather than a decoration.
+    if (name === 'setup') {
+      const budget = await page.evaluate(() => {
+        const w = document.querySelector('.wrap');
+        const s = document.querySelector('[data-testid="start"]');
+        return { over: w.scrollHeight - w.clientHeight, startBottom: s ? Math.round(s.getBoundingClientRect().bottom) : null, vh: innerHeight };
+      });
+      ok(`${at}: the setup screen fits without vertical scroll`, budget.over <= 2, `content exceeds the wrap by ${budget.over}px`);
+      ok(`${at}: Start is on the first screen`, budget.startBottom !== null && budget.startBottom <= budget.vh + 1, `bottom=${budget.startBottom} vh=${budget.vh}`);
+    }
   }
 }
 

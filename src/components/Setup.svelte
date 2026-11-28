@@ -259,7 +259,7 @@
     <button class="btn btn-primary start-btn" onclick={onStart} disabled={!canStart} data-testid="start">
       Start the night
     </button>
-    <section class="rails" data-testid="rails" hidden>
+    <section class="rails" data-testid="rails">
       <details class="rails-d">
         <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
         <ul class="rail-list">
@@ -377,8 +377,11 @@
      56px and looked fine. The floor is on the label, not the 20px box. */
   .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
   .consent-check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--ember); }
-  .resume-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-  .resume-row .fresh { min-height: 44px; border: 0; background: none; color: var(--ink-dim); font-size: 12.5px;
+  /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
+     the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
+  .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; }
+  .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .resume-row .fresh { flex: none; min-height: 44px; border: 0; background: none; color: var(--ink-dim); font-size: 11.5px;
     text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
   .resume {
     display: inline-flex; align-items: center; gap: 8px;
@@ -449,7 +452,7 @@
     scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
-  .modes > .mode { flex: 0 0 auto; width: 118px; scroll-snap-align: start; padding: 8px 10px; }
+  .modes > .mode { flex: 0 0 auto; width: 118px; scroll-snap-align: start; padding: 6px 10px; }
   .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -590,9 +593,13 @@
     /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
        fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
     grid-template-columns: auto 1fr;
+    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
+       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
+       then takes everything the chip does not need. */
     grid-template-areas:
-      "chip reason"
-      "chip start";
+      "reason reason"
+      "chip start"
+      "safety safety";
     gap: 4px 8px;
     width: min(100%, 640px);
     margin: 0 auto;
@@ -606,8 +613,15 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  .go-row .rails { grid-area: safety; background: none; border: 0; padding: 0; box-shadow: none; }
-  .go-row .rails-d summary { list-style: none; }
+  /* reference text, not a decision: it lives under the CTA only when there is room. */
+  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  @media (min-height: 661px) {
+    .go-row .rails { display: block; }
+  }
+  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
+     The space is paid for by the strip and the rail, not by shrinking a target. */
+  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
   .go-row .rails-d summary { padding: 2px 2px; }
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
@@ -625,9 +639,13 @@
     /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
        fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
     grid-template-columns: auto 1fr;
+    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
+       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
+       then takes everything the chip does not need. */
     grid-template-areas:
-      "chip reason"
-      "chip start";
+      "reason reason"
+      "chip start"
+      "safety safety";
     gap: 4px 8px;
     width: min(100%, 640px);
     margin: 0 auto;
@@ -641,8 +659,15 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  .go-row .rails { grid-area: safety; background: none; border: 0; padding: 0; box-shadow: none; }
-  .go-row .rails-d summary { list-style: none; }
+  /* reference text, not a decision: it lives under the CTA only when there is room. */
+  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  @media (min-height: 661px) {
+    .go-row .rails { display: block; }
+  }
+  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
+     The space is paid for by the strip and the rail, not by shrinking a target. */
+  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
   .go-row .rails-d summary { padding: 2px 2px; }
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
@@ -734,9 +759,13 @@
     /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
        fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
     grid-template-columns: auto 1fr;
+    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
+       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
+       then takes everything the chip does not need. */
     grid-template-areas:
-      "chip reason"
-      "chip start";
+      "reason reason"
+      "chip start"
+      "safety safety";
     gap: 4px 8px;
     width: min(100%, 640px);
     margin: 0 auto;
@@ -750,8 +779,15 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  .go-row .rails { grid-area: safety; background: none; border: 0; padding: 0; box-shadow: none; }
-  .go-row .rails-d summary { list-style: none; }
+  /* reference text, not a decision: it lives under the CTA only when there is room. */
+  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  @media (min-height: 661px) {
+    .go-row .rails { display: block; }
+  }
+  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
+     The space is paid for by the strip and the rail, not by shrinking a target. */
+  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
   .go-row .rails-d summary { padding: 2px 2px; }
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
@@ -820,5 +856,50 @@
     border-color: var(--ember);
     color: var(--ink);
     box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
+  }
+
+  /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
+     where the first screen was not one screen. Nothing interactive drops below its 44px floor here: what
+     goes is the onboarding line (read once), the oversized headline, the name captions (the inputs keep
+     their aria-labels) and the vertical air. Appended last on purpose — a media block placed before the
+     rules it overrides loses to source order, which is how the first attempt "did nothing". */
+  @media (max-height: 660px) {
+    .teach { display: none; }
+    .hero h1, h1 { font-size: 19px; margin: 4px 0 0; }
+    .brand { font-size: 10.5px; }
+    .names { margin-top: 8px; }
+    .plabel { display: none; }
+    .modes > .mode { width: 108px; padding: 6px 9px; }
+    .matrix-inline { margin-top: 4px; }
+    .go-row { gap: 2px 8px; }
+    .go-row .start-reason { font-size: 10.5px; }
+    .consent-chip { min-height: 48px; }
+    .start-btn { height: 48px; }
+    .more { margin-top: 6px; }
+  }
+
+  /* LANDSCAPE (2026-11-28, found by the new per-viewport budget gate): at 780x360 the stacked layout
+     exceeded the wrap by 162px and Start sat at y=457 in a 360px viewport. Landscape has width to spend and
+     no height, so it becomes two columns: what you read on the left, what you act on the right. */
+  @media (max-height: 480px) and (min-width: 640px) {
+    .wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "head matrix"
+        "names matrix"
+        "strip cta"
+        "more more";
+      column-gap: 20px;
+      align-items: start;
+    }
+    .hero { grid-area: head; }
+    .names { grid-area: names; }
+    .picker { grid-area: strip; }
+    .matrix-inline { grid-area: matrix; }
+    .go-row { grid-area: cta; }
+    .more { grid-area: more; margin-top: 4px; }
+    .teach { display: none; }
+    .deckline { font-size: 11px; }
   }
 </style>
