@@ -127,7 +127,10 @@ async function threadGeometry(page) {
 
   // ---- 4. ONE primary selector ----------------------------------------------
   check('vibe tiles are visible (the primary)', await page.getByTestId('modes').isVisible());
-  check('there are exactly 4 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 4);
+  // Updated 2026-11-28: the extreme deck landed as its own vibe under the owner's ruling (board
+  // 1794520594375), so the picker has five. The exact count stays asserted on purpose — it is what
+  // catches a mode being added without anyone deciding to.
+  check('there are exactly 5 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 5);
   check('deck pills are NOT shown by default (demoted)', (await page.getByTestId('decks').count()) === 0);
   const summary0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('summary names the decks the vibe picked', summary0.includes('Spark') && summary0.includes('Inferno') === false, summary0);
@@ -135,7 +138,7 @@ async function threadGeometry(page) {
   await page.getByTestId('advanced-toggle').click();
   await page.waitForTimeout(200);
   check('advanced opens the deck pills', (await page.getByTestId('decks').count()) === 1);
-  check('all 6 deck pills are there', (await page.locator('[data-testid^="deckchip-"]').count()) === 6);
+  check('all 7 deck pills are there', (await page.locator('[data-testid^="deckchip-"]').count()) === 7);
   const adv0 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
   check('advanced copy states which one wins', /win|replace/i.test(adv0), adv0);
 

@@ -181,6 +181,7 @@
       {#each MODES as m (m.id)}
         <button
           class="mode"
+          class:deep={m.id === 'extreme'}
           class:on={mode === m.id}
           data-mode={m.id}
           data-testid="mode-{m.id}"
@@ -491,6 +492,18 @@
     50% { box-shadow: 0 0 44px rgba(255, 61, 110, 0.35); }
   }
   .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
+     (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is
+     deliberate — the width itself reads as "this is the deep end" — and it removes the dangling tile
+     without touching any other tile's size. Row layout so the name and its constraint sit side by side. */
+  .mode.deep {
+    grid-column: 1 / -1;
+    flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+    border-color: rgba(255, 122, 61, 0.35);
+    background: linear-gradient(100deg, rgba(255,122,61,0.10), rgba(255,82,115,0.05)), var(--glass);
+  }
+  .mode.deep .m-top { width: auto; gap: 8px; }
+  .mode.deep .m-blurb { text-align: right; }
   .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
   .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
   .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
