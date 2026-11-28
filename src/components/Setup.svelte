@@ -67,7 +67,15 @@
     sum + (DECKS[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent));
-  const deckCards = (id: DeckId) => DECKS[id]?.cards.length ?? 0;
+    const deckCards = (id: DeckId) => DECKS[id]?.cards.length ?? 0;
+    /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
+       '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
+       cards in the SELECTED decks are under the ceiling — but 'X / Y cards in reach' reads as 'the app
+       has Y cards', so the library looked like 600 when it is 800 today and 1,400 once the extreme
+       deck lands. Both facts are worth keeping: the reachable count is what tonight draws from, the
+       library total is what the app actually holds. Computed from DECKS, never hardcoded, because the
+       next deck to land changes it. */
+    const libraryTotal = $derived(ALL_DECKS.reduce((sum, id) => sum + deckCards(id), 0));
 
   // --- ITEM 1 (owner task 1794520593112, 2026-11-20) -------------------------------
   // ONE primary selector: the 4 vibe tiles. The 6 deck pills are DEMOTED to an "Advanced"
@@ -194,7 +202,7 @@
         <option value={level}>{level}</option>
       {/each}
     </select>
-    <span class="dim" data-testid="eligible-count">{eligibleCount} / {decks.reduce((sum, id) => sum + deckCards(id), 0)} cards in reach</span>
+    <span class="dim" data-testid="eligible-count">{eligibleCount} cards in reach · {libraryTotal} in the library</span>
   </section>
 
   <section class="advanced" data-testid="advanced">

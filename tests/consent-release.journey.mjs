@@ -1,11 +1,17 @@
 /** Ember consent/trust release: red-first behavioral contract. */
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { acceptAdultConsent } from './lib/consent.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// The counter used to read "600 / 600 cards in reach", which the owner read as "the app has 600
+// cards" (2026-11-28). It now states the library total, so this gate checks that number against the
+// decks actually on disk (800 today, 1400 when the extreme deck lands) instead of a constant.
+const LIBRARY_TOTAL = readdirSync(ROOT + 'content/decks')
+  .filter((f) => f.endsWith('.json'))
+  .reduce((sum, f) => sum + JSON.parse(readFileSync(`${ROOT}content/decks/${f}`, 'utf8')).cards.length, 0);
 const { chromium } = require(ROOT + 'node_modules/playwright/index.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 let failures = 0;
@@ -66,16 +72,20 @@ const timedCard = [{
   // Consent + heat preflight.
   await fresh(page);
   check('heat ceiling defaults to 6', await page.getByTestId('heat-ceiling').inputValue() === '6');
-  check('eligible count is visible', /600/.test(await page.getByTestId('eligible-count').textContent() || ''));
+  const counter = async () => (await page.getByTestId('eligible-count').textContent() || '').replace(/\s+/g, ' ');
+  check('eligible count is visible', /600 cards in reach/.test(await counter()));
+  check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} in the library`).test(await counter()));
   check('adult decks require consent', await page.getByTestId('start').isDisabled());
   check('disabled reason explains consent', /consent|18\+/i.test(await page.getByTestId('start-reason').textContent() || ''));
   await page.getByTestId('adult-consent').check();
   check('consent enables start', await page.getByTestId('start').isEnabled());
   await page.getByTestId('mode-inferno').click();
   check('mode change resets consent', await page.getByTestId('start').isDisabled());
-  check('Inferno ceiling 6 exposes 67/200', /67\s*\/\s*200/.test(await page.getByTestId('eligible-count').textContent() || ''));
+  // Was "67 / 200": the 67 is what the ceiling exposes, the 200 was that deck's size, and together they
+  // read like a library count. Deck sizes are still listed per deck, so the counter keeps the moving number.
+  check('Inferno ceiling 6 exposes 67 reachable', /67 cards in reach/.test(await counter()));
   await page.getByTestId('heat-ceiling').selectOption('9');
-  check('Inferno ceiling 9 exposes 200/200', /200\s*\/\s*200/.test(await page.getByTestId('eligible-count').textContent() || ''));
+  check('Inferno ceiling 9 exposes all 200', /200 cards in reach/.test(await counter()));
   await page.getByTestId('adult-consent').check();
   await page.getByTestId('start').click();
   await page.waitForTimeout(350);
