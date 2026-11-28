@@ -88,6 +88,11 @@
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
   const deckSummary = $derived(decks.map((d) => DECKS[d]?.name ?? d).join(' · '));
   const infernoVibe = $derived(mode === 'inferno');
+  // OWNER RULING 2026-11-28: Extreme is its own vibe (board 1794520594375). Like Inferno it is one
+  // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
+  // selecting it also lifts the ceiling instead of opening to zero cards.
+  const extremeVibe = $derived(mode === 'extreme');
+  const fixedVibe = $derived(infernoVibe || extremeVibe);
 
   // Why the button is disabled, said RIGHT THERE instead of leaving a mystery disabled button.
   const startReason = $derived(
@@ -174,7 +179,20 @@
     </div>
     <div class="modes">
       {#each MODES as m (m.id)}
-        <button class="mode" class:on={mode === m.id} data-mode={m.id} data-testid="mode-{m.id}" aria-pressed={mode === m.id} onclick={() => { setMode(m.id); warn = m.id === 'inferno'; }}>
+        <button
+          class="mode"
+          class:on={mode === m.id}
+          data-mode={m.id}
+          data-testid="mode-{m.id}"
+          aria-pressed={mode === m.id}
+          onclick={() => {
+            setMode(m.id);
+            warn = m.id === 'inferno' || m.id === 'extreme';
+            // The deck's minimum level is 7; at the default ceiling of 6 this tile would open to zero
+            // cards and look broken. Lift to the minimum, and never lower a ceiling already chosen.
+            if (m.id === 'extreme' && heatCeiling < 7) heatCeiling = 7;
+          }}
+        >
           <span class="m-top">
             <span class="m-name">{m.name}</span>
             <!-- selected state must not rely on colour alone (2026-11-25): a filled check renders
@@ -216,6 +234,8 @@
         <p class="adv-copy dim" data-testid="advanced-copy">
           {#if infernoVibe}
             Inferno is the whole inferno deck. Pick another vibe to mix decks — then add Inferno back here.
+          {:else if extremeVibe}
+            Extreme is the whole deck — 600 cards, levels 7 to 10. Pick another vibe to mix decks.
           {:else if customDecks}
             Your picks replace {modeName}'s decks until you go back to the vibe.
           {:else}
@@ -224,7 +244,7 @@
         </p>
         <div class="decks" data-testid="decks">
           {#each ALL_DECKS as id (id)}
-            <button class="dchip" class:on={decks.includes(id)} class:off={!decks.includes(id)} class:adult={DECKS[id]?.adult} disabled={infernoVibe} data-testid="deckchip-{id}" onclick={() => toggleDeck(id)}>
+            <button class="dchip" class:on={decks.includes(id)} class:off={!decks.includes(id)} class:adult={DECKS[id]?.adult} disabled={fixedVibe} data-testid="deckchip-{id}" onclick={() => toggleDeck(id)}>
               {DECKS[id]?.name}<span class="count dim">{deckCards(id)}</span>
             </button>
           {/each}
@@ -272,7 +292,7 @@
         <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
           <Icon name="warning" size={20} />
           <div>
-            <strong>Inferno is the whole deck, filtered by your heat ceiling.</strong>
+            <strong>{extremeVibe ? 'Extreme is the whole deck — every card is level 7 to 10, and the ceiling is at least 7 for it.' : 'Inferno is the whole deck, filtered by your heat ceiling.'}</strong>
             <span class="dim">Pick a safe word (optional). Skip and Soften are always available.</span>
             <input type="text" placeholder="safe word — optional" maxlength="20" bind:value={safeword} />
           </div>

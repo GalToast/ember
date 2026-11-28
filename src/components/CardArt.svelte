@@ -26,18 +26,21 @@
   let { deck, cardId = '' }: { deck: DeckId; cardId?: string } = $props();
 
   // Explicit-adult art belongs only to the 18+ decks; the gentler decks keep the original motif.
-  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno']);
+  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno', 'extreme']);
   const adult = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
   // motif there, add it here, or the band goes blank for that deck).
-  const motifs: Record<DeckId, string> = {
+  // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
+  // 'custom' has no motif. As a complete Record it was a baselined type error that 'extreme' only widened.
+  const motifs: Partial<Record<DeckId, string>> = {
     spark: 'M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8',
     closer: 'M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z',
     slowburn: 'M12 3c1 3-2 4.5-2 8a2 2 0 0 0 4 .2C14 8 16 9.5 15.5 13A4.5 4.5 0 0 1 6.6 12C6 7.5 10 6 12 3Z',
     afterdark: 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z',
     curious: 'M9.5 9a2.5 2.5 0 1 1 4.5 1.5c-.5.5-2 1-2 2.5M12 17v.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
     inferno: 'M12 3c0 3-3 4-3 7M12 3c0 3 3 4 3 7M6 21c0-6 6-8 6-14 0 6 6 8 6 14M3 16c2-3 4-4 6-5M21 16c-2-3-4-4-6-5',
+    extreme: 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z',
   };
 
   // FNV-1a over the card id -> stable 32-bit int. Cheap, no deps, deterministic.

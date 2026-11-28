@@ -157,7 +157,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     if (names.a || names.b) save({ ...persisted, names });
   });
   let mode = $state<Mode>('mixup');
-  let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno')]);
+  let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme')]);
   let safeword = $state('');
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
   let adultConsent = $state(false);
@@ -707,7 +707,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 
   function toggleDeck(id: DeckId) {
     decks = decks.includes(id) ? decks.filter((d) => d !== id) : [...decks, id];
-    if (decks.length === 0) decks = [...ALL_DECKS.filter((d) => d !== 'inferno')];
+    if (decks.length === 0) decks = [...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme')];
     adultConsent = false;
     resumeConsentPending = false;
   }

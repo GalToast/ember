@@ -42,9 +42,12 @@ async function main() {
 
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
 
-  // ---- F1: decks resolve to 780 cards, six ids, no duplicate card ids ----
+  // F1 updated 2026-11-28: the extreme deck landed under owner ruling A (board 1794520594375), so the
+  // library is seven decks / 1400 cards. The old 6/800 was true until tonight; these are updated to the
+  // new truth rather than loosened, and the new deck is asserted explicitly.
+  // ---- F1: seven decks, 1400 cards, no duplicate card ids ----
   const ids = Object.keys(g.DECKS);
-  eq('six decks', ids.length, 6);
+  eq('seven decks', ids.length, 7);
   let total = 0;
   const seenIds = new Set();
   for (const id of ids) {
@@ -55,13 +58,23 @@ async function main() {
       seenIds.add(c.id);
     }
   }
-  eq('800 cards', total, 800);
+  eq('1400 cards', total, 1400);
+  eq('extreme deck is 600 cards', g.DECKS.extreme?.cards.length, 600);
+  ok('extreme cards are prefixed', g.DECKS.extreme.cards.every((c) => c.id.startsWith('extreme-')));
 
   // ---- F2: mode → deck membership matches the fixed bundles ----
   eq('chill = spark+closer', g.decksFor('chill').join(','), 'spark,closer');
   eq('heat = slowburn,afterdark,curious', g.decksFor('heat').join(','), 'slowburn,afterdark,curious');
   eq('mixup = everything but inferno', g.decksFor('mixup').join(','), 'spark,closer,slowburn,afterdark,curious');
   eq('inferno = inferno only', g.decksFor('inferno').join(','), 'inferno');
+  eq('extreme = extreme only', g.decksFor('extreme').join(','), 'extreme');
+  ok('mixup does not pick up extreme', !g.decksFor('mixup').includes('extreme'));
+  // ONE AUTHORITY: the reducer's mapping must never disagree with the screen's (this is the bug the
+  // six-site gate caught — decksForMode used to re-derive from ALL_DECKS.filter).
+  const vibes = ['chill', 'heat', 'mixup', 'inferno', 'extreme'];
+  eq('decksForMode agrees with decksFor for every vibe',
+    vibes.map((m) => `${m}:${g.decksForMode(m).join('+')}`).join('|'),
+    vibes.map((m) => `${m}:${g.decksFor(m).join('+')}`).join('|'));
 
   // ---- F3: draw excludes retired cards, never returns null while pool remains ----
   const allIds = [...seenIds];

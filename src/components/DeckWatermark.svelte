@@ -9,7 +9,11 @@
   let { deck }: { deck: DeckId } = $props();
 
   // Each deck gets a distinct geometric motif — thin strokes, currentColor
-  const motifs: Record<DeckId, string> = {
+  // Partial, because the render already falls back to spark (`motifs[deck] ?? motifs.spark`) and because
+  // 'custom' has no motif by design. Typed as a complete Record this was an error the type-check lane had
+  // baselined; adding 'extreme' to the DeckId union only widened that error's message. Fixed at the source
+  // on 2026-11-28 instead of re-baselining, so the baseline carries no permanent lie.
+  const motifs: Partial<Record<DeckId, string>> = {
     // Spark: scattered starbursts — easy laughs, light touches
     spark: 'M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8',
 
@@ -27,6 +31,9 @@
 
     // Inferno: abstract flame shards — all spice, no mercy
     inferno: 'M12 3c0 3-3 4-3 7M12 3c0 3 3 4 3 7M6 21c0-6 6-8 6-14 0 6 6 8 6 14M3 16c2-3 4-4 6-5M21 16c-2-3-4-4-6-5',
+
+    // Extreme: a bolt — the deck begins where every other deck has stopped, at level 7
+    extreme: 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z',
   };
 </script>
 

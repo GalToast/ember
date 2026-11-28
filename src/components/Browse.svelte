@@ -89,7 +89,7 @@
   {#if shown}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-      class="bcard {deck === 'inferno' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
+      class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
       data-testid="browse-card"
     >
       {#if shown.bomb && !isSoft}

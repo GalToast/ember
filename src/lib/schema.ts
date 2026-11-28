@@ -1,6 +1,6 @@
 // Ember deck schema — content-as-code. Every card is one of five types at one heat level.
 export type CardType = 'truth' | 'dare' | 'challenge' | 'ice' | 'topic';
-export type DeckId = 'spark' | 'closer' | 'slowburn' | 'afterdark' | 'curious' | 'inferno' | 'custom';
+export type DeckId = 'spark' | 'closer' | 'slowburn' | 'afterdark' | 'curious' | 'inferno' | 'extreme' | 'custom';
 
 /**
  * Heat scale, extended 1-4 -> 1-10 (owner decision 2026-11-10).

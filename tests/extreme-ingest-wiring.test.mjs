@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Extreme-deck ingest wiring gate: the deck is only really ingested when ALL SIX sites agree.
+ * Extreme-deck ingest wiring gate: the deck is only really ingested when ALL ELEVEN sites agree.
  *
  * WHY (2026-11-28): decks are explicitly imported in src/lib/game.svelte.ts, not globbed, so dropping
  * content/decks/extreme.json into the tree does NOTHING on its own. Ingest is six separate edits:
@@ -71,7 +71,7 @@ const game = existsSync(GAME) ? readFileSync(GAME, 'utf8') : '';
   : bad("1/6 schema.ts: DeckId union is missing 'extreme' — the deck type-checks out of existence");
 
 /import\s+extreme\s+from\s+['"][^'"]*content\/decks\/extreme\.json['"]/.test(game)
-  ? ok('2/6 game.svelte.ts: extreme.json is imported')
+  ? ok('2/11 game.svelte.ts: extreme.json is imported')
   : bad("2/6 game.svelte.ts: no import of content/decks/extreme.json — the file on disk is invisible");
 
 /export const ALL_DECKS[^=]*=\s*\[[^\]]*'extreme'/.test(game)
@@ -81,33 +81,68 @@ const game = existsSync(GAME) ? readFileSync(GAME, 'utf8') : '';
 // The DECKS map: the deck spread appears in the array that is Object.fromEntries'd.
 const mapBlock = (game.match(/export const DECKS[\s\S]{0,600}?\n\)\s*as\s*Record/) ?? [])[0] ?? '';
 /\bextreme\b/.test(mapBlock)
-  ? ok('4/6 game.svelte.ts: the DECKS map entry is present')
-  : bad('4/6 game.svelte.ts: extreme is not in the DECKS map — every DECKS[id] lookup returns undefined');
+  ? ok('4/11 game.svelte.ts: the DECKS map entry is present')
+  : bad('4/11 game.svelte.ts: extreme is not in the DECKS map — every DECKS[id] lookup returns undefined');
 
 // 5a — Setup's display mapping (which vibe is Fred's decision; that SOME vibe reaches it is not)
 const decksForBody = (game.match(/export function decksFor\(mode[^{]*\{([\s\S]*?)\n\}/) ?? [])[1] ?? '';
 !decksForBody
-  ? bad('5a/6 decksFor(): function not found — the gate needs the display mapping')
+  ? bad('5a/11 decksFor(): function not found — the gate needs the display mapping')
   : decksForBody.includes("'extreme'")
-    ? ok('5a/6 decksFor(): reaches extreme from at least one vibe')
-    : bad('5a/6 decksFor(): no vibe offers extreme — Setup could not select the deck at all');
+    ? ok('5a/11 decksFor(): reaches extreme from at least one vibe')
+    : bad('5a/11 decksFor(): no vibe offers extreme — Setup could not select the deck at all');
 
 // 5b — the reducer's mapping must not disagree
 const modeBody = (game.match(/export function decksForMode[^{]*\{([\s\S]*?)\n\}/) ?? [])[1] ?? '';
 if (!modeBody) {
-  bad('5b/6 decksForMode(): function not found — both authorities must be checked');
+  bad('5b/11 decksForMode(): function not found — both authorities must be checked');
 } else if (/\bdecksFor\(/.test(modeBody)) {
-  ok('5b/6 decksForMode() delegates to decksFor — one authority, divergence impossible');
+  ok('5b/11 decksForMode() delegates to decksFor — one authority, divergence impossible');
 } else if (modeBody.includes("'extreme'")) {
-  ok('5b/6 decksForMode() handles extreme explicitly — two authorities, both updated');
+  ok('5b/11 decksForMode() handles extreme explicitly — two authorities, both updated');
 } else {
   bad(
-    '5b/6 decksForMode() would DIVERGE from decksFor. It derives from ALL_DECKS.filter(...), so adding ' +
+    '5b/11 decksForMode() would DIVERGE from decksFor. It derives from ALL_DECKS.filter(...), so adding ' +
       "'extreme' to ALL_DECKS leaks it into heat and mixup automatically while Setup's decksFor says " +
       'otherwise: the UI promises one set of cards and the night draws another. Delegate decksForMode to ' +
       'decksFor (preferred — one authority), or handle extreme explicitly there too.',
   );
 }
+
+
+// ---------------------------------------------------------------- the sites a fifth TILE adds
+// Found by actually landing option A on 2026-11-28: a new vibe is not one entry, and three of these
+// would have failed silently (the deck in the default night, no adult art, a tile that opens empty).
+const APP = `${ROOT}src/App.svelte`;
+const SETUP = `${ROOT}src/components/Setup.svelte`;
+const CARDART = `${ROOT}src/components/CardArt.svelte`;
+const app = existsSync(APP) ? readFileSync(APP, 'utf8') : '';
+const setup = existsSync(SETUP) ? readFileSync(SETUP, 'utf8') : '';
+const cardart = existsSync(CARDART) ? readFileSync(CARDART, 'utf8') : '';
+
+/export type Mode =[^;]*'extreme'/.test(game)
+  ? ok("7/11 game.svelte.ts: Mode union includes 'extreme' — the vibe can exist at all")
+  : bad("7/11 game.svelte.ts: Mode union is missing 'extreme' — no tile can select it");
+
+/id: 'extreme'/.test(game) && /name: 'Extreme'/.test(game)
+  ? ok("8/11 game.svelte.ts: MODES carries an 'extreme' tile with a name")
+  : bad("8/11 game.svelte.ts: MODES has no 'extreme' entry — the picker renders nothing for it");
+
+// The ceiling lift is the owner's ruling: the tile must never open to zero cards at ceiling 6.
+/(?:m\.id|mode) === 'extreme'[\s\S]{0,200}heatCeiling < 7[\s\S]{0,80}heatCeiling = 7/.test(setup)
+  ? ok('9/11 Setup.svelte: selecting Extreme lifts the ceiling to the deck minimum (7)')
+  : bad("9/11 Setup.svelte: no ceiling lift for the extreme tile — at ceiling 6 the tile opens to ZERO cards and looks broken");
+
+// The default night must not silently include an 18+ deck.
+const defaults = app.match(/ALL_DECKS\.filter\(\(d\) =>[^)]*\)/g) ?? [];
+const leaking = defaults.filter((d) => !/extreme/.test(d));
+leaking.length === 0 && defaults.length > 0
+  ? ok(`10/11 App.svelte: all ${defaults.length} default deck filters exclude extreme (no silent 18+ deck on first load)`)
+  : bad(`10/11 App.svelte: ${leaking.length} of ${defaults.length} default deck filters would include extreme — an 18+ deck arrives preselected`);
+
+/ADULT_DECKS[^=]*=\s*new Set[^;]*'extreme'/.test(cardart)
+  ? ok('11/11 CardArt.svelte: extreme is in the explicit-adult art set')
+  : bad('11/11 CardArt.svelte: extreme missing from ADULT_DECKS — the deck would render the gentle motif');
 
 console.log('');
 if (failures) {
@@ -116,4 +151,4 @@ if (failures) {
   );
   process.exit(1);
 }
-console.log('EXTREME INGEST WIRING PASS — artifact and all 6 sites agree (both vibe authorities included).');
+console.log('EXTREME INGEST WIRING PASS — artifact and all 11 sites agree (deck, two vibe authorities, tile, ceiling lift, defaults, art).');

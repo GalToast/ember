@@ -4,7 +4,7 @@ import { clampLevel, type HeatLevel } from './schema';
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
 
-export type Mode = 'chill' | 'heat' | 'mixup' | 'inferno';
+export type Mode = 'chill' | 'heat' | 'mixup' | 'inferno' | 'extreme';
 export type Love = 'words' | 'time' | 'touch' | 'service' | 'gifts';
 
 export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] = [
@@ -12,25 +12,25 @@ export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] 
   { id: 'mixup', name: 'Mixup', blurb: 'all but inferno' },
   { id: 'heat', name: 'Heat', blurb: 'turn it up' },
   { id: 'inferno', name: 'Inferno', blurb: 'all spice bombs', bomb: true },
+  // OWNER RULING 2026-11-27 (board 1794520594375): the 600-card extreme deck gets its own vibe, not a
+  // fold into Inferno or Mixup. The blurb states the real constraint, because every card is level 7-10:
+  // it is the deck's honest description, and Setup lifts the ceiling to 7 when this is selected so the
+  // tile never opens to zero cards at the default ceiling of 6.
+  { id: 'extreme', name: 'Extreme', blurb: 'levels 7-10 only', bomb: true },
 ];
 
-export const ALL_DECKS: DeckId[] = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'inferno'];
+export const ALL_DECKS: DeckId[] = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'inferno', 'extreme'];
 
 /**
  * The decks that belong to a vibe. ONE place, because the setup screen's vibe pills
  * and the wheel's "Switch Decks" move must agree on what a vibe means.
  */
 export function decksForMode(m: Mode): DeckId[] {
-  if (m === 'inferno') return ['inferno'];
-  return [
-    ...ALL_DECKS.filter((d) =>
-      m === 'chill'
-        ? d === 'spark' || d === 'closer'
-        : m === 'heat'
-          ? d !== 'spark' && d !== 'closer' && d !== 'inferno'
-          : d !== 'inferno',
-    ),
-  ];
+  // ONE AUTHORITY (measured 2026-11-28): this used to re-derive the mapping from ALL_DECKS.filter(...),
+  // so any deck added to ALL_DECKS leaked into heat and mixup here while Setup's decksFor() — the map the
+  // screen shows — said otherwise. Setup promised one set of cards and the night drew another, silently.
+  // Delegating makes that divergence impossible; every existing vibe maps identically.
+  return decksFor(m);
 }
 
 import spark from '../../content/decks/spark.json';
@@ -39,9 +39,10 @@ import slowburn from '../../content/decks/slowburn.json';
 import afterdark from '../../content/decks/afterdark.json';
 import curious from '../../content/decks/curious.json';
 import inferno from '../../content/decks/inferno.json';
+  import extreme from '../../content/decks/extreme.json';
 
 export const DECKS: Record<DeckId, Deck> = Object.fromEntries(
-  [spark, closer, slowburn, afterdark, curious, inferno].map((d) => [d.id, d as unknown as Deck]),
+  [spark, closer, slowburn, afterdark, curious, inferno, extreme].map((d) => [d.id, d as unknown as Deck]),
 ) as Record<DeckId, Deck>;
 
 /** One authority for adult-content gating in setup, wheel, and reducer paths. */
@@ -53,6 +54,7 @@ export function decksFor(mode: Mode): DeckId[] {
   if (mode === 'chill') return ['spark', 'closer'];
   if (mode === 'mixup') return ['spark', 'closer', 'slowburn', 'afterdark', 'curious'];
   if (mode === 'inferno') return ['inferno'];
+  if (mode === 'extreme') return ['extreme'];
   return ['slowburn', 'afterdark', 'curious'];
 }
 
