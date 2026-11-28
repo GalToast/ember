@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, hasAdultDeck, type DeckId } from '../lib/game.svelte';
   import type { HeatLevel } from '../lib/schema';
 
@@ -244,11 +245,12 @@
           {/if}
         </p>
         <div class="decks" data-testid="decks">
-          {#each ALL_DECKS as id (id)}
-            <button class="dchip" class:on={decks.includes(id)} class:off={!decks.includes(id)} class:adult={DECKS[id]?.adult} disabled={fixedVibe} data-testid="deckchip-{id}" onclick={() => toggleDeck(id)}>
-              {DECKS[id]?.name}<span class="count dim">{deckCards(id)}</span>
-            </button>
-          {/each}
+          <!-- MEASURED 2026-11-28: the seven pills are replaced by the heat matrix. The pills said
+               "{Name}{count}" only — no heat, no composition — and when a fixed vibe was selected all
+               seven were disabled, so this panel could show seven dead controls. The matrix makes the
+               edge the control and the decks the information. Cells stay decorative; the rows and the
+               slider are the >=44px targets (tests/tap-targets.journey.mjs). -->
+          <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} />
         </div>
       </div>
     {/if}
@@ -513,11 +515,10 @@
      Fixed grid: 2 columns on every phone width (6 decks = clean 3 rows), desktop keeps
      the roomy auto layout. The dimmed state now also keeps an explicit disabled style so
      .off never looks like a rendering accident. */
-  .decks { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 92vw; }
-  @media (max-width: 560px) {
-    .decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(92vw, 420px); }
-    .dchip { justify-content: center; width: 100%; }
-  }
+  /* The deck CHIPS are gone (replaced by the heat matrix, 2026-11-28), so this container must not keep a
+     flex/grid row built for pills: as a flex item the matrix was squashed to min-content and rendered at
+     ~138 CSS px on the phone — cells became slivers and labels clipped. It is a block that stretches. */
+  .decks { display: block; width: 100%; max-width: 100%; }
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 36px; font-size: clamp(11px, 1.5vmin, 13px);

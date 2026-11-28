@@ -1,0 +1,150 @@
+/**
+ * Heat-matrix model.
+ *
+ * The matrix answers one question at a glance: of everything in the box, what is awake tonight?
+ * Three states per cell, and the distinction matters because they are different promises:
+ *
+ *   awake   in a deck you chose, at or below your edge  -> can be drawn tonight
+ *   asleep  in a deck you chose, above your edge        -> exists, withheld by your own limit
+ *   off     in a deck you did not choose                -> exists, not on the table
+ *
+ * (A cell with no cards is simply absent and renders empty.)
+ *
+ * This lives in a plain module, not the component, because the only thing worth arguing about here is
+ * arithmetic — a couple deciding at 11pm must be able to trust that "667 awake" means 667 cards can be
+ * drawn. Tests in tests/heat-matrix.test.mjs assert it against the real deck files.
+ */
+
+export type CellState = 'awake' | 'asleep' | 'off' | 'absent';
+
+export interface MatrixCell {
+  level: number; // 1..10
+  count: number; // cards in this deck at this level
+  state: CellState;
+}
+
+export interface MatrixRow {
+  id: string;
+  name: string;
+  adult: boolean;
+  on: boolean; // deck is part of tonight
+  cells: MatrixCell[];
+  awake: number;
+  asleep: number;
+  off: number;
+  total: number;
+}
+
+export interface MatrixModel {
+  rows: MatrixRow[];
+  awake: number;
+  asleep: number;
+  off: number;
+  total: number;
+  ceiling: number;
+  decksOn: number;
+  decksTotal: number;
+  /** One sentence for a screen reader, because a grid of colour is silence to one. */
+  summary: string;
+}
+
+const clampLevel = (n: number): number => {
+  const v = Math.round(Number(n));
+  if (!Number.isFinite(v)) return 1;
+  return Math.min(10, Math.max(1, v));
+};
+
+interface DeckLike {
+  id: string;
+  name?: string;
+  adult?: boolean;
+  cards: { level?: number }[];
+}
+
+export function buildMatrix(
+  decks: DeckLike[],
+  selected: string[],
+  ceilingRaw: number,
+  levels = 10,
+): MatrixModel {
+  const ceiling = clampLevel(ceilingRaw);
+  const on = new Set(selected);
+  const rows: MatrixRow[] = [];
+  let awake = 0;
+  let asleep = 0;
+  let off = 0;
+  let total = 0;
+
+  for (const deck of decks) {
+    const hist = new Array(levels + 1).fill(0);
+    for (const card of deck.cards ?? []) hist[clampLevel(card.level ?? 1)] += 1;
+
+    const isOn = on.has(deck.id);
+    const cells: MatrixCell[] = [];
+    const row: MatrixRow = {
+      id: deck.id,
+      name: deck.name ?? deck.id,
+      adult: Boolean(deck.adult),
+      on: isOn,
+      cells,
+      awake: 0,
+      asleep: 0,
+      off: 0,
+      total: 0,
+    };
+
+    for (let level = 1; level <= levels; level++) {
+      const count = hist[level];
+      let state: CellState;
+      if (count === 0) state = 'absent';
+      else if (!isOn) state = 'off';
+      else state = level <= ceiling ? 'awake' : 'asleep';
+
+      cells.push({ level, count, state });
+      row.total += count;
+      if (state === 'awake') row.awake += count;
+      if (state === 'asleep') row.asleep += count;
+      if (state === 'off') row.off += count;
+    }
+
+    awake += row.awake;
+    asleep += row.asleep;
+    off += row.off;
+    total += row.total;
+    rows.push(row);
+  }
+
+  const decksOn = rows.filter((r) => r.on).length;
+  const sleepers = rows.filter((r) => r.asleep > 0);
+  const summary =
+    `${awake} of ${total} cards are awake tonight at edge ${ceiling}. ` +
+    `${asleep} sleep above your edge and ${off} are in decks not on the table. ` +
+    (sleepers.length
+      ? `Sleeping: ${sleepers.map((r) => `${r.name} ${r.asleep}`).join(', ')}.`
+      : 'Nothing is being withheld by the edge.');
+
+  return { rows, awake, asleep, off, total, ceiling, decksOn, decksTotal: rows.length, summary };
+}
+
+/** Arrow-key semantics for the slider, in one place so the component and its test agree. */
+export function stepCeiling(current: number, key: string): number {
+  const now = clampLevel(current);
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowUp':
+      return clampLevel(now + 1);
+    case 'ArrowLeft':
+    case 'ArrowDown':
+      return clampLevel(now - 1);
+    case 'PageUp':
+      return clampLevel(now + 2);
+    case 'PageDown':
+      return clampLevel(now - 2);
+    case 'Home':
+      return 1;
+    case 'End':
+      return 10;
+    default:
+      return now;
+  }
+}

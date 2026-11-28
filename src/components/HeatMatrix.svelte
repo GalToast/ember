@@ -1,0 +1,506 @@
+<script lang="ts">
+  /**
+   * Heat matrix: the whole box at a glance, with the edge as the only control.
+   *
+   * Design rules this file obeys, each earned the hard way:
+   *  - The 70 cells are DECORATION. A 19px cell cannot meet the 44px floor, so the interactive things are
+   *    the edge slider and the deck rows, both >= 44px. Making cells tappable would break the rule the
+   *    whole app is held to (tests/tap-targets.journey.mjs).
+   *  - The edge is a REAL slider: role="slider", aria-valuenow, arrows / Home / End / PageUp / PageDown.
+   *    A drag-only control is unusable with a keyboard and invisible to a screen reader.
+   *  - A grid of colour is silence to a screen reader, so the model's summary sentence is announced in a
+   *    live region and wired to the slider with aria-describedby.
+   *  - Three states, never merged: awake (drawn tonight), asleep (yours, past the edge), off (deck not
+   *    chosen). Conflating the last two is how "nothing is hidden" becomes a lie.
+   *  - prefers-reduced-motion stops the breathing on sleeping cells.
+   */
+  import { DECKS } from '../lib/game.svelte';
+  import { buildMatrix, stepCeiling } from '../lib/heat-matrix';
+  // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
+  // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
+  import type { DeckId, HeatLevel } from '../lib/schema';
+
+  let {
+    heatCeiling = $bindable<HeatLevel>(6),
+    decks = [],
+    onToggle,
+    locked = false,
+  }: {
+    heatCeiling: HeatLevel;
+    decks: DeckId[];
+    onToggle: (id: DeckId) => void;
+    /** A fixed vibe (Inferno, Extreme) owns its deck, so the rows are locked — same rule the pill list
+     *  had. The slider stays live: the edge still means something even when the deck is fixed. */
+    locked?: boolean;
+  } = $props();
+
+  const model = $derived(
+    buildMatrix(Object.values(DECKS) as never[], decks as string[], heatCeiling),
+  );
+
+  /** Layout order: gentlest first, so the grid reads as a descent. */
+  const ORDER = ['spark', 'closer', 'slowburn', 'curious', 'afterdark', 'inferno', 'extreme'];
+  const rows = $derived(
+    ORDER.map((id) => model.rows.find((r) => r.id === id)).filter(Boolean) as typeof model.rows,
+  );
+
+  let track = $state<HTMLDivElement | null>(null);
+  let dragging = $state(false);
+
+  function levelAt(clientX: number): number {
+    if (!track) return heatCeiling;
+    const r = track.getBoundingClientRect();
+    const ratio = (clientX - r.left) / r.width;
+    return Math.min(10, Math.max(1, Math.ceil(ratio * 10 - 0.0001)));
+  }
+
+  function onPointerDown(e: PointerEvent) {
+    dragging = true;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    heatCeiling = levelAt(e.clientX) as HeatLevel;
+  }
+  function onPointerMove(e: PointerEvent) {
+    if (!dragging) return;
+    heatCeiling = levelAt(e.clientX) as HeatLevel;
+  }
+  function onPointerUp(e: PointerEvent) {
+    dragging = false;
+    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+  }
+  function onKey(e: KeyboardEvent) {
+    const next = stepCeiling(heatCeiling, e.key);
+    if (next !== heatCeiling) {
+      e.preventDefault();
+      heatCeiling = next as HeatLevel;
+    }
+  }
+
+  const edgePct = $derived(`${(heatCeiling / 10) * 100}%`);
+</script>
+
+<div class="mx" data-testid="heat-matrix">
+  <div class="mx-head">
+    <div class="mx-hero">
+      <b>{model.awake}</b><span>awake tonight</span>
+    </div>
+    <div class="mx-side">
+      {#if model.asleep > 0}
+        <b>{model.asleep}</b><span>asleep above your edge</span>
+      {:else}
+        <b class="none">nothing withheld</b><span>every chosen card is awake</span>
+      {/if}
+    </div>
+  </div>
+
+  <div class="mx-gridwrap">
+    <!-- visual only: the light plane and the edge rule sit OVER the cells but never take a pointer, so
+         the deck rows underneath stay tappable. The 70 cells stay decorative; the controls are the rows
+         and the rail. -->
+    <div class="mx-overlay" aria-hidden="true">
+      <div class="mx-overlay-inner">
+        <div class="mx-plane" style="left:calc({edgePct} - 33px)"></div>
+        <div class="mx-edge" style="left:{edgePct}"></div>
+      </div>
+    </div>
+
+    <div class="mx-rows">
+      {#each rows as row (row.id)}
+        <button
+          type="button"
+          class="mx-row"
+          class:off={!row.on}
+          data-testid="matrix-row-{row.id}"
+          aria-pressed={row.on}
+          disabled={locked}
+          onclick={() => onToggle(row.id as DeckId)}
+        >
+          <span class="mx-name">
+            <i style="background:var(--deck-{row.id})"></i>{row.name}
+            <!-- the ratio only earns its space when it explains a partial deck: 67/200 says 'part of Inferno is
+                 awake'. For a fully-awake deck it was noise that clipped the name at 360px. -->
+            {#if !row.on}<em>off</em>{:else if row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
+          </span>
+          <span class="mx-cells" style="color:var(--deck-{row.id})">
+            {#each row.cells as cell (cell.level)}
+              <span
+                class="mx-cell"
+                class:absent={cell.state === 'absent'}
+                class:awake={cell.state === 'awake'}
+                class:asleep={cell.state === 'asleep'}
+                class:offd={cell.state === 'off'}
+                title={cell.state === 'absent' ? '' : `${cell.count} cards at level ${cell.level}`}
+              ></span>
+            {/each}
+          </span>
+        </button>
+      {/each}
+    </div>
+
+    <!-- THE CONTROL: a real slider rail, 44px tall. Dragging anywhere on the rail sets the edge, and the
+         rail is the only thing that eats pointer events. -->
+    <div
+      class="mx-rail"
+      bind:this={track}
+      role="slider"
+      tabindex="0"
+      aria-label="Heat ceiling — the highest card level you will draw tonight"
+      aria-valuemin="1"
+      aria-valuemax="10"
+      aria-valuenow={heatCeiling}
+      aria-valuetext="edge {heatCeiling} of 10, {model.awake} cards awake"
+      aria-describedby="mx-summary"
+      data-testid="heat-matrix-track"
+      onpointerdown={onPointerDown}
+      onpointermove={onPointerMove}
+      onpointerup={onPointerUp}
+      onpointercancel={onPointerUp}
+      onkeydown={onKey}
+    >
+      <div class="mx-rail-inner">
+        <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
+        <div class="mx-ticks" aria-hidden="true">
+          {#each Array.from({ length: 10 }, (_, i) => i + 1) as n}
+            <span class:on={n === heatCeiling}>{n}</span>
+          {/each}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mx-foot">
+    <span class="mx-edge-label">tonight stops here · edge {heatCeiling}</span>
+    <span class="mx-key">
+      <i class="k-awake"></i>awake <i class="k-asleep"></i>asleep <i class="k-off"></i>deck off
+    </span>
+  </div>
+
+  <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
+</div>
+
+<style>
+  .mx {
+    /* deck colours in one place so the component does not reach into global CSS */
+    --deck-spark: #8ad7c7;
+    --deck-closer: #9db8ff;
+    --deck-slowburn: #c9a0ff;
+    --deck-curious: #ffb26b;
+    --deck-afterdark: #7b6cff;
+    --deck-inferno: #ff5273;
+    --deck-extreme: #ff7a3d;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .mx-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mx-hero b {
+    font: 600 30px/1 var(--serif, Georgia, serif);
+    letter-spacing: -0.5px;
+    margin-right: 5px;
+  }
+  .mx-hero span,
+  .mx-side span {
+    font-size: 11px;
+    color: var(--ink-dim, #a49bb8);
+  }
+  .mx-side {
+    text-align: right;
+  }
+  .mx-side b {
+    display: block;
+    font-size: 13px;
+  }
+  .mx-side b.none {
+    color: var(--good, #7ec98a);
+  }
+
+  .mx-gridwrap {
+    position: relative;
+    padding: 10px 10px 6px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+
+  /* the visual layer: never a pointer target */
+  .mx-overlay {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 8px;
+    bottom: 46px;
+    /* 74px label column + the 8px row gap = where the first cell actually starts. Using 74 here shifted
+       the edge and the ticks a whole column left of the cells. */
+    padding-left: 82px;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  /* the slider: a 44px rail under the grid, the only pointer-eater in the component */
+  .mx-rail {
+    position: relative;
+    height: 44px;
+    margin-top: 2px;
+    padding-left: 82px;
+    box-sizing: border-box;
+    cursor: ew-resize;
+    touch-action: none;
+    z-index: 3;
+    outline: none;
+  }
+  .mx-rail:focus-visible .mx-handle {
+    box-shadow: 0 0 0 3px rgba(255, 217, 168, 0.55), 0 0 20px rgba(255, 122, 61, 0.9);
+  }
+  .mx-plane {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 66px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 122, 61, 0.18) 42%,
+      rgba(255, 82, 115, 0.2) 58%,
+      transparent
+    );
+    filter: blur(1px);
+  }
+  .mx-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: 2px;
+    border-radius: 2px;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 217, 168, 0.15),
+      var(--ember, #ff7a3d) 22%,
+      var(--pink, #ff5273) 78%,
+      rgba(255, 82, 115, 0.12)
+    );
+    box-shadow: 0 0 12px rgba(255, 122, 61, 0.7), 0 0 30px rgba(255, 82, 115, 0.3);
+  }
+  .mx-handle {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+    font: 700 11px/1 system-ui, sans-serif;
+    color: #2a0f06;
+    background: radial-gradient(circle at 34% 30%, #ffd9a8, var(--ember, #ff7a3d) 55%, #b8410f);
+    box-shadow: 0 0 0 4px rgba(255, 122, 61, 0.16), 0 0 18px rgba(255, 122, 61, 0.65);
+  }
+
+  .mx-rows {
+    position: relative;
+    z-index: 2;
+  }
+  .mx-row {
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    min-height: 44px; /* the tap floor: the row is the target, never the cell */
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mx-row.off .mx-name {
+    opacity: 0.45;
+  }
+  .mx-name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--ink-dim, #a49bb8);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mx-name i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .mx-name em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 9px;
+    opacity: 0.8;
+    flex: none;
+  }
+  .mx-name {
+    text-overflow: ellipsis;
+  }
+  .mx-cells {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+  }
+  .mx-cell {
+    height: 14px;
+    border-radius: 3px;
+    background: transparent;
+    border: 1px solid transparent;
+  }
+  .mx-cell.awake {
+    background: currentColor;
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+  }
+  .mx-cell.asleep {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.13) 0 2px,
+      rgba(255, 255, 255, 0.035) 2px 4px
+    );
+    animation: mx-breathe 5.5s ease-in-out infinite;
+  }
+  .mx-cell.offd {
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+  .mx-cell.absent {
+    border: 0;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  @keyframes mx-breathe {
+    0%,
+    100% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .mx-overlay-inner,
+  .mx-rail-inner {
+    position: relative;
+    height: 100%;
+    width: 100%;
+  }
+  .mx-ticks {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    font-size: 8.5px;
+    color: rgba(255, 255, 255, 0.35);
+    text-align: center;
+  }
+  .mx-ticks .on {
+    color: var(--ember, #ff7a3d);
+    font-weight: 700;
+  }
+
+  .mx-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 10px;
+    font-size: 9.5px;
+    color: rgba(255, 255, 255, 0.42);
+    letter-spacing: 0.04em;
+  }
+  .mx-edge-label {
+    text-transform: uppercase;
+    color: var(--warm, #ffd9a8);
+    font-weight: 700;
+  }
+  .mx-key i {
+    display: inline-block;
+    width: 11px;
+    height: 7px;
+    border-radius: 2px;
+    margin-right: 3px;
+    vertical-align: middle;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .mx-key .k-awake {
+    background: var(--ember, #ff7a3d);
+  }
+  .mx-key .k-asleep {
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.3) 0 2px,
+      rgba(255, 255, 255, 0.08) 2px 4px
+    );
+  }
+  .mx-key .k-off {
+    border-style: dashed;
+  }
+
+  /* the sentence a screen reader gets instead of the grid */
+  .mx-summary {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* 320px: drop the per-row ratio and tighten the label column so cells keep their width */
+  @media (max-width: 340px) {
+    .mx-row {
+      grid-template-columns: 58px 1fr;
+      gap: 6px;
+    }
+    .mx-rail {
+      padding-left: 64px; /* 58 label + 6 gap */
+    }
+    .mx-overlay {
+      padding-left: 64px;
+    }
+
+    .mx-name {
+      font-size: 9px;
+    }
+    .mx-name em {
+      display: none;
+    }
+    .mx-cell {
+      height: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mx-cell.asleep {
+      animation: none;
+    }
+  }
+</style>

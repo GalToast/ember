@@ -137,12 +137,57 @@ async function threadGeometry(page) {
 
   await page.getByTestId('advanced-toggle').click();
   await page.waitForTimeout(200);
-  check('advanced opens the deck pills', (await page.getByTestId('decks').count()) === 1);
-  check('all 7 deck pills are there', (await page.locator('[data-testid^="deckchip-"]').count()) === 7);
+  check('advanced opens the heat matrix', (await page.getByTestId('heat-matrix').count()) === 1);
+  check('all 7 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 7);
+  // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
+  const track = page.getByTestId('heat-matrix-track');
+  const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-hero b').first().textContent())?.trim();
+  const edgeNow = async () => await track.getAttribute('aria-valuenow');
+  check('the edge is a slider, not a div', (await track.getAttribute('role')) === 'slider');
+  check('the slider exposes its minimum and maximum',
+    (await track.getAttribute('aria-valuemin')) === '1' && (await track.getAttribute('aria-valuemax')) === '10');
+  check('it starts where the selector said', (await edgeNow()) === '6', String(await edgeNow()));
+  check('its spoken value names the edge and the count', /edge 6 of 10, \d+ cards awake/.test(await track.getAttribute('aria-valuetext') || ''));
+
+  await track.focus();
+  await page.keyboard.press('End');
+  await page.waitForTimeout(150);
+  check('End opens the whole box', (await edgeNow()) === '10', String(await edgeNow()));
+  check('and nothing in the chosen decks is withheld', (await awakeNow()) === '600', String(await awakeNow()));
+
+  await track.focus();
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(150);
+  check('Home closes to edge 1', (await edgeNow()) === '1', String(await edgeNow()));
+  check('and only the gentlest cards remain', (await awakeNow()) === '90', String(await awakeNow()));
+  const mxSummary = (await page.locator('#mx-summary').textContent()) || '';
+  check('a screen reader gets a sentence, not a grid', /90 of 1400 cards are awake tonight at edge 1/.test(mxSummary), mxSummary.slice(0, 90));
+
+  await track.focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
+  check('five ArrowRights restore edge 6', (await edgeNow()) === '6', String(await edgeNow()));
+
+  // Mixup's five decks top out at level 6, so 6 -> 7 changes NOTHING there by design. The edge only bites
+  // on a deck that straddles it, so turn Inferno on first: 67 awake at 6, 135 at 7.
+  await page.getByTestId('matrix-row-inferno').click();
+  await page.waitForTimeout(150);
+  const awake6 = await awakeNow();
+  await track.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
+  const awake7 = await awakeNow();
+  check('moving the edge changes what is awake', awake6 !== awake7, `${awake6} -> ${awake7}`);
+  check('the numbers are the measured ones', awake6 === '667' && awake7 === '735', `${awake6}/${awake7}`);
+  await page.getByTestId('matrix-row-inferno').click();
+  await track.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(150);
+  check('edge restored to 6 for the rest of the journey', (await edgeNow()) === '6', String(await edgeNow()));
   const adv0 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
   check('advanced copy states which one wins', /win|replace/i.test(adv0), adv0);
 
-  await page.getByTestId('deckchip-spark').click();
+  await page.getByTestId('matrix-row-spark').click();
   await page.waitForTimeout(200);
   const summary1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('an override is labelled as YOUR decks', /your decks/i.test(summary1), summary1);
@@ -162,12 +207,12 @@ async function threadGeometry(page) {
   check('the inferno warning appears', (await page.getByTestId('inferno-warning').count()) === 1);
   const adv2 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
   check('inferno precedence copy explains the lock', /whole inferno deck/i.test(adv2), adv2);
-  check('the inferno deck chip is locked', await page.getByTestId('deckchip-inferno').isDisabled());
+  check('the inferno deck row is locked', await page.getByTestId('matrix-row-inferno').isDisabled());
   const summary3 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('inferno means the inferno deck only', summary3.includes('Inferno') && !summary3.includes('Spark'), summary3);
   await page.getByTestId('mode-mixup').click();
   await page.waitForTimeout(200);
-  check('switching back to mixup unlocks the pills', !(await page.getByTestId('deckchip-inferno').isDisabled()));
+  check('switching back to mixup unlocks the rows', !(await page.getByTestId('matrix-row-inferno').isDisabled()));
 
   // ---- 5. one compact safety-rails panel ------------------------------------
   const rails = page.getByTestId('rails');
