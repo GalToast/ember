@@ -50,11 +50,23 @@
   );
 
   let track = $state<HTMLDivElement | null>(null);
+  let innerTrack = $state<HTMLDivElement | null>(null);
   let dragging = $state(false);
 
+  /**
+   * Pointer -> level. MEASURED BUG (caught by a parallel lane, 2026-11-28): this used the OUTER rail rect,
+   * which includes the 82px (64px on narrow) label column as padding-left, while the visible track only
+   * starts after it. A tap on the visible start therefore mapped to ~level 3, and every drag was compressed
+   * by a column on the left and stretched on the right. The handle and the ticks looked right because they
+   * were positioned by CSS percentage — the MATH was wrong, which is invisible in a screenshot.
+   * Fix: measure the inner element, which is exactly the visible track in BOTH layouts (compact has zero
+   * padding, so inner === outer there).
+   */
   function levelAt(clientX: number): number {
-    if (!track) return heatCeiling;
-    const r = track.getBoundingClientRect();
+    const el = innerTrack ?? track;
+    if (!el) return heatCeiling;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0) return heatCeiling;
     const ratio = (clientX - r.left) / r.width;
     return Math.min(10, Math.max(1, Math.ceil(ratio * 10 - 0.0001)));
   }
@@ -155,7 +167,7 @@
       onpointercancel={onPointerUp}
       onkeydown={onKey}
     >
-      <div class="mx-rail-inner">
+      <div class="mx-rail-inner" bind:this={innerTrack}>
         {#if compact}
           <div class="mx-hist" aria-hidden="true">
             {#each model.perLevel as count, i}

@@ -11,6 +11,13 @@
  *   2. matrix:  Advanced open, matrix mounted with 70 cells
  * Comparing the two isolates the component from the rest of the app. A zero-frame run is refused as
  * INCONCLUSIVE rather than reported as fast: no frames measured is not a green.
+ *
+ * CAVEATS, from an independent review of this script (2026-11-28) — keep them attached to any claim:
+ *  · it samples the FIRST CDP page target, which is right on a single-WebView handset and wrong in general;
+ *  · it runs control-then-matrix sequentially rather than interleaved, so thermal or load drift could bias
+ *    the second run. Drift would tend to make run 2 WORSE, so an equal-or-better matrix p95 cannot
+ *    manufacture a false "no cost" — but the claim stays "indistinguishable on this device", not
+ *    "zero cost everywhere".
  */
 import { createRequire } from 'node:module';
 const require = createRequire('file:///C:/Users/HP/repos/ember/');

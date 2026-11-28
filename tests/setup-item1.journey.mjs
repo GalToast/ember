@@ -180,6 +180,33 @@ async function threadGeometry(page) {
   await page.waitForTimeout(150);
   check('five ArrowRights restore edge 6', (await edgeNow()) === '6', String(await edgeNow()));
 
+  // ---- POINTER -> LEVEL (2026-11-28, defect found by a parallel lane) ------------------------------
+  // levelAt() used the OUTER rail rect, whose padding-left is the label column, so a tap on the visible
+  // start of the track mapped to ~level 3 and every drag was offset by a column. The handle and ticks
+  // looked correct because CSS positioned them; only the MATH was wrong, which no screenshot shows.
+  {
+    const inner = await page.evaluate(() => {
+      const r = document.querySelector('.mx-rail-inner').getBoundingClientRect();
+      return { left: r.left, right: r.right, y: r.top + r.height / 2 };
+    });
+    const edgeOf = async () => Number(await track.getAttribute('aria-valuenow'));
+    await page.mouse.click(inner.left + 2, inner.y);
+    await page.waitForTimeout(120);
+    check('tapping the visible start of the track selects edge 1', (await edgeOf()) === 1, String(await edgeOf()));
+    await page.mouse.click(inner.right - 2, inner.y);
+    await page.waitForTimeout(120);
+    check('tapping the visible end selects edge 10', (await edgeOf()) === 10, String(await edgeOf()));
+    await page.mouse.click(inner.left + (inner.right - inner.left) * 0.5, inner.y);
+    await page.waitForTimeout(120);
+    const mid = await edgeOf();
+    check('tapping the middle lands mid-scale, not offset by a column', mid === 5 || mid === 6, String(mid));
+    await track.focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft'); // clamp to 1
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight'); // 1 + 5 = 6
+    await page.waitForTimeout(120);
+    check('edge restored to 6 after the pointer checks', (await edgeOf()) === 6, String(await edgeOf()));
+  }
+
   // Mixup's five decks top out at level 6, so 6 -> 7 changes NOTHING there by design. The edge only bites
   // on a deck that straddles it, so turn Inferno on first: 67 awake at 6, 135 at 7.
   await page.getByTestId('matrix-row-inferno').click();
