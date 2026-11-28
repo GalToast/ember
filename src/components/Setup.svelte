@@ -905,4 +905,17 @@
     .teach { display: none; }
     .deckline { font-size: 11px; }
   }
+
+  /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
+     as quiet text with an icon. Appended AFTER .browse-btn so the override actually wins — my first attempt
+     sat before it and lost to source order, which is the same trap as the media query earlier. */
+  .more > .browse-btn {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-dim);
+    padding: 0 10px 0 2px;
+    gap: 6px;
+  }
+  .more > .browse-btn:hover { color: var(--ink); }
 </style>

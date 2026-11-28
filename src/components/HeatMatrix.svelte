@@ -191,9 +191,9 @@
           aria-pressed={row.on}
           disabled={locked}
           onclick={() => onToggle(row.id as DeckId)}
-          style="--c:var(--deck-{row.id})"
+          style="--c:var(--deck-{row.id}); --bands:{Math.max(3, Math.min(6, Math.round(row.total / 100) + 2))}"
         >
-          <i></i>{row.name}{#if row.on && row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
+          <i aria-hidden="true"></i>{row.name}{#if row.on && row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
         </button>
       {/each}
     </div>
@@ -533,12 +533,19 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  /* A dot said only "colour". A stack says "cards, and this many": one hairline per 100 cards, so Spark is
+     thin and Extreme is six bands deep. It keeps the chip's label (which a proportional bar cannot: at
+     34px wide "Slow Burn" wraps and overflows), so the control stays legible while the glyph carries size. */
   .mx-chip i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--c);
-    box-shadow: 0 0 6px var(--c);
+    width: 11px;
+    height: calc(var(--bands) * 3.5px);
+    border-radius: 2px;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--c) 0 2px,
+      transparent 2px 3.5px
+    );
+    filter: drop-shadow(0 0 4px var(--c));
     flex: none;
   }
   .mx-chip em {
@@ -551,8 +558,8 @@
     border-style: dashed;
   }
   .mx-chip.off i {
-    opacity: 0.4;
-    box-shadow: none;
+    opacity: 0.35;
+    filter: none;
   }
 
   .mx-legend {
