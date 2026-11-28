@@ -25,6 +25,7 @@
     decks = [],
     onToggle,
     locked = false,
+    compact = false,
   }: {
     heatCeiling: HeatLevel;
     decks: DeckId[];
@@ -32,6 +33,10 @@
     /** A fixed vibe (Inferno, Extreme) owns its deck, so the rows are locked — same rule the pill list
      *  had. The slider stays live: the edge still means something even when the deck is fixed. */
     locked?: boolean;
+    /** Compact = the surface the setup screen shows: the line, the rail with the distribution behind it,
+     *  and a single strip of deck chips. The 7x10 grid is the detail view, not the default — it costs
+     *  308px of a 746px screen and made the page scroll. */
+    compact?: boolean;
   } = $props();
 
   const model = $derived(
@@ -76,21 +81,13 @@
   }
 
   const edgePct = $derived(`${(heatCeiling / 10) * 100}%`);
+  const maxLevel = $derived(Math.max(1, ...model.perLevel));
 </script>
 
-<div class="mx" data-testid="heat-matrix">
-  <div class="mx-head">
-    <div class="mx-hero">
-      <b>{model.awake}</b><span>awake tonight</span>
-    </div>
-    <div class="mx-side">
-      {#if model.asleep > 0}
-        <b>{model.asleep}</b><span>asleep above your edge</span>
-      {:else}
-        <b class="none">nothing withheld</b><span>every chosen card is awake</span>
-      {/if}
-    </div>
-  </div>
+<div class="mx" class:compact data-testid="heat-matrix">
+  <p class="mx-line" data-testid="eligible-count">
+    <b>{model.awake}</b> awake tonight · {model.total} in the box
+  </p>
 
   <div class="mx-gridwrap">
     <!-- visual only: the light plane and the edge rule sit OVER the cells but never take a pointer, so
@@ -103,6 +100,7 @@
       </div>
     </div>
 
+    {#if !compact}
     <div class="mx-rows">
       {#each rows as row (row.id)}
         <button
@@ -135,6 +133,7 @@
         </button>
       {/each}
     </div>
+    {/if}
 
     <!-- THE CONTROL: a real slider rail, 44px tall. Dragging anywhere on the rail sets the edge, and the
          rail is the only thing that eats pointer events. -->
@@ -157,10 +156,36 @@
       onkeydown={onKey}
     >
       <div class="mx-rail-inner">
+        {#if compact}
+          <div class="mx-hist" aria-hidden="true">
+            {#each model.perLevel as count, i}
+              <span class="mx-bar" class:past={i + 1 > heatCeiling} style="height:{Math.max(2, Math.round((count / maxLevel) * 34))}px"></span>
+            {/each}
+          </div>
+        {/if}
         <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
       </div>
     </div>
   </div>
+
+  {#if compact}
+    <div class="mx-chips" role="group" aria-label="Decks in play">
+      {#each rows as row (row.id)}
+        <button
+          type="button"
+          class="mx-chip"
+          class:off={!row.on}
+          data-testid="matrix-row-{row.id}"
+          aria-pressed={row.on}
+          disabled={locked}
+          onclick={() => onToggle(row.id as DeckId)}
+          style="--c:var(--deck-{row.id})"
+        >
+          <i></i>{row.name}{#if row.on && row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
+        </button>
+      {/each}
+    </div>
+  {/if}
 
   <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
@@ -183,12 +208,17 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-  .mx-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 10px;
+  .mx-line {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-dim, #a49bb8);
   }
+  .mx-line b {
+    font: 600 19px/1 var(--serif, Georgia, serif);
+    color: var(--ink, #f2efff);
+    margin-right: 3px;
+  }
+  .mx-line .none { color: var(--good, #7ec98a); }
   .mx-hero b {
     font: 600 30px/1 var(--serif, Georgia, serif);
     letter-spacing: -0.5px;
@@ -388,6 +418,26 @@
     }
   }
 
+  /* compact has NO label column: the rail and the histogram span the full width */
+  .mx.compact .mx-rail,
+  .mx.compact .mx-overlay {
+    padding-left: 0;
+  }
+  .mx.compact .mx-gridwrap {
+    padding: 8px 10px 6px;
+  }
+  .mx.compact .mx-rail {
+    height: 56px;
+  }
+  .mx.compact .mx-hist {
+    bottom: 8px;
+    height: 44px;
+    opacity: 0.75;
+  }
+  .mx.compact .mx-handle {
+    top: 2px;
+  }
+
   .mx-overlay-inner,
   .mx-rail-inner {
     position: relative;
@@ -422,6 +472,76 @@
     color: rgba(255, 255, 255, 0.42);
     letter-spacing: 0.04em;
   }
+  /* the distribution behind the rail: ten bars, the ones past your edge hatched */
+  .mx-hist {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 40px;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    align-items: end;
+    gap: 2px;
+    pointer-events: none;
+    opacity: 0.55;
+  }
+  .mx-bar {
+    display: block;
+    border-radius: 2px 2px 0 0;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .mx-bar.past {
+    background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0 2px, rgba(255, 255, 255, 0.02) 2px 4px);
+  }
+
+  /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
+  .mx-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .mx-chips::-webkit-scrollbar { display: none; }
+  .mx-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink, #f2efff);
+    font: 600 12px/1 inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mx-chip i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 6px var(--c);
+    flex: none;
+  }
+  .mx-chip em {
+    font-style: normal;
+    font-size: 10px;
+    opacity: 0.7;
+  }
+  .mx-chip.off {
+    opacity: 0.45;
+    border-style: dashed;
+  }
+  .mx-chip.off i {
+    opacity: 0.4;
+    box-shadow: none;
+  }
+
   .mx-legend {
     margin: 0;
     font-size: 10px;

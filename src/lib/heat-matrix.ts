@@ -44,6 +44,8 @@ export interface MatrixModel {
   ceiling: number;
   decksOn: number;
   decksTotal: number;
+  /** Cards per level across the decks in play — the histogram drawn behind the rail. */
+  perLevel: number[];
   /** One sentence for a screen reader, because a grid of colour is silence to one. */
   summary: string;
 }
@@ -114,6 +116,10 @@ export function buildMatrix(
     rows.push(row);
   }
 
+  const perLevel = Array.from({ length: levels }, (_, i) => {
+    const level = i + 1;
+    return rows.filter((r) => r.on).reduce((sum, r) => sum + (r.cells[level - 1]?.count ?? 0), 0);
+  });
   const decksOn = rows.filter((r) => r.on).length;
   const sleepers = rows.filter((r) => r.asleep > 0);
   const summary =
@@ -123,7 +129,7 @@ export function buildMatrix(
       ? `Sleeping: ${sleepers.map((r) => `${r.name} ${r.asleep}`).join(', ')}.`
       : 'Nothing is being withheld by the edge.');
 
-  return { rows, awake, asleep, off, total, ceiling, decksOn, decksTotal: rows.length, summary };
+  return { rows, awake, asleep, off, total, ceiling, decksOn, decksTotal: rows.length, perLevel, summary };
 }
 
 /** Arrow-key semantics for the slider, in one place so the component and its test agree. */

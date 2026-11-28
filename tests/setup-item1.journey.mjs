@@ -131,17 +131,29 @@ async function threadGeometry(page) {
   // 1794520594375), so the picker has five. The exact count stays asserted on purpose — it is what
   // catches a mode being added without anyone deciding to.
   check('there are exactly 5 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 5);
-  check('deck pills are NOT shown by default (demoted)', (await page.getByTestId('decks').count()) === 0);
+  check('the edge control is on the first screen — nothing is demoted out of sight',
+    await page.getByTestId('heat-matrix').isVisible());
   const summary0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('summary names the decks the vibe picked', summary0.includes('Spark') && summary0.includes('Inferno') === false, summary0);
 
-  await page.getByTestId('advanced-toggle').click();
-  await page.waitForTimeout(200);
-  check('advanced opens the heat matrix', (await page.getByTestId('heat-matrix').count()) === 1);
+  check('the matrix is mounted on the page, not behind a toggle', (await page.getByTestId('heat-matrix').count()) === 1);
+  const fits = await page.evaluate(() => {
+    const m = document.querySelector('[data-testid="heat-matrix"]').getBoundingClientRect();
+    const s = document.querySelector('[data-testid="start"]').getBoundingClientRect();
+    const w = document.querySelector('.wrap');
+    return {
+      matrixInView: m.bottom <= innerHeight + 1,
+      startInView: s.bottom <= innerHeight + 1,
+      pageScrolls: w.scrollHeight > w.clientHeight + 1,
+    };
+  });
+  check('the matrix fits the first screen', fits.matrixInView, JSON.stringify(fits));
+  check('Start fits the first screen too', fits.startInView, JSON.stringify(fits));
+  check('the setup screen does not scroll at all', !fits.pageScrolls, JSON.stringify(fits));
   check('all 7 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 7);
   // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
   const track = page.getByTestId('heat-matrix-track');
-  const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-hero b').first().textContent())?.trim();
+  const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent())?.trim();
   const edgeNow = async () => await track.getAttribute('aria-valuenow');
   check('the edge is a slider, not a div', (await track.getAttribute('role')) === 'slider');
   check('the slider exposes its minimum and maximum',
@@ -184,16 +196,18 @@ async function threadGeometry(page) {
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(150);
   check('edge restored to 6 for the rest of the journey', (await edgeNow()) === '6', String(await edgeNow()));
-  const adv0 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
-  check('advanced copy states which one wins', /win|replace/i.test(adv0), adv0);
+  const adv0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('the deck summary states which side wins', /tonight|your decks/i.test(adv0), adv0);
 
   await page.getByTestId('matrix-row-spark').click();
   await page.waitForTimeout(200);
   const summary1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('an override is labelled as YOUR decks', /your decks/i.test(summary1), summary1);
   check('a way back to the vibe is offered', (await page.getByTestId('back-to-vibe').count()) === 1);
-  const adv1 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
-  check('override precedence is spelled out', /replace/i.test(adv1), adv1);
+  const adv1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  // the old advanced-copy paragraph is gone with the panel; the precedence signal is the summary itself:
+  // it says 'Your decks …' and offers the way back by NAME.
+  check('a way back names the vibe it returns to', /back to mixup/i.test(adv1), adv1);
 
   await page.getByTestId('back-to-vibe').click();
   await page.waitForTimeout(200);
@@ -205,8 +219,9 @@ async function threadGeometry(page) {
   await page.getByTestId('mode-inferno').click();
   await page.waitForTimeout(300);
   check('the inferno warning appears', (await page.getByTestId('inferno-warning').count()) === 1);
-  const adv2 = ((await page.getByTestId('advanced-copy').textContent()) || '').trim();
-  check('inferno precedence copy explains the lock', /whole inferno deck/i.test(adv2), adv2);
+  const adv2 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  const warnTxt = ((await page.getByTestId('inferno-warning').textContent()) || '').trim();
+  check('the inferno warning explains that it is the whole deck', /whole deck/i.test(warnTxt), warnTxt);
   check('the inferno deck row is locked', await page.getByTestId('matrix-row-inferno').isDisabled());
   const summary3 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('inferno means the inferno deck only', summary3.includes('Inferno') && !summary3.includes('Spark'), summary3);

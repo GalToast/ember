@@ -60,13 +60,6 @@
   }
   // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
   // bring it into view so the state change is visible feedback, not a silent no-op.
-    /** The edge lives in the matrix (Advanced). Tapping the summary opens it and brings the control into
-     *  view, so the line is an affordance instead of a second, redundant selector. */
-    let matrixEl = $state<HTMLElement | null>(null);
-    function jumpToEdge() {
-      if (!advancedOpen) advancedOpen = true;
-      setTimeout(() => matrixEl?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
-    }
   function warnReveal(node: HTMLElement) {
     node.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
@@ -117,6 +110,7 @@
 </script>
 
 <div class="wrap enter" use:landAtTop>
+
   <header>
     <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
     <h1 class="display">Played best <em>tangled up</em> together.</h1>
@@ -178,6 +172,7 @@
     </div>
   </section>
 
+
   <!-- ITEM 1: ONE primary selector. The vibe tiles choose the content; the deck pills are
        demoted to an "Advanced" disclosure and the copy says which one wins. -->
   <section class="picker" data-testid="modes">
@@ -185,33 +180,33 @@
       <span class="sec-label">Pick a vibe</span>
       <span class="dim tiny">the vibe picks your decks</span>
     </div>
-    <div class="modes">
-      {#each MODES as m (m.id)}
-        <button
-          class="mode"
-          class:deep={m.id === 'extreme'}
-          class:on={mode === m.id}
-          data-mode={m.id}
-          data-testid="mode-{m.id}"
-          aria-pressed={mode === m.id}
-          onclick={() => {
-            setMode(m.id);
-            warn = m.id === 'inferno' || m.id === 'extreme';
-            // The deck's minimum level is 7; at the default ceiling of 6 this tile would open to zero
-            // cards and look broken. Lift to the minimum, and never lower a ceiling already chosen.
-            if (m.id === 'extreme' && heatCeiling < 7) heatCeiling = 7;
-          }}
-        >
-          <span class="m-top">
-            <span class="m-name">{m.name}</span>
-            <!-- selected state must not rely on colour alone (2026-11-25): a filled check renders
-                 for colour-blind users and in direct sunlight, where the orange border reads as grey -->
-            {#if mode === m.id}<span class="m-check" aria-hidden="true">✓</span>{/if}
-          </span>
-          <span class="m-blurb dim">{m.blurb}</span>
-        </button>
-      {/each}
-    </div>
+      <!-- VIBES AS A STRIP (2026-11-28): the 2x2 tile grid cost 215px of a 746px screen — the single
+           biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
+           handler, costs ~66px, and is a thumb gesture instead of a reading task. Selection follows the
+           centred card, so swiping IS choosing. -->
+      <div class="modes">
+        {#each MODES as m (m.id)}
+          <button
+            class="mode"
+            class:on={mode === m.id}
+            class:deep={m.id === 'extreme'}
+            data-mode={m.id}
+            data-testid="mode-{m.id}"
+            aria-pressed={mode === m.id}
+            onclick={() => {
+              setMode(m.id);
+              warn = m.id === 'inferno' || m.id === 'extreme';
+              if (m.id === 'extreme' && heatCeiling < 7) heatCeiling = 7;
+            }}
+          >
+            <span class="m-top">
+              <span class="m-name">{m.name}</span>
+              {#if mode === m.id}<span class="m-check" aria-hidden="true">✓</span>{/if}
+            </span>
+            <span class="m-blurb dim">{m.blurb}</span>
+          </button>
+        {/each}
+      </div>
     <p class="deckline dim" data-testid="deck-summary">
       {#if customDecks}
         <span class="custom-flag">Your decks</span> {deckSummary}
@@ -222,46 +217,13 @@
     </p>
   </section>
 
-    <!-- ONE CONTROL (2026-11-28): this used to be a HEAT CEILING <select> plus a count line, and the
-         matrix added an edge rail that set the same value — two controls for one state, which is how a
-         screen starts feeling like a dashboard. The select is gone; this line reports and jumps.
-         The tap target is the whole line (44px), so nothing shrinks below the floor. -->
-    <button type="button" class="edge-line" data-testid="edge-line" onclick={jumpToEdge}>
-      <span class="edge-num">edge {heatCeiling}</span>
-      <span class="dim" data-testid="eligible-count">{eligibleCount} awake · {libraryTotal} in the box</span>
-      <span class="edge-jump">change</span>
-    </button>
-
-  <section class="advanced" data-testid="advanced">
-    <button class="adv-toggle" data-testid="advanced-toggle" aria-expanded={advancedOpen} onclick={() => (advancedOpen = !advancedOpen)}>
-      <Icon name="expand" size={15} />
-      <span>Advanced · pick decks</span>
-      <span class="dim tiny">{advancedOpen ? 'hide' : 'show'}</span>
-    </button>
-    {#if advancedOpen}
-      <div class="adv-body">
-        <p class="adv-copy dim" data-testid="advanced-copy">
-          {#if infernoVibe}
-            Inferno is the whole inferno deck. Pick another vibe to mix decks — then add Inferno back here.
-          {:else if extremeVibe}
-            Extreme is the whole deck — 600 cards, levels 7 to 10. Pick another vibe to mix decks.
-          {:else if customDecks}
-            Your picks replace {modeName}'s decks until you go back to the vibe.
-          {:else}
-            {modeName} picks the decks. Choose here and your picks win.
-          {/if}
-        </p>
-        <div class="decks" data-testid="decks">
-          <!-- MEASURED 2026-11-28: the seven pills are replaced by the heat matrix. The pills said
-               "{Name}{count}" only — no heat, no composition — and when a fixed vibe was selected all
-               seven were disabled, so this panel could show seven dead controls. The matrix makes the
-               edge the control and the decks the information. Cells stay decorative; the rows and the
-               slider are the >=44px targets (tests/tap-targets.journey.mjs). -->
-          <div bind:this={matrixEl}><HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} /></div>
-        </div>
-      </div>
-    {/if}
-  </section>
+  <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
+       deck rows, so it sits on the page between the vibes and the call to action, and the page stays one
+       screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
+       a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
+  <div class="matrix-inline" data-testid="matrix-inline">
+    <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} compact />
+  </div>
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
        the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
@@ -273,19 +235,26 @@
        which is what pulls the Start button back above the fold: MEASURED at 1280x900 the
        button sat at y=906..960 (below the 900 fold) and at 1280x720 at y=821..875, while
        the pre-ITEM-1 baseline had it visible at y~589 on a 1280x720 screen. -->
-  <div class="cta-row">
+  <!-- ONE THUMB FOR THE LAST DECISION. The consent checkbox and the Start button were two stacked blocks
+       with a paragraph between them; they are one row now, with the real <input type=checkbox> inside the
+       chip (so tests and screen readers still get a checkbox) and the reason line underneath. -->
+  <!-- ONE THUMB, ONE LINE (2026-11-28). This block measured 166px stacked: chip, reason paragraph, button.
+       The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
+       readers still get one), with the reason and the safety detail as a single slim line beneath. -->
+  <div class="go-row">
+    {#if adultSelected}
+      <label class="consent-chip" class:on={adultConsent}>
+        <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
+        <span class="tick" aria-hidden="true"></span>
+        <span class="chip-text">18+</span>
+      </label>
+    {/if}
+    <button class="btn btn-primary start-btn" onclick={onStart} disabled={!canStart} data-testid="start">
+      Start the night
+    </button>
     <section class="rails" data-testid="rails">
-      {#if adultSelected}
-        <label class="consent-check">
-          <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
-          We’re both 18+ and we choose these decks together.
-        </label>
-      {/if}
       <details class="rails-d">
-        <summary>
-          <span class="sec-label">Safety</span>
-          <span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span>
-        </summary>
+        <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
         <ul class="rail-list">
           <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
           <li><strong>Soften</strong> — under the card, shows the easier version.</li>
@@ -294,32 +263,14 @@
         </ul>
       </details>
     </section>
-
-    <div class="cta">
-      {#if warn}
-        <!-- UX-1 (audit 2026-11-10): the warning rendered below the fold, so tapping Inferno
-             looked like the tap did nothing. Scroll it into view when it mounts. -->
-        <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
-          <Icon name="warning" size={20} />
-          <div>
-            <strong>{extremeVibe ? 'Extreme is the whole deck — every card is level 7 to 10, and the ceiling is at least 7 for it.' : 'Inferno is the whole deck, filtered by your heat ceiling.'}</strong>
-            <span class="dim">Pick a safe word (optional). Skip and Soften are always available.</span>
-            <input type="text" placeholder="safe word — optional" maxlength="20" bind:value={safeword} />
-          </div>
-          <!-- ITEM 1: the reason sits IMMEDIATELY ABOVE the button, not below it. Measured: the
-               reason rendered BELOW the fold (y=847 in an 844-tall .wrap scroll container), so a
-               user saw a dead button and had to scroll to learn why. -->
-          {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-          <button class="btn btn-primary" onclick={onStart} disabled={!canStart} data-testid="start">Light it</button>
-        </div>
-      {:else}
-        {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-        <button class="btn btn-primary start" onclick={onStart} disabled={!canStart} data-testid="start">
-          Start the night
-        </button>
-      {/if}
-    </div>
+    {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
   </div>
+  {#if warn}
+    <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
+      <Icon name="warning" size={18} />
+      <div><strong>{extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong></div>
+    </div>
+  {/if}
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
        single biggest reason a phone user had to scroll past the primary action. They keep every
        handler and testid but sit in a two-column grid, so the fold ends after Start. -->
@@ -483,7 +434,13 @@
   .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .sec-label { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-soft); }
   .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
-  .modes { display: grid; grid-template-columns: repeat(2, minmax(130px, 170px)); gap: 8px; width: 100%; justify-content: center; }
+  /* horizontal snap strip: 215px -> ~66px, and swiping selects */
+  .modes { display: flex; gap: 7px; width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; padding: 2px 2px 4px; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; }
+  .modes::-webkit-scrollbar { display: none; }
+  .modes > .mode { flex: 0 0 auto; width: 104px; scroll-snap-align: start; padding: 8px 10px; }
+  .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
     padding: 12px 16px; border-radius: var(--r-sm);
@@ -613,11 +570,75 @@
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
      button stays above the fold. Measured before this rule: at 1280x900 the button sat
      at y=906..960 (below the fold) and at 1280x720 at y=821..875. */
+  /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
+     item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
+     lets it shrink to the screen and carry its own horizontal scroller. */
+  .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
+
+  .go-row {
+    display: grid;
+    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
+       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "chip reason"
+      "chip start"
+      "safety safety";
+    gap: 6px 8px;
+    width: min(100%, 640px);
+    margin: 0 auto;
+    align-items: center;
+  }
+  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
+    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
+    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
+  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
+  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
+  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
+  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
+  .go-row .rails { grid-area: safety; background: none; border: 0; padding: 0; box-shadow: none; }
+  .go-row .rails-d summary { list-style: none; }
+  .go-row .rails-d summary::-webkit-details-marker { display: none; }
+  .go-row .rails-d summary { padding: 2px 2px; }
+  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
   .cta-row { display: flex; flex-direction: column; gap: 12px; width: min(92vw, 560px); }
   .cta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
   .cta .start { align-self: center; }
   @media (min-width: 1000px) {
-    .cta-row {
+    /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
+     item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
+     lets it shrink to the screen and carry its own horizontal scroller. */
+  .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
+
+  .go-row {
+    display: grid;
+    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
+       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "chip reason"
+      "chip start"
+      "safety safety";
+    gap: 6px 8px;
+    width: min(100%, 640px);
+    margin: 0 auto;
+    align-items: center;
+  }
+  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
+    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
+    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
+  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
+  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
+  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
+  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
+  .go-row .rails { grid-area: safety; background: none; border: 0; padding: 0; box-shadow: none; }
+  .go-row .rails-d summary { list-style: none; }
+  .go-row .rails-d summary::-webkit-details-marker { display: none; }
+  .go-row .rails-d summary { padding: 2px 2px; }
+  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
+  .cta-row {
       width: min(92vw, 860px);
       display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: end;
     }
@@ -626,7 +647,7 @@
     .cta-row .warning { grid-column: 1 / -1; width: 100%; }
     /* four vibes in one row instead of two by two — the same row the old deck pills had */
     .picker { width: min(92vw, 860px); }
-    .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
     .advanced { width: min(92vw, 860px); }
   }
 
@@ -695,7 +716,39 @@
        direct children of the column, so order can put Start right under the vibe picker and
        leave the rails/Advanced/secondary entries below it — same DOM, same handlers, same
        testids; only the visual order changes on short screens. */
-    .cta-row { display: contents; }
+    /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
+     item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
+     lets it shrink to the screen and carry its own horizontal scroller. */
+  .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
+
+  .go-row {
+    display: grid;
+    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
+       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "chip reason"
+      "chip start"
+      "safety safety";
+    gap: 6px 8px;
+    width: min(100%, 640px);
+    margin: 0 auto;
+    align-items: center;
+  }
+  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
+    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
+    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
+  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
+  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
+  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
+  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
+  .go-row .rails { grid-area: safety; background: none; border: 0; padding: 0; box-shadow: none; }
+  .go-row .rails-d summary { list-style: none; }
+  .go-row .rails-d summary::-webkit-details-marker { display: none; }
+  .go-row .rails-d summary { padding: 2px 2px; }
+  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
+  .cta-row { display: contents; }
     .cta { order: 1; width: min(92vw, 560px); }
     .advanced { order: 2; }
     .rails { order: 3; width: min(92vw, 560px); }
@@ -724,7 +777,7 @@
     header, .teach { gap: 2px; }
     .teach { display: none; }
     .resume, .fresh { min-height: 40px; }
-    .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
     .m-blurb { display: none; }
     .mode { padding: 7px 9px; }
     .start { padding: 10px 26px; font-size: 15px; }

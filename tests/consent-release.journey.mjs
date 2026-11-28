@@ -36,7 +36,6 @@ async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = n
   if (mode !== 'mixup') await page.getByTestId(`mode-${mode}`).click();
   // The <select> is gone (2026-11-28): the matrix rail is the ONE edge control, so the test drives the real
   // slider. Keyboard is the deterministic way in — pointer drags are covered by setup-item1.
-  await page.getByTestId('advanced-toggle').click();
   const rail = page.getByTestId('heat-matrix-track');
   await rail.waitFor({ timeout: 8000 });
   await rail.focus();
@@ -83,7 +82,7 @@ const timedCard = [{
 
   // Consent + heat preflight.
   await fresh(page);
-  check('edge defaults to 6', /edge 6/.test((await page.getByTestId('edge-line').textContent()) || ''));
+  check('edge defaults to 6', (await page.getByTestId('heat-matrix-track').getAttribute('aria-valuenow')) === '6');
   const counter = async () => (await page.getByTestId('eligible-count').textContent() || '').replace(/\s+/g, ' ');
   check('eligible count is visible', /600 awake/.test(await counter()));
   check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} in the box`).test(await counter()));
@@ -96,7 +95,6 @@ const timedCard = [{
   // Was "67 / 200": the 67 is what the ceiling exposes, the 200 was that deck's size, and together they
   // read like a library count. Deck sizes are still listed per deck, so the counter keeps the moving number.
   check('Inferno ceiling 6 exposes 67 reachable', /67 awake/.test(await counter()));
-  await page.getByTestId('edge-line').click(); // the summary line jumps to the one control
   {
     const rail2 = page.getByTestId('heat-matrix-track');
     await rail2.waitFor({ timeout: 8000 });
