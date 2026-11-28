@@ -380,7 +380,8 @@
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
   .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; }
-  .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    padding: 11px 12px; font-size: clamp(12px, 1.7vmin, 14px); }
   .resume-row .fresh { flex: none; min-height: 44px; border: 0; background: none; color: var(--ink-dim); font-size: 11.5px;
     text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
   .resume {
@@ -452,7 +453,9 @@
     scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
-  .modes > .mode { flex: 0 0 auto; width: 118px; scroll-snap-align: start; padding: 6px 10px; }
+  /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
+     being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
+  .modes > .mode { flex: 0 0 auto; width: 136px; scroll-snap-align: start; padding: 6px 10px; }
   .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -802,7 +805,7 @@
     .mode { padding: 9px 12px; gap: 1px; }
     /* one line of blurb per vibe: the full text stays in the DOM for screen readers/tests,
        the tile just stops charging 2 lines of height for it */
-    .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .m-blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .rail-list { font-size: 12.5px; }
     .more { gap: 6px; }
     .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; min-height: 44px; }
