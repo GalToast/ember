@@ -1,15 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const checker = resolve(root, 'scripts', 'check-types.mjs');
 const baselinePath = resolve(root, 'scripts', 'type-check-baseline.json');
-const probePath = resolve(root, 'src', '__typecheck_gate_probe__.ts');
 
-function runChecker() {
-  return spawnSync(process.execPath, [checker], {
+function runChecker(extraArgs = []) {
+  return spawnSync(process.execPath, [checker, ...extraArgs], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
@@ -28,28 +27,26 @@ function check(name, condition, detail) {
   }
 }
 
-try {
-  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
-  check('baseline exists with stable signature metadata', baseline?.version === 1
-    && typeof baseline?.signature === 'string'
-    && Object.keys(baseline?.diagnostics || {}).length > 0);
+const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+check('baseline exists with stable signature metadata', baseline?.version === 1
+  && typeof baseline?.signature === 'string'
+  && Object.keys(baseline?.diagnostics || {}).length > 0);
 
-  const clean = runChecker();
-  check('clean tree passes the baseline gate', clean.status === 0, (clean.stdout + clean.stderr).slice(-500));
+const clean = runChecker();
+check('clean tree passes the baseline gate', clean.status === 0,
+  `${clean.stdout || ''}${clean.stderr || ''}`.slice(-500));
 
-  writeFileSync(probePath, "export const probe: number = 'not a number';\n", 'utf8');
-  const mutated = runChecker();
-  const mutatedOutput = `${mutated.stdout || ''}${mutated.stderr || ''}`;
-  check('new diagnostic fails the gate', mutated.status === 1, mutatedOutput.slice(-500));
-  check('new diagnostic is named in the failure', mutatedOutput.includes('__typecheck_gate_probe__.ts')
-    && mutatedOutput.includes('2322'), mutatedOutput.slice(-500));
-} finally {
-  try { unlinkSync(probePath); } catch { /* no probe file left behind */ }
-}
+// In-memory probe: no source file is written, so parallel lanes cannot see a
+// transient error in their own `npm run check`.
+const injected = runChecker(['--inject-probe']);
+const injectedOutput = `${injected.stdout || ''}${injected.stderr || ''}`;
+check('injected new diagnostic fails the gate', injected.status === 1, injectedOutput.slice(-500));
+check('new diagnostic is named in the failure', injectedOutput.includes('__type_check_injected_probe__.ts')
+  && injectedOutput.includes('99999'), injectedOutput.slice(-500));
 
-const afterCleanup = runChecker();
-check('probe cleanup restores green', afterCleanup.status === 0,
-  `${afterCleanup.stdout || ''}${afterCleanup.stderr || ''}`.slice(-500));
+const afterProbe = runChecker();
+check('gate remains green after in-memory probe', afterProbe.status === 0,
+  `${afterProbe.stdout || ''}${afterProbe.stderr || ''}`.slice(-500));
 
 console.log(`type-check-gate: ${ok} pass, ${fail} fail`);
 process.exit(fail === 0 ? 0 : 1);

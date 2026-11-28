@@ -20,6 +20,7 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(scriptDir, '..');
 const baselinePath = resolve(scriptDir, 'type-check-baseline.json');
 const update = process.argv.includes('--update-baseline');
+const injectProbe = process.argv.includes('--inject-probe');
 
 const svelteCheckBin = resolve(root, 'node_modules', 'svelte-check', 'bin', 'svelte-check');
 const args = [
@@ -71,6 +72,16 @@ if (diagnostics.length === 0 && run.status !== 0) {
   process.exit(1);
 }
 
+// Regression-only: exercises the baseline comparison without mutating the shared tree.
+if (injectProbe) {
+  diagnostics.push({
+    type: 'ERROR',
+    filename: 'src/__type_check_injected_probe__.ts',
+    code: 99999,
+    message: 'Injected probe diagnostic for gate regression test',
+  });
+}
+
 function signature(entry) {
   return [
     normalizeFilename(entry.filename),
@@ -88,6 +99,11 @@ for (const entry of diagnostics) {
 
 function sortedEntries(map) {
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+
+if (update && injectProbe) {
+  console.error('[check-types] --update-baseline and --inject-probe cannot be combined.');
+  process.exit(1);
 }
 
 if (update) {
