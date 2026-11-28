@@ -123,6 +123,28 @@ Measure with `npm run preflight:extreme`. A rule-based `type` derivation was **m
 most prompts are third-person narrative. Types and soften variants must come from the lane that writes
 the cards.
 
+## Landing a deck is eleven sites, not one file
+
+Measured 2026-11-28, landing the 600-card extreme deck under the owner's ruling (own vibe, ceiling lifted to
+the deck minimum). Putting the JSON in `content/decks/` does **nothing**: decks are explicitly imported in
+`src/lib/game.svelte.ts`, never globbed. The full list is asserted by
+`tests/extreme-ingest-wiring.test.mjs` (11 checks, skips cleanly while the deck file is absent):
+
+`schema.ts` DeckId union · the import · `ALL_DECKS` · the `DECKS` map · `decksFor(mode)` · `decksForMode(m)` ·
+`Mode` union · `MODES` tile entry · the Setup tile's ceiling lift · **both** App default-deck filters ·
+`CardArt`'s explicit-adult set.
+
+Three of those fail **silently**, which is why the gate exists rather than a checklist:
+
+- **Two vibe→deck authorities.** Setup renders `decksFor`; the reducer sets the night from `decksForMode`,
+  which used to re-derive from `ALL_DECKS.filter(...)`. Adding a deck to `ALL_DECKS` alone leaked it into
+  Heat and Mixup while the screen promised otherwise. `decksForMode` now delegates to `decksFor` — one
+  authority, divergence impossible — and `game.test.mjs` asserts the two agree for every vibe.
+- **Default deck filters.** `ALL_DECKS.filter((d) => d !== 'inferno')` is the first-load night. A new 18+
+  deck lands in it preselected unless excluded explicitly (two sites).
+- **Adult art set.** `CardArt`'s `ADULT_DECKS` decides which decks get the explicit band; omitting the new
+  deck renders the gentle motif without any error.
+
 ## Anatomy vocabulary
 
 House style is anatomy-neutral for `spark`, `closer`, `slowburn`, `afterdark`, `curious`.
@@ -135,6 +157,7 @@ inferno is exempt.
 ## Gates wired into `npm test`
 
 `lint-decks`, `lint-fit`, `lint-games`, `sw-cache`, `heat-ceiling`, `lint-art`, `lint-recipes`,
-`anatomy-scoping`, `preflight-extreme`, `frame-stats`, `art-recipe`, `analyze-typing`. The two
+`anatomy-scoping`, `preflight-extreme`, `extreme-ingest-wiring`, `frame-stats`, `art-recipe`,
+`analyze-typing`. The two
 content scanners no-op loudly when `content/art` or `content/recipes` does not exist yet, so they can be
 wired before any art lands.

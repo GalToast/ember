@@ -6,7 +6,7 @@ A couples party game for one phone and a TV. Truth, dare, challenges, ice breake
 
 ## The decks
 
-800 cards across six decks (+ your own):
+1,400 cards across seven decks (+ your own):
 
 | Deck | Heat | Cards | What it is |
 |---|---|---|---|
@@ -16,9 +16,10 @@ A couples party game for one phone and a TV. Truth, dare, challenges, ice breake
 | After Dark | 18+ | 150 | explicit — sex exploration, all invitation |
 | Curious | 18+ | 150 | kink exploration for two curious people |
 | Inferno | 18+ | 200 | all spice bombs, hardcore — you were warned (literally) |
+| Extreme | 18+ | 600 | levels 7-10 only — the deck that begins where the others stop |
 | **Our Deck** | yours | ∞ | cards you write in-app, dealt into every mode |
 
-Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (the hot decks) · **Inferno** (all bombs, warning screen before entry) · **Pass-the-Phone** (private cards each player reads alone).
+Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (the hot decks) · **Inferno** (all bombs, warning screen before entry) · **Extreme** (the 600-card level 7-10 deck; choosing it lifts the heat ceiling to 7 so it never opens empty) · **Pass-the-Phone** (private cards each player reads alone).
 
 ## Mechanics
 
