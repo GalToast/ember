@@ -48,12 +48,15 @@ Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (
 Decks are JSON in `content/decks/`. House style lives in [CONTENT-GUIDE.md](./CONTENT-GUIDE.md). The gate battery:
 
 ```bash
+npm run check          # svelte-check + tsc, baseline-gated (only NEW type errors fail)
 npm test               # engine + persistence invariants (1061 assertions, no extra deps)
 npm run lint           # deck lint + fit envelope (see below)
 npm run lint:decks     # schema, levels, banned/clinical words, sense gates (my/I, slash),
                        # anatomy-neutral, soften coverage, love coverage, dupes
 node scripts/near-dupe-audit.mjs   # trigram near-duplicate scan (exit 1 on a pair > 0.85)
 ```
+
+`npm run check` uses `tsconfig.json` and `scripts/type-check-baseline.json`: pre-existing diagnostics are allowed, a new diagnostic (or a count increase) fails. After intentionally fixing baseline errors, run `npm run check:types:update` to clean the baseline. The baseline gate itself is regression-tested in `tests/type-check-gate.test.mjs`.
 
 Every gate that exists caught a real defect at least once. `npm run lint` also enforces
 the fit envelope: the card is `overflow:hidden`, so text that doesn't fit is silently cut —

@@ -52,8 +52,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: gates (deck lint + fit + engine tests)
+      - name: gates (type check + deck lint + fit + engine tests)
         run: |
+          npm run check
           npm run lint
           npm test
       - run: npm run build
