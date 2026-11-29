@@ -105,9 +105,12 @@ rather than being deleted. The bare screen stops showing a second row of selecta
 made the chips read as low-effort next to the vibe tiles.
 
 **Status:** prepared as `C:/tmp/ember-r1.patch` and type-checked in a prep worktree (`errors=34`,
-`baseline=36`, `new=0`). **Not landed** — it reverses the earlier ITEM-1 decision to keep deck picking
-reachable, so it waits for the owner, and it also waits for the RAM window in which this lane agreed to run
-no builds. Expected effect when landed: the budget *gains* ~44 px of slack (746/746 → ~702/746 at 360×780).
+`baseline=36`, `new=0`). **Not landed.** The relationship to ITEM-1 is **CONTESTED**: the primary task
+text (owner message `1794520593112`) is unavailable on this box, so the dated `Setup.svelte` comment and
+this retrospective doc must not be used to claim a settled owner ruling either way. R1 keeps fine control
+reachable behind one disclosure; a future primary source decides whether that restores or reverses ITEM-1.
+The RAM window has closed. Expected effect when landed: the budget *gains* ~44 px of slack
+(746/746 → ~702/746 at 360×780), to be measured, not assumed.
 
 ## Anatomy vocabulary
 
