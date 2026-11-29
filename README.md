@@ -91,6 +91,9 @@ node tests/tap-targets.journey.mjs # 44px floors + the one-screen budget, three 
 node tests/setup-item1.journey.mjs # the setup surface: slider aria/keyboard, pointer mapping, budget
 ```
 
+The "what are we skipping" (limits-first) idea and what it would cost — a per-card content tag across
+1,400 cards — is costed in [`docs/content-tags.md`](docs/content-tags.md).
+
 The setup screen's layout contract — why it fits one screen, what was removed to get there, the three
 rejected designs and the seven layout traps — is in [`docs/setup-surface.md`](docs/setup-surface.md).
 Read it before touching `Setup.svelte` or `HeatMatrix.svelte`.
