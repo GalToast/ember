@@ -74,7 +74,13 @@ node tests/consent-release.journey.mjs # consent, heat, privacy, pause, wheel, t
 node tests/passthephone.journey.mjs# private cards + handoff + resume privacy
 node tests/sound.journey.mjs       # audio wiring + mute persistence
 node tests/custom.journey.mjs      # write/validate/persist/draw custom cards
+node tests/tap-targets.journey.mjs # 44px floors + the one-screen budget, three viewports
+node tests/setup-item1.journey.mjs # the setup surface: slider aria/keyboard, pointer mapping, budget
 ```
+
+The setup screen's layout contract — why it fits one screen, what was removed to get there, the three
+rejected designs and the seven layout traps — is in [`docs/setup-surface.md`](docs/setup-surface.md).
+Read it before touching `Setup.svelte` or `HeatMatrix.svelte`.
 
 ## Android packaging
 
