@@ -3,8 +3,12 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const tri = (s) => { s = s.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim(); const t = new Set(); for (let i = 0; i < s.length - 2; i++) t.add(s.slice(i, i + 3)); return t; };
 const entries = [];
-for (const f of readdirSync('content/decks').filter(f => f.endsWith('.json'))) {
-  const d = JSON.parse(readFileSync(`content/decks/${f}`, 'utf8'));
+// EMBER_DECKS_DIR, so a mutation test can point this audit at a planted deck instead of the real ones.
+// Two other scripts (lint-fit, and this one until 2026-11-29) silently ignored it, which makes a gate
+// impossible to mutation-prove: the probe passes because it never saw the fixture.
+const DECKS_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
+for (const f of readdirSync(DECKS_DIR).filter(f => f.endsWith('.json'))) {
+  const d = JSON.parse(readFileSync(`${DECKS_DIR}/${f}`, 'utf8'));
   for (const c of d.cards) entries.push({ id: c.id, deck: d.id, text: c.text, g: tri(c.text) });
 }
 const out = [];
