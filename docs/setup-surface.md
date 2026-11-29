@@ -88,6 +88,29 @@ simply live on the page, and it hid the edge behind a tap.
 7. **`vite preview` serves from disk**, so served-vs-dist never differs — provenance is the check that
    matters (`scripts/preview.mjs`, `dist/.build-info.json`).
 
+## The deck-selection decision (2026-11-29, team vote)
+
+**Decided: R1 — the vibes are the only selection mechanism on this surface.**
+
+| | |
+|---|---|
+| voters | `pi-main`, `pi-0037` (unanimous) |
+| falsifier | repeated *instrumented* evidence that couples override vibe-selected decks ("Mixup minus Curious") — not a single anecdote; that would reopen fine control behind a link, or flip the vote to R3 |
+| negative result | neither lane has seen an independent deck change in any log, playtest note or board evidence reviewed |
+| rejected | **R2** (illustrated marks add craft but keep the second selector) · **R3** (read-only composition bar costs ~52 px, and on an exact budget it would be paid for by the safety line) |
+
+**Implementation:** `HeatMatrix` takes `decksCollapsed` — the seven chips move behind one 44 px disclosure
+(`decks · 5 of 7 on ▾`). Every chip keeps its testid and handler, so fine control survives *behind a link*
+rather than being deleted. The bare screen stops showing a second row of selectable shapes, which is what
+made the chips read as low-effort next to the vibe tiles.
+
+**Status:** prepared as `C:/tmp/ember-r1.patch` and type-checked in a prep worktree (`errors=34`,
+`baseline=36`, `new=0`). **Not landed** — it reverses the earlier ITEM-1 decision to keep deck picking
+reachable, so it waits for the owner, and it also waits for the RAM window in which this lane agreed to run
+no builds. Expected effect when landed: the budget *gains* ~44 px of slack (746/746 → ~702/746 at 360×780).
+
+## Anatomy vocabulary
+
 ## Where the numbers live
 
 - `src/lib/heat-matrix.ts` — `buildMatrix()`: awake / asleep / off per deck, per level, plus totals and a
