@@ -114,6 +114,24 @@ late — the failure this caused is described under gate 2.
 4. `node scripts/lint-fit.mjs` — reads `content/decks` only (**no** `EMBER_DECKS_DIR`), so stage the
    deck in a tree where `content/decks` is that directory.
 
+### Two exempt lists, and they are not the same list
+
+`ANATOMY_EXEMPT_DECKS` (extreme, inferno) and `TEXT_CAP_BY_DECK` (extreme only, 260) answer different
+questions and must stay independent: **inferno is anatomy-exempt but NOT text-cap-exempt**. That is why one
+is a Set and the other a Map — collapsing them into a single "exempt" set would silently give inferno a
+260-character cap it was never granted.
+
+### Quoted speech is stripped before the sense gate, and the stripper has one rule
+
+A card may put first person in a character's mouth; it may not narrate in first person. The gate therefore
+strips quoted speech first. The rule is: **a single quote is a delimiter only when it is NOT between two
+word characters.** The older `("[^"]*"|'[^']*')` regex broke on every contraction — `'I'm still inside'`
+ends at the apostrophe — which produced eleven false positives on the extreme deck in one run. The stripper
+also refuses to swallow the rest of a card when a quote is left unclosed, so a typo cannot hide narrator
+voice. Both behaviours are asserted in `tests/strip-quoted-speech.test.mjs` and
+`tests/lint-decks-quote-sense.test.mjs`, and `lint-decks` now runs as the FIRST command in `npm test`
+because it was once absent from the chain while the lint script reported 590 failures.
+
 `type`/`soften`/`love` come **only** from the sidecar, never from a rule — see the rejected typing
 analysis above. A sidecar transcribed from the drop's own `- Type:` / `- Soften:` fields is therefore a
 faithful cross-check of a hand-authored one.
