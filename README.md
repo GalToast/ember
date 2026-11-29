@@ -50,7 +50,8 @@ Decks are JSON in `content/decks/`. House style lives in [CONTENT-GUIDE.md](./CO
 
 ```bash
 npm run check          # svelte-check + tsc, baseline-gated (only NEW type errors fail)
-npm test               # engine + persistence invariants (1061 assertions, no extra deps)
+npm test               # deck lint FIRST, then engine + persistence + artifact invariants;
+                       # 25 test files. On Windows it NEEDS a built APK (see below)
 npm run lint           # deck lint + fit envelope (see below)
 npm run lint:decks     # schema, levels, banned/clinical words, sense gates (my/I, slash),
                        # anatomy-neutral, soften coverage, love coverage, dupes
@@ -58,6 +59,18 @@ node scripts/near-dupe-audit.mjs   # trigram near-duplicate scan (exit 1 on a pa
 ```
 
 `npm run check` uses `tsconfig.json` and `scripts/type-check-baseline.json`: pre-existing diagnostics are allowed, a new diagnostic (or a count increase) fails. After intentionally fixing baseline errors, run `npm run check:types:update` to clean the baseline. The baseline gate itself is regression-tested in `tests/type-check-gate.test.mjs`.
+
+Two things about `npm test` that cost a cycle to work out:
+
+- **`scripts/lint-decks.mjs` runs FIRST in the chain.** It used to run only via `npm run lint`, so a deck that
+  violated the text cap could land with `npm test` green — which is exactly what happened to the 600-card
+  extreme deck (590 failures, unnoticed for a day). It cannot be skipped now.
+- **On Windows, `npm test` requires a built APK.** `tests/signing-verify.test.mjs` throws
+  `no APK available` rather than skipping: the file's own reasoning is that a release gate which skips on a
+  missing artifact can be made to pass by deleting the artifact. On Linux (the Pages runner) it skips loudly
+  instead, because `android/app/build/` is gitignored and apksigner cannot run there. So a red
+  `signing-verify` on this box means **build one** (`npx cap sync android && cd android && ./gradlew.bat assembleDebug`),
+  not that signing broke.
 
 Every gate that exists caught a real defect at least once. `npm run lint` also enforces
 the fit envelope: the card is `overflow:hidden`, so text that doesn't fit is silently cut —
