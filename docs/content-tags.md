@@ -25,9 +25,13 @@ So E needs one new axis: a per-card **tag set**.
 | | |
 |---|---|
 | cards to tag | **1,400** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 600) |
-| cards that would need a *human* decision | the adult decks (950) — a tag with consent consequences is not a place to trust a classifier |
-| cards that could be rule-derived | the gentle decks (450): they contain none of the risky categories by design, which is itself checkable |
-| realistic human rate | ~20–30 s per card to read and tick 3–6 tags → **8–12 hours** for the adult decks, once |
+| cards that would need a *human* decision | the **four `adult: true` decks = 1,100 cards** (curious 150, afterdark 150, inferno 200, extreme 600) |
+| cards that could be rule-derived | the **three non-adult decks = 300 cards** (spark, closer, slowburn): they contain none of the risky categories by design, which is itself checkable |
+| realistic human rate | ~20–30 s per card to read and tick 3–6 tags → **6–9 hours** for the adult decks, once |
+
+*(These numbers were wrong in the first version of this document — it said "950 adult / 450 gentle", which
+would have skipped 300 adult cards. Corrected 2026-11-30 by reading `adult:` off each deck file rather than
+adding up from memory.)*
 | ongoing cost | every new card needs tags before it can ship; the linter can enforce that |
 
 **A model may propose tags, but it must not be the authority.** The failure that matters is asymmetric: a
@@ -68,7 +72,7 @@ Two rules that matter more than the list:
 - **Does an exclusion override the deck choice, or warn?** If someone excludes `anal` and picks `inferno`, the
   deck they chose may become nearly empty — the honest UI is the matrix saying "0 cards in reach at these
   limits", which is exactly what it is built to show.
-- **Who writes the 950 tag decisions?** That is Fred or muse, not a lane: it is a content judgement about his
+- **Who writes the 1,100 tag decisions?** That is Fred or muse, not a lane: it is a content judgement about his
   own cards.
 
 ## Status
@@ -76,7 +80,8 @@ Two rules that matter more than the list:
 **Not started.** No schema change, no tags on any card. The prototype that motivated it is
 `C:/tmp/ember-setup-v3.html` (variant E), and its honest caveat is printed on the prototype itself.
 
-The cheap version, if the 8–12 hours is too much right now: tag only the **200 inferno** and **600 extreme**
-cards (800 of 1,400), since those are the decks where categories actually diverge; the gentle decks get a
-single `tags: ['gentle']` by rule. That halves the review and still covers every card where an exclusion
-could matter.
+The only honest cheap version: tag the **four adult decks** (1,100 cards, 6–9 hours) and give the three
+non-adult decks a single rule-derived `gentle` tag. There is no version that skips `curious` or `afterdark`,
+tempting as it is — they are `adult: true`, so an exclusion has to be able to reach them. My first draft
+proposed tagging only inferno + extreme, which would have shipped 300 adult cards with no category tags at
+all: a consent hole, in the one direction that matters.

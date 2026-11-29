@@ -55,7 +55,8 @@ Two traps worth knowing before you run anything:
 
 ## Landed 2026-11-28 → 11-30 (newest first)
 
-- `8d923d5` docs: E costed — 8–12 h of human tagging, cheap version = inferno+extreme only
+- `8d923d5` docs: E costed — **1,100 adult cards** need human tags (6–9 h); corrected 2026-11-30 (the first
+  draft said 950 and proposed skipping curious+afterdark, which are `adult: true`)
 - `ac58653` fix: the near-dupe report no longer writes into a tracked file
 - `14b5aab` test: near-dupe gate is mutation-proven; `EMBER_DECKS_DIR` honoured (it was ignored)
 - `13b759c` docs: ITEM-1 scope marked **contested** (primary task text unavailable on this box)
