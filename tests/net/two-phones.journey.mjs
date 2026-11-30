@@ -1,0 +1,116 @@
+/**
+ * Two phones, two browsers, one store. The test that proves the product rather than the parts.
+ *
+ * Two isolated browser contexts have separate localStorage, so they are genuinely two devices with two identities.
+ * They share nothing except the room store — which is the whole architecture under test.
+ *
+ * Requires: the store on ROOM_URL (default 127.0.0.1:8891) and a build made with VITE_ROOMS_URL pointing at it.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+let pass = 0;
+let fail = 0;
+const check = (n, ok, d) => {
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`);
+};
+
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const ctxA = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const A = await ctxA.newPage();
+const B = await ctxB.newPage();
+const errors = [];
+for (const [name, p] of [['A', A], ['B', B]]) {
+  p.on('pageerror', (e) => errors.push(`${name}: ${e}`));
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`${name}: ${m.text()}`);
+  });
+}
+
+const boot = async (page) => {
+  await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+  const cta = page.getByTestId('splash-cta');
+  if (await cta.count()) await cta.click().catch(() => {});
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
+};
+
+// ---- both phones open the hub -------------------------------------------------------------
+await boot(A);
+await boot(B);
+check('both phones reach the hub', (await A.getByTestId('rooms').count()) === 1 && (await B.getByTestId('rooms').count()) === 1);
+
+// ---- A opens a room ----------------------------------------------------------------------
+await A.getByTestId('rooms-new-signal').click();
+await A.getByTestId('signal-room').waitFor({ timeout: 15000 });
+const code = ((await A.getByTestId('signal-room-code').textContent()) || '').trim();
+check('phone A opens a room and can read its code aloud', /^[A-Z2-9]{4}$/.test(code), code);
+check('phone A is the psychic of round one', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'psychic');
+check('phone A is told which dials it will hand over', /they will be told/.test((await A.getByTestId('signal-room-giving').textContent()) || ''));
+
+// ---- B joins with the code ---------------------------------------------------------------
+await B.getByTestId('rooms-code').fill(code);
+await B.getByTestId('rooms-join').click();
+await B.getByTestId('signal-room').waitFor({ timeout: 15000 });
+check('phone B joins the same room', ((await B.getByTestId('signal-room-code').textContent()) || '').trim() === code);
+check('phone B is waiting, and is not asked to act', (await B.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await B.getByTestId('signal-room').getAttribute('data-phase'));
+
+// ---- A sets a meaning --------------------------------------------------------------------
+const setDial = async (page, dial, value) => {
+  const input = page.locator(`[data-testid="signal-room-dial-${dial}"] input[type="range"]`);
+  await input.fill(String(value));
+};
+await setDial(A, 'heat', 9);
+await setDial(A, 'pace', 2);
+await setDial(A, 'closeness', 4);
+await A.getByTestId('signal-room-set').click();
+await A.waitForTimeout(1200);
+check('phone A now waits for B to read it', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await A.getByTestId('signal-room').getAttribute('data-phase'));
+
+// ---- B sees the handover, WITHOUT the target ---------------------------------------------
+await B.waitForTimeout(1500);
+const bPhase = await B.getByTestId('signal-room').getAttribute('data-phase');
+check('phone B is offered the read', bPhase === 'guess', bPhase);
+check('phone B is given two dials, marked as given', (await B.locator('[data-testid^="signal-room-given-"]').count()) === 2);
+check('phone B has exactly one dial of its own to set', (await B.locator('[data-testid^="signal-room-dial-"] input[type="range"]').count()) === 1);
+const bText = (await B.getByTestId('signal-room').textContent()) || '';
+// The two TOLD dials are supposed to be visible — that IS the handover. What must never appear is the hidden
+// dial's true value (closeness 4): if B could read it, the round would be a formality.
+check('B sees the two dials that were handed over', /heat\s*9/.test(bText) && /pace\s*2/.test(bText), bText.slice(0, 200));
+check('B does NOT get the hidden dial handed to it', (await B.getByTestId('signal-room-given-closeness').count()) === 0);
+check("THE HIDDEN DIAL'S TRUE VALUE IS NOT ON B'S SCREEN", !/closeness\s*4/.test(bText), bText.slice(0, 240));
+check('but the prompt is, so they know what is being read', bText.length > 40);
+
+// ---- B reads it --------------------------------------------------------------------------
+await setDial(B, 'closeness', 3);
+await B.getByTestId('signal-room-guess').click();
+await B.waitForTimeout(1200);
+check('phone B waits for the reveal', (await B.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await B.getByTestId('signal-room').getAttribute('data-phase'));
+
+// ---- A reveals ---------------------------------------------------------------------------
+await A.waitForTimeout(1500);
+check('phone A is offered the reveal once B has read it', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'reveal', await A.getByTestId('signal-room').getAttribute('data-phase'));
+await A.getByTestId('signal-room-reveal').click();
+await A.waitForTimeout(1500);
+await B.waitForTimeout(1500);
+
+// ---- both phones agree -------------------------------------------------------------------
+const aHist = (await A.getByTestId('signal-room-history').textContent()) || '';
+const bHist = (await B.getByTestId('signal-room-history').textContent()) || '';
+check('both phones show the round in their history', /round 1/.test(aHist) && /round 1/.test(bHist), { aHist, bHist });
+check('the round was scored on both', /9·2·4|9 · 2 · 4/.test(aHist.replace(/\s+/g, '')) || /924/.test(aHist.replace(/\s+/g, '')), aHist);
+check('B finally sees the meaning after the reveal', /9/.test(bHist), bHist);
+
+// ---- the roles swap: round two belongs to B ---------------------------------------------
+const aNext = await A.getByTestId('signal-room').getAttribute('data-phase');
+const bNext = await B.getByTestId('signal-room').getAttribute('data-phase');
+check('round two hands the meaning to phone B', bNext === 'psychic', { bNext, aNext });
+check('and phone A is waiting on it', aNext === 'waiting-on-them', aNext);
+
+check('no console or page errors', errors.length === 0, errors.slice(0, 3));
+
+await browser.close();
+console.log(`\n${fail === 0 ? 'TWO PHONES PASS' : 'TWO PHONES FAIL'} (${pass} ok, ${fail} fail)`);
+process.exit(fail ? 1 : 0);

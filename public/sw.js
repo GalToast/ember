@@ -54,6 +54,26 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  /**
+   * NEVER CACHE ANYTHING THAT IS NOT ONE OF OUR OWN IMMUTABLE ASSETS.
+   *
+   * The first version cached every non-navigation GET cache-first, which silently swallowed the ROOM STORE: the
+   * first pull of a room was cached and every later pull returned that same stale body, so a partner's move never
+   * arrived and the phone sat on "waiting" forever while the store was perfectly correct. Found by the two-browser
+   * journey, not by any unit test — the bug lived in the gap between the app and the wire.
+   *
+   * Two rules now: cross-origin is none of our business (the store is another origin), and same-origin only gets
+   * cached when it is a content-hashed asset or the shell. A query string means data, not a file.
+   */
+  const sameOrigin = url.origin === self.location.origin;
+  const cacheable =
+    sameOrigin &&
+    !url.search &&
+    (SHELL_PATHS.test(url.pathname) ||
+      /^\/(assets|icons|fonts)\//.test(url.pathname) ||
+      /\.(js|css|woff2?|png|jpe?g|svg|webp|ico)$/i.test(url.pathname));
+  if (!cacheable) return; // let the browser talk to the network, untouched
+
   // hashed assets: cache-first (a new build brings new filenames)
   e.respondWith(
     caches.match(e.request).then(

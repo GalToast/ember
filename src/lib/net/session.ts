@@ -11,7 +11,7 @@
  * other person is across the room or across the country is a deployment detail.
  */
 import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport';
-import { loadIdentity, roomFor, upsertRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
+import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
@@ -44,7 +44,26 @@ export function setStore(next: KeyValueStore): void {
 export function getTransport(): Transport {
   if (transport) return transport;
   const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
-  transport = base ? httpTransport({ baseUrl: base }) : loopbackTransport({ persistKey: 'ember.loopback.rooms.v1' });
+  if (base) {
+    // Realtime needs a push channel, and EventSource is the one every WebView has. Without it the client still
+    // works — it just polls on focus, which is exactly the async behaviour, so a missing EventSource degrades to
+    // async rather than breaking.
+    const hasEventSource = typeof EventSource !== 'undefined';
+    transport = httpTransport({
+      baseUrl: base,
+      ...(hasEventSource
+        ? {
+            eventSource: (url: string) => new EventSource(url) as unknown as {
+              close(): void;
+              onmessage: ((e: MessageEvent) => void) | null;
+              addEventListener(t: string, fn: () => void): void;
+            },
+          }
+        : {}),
+    });
+  } else {
+    transport = loopbackTransport({ persistKey: 'ember.loopback.rooms.v1' });
+  }
   return transport;
 }
 
@@ -59,6 +78,14 @@ export function getIdentity(): Promise<Identity> {
 
 export async function rememberRoom(identity: Identity, patch: Parameters<typeof upsertRoom>[1]): Promise<Identity> {
   const next = upsertRoom(identity, patch);
+  await saveIdentity(store, next);
+  identityPromise = Promise.resolve(next);
+  return next;
+}
+
+/** Leave a room. Same one-cache rule as rememberRoom, or the list and the router disagree about what exists. */
+export async function forgetRoomEverywhere(identity: Identity, code: string): Promise<Identity> {
+  const next = forgetRoom(identity, code);
   await saveIdentity(store, next);
   identityPromise = Promise.resolve(next);
   return next;

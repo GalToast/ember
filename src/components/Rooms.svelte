@@ -10,28 +10,25 @@
  * async should never be told their partner is ignoring them.
  */
   import {
-    loadIdentity,
-    saveIdentity,
     summarise,
     roomLine,
-    forgetRoom,
-    upsertRoom,
-    roomFor,
     newIdentity,
     type Identity,
     type RoomSummary,
     type KeyValueStore,
   } from '../lib/net/identity';
-  import { loopbackTransport, type Transport } from '../lib/net/transport';
+  import type { Transport } from '../lib/net/transport';
+  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore } from '../lib/net/session';
 
   let {
     onopen,
     store,
-    transport = loopbackTransport(),
+    transport = getTransport(),
   }: {
     /** open a room: the shell decides which game and which screen */
     onopen?: (code: string, game: string) => void;
     store?: KeyValueStore;
+    /** defaults to the session's transport, so the list and the router can never disagree about where rooms live */
     transport?: Transport;
   } = $props();
 
@@ -53,7 +50,7 @@
     },
   };
 
-  const kv = store ?? webStore;
+  if (store) setStore(store);
 
   let identity: Identity = $state(newIdentity());
   let ready = $state(false);
@@ -63,7 +60,7 @@
 
   $effect(() => {
     let alive = true;
-    loadIdentity(kv).then((id) => {
+    getIdentity().then((id) => {
       if (!alive) return;
       identity = id;
       ready = true;
@@ -76,9 +73,15 @@
   const rooms = $derived(summarise(identity));
   const trimmed = $derived(joining.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4));
 
-  const persist = async (next: Identity) => {
-    identity = next;
-    await saveIdentity(kv, next);
+  /**
+   * Every write goes through the session, which owns the one identity cache.
+   *
+   * The first version saved to the store directly and the session kept its own copy — so the hub could not see a
+   * room the list had just created, and joining a room answered "that room is not on this phone any more". One
+   * cache, one writer.
+   */
+  const persist = async (patch: Parameters<typeof rememberRoom>[1]) => {
+    identity = await rememberRoom(identity, patch);
   };
 
   /** Create a room and sit in seat a. The partner joins with the four letters. */
@@ -89,17 +92,15 @@
     try {
       const code = await transport.create();
       await transport.join(code, 'a', identity.id);
-      await persist(
-        upsertRoom(identity, {
-          code,
-          seat: 'a',
-          cursor: 0,
-          turn: null,
-          game,
-          lastAt: Date.now(),
-          joinedAt: Date.now(),
-        }),
-      );
+      await persist({
+        code,
+        seat: 'a',
+        cursor: 0,
+        turn: null,
+        game,
+        lastAt: Date.now(),
+        joinedAt: Date.now(),
+      });
       onopen?.(code, game);
     } catch (e) {
       error = `could not open a room: ${String((e as Error).message ?? e)}`;
@@ -110,36 +111,37 @@
 
   /** Join with four letters. The seat is the one that is free — a couple should not have to reason about 'a'/'b'. */
   const join = async () => {
-    if (working || trimmed.length !== 4) return;
+    // CAPTURE the code first: `trimmed` is $derived from the input, and clearing the input below would recompute
+    // it to '' — the first version passed an empty code to the router and the room looked lost.
+    const code = trimmed;
+    if (working || code.length !== 4) return;
     working = true;
     error = '';
     try {
       let seat: 'a' | 'b' = 'b';
       try {
-        await transport.join(trimmed, 'b', identity.id);
+        await transport.join(code, 'b', identity.id);
       } catch (e) {
         const message = String((e as Error).message ?? e);
         if (/taken/.test(message)) {
           seat = 'a';
-          await transport.join(trimmed, 'a', identity.id);
+          await transport.join(code, 'a', identity.id);
         } else {
           throw e;
         }
       }
-      const pull = await transport.pull(trimmed, seat, 0);
-      await persist(
-        upsertRoom(identity, {
-          code: trimmed,
-          seat,
-          cursor: pull.head,
-          turn: pull.turn,
-          game: 'unknown',
-          lastAt: Date.now(),
-          joinedAt: Date.now(),
-        }),
-      );
+      const pull = await transport.pull(code, seat, 0);
+      await persist({
+        code,
+        seat,
+        cursor: pull.head,
+        turn: pull.turn,
+        game: 'signal',
+        lastAt: Date.now(),
+        joinedAt: Date.now(),
+      });
       joining = '';
-      onopen?.(trimmed, 'unknown');
+      onopen?.(code, 'signal');
     } catch (e) {
       error = String((e as Error).message ?? e);
     } finally {
@@ -148,7 +150,7 @@
   };
 
   const forget = async (code: string) => {
-    await persist(forgetRoom(identity, code));
+    identity = await forgetRoomEverywhere(identity, code);
   };
 
   const openRoom = (s: RoomSummary) => onopen?.(s.code, s.game);
