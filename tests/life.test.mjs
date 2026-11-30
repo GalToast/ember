@@ -179,6 +179,47 @@ function TENSE_COUNT() {
   check('the same seed and policy produce the same life', a.age === b.age && a.ending === b.ending && JSON.stringify(a.resources) === JSON.stringify(b.resources));
 }
 
+// ---- entropy: closeness needs maintaining ------------------------------------------
+{
+  // Rule test, not an emergent one: one chapter, one option, arithmetic from the event's own effects.
+  let s = beginLife(31);
+  const ev = s.current;
+  const before = s.resources.closeness;
+  s = tapLife(s, 'a', 0);
+  s = tapLife(s, 'b', 0);
+  s = resolveChapter(s, 31);
+  const expected = Math.min(10, Math.max(0, before - 1 + (ev.options[0].effects.closeness ?? 0) + 1));
+  check('closeness = start - 1 entropy + option + 1 aligned', s.resources.closeness === expected, { before, after: s.resources.closeness, expected });
+}
+
+// ---- forced chapters: an empty resource comes back as a chapter ----------------------
+{
+  // Choose the event too: a rule test that accepts whatever the deal hands it is testing the deal.
+  const withEffect = (res) => EVENTS.find((e) => e.options.some((o) => (o.effects[res] ?? 0) < 0));
+  const pickBurning = (ev, res) => ((ev.options[0].effects[res] ?? 0) <= (ev.options[1].effects[res] ?? 0) ? 0 : 1);
+
+  const evE = withEffect('energy');
+  let s = { ...beginLife(33), current: evE, resources: { closeness: 6, friction: 2, energy: 1, money: 6 } };
+  const pe = pickBurning(evE, 'energy');
+  s = tapLife(s, 'a', pe);
+  s = tapLife(s, 'b', pe);
+  s = resolveChapter(s, 33);
+  check('energy at the floor queues burnout', s.forcedNext === 'burnout', { forcedNext: s.forcedNext, energy: s.resources.energy, phase: s.phase });
+  if (s.phase === 'chapter') {
+    s = nextChapter(s, 33);
+    check('and the next chapter is the forced one', s.current?.id === 'burnout', s.current?.id);
+    check('the forced chapter offers two hard options', s.current?.options.length === 2);
+  }
+
+  const evM = withEffect('money');
+  let m = { ...beginLife(35), current: evM, resources: { closeness: 6, friction: 2, energy: 8, money: 1 } };
+  const pm = pickBurning(evM, 'money');
+  m = tapLife(m, 'a', pm);
+  m = tapLife(m, 'b', pm);
+  m = resolveChapter(m, 35);
+  check('an empty wallet queues broke', m.forcedNext === 'broke', { forcedNext: m.forcedNext, money: m.resources.money });
+}
+
 // ---- every chapter is reachable --------------------------------------------------------------
 {
   const ids = new Set();

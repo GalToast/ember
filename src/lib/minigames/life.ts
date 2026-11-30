@@ -188,6 +188,30 @@ export const EVENTS: LifeEvent[] = [
 ];
 
 /**
+ * Chapters you do not choose. They arrive when a resource is bottomed out — burnout when energy is gone,
+ * broke when money is gone — and they only offer hard options. This is what makes the economy bite: a
+ * resource at 0 stops being a number and starts being a chapter.
+ */
+export const FORCED: Record<'burnout' | 'broke', LifeEvent> = {
+  burnout: {
+    id: 'burnout', stage: 'midlife', category: 'health',
+    text: 'You have nothing left. Something has to stop.',
+    options: [
+      { label: 'Take a month off, properly', style: 'soft', effects: { energy: 4, money: -2, closeness: 1 } },
+      { label: 'Keep going on fumes', style: 'guarded', effects: { energy: 1, friction: 2, closeness: -1 } },
+    ],
+  },
+  broke: {
+    id: 'broke', stage: 'midlife', category: 'money',
+    text: 'The money ran out. This month is a scramble.',
+    options: [
+      { label: 'Ask for help', style: 'soft', effects: { money: 2, closeness: -1, friction: 1 } },
+      { label: 'Sell something you like', style: 'practical', effects: { money: 2, energy: -1 } },
+    ],
+  },
+};
+
+/**
  * A secret objective for the whole life. The pair is always dealt objects in tension, so agreement is
  * never free — that is the game, and it is also the exposure: what each of you wanted, unsaid.
  */
@@ -260,6 +284,8 @@ export interface LifeState {
   decisions: Decision[];
   lastOutcome: string | null;
   objectives: { a: Objective; b: Objective };
+  /** a chapter that arrives because a resource ran out, not because you picked it */
+  forcedNext: 'burnout' | 'broke' | null;
   ending: Ending | null;
   /** the line that closes the story */
   epilogue: string | null;
@@ -276,12 +302,19 @@ export function initLife(seed = 0): LifeState {
     decisions: [],
     lastOutcome: null,
     objectives: dealObjectives(seed),
+    forcedNext: null,
     ending: null,
     epilogue: null,
   };
 }
 
 /** The chapter's event. Deterministic per stage + seed, so a life is repeatable. */
+/** The next chapter's event, including a forced one if a resource bottomed out. */
+export function eventForState(state: LifeState, seed = 0): LifeEvent {
+  if (state.forcedNext) return FORCED[state.forcedNext];
+  return eventFor(state.chapter, seed);
+}
+
 export function eventFor(chapter: number, seed = 0): LifeEvent {
   const age = AGES[Math.min(chapter, AGES.length - 1)];
   const stage = stageOf(age);
@@ -291,7 +324,7 @@ export function eventFor(chapter: number, seed = 0): LifeEvent {
 }
 
 export function beginLife(seed = 0): LifeState {
-  return { ...initLife(seed), phase: 'decide', current: eventFor(0, seed) };
+  return { ...initLife(seed), phase: 'decide', current: eventForState(initLife(seed), seed) };
 }
 
 export function tapLife(state: LifeState, player: 'a' | 'b', option: 0 | 1): LifeState {
@@ -310,6 +343,9 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
   const ev = state.current;
   const { a, b } = state.taps;
   const res = { ...state.resources };
+  // ENTROPY: closeness drifts down by one every chapter. Relationships are maintenance, not a ratchet —
+  // without this, agreeing twice pins closeness at 10 for the rest of the life and stops meaning anything.
+  res.closeness -= 1;
   let outcome: Decision['outcome'];
   let line: string;
 
@@ -334,6 +370,10 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
     line = 'Neither of you said anything. The years decided for you.';
   }
   for (const r of RESOURCES) res[r] = clamp(res[r]);
+
+  // The neglect comes back: an empty resource queues its own chapter. Checked before the ending states so a
+  // couple can be broke and still together, which is the honest order of things.
+  const forcedNext: 'burnout' | 'broke' | null = res.energy <= 0 ? 'burnout' : res.money <= 0 ? 'broke' : null;
 
   const decision: Decision = {
     chapter: state.chapter,
@@ -361,6 +401,7 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
       resources: res,
       decisions,
       lastOutcome: line,
+      forcedNext,
       ending: 'apart',
       epilogue:
         res.closeness <= 0
@@ -385,6 +426,7 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
         resources: res,
         decisions,
         lastOutcome: line,
+        forcedNext,
         ending: 'story-end',
         epilogue: `The story ends at ${nextAge}. Not a choice either of you made.`,
       };
@@ -402,6 +444,7 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
       resources: res,
       decisions,
       lastOutcome: line,
+      forcedNext,
       ending: 'together',
       epilogue: `You reach ${nextAge} still in it together. That is the whole game.`,
     };
@@ -417,12 +460,13 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
     resources: res,
     decisions,
     lastOutcome: line,
+    forcedNext,
   };
 }
 
 export function nextChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'chapter') return state;
-  return { ...state, phase: 'decide', current: eventFor(state.chapter, seed) };
+  return { ...state, phase: 'decide', current: eventForState(state, seed), forcedNext: null };
 }
 
 // -----------------------------------------------------------------------------------
