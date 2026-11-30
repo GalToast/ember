@@ -414,13 +414,15 @@
 
   /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
      The tint runs the label, the hairline under the meta row, and the card's own rim — structural,
-     not a colour dot. Deck is public data, so this can never betray a seeded card (Tier-1). */
+     not a colour dot. Deck is public data, so this can never betray a seeded card (Tier-1).
+     The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
+     its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
+     kind of card; rim + hairline = which deck. */
   .meta {
     display: flex; align-items: center; gap: 12px; color: var(--ink-dim);
     border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
     padding-bottom: 8px;
   }
-  .type { color: color-mix(in oklab, var(--tint, var(--ember)) 58%, var(--ink-dim)); }
   .card { outline: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 16%, transparent); outline-offset: -1px; }
   .type {
     display: inline-flex; align-items: center; gap: 7px;
