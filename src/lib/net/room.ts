@@ -1,0 +1,261 @@
+/**
+ * A room, for two people who each have the app.
+ *
+ * The whole design rests on one decision: **redaction happens at the wire, not in the UI.** A phone must never be
+ * sent the thing it is not allowed to know, because any "hide it in the view" scheme is one devtools panel away
+ * from being a lie. So the room owns a total-ordered log of events, and `viewFor(room, seat)` returns a COPY with
+ * other seats' secrets replaced by a tombstone. The transport sends views, never the log.
+ *
+ * That single property is what makes the games work at all: Signal's psychic can set a private target, Trade's
+ * two rankings can be private until the reveal, Cascade's stakes can be visible to one seat and not the other —
+ * and the asymmetry is real rather than cosmetic, because the bytes are not on the other phone.
+ *
+ * Pure: no socket, no timer, no storage. The transport is somebody else's problem, deliberately.
+ */
+
+export type Seat = 'a' | 'b';
+export type SeatId = string;
+
+/** Every move is one of these. `secret` payloads are visible to their author and to nobody else until revealed. */
+export type EventType =
+  | 'seat-join'
+  | 'move' // a public move: both seats see it
+  | 'secret' // a private move: only its author sees the payload
+  | 'reveal' // publish a previously private payload (the payoff moment)
+  | 'state'; // an authoritative snapshot: both seats see it
+
+export interface RoomEvent {
+  /** position in the total order; must equal `room.log.length` when appended */
+  seq: number;
+  /** who sent it — the room rejects an event claiming a seat that connection does not hold */
+  seat: Seat;
+  type: EventType;
+  /** opaque to the room: the game reducer owns this shape */
+  payload: unknown;
+  /** ms since the epoch, set by the sender; the room never uses it for ordering */
+  at: number;
+}
+
+export interface Room {
+  code: string;
+  seats: Partial<Record<Seat, SeatId>>;
+  /** whose turn it is, when the game is turn-based; null means either seat may move */
+  turn: Seat | null;
+  log: RoomEvent[];
+  /** bump on every accepted event, so a client can tell a stale view from a fresh one */
+  version: number;
+  /** seats whose secrets are no longer secret */
+  revealedSeats: Seat[];
+}
+
+export const REDACTED = '[hidden]' as const;
+
+export type Outcome = { ok: true; room: Room } | { ok: false; reason: string };
+
+/** A four-letter code, no ambiguous characters: someone will read this aloud across a room. */
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export function roomCode(seed = Math.random()): string {
+  let s = '';
+  let x = Math.floor(Math.abs(seed) * 1e9) || 1;
+  for (let i = 0; i < 4; i++) {
+    s += ALPHABET[x % ALPHABET.length];
+    x = Math.floor(x / ALPHABET.length) + 7919;
+  }
+  return s;
+}
+
+export function createRoom(code = roomCode()): Room {
+  return { code, seats: {}, turn: null, log: [], version: 0, revealedSeats: [] };
+}
+
+/** A seat is taken once; the same connection may reclaim its own seat (reconnect). */
+export function join(room: Room, seat: Seat, id: SeatId): Outcome {
+  const held = room.seats[seat];
+  if (held && held !== id) return { ok: false, reason: `seat ${seat} is taken` };
+  if (held === id) return { ok: true, room };
+  const other: Seat = seat === 'a' ? 'b' : 'a';
+  if (room.seats[other] === id) return { ok: false, reason: `connection already holds seat ${other}` };
+  return { ok: true, room: { ...room, seats: { ...room.seats, [seat]: id }, version: room.version + 1 } };
+}
+
+export function bothSeated(room: Room): boolean {
+  return Boolean(room.seats.a && room.seats.b);
+}
+
+/**
+ * Append an event. This is the whole authorisation surface, so it is strict on purpose:
+ *  - the sender must hold the seat it claims
+ *  - the event must sit at the end of the total order (no gaps, no rewinds)
+ *  - on a turn-based game, only the seat whose turn it is may move
+ *  - a `reveal` must name a seat that has already emitted secrets
+ */
+export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome {
+  if (room.seats[event.seat] !== senderId) return { ok: false, reason: `connection does not hold seat ${event.seat}` };
+  if (event.seq !== room.log.length) return { ok: false, reason: `out of order: expected seq ${room.log.length}, got ${event.seq}` };
+  if (room.turn !== null && event.type !== 'seat-join' && event.seat !== room.turn && event.type !== 'state') {
+    return { ok: false, reason: `not seat ${event.seat}'s turn` };
+  }
+  if (event.type === 'reveal') {
+    const p = event.payload as { seat?: Seat } | null;
+    const target = p?.seat;
+    if (target !== 'a' && target !== 'b') return { ok: false, reason: 'reveal must name a seat' };
+    if (!room.log.some((e) => e.type === 'secret' && e.seat === target)) {
+      return { ok: false, reason: `seat ${target} has no secret to reveal` };
+    }
+  }
+  const revealedSeats =
+    event.type === 'reveal' && !room.revealedSeats.includes((event.payload as { seat: Seat }).seat)
+      ? [...room.revealedSeats, (event.payload as { seat: Seat }).seat]
+      : room.revealedSeats;
+  const turn = event.type === 'state' ? room.turn : nextTurn(room, event);
+  return { ok: true, room: { ...room, log: [...room.log, event], version: room.version + 1, revealedSeats, turn } };
+}
+
+/**
+ * Turn passing is a game rule, so the room does not invent one: it alternates by default, and a game that needs
+ * something else sends a `state` event that sets `turn` explicitly.
+ */
+function nextTurn(room: Room, event: RoomEvent): Seat | null {
+  if (room.turn === null) return null;
+  if (event.type === 'secret' || event.type === 'move') return room.turn === 'a' ? 'b' : 'a';
+  return room.turn;
+}
+
+/**
+ * What a seat's phone is allowed to receive.
+ *
+ * Other seats' `secret` events keep their envelope (so the UI can show "they have chosen") but lose the payload
+ * unless that seat has since been revealed. This is the function the transport calls — nothing else should ever
+ * hand a log to a client.
+ */
+export function viewFor(room: Room, seat: Seat): Room {
+  const log = room.log.map((e) => {
+    if (e.type !== 'secret') return e;
+    if (e.seat === seat) return e;
+    if (room.revealedSeats.includes(e.seat)) return e; // revealed: safe to publish in full
+    return { ...e, payload: REDACTED };
+  });
+  return { ...room, log };
+}
+
+/** Merge events received from the peer. Idempotent: an already-known seq is dropped, not duplicated. */
+export function adopt(room: Room, incoming: RoomEvent[], senderId: SeatId): Outcome {
+  let next = room;
+  for (const e of incoming) {
+    if (e.seq < next.log.length) continue; // already have it
+    const out = append(next, e, senderId);
+    if (!out.ok) return out;
+    next = out.room;
+  }
+  return { ok: true, room: next };
+}
+
+/**
+ * A fingerprint of the log's shape — not its contents. Two seats compare this to detect a fork cheaply: same
+ * length and same per-event (seq, seat, type) means they are playing the same game, whatever their secrets are.
+ */
+export function digest(room: Room): string {
+  let h = 0x811c9dc5;
+  for (const e of room.log) {
+    const s = `${e.seq}:${e.seat}:${e.type};`;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+/** The event a game sends to start a turn-based round. Convenience so games do not hand-build envelopes. */
+export function event(room: Room, seat: Seat, type: EventType, payload: unknown, at = 0): RoomEvent {
+  return { seq: room.log.length, seat, type, payload, at };
+}
+
+/* ---------------------------------------------------------------------------------------------------------
+ * TWO CLOCKS, ONE LOG.
+ *
+ * Realtime and async are the same protocol with a different cursor speed. In realtime the cursor advances while
+ * you watch (a socket pushes each new seq); in async it advances when you next open the app (an HTTP GET with
+ * ?since=N). No game needs to know which one is running — that is why this stays transport-free.
+ * ------------------------------------------------------------------------------------------------------- */
+
+/** How many events a client has seen. Persisted per device, per room; that is the whole of "async". */
+export type Cursor = number;
+
+export const START: Cursor = 0;
+
+/** Everything after a cursor. This is what an async client asks for when it comes back a day later. */
+export function since(room: Room, cursor: Cursor): RoomEvent[] {
+  return room.log.filter((e) => e.seq >= cursor);
+}
+
+/** The cursor a fully caught-up client holds. */
+export function head(room: Room): Cursor {
+  return room.log.length;
+}
+
+export interface Watch {
+  /** true when this seat owes the next move */
+  yourTurn: boolean;
+  /** the seat you are waiting on, when it is not your turn */
+  waitingOn: Seat | null;
+  /** events this seat has not seen yet, redacted for it */
+  unread: number;
+  /** events in the room's order, including your own */
+  total: number;
+}
+
+/**
+ * The home-screen question for an async room: "is it on me, or on them?" Redaction is applied first, so the
+ * unread count never leaks a secret's payload — only that something happened.
+ */
+export function watch(room: Room, seat: Seat, cursor: Cursor): Watch {
+  const view = viewFor(room, seat);
+  const pending = view.log.filter((e) => e.seq >= cursor);
+  const other: Seat = seat === 'a' ? 'b' : 'a';
+  if (room.turn === null) {
+    return { yourTurn: false, waitingOn: bothSeated(room) ? null : other, unread: pending.length, total: view.log.length };
+  }
+  return {
+    yourTurn: room.turn === seat,
+    waitingOn: room.turn === seat ? null : room.turn,
+    unread: pending.length,
+    total: view.log.length,
+  };
+}
+
+/**
+ * Async needs a nudge, not a timeout: nobody loses a game because they went to work. `staleness` is how long the
+ * room has sat on the other seat, so the UI can say "waiting on them since Tuesday" without inventing a rule.
+ */
+export function staleness(room: Room, now: number): { since: number; tooQuiet: boolean } {
+  const last = room.log.length ? room.log[room.log.length - 1] : null;
+  const since = last ? Math.max(0, now - last.at) : 0;
+  return { since, tooQuiet: since > 1000 * 60 * 60 * 48 }; // two days of silence is worth mentioning
+}
+
+/**
+ * What a game must declare to be playable in each mode. Realtime means "decisions depend on reacting to the other
+ * person within a second"; async means "each turn is a decision you can make alone and come back to".
+ */
+export interface ModeSupport {
+  realtime: boolean;
+  async: boolean;
+  /** async turns in a typical full game — what the home screen counts down */
+  turns?: number;
+  /** realtime: does a player ever need the other's *live* reaction (not just their last move)? */
+  needsPresence?: boolean;
+}
+
+/**
+ * A seat's device identity. Persisted by the shell (Capacitor Preferences / localStorage), never by the room.
+ * Two seats may share one device (pass-the-phone) — that is the loopback transport, not a special case here.
+ */
+export interface DeviceIdentity {
+  id: SeatId;
+  name: string;
+}
+
+export function sameDevice(a: Room, b: Room): boolean {
+  return a.code === b.code && digest(a) === digest(b) && a.version === b.version;
+}
