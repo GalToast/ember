@@ -19,6 +19,7 @@
   import Icon from './Icon.svelte';
   import Rooms from './Rooms.svelte';
   import SignalRoom from './SignalRoom.svelte';
+  import HotColdRoom from './HotColdRoom.svelte';
   import { clientFor, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -232,6 +233,8 @@
     <div class="room-veil" data-testid="room-veil">
       {#if room.game === 'signal'}
         <SignalRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {:else if room.game === 'hot-cold'}
+        <HotColdRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else}
         <!-- honest about what exists: an adapter can be built and tested before its screen is, and opening the
              wrong game would be worse than saying so -->
