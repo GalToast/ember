@@ -22,6 +22,7 @@
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
+  import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
 
   const persisted = $state(load());
@@ -197,6 +198,15 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   /** the private card currently held (already drawn + marked seen) */
   let privateCard = $state<Card | null>(null);
   let card = $state<Card | null>(null);
+
+  // Session counter: record the card the couple actually reached, on EVERY path that puts a card on
+  // screen (fresh deal, resume, pass-the-phone). A single hook on the reactive card is safer than
+  // sprinkling calls through the dealers — three deal paths exist and I only found two by reading.
+  $effect(() => {
+    const id = card?.id;
+    if (!id) return;
+    countNow((s) => recordCardSeen(Math.max(count, 1), s));
+  });
   /**
    * Screen-reader announcement for the deal (2026-11-25). The card swaps in place with no focus
    * move, so without a live region a screen-reader user hears nothing when a new card arrives —
@@ -401,7 +411,19 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   // (its 2.2 s timer set a flag nothing read). See the splash block's comment.
   let beginAfterSplash = $state(false);
 
+  // --- session counters: local only, no network, no PII -------------------------------------
+  // Three questions this answers that the product could not answer before: did a night finish, at which
+  // card did it stop, did the couple come back. Read with summarize(parse(localStorage[COUNTERS_KEY])).
+  const COUNTERS_KEY = 'ember.counters';
+  function countNow(fn: (state: import('./lib/instrument/session-counters').State) => import('./lib/instrument/session-counters').State) {
+    try {
+      const next = fn(parseCounters(localStorage.getItem(COUNTERS_KEY)));
+      localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
+    } catch { /* counters are a nicety; a night still plays */ }
+  }
+
   function onStartNight() {
+    countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
     clearNight();
     if (persisted.nights.length === 0) {
       beginAfterSplash = true;
@@ -465,6 +487,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     if (!c) { end(); return; }
     privateCard = c;
     count += 1;
+    countNow((s) => recordCardSeen(count, s));
     night.drawIndex += 1;
     night.seen = [...night.seen, c.id];
     trackLove(night, c);
@@ -563,6 +586,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       night.drawIndex = n.drawIndex || 0;
       night.lastBombIndex = n.lastBombIndex ?? -99;
       seedSeen(card.id ? [...night.seen, card.id] : night.seen);
+      countNow((s) => recordCardSeen(count, s));
       screen = 'play';
       persistNight();
     } else {

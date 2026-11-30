@@ -1,6 +1,6 @@
 export type NightOutcome = 'completed' | 'abandoned';
 
-type State = {
+export type State = {
 	nightsStarted: number;
 	nightsCompleted: number;
 	nightsAbandoned: number;
