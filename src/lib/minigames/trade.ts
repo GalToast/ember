@@ -1,0 +1,267 @@
+/**
+ * Trade — the only game in the roster where the two of you have to talk to reach a decision.
+ *
+ * Each partner is dealt three prompts and ranks them privately, in the order they would actually want to live
+ * them. Then both orderings are revealed and the pair get sixty seconds to agree on ONE. What they agree on is
+ * the round; how they got there is the game.
+ *
+ * Pure: no DOM, no storage, no clock. The component feeds elapsed time and picks; this module decides.
+ *
+ * Scope note: the pool is PROMPTS, not cards. Whether a game may deal a card is decision D2; until it is
+ * answered this game touches no deck and no consent surface.
+ */
+
+export type PromptId = string;
+
+export interface Prompt {
+  id: PromptId;
+  text: string;
+}
+
+/** Twenty-four prompts, so a deal of three rarely repeats across rounds. Situations, not instructions. */
+export const PROMPTS: Prompt[] = [
+  { id: 'p01', text: 'A weekend with no phones and no plans.' },
+  { id: 'p02', text: 'Dinner at the place you cannot afford.' },
+  { id: 'p03', text: 'A long drive with nothing to listen to but each other.' },
+  { id: 'p04', text: 'The first night in a city neither of you knows.' },
+  { id: 'p05', text: 'A rainy Sunday indoors with the curtains shut.' },
+  { id: 'p06', text: 'A party where you only know each other.' },
+  { id: 'p07', text: 'Breakfast at six, before anyone else is awake.' },
+  { id: 'p08', text: 'A walk that turns into four hours.' },
+  { id: 'p09', text: 'The cinema, back row, film nobody wants to see.' },
+  { id: 'p10', text: 'A cheap hotel with a balcony and a bad view.' },
+  { id: 'p11', text: 'Cooking something that takes all afternoon.' },
+  { id: 'p12', text: 'A beach in winter, coats on.' },
+  { id: 'p13', text: 'The same bar you went to on your first night.' },
+  { id: 'p14', text: 'A train journey with a picnic.' },
+  { id: 'p15', text: 'Staying in and finally watching the thing.' },
+  { id: 'p16', text: 'A market at eight in the morning.' },
+  { id: 'p17', text: 'The drive home after a good wedding.' },
+  { id: 'p18', text: 'A hotel room with terrible wallpaper.' },
+  { id: 'p19', text: 'A gig you both feel too old for.' },
+  { id: 'p20', text: 'Nothing at all, for a whole afternoon.' },
+  { id: 'p21', text: 'A museum you have both walked past for years.' },
+  { id: 'p22', text: 'The last table in a restaurant about to close.' },
+  { id: 'p23', text: 'A swim in water that is too cold.' },
+  { id: 'p24', text: 'A late-night walk with no destination.' },
+];
+
+export const PROMPTS_BY_ID: Record<PromptId, Prompt> = Object.fromEntries(PROMPTS.map((p) => [p.id, p]));
+
+export type Phase = 'intro' | 'rank' | 'veil' | 'negotiate' | 'play' | 'end';
+
+/** How long the pair get to agree, once both orderings are open. */
+export const NEGOTIATE_MS = 60_000;
+export const ROUNDS = 3;
+export const DEAL_SIZE = 3;
+
+export type Outcome = 'free' | 'agreed' | 'expired';
+
+export interface Round {
+  deal: PromptId[];
+  /** player one's order, most wanted first */
+  a: PromptId[] | null;
+  b: PromptId[] | null;
+  /** the prompt the round settled on; null while the clock is still running */
+  pick: PromptId | null;
+  outcome: Outcome | null;
+  /** ms left on the negotiation clock, once it starts */
+  msLeft: number;
+}
+
+export interface TradeState {
+  phase: Phase;
+  roundIndex: number;
+  rounds: Round[];
+  /** the order the active player is building, most wanted first */
+  draft: PromptId[];
+  /** which player is ranking: 0 = one, 1 = two */
+  ranker: 0 | 1;
+}
+
+const shuffle = (ids: PromptId[], seed: number): PromptId[] => {
+  const out = ids.slice();
+  let s = Math.abs(Math.floor(seed)) || 1;
+  for (let i = out.length - 1; i > 0; i--) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    const j = s % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+/** A deal: DEAL_SIZE distinct prompts, deterministic per seed + round. */
+export function deal(seed: number, roundIndex: number): PromptId[] {
+  const all = PROMPTS.map((p) => p.id);
+  const mixed = shuffle(all, seed + roundIndex * 977);
+  return mixed.slice(0, DEAL_SIZE);
+}
+
+export function initTrade(): TradeState {
+  return { phase: 'intro', roundIndex: 0, rounds: [], draft: [], ranker: 0 };
+}
+
+export function beginTrade(state: TradeState, seed: number): TradeState {
+  return {
+    ...state,
+    phase: 'rank',
+    roundIndex: 0,
+    ranker: 0,
+    draft: [],
+    rounds: [{ deal: deal(seed, 0), a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS }],
+  };
+}
+
+/**
+ * Rank a prompt by moving it to a position. The draft must end up holding each dealt prompt exactly once, so
+ * this is a reorder of a complete list, never a partial one: a half-built order is not a decision.
+ */
+export function rank(state: TradeState, promptId: PromptId, position: number): TradeState {
+  if (state.phase !== 'rank') return state;
+  const round = state.rounds[state.roundIndex];
+  if (!round.deal.includes(promptId)) return state;
+  const without = state.draft.filter((id) => id !== promptId);
+  const at = Math.max(0, Math.min(without.length, Math.round(position)));
+  without.splice(at, 0, promptId);
+  return { ...state, draft: without };
+}
+
+/** Fill the draft with the remaining prompts in deal order, so "I do not care" is still an answer. */
+export function completeDraft(state: TradeState): TradeState {
+  if (state.phase !== 'rank') return state;
+  const round = state.rounds[state.roundIndex];
+  const missing = round.deal.filter((id) => !state.draft.includes(id));
+  return { ...state, draft: [...state.draft, ...missing] };
+}
+
+/** Commit the active player's order. Player one hands over; player two opens the negotiation. */
+export function commitRank(state: TradeState): TradeState {
+  if (state.phase !== 'rank') return state;
+  const complete = completeDraft(state);
+  const round = complete.rounds[complete.roundIndex];
+  if (complete.draft.length !== DEAL_SIZE) return complete;
+  const rounds = complete.rounds.slice();
+  if (complete.ranker === 0) {
+    rounds[complete.roundIndex] = { ...round, a: complete.draft };
+    return { ...complete, phase: 'veil', rounds, draft: [] };
+  }
+  rounds[complete.roundIndex] = { ...round, b: complete.draft };
+  return { ...complete, phase: 'negotiate', rounds, draft: [] };
+}
+
+export function passVeil(state: TradeState): TradeState {
+  if (state.phase !== 'veil') return state;
+  return { ...state, phase: 'rank', ranker: 1, draft: [] };
+}
+
+/** If both top picks are the same, the round is settled before the clock starts. */
+export function sameTop(state: TradeState): boolean {
+  const r = state.rounds[state.roundIndex];
+  return !!r?.a?.length && !!r?.b?.length && r.a[0] === r.b[0];
+}
+
+export function openNegotiation(state: TradeState): TradeState {
+  if (state.phase !== 'negotiate') return state;
+  if (sameTop(state)) {
+    const rounds = state.rounds.slice();
+    rounds[state.roundIndex] = { ...rounds[state.roundIndex], pick: rounds[state.roundIndex].a![0], outcome: 'free' };
+    return { ...state, phase: 'play', rounds };
+  }
+  return state;
+}
+
+/** Advance the negotiation clock. At zero the round expires and the fallback prompt plays. */
+export function tick(state: TradeState, dtMs: number): TradeState {
+  if (state.phase !== 'negotiate') return state;
+  const round = state.rounds[state.roundIndex];
+  const msLeft = Math.max(0, round.msLeft - dtMs);
+  if (msLeft > 0) {
+    const rounds = state.rounds.slice();
+    rounds[state.roundIndex] = { ...round, msLeft };
+    return { ...state, rounds };
+  }
+  const rounds = state.rounds.slice();
+  rounds[state.roundIndex] = { ...round, msLeft: 0, pick: fallbackPick(round), outcome: 'expired' };
+  return { ...state, phase: 'play', rounds };
+}
+
+/**
+ * An expired round still plays something: the prompt that BOTH put highest in their own order. That is stated
+ * up front on the clock, so expiry is an outcome the pair can see coming, not a punishment.
+ */
+export function fallbackPick(round: Round): PromptId {
+  const a = round.a ?? [];
+  const b = round.b ?? [];
+  // The prompt highest in BOTH orders, measured as the smallest combined rank. My first version returned the
+  // top of B's list if it appeared in A at all, which is not "highest in both" — it let one player's first
+  // choice win on a tie of shared indifference.
+  let best: PromptId | null = null;
+  let bestScore = Infinity;
+  for (const id of round.deal) {
+    const ia = a.indexOf(id);
+    const ib = b.indexOf(id);
+    if (ia === -1 && ib === -1) continue;
+    const score = (ia === -1 ? 99 : ia) + (ib === -1 ? 99 : ib);
+    if (score < bestScore) {
+      bestScore = score;
+      best = id;
+    }
+  }
+  return best ?? round.deal[0];
+}
+
+/** The pair agree, explicitly, before the clock runs out. */
+export function settle(state: TradeState, promptId: PromptId): TradeState {
+  if (state.phase !== 'negotiate') return state;
+  const round = state.rounds[state.roundIndex];
+  if (!round.deal.includes(promptId)) return state;
+  const rounds = state.rounds.slice();
+  rounds[state.roundIndex] = { ...round, pick: promptId, outcome: 'agreed' };
+  return { ...state, phase: 'play', rounds };
+}
+
+/** Play the picked prompt. The round's prompt is handed back to the surface, which frames it. */
+export function playRound(state: TradeState): TradeState {
+  if (state.phase !== 'play') return state;
+  const next = state.roundIndex + 1;
+  if (next >= ROUNDS) return { ...state, phase: 'end' };
+  return {
+    ...state,
+    phase: 'rank',
+    roundIndex: next,
+    ranker: 0,
+    draft: [],
+    rounds: [
+      ...state.rounds,
+      { deal: deal(1, next), a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS },
+    ],
+  };
+}
+
+export interface Tally {
+  free: number;
+  agreed: number;
+  expired: number;
+  played: number;
+}
+
+export function tally(state: TradeState): Tally {
+  const t: Tally = { free: 0, agreed: 0, expired: 0, played: 0 };
+  for (const r of state.rounds) {
+    if (!r.outcome) continue;
+    t.played++;
+    t[r.outcome]++;
+  }
+  return t;
+}
+
+/** Counts and a question. No verdict, no index. */
+export function closingLine(state: TradeState): string {
+  const t = tally(state);
+  if (!t.played) return 'No rounds were played.';
+  if (t.free === t.played) return `You wanted the same thing first, all ${t.played} times.`;
+  if (t.expired > 0) {
+    return `${t.free} free pick${t.free === 1 ? '' : 's'}, ${t.agreed} agreed, ${t.expired} ran out of time. What was the one you would not give up?`;
+  }
+  return `${t.free} free pick${t.free === 1 ? '' : 's'} and ${t.agreed} agreed after talking. Which one did you have to be persuaded about?`;
+}
