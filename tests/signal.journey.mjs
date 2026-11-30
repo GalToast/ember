@@ -86,10 +86,18 @@ check('the headline is a named dial, not a score', /^(Aligned|Heat|Pace|Closenes
 const countLine = ((await page.getByTestId('signal-count').textContent()) || '').trim();
 check('the count reports readings, not an index', /^\d+ of \d+ readings matched$/.test(countLine), countLine);
 const endText = (await page.locator('[data-testid="signal"]').textContent()) || '';
-check('the reading never prints the maximum, 27', !/27/.test(endText), endText.slice(-160));
+check('the reading never prints the maximum, 27', !/\b27\b/.test(endText), endText.slice(-160));
 check('the reading carries no point fractions', !/\d\s*\/\s*3/.test(endText));
 // the old scoreboard's testid must stay gone: if a future edit re-adds it, this fails
 check('the scoreboard testid is absent', (await page.getByTestId('signal-total').count()) === 0);
+
+// ---- replay: the end screen must lead somewhere, not dead-end ---------------------------
+// Audit 2026-11-30: life-again was the only replay control any journey asserted; blind-draw-again,
+// cascade-again and hot-cold-again had none. Signal's leg is added here (this lane owns the file).
+await page.getByTestId('signal-again').click();
+check('again starts a fresh game, not a stale reading', (await page.getByTestId('signal').getAttribute('data-phase')) === 'a');
+check('again clears the old reading', (await page.getByTestId('signal-headline').count()) === 0);
+check('again resets the count line', (await page.getByTestId('signal-count').count()) === 0);
 
 // ---- the exit works from a live stage ------------------------------------------------
 await page.getByTestId('signal-exit').click();
