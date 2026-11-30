@@ -103,6 +103,23 @@ if (endPhase === 'end') {
   check('another life returns to the veils', (await page.getByTestId('life-obj-a').count()) === 1);
 }
 
+// ---- between lives: the carry is a COUNTS table, shown and clearable (D1) -------------
+{
+  const stored = await page.evaluate(() => localStorage.getItem('ember:life:carry'));
+  check('a finished life writes a carry table', !!stored, stored);
+  check('the table holds category counts, no choices', !!stored && /^\{[^}]*"[a-z]+":\d+/.test(stored), stored);
+    // we are already on the veils (the leg above tapped Another life), so the carry line must be visible HERE
+  const showedCarry = (await page.getByTestId('life-carry').count()) === 1;
+  check('a new life says what it carried over', showedCarry);
+  if (showedCarry) {
+    check('and offers one-tap forget', (await page.getByTestId('life-carry-clear').count()) === 1);
+    await page.getByTestId('life-carry-clear').click();
+    await page.waitForTimeout(150);
+    check('forgetting wipes the table', (await page.evaluate(() => localStorage.getItem('ember:life:carry'))) === null);
+    check('and the line disappears', (await page.getByTestId('life-carry').count()) === 0);
+  }
+}
+
 // ---- exit from the record screen -----------------------------------------------------
 await page.getByTestId('life-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });

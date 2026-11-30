@@ -751,6 +751,8 @@ export interface LifeState {
   decisions: Decision[];
   lastOutcome: string | null;
   objectives: { a: Objective; b: Objective };
+  /** the categories this life was dealt harder because earlier lives split on them */
+  carriedIn: Category[];
   /** a chapter that arrives because a resource ran out, not because you picked it */
   forcedNext: 'burnout' | 'broke' | null;
   ending: Ending | null;
@@ -770,28 +772,91 @@ export function initLife(seed = 0): LifeState {
     lastOutcome: null,
     objectives: dealObjectives(seed),
     forcedNext: null,
+    carriedIn: [],
     ending: null,
     epilogue: null,
   };
 }
 
 /** The chapter's event. Deterministic per stage + seed, so a life is repeatable. */
+const CAT_LABEL: Record<Category, string> = {
+  money: 'money',
+  family: 'family',
+  work: 'work',
+  home: 'the home',
+  time: 'time',
+  play: 'play',
+  health: 'health',
+};
+
+/**
+ * BETWEEN LIVES: what one life leaves for the next (D1, answered by muse 2026-11-30).
+ *
+ * A COUNTS table, never the choice. The app may remember that this pair split on money four times; it may not
+ * remember WHICH way either of them went, because that is a position they might have changed their mind about
+ * and it would follow them into the next life. Counts are inspectable and clearable in one tap; positions are
+ * not ours to keep.
+ */
+export type Carry = Partial<Record<Category, number>>;
+
+/** The categories a finished life split on, counted. This is the whole record. */
+export function carryFrom(decisions: Decision[]): Carry {
+  const out: Carry = {};
+  for (const d of decisions) {
+    if (d.outcome !== 'split') continue;
+    out[d.category] = (out[d.category] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** Add one life's counts to the table. Pure: returns a new table. */
+export function mergeCarry(prev: Carry, next: Carry): Carry {
+  const out: Carry = { ...prev };
+  for (const [cat, n] of Object.entries(next) as Array<[Category, number]>) {
+    out[cat] = (out[cat] ?? 0) + n;
+  }
+  return out;
+}
+
+/** The categories that come back harder: split at least this many times across the lives recorded. */
+export function carriedCategories(carry: Carry, min = 2): Category[] {
+  return (Object.entries(carry) as Array<[Category, number]>)
+    .filter(([, n]) => n >= min)
+    .sort((a, b) => b[1] - a[1])
+    .map(([cat]) => cat);
+}
+
+/** What the couple is shown before a new life: a sentence, and the option to wipe it. */
+export function carryLine(carry: Carry, min = 2): string | null {
+  const carried = carriedCategories(carry, min);
+  if (!carried.length) return null;
+  const names = carried.map((c) => CAT_LABEL[c]);
+  return names.length === 1
+    ? `You have split on ${names[0]} before. This life will bring it back.`
+    : `You have split on ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} before. This life will bring them back.`;
+}
+
 /** The next chapter's event, including a forced one if a resource bottomed out. */
 export function eventForState(state: LifeState, seed = 0): LifeEvent {
   if (state.forcedNext) return FORCED[state.forcedNext];
-  return eventFor(state.chapter, seed);
+  return eventFor(state.chapter, seed, state.carriedIn);
 }
 
-export function eventFor(chapter: number, seed = 0): LifeEvent {
+export function eventFor(chapter: number, seed = 0, carry: Category[] = []): LifeEvent {
   const age = AGES[Math.min(chapter, AGES.length - 1)];
   const stage = stageOf(age);
-  const pool = EVENTS.filter((e) => e.stage === stage);
-  if (!pool.length) return EVENTS[EVENTS.length - 1];
+  const stagePool = EVENTS.filter((e) => e.stage === stage);
+  if (!stagePool.length) return EVENTS[EVENTS.length - 1];
+  // A carried category is doubled in the pool, so it comes up about twice as often without ever being forced.
+  // Nothing is guaranteed — the life still deals what it deals, which is what keeps the exposure honest.
+  const pool = stagePool.flatMap((e) => (carry.includes(e.category) ? [e, e] : [e]));
   return pool[(chapter * 3 + seed) % pool.length];
 }
 
-export function beginLife(seed = 0): LifeState {
-  return { ...initLife(seed), phase: 'decide', current: eventForState(initLife(seed), seed) };
+export function beginLife(seed = 0, carry: Carry = {}): LifeState {
+  const carriedIn = carriedCategories(carry);
+  const base = { ...initLife(seed), carriedIn };
+  return { ...base, phase: 'decide', current: eventForState(base, seed) };
 }
 
 export function tapLife(state: LifeState, player: 'a' | 'b', option: 0 | 1): LifeState {
@@ -959,15 +1024,7 @@ export interface Profile {
   ending: Ending;
 }
 
-const CAT_LABEL: Record<Category, string> = {
-  money: 'money',
-  family: 'family',
-  work: 'work',
-  home: 'the home',
-  time: 'time',
-  play: 'play',
-  health: 'health',
-};
+
 
 export function profileOf(state: LifeState): Profile {
   const byCat = new Map<Category, CategoryLine>();

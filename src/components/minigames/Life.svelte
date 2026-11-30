@@ -11,6 +11,9 @@
     resolveChapter,
     nextChapter,
     profileOf,
+    carryFrom,
+    mergeCarry,
+    carryLine,
     RESOURCES,
     type LifeState,
     type Resource,
@@ -19,10 +22,44 @@
 
   let { onclose }: { onclose: () => void } = $props();
 
+  // BETWEEN LIVES (D1): a COUNTS table in localStorage — never which way either of you went. The intro shows
+  // what carries over and offers to wipe it; the record says when it was used.
+  const CARRY_KEY = 'ember:life:carry';
+  const loadCarry = () => {
+    try {
+      const raw = localStorage.getItem(CARRY_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  };
+  let carry = $state<Record<string, number>>(loadCarry());
+  const clearCarry = () => {
+    carry = {};
+    try {
+      localStorage.removeItem(CARRY_KEY);
+    } catch {
+      /* storage is a nicety */
+    }
+  };
+
   type Veil = 'a' | 'b' | 'open';
   let veil = $state<Veil>('a');
   let seed = $state(4);
-  let life: LifeState = $state(beginLife(4));
+  let life: LifeState = $state(beginLife(4, loadCarry()));
+
+  // When a life ends, add its split counts to the table and deal the next life with it.
+  $effect(() => {
+    if (life.phase !== 'end') return;
+    const next = mergeCarry(carry, carryFrom(life.decisions));
+    if (JSON.stringify(next) === JSON.stringify(carry)) return;
+    carry = next;
+    try {
+      localStorage.setItem(CARRY_KEY, JSON.stringify(next));
+    } catch {
+      /* storage is a nicety */
+    }
+  });
 
   const newLife = () => {
     seed = Math.floor(Math.random() * 1e6);
@@ -70,6 +107,10 @@
       <p class="label">your objective for this life — read it, then hide it</p>
       <p class="obj" data-testid="life-obj-{veil}">{veil === 'b' ? life.objectives.b.text : life.objectives.a.text}</p>
       <p class="hint">Your partner never sees this. Neither of you is told the other's.</p>
+      {#if carryLine(carry)}
+        <p class="carry" data-testid="life-carry">{carryLine(carry)}</p>
+        <button class="ghost small" type="button" data-testid="life-carry-clear" onclick={clearCarry}>Forget what you carried</button>
+      {/if}
       <button
         class="primary"
         type="button"
@@ -169,6 +210,8 @@
   .label { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .obj { margin: 4px 0; font-size: clamp(20px, 4.6vmin, 28px); line-height: 1.3; max-width: 24ch; }
   .hint { margin: 0; font-size: 12px; color: var(--ink-dim); max-width: 34ch; }
+  .carry { margin: 4px 0 0; max-width: 36ch; font-size: 12.5px; color: var(--gold, #ffc46b); }
+  .ghost.small { min-height: 44px; padding: 0 14px; font-size: 12.5px; }
 
   .chapter-eye { margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   .event { margin: 2px 0 0; text-align: center; font-size: clamp(17px, 3.6vmin, 22px); line-height: 1.3; }

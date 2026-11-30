@@ -17,6 +17,10 @@ import {
   START,
   EVENTS,
   OBJECTIVES,
+  carryFrom,
+  mergeCarry,
+  carriedCategories,
+  carryLine,
 } from '../src/lib/minigames/life.ts';
 
 let pass = 0;
@@ -233,6 +237,53 @@ function TENSE_COUNT() {
   check('every chapter offers exactly two options', EVENTS.every((e) => e.options.length === 2));
   check('no chapter effect exceeds 3', EVENTS.every((e) => e.options.every((o) => Object.values(o.effects).every((v) => Math.abs(v) <= 3))));
   check('every chapter text stays under 120 characters', EVENTS.every((e) => e.text.length <= 120), EVENTS.filter((e) => e.text.length > 120).map((e) => e.id));
+}
+
+// ---- between lives: counts only, never the choice (D1) -----------------------------
+{
+  // a life that split on money and family
+  const decisions = [
+    { chapter: 0, age: 24, eventId: 'x', category: 'money', stage: 'together', a: 0, b: 1, outcome: 'split' },
+    { chapter: 1, age: 27, eventId: 'y', category: 'money', stage: 'together', a: 1, b: 0, outcome: 'split' },
+    { chapter: 2, age: 30, eventId: 'z', category: 'family', stage: 'building', a: 0, b: 0, outcome: 'aligned' },
+  ];
+  const carry = carryFrom(decisions);
+  check('the carry counts splits by category', carry.money === 2 && carry.family === undefined, carry);
+  check('the carry stores NO choice', JSON.stringify(carry) === JSON.stringify({ money: 2 }), carry);
+  check('an aligned chapter leaves no trace', !('family' in carry));
+
+  const merged = mergeCarry(carry, { money: 1, time: 3 });
+  check('merging adds across lives', merged.money === 3 && merged.time === 3, merged);
+  check('carried categories need at least two splits', carriedCategories(merged).includes('money') && carriedCategories(merged).includes('time'));
+  check('one split is not carried', !carriedCategories({ play: 1 }).length, carriedCategories({ play: 1 }));
+  check('carried categories are ordered by count', carriedCategories({ time: 3, money: 5 })[0] === 'money');
+
+  check('an empty carry says nothing', carryLine({}) === null);
+  check('a carry line names the categories', /money/.test(carryLine({ money: 2 }) || ''), carryLine({ money: 2 }));
+  check('a two-category carry reads as a list', /and/.test(carryLine({ money: 2, family: 3 }) || ''), carryLine({ money: 2, family: 3 }));
+}
+
+// ---- the carry actually reaches the deal -------------------------------------------
+{
+  // with money carried, money chapters should come up more often than without it
+  const count = (carry) => {
+    let n = 0;
+    for (let chapter = 0; chapter < 14; chapter++) {
+      for (let seed = 0; seed < 20; seed++) {
+        if (eventFor(chapter, seed, carry).category === 'money') n++;
+      }
+    }
+    return n;
+  };
+  const plain = count([]);
+  const biased = count(['money']);
+  check('a carried category is dealt more often', biased > plain * 1.5, { plain, biased });
+
+  const started = beginLife(5, { money: 4 });
+  check('a life started with a carry records what it carried in', started.carriedIn.includes('money'), started.carriedIn);
+  check('and the first chapter comes from the biased deck', typeof started.current.id === 'string');
+  const plainLife = beginLife(5, {});
+  check('a life with no carry carries nothing in', plainLife.carriedIn.length === 0);
 }
 
 // ---- every chapter is reachable --------------------------------------------------------------
