@@ -1,0 +1,65 @@
+name: CI (branch gate)
+
+# Why this file exists: deploy.yml runs the real gates, but only on push to master. The working
+# branch (ci/journey-gate) therefore never saw CI, and the only reason its tip was known-green was
+# a lane running the suite by hand in an isolated worktree. A gate that the branch you work on never
+# triggers is a gate you are trusting on faith.
+#
+# This mirrors deploy.yml's two jobs exactly so local-green and CI-green mean the same thing:
+#   gates    npm run check · npm run lint · npm test
+#   journeys build → serve dist on 127.0.0.1:4173 → npm run test:journeys
+on:
+  push:
+    branches-ignore: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: gates (type check + deck lint + fit + engine tests)
+        run: |
+          npm run check
+          npm run lint
+          npm test
+
+  journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Record the bundle this run judged
+        run: cat dist/.build-info.json || true
+      - name: Start preview and run journeys
+        env:
+          BASE: http://127.0.0.1:4173
+          PW_ROOT: ${{ github.workspace }}
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          PREVIEW_PID=$!
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173 >/dev/null && break
+            sleep 1
+          done
+          npm run test:journeys
+          kill $PREVIEW_PID
