@@ -47,7 +47,9 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    opacity: 0.04;
+    /* 2026-11-30: raised from 0.04 so the motif can carry the card's mass. At 0.04 it was invisible
+       on a phone and the lower half read as empty paper; the band above is the focal gesture. */
+    opacity: 0.09;
     pointer-events: none;
     z-index: 0;
   }
