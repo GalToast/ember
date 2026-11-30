@@ -1,0 +1,31 @@
+/**
+ * The minigame registry — one place that maps a game id to the component that plays it.
+ *
+ * Why this exists: `Closer.svelte` used an `{#if game === 'cascade'} … {:else if game === 'life'} …` chain,
+ * which means every new game edits a shared component. That is a merge conflict waiting to happen the moment
+ * two lanes add two games, and the blueprint asks us to fan out. A registry costs one import line per game
+ * and makes the dispatch data.
+ *
+ * A game is only registered here if it has (a) a pure reducer with its own test, and (b) a journey that plays
+ * it to a result. The registry is the roster of games that actually work, not the list of games that exist.
+ */
+import type { Component } from 'svelte';
+import type { GameId } from '../closer';
+import Cascade from '../../components/minigames/Cascade.svelte';
+import Life from '../../components/minigames/Life.svelte';
+
+export interface MinigameEntry {
+  /** the component owns its own stages (intro / run / result) and reports its own exit */
+  component: Component<{ onclose: () => void }>;
+  /** the pure reducer module, for docs and for tests that want to name it */
+  reducer: string;
+}
+
+export const MINIGAMES: Partial<Record<GameId, MinigameEntry>> = {
+  cascade: { component: Cascade, reducer: 'src/lib/minigames/cascade.ts' },
+  life: { component: Life, reducer: 'src/lib/minigames/life.ts' },
+};
+
+export function minigameFor(id: GameId): MinigameEntry | null {
+  return MINIGAMES[id] ?? null;
+}

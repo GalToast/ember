@@ -12,8 +12,7 @@
   // state machine thinks it has.
 
   import { GAMES, runPrompt, revealText, warmLine } from '../lib/closer';
-  import Cascade from './minigames/Cascade.svelte';
-  import Life from './minigames/Life.svelte';
+  import { minigameFor } from '../lib/minigames/registry';
   import type { GameId, CloserStage, CloserRound } from '../lib/closer';
 
   let {
@@ -53,6 +52,7 @@
   });
 
   const def = $derived(GAMES[game]);
+  const minigame = $derived(minigameFor(game));
   const prompt = $derived(runPrompt(game, round));
 
   // The thread's energy is the round's own clock — the only live number this screen
@@ -76,14 +76,11 @@
   const canTap = $derived(TAP_GAMES.includes(game));
 </script>
 
-{#if def.kind === 'minigame'}
-  <!-- A minigame owns its own stages, timer and result screen. The prompt runner below would box a
-       mechanic into a card layout, so it is bypassed entirely. -->
-  {#if game === 'cascade'}
-    <Cascade onclose={() => (onleave ?? onskip)()} />
-  {:else if game === 'life'}
-    <Life onclose={() => (onleave ?? onskip)()} />
-  {/if}
+{#if def.kind === 'minigame' && minigame}{@const MiniGame = minigame.component}
+    <!-- A minigame owns its own stages, timer and result screen. The prompt runner below would box a
+         mechanic into a card layout, so it is bypassed entirely. Dispatch is data (minigames/registry),
+         not an if-chain: two lanes adding two games must not edit the same line. -->
+    <MiniGame onclose={() => (onleave ?? onskip)()} />
 {:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
   <!-- the ember thread, here as the connector the round hangs from: p1 on the left,
