@@ -17,6 +17,18 @@
 
 export type Category = 'money' | 'family' | 'time' | 'mess' | 'play' | 'work';
 
+/**
+ * Every option carries a STAKE. This is the difference between a coin flip and a decision: before stakes, both
+ * options were free and matching was always correct, so the only question was "what will they press".
+ *
+ *  safe — matching grows the chain by one and restores nothing. Splitting still costs a thread.
+ *  bold — matching grows the chain by TWO and gives a thread back. Splitting costs the same single thread.
+ *
+ * So bold is only right when you think you are both going bold, and a pair that always plays safe bleeds threads
+ * it can never earn back. That is the tension the game was missing.
+ */
+export type Stake = 'safe' | 'bold';
+
 export interface CascadeEvent {
   id: string;
   category: Category;
@@ -24,6 +36,8 @@ export interface CascadeEvent {
   text: string;
   /** exactly two options, both short enough to tap without reading twice */
   options: [string, string];
+  /** one stake per option, same order */
+  stakes: [Stake, Stake];
 }
 
 export type Phase = 'intro' | 'run' | 'result';
@@ -66,24 +80,24 @@ export const CATEGORIES: Category[] = ['money', 'family', 'time', 'mess', 'play'
 
 /** A deck of micro-crises. Two options each, no "correct" answer — matching is the mechanic. */
 export const EVENTS: CascadeEvent[] = [
-  { id: 'buzz', category: 'time', text: "A phone buzzes at dinner.", options: ['Check it', 'Let it ring'] },
-  { id: 'split', category: 'money', text: 'The bill lands. Nobody reached first.', options: ['Split it', 'One of you takes it'] },
-  { id: 'mum', category: 'family', text: "Their mum calls on a Sunday morning.", options: ['Answer together', 'Let them call back'] },
-  { id: 'mess', category: 'mess', text: 'The kitchen is a disaster at 11pm.', options: ['Deal with it now', 'Morning'] },
-  { id: 'plan', category: 'time', text: 'Friday is free and unplanned.', options: ['Go out', 'Stay in'] },
-  { id: 'show', category: 'play', text: 'You both hated the film. Twenty minutes left.', options: ['Finish it', 'Bail'] },
-  { id: 'late', category: 'work', text: 'One of you is still working at nine.', options: ['Join them', 'Leave them to it'] },
-  { id: 'gift', category: 'money', text: 'A gift arrives that is clearly too much.', options: ['Say so', 'Say thank you'] },
-  { id: 'friend', category: 'family', text: "A friend's party starts in an hour. You are tired.", options: ['Go anyway', 'Stay home'] },
-  { id: 'chore', category: 'mess', text: 'The bin needs taking out. It is your turn. Allegedly.', options: ['Do it', 'Argue first'] },
-  { id: 'trip', category: 'play', text: 'A cheap flight to somewhere new appears.', options: ['Book it', 'Talk tomorrow'] },
-  { id: 'apology', category: 'family', text: 'Someone was short with the other at breakfast.', options: ['Bring it up', 'Let it go'] },
-  { id: 'meeting', category: 'work', text: 'A work dinner lands on your anniversary week.', options: ['Go', 'Say no'] },
-  { id: 'money-talk', category: 'money', text: 'A big purchase is on the table.', options: ['Decide tonight', 'Sleep on it'] },
-  { id: 'guest', category: 'family', text: 'Someone needs to stay for a week.', options: ['Yes', 'Not this time'] },
-  { id: 'snooze', category: 'time', text: 'The alarm is already on its third snooze.', options: ['Get up', 'Five more'] },
-  { id: 'gossip', category: 'play', text: 'The group chat is getting spicy.', options: ['Jump in', 'Watch'] },
-  { id: 'sick', category: 'work', text: 'One of you is clearly too ill to work.', options: ['Stay home', 'Push through'] },
+  { id: 'buzz', category: 'time', text: "A phone buzzes at dinner.", options: ['Check it', 'Let it ring'], stakes: ['bold', 'safe'] },
+  { id: 'split', category: 'money', text: 'The bill lands. Nobody reached first.', options: ['Split it', 'One of you takes it'], stakes: ['safe', 'bold'] },
+  { id: 'mum', category: 'family', text: "Their mum calls on a Sunday morning.", options: ['Answer together', 'Let them call back'], stakes: ['bold', 'safe'] },
+  { id: 'mess', category: 'mess', text: 'The kitchen is a disaster at 11pm.', options: ['Deal with it now', 'Morning'], stakes: ['bold', 'safe'] },
+  { id: 'plan', category: 'time', text: 'Friday is free and unplanned.', options: ['Go out', 'Stay in'], stakes: ['bold', 'safe'] },
+  { id: 'show', category: 'play', text: 'You both hated the film. Twenty minutes left.', options: ['Finish it', 'Bail'], stakes: ['safe', 'bold'] },
+  { id: 'late', category: 'work', text: 'One of you is still working at nine.', options: ['Join them', 'Leave them to it'], stakes: ['bold', 'safe'] },
+  { id: 'gift', category: 'money', text: 'A gift arrives that is clearly too much.', options: ['Say so', 'Say thank you'], stakes: ['bold', 'safe'] },
+  { id: 'friend', category: 'family', text: "A friend's party starts in an hour. You are tired.", options: ['Go anyway', 'Stay home'], stakes: ['bold', 'safe'] },
+  { id: 'chore', category: 'mess', text: 'The bin needs taking out. It is your turn. Allegedly.', options: ['Do it', 'Argue first'], stakes: ['safe', 'bold'] },
+  { id: 'trip', category: 'play', text: 'A cheap flight to somewhere new appears.', options: ['Book it', 'Talk tomorrow'], stakes: ['bold', 'safe'] },
+  { id: 'apology', category: 'family', text: 'Someone was short with the other at breakfast.', options: ['Bring it up', 'Let it go'], stakes: ['bold', 'safe'] },
+  { id: 'meeting', category: 'work', text: 'A work dinner lands on your anniversary week.', options: ['Go', 'Say no'], stakes: ['safe', 'bold'] },
+  { id: 'money-talk', category: 'money', text: 'A big purchase is on the table.', options: ['Decide tonight', 'Sleep on it'], stakes: ['bold', 'safe'] },
+  { id: 'guest', category: 'family', text: 'Someone needs to stay for a week.', options: ['Yes', 'Not this time'], stakes: ['bold', 'safe'] },
+  { id: 'snooze', category: 'time', text: 'The alarm is already on its third snooze.', options: ['Get up', 'Five more'], stakes: ['safe', 'bold'] },
+  { id: 'gossip', category: 'play', text: 'The group chat is getting spicy.', options: ['Jump in', 'Watch'], stakes: ['bold', 'safe'] },
+  { id: 'sick', category: 'work', text: 'One of you is clearly too ill to work.', options: ['Stay home', 'Push through'], stakes: ['safe', 'bold'] },
 ];
 
 /** Deterministic selection: same seed + history → same events. The caller supplies the seed. */
@@ -161,8 +175,12 @@ export function advance(
   let divergences = state.divergences;
 
   if (a !== null && b !== null && a === b) {
-    chain += 1;
-    thread = Math.min(START_THREAD, thread + 1);
+    // the stake decides what agreement is WORTH: safe keeps the chain moving, bold doubles it and buys back a
+    // thread. A pair that always plays safe can never regain a thread, which is what makes bold the right call
+    // when you believe you are both going to take it.
+    const bold = state.current.stakes[a] === 'bold';
+    chain += bold ? 2 : 1;
+    if (bold) thread = Math.min(START_THREAD, thread + 1);
   } else {
     chain = 0;
     thread -= 1;

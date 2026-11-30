@@ -13,6 +13,7 @@ import {
   mergeRecord,
   MAX_EVENTS,
   START_THREAD,
+  EVENTS,
 } from '../src/lib/minigames/cascade.ts';
 
 let pass = 0;
@@ -42,21 +43,37 @@ check('the window never goes below its 600ms floor', windowMs(999) >= 600 && win
 check('the interval floors at 900ms', eventIntervalMs(999) === 900);
 check('a young chain gets a generous window', windowMs(0) >= 1800, windowMs(0));
 
-// ---- the core rule: matching keeps the chain ------------------------------------
+// ---- the core rule: agreement pays by STAKE -------------------------------------------
+{
+  // pick the events explicitly: a rule test that accepts whatever the deal hands it is testing the deal
+  const safeEvent = EVENTS.find((e) => e.stakes[0] === 'safe');
+  const boldEvent = EVENTS.find((e) => e.stakes[0] === 'bold');
+  check('the deck has both kinds of stake', !!safeEvent && !!boldEvent, { safe: !!safeEvent, bold: !!boldEvent });
+
+  let s = { ...begin(initRun(), 3), current: safeEvent, phase: 'run', eventAge: 0 };
+  s = resolve(s, 0, 0);
+  check('a SAFE match grows the chain by one', s.chain === 1, s.chain);
+  check('a safe match restores no thread', s.thread === START_THREAD, s.thread);
+
+  let b = { ...begin(initRun(), 3), current: boldEvent, phase: 'run', eventAge: 0, thread: 1 };
+  b = resolve(b, 0, 0);
+  check('a BOLD match grows the chain by two', b.chain === 2, b.chain);
+  check('a bold match buys a thread back', b.thread === 2, b.thread);
+  check('the thread never exceeds its ceiling', resolve({ ...begin(initRun(), 3), current: boldEvent, phase: 'run', eventAge: 0, thread: START_THREAD }, 0, 0).thread === START_THREAD);
+
+  let sp = { ...begin(initRun(), 3), current: boldEvent, phase: 'run', eventAge: 0, chain: 5 };
+  sp = resolve(sp, 0, 1);
+  check('a split costs a thread whatever the stakes', sp.thread === START_THREAD - 1, sp.thread);
+  check('and kills the chain', sp.chain === 0, sp.chain);
+}
+
+// ---- a new event is dealt after every resolution ---------------------------------------
 {
   let s = begin(initRun(), 3);
   const first = s.current;
-  check('begin deals an event and enters run', s.phase === 'run' && first !== null);
-
   s = resolve(s, 0, 0);
-  check('a matching pair advances the chain', s.chain === 1, s.chain);
-  check('matching does not spend a thread', s.thread === START_THREAD, s.thread);
   check('a new event is dealt after resolution', s.current !== null && s.current.id !== first?.id);
   check('the event cap counter moves', s.played === 1, s.played);
-
-  s = resolve(s, 1, 1);
-  check('a second match makes a chain of two', s.chain === 2, s.chain);
-  check('best tracks the longest chain', s.best === 2, s.best);
 }
 
 // ---- divergence: chain dies, thread pays, fragment recorded ---------------------

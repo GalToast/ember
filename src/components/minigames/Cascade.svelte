@@ -134,7 +134,12 @@
               type="button"
               data-testid="cascade-{who}-{opt}"
               onclick={() => press(who as 'a' | 'b', opt as 0 | 1)}
-            >{run.current?.options[opt]}</button>
+            >
+              {run.current?.options[opt]}
+              {#if run.current?.stakes[opt] === 'bold'}
+                <em class="stake" data-testid="cascade-bold-{who}-{opt}">bold</em>
+              {/if}
+            </button>
           {/each}
         </section>
       {/each}
@@ -230,6 +235,9 @@
     cursor: pointer;
   }
   .opt.picked { border-color: var(--ember); background: rgba(255, 107, 53, 0.16); }
+  /* the stake is part of the decision, so it is on the button, not in a legend */
+  .stake { display: block; margin-top: 4px; font-size: 10px; font-style: normal; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--gold, #ffc46b); }
 
   .big { margin: 0; font-size: clamp(52px, 14vmin, 96px); line-height: 1; font-weight: 800; }
   .sub { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }

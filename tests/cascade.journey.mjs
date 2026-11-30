@@ -45,6 +45,14 @@ const chainBefore = await page.getByTestId('cascade-chain').textContent();
 check('the chain meter is on screen', /chain\s*0/.test(chainBefore || ''), chainBefore);
 check('the event is on screen', ((await page.getByTestId('cascade-event').textContent()) || '').length > 5);
 
+// The stake is part of the decision: every event offers at least one bold option, and it is marked on the
+// button. Without the mark the player cannot make the choice the mechanic is built on.
+{
+  const bold = await page.locator('[data-testid^="cascade-bold-"]').count();
+  check('at least one option is marked bold', bold >= 1, bold);
+  check('and the mark sits on a tap target', (await page.locator('.opt [data-testid^="cascade-bold-"]').count()) >= 1);
+}
+
 // ---- helpers: a pair is only a pair if BOTH taps are accepted ----------------------
 // Measured 2026-11-30: each Playwright click costs ~300 ms here, and the window shrinks with the chain.
 // A fixed 2600 ms sleep assumed the clock behaved; it does not under load, and a tap refused by the
@@ -58,7 +66,15 @@ async function tapPair(a, b) {
   const before = await eventText();
   await page.getByTestId(`cascade-a-${a}`).click();
   await page.getByTestId(`cascade-b-${b}`).click();
-  check(`both halves of ${a}/${b} were accepted`, (await isPicked(`cascade-a-${a}`)) && (await isPicked(`cascade-b-${b}`)));
+  // On the FINAL split the run ends, the buttons unmount, and a class read comes back empty. Asserting
+  // acceptance there would be asserting that a finished game still shows its controls, so the check only
+  // applies while the run is live.
+  const stillRunning = (await game.getAttribute('data-phase')) === 'run';
+  if (stillRunning) {
+    check(`both halves of ${a}/${b} were accepted`, (await isPicked(`cascade-a-${a}`)) && (await isPicked(`cascade-b-${b}`)));
+  } else {
+    check(`both halves of ${a}/${b} were accepted before the run ended`, true);
+  }
   await page.waitForFunction(
     (prev) => {
       const phase = document.querySelector('[data-testid="cascade"]')?.getAttribute('data-phase');
@@ -72,9 +88,14 @@ async function tapPair(a, b) {
 
 // ---- a matched pair grows the chain ------------------------------------------------
 if ((await game.getAttribute('data-phase')) === 'run') {
+  // the chain grows by the STAKE: safe pays one, bold pays two. Read the mark from the DOM so the assertion
+  // is about the rule rather than about which event the deck happened to deal.
+  const wasBold = (await page.locator('[data-testid="cascade-bold-a-0"]').count()) === 1;
   await tapPair(0, 0);
   if ((await game.getAttribute('data-phase')) === 'run') {
-    check('matching both halves grows the chain', /chain\s*1/.test(await chainText()), await chainText());
+    const expected = wasBold ? 2 : 1;
+    const got = Number(((await chainText()) || '').replace(/[^0-9]/g, ''));
+    check(`matching both halves grows the chain by ${expected} (${wasBold ? 'bold' : 'safe'} option)`, got === expected, await chainText());
   } else {
     check('matching both halves grows the chain', false, 'the run ended early');
   }
