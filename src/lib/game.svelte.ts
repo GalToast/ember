@@ -126,7 +126,13 @@ export function loadNight(): NightState | null {
     const raw = localStorage.getItem(NIGHT_KEY);
     if (raw) {
       const n = JSON.parse(raw) as NightState;
-      if (n.cardId && n.count > 0) return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n };
+      // cardId must be a STRING: resume() calls cardId.split('-') to recover the deck, so a numeric id
+      // (a hand-edited or older night) used to crash the whole resume path instead of being discarded.
+      // Validating the shape here means a corrupt night is treated as absent, which is the graceful
+      // outcome — the couple starts fresh rather than staring at a dead button.
+      if (typeof n.cardId === 'string' && n.cardId.length > 0 && n.count > 0) {
+        return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n };
+      }
     }
   } catch { /* ignore */ }
   return null;

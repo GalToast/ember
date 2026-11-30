@@ -92,6 +92,28 @@ function check(name, cond, detail) {
   // ─── STEP 9: zero console/page errors ───────────────────────────────────
   check('zero console/page errors', errors.length === 0, errors[0] || '');
 
+  // --- STEP 10: a corrupt night is discarded, not crashed on ---------------------------------
+  // loadNight() must reject a non-string cardId: resume() calls cardId.split('-'), so a numeric id
+  // used to throw and leave the couple on a dead screen. Graceful = no resume control, no page error.
+  {
+    const page2 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errs = [];
+    page2.on('pageerror', (e) => errs.push(e.message));
+    await page2.goto(BASE, { waitUntil: 'networkidle' });
+    await page2.evaluate(() => {
+      localStorage.setItem('ember.night', JSON.stringify({
+        mode: 'inferno', decks: ['inferno'], cardId: 1, count: 3, safeword: '',
+        tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' },
+      }));
+    });
+    await page2.reload({ waitUntil: 'networkidle' });
+    await page2.waitForTimeout(600);
+    const resume2 = await page2.getByTestId('resume-row').count();
+    check('a corrupt night is discarded, not resumed', resume2 === 0, `${resume2} resume control(s)`);
+    check('a corrupt night raises no page errors', errs.length === 0, errs.join(' | '));
+    await page2.close();
+  }
+
   console.log(fail === 0 ? '\nRESUME-CONSENT JOURNEY PASS' : `\nRESUME-CONSENT JOURNEY FAIL (${fail})`);
   await browser.close();
   process.exit(fail ? 1 : 0);
