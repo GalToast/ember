@@ -59,10 +59,37 @@ await setDial('pace', 4);
 await setDial('closeness', 4);
 await page.getByTestId('signal-commit').click();
 check('the reveal arrives', (await page.getByTestId('signal').getAttribute('data-phase')) === 'reveal');
-check('heat scores 2 for a one-step gap', /2 \/ 3/.test((await page.getByTestId('signal-score-heat').textContent()) || ''));
-check('pace scores 0 for a two-step gap', /0 \/ 3/.test((await page.getByTestId('signal-score-pace').textContent()) || ''));
-check('closeness scores 3 for an exact match', /3 \/ 3/.test((await page.getByTestId('signal-score-closeness').textContent()) || ''));
+// The rail (BLUEPRINT §2 + §3): the reveal speaks in language, not points. "2 / 3" is a score of the
+// couple; "one step" is a fact about this dial. If a future edit puts the points back, these fail.
+check('heat reads as a one-step gap, not a score', /one step/.test((await page.getByTestId('signal-score-heat').textContent()) || ''));
+check('pace reads as far apart, not a zero', /far apart/.test((await page.getByTestId('signal-score-pace').textContent()) || ''));
+check('closeness reads as matched, not three points', /matched/.test((await page.getByTestId('signal-score-closeness').textContent()) || ''));
+check('no point fractions anywhere in the reveal', !/\d\s*\/\s*3/.test((await page.getByTestId('signal-reveal').textContent()) || ''));
 check('the gap is named with both readings', /pace/.test((await page.getByTestId('signal-gap').textContent()) || ''));
+
+// ---- play to the end: the panel that used to print a 0-27 index -------------------------
+// Nothing covered this surface before, which is exactly why a compatibility score survived there.
+for (let r = 1; r < 3; r++) {
+  await page.getByTestId('signal-next').click();
+  for (const seat of [0, 1]) {
+    if (seat === 1) await page.getByTestId('signal-pass').click();
+    await setDial('heat', 8);
+    await setDial('pace', 2);
+    await setDial('closeness', 4);
+    await page.getByTestId('signal-commit').click();
+  }
+}
+await page.getByTestId('signal-next').click(); // the last reveal becomes the reading
+check('three rounds reach the reading', (await page.getByTestId('signal').getAttribute('data-phase')) === 'end');
+const headline = ((await page.getByTestId('signal-headline').textContent()) || '').trim();
+check('the headline is a named dial, not a score', /^(Aligned|Heat|Pace|Closeness)$/.test(headline), headline);
+const countLine = ((await page.getByTestId('signal-count').textContent()) || '').trim();
+check('the count reports readings, not an index', /^\d+ of \d+ readings matched$/.test(countLine), countLine);
+const endText = (await page.locator('[data-testid="signal"]').textContent()) || '';
+check('the reading never prints the maximum, 27', !/27/.test(endText), endText.slice(-160));
+check('the reading carries no point fractions', !/\d\s*\/\s*3/.test(endText));
+// the old scoreboard's testid must stay gone: if a future edit re-adds it, this fails
+check('the scoreboard testid is absent', (await page.getByTestId('signal-total').count()) === 0);
 
 // ---- the exit works from a live stage ------------------------------------------------
 await page.getByTestId('signal-exit').click();

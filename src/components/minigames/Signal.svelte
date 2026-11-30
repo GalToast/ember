@@ -11,13 +11,13 @@
     commit,
     passVeil,
     nextRound,
-    total,
+    agreement,
     closingLine,
     worstLine,
     DIALS,
     DIAL_ORDER,
     ROUNDS,
-    GAME_MAX,
+    worstDial,
     type SignalState,
     type Dial,
   } from '../../lib/minigames/signal';
@@ -35,7 +35,19 @@
 
   const active = $derived(g.phase === 'a' || g.phase === 'b');
   const round = $derived(g.rounds[g.roundIndex] ?? null);
-  const sum = $derived(total(g));
+  const counts = $derived(agreement(g));
+  /** The end-screen headline is the dial they landed furthest apart on — a word, never a score. */
+  const headlineWord = $derived.by(() => {
+    const last = g.rounds.filter((r) => r.score).pop();
+    const a = last?.a;
+    const b = last?.b;
+    if (!a || !b) return 'Nothing played';
+    const d = worstDial(a, b);
+    const delta = Math.abs(a[d] - b[d]);
+    return delta === 0 ? 'Aligned' : d.charAt(0).toUpperCase() + d.slice(1);
+  });
+  /** Per-dial feedback as language: the points stay in the reducer, where they belong. */
+  const gapWord = (pts: number) => (pts === 3 ? 'matched' : pts === 2 ? 'one step' : 'far apart');
 </script>
 
 <div class="sig" data-testid="signal" data-phase={g.phase}>
@@ -92,13 +104,13 @@
       <div class="row head" aria-hidden="true">
         <span class="rn"></span>
         <span class="vals">you · them</span>
-        <span class="pts">points</span>
+        <span class="pts">reading</span>
       </div>
       {#each DIAL_ORDER as dial}
         <div class="row" data-testid="signal-score-{dial}">
           <span class="rn">{dial}</span>
           <span class="vals" data-testid="signal-pair-{dial}">{round.a?.[dial]} · {round.b?.[dial]}</span>
-          <span class="pts">{round.score[dial]} / 3</span>
+          <span class="pts">{gapWord(round.score[dial] ?? 0)}</span>
         </div>
       {/each}
       {#if worstLine(g)}
@@ -110,8 +122,8 @@
     </button>
   {:else if g.phase === 'end'}
     <div class="panel end">
-      <p class="big" data-testid="signal-total">{sum}</p>
-      <p class="of">of {GAME_MAX}</p>
+      <p class="big" data-testid="signal-headline">{headlineWord}</p>
+      <p class="of" data-testid="signal-count">{counts.exact} of {counts.played} readings matched</p>
       <p class="line" data-testid="signal-closing">{closingLine(g)}</p>
       <div class="actions">
         <button class="primary" type="button" data-testid="signal-again" onclick={start}>Again</button>
