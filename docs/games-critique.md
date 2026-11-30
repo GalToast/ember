@@ -89,7 +89,7 @@ than a new design each time.
 |---|---|
 | A Life | a game; the standard the others are measured against |
 | Hot & Cold | a game, thin |
-| Cascade | **stakes being added now** — the first of the four fixes |
-| Signal | needs the inference fix (2) |
+| Cascade | **fixed** — options carry safe/bold stakes |
+| Signal | **fixed** — the dials are now an inference from split evidence; each player is told two and must read the third |
 | Blind Draw | needs the glimpse resource (3) |
 | Trade | needs hidden value (4) |

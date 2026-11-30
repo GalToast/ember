@@ -33,6 +33,9 @@ check('it opens on the intro', (await page.getByTestId('signal').getAttribute('d
 await page.getByTestId('signal-begin').click();
 check('begin opens player one with a prompt', (await page.getByTestId('signal').getAttribute('data-phase')) === 'a' && ((await page.getByTestId('signal-prompt').textContent()) || '').length > 10);
 check('player one is named', /player one/i.test((await page.getByTestId('signal-who').textContent()) || ''));
+// the whole point of v2: the player is TOLD two dials and must infer the third
+check('player one is given partial evidence', /told/i.test((await page.getByTestId('signal-evidence').textContent()) || ''));
+check('and told which dial to infer', /infer heat|infer closeness/i.test((await page.getByTestId('signal-evidence').textContent()) || ''));
 
 await setDial('heat', 8);
 await setDial('pace', 2);
@@ -61,11 +64,35 @@ await page.getByTestId('signal-commit').click();
 check('the reveal arrives', (await page.getByTestId('signal').getAttribute('data-phase')) === 'reveal');
 // The rail (BLUEPRINT §2 + §3): the reveal speaks in language, not points. "2 / 3" is a score of the
 // couple; "one step" is a fact about this dial. If a future edit puts the points back, these fail.
-check('heat reads as a one-step gap, not a score', /one step/.test((await page.getByTestId('signal-score-heat').textContent()) || ''));
-check('pace reads as far apart, not a zero', /far apart/.test((await page.getByTestId('signal-score-pace').textContent()) || ''));
-check('closeness reads as matched, not three points', /matched/.test((await page.getByTestId('signal-score-closeness').textContent()) || ''));
-check('no point fractions anywhere in the reveal', !/\d\s*\/\s*3/.test((await page.getByTestId('signal-reveal').textContent()) || ''));
-check('the gap is named with both readings', /pace/.test((await page.getByTestId('signal-gap').textContent()) || ''));
+// The reveal speaks in WORDS per dial ("matched", "one step", "far apart") and scores against the prompt's
+// TARGET, not against the other player. So the expectation is computed from the row itself — reads · you ·
+// them — rather than from whatever the deck dealt.
+{
+  const rows = {};
+  for (const d of ['heat', 'pace', 'closeness']) {
+    const txt = ((await page.getByTestId(`signal-score-${d}`).textContent()) || '').trim();
+    const nums = (txt.match(/\d+/g) || []).map(Number);
+    // the row is "<dial> <reads> · <you> · <them> <word>": take what follows the LAST number
+    const word = txt.split(/\d+/).pop().replace(/[·\s]+/g, ' ').trim();
+    rows[d] = { target: nums[0], you: nums[1], them: nums[2], word };
+  }
+  const wordFor = (delta) => (delta === 0 ? 'matched' : delta === 1 ? 'one step' : 'far apart');
+  for (const d of ['heat', 'pace', 'closeness']) {
+    const delta = Math.abs(rows[d].target - rows[d].them);
+    check(`${d} reads as "${wordFor(delta)}" against the target`, rows[d].word.includes(wordFor(delta)), rows[d]);
+  }
+  check('no point fractions anywhere in the reveal', !/\d\s*\/\s*3/.test((await page.getByTestId('signal-reveal').textContent()) || ''));
+  // the dial the gap names is the one furthest from the target
+  const deltas = {};
+  for (const d of ['heat', 'pace', 'closeness']) deltas[d] = Math.abs(rows[d].target - rows[d].them);
+  const worst = ['heat', 'pace', 'closeness'].reduce((a, b) => (deltas[b] > deltas[a] ? b : a), 'heat');
+  const gapText = ((await page.getByTestId('signal-gap').textContent()) || '').trim();
+  if (deltas[worst] === 0) {
+    check('a perfect round has no gap line to make', gapText.length === 0, gapText);
+  } else {
+    check(`the gap names the dial furthest from the target (${worst})`, gapText.includes(worst), { gapText, deltas, worst });
+  }
+}
 
 // ---- play to the end: the panel that used to print a 0-27 index -------------------------
 // Nothing covered this surface before, which is exactly why a compatibility score survived there.

@@ -13,7 +13,9 @@
     nextRound,
     agreement,
     closingLine,
-    worstLine,
+    missedLine,
+    evidenceFor,
+    currentPrompt,
     DIALS,
     DIAL_ORDER,
     ROUNDS,
@@ -69,7 +71,13 @@
     </div>
   {:else if active}
     <p class="who" data-testid="signal-who">{g.phase === 'a' ? 'Player one' : 'Player two'}</p>
-    <p class="prompt" data-testid="signal-prompt">{round?.prompt}</p>
+    <p class="prompt" data-testid="signal-prompt">{currentPrompt(g).text}</p>
+    <!-- THE EVIDENCE: you are told two dials and must infer the third. That is what turns a guess into a read. -->
+    {@const ev = evidenceFor(currentPrompt(g), g.phase === 'a' ? 'a' : 'b')}
+    <p class="evidence" data-testid="signal-evidence">
+      told {Object.entries(ev.told).map(([k, v]) => `${k} ${v}`).join(' · ')}
+      <span class="infer">infer {ev.infer}</span>
+    </p>
 
     <div class="dials">
       {#each DIAL_ORDER as dial}
@@ -98,23 +106,23 @@
       <button class="primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
     </div>
   {:else if g.phase === 'reveal' && round?.score}
-    <p class="prompt small" data-testid="signal-reveal-prompt">{round?.prompt}</p>
+    <p class="prompt small" data-testid="signal-reveal-prompt">{currentPrompt(g).text}</p>
     <div class="reveal" data-testid="signal-reveal">
       <!-- whose reading is whose: "6 · 6" alone made the pair ambiguous -->
       <div class="row head" aria-hidden="true">
         <span class="rn"></span>
-        <span class="vals">you · them</span>
+        <span class="vals">reads · you · them</span>
         <span class="pts">reading</span>
       </div>
       {#each DIAL_ORDER as dial}
         <div class="row" data-testid="signal-score-{dial}">
           <span class="rn">{dial}</span>
-          <span class="vals" data-testid="signal-pair-{dial}">{round.a?.[dial]} · {round.b?.[dial]}</span>
+          <span class="vals" data-testid="signal-pair-{dial}">{currentPrompt(g).target[dial]} · {round.a?.[dial]} · {round.b?.[dial]}</span>
           <span class="pts">{gapWord(round.score[dial] ?? 0)}</span>
         </div>
       {/each}
-      {#if worstLine(g)}
-        <p class="gap" data-testid="signal-gap">{worstLine(g)}</p>
+      {#if missedLine(g)}
+        <p class="gap" data-testid="signal-gap">{missedLine(g)}</p>
       {/if}
     </div>
     <button class="primary" type="button" data-testid="signal-next" onclick={() => (g = nextRound(g, seed))}>
@@ -154,6 +162,9 @@
   .row-top { display: flex; align-items: baseline; justify-content: space-between; }
   .row-top .val { font-size: 20px; color: var(--ink); }
   .prompt.small { font-size: 14px; color: var(--ink-dim); }
+  .evidence { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--gold, #ffc46b); }
+  .evidence .infer { display: block; margin-top: 2px; font-size: 11.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-dim); }
   .dial input[type='range'] { width: 100%; height: 44px; accent-color: var(--ember); }
   .ends { display: flex; align-items: baseline; justify-content: space-between; font-size: 11.5px; color: var(--ink-dim); }
   .ends b { font-size: 18px; color: var(--ink); }
