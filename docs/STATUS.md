@@ -51,12 +51,17 @@ Two traps worth knowing before you run anything:
 | # | decision | owner | state |
 |---|---|---|---|
 | 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the 600-card extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | awaiting. **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
-| 2 | **R1 landing** — vibes become the only selector, chips behind one 44 px disclosure | Fred | **one** non-self approval (pi-0037); authoring does not count as a second vote and muse-vm is not an approver, so this needs owner word or a genuinely different lane approving a stable sha. Patch `79bb77c205daec83` (151 lines), applies clean to `ec88217`, not landed; needs a build + 19 suites |
+| 2 | ~~R1 landing~~ **LANDED `3318929`** — vibes are the only selector, deck chips behind one 44 px disclosure, a fixed vibe renders no control at all | Fred authorized | 19/19 journey suites pass (415.6 s, exit 0) against `index-YVkthsTg.js`; measured: locked 320×568 fits (Start bottom 489, warning readable), opened 390×844 adds 50 px and still does not scroll, chip height 44 px |
 | 3 | **E (limits-first)** — needs a per-card content tag across 1,400 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
 | 4 | **ROLI v0.3.0 ship** | Fred | artifacts deleted (verified: not in the phone archive either); a cold Rust rebuild wants 10–15 GB against ~7 GB free |
 
 ## Landed 2026-11-28 → 11-30 (newest first)
 
+- `3318929` feat: **R1 landed** — vibes are the only selector; chips behind one 44 px disclosure; a fixed
+  vibe renders `deck fixed by this vibe` instead of seven disabled chips. 19/19 suites green.
+- `4d361f9` docs: the deploy gate, read out of `deploy.yml`; master is 83 behind; Linux skip returns 0
+- `1b4a843` docs: R1 gate arithmetic corrected — one non-self approval, not "2-0"
+- `ec88217` fix: E cost estimate corrected — 1,100 adult cards (the first draft said 950)
 - `8d923d5` docs: E costed — **1,100 adult cards** need human tags (6–9 h); corrected 2026-11-30 (the first
   draft said 950 and proposed skipping curious+afterdark, which are `adult: true`)
 - `ac58653` fix: the near-dupe report no longer writes into a tracked file
@@ -69,6 +74,18 @@ Two traps worth knowing before you run anything:
 - `39b5f8d`, `6dbda59` feat: one-screen setup at 320×568, 360×780, 780×360 — **asserted**, not asserted-by-message
 - `6b466a9` feat: the 600-card extreme deck as its own vibe (11 wiring sites)
 - `dd1ab9f` fix: the edge slider mapped taps by the wrong box (visible-start selected level **3**)
+
+## Measured gaps (numbers, not adjectives)
+
+- **The setup surface scrolls 64 px inside `.wrap` at 320×568 with a locked vibe** (Inferno or Extreme). Cause is
+  the 70 px warning panel, NOT the lock line: the unlocked control is `534/534, over=0`, locked is `598/534`.
+  R1 made this *smaller* (seven 44 px chips → one 44 px line) but did not remove it. What falls below the fold
+  is the "more" row; the heat matrix, Start and the warning are all in view (Start bottom 489 of 568).
+- **`scripts/run-journeys.mjs` ignores argv** — `node scripts/run-journeys.mjs a11y.journey.mjs` runs all 19
+  (line 5 is a plain readdir filter). Re-running one suite costs a full 4-minute pass; a `--only` flag is owed.
+- **The chips scroll horizontally, they do not wrap.** The R1 commit message says "wrapping to 2-3 rows at
+  320px" — that was wrong; `.mx-chips` is `overflow-x: auto`. The height argument for R1 still holds, the
+  wrapping detail never did.
 
 ## Where the knowledge lives
 
