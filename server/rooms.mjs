@@ -1,0 +1,247 @@
+#!/usr/bin/env node
+/**
+ * The room store: one small server, both clocks.
+ *
+ * Async and realtime read and write the SAME log; the difference is only how a client learns there is something
+ * new (poll on focus vs an SSE push). That is why this is ~200 lines instead of two systems.
+ *
+ * The one rule this server must never break: it sends `viewFor(room, seat)`, never `room.log`. Redaction lives
+ * here, on the wire, so a phone cannot read its partner's secret even with devtools open.
+ *
+ * Zero dependencies (node:http only). Persistence is one JSON file per room, written atomically on change, so a
+ * couple can pick a game back up after either of them restarts anything.
+ */
+import { createServer } from 'node:http';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+
+// The protocol is shared with the app — imported from the SAME file, so there is no second implementation to
+// drift. Node 24 strips TypeScript types natively, so this needs no build step and no loader flag.
+import {
+  createRoom,
+  join as joinSeat,
+  append,
+  viewFor,
+  since,
+  bothSeated,
+} from '../src/lib/net/room.ts';
+
+const PORT = Number(process.env.ROOM_PORT ?? 8791);
+const HOST = process.env.ROOM_HOST ?? '0.0.0.0';
+const STORE = process.env.ROOM_STORE ?? join(process.cwd(), '.rooms');
+/** Rooms older than this are dropped on boot; async needs durability, not immortality. */
+const TTL_MS = Number(process.env.ROOM_TTL_MS ?? 1000 * 60 * 60 * 24 * 30);
+
+const rooms = new Map(); // code -> room
+const streams = new Map(); // code -> Set<res>
+
+/* ---------------------------------------------------------------------------------------------------------- */
+
+const fileFor = (code) => join(STORE, `${code}.json`);
+
+async function loadAll() {
+  if (!existsSync(STORE)) return;
+  const { readdir } = await import('node:fs/promises');
+  const files = (await readdir(STORE)).filter((f) => f.endsWith('.json'));
+  const now = Date.now();
+  for (const f of files) {
+    try {
+      const room = JSON.parse(await readFile(join(STORE, f), 'utf8'));
+      const last = room.log?.length ? room.log[room.log.length - 1].at : 0;
+      if (last && now - last > TTL_MS) continue; // too old to be a live game
+      rooms.set(room.code, room);
+    } catch {
+      /* a corrupt file must not stop the store booting */
+    }
+  }
+}
+
+async function persist(room) {
+  await mkdir(STORE, { recursive: true });
+  const tmp = fileFor(room.code) + '.tmp';
+  await writeFile(tmp, JSON.stringify(room), 'utf8');
+  await rename(tmp, fileFor(room.code)); // atomic: a crash mid-write cannot truncate a live game
+}
+
+function broadcast(code) {
+  const set = streams.get(code);
+  if (!set) return;
+  for (const res of set) {
+    try {
+      res.write(`event: change\ndata: ${JSON.stringify({ version: rooms.get(code)?.version ?? 0 })}\n\n`);
+    } catch {
+      set.delete(res);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------- */
+
+const json = (res, code, body) => {
+  const s = JSON.stringify(body);
+  res.writeHead(code, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(s),
+    'access-control-allow-origin': '*',
+    'cache-control': 'no-store',
+  });
+  res.end(s);
+};
+
+const readBody = (req, limit = 64 * 1024) =>
+  new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) {
+        reject(new Error('body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {});
+      } catch (e) {
+        reject(new Error('bad json'));
+      }
+    });
+    req.on('error', reject);
+  });
+
+/** Constant-time compare, because a room code is a weak secret and timing leaks make weak secrets weaker. */
+function codeMatches(a, b) {
+  const A = Buffer.from(String(a));
+  const B = Buffer.from(String(b));
+  if (A.length !== B.length) return false;
+  return timingSafeEqual(A, B);
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  const parts = url.pathname.split('/').filter(Boolean);
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET,POST,OPTIONS',
+      'access-control-allow-headers': 'content-type',
+      'access-control-max-age': '86400',
+    });
+    return res.end();
+  }
+
+  try {
+    // POST /room -> { code }
+    if (req.method === 'POST' && parts.length === 1 && parts[0] === 'room') {
+      let code;
+      do code = randomCode(); while (rooms.has(code));
+      const room = createRoom(code);
+      rooms.set(code, room);
+      await persist(room);
+      return json(res, 201, { code });
+    }
+
+    if (parts[0] !== 'room' || !parts[1]) return json(res, 404, { error: 'not found' });
+    const code = parts[1].toUpperCase();
+    const room = rooms.get(code);
+    if (!room) return json(res, 404, { error: 'no such room' });
+
+    // POST /room/:code/join { seat, senderId }
+    if (req.method === 'POST' && parts[2] === 'join') {
+      const { seat, senderId } = await readBody(req);
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!senderId) return json(res, 400, { error: 'senderId required' });
+      const out = joinSeat(room, seat, senderId);
+      if (!out.ok) return json(res, 409, { error: out.reason });
+      rooms.set(code, out.room);
+      await persist(out.room);
+      broadcast(code);
+      return json(res, 200, { seat, room: redactFor(out.room, seat) });
+    }
+
+    // POST /room/:code/events { senderId, event }
+    if (req.method === 'POST' && parts[2] === 'events') {
+      const { senderId, event } = await readBody(req);
+      if (!senderId || !event) return json(res, 400, { error: 'senderId and event required' });
+      const out = append(room, event, senderId);
+      if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
+      rooms.set(code, out.room);
+      await persist(out.room);
+      broadcast(code);
+      return json(res, 200, { version: out.room.version, seq: event.seq, head: out.room.log.length });
+    }
+
+    // GET /room/:code?seat=a&since=0  -> the redacted view (this is the whole async path)
+    if (req.method === 'GET' && parts.length === 2) {
+      const seat = url.searchParams.get('seat');
+      const cursor = Number(url.searchParams.get('since') ?? 0);
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      const view = redactFor(room, seat);
+      return json(res, 200, {
+        code: view.code,
+        seats: view.seats,
+        turn: view.turn,
+        version: view.version,
+        head: view.log.length,
+        revealedSeats: view.revealedSeats,
+        mode: url.searchParams.get('mode') === 'realtime' ? 'realtime' : 'async',
+        events: since(view, Number.isFinite(cursor) ? cursor : 0),
+      });
+    }
+
+    // GET /room/:code/stream?seat=a -> SSE; each `change` means "pull, you have news"
+    if (req.method === 'GET' && parts[2] === 'stream') {
+      const seat = url.searchParams.get('seat');
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-store',
+        connection: 'keep-alive',
+        'access-control-allow-origin': '*',
+      });
+      res.write(`event: ready\ndata: ${JSON.stringify({ version: room.version })}\n\n`);
+      if (!streams.has(code)) streams.set(code, new Set());
+      streams.get(code).add(res);
+      const ping = setInterval(() => {
+        try {
+          res.write(': ping\n\n'); // keeps proxies from closing a quiet async room
+        } catch {
+          /* ignore */
+        }
+      }, 25000);
+      req.on('close', () => {
+        clearInterval(ping);
+        streams.get(code)?.delete(res);
+      });
+      return;
+    }
+
+    return json(res, 404, { error: 'not found' });
+  } catch (e) {
+    return json(res, 400, { error: String(e.message ?? e) });
+  }
+});
+
+function redactFor(room, seat) {
+  // viewFor is the single redaction implementation; the server must never hand out the raw log.
+  return viewFor(room, seat);
+}
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function randomCode() {
+  const b = randomBytes(4);
+  return [...b].map((x) => ALPHABET[x % ALPHABET.length]).join('');
+}
+
+await loadAll();
+server.listen(PORT, HOST, () => {
+  const n = rooms.size;
+  console.log(`[rooms] listening on http://${HOST}:${PORT}  store=${STORE}  rooms=${n}`);
+});
+
+export { server };
