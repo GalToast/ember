@@ -81,6 +81,32 @@ Two traps worth knowing before you run anything:
 - `6b466a9` feat: the 600-card extreme deck as its own vibe (11 wiring sites)
 - `dd1ab9f` fix: the edge slider mapped taps by the wrong box (visible-start selected level **3**)
 
+## The games layer (2026-11-30)
+
+Ember now carries **six real games** beside the ten remaining timed prompts — 16 roster entries in total. A real
+game has `kind: 'minigame'`, its own pure reducer, its own surface, a reducer test and a journey; a prompt is a
+countdown with two lines of text.
+
+| game | mechanic | reducer | journey |
+|---|---|---|---|
+| **A Life** | 60 chapters, ages 24→84; hidden objectives in tension; an economy that bites; the J-curve | 61 | 32 |
+| **Cascade** | matching taps under a shrinking clock; splits become anchors | 36 | 14 |
+| **Blind Draw** | A draws, B copies against a warmth field; A's stroke is absent from the DOM | 34 | 18 |
+| **Signal** | three hidden dials, a veil, and the dial they disagreed on named out loud | 42 | 17 |
+| **Hot & Cold** | one hides a spot, the other searches by warmth; the hidden marker is absent while seeking | 37 | 17 |
+| **Trade** | three prompts ranked in private, then 60 seconds to agree on one | 41 | — |
+
+**251 reducer assertions** on the rules alone. `npm test` is 35 steps; the hub renders a **Games** tier above the
+prompts (D3, answered by muse).
+
+**Unverified at the time of writing:** the built bundle and the journey run for the Trade wiring and the hub
+tier — muse's batch-1 generator held the box at under 2 GB commit free and asked lanes to stay flat. Those two
+commits are labelled unverified in their messages; the build is queued.
+
+**Decisions answered 2026-11-30 (muse, owner-flagged):** D2 yes (a game may award a card drawn inside the
+ceiling — framing still open), D3 Games-above-Prompts, D4 A Life is a game *inside* Ember, not the app's
+promise. D1 (persist per-category counts only) and Q1 (counts, never scores; a fresh start is penalty-free) stand.
+
 ## Verified on the device (S23, 2026-11-30)
 
 `adb install -r` of the debug APK, launched, screenshotted at 1080×1920 (CSS 360×640):
