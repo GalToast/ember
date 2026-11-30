@@ -32,8 +32,12 @@
   const path = $derived(toSvgPoints(draft));
   const aPath = $derived(round.a ? toSvgPoints(round.a) : '');
 
+  // ONE RESTART RULE across the six games: "again" puts you back IN PLAY, not back on the rules screen.
+  // A Life is the only exception, and it is not an exception to the rule — re-dealing the two secret
+  // objectives IS gameplay, so its veils are the playable state. Blind Draw was the odd one out here: it
+  // returned to the intro and made the player tap Begin again for no reason.
   const newRound = () => {
-    round = initRound(Math.floor(Math.random() * 1000));
+    round = beginRound(initRound(Math.floor(Math.random() * 1000)));
     draft = [];
     warmth = 0;
   };
