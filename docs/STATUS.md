@@ -94,6 +94,25 @@ Two traps worth knowing before you run anything:
 
 Screenshots: `C:/tmp/s23-r1-setup.png`, `C:/tmp/s23-r1-open.png`.
 
+## Landscape: fixed twice, because the first fix was only half-measured
+
+`6dbda59` used `grid-template-columns: 1fr 1fr`, and `1fr` keeps an automatic **min-content** floor. `.names`
+bottoms out at 520 px and `.go-row` at ~270 px, so the row measured **826 px inside a 780 px viewport** and the
+body clipped it: at 780×360 — the size that layout exists for — **Start's last 46 px were off screen**.
+
+- **First fix** (proportional `520fr:270fr`) cleared the clipping in the browser at 780 and 666. Installed on
+  the S23, the device's real landscape (CSS **640×360**) showed the second failure: the CTA column fell to
+  ~205 px, "Start the night" wrapped to **three lines**, spilled out of its 52 px button and ran off the bottom.
+- **Final fix** (`minmax(0, 1fr) minmax(0, 300px)`): the CTA keeps a 300 px floor, the left column takes the
+  rest. Measured at 640 / 666 / 780: Start 223 px, **one line at the real 15 px**, inside the viewport, no
+  horizontal scroll. Device screenshot `C:/tmp/s23-landscape-final.png`.
+
+The footer's faded last item is **not** a defect: `.more` is an `overflow-x: auto` scroller with a mask-image
+fade on purpose. Reading the rule before "fixing" it saved a wrong patch.
+
+Lesson worth keeping: a layout fix verified only at the sizes the suite happens to use is not verified. The
+device found the second failure in one screenshot.
+
 ## Measured gaps (numbers, not adjectives)
 
 - **The setup surface scrolls 64 px inside `.wrap` at 320×568 with a locked vibe** (Inferno or Extreme). Cause is
