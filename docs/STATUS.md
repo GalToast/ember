@@ -49,7 +49,7 @@ Two traps worth knowing before you run anything:
 | # | decision | owner | state |
 |---|---|---|---|
 | 1 | **Deploy `master`** → publishes the public Pages site (currently a pre-matrix, pre-extreme build: no `heat-matrix`, SW cache `ember-v2` vs current `2.8.0`) | Fred | awaiting; CI gates it (19 journeys, then check+lint+test) so a broken bundle cannot publish |
-| 2 | **R1 landing** — vibes become the only selector, chips behind one 44 px disclosure | team approved 2–0 | patch `091fd9216003a733` (144 lines), applies to `8d923d5`, not landed; needs a build + 19 suites |
+| 2 | **R1 landing** — vibes become the only selector, chips behind one 44 px disclosure | Fred | **one** non-self approval (pi-0037); authoring does not count as a second vote and muse-vm is not an approver, so this needs owner word or a genuinely different lane approving a stable sha. Patch `79bb77c205daec83` (151 lines), applies clean to `ec88217`, not landed; needs a build + 19 suites |
 | 3 | **E (limits-first)** — needs a per-card content tag across 1,400 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
 | 4 | **ROLI v0.3.0 ship** | Fred | artifacts deleted (verified: not in the phone archive either); a cold Rust rebuild wants 10–15 GB against ~7 GB free |
 
