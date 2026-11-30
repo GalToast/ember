@@ -19,6 +19,7 @@
   } from '../lib/net/identity';
   import type { Transport } from '../lib/net/transport';
   import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore } from '../lib/net/session';
+  import { roomUrl } from '../lib/net/deeplink';
 
   let {
     onopen,
@@ -149,6 +150,24 @@
     }
   };
 
+  /**
+   * Send the room as a link. A four-letter code is only useful if it can leave the app, and `?room=CODE` already
+   * opens straight into it — so the share is one tap, and the copy path degrades to a selectable field when the
+   * clipboard API is unavailable (older WebViews, or a page without a secure context).
+   */
+  let shared = $state('');
+  const share = async (code: string) => {
+    const link = roomUrl(code, `${location.origin}${location.pathname}`);
+    try {
+      await navigator.clipboard.writeText(link);
+      shared = code;
+      setTimeout(() => (shared = ''), 2500);
+    } catch {
+      // no clipboard permission: show the link so it can be copied by hand rather than pretending it worked
+      shared = link;
+    }
+  };
+
   const forget = async (code: string) => {
     identity = await forgetRoomEverywhere(identity, code);
   };
@@ -174,6 +193,7 @@
             <span class="game">{s.game === 'unknown' ? 'a game' : s.game}</span>
             <span class="line" data-testid="room-line-{s.code}">{label(s)}</span>
           </button>
+          <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
           <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
         </li>
       {/each}
@@ -209,6 +229,12 @@
     </button>
   </div>
 
+  {#if shared}
+    <p class="shared" role="status" data-testid="rooms-shared">
+      {shared.length > 8 ? `link: ${shared}` : `link copied — send it to them`}
+    </p>
+  {/if}
+
   {#if error}
     <p class="err" role="alert" data-testid="rooms-error">{error}</p>
   {/if}
@@ -243,6 +269,15 @@
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
   .room.mine .line { color: var(--ember); font-weight: 600; }
+  .room-share {
+    min-width: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--edge-strong);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
   .room-x {
     min-width: 44px;
     border-radius: 12px;
@@ -274,6 +309,7 @@
 
   .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
   .err { margin: 0; font-size: 13px; color: #ff8a7a; }
+  .shared { margin: 0; font-size: 12.5px; color: var(--ember); word-break: break-all; }
 
   .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }

@@ -8,7 +8,8 @@ import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+const page = await ctx.newPage();
 
 let pass = 0;
 let fail = 0;
@@ -76,6 +77,20 @@ await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the room survives a reload', (await page.locator('[data-testid^="room-open-"]').count()) >= 1);
 check('and keeps its code', ((await page.locator('[data-testid^="room-open-"] .code').first().textContent()) || '').trim() === (codeText || '').trim());
+
+// ---- sharing: a room is useless if the code cannot leave the app ------------------------
+{
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  const shareId = await page.locator('[data-testid^="room-share-"]').first().getAttribute('data-testid');
+  check('every room offers a share affordance', Boolean(shareId), shareId);
+  const code = (shareId || '').replace('room-share-', '');
+  await page.getByTestId(shareId).click();
+  await page.waitForTimeout(300);
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  check('the copied link carries the room code as a deep link', clip.includes(`room=${code}`), clip);
+  check('and it is an absolute URL that can be sent', /^https?:\/\//.test(clip), clip);
+  check('the app says the link was copied', (await page.getByTestId('rooms-shared').count()) === 1, await page.getByTestId('rooms-shared').count());
+}
 
 // leaving a room removes it and does not touch the other rooms
 const roomTestId = await page.locator('[data-testid^="room-leave-"]').first().getAttribute('data-testid');
