@@ -435,7 +435,7 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
   }
   .type {
     display: inline-flex; align-items: center; gap: 7px;
