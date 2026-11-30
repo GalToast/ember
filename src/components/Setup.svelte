@@ -891,10 +891,14 @@
          floor — .names bottoms out at its 520px max-width and .go-row at ~270px, so the row measured 826px
          inside a 780px viewport and BODY CLIPPED IT: "Start the night" ran 46px off the right edge at the very
          780x360 size this layout exists for (worse at 666 and 640). Introduced by 6dbda59, the commit that
-         claimed one screen at every supported size. Proportional tracks with an explicit 0 floor keep the
-         520:270 composition and let it scale: measured after, 780 -> Start 592..764 fully visible, 666 ->
-         517..650, no overlap, no horizontal scroll. */
-      grid-template-columns: minmax(0, 520fr) minmax(0, 270fr);
+         claimed one screen at every supported size.
+
+         Second measurement, on the S23 itself (CSS 640x360 with the wm-size override): proportional tracks
+         fixed the clipping but the CTA column fell to ~205px and "Start the night" wrapped to THREE lines,
+         spilling out of its 52px button and below the fold. So the CTA gets a FLOOR instead of a share —
+         `minmax(0, 300px)` — and the left column takes the rest. Measured at 640, 666 and 780 wide: Start is
+         223px, one line at the real 15px size, inside the viewport, no horizontal scroll, no overlap. */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
       grid-template-areas:
         "head matrix"
         "names matrix"
