@@ -126,6 +126,12 @@ export function begin(state: CascadeState, seed: number, anchors: Category[] = [
 
 export function tap(state: CascadeState, player: 'a' | 'b', option: 0 | 1): CascadeState {
   if (state.phase !== 'run' || !state.current) return state;
+  // A TAP AFTER THE WINDOW CLOSED IS NOT A TAP ON THE NEXT EVENT. Without this guard, a tap that arrives in
+  // the same tick the window closes is applied to the freshly dealt event: one partner's choice is consumed
+  // by a card they never saw, the other partner's tap then lands alone, and the pair is charged SILENCE for an
+  // event nobody failed to answer. It showed up as a Playwright "element was detached from the DOM" flake in
+  // the journey, which is the symptom; the cost to players was the bug.
+  if (state.eventAge >= windowMs(state.chain)) return state;
   if (state.taps[player] !== null) return state; // one tap per player per event
   return { ...state, taps: { ...state.taps, [player]: option } };
 }

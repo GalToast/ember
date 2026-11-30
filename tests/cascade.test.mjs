@@ -91,6 +91,20 @@ check('a young chain gets a generous window', windowMs(0) >= 1800, windowMs(0));
   check('the best chain survives the death', s.best === 0, s.best);
 }
 
+// ---- a tap after the window closed does not count toward the next event ---------------
+{
+  // This is the race the journey hit: Playwright's click landed in the tick where the window closed, and the
+  // tap was applied to the NEXT event — consuming one partner's choice and charging the pair silence for an
+  // event neither failed to answer. The guard is at the window boundary, so both sides are asserted.
+  let s = begin(initRun(), 41);
+  const atEdge = { ...s, eventAge: windowMs(s.chain) };
+  check('a tap at the window edge is refused', tap(atEdge, 'a', 0).taps.a === null);
+  const justInside = { ...s, eventAge: windowMs(s.chain) - 1 };
+  check('a tap just inside the window is accepted', tap(justInside, 'a', 0).taps.a === 0);
+  const after = advance(s, windowMs(s.chain) + 5, 41);
+  check('the next event starts with no inherited taps', after.taps.a === null && after.taps.b === null);
+}
+
 // ---- one tap per player per event -----------------------------------------------
 {
   let s = begin(initRun(), 13);
