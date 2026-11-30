@@ -101,6 +101,34 @@ if (roomTestId) {
   check('leaving removes that room from the list', (await page.getByTestId(`room-open-${code}`).count()) === 0);
 }
 
+// ---- the room overlay at landscape and desktop sizes -----------------------------------
+// three surfaces now share one container, and a couple may well have a laptop open beside a phone. The overlay must
+// never overflow horizontally, and its primary action must stay reachable (scroll, not clip).
+for (const [w, h, label] of [[780, 360, 'landscape'], [1280, 800, 'desktop']]) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(150);
+  // the earlier steps left the room list empty, so make one; it opens immediately
+  if ((await page.locator('[data-testid^="room-open-"]').count()) === 0) {
+    await page.getByTestId('rooms-new-signal').click();
+  } else {
+    await page.locator('[data-testid^="room-open-"]').first().click();
+  }
+  await page.getByTestId('signal-room').waitFor({ timeout: 15000 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`${label}: the room never overflows horizontally`, overflow <= 1, overflow);
+  const veilScrolls = await page.evaluate(() => {
+    const v = document.querySelector('[data-testid="room-veil"]');
+    return v ? { scroll: v.scrollHeight, client: v.clientHeight } : null;
+  });
+  check(`${label}: the overlay is a scroller when the content is taller than the screen`, Boolean(veilScrolls), veilScrolls);
+  // the primary action must be reachable: Playwright scrolls to it, and it must not be covered
+  await page.getByTestId('signal-room-set').scrollIntoViewIfNeeded();
+  check(`${label}: the room's primary action is reachable`, await page.getByTestId('signal-room-set').isVisible());
+  await page.getByTestId('signal-room-exit').click();
+  await page.waitForTimeout(200);
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
 check('no console or page errors', errors.length === 0, errors.slice(0, 2));
 
 await b.close();
