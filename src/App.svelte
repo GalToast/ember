@@ -898,7 +898,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   </main>
 {:else if screen === 'games'}
   <GamesHub
-    onplay={(g) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesReturnTo() })}
+    onplay={(g) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={() => {
       // A saved legacy night may be live without the new consent field. The guard
       // must run before the live-night shortcut or Shoot can deal an adult card.
@@ -940,6 +940,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
     onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
+    onleave={() => dispatch({ type: 'CLOSER_LEAVE' })}
     backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
   />
 {:else if screen === 'wheel' && wheelState}

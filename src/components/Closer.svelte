@@ -12,6 +12,7 @@
   // state machine thinks it has.
 
   import { GAMES, runPrompt, revealText, warmLine } from '../lib/closer';
+  import Cascade from './minigames/Cascade.svelte';
   import type { GameId, CloserStage, CloserRound } from '../lib/closer';
 
   let {
@@ -24,6 +25,7 @@
     ontap,
     onclose,
     onskip,
+    onleave,
     backlabel = 'Back to the night',
   }: {
     game: GameId;
@@ -35,6 +37,8 @@
     ontap: () => void;
     onclose: () => void;
     onskip: () => void;
+    /** minigames leave directly: their own result screen is the peak-end line */
+    onleave?: () => void;
     /** where the exit button says it goes — the night, or the games hub */
     backlabel?: string;
   } = $props();
@@ -71,6 +75,13 @@
   const canTap = $derived(TAP_GAMES.includes(game));
 </script>
 
+{#if def.kind === 'minigame'}
+  <!-- A minigame owns its own stages, timer and result screen. The prompt runner below would box a
+       mechanic into a card layout, so it is bypassed entirely. -->
+  {#if game === 'cascade'}
+    <Cascade onclose={() => (onleave ?? onskip)()} />
+  {/if}
+{:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
   <!-- the ember thread, here as the connector the round hangs from: p1 on the left,
        p2 on the right, and the lit end is whose beat it is. -->
@@ -151,6 +162,8 @@
   {/if}
   </div>
 </div>
+{/if}
+
 
 <style>
   .closer {

@@ -2,6 +2,20 @@
   "version": 1,
   "games": [
     {
+      "id": "cascade",
+      "name": "Cascade",
+      "group": "teamwork",
+      "players": 1,
+      "seconds": 120,
+      "kind": "minigame",
+      "intro": "One screen, two thumbs. Same two choices — tap the same one and the chain grows. Split, and a thread snaps.",
+      "warm": "The chain is the point. You cannot build one alone.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "hold-thought",
       "name": "Hold That Thought",
       "group": "closeness",

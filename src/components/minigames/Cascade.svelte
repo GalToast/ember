@@ -1,0 +1,250 @@
+<script lang="ts">
+  // Cascade — both partners tap their own half. Matching keeps the chain alive; a split costs a
+  // thread and is remembered (fragments → anchors). See src/lib/minigames/cascade.ts for the rules
+  // and docs/minigames.md for the design.
+  //
+  // Rules that matter in this file:
+  //  - the two halves are SEPARATE tap targets, so neither partner can see the other's choice first
+  //  - the exit button is never captured by the tap surface
+  //  - nothing is colour-only: the chain count and the thread count are both numbers
+  //  - prefers-reduced-motion removes the pulse, not the game
+  import {
+    initRun,
+    begin,
+    tap,
+    advance,
+    windowMs,
+    mergeRecord,
+    promoteAnchors,
+    resultLine,
+    anchorLine,
+    START_THREAD,
+    type CascadeState,
+    type Category,
+  } from '../../lib/minigames/cascade';
+
+  let { onclose }: { onclose: () => void } = $props();
+
+  const RECORD_KEY = 'ember:cascade:record';
+
+  const loadRecord = (): Record<string, number> => {
+    try {
+      const raw = localStorage.getItem(RECORD_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const savedRecord = loadRecord();
+  const flatten = (r: Record<string, number>) => Object.keys(r).flatMap((k) => Array(r[k]).fill(k));
+
+  // Anchors come from the record this device already has. Computed once per mount: the record only
+  // changes when a run ends, and a run just ending does not need to re-bias the run in progress.
+  const anchors: Category[] = promoteAnchors(flatten(savedRecord));
+
+  let run: CascadeState = $state(initRun());
+  let seed = $state(1);
+
+  let savedRun = $state(-1);
+
+  const progress = $derived(run.current ? Math.min(1, run.eventAge / windowMs(run.chain)) : 0);
+
+  // One clock. 40ms is fine-grained enough for a 650ms window and cheap enough for the WebView.
+  $effect(() => {
+    if (run.phase !== 'run') return;
+    const id = setInterval(() => {
+      run = advance(run, 40, seed, anchors);
+    }, 40);
+    return () => clearInterval(id);
+  });
+
+  // Persist ONCE per finished run (not inside a derived, which must not have side effects).
+  $effect(() => {
+    if (run.phase !== 'result') return;
+    if (savedRun === seed) return;
+    savedRun = seed;
+    const merged = mergeRecord(loadRecord(), run);
+    try {
+      localStorage.setItem(RECORD_KEY, JSON.stringify(merged.record));
+    } catch {
+      /* storage is a nicety; the run still counts */
+    }
+  });
+
+  const start = () => {
+    seed = Math.floor(Math.random() * 1e6);
+    run = begin(initRun(), seed, anchors);
+  };
+
+  const press = (who: 'a' | 'b', option: 0 | 1) => {
+    if (run.phase !== 'run') return;
+    run = tap(run, who, option);
+  };
+
+  // The result view needs the anchors INCLUDING this run's, so it recomputes from the live record.
+  const finish = $derived.by(() => {
+    if (run.phase !== 'result') return null;
+    const merged = mergeRecord(loadRecord(), run);
+    return { line: resultLine(run, merged.anchors), anchors: merged.anchors };
+  });
+</script>
+
+<div class="cascade" data-testid="cascade" data-phase={run.phase}>
+  <header class="top">
+    <button class="exit" type="button" data-testid="cascade-exit" onclick={onclose}>Back</button>
+    <div class="meters">
+      <span class="chain" data-testid="cascade-chain">chain <b>{run.chain}</b></span>
+      <span class="thread" aria-label={`thread ${run.thread} of ${START_THREAD}`}>
+        {#each Array(START_THREAD) as _, i}
+          <i class="bead" class:on={i < run.thread}></i>
+        {/each}
+      </span>
+    </div>
+  </header>
+
+  {#if run.phase === 'intro'}
+    <div class="stage intro">
+      <h1>Cascade</h1>
+      <p class="rule">
+        One screen, two thumbs. You each get the same two choices — <b>tap the same one</b> and the
+        chain grows. Split, and a thread snaps.
+      </p>
+      <p class="rule dim">Three threads. The longer the chain, the faster it comes.</p>
+      {#if anchors.length}
+        <p class="anchor" data-testid="cascade-anchor-intro">{anchorLine(anchors)}</p>
+      {/if}
+      <button class="begin" type="button" data-testid="cascade-begin" onclick={start}>Begin</button>
+    </div>
+  {:else if run.phase === 'run' && run.current}
+    <p class="event" data-testid="cascade-event">{run.current.text}</p>
+    <div class="window" aria-hidden="true"><div class="window-fill" style="width:{(1 - progress) * 100}%"></div></div>
+
+    <div class="hands">
+      {#each ['a', 'b'] as const as who}
+        <section class="hand" data-testid="cascade-hand-{who}" aria-label={who === 'a' ? 'player one' : 'player two'}>
+          <span class="who">{who === 'a' ? 'You' : 'Them'}</span>
+          {#each [0, 1] as opt}
+            <button
+              class="opt"
+              class:picked={run.taps[who] === opt}
+              type="button"
+              data-testid="cascade-{who}-{opt}"
+              onclick={() => press(who as 'a' | 'b', opt as 0 | 1)}
+            >{run.current?.options[opt]}</button>
+          {/each}
+        </section>
+      {/each}
+    </div>
+  {:else if run.phase === 'result' && finish}
+    <div class="stage result">
+      <p class="big" data-testid="cascade-best">{run.best}</p>
+      <p class="sub">longest chain</p>
+      <p class="line" data-testid="cascade-result">{finish.line}</p>
+      {#if finish.anchors.length}
+        <p class="anchor" data-testid="cascade-anchor">{anchorLine(finish.anchors)}</p>
+      {/if}
+      <div class="actions">
+        <button class="begin" type="button" data-testid="cascade-again" onclick={start}>Again</button>
+        <button class="exit2" type="button" onclick={onclose}>Back to the games</button>
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .cascade {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(100%, 640px);
+    margin: 0 auto;
+    padding: clamp(12px, 3vmin, 28px);
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .exit {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--edge-strong);
+    background: transparent;
+    color: var(--ink-dim);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .exit:hover { color: var(--ink); }
+  .meters { display: flex; align-items: center; gap: 14px; }
+  .chain { font-size: 13px; color: var(--ink-dim); }
+  .chain b { color: var(--ink); font-size: 16px; }
+  .thread { display: inline-flex; gap: 6px; }
+  .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+  .bead.on { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+
+  .stage { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; margin-top: 8px; }
+  h1 { margin: 0; font-size: clamp(26px, 6vmin, 38px); }
+  .rule { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
+  .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
+  .anchor { margin: 0; max-width: 40ch; font-size: 13px; color: var(--gold, #ffc46b); }
+
+  .begin {
+    min-height: 52px;
+    min-width: 160px;
+    margin-top: 6px;
+    border-radius: 14px;
+    border: 0;
+    background: linear-gradient(135deg, var(--ember), var(--p2));
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .event { margin: 4px 0 0; text-align: center; font-size: clamp(17px, 3.4vmin, 22px); line-height: 1.3; }
+  .window { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .window-fill { height: 100%; background: var(--ember); transition: width 40ms linear; }
+  @media (prefers-reduced-motion: reduce) { .window-fill { transition: none; } }
+
+  .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
+  .hand { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
+  .who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
+  .opt {
+    flex: 1;
+    min-height: 56px;
+    border-radius: 12px;
+    border: 1px solid var(--edge-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.25;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .opt.picked { border-color: var(--ember); background: rgba(255, 107, 53, 0.16); }
+
+  .big { margin: 0; font-size: clamp(52px, 14vmin, 96px); line-height: 1; font-weight: 800; }
+  .sub { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .exit2 {
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 14px;
+    border: 1px solid var(--edge-strong);
+    background: transparent;
+    color: var(--ink-dim);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  @media (max-height: 480px) and (min-width: 640px) {
+    .cascade { gap: 8px; padding: 10px 16px; }
+    .event { font-size: 16px; }
+    .opt { min-height: 44px; font-size: 13px; }
+    .big { font-size: 56px; }
+  }
+</style>

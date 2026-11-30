@@ -1,0 +1,121 @@
+# Minigames: real gameplay inside Ember
+
+The twelve games in `content/games.json` are **timed instructions**, not games: a countdown, up to two
+prompt lines, a warm closing line. `src/lib/closer.ts` runs them through one stage machine
+(`intro → running → reveal → warm`) and `Closer.svelte` renders it. There is no state to win, lose, choose,
+hide, or reveal. That is the whole gap.
+
+This document defines what a legitimate Ember minigame is, specifies three of them, and records the rails
+every one of them must honour. Code lands in `src/lib/minigames/` behind the same entry point the twelve
+prompt-games already use, so the hub, the pause/resume plumbing and the consent gate stay single-sourced.
+
+## What makes it a game (the four tests)
+
+A minigame ships only if it passes all four:
+
+1. **A decision space.** Somewhere the player can be right or wrong, or choose between options that lead to
+   different outcomes. A prompt the player cannot fail is a suggestion.
+2. **Hidden information or hidden state.** Something one partner knows and the other does not, until a reveal.
+   This is what makes two people talk to each other instead of to the screen.
+3. **A result the game computes.** A score, a streak, a distance, a match count — something the app measures
+   and shows, not something the players grade themselves.
+4. **A reason to look at each other.** The best moments happen off-screen. Every spec below names its
+   off-screen beat.
+
+Text is allowed to *frame* a game; it cannot be the game. Target: no minigame is more than ~20% text by
+number of interactions.
+
+## Rails (non-negotiable, inherited from the product)
+
+- **Consent is upstream.** A minigame may only draw cards with `level <= heatCeiling`, only from decks in play,
+  and never bypasses the 18+ gate for `adult: true` decks. Games that hand out cards call the same `draw()`
+  path as the main loop; they do not have their own deck logic.
+- **The exits always work.** Pause, "soften", "never again" and the safe word stay available on every stage,
+  exactly as they are on a card. A gesture game listens to taps but must not capture the exit affordances.
+- **No losing to shame.** A "loss" must be a funny or warm outcome, never a judgement of the couple. Scores
+  are framed as "how much you agreed", not "how good you are".
+- **44 px floor, colour never the only signal, `prefers-reduced-motion` honoured.**
+- **Resumable.** A minigame's state lives in the same reducer that already survives backgrounding; if the phone
+  locks mid-game, returning lands on the same stage with its state intact.
+- **One device.** Pass-the-phone is a first-class mechanic (`passthephone.journey.mjs` already exists). A game
+  that needs two devices must degrade to one-device play.
+
+## Spec 1 — Signal (cooperative deduction, hidden information)
+
+**Groups:** closeness · **2 players, one device** · ~4 minutes · no content gate beyond the current ceiling.
+
+The app draws a card but does **not** show it to either partner. Both get three dials to describe it:
+
+| dial | range | labels |
+|---|---|---|
+| heat | 1–10 | cool → scorching |
+| pace | 1–5 | slow → urgent |
+| closeness | 1–5 | playful → intimate |
+
+1. **A's turn (private).** A reads the hidden card's text and sets the three dials to describe *how it feels*.
+   The phone is handed over; A's dials hide behind a "pass to B" veil.
+2. **B's turn (private).** B reads the same card and sets the dials to predict what A chose.
+3. **Reveal.** Both dial sets appear side by side with per-dial deltas: exact = 3, ±1 = 2, else 0. Round score
+   0–9. The screen says what matched and what did not — that is the conversation.
+4. **Play or skip.** The card is now shown and may be played, softened, or skipped. The score never forces a
+   card; consent is upstream of the score.
+
+Three rounds, cumulative score out of 27, with a closing line about the dial they disagree on most.
+
+**Off-screen beat:** arguing about whether the card is "urgent" or "slow" — the card is the shared object, the
+dials are the argument.
+
+**Why it is buildable cheaply:** no canvas, no timing, no new content. It needs the pass-the-phone veil
+(already exists), three sliders (the heat rail is the pattern), and a scoring function.
+
+## Spec 2 — Pulse (physical synchrony, teamwork)
+
+**Groups:** teamwork · **2 players, one device** · 45 seconds · content-free.
+
+A soft beat runs. Both partners put a thumb on the screen and tap **together** on each beat.
+
+- Every tap is timestamped against the beat and against the partner's tap.
+- A live meter shows the last four taps: green when both within 80 ms of each other, amber within 160 ms.
+- Score = the longest consecutive streak of green taps. Best streak is compared to a per-session best, never to
+  another couple.
+- At 45 s: "You found each other 14 beats in a row." The number is the result; the closeness is the doing.
+
+**Off-screen beat:** the laughing when one of you is early every single time.
+
+**Why it is buildable cheaply:** pointer events + a 100 ms interval; no content, no consent surface, no
+persistence. It is the smallest complete minigame and the best proof of the frame.
+
+## Spec 3 — Blind Draw (cooperative touch, hidden stroke)
+
+**Groups:** closeness · **2 players, one device** · ~3 minutes.
+
+1. **A draws (private).** A is given a shape word ("a heart", "a spiral", "the letter of your first initial")
+   and draws it in one stroke. A's stroke is stored, not shown.
+2. **B copies (blind).** B draws the same shape in one stroke, seeing only a **warmth field**: where B's finger
+   is close to A's stroke, the screen warms; far away it cools. The stroke itself is never visible.
+3. **Reveal.** Both strokes appear; overlap is scored as the percentage of B's path within 30 px of A's.
+4. The pair may retry once — best of two. Score is a percentage, framed as "you read each other's hand".
+
+**Off-screen beat:** hands over hands on one phone, which is the point.
+
+**Why it is buildable:** one `<canvas>`, pointer strokes, a distance field. Risk: canvas performance on the
+S23's WebView — measure before specifying effects.
+
+## Build order and why
+
+1. **Pulse** — smallest, no content, no consent surface, proves the `minigames/` frame end to end.
+2. **Signal** — the first game that uses cards; exercises the pass-the-phone veil and the scoring reveal.
+3. **Blind Draw** — new rendering surface (canvas); worth its own risk budget.
+4. **Trade** (not specified here) — the negotiation game; needs Signal's card plumbing first.
+
+Each lands with (a) a pure reducer in `src/lib/minigames/<id>.ts` with unit tests, (b) a component,
+(c) one journey suite that plays it to a result, (d) an entry in this doc's status table.
+
+## Status
+
+| game | state |
+|---|---|
+| Pulse | **in progress** — frame + reducer + component + journey |
+| Signal | specified, not started |
+| Blind Draw | specified, not started |
+| the twelve prompt-games | unchanged; they keep working through the old stage machine |

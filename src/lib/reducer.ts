@@ -400,6 +400,14 @@ export function reducer(state: State, event: Event): State {
       return { ...state, screen: { ...state.screen, stage: 'close' } };
     }
 
+    case 'CLOSER_LEAVE': {
+      // A minigame owns its own stages (intro / run / result), so the prompt runner's close stage
+      // never renders for it and CLOSER_SKIP would land on invisible markup. A minigame's peak-end
+      // line is its own result screen; leaving is therefore a direct return.
+      if (state.screen.type !== 'closer') return state;
+      return { ...state, screen: state.screen.returnTo };
+    }
+
     case 'CLOSER_SKIP': {
       // Opting out never costs a skip token and never punishes: a skipped round closes
       // on the SAME warm line a completed round gets.

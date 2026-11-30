@@ -39,12 +39,10 @@ const SENSE_I = /^I /;
 const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;
 const STILTED = /^Invite them to |^Invite a |^Invite an /;
 
-// Valid game IDs (the 12 GameId values)
-const VALID_GAME_IDS = new Set([
-  'hold-thought', 'mirror', 'compliment-rally', 'one-thing',
-  'yes-and', 'blind-build', 'hot-cold', 'in-sync',
-  'slow-dance', 'hand-stack', 'whisper', 'anchor',
-]);
+// The valid ids are NOT listed here. This file imports src/lib/closer.ts further down and
+// cross-checks the roster against it — that import throws for an id the app has no vocabulary for.
+// A hardcoded set here was a SECOND source of truth: adding a game meant editing it twice, and
+// forgetting this copy produced "id ... not a valid GameId" for a game the registry accepted.
 
 // --- Report helpers ---
 
@@ -97,10 +95,7 @@ for (const [gi, g] of data.games.entries()) {
     fail(FILE, null, 'missing or non-string id');
     process.exit(1);
   }
-  if (!VALID_GAME_IDS.has(g.id)) {
-    fail(FILE, g.id, `id "${g.id}" not a valid GameId`);
-    process.exit(1);
-  }
+  // id validity is decided once, by the registry cross-check at the bottom of this file.
   if (seenIds.has(g.id)) {
     fail(FILE, g.id, 'duplicate id across games');
     process.exit(1);

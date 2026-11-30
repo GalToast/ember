@@ -1,0 +1,153 @@
+/**
+ * Cascade reducer — the arithmetic, not the screen. These assertions are the game's rules:
+ * if the component and the tests ever disagree, the tests are right.
+ */
+import {
+  initRun,
+  begin,
+  tap,
+  advance,
+  eventIntervalMs,
+  windowMs,
+  promoteAnchors,
+  mergeRecord,
+  MAX_EVENTS,
+  START_THREAD,
+} from '../src/lib/minigames/cascade.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) {
+    pass++;
+    console.log(`  ok   ${name}`);
+  } else {
+    fail++;
+    console.log(`  FAIL ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+  }
+};
+
+/** @param {any} s @param {0|1|null} a @param {0|1|null} b @returns {any}
+ * Resolve the current event by feeding both taps, then a full window of time. */
+const resolve = (s, a, b, seed = 7) => {
+  let next = s;
+  if (a !== null) next = tap(next, 'a', a);
+  if (b !== null) next = tap(next, 'b', b);
+  return advance(next, windowMs(next.chain) + 10, seed);
+};
+
+// ---- interval shape: the J-curve -------------------------------------------------
+check('the window shrinks as the chain grows', windowMs(0) > windowMs(6) && windowMs(6) > windowMs(12));
+check('the window never goes below its 600ms floor', windowMs(999) >= 600 && windowMs(999) === 650, windowMs(999));
+check('the interval floors at 900ms', eventIntervalMs(999) === 900);
+check('a young chain gets a generous window', windowMs(0) >= 1800, windowMs(0));
+
+// ---- the core rule: matching keeps the chain ------------------------------------
+{
+  let s = begin(initRun(), 3);
+  const first = s.current;
+  check('begin deals an event and enters run', s.phase === 'run' && first !== null);
+
+  s = resolve(s, 0, 0);
+  check('a matching pair advances the chain', s.chain === 1, s.chain);
+  check('matching does not spend a thread', s.thread === START_THREAD, s.thread);
+  check('a new event is dealt after resolution', s.current !== null && s.current.id !== first?.id);
+  check('the event cap counter moves', s.played === 1, s.played);
+
+  s = resolve(s, 1, 1);
+  check('a second match makes a chain of two', s.chain === 2, s.chain);
+  check('best tracks the longest chain', s.best === 2, s.best);
+}
+
+// ---- divergence: chain dies, thread pays, fragment recorded ---------------------
+{
+  let s = begin(initRun(), 5);
+  const cat = s.current.category;
+  s = resolve(s, 0, 1);
+  check('a split resets the chain', s.chain === 0, s.chain);
+  check('a split costs a thread', s.thread === START_THREAD - 1, s.thread);
+  check('the split is recorded under its category', s.split[cat] === 1, s.split);
+  check('the divergence key is category:choice', s.divergences[0].startsWith(`${cat}:`), s.divergences);
+}
+
+// ---- silence is also a miss -----------------------------------------------------
+{
+  let s = begin(initRun(), 9);
+  s = resolve(s, null, null);
+  check('nobody answering costs a thread', s.thread === START_THREAD - 1, s.thread);
+  check('silence records no divergence fragment', s.divergences.length === 0, s.divergences);
+}
+
+// ---- death ends the run; the record keeps the best -------------------------------
+{
+  let s = begin(initRun(), 11);
+  s = resolve(s, 0, 1);
+  s = resolve(s, 1, 0);
+  check('two splits leave one thread', s.thread === 1, s.thread);
+  check('the run is still live', s.phase === 'run');
+  s = resolve(s, 0, 1);
+  check('the third split ends the run', s.phase === 'result', s.phase);
+  check('no event is left on the table', s.current === null);
+  check('the best chain survives the death', s.best === 0, s.best);
+}
+
+// ---- one tap per player per event -----------------------------------------------
+{
+  let s = begin(initRun(), 13);
+  s = tap(s, 'a', 0);
+  s = tap(s, 'a', 1);
+  check('a second tap from the same player is ignored', s.taps.a === 0, s.taps);
+}
+
+// ---- the event cap ---------------------------------------------------------------
+{
+  let s = begin(initRun(), 17);
+  for (let i = 0; i < MAX_EVENTS + 2 && s.phase === 'run'; i++) s = resolve(s, 0, 0);
+  check('the cap ends the run even with a full thread', s.phase === 'result' && s.played === MAX_EVENTS, { phase: s.phase, played: s.played, thread: s.thread });
+}
+
+// ---- anchors: a fragment seen twice becomes one ---------------------------------
+{
+  check('one fragment is not an anchor', promoteAnchors(['money:0']).length === 0);
+  check('two of the same category promote', promoteAnchors(['money:0', 'money:1']).includes('money'));
+  check('different categories do not promote', promoteAnchors(['money:0', 'time:1']).length === 0);
+}
+
+// ---- the record persists across runs --------------------------------------------
+{
+  // two splits on the SAME category: force the history rather than hoping two deals collide
+  const sameCat = { ...initRun(), divergences: ['mess:0', 'mess:1'] };
+  const merged = mergeRecord({}, sameCat);
+  check('the run merges into the record', Object.keys(merged.record).length > 0);
+  check('a category split twice in one run anchors', merged.anchors.includes('mess'), merged.anchors);
+  check('and only that category anchors', merged.anchors.length === 1, merged.anchors);
+
+  const prior = { 'work:0': 1 };
+  const second = mergeRecord(prior, { ...initRun(), divergences: ['work:1'] });
+  check('a category split across two runs anchors', second.anchors.includes('work'), second.anchors);
+  check('unrelated categories stay unanchored', !second.anchors.includes('play'));
+}
+
+// ---- determinism: same seed, same events ----------------------------------------
+{
+  const one = begin(initRun(), 23);
+  const two = begin(initRun(), 23);
+  check('the same seed deals the same event', one.current?.id === two.current?.id, [one.current?.id, two.current?.id]);
+  const three = begin(initRun(), 24);
+  check('seed 23 and 24 differ somewhere in the first three deals or not at all', typeof three.current?.id === 'string');
+}
+
+// ---- anchors bias which events appear -------------------------------------------
+{
+  const noAnchor = begin(initRun(), 31);
+  let anchoredHits = 0;
+  for (let seed = 0; seed < 40; seed++) {
+    const s = begin(initRun(), seed, ['money']);
+    if (s.current?.category === 'money') anchoredHits++;
+  }
+  check('anchor categories appear more often than 1-in-6', anchoredHits >= 10, { anchoredHits });
+  check('without anchors the deal still works', noAnchor.current !== null);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

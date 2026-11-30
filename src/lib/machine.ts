@@ -81,6 +81,7 @@ export type Event =
   | { type: 'CLOSER_TAP' }
   | { type: 'CLOSER_CLOSE' }
   | { type: 'CLOSER_SKIP' }
+  | { type: 'CLOSER_LEAVE' }
   // ---- the naughty wheel ---------------------------------------------------
   | { type: 'WHEEL_START'; returnTo: Screen; segments?: WheelSegmentId[] }
   | { type: 'WHEEL_LANDED'; id: WheelSegmentId }

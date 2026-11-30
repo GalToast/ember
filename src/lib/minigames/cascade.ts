@@ -1,0 +1,240 @@
+/**
+ * Cascade — the SoulCycle DNA bent into two-player play.
+ *
+ * What came across from soul-cycle:
+ *  - FRAGMENTS: every divergence between the two players is recorded as `category:choice`.
+ *  - ANCHORS: a category that keeps recurring becomes an anchor, and anchors are SHOWN to the pair
+ *    ("you two split on money every time") and appear more often. That is soul-cycle's promotion
+ *    rule (a fragment seen in 2+ lives becomes an anchor) applied to disagreements instead of lives.
+ *  - CRISIS UNDER A CLOCK: an event with two options and a shrinking window.
+ *  - THE J-CURVE: the interval between events shrinks with the chain, so the run is calm and then
+ *    suddenly not — same shape as the mortality curve, different subject.
+ *  - DEATH IS THE END OF A RUN, not a fail state: the chain breaks, the record keeps the best.
+ *
+ * Pure and deterministic: no timers, no DOM, no storage. The component feeds it taps and elapsed
+ * time; the tests feed it the same and assert the arithmetic.
+ */
+
+export type Category = 'money' | 'family' | 'time' | 'mess' | 'play' | 'work';
+
+export interface CascadeEvent {
+  id: string;
+  category: Category;
+  /** one short line: what is happening right now */
+  text: string;
+  /** exactly two options, both short enough to tap without reading twice */
+  options: [string, string];
+}
+
+export type Phase = 'intro' | 'run' | 'result';
+
+export interface CascadeState {
+  phase: Phase;
+  /** ms since the run started */
+  t: number;
+  /** how long the current event has been on screen */
+  eventAge: number;
+  chain: number;
+  best: number;
+  /** shared resource: 3 threads; a divergence costs one; at 0 the run ends */
+  thread: number;
+  current: CascadeEvent | null;
+  /** what each player tapped for the current event (null = not yet) */
+  taps: { a: 0 | 1 | null; b: 0 | 1 | null };
+  /** divergences by category, this run — the fragments */
+  split: Record<Category, number>;
+  /** category:choice keys, this run */
+  divergences: string[];
+  /** events resolved so far */
+  played: number;
+}
+
+export const START_THREAD = 3;
+export const MAX_EVENTS = 24;
+
+/** The J-curve: slow while the chain is young, quick once it is long. */
+export function eventIntervalMs(chain: number): number {
+  return Math.max(900, 2400 - chain * 140);
+}
+
+/** How long an event stays answerable. Always leaves the last 250 ms quiet so a late tap is a miss. */
+export function windowMs(chain: number): number {
+  return Math.max(600, eventIntervalMs(chain) - 250);
+}
+
+export const CATEGORIES: Category[] = ['money', 'family', 'time', 'mess', 'play', 'work'];
+
+/** A deck of micro-crises. Two options each, no "correct" answer — matching is the mechanic. */
+export const EVENTS: CascadeEvent[] = [
+  { id: 'buzz', category: 'time', text: "A phone buzzes at dinner.", options: ['Check it', 'Let it ring'] },
+  { id: 'split', category: 'money', text: 'The bill lands. Nobody reached first.', options: ['Split it', 'One of you takes it'] },
+  { id: 'mum', category: 'family', text: "Their mum calls on a Sunday morning.", options: ['Answer together', 'Let them call back'] },
+  { id: 'mess', category: 'mess', text: 'The kitchen is a disaster at 11pm.', options: ['Deal with it now', 'Morning'] },
+  { id: 'plan', category: 'time', text: 'Friday is free and unplanned.', options: ['Go out', 'Stay in'] },
+  { id: 'show', category: 'play', text: 'You both hated the film. Twenty minutes left.', options: ['Finish it', 'Bail'] },
+  { id: 'late', category: 'work', text: 'One of you is still working at nine.', options: ['Join them', 'Leave them to it'] },
+  { id: 'gift', category: 'money', text: 'A gift arrives that is clearly too much.', options: ['Say so', 'Say thank you'] },
+  { id: 'friend', category: 'family', text: "A friend's party starts in an hour. You are tired.", options: ['Go anyway', 'Stay home'] },
+  { id: 'chore', category: 'mess', text: 'The bin needs taking out. It is your turn. Allegedly.', options: ['Do it', 'Argue first'] },
+  { id: 'trip', category: 'play', text: 'A cheap flight to somewhere new appears.', options: ['Book it', 'Talk tomorrow'] },
+  { id: 'apology', category: 'family', text: 'Someone was short with the other at breakfast.', options: ['Bring it up', 'Let it go'] },
+  { id: 'meeting', category: 'work', text: 'A work dinner lands on your anniversary week.', options: ['Go', 'Say no'] },
+  { id: 'money-talk', category: 'money', text: 'A big purchase is on the table.', options: ['Decide tonight', 'Sleep on it'] },
+  { id: 'guest', category: 'family', text: 'Someone needs to stay for a week.', options: ['Yes', 'Not this time'] },
+  { id: 'snooze', category: 'time', text: 'The alarm is already on its third snooze.', options: ['Get up', 'Five more'] },
+  { id: 'gossip', category: 'play', text: 'The group chat is getting spicy.', options: ['Jump in', 'Watch'] },
+  { id: 'sick', category: 'work', text: 'One of you is clearly too ill to work.', options: ['Stay home', 'Push through'] },
+];
+
+/** Deterministic selection: same seed + history → same events. The caller supplies the seed. */
+export function nextEvent(state: CascadeState, seed: number, anchors: Category[] = []): CascadeEvent {
+  const seen = new Set<string>();
+  // prefer anchor categories ~2x: build a weighted pool without randomness in selection order
+  const pool: CascadeEvent[] = [];
+  for (const e of EVENTS) {
+    pool.push(e);
+    if (anchors.includes(e.category)) pool.push(e);
+  }
+  const start = Math.abs(seed + state.played * 7) % pool.length;
+  for (let i = 0; i < pool.length; i++) {
+    const cand = pool[(start + i) % pool.length];
+    if (!seen.has(cand.id) || i === pool.length - 1) return cand;
+    seen.add(cand.id);
+  }
+  return EVENTS[0];
+}
+
+export function initRun(): CascadeState {
+  return {
+    phase: 'intro',
+    t: 0,
+    eventAge: 0,
+    chain: 0,
+    best: 0,
+    thread: START_THREAD,
+    current: null,
+    taps: { a: null, b: null },
+    split: { money: 0, family: 0, time: 0, mess: 0, play: 0, work: 0 },
+    divergences: [],
+    played: 0,
+  };
+}
+
+export function begin(state: CascadeState, seed: number, anchors: Category[] = []): CascadeState {
+  return { ...state, phase: 'run', t: 0, eventAge: 0, current: nextEvent({ ...state, played: 0 }, seed, anchors) };
+}
+
+export function tap(state: CascadeState, player: 'a' | 'b', option: 0 | 1): CascadeState {
+  if (state.phase !== 'run' || !state.current) return state;
+  if (state.taps[player] !== null) return state; // one tap per player per event
+  return { ...state, taps: { ...state.taps, [player]: option } };
+}
+
+/**
+ * Advance the clock. The window closing resolves the event:
+ *  - both picked the same option → chain + 1, thread restored by one (max 3)
+ *  - they diverged → chain 0, thread - 1, and the divergence is recorded as a fragment
+ *  - nobody answered in time → chain 0, thread - 1 (the pair went quiet, which is also a miss)
+ * The run ends when the thread hits 0 or the event cap is reached.
+ */
+export function advance(
+  state: CascadeState,
+  dtMs: number,
+  seed: number,
+  anchors: Category[] = [],
+): CascadeState {
+  if (state.phase !== 'run' || !state.current) return state;
+  const age = state.eventAge + dtMs;
+  if (age < windowMs(state.chain)) return { ...state, t: state.t + dtMs, eventAge: age };
+
+  const a = state.taps.a;
+  const b = state.taps.b;
+  let chain = state.chain;
+  let thread = state.thread;
+  let split = state.split;
+  let divergences = state.divergences;
+
+  if (a !== null && b !== null && a === b) {
+    chain += 1;
+    thread = Math.min(START_THREAD, thread + 1);
+  } else {
+    chain = 0;
+    thread -= 1;
+    if (a !== null && b !== null) {
+      const key = `${state.current.category}:${a}`;
+      divergences = [...divergences, key];
+      split = { ...split, [state.current.category]: split[state.current.category] + 1 };
+    }
+  }
+
+  const played = state.played + 1;
+  const best = Math.max(state.best, chain);
+  const ended = thread <= 0 || played >= MAX_EVENTS;
+  const next: CascadeState = {
+    ...state,
+    t: state.t + dtMs,
+    eventAge: 0,
+    chain,
+    best,
+    thread,
+    split,
+    divergences,
+    played,
+    taps: { a: null, b: null },
+    current: ended ? null : null,
+    phase: ended ? 'result' : 'run',
+  };
+  if (!ended) next.current = nextEvent(next, seed, anchors);
+  return next;
+}
+
+/**
+ * Which categories keep splitting — the anchor rule: a fragment seen twice becomes an anchor.
+ *
+ * Counted by CATEGORY, not by full `category:choice` key. My first version counted the whole key, so
+ * money:0 and money:1 each scored 1 and never promoted — the rule was inverted exactly where it mattered:
+ * a couple that splits on money while agreeing on the choice is still a couple that splits on money.
+ */
+export function promoteAnchors(history: string[]): Category[] {
+  const counts = new Map<string, number>();
+  for (const key of history) {
+    const cat = key.split(':')[0];
+    counts.set(cat, (counts.get(cat) ?? 0) + 1);
+  }
+  const anchors: Category[] = [];
+  for (const [cat, n] of counts) if (n >= 2 && CATEGORIES.includes(cat as Category)) anchors.push(cat as Category);
+  return anchors;
+}
+
+/** Merge this run's fragments into the soul's record; returns the new record and the anchors. */
+export function mergeRecord(
+  record: Record<string, number>,
+  run: CascadeState,
+): { record: Record<string, number>; anchors: Category[] } {
+  const next = { ...record };
+  for (const key of run.divergences) next[key] = (next[key] ?? 0) + 1;
+  return { record: next, anchors: promoteAnchors(Object.keys(next).flatMap((k) => Array(next[k]).fill(k))) };
+}
+
+export function resultLine(state: CascadeState, anchors: Category[]): string {
+  if (state.best >= 8) return `A chain of ${state.best}. You two think with one head.`;
+  if (state.best >= 4) return `A chain of ${state.best}. Then the guessing started.`;
+  if (state.best >= 1) return `A chain of ${state.best}, then the first split.`;
+  return 'The chain broke on the first one. That is the game.';
+}
+
+export function anchorLine(anchors: Category[]): string | null {
+  if (!anchors.length) return null;
+  const names: Record<Category, string> = {
+    money: 'money',
+    family: 'family',
+    time: 'time',
+    mess: 'the mess',
+    play: 'play',
+    work: 'work',
+  };
+  const list = anchors.map((a) => names[a]);
+  return list.length === 1
+    ? `You two always split on ${list[0]} — the game will keep coming back to it.`
+    : `You keep splitting on ${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}. It will keep coming back.`;
+}

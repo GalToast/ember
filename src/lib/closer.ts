@@ -24,6 +24,7 @@ import gamesJson from '../../content/games.json' with { type: 'json' };
 
 /** The app's vocabulary of game ids. Must cover every id in content/games.json. */
 export const GAME_IDS = [
+  'cascade',
   'hold-thought',
   'mirror',
   'compliment-rally',
@@ -78,6 +79,8 @@ export interface GameDef {
   needsReveal: boolean;
   prompts: GamePrompt[];
   suggests: string[];
+  /** 'prompt' (default) is a timed instruction set; 'minigame' has its own mechanic and component. */
+  kind?: 'prompt' | 'minigame';
 }
 
 // ---------------------------------------------------------------------------
