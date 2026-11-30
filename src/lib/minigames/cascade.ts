@@ -40,7 +40,7 @@ export interface CascadeEvent {
   stakes: [Stake, Stake];
 }
 
-export type Phase = 'intro' | 'run' | 'result';
+export type Phase = 'intro' | 'run' | 'beat' | 'result';
 
 export interface CascadeState {
   phase: Phase;
@@ -61,10 +61,44 @@ export interface CascadeState {
   divergences: string[];
   /** events resolved so far */
   played: number;
+  /** ms left in the beat that shows both choices; 0 outside a beat */
+  beatMs: number;
+  /** what the players chose in the beat being shown, and whether it matched */
+  lastBeat: { a: 0 | 1 | null; b: 0 | 1 | null; matched: boolean; event: CascadeEvent } | null;
+  /** set at the end: did the pair reach GOAL_CHAIN before the threads ran out */
+  won: boolean;
 }
 
 export const START_THREAD = 3;
 export const MAX_EVENTS = 24;
+
+/**
+ * THE RUN, not the tally (docs/games-structure.md). Before this, Cascade reported a number; now you can either
+ * get where you were going or not.
+ */
+export const GOAL_CHAIN = 8;
+/** How long the beat holds after each resolution, showing both choices. This is the payoff of a guessing game. */
+export const BEAT_MS = 900;
+
+export interface Act {
+  n: 1 | 2 | 3;
+  label: string;
+  /** how long an event stays answerable in this act */
+  window: number;
+}
+
+/** Three acts, announced when they change, with the pressure rising in each. */
+export const ACTS: Act[] = [
+  { n: 1, label: 'Warm-up', window: 2400 },
+  { n: 2, label: 'Pressure', window: 1600 },
+  { n: 3, label: 'Edge', window: 1000 },
+];
+
+export function actFor(chain: number): Act {
+  if (chain >= 6) return ACTS[2];
+  if (chain >= 3) return ACTS[1];
+  return ACTS[0];
+}
 
 /** The J-curve: slow while the chain is young, quick once it is long. */
 export function eventIntervalMs(chain: number): number {
@@ -72,8 +106,9 @@ export function eventIntervalMs(chain: number): number {
 }
 
 /** How long an event stays answerable. Always leaves the last 250 ms quiet so a late tap is a miss. */
+/** The window is the act's, not a smooth curve: an act boundary is something a player can feel. */
 export function windowMs(chain: number): number {
-  return Math.max(600, eventIntervalMs(chain) - 250);
+  return actFor(chain).window;
 }
 
 export const CATEGORIES: Category[] = ['money', 'family', 'time', 'mess', 'play', 'work'];
@@ -131,6 +166,9 @@ export function initRun(): CascadeState {
     split: { money: 0, family: 0, time: 0, mess: 0, play: 0, work: 0 },
     divergences: [],
     played: 0,
+    beatMs: 0,
+    lastBeat: null,
+    won: false,
   };
 }
 
@@ -193,8 +231,13 @@ export function advance(
 
   const played = state.played + 1;
   const best = Math.max(state.best, chain);
-  const ended = thread <= 0 || played >= MAX_EVENTS;
-  const next: CascadeState = {
+  const won = chain >= GOAL_CHAIN;
+  const lost = thread <= 0;
+  const ended = won || lost || played >= MAX_EVENTS;
+
+  // THE BEAT: hold the moment where both choices are visible. Phases, not a text line — this is the half-second
+  // a two-player guessing game is actually made of.
+  return {
     ...state,
     t: state.t + dtMs,
     eventAge: 0,
@@ -204,12 +247,40 @@ export function advance(
     split,
     divergences,
     played,
-    taps: { a: null, b: null },
-    current: ended ? null : null,
-    phase: ended ? 'result' : 'run',
+    // taps are KEPT through the beat so the surface can show what each of them pressed
+    phase: 'beat',
+    beatMs: ended ? BEAT_MS : BEAT_MS,
+    lastBeat: { a, b, matched: a !== null && b !== null && a === b, event: state.current },
+    current: state.current,
+    won,
+    ...(ended && lost ? {} : {}),
   };
-  if (!ended) next.current = nextEvent(next, seed, anchors);
+}
+
+/** Close the beat: either deal the next event, or end the run. */
+export function endBeat(state: CascadeState, seed: number, anchors: Category[] = []): CascadeState {
+  if (state.phase !== 'beat') return state;
+  const played = state.played;
+  const ended = state.won || state.thread <= 0 || played >= MAX_EVENTS;
+  if (ended) {
+    return { ...state, phase: 'result', beatMs: 0, current: null, taps: { a: null, b: null } };
+  }
+  const next: CascadeState = {
+    ...state,
+    phase: 'run',
+    beatMs: 0,
+    eventAge: 0,
+    taps: { a: null, b: null },
+  };
+  next.current = nextEvent(next, seed, anchors);
   return next;
+}
+
+/** Advance the beat clock; the component calls this while the beat is showing. */
+export function tickBeat(state: CascadeState, dtMs: number): { state: CascadeState; beatOver: boolean } {
+  if (state.phase !== 'beat') return { state, beatOver: false };
+  const beatMs = Math.max(0, state.beatMs - dtMs);
+  return { state: { ...state, beatMs }, beatOver: beatMs === 0 };
 }
 
 /**

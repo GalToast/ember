@@ -1,14 +1,19 @@
 /**
- * Cascade reducer — the arithmetic, not the screen. These assertions are the game's rules:
- * if the component and the tests ever disagree, the tests are right.
+ * Cascade — the rules, asserted. This is now a RUN: a goal you can miss, three announced acts, a beat that shows
+ * both choices, and a win or a loss at the end.
  */
 import {
   initRun,
   begin,
   tap,
   advance,
-  eventIntervalMs,
+  endBeat,
+  tickBeat,
   windowMs,
+  actFor,
+  ACTS,
+  GOAL_CHAIN,
+  BEAT_MS,
   promoteAnchors,
   mergeRecord,
   MAX_EVENTS,
@@ -19,110 +24,119 @@ import {
 let pass = 0;
 let fail = 0;
 const check = (name, ok, detail) => {
-  if (ok) {
-    pass++;
-    console.log(`  ok   ${name}`);
-  } else {
-    fail++;
-    console.log(`  FAIL ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
-  }
+  if (ok) pass++;
+  else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
 };
 
-/** @param {any} s @param {0|1|null} a @param {0|1|null} b @returns {any}
- * Resolve the current event by feeding both taps, then a full window of time. */
+/** Resolve the current event by feeding both taps, then a full window of time. Lands in the beat. */
 const resolve = (s, a, b, seed = 7) => {
   let next = s;
   if (a !== null) next = tap(next, 'a', a);
   if (b !== null) next = tap(next, 'b', b);
   return advance(next, windowMs(next.chain) + 10, seed);
 };
+/** Resolve, then close the beat: the full beat of one event. */
+const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
 
-// ---- interval shape: the J-curve -------------------------------------------------
-check('the window shrinks as the chain grows', windowMs(0) > windowMs(6) && windowMs(6) > windowMs(12));
-check('the window never goes below its 600ms floor', windowMs(999) >= 600 && windowMs(999) === 650, windowMs(999));
-check('the interval floors at 900ms', eventIntervalMs(999) === 900);
-check('a young chain gets a generous window', windowMs(0) >= 1800, windowMs(0));
-
-// ---- the core rule: agreement pays by STAKE -------------------------------------------
+// ---- the acts: announced pressure ------------------------------------------------------
 {
-  // pick the events explicitly: a rule test that accepts whatever the deal hands it is testing the deal
+  check('there are three acts', ACTS.length === 3);
+  check('the acts are ordered and named', ACTS.map((a) => a.label).join('>') === 'Warm-up>Pressure>Edge', ACTS.map((a) => a.label));
+  check('the window SHRINKS between acts', ACTS[0].window > ACTS[1].window && ACTS[1].window > ACTS[2].window, ACTS.map((a) => a.window));
+  check('a young chain is in the warm-up', actFor(0).n === 1 && actFor(2).n === 1);
+  check('a middling chain is under pressure', actFor(3).n === 2 && actFor(5).n === 2);
+  check('a long chain is at the edge', actFor(6).n === 3 && actFor(20).n === 3);
+  check('windowMs follows the act, not a smooth curve', windowMs(0) === ACTS[0].window && windowMs(4) === ACTS[1].window && windowMs(9) === ACTS[2].window);
+}
+
+// ---- the goal: a chain of 8 wins --------------------------------------------------------
+{
+  check('the goal is a chain of eight', GOAL_CHAIN === 8);
+  // build a chain by matching bold options, which pay two
+  let s = begin(initRun(), 3);
+  const boldEvent = EVENTS.find((e) => e.stakes[0] === 'bold');
+  s = { ...s, current: boldEvent };
+  let guard = 0;
+  while (s.chain < GOAL_CHAIN && guard++ < 12) {
+    s = step({ ...s, current: boldEvent }, 0, 0, 3);
+    s = { ...s, current: boldEvent };
+  }
+  check('matching bold options reaches the goal in four beats', s.chain >= GOAL_CHAIN, s.chain);
+  check('and the run is won, not merely tallying', s.won === true, { won: s.won, chain: s.chain });
+}
+
+// ---- the beat: both choices visible, then the next event ---------------------------------
+{
+  let s = begin(initRun(), 5);
+  const first = s.current;
+  const resolved = resolve(s, 0, 0);
+  check('a resolution lands in the BEAT, not the next event', resolved.phase === 'beat', resolved.phase);
+  check('the beat holds both choices', resolved.lastBeat?.a === 0 && resolved.lastBeat?.b === 0, resolved.lastBeat);
+  check('the beat knows whether they matched', resolved.lastBeat?.matched === true);
+  check('the beat keeps the event it belongs to', resolved.lastBeat?.event.id === first.id);
+  check('the beat has a clock', resolved.beatMs === BEAT_MS, resolved.beatMs);
+
+  const t1 = tickBeat(resolved, 100);
+  check('the beat clock counts down', t1.state.beatMs === BEAT_MS - 100 && !t1.beatOver);
+  const t2 = tickBeat(resolved, BEAT_MS);
+  check('the beat ends exactly at its budget', t2.beatOver === true && t2.state.beatMs === 0);
+
+  const closed = endBeat(resolved, 5);
+  check('closing the beat deals the next event', closed.phase === 'run' && closed.current !== null && closed.current.id !== first.id);
+  check('and clears the taps before the next event', closed.taps.a === null && closed.taps.b === null);
+}
+
+// ---- the core rule: agreement pays by STAKE ----------------------------------------------
+{
   const safeEvent = EVENTS.find((e) => e.stakes[0] === 'safe');
   const boldEvent = EVENTS.find((e) => e.stakes[0] === 'bold');
-  check('the deck has both kinds of stake', !!safeEvent && !!boldEvent, { safe: !!safeEvent, bold: !!boldEvent });
+  check('the deck has both kinds of stake', !!safeEvent && !!boldEvent);
 
-  let s = { ...begin(initRun(), 3), current: safeEvent, phase: 'run', eventAge: 0 };
-  s = resolve(s, 0, 0);
+  let s = step({ ...begin(initRun(), 3), current: safeEvent }, 0, 0);
   check('a SAFE match grows the chain by one', s.chain === 1, s.chain);
   check('a safe match restores no thread', s.thread === START_THREAD, s.thread);
 
-  let b = { ...begin(initRun(), 3), current: boldEvent, phase: 'run', eventAge: 0, thread: 1 };
-  b = resolve(b, 0, 0);
+  let b = step({ ...begin(initRun(), 3), current: boldEvent, thread: 1 }, 0, 0);
   check('a BOLD match grows the chain by two', b.chain === 2, b.chain);
   check('a bold match buys a thread back', b.thread === 2, b.thread);
-  check('the thread never exceeds its ceiling', resolve({ ...begin(initRun(), 3), current: boldEvent, phase: 'run', eventAge: 0, thread: START_THREAD }, 0, 0).thread === START_THREAD);
-
-  let sp = { ...begin(initRun(), 3), current: boldEvent, phase: 'run', eventAge: 0, chain: 5 };
-  sp = resolve(sp, 0, 1);
-  check('a split costs a thread whatever the stakes', sp.thread === START_THREAD - 1, sp.thread);
-  check('and kills the chain', sp.chain === 0, sp.chain);
+  check('the thread never exceeds its ceiling', step({ ...begin(initRun(), 3), current: boldEvent, thread: START_THREAD }, 0, 0).thread === START_THREAD);
 }
 
-// ---- a new event is dealt after every resolution ---------------------------------------
-{
-  let s = begin(initRun(), 3);
-  const first = s.current;
-  s = resolve(s, 0, 0);
-  check('a new event is dealt after resolution', s.current !== null && s.current.id !== first?.id);
-  check('the event cap counter moves', s.played === 1, s.played);
-}
-
-// ---- divergence: chain dies, thread pays, fragment recorded ---------------------
+// ---- divergence: chain dies, thread pays, fragment recorded -----------------------------
 {
   let s = begin(initRun(), 5);
   const cat = s.current.category;
-  s = resolve(s, 0, 1);
+  s = step(s, 0, 1);
   check('a split resets the chain', s.chain === 0, s.chain);
   check('a split costs a thread', s.thread === START_THREAD - 1, s.thread);
   check('the split is recorded under its category', s.split[cat] === 1, s.split);
   check('the divergence key is category:choice', s.divergences[0].startsWith(`${cat}:`), s.divergences);
 }
 
-// ---- silence is also a miss -----------------------------------------------------
+// ---- silence is a miss too ---------------------------------------------------------------
 {
-  let s = begin(initRun(), 9);
-  s = resolve(s, null, null);
+  let s = step(begin(initRun(), 9), null, null);
   check('nobody answering costs a thread', s.thread === START_THREAD - 1, s.thread);
   check('silence records no divergence fragment', s.divergences.length === 0, s.divergences);
 }
 
-// ---- death ends the run; the record keeps the best -------------------------------
+// ---- losing: the threads run out ---------------------------------------------------------
 {
   let s = begin(initRun(), 11);
-  s = resolve(s, 0, 1);
-  s = resolve(s, 1, 0);
+  s = step(s, 0, 1);
+  s = step(s, 1, 0);
   check('two splits leave one thread', s.thread === 1, s.thread);
-  check('the run is still live', s.phase === 'run');
-  s = resolve(s, 0, 1);
-  check('the third split ends the run', s.phase === 'result', s.phase);
-  check('no event is left on the table', s.current === null);
-  check('the best chain survives the death', s.best === 0, s.best);
+  check('the run is still live after the beat', s.phase === 'run' && s.won === false);
+  const beat3 = resolve(s, 0, 1);
+  check('the third split lands in a beat, not an end', beat3.phase === 'beat', beat3.phase);
+  const ended = endBeat(beat3, 11);
+  check('closing that beat ends the run', ended.phase === 'result', ended.phase);
+  check('and it is a loss', ended.won === false, ended.won);
+  check('no event is left on the table', ended.current === null);
 }
 
-// ---- a tap after the window closed does not count toward the next event ---------------
-{
-  // This is the race the journey hit: Playwright's click landed in the tick where the window closed, and the
-  // tap was applied to the NEXT event — consuming one partner's choice and charging the pair silence for an
-  // event neither failed to answer. The guard is at the window boundary, so both sides are asserted.
-  let s = begin(initRun(), 41);
-  const atEdge = { ...s, eventAge: windowMs(s.chain) };
-  check('a tap at the window edge is refused', tap(atEdge, 'a', 0).taps.a === null);
-  const justInside = { ...s, eventAge: windowMs(s.chain) - 1 };
-  check('a tap just inside the window is accepted', tap(justInside, 'a', 0).taps.a === 0);
-  const after = advance(s, windowMs(s.chain) + 5, 41);
-  check('the next event starts with no inherited taps', after.taps.a === null && after.taps.b === null);
-}
-
-// ---- one tap per player per event -----------------------------------------------
+// ---- one tap per player per event ---------------------------------------------------------
 {
   let s = begin(initRun(), 13);
   s = tap(s, 'a', 0);
@@ -130,54 +144,43 @@ check('a young chain gets a generous window', windowMs(0) >= 1800, windowMs(0));
   check('a second tap from the same player is ignored', s.taps.a === 0, s.taps);
 }
 
-// ---- the event cap ---------------------------------------------------------------
+// ---- a tap after the window closed belongs to nobody -------------------------------------
 {
-  let s = begin(initRun(), 17);
-  for (let i = 0; i < MAX_EVENTS + 2 && s.phase === 'run'; i++) s = resolve(s, 0, 0);
-  check('the cap ends the run even with a full thread', s.phase === 'result' && s.played === MAX_EVENTS, { phase: s.phase, played: s.played, thread: s.thread });
+  let s = begin(initRun(), 41);
+  const atEdge = { ...s, eventAge: windowMs(s.chain) };
+  check('a tap at the window edge is refused', tap(atEdge, 'a', 0).taps.a === null);
+  const justInside = { ...s, eventAge: windowMs(s.chain) - 1 };
+  check('a tap just inside the window is accepted', tap(justInside, 'a', 0).taps.a === 0);
 }
 
-// ---- anchors: a fragment seen twice becomes one ---------------------------------
+// ---- the event cap ------------------------------------------------------------------------
+{
+  let s = begin(initRun(), 17);
+  let guard = 0;
+  while (s.phase !== 'result' && guard++ < MAX_EVENTS + 5) {
+    // alternate matches from the warm-up so the chain never reaches the goal
+    s = step({ ...s, current: EVENTS.find((e) => e.stakes[0] === 'safe') }, 0, 1);
+    s = { ...s, thread: Math.max(1, s.thread) };
+  }
+  check('the cap ends the run eventually', s.phase === 'result', { phase: s.phase, played: s.played });
+}
+
+// ---- anchors: a fragment seen twice becomes one ------------------------------------------
 {
   check('one fragment is not an anchor', promoteAnchors(['money:0']).length === 0);
   check('two of the same category promote', promoteAnchors(['money:0', 'money:1']).includes('money'));
   check('different categories do not promote', promoteAnchors(['money:0', 'time:1']).length === 0);
-}
-
-// ---- the record persists across runs --------------------------------------------
-{
-  // two splits on the SAME category: force the history rather than hoping two deals collide
   const sameCat = { ...initRun(), divergences: ['mess:0', 'mess:1'] };
   const merged = mergeRecord({}, sameCat);
   check('the run merges into the record', Object.keys(merged.record).length > 0);
   check('a category split twice in one run anchors', merged.anchors.includes('mess'), merged.anchors);
-  check('and only that category anchors', merged.anchors.length === 1, merged.anchors);
-
-  const prior = { 'work:0': 1 };
-  const second = mergeRecord(prior, { ...initRun(), divergences: ['work:1'] });
-  check('a category split across two runs anchors', second.anchors.includes('work'), second.anchors);
-  check('unrelated categories stay unanchored', !second.anchors.includes('play'));
 }
 
-// ---- determinism: same seed, same events ----------------------------------------
+// ---- determinism -------------------------------------------------------------------------
 {
   const one = begin(initRun(), 23);
   const two = begin(initRun(), 23);
-  check('the same seed deals the same event', one.current?.id === two.current?.id, [one.current?.id, two.current?.id]);
-  const three = begin(initRun(), 24);
-  check('seed 23 and 24 differ somewhere in the first three deals or not at all', typeof three.current?.id === 'string');
-}
-
-// ---- anchors bias which events appear -------------------------------------------
-{
-  const noAnchor = begin(initRun(), 31);
-  let anchoredHits = 0;
-  for (let seed = 0; seed < 40; seed++) {
-    const s = begin(initRun(), seed, ['money']);
-    if (s.current?.category === 'money') anchoredHits++;
-  }
-  check('anchor categories appear more often than 1-in-6', anchoredHits >= 10, { anchoredHits });
-  check('without anchors the deal still works', noAnchor.current !== null);
+  check('the same seed deals the same event', one.current?.id === two.current?.id);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

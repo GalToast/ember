@@ -17,6 +17,10 @@
     mergeRecord,
     promoteAnchors,
     resultLine,
+    endBeat,
+    tickBeat,
+    actFor,
+    GOAL_CHAIN,
     anchorLine,
     START_THREAD,
     type CascadeState,
@@ -53,9 +57,14 @@
 
   // One clock. 40ms is fine-grained enough for a 650ms window and cheap enough for the WebView.
   $effect(() => {
-    if (run.phase !== 'run') return;
+    if (run.phase !== 'run' && run.phase !== 'beat') return;
     const id = setInterval(() => {
-      run = advance(run, 40, seed, anchors);
+      if (run.phase === 'run') {
+        run = advance(run, 40, seed, anchors);
+      } else if (run.phase === 'beat') {
+        const t = tickBeat(run, 40);
+        run = t.beatOver ? endBeat(t.state, seed, anchors) : t.state;
+      }
     }, 40);
     return () => clearInterval(id);
   });
@@ -95,7 +104,8 @@
   <header class="top">
     <button class="exit" type="button" data-testid="cascade-exit" onclick={onclose}>Back</button>
     <div class="meters">
-      <span class="chain" data-testid="cascade-chain">chain <b>{run.chain}</b></span>
+      <span class="act" data-testid="cascade-act">{actFor(run.chain).label}</span>
+      <span class="chain" data-testid="cascade-chain">chain <b>{run.chain}</b> / {GOAL_CHAIN}</span>
       <span class="thread" aria-label={`thread ${run.thread} of ${START_THREAD}`}>
         {#each Array(START_THREAD) as _, i}
           <i class="bead" class:on={i < run.thread}></i>
@@ -144,8 +154,19 @@
         </section>
       {/each}
     </div>
+  {:else if run.phase === 'beat' && run.lastBeat}
+    <div class="beat" class:matched={run.lastBeat.matched} data-testid="cascade-beat">
+      <p class="beat-line">{run.lastBeat.event.text}</p>
+      <div class="beat-choices">
+        <span class="pick" data-testid="cascade-beat-a">{run.lastBeat.event.options[run.lastBeat.a ?? 0]}</span>
+        <span class="mark" class:same={run.lastBeat.matched}>{run.lastBeat.matched ? '✓' : '✗'}</span>
+        <span class="pick" data-testid="cascade-beat-b">{run.lastBeat.event.options[run.lastBeat.b ?? 1]}</span>
+      </div>
+      <p class="beat-verdict">{run.lastBeat.matched ? 'the same' : 'not the same'}</p>
+    </div>
   {:else if run.phase === 'result' && finish}
     <div class="stage result">
+      <p class="outcome" data-testid="cascade-outcome">{run.won ? 'You did it' : 'It broke'}</p>
       <p class="big" data-testid="cascade-best">{run.best}</p>
       <p class="sub">longest chain</p>
       <p class="line" data-testid="cascade-result">{finish.line}</p>
@@ -185,7 +206,16 @@
   }
   .exit:hover { color: var(--ink); }
   .meters { display: flex; align-items: center; gap: 14px; }
+  .act { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .chain { font-size: 13px; color: var(--ink-dim); }
+  .beat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  .beat-line { margin: 0; font-size: 15px; color: var(--ink-dim); max-width: 30ch; }
+  .beat-choices { display: flex; align-items: center; gap: 14px; }
+  .pick { font-size: clamp(16px, 4vmin, 21px); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--edge-strong); }
+  .mark { font-size: 24px; color: var(--p2, #ff3d6e); }
+  .mark.same { color: var(--good, #7ec98a); }
+  .beat-verdict { margin: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .chain b { color: var(--ink); font-size: 16px; }
   .thread { display: inline-flex; gap: 6px; }
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
