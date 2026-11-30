@@ -114,7 +114,7 @@ to 84 now ends apart at 66, and the record says why.
 |---|---|---|
 | cards | 1,400 (7 decks) | JSON, linted: cap, soften, type, anatomy scoping, near-dupes, quote-sense |
 | life chapters | 15 events across 5 stages | `life.ts`; each with two options, effects and a style |
-| prompt games | 12 | `games.json`, being retired |
+| prompt games | 12 (`kind` absent = prompt) | `games.json`, being retired |
 | real games | 2 shipped, 4 specified | roster + registry |
 
 **The largest content gap:** 15 chapters across 14 slots. A whole-life game needs **40–60** stage-specific
@@ -138,7 +138,7 @@ That is writing, not engineering, and it is the highest-value addition to the mo
 | 1 | reducer assertions per mechanic | Cascade 36, A Life 51 |
 | 2 | journey per game, against a built bundle | Cascade 12, A Life 30 |
 | 3 | all journey suites, single bundle hash before and after | **22/22 pass, `index-B1aaPiSi.js`, 356.9 s** |
-| 4 | `npm test` (30 steps, APK gate last) | 29 green on Windows with an APK; 28 without |
+| 4 | `npm test` (31 steps, APK gate last) | 30 green on Windows with an APK; 29 without |
 | 5 | build provenance (`dist/.build-info.json` head + dirty) | `a4970d3 dirty=0` |
 | 6 | APK contents match dist (bundle hash inside the APK) | verified `index-B1aaPiSi.js` |
 | 7 | device proof on the S23 | **blocked: device is in a cast session** |
