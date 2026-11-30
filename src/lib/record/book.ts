@@ -68,16 +68,17 @@ export function summarize(book: Book): {
 }
 
 /** Amend an entry at the given index — attach a dated note, never removes or rewrites counts. */
-export function amend(book: Book, at: number, note: string): Book {
-  // clamp to valid range; if out of range, return book unchanged
-  if (at < 0 || at >= book.length) {
+export function amend(book: Book, index: number, note: string): Book {
+  // NOTE: `index` is the POSITION in the book, not a timestamp. The original parameter was named
+  // `at`, which reads as a moment in time; a caller passed Date.now() and the amend silently did
+  // nothing because the value was out of range. Renamed so the next caller cannot make that mistake.
+  if (index < 0 || index >= book.length) {
     return book
   }
-  // shallow copy; mutate only the target entry's note field
   const copy = [...book]
-  const entry = copy[at]
+  const entry = copy[index]
   // attach a dated note; preserve original counts
-  copy[at] = {
+  copy[index] = {
     ...entry,
     note: `${new Date(entry.at).toISOString()}: ${note}`,
   }

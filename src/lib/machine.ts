@@ -20,6 +20,7 @@ export type Screen =
   | { type: 'setup' }
   | { type: 'splash'; firstNight: boolean }
   | { type: 'play'; card: Card; soft: boolean; landing: boolean }
+  | { type: 'record' }
   | { type: 'browse' }
   | { type: 'handoff'; turn: 'a' | 'b'; ptp: boolean }
   | { type: 'private'; card: Card; turn: 'a' | 'b' }

@@ -13,6 +13,7 @@
   import Closer from './components/Closer.svelte';
   import Wheel from './components/Wheel.svelte';
   import Privacy from './components/Privacy.svelte';
+  import Record from './components/Record.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
@@ -164,7 +165,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   let adultConsent = $state(false);
   let paused = $state(false);
   let wheelEndArmed = $state(false);
-  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy'>('setup');
+  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>('setup');
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -758,6 +759,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     onCustom={() => { screen = 'custom'; }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
     onPrivacy={() => { screen = 'privacy'; }}
+    onRecord={() => { screen = 'record'; }}
     seedsPlanted={pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
     onPtp={() => {
@@ -765,6 +767,8 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
       clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp();
     }}
   />
+{:else if screen === 'record'}
+  <Record onClose={() => { screen = 'setup'; }} />
 {:else if screen === 'privacy'}
   <Privacy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />
 {:else if screen === 'seed'}

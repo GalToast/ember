@@ -23,6 +23,7 @@
     onCustom,
     onGames,
     onPrivacy,
+    onRecord,
     seedsPlanted = 0,
     onSeeds,
   }: {
@@ -44,6 +45,7 @@
     onCustom?: () => void;
     onGames?: () => void;
     onPrivacy?: () => void;
+    onRecord?: () => void;
     seedsPlanted?: number;
     onSeeds?: () => void;
   } = $props();
@@ -253,7 +255,7 @@
   <div class="go-row">
     {#if adultSelected}
       <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
-        <input type="checkbox" data-testid={adultConsent || !resumeConsentPending ? 'adult-consent' : 'adult-consent-needs'} bind:checked={adultConsent} />
+        <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
         <span class="tick" aria-hidden="true"></span>
         <span class="chip-text">18+</span>
       </label>
@@ -299,6 +301,7 @@
     <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
       <Icon name="heart" size={15} /> Write a card
     </button>
+    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored">the record</button>
     <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
       <Icon name="heart" size={15} /> Privacy & data
     </button>
