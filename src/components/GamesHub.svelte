@@ -17,6 +17,7 @@
   // and it wakes when you reach for a game — pointer or keyboard, the same response.
 
   import Icon from './Icon.svelte';
+  import Rooms from './Rooms.svelte';
   import { GAME_LIST } from '../lib/closer';
   import type { GameDef } from '../lib/closer';
 
@@ -25,8 +26,11 @@
     onshoot,
     onwheel,
     onclose,
+    onroom,
   }: {
     onplay: (g: GameDef) => void;
+    /** open a two-phone room: the shell decides the screen (and may pass the game id straight through) */
+    onroom?: (code: string, game: string) => void;
     onshoot: () => void;
     onwheel: () => void;
     onclose: () => void;
@@ -115,6 +119,13 @@
     onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) reaching = false; }}
   >
     <div class="hub-list">
+      <!-- TWO PHONES FIRST. A room you are already in is the most time-sensitive thing on this screen: the
+           async list is where a partner's move is waiting, and burying it under the camera would make a couple
+           scroll past the one thing that has a person on the other end of it. -->
+      <section data-testid="hub-rooms">
+        <Rooms onopen={(code, game) => onroom?.(code, game)} />
+      </section>
+
       <section>
         <h3>Camera</h3>
         <button class="tile" onclick={onshoot} data-testid="games-shoot">

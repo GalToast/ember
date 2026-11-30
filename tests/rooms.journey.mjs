@@ -1,0 +1,82 @@
+/**
+ * The two-phone home, on one phone.
+ *
+ * Async is the whole point: create a room, read the code, leave, come back — the room is still there and the list
+ * still knows whose move it is. That is the behaviour a couple actually notices, so it is the behaviour under test.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+
+let pass = 0;
+let fail = 0;
+const check = (n, ok, d) => {
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`);
+};
+
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text());
+});
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+// a first run shows the splash; step past it
+const cta = page.getByTestId('splash-cta');
+if (await cta.count()) await cta.click().catch(() => {});
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+
+check('the hub has a two-phones section', (await page.getByTestId('rooms').count()) === 1);
+check('an empty list says what to do, without shaming anyone', /open a room|read the four letters/i.test((await page.getByTestId('rooms-empty').textContent()) || ''));
+
+// join is refused until four characters
+check('join is disabled with no code', await page.getByTestId('rooms-join').isDisabled());
+await page.getByTestId('rooms-code').fill('AB');
+check('join is still disabled at two letters', await page.getByTestId('rooms-join').isDisabled());
+await page.getByTestId('rooms-code').fill('ABCD');
+check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled()));
+
+// create a room
+await page.getByTestId('rooms-new-signal').click();
+await page.waitForTimeout(400);
+const list = page.getByTestId('rooms-list');
+check('a created room appears in the list', (await list.count()) === 1);
+const first = page.locator('[data-testid^="room-line-"]').first();
+check('the room says whose move it is', /your move|waiting on|either of you/i.test((await first.textContent()) || ''), await first.textContent());
+const codeText = await page.locator('[data-testid^="room-open-"] .code').first().textContent();
+check('the code is four characters and readable aloud', /^[A-Z2-9]{4}$/.test((codeText || '').trim()), codeText);
+
+// it survives leaving the hub and coming back (this is the async promise)
+await page.getByTestId('games-close').click();
+await page.waitForTimeout(200);
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
+check('the room is still there after leaving', (await page.locator('[data-testid^="room-open-"]').count()) >= 1);
+
+// and survives a reload — the identity is persisted, not in memory
+await page.reload({ waitUntil: 'networkidle' });
+const cta2 = page.getByTestId('splash-cta');
+if (await cta2.count()) await cta2.click().catch(() => {});
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+check('the room survives a reload', (await page.locator('[data-testid^="room-open-"]').count()) >= 1);
+check('and keeps its code', ((await page.locator('[data-testid^="room-open-"] .code').first().textContent()) || '').trim() === (codeText || '').trim());
+
+// leaving a room removes it and does not touch the other rooms
+const roomTestId = await page.locator('[data-testid^="room-leave-"]').first().getAttribute('data-testid');
+if (roomTestId) {
+  const code = roomTestId.replace('room-leave-', '');
+  await page.getByTestId(roomTestId).click();
+  await page.waitForTimeout(300);
+  check('leaving removes that room from the list', (await page.getByTestId(`room-open-${code}`).count()) === 0);
+}
+
+check('no console or page errors', errors.length === 0, errors.slice(0, 2));
+
+await b.close();
+console.log(`\n${fail === 0 ? 'ROOMS JOURNEY PASS' : 'ROOMS JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
+process.exit(fail ? 1 : 0);
