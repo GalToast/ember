@@ -1,0 +1,98 @@
+/**
+ * Ember resume-consent journey — verifies the consent notice appears when
+ * resuming a night that contains an adult deck without saved consent,
+ * and that consent can be ticked to unblock the resume.
+ * Run: node tests/resume-consent.journey.mjs   (needs the preview server on :4173)
+ */
+import { createRequire } from 'node:module';
+import { acceptAdultConsent } from './lib/consent.mjs';
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+let fail = 0;
+function check(name, cond, detail) {
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
+  if (!cond) fail++;
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+
+  // ─── STEP 1: write a saved night with an adult deck AND no adultConsent ────
+  // loadNight() requires n.cardId && n.count > 0 to return a night.
+  // The app's resume() checks hasAdultDeck(savedDecks) && !n.adultConsent.
+  await page.evaluate(() => {
+    const night = {
+      mode: 'inferno',
+      decks: ['inferno'],
+      cardId: 'inferno-001',
+      count: 3,
+      safeword: '',
+      heatCeiling: 6,
+      tokens: { a: 3, b: 3 },
+      turn: 'a',
+      release: { holder: 'a', state: 'held' },
+      // adultConsent is deliberately OMITTED (absent) so that
+      // hasAdultDeck(savedDecks) && !n.adultConsent evaluates true.
+    };
+    localStorage.setItem('ember.night', JSON.stringify(night));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(600);
+
+  // ─── STEP 2: verify the resume button is visible with the expected label ────
+  const resumeBtn = page.getByRole('button', { name: /Resume your night/i });
+  const resumeVisible = await resumeBtn.count() > 0;
+  check('resume button visible after reload with adult night', resumeVisible, resumeVisible ? 'button found' : 'no resume button');
+
+  // ─── STEP 3: tap Resume → should enter setup with consent-pending state ────
+  if (resumeVisible) {
+    await resumeBtn.first().click();
+    await page.waitForTimeout(300);
+  }
+
+  // ─── STEP 4: assert the consent notice is visible ───────────────────────
+  const notice = page.getByTestId('resume-consent-notice');
+  const noticeVisible = await notice.count() > 0;
+  check('resume consent notice appears when adult deck has no consent', noticeVisible, noticeVisible ? 'notice found' : 'notice NOT found');
+
+  // ─── STEP 5: assert NO card is rendered while consent is pending ────────
+  const cardCount = await page.locator('[data-testid="card"]').count();
+  check('no card rendered while consent is pending', cardCount === 0, `${cardCount} card(s) found`);
+
+  // ─── STEP 6: tick the consent chip ─────────────────────────────────────
+  // The chip's data-testid is 'adult-consent-needs' when resumeConsentPending && !adultConsent,
+  // otherwise 'adult-consent'. Tick it regardless of which testid is present.
+  await page.getByTestId('adult-consent-needs').check().catch(() => {
+    // fallback: try the regular adult-consent testid if needs-testid isn't present
+    return page.getByTestId('adult-consent').check();
+  });
+  await page.waitForTimeout(300);
+
+  // ─── STEP 7: tap Resume again → should now render a card ────────────────
+  if (resumeVisible) {
+    await resumeBtn.first().click();
+    await page.waitForTimeout(600);
+  }
+
+  // ─── STEP 8: assert a card IS rendered after consent is ticked ───────────
+  const cardCount2 = await page.locator('[data-testid="card"]').count();
+  check('card rendered after ticking consent chip', cardCount2 > 0, `${cardCount2} card(s) found`);
+
+  // ─── STEP 9: zero console/page errors ───────────────────────────────────
+  check('zero console/page errors', errors.length === 0, errors[0] || '');
+
+  console.log(fail === 0 ? '\nRESUME-CONSENT JOURNEY PASS' : `\nRESUME-CONSENT JOURNEY FAIL (${fail})`);
+  await browser.close();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('journey error:', e.message); process.exit(2); });

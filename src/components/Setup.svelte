@@ -11,6 +11,7 @@
     safeword = $bindable(),
     heatCeiling = $bindable(),
     adultConsent = $bindable(),
+    resumeConsentPending = $bindable(),
     setMode,
     toggleDeck,
     resumeLabel = '',
@@ -31,6 +32,7 @@
     safeword: string;
     heatCeiling: HeatLevel;
     adultConsent: boolean;
+    resumeConsentPending?: boolean;
     setMode: (m: Mode) => void;
     toggleDeck: (id: DeckId) => void;
     resumeLabel?: string;
@@ -250,11 +252,14 @@
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   <div class="go-row">
     {#if adultSelected}
-      <label class="consent-chip" class:on={adultConsent}>
-        <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
+      <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
+        <input type="checkbox" data-testid={adultConsent || !resumeConsentPending ? 'adult-consent' : 'adult-consent-needs'} bind:checked={adultConsent} />
         <span class="tick" aria-hidden="true"></span>
         <span class="chip-text">18+</span>
       </label>
+      {#if resumeConsentPending && !adultConsent}
+        <p class="start-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
+      {/if}
     {/if}
     <button class="btn btn-primary start-btn" onclick={onStart} disabled={!canStart} data-testid="start">
       Start the night

@@ -1,0 +1,149 @@
+import {
+	recordNightStart,
+	recordCardSeen,
+	recordNightEnd,
+	recordSessionStart,
+	serialize,
+	parse,
+	summarize,
+} from '../src/lib/instrument/session-counters.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+	if (ok) {
+		pass++;
+		console.log(`  ok  ${name}`);
+	} else {
+		fail++;
+		console.log(`FAIL ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+	}
+};
+
+// ---- Test 1: fresh state from garbage input ----
+{
+	const state = parse('invalid json!!!');
+	const result = summarize(state);
+	check('fresh state: nightsStarted is 0', result.nightsStarted === 0, { got: result.nightsStarted });
+	check('fresh state: nightsCompleted is 0', result.nightsCompleted === 0, { got: result.nightsCompleted });
+	check('fresh state: lastCardReached is 0', result.lastCardReached === 0, { got: result.lastCardReached });
+	check('fresh state: returningSessions is 0', result.returningSessions === 0, { got: result.returningSessions });
+}
+
+// ---- Test 2: parse null/undefined/empty ----
+{
+	const s1 = parse(null);
+	check('parse null: valid state', s1.nightsStarted === 0, { got: s1 });
+
+	const s2 = parse(undefined);
+	check('parse undefined: valid state', s2.nightsStarted === 0, { got: s2 });
+
+	const s3 = parse('');
+	check('parse empty string: valid state', s3.nightsStarted === 0, { got: s3 });
+}
+
+// ---- Test 3: completed night ----
+{
+	let state = parse('{}');
+	state = recordNightStart(1000, state);
+	state = recordCardSeen(1, state);
+	state = recordCardSeen(3, state);
+	state = recordNightEnd('completed', state);
+
+	const result = summarize(state);
+	check('completed night: nightsCompleted is 1', result.nightsCompleted === 1, { got: result.nightsCompleted });
+	check('completed night: lastCardReached is 3', result.lastCardReached === 3, { got: result.lastCardReached });
+	check('completed night: nightsStarted is 1', result.nightsStarted === 1, { got: result.nightsStarted });
+}
+
+// ---- Test 4: abandoned night at card 3 ----
+{
+	let state = parse('{}');
+	state = recordNightStart(1000, state);
+	state = recordCardSeen(3, state);
+	state = recordNightEnd('abandoned', state);
+
+	const result = summarize(state);
+	// nightsAbandoned is tracked in state but NOT in summarize return value
+	check('abandoned night: state.nightsAbandoned is 1', state.nightsAbandoned === 1, { got: state.nightsAbandoned });
+	check('abandoned night: lastCardReached is 3', result.lastCardReached === 3, { got: result.lastCardReached });
+	check('abandoned night: nightsStarted is 1', result.nightsStarted === 1, { got: result.nightsStarted });
+}
+
+// ---- Test 5: second session counted as returning ----
+{
+	let state = parse('{}');
+	// First session
+	state = recordSessionStart(1000, state);
+	state = recordNightStart(1000, state);
+	state = recordCardSeen(2, state);
+	state = recordNightEnd('completed', state);
+
+	// Second session – should be returning
+	state = recordSessionStart(2000, state);
+	state = recordNightStart(2000, state);  // nightsStarted increments to 2
+	check('returning session: returningSessions is 1', state.returningSessions === 1, {
+		got: state.returningSessions,
+	});
+	check('returning session: nightsStarted is 2', state.nightsStarted === 2, {
+		got: state.nightsStarted,
+	});
+
+	const result = summarize(state);
+	check('returning session: nightsCompleted is 1', result.nightsCompleted === 1, {
+		got: result.nightsCompleted,
+	});
+}
+
+// ---- Test 6: summarize numbers add up ----
+{
+	let state = parse('{}');
+	state = recordSessionStart(1000, state);
+	state = recordNightStart(1000, state);
+	state = recordCardSeen(1, state);
+	state = recordCardSeen(2, state);
+	state = recordNightEnd('completed', state);
+
+	state = recordSessionStart(2000, state);
+	state = recordNightStart(2000, state);
+	state = recordCardSeen(3, state);
+	state = recordNightEnd('abandoned', state);
+
+	const result = summarize(state);
+	check('summarize: nightsStarted is 2', result.nightsStarted === 2, { got: result.nightsStarted });
+	check('summarize: nightsCompleted is 1', result.nightsCompleted === 1, { got: result.nightsCompleted });
+	check('summarize: lastCardReached is 3', result.lastCardReached === 3, { got: result.lastCardReached });
+	check('summarize: returningSessions is 1', result.returningSessions === 1, { got: result.returningSessions });
+}
+
+// ---- Test 7: serialize / parse round-trip ----
+{
+	const original = parse('{}');
+	original.nightsStarted = 5;
+	original.lastCardReached = 4;
+
+	const serialized = serialize(original);
+	const parsed = parse(serialized);
+
+	check('serialize/parse round-trip: nightsStarted', parsed.nightsStarted === 5, {
+		got: parsed.nightsStarted,
+	});
+	check('serialize/parse round-trip: lastCardReached', parsed.lastCardReached === 4, {
+		got: parsed.lastCardReached,
+	});
+}
+
+// ---- Test 8: summarize with fresh (garbage) state returns all zeros ----
+{
+	const state = parse('random garbage');
+	const result = summarize(state);
+	const allZero =
+		result.nightsStarted === 0 &&
+		result.nightsCompleted === 0 &&
+		result.lastCardReached === 0 &&
+		result.returningSessions === 0;
+	check('summarize garbage: all zeros', allZero, { got: result });
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

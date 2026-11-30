@@ -726,6 +726,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     {setMode}
     {toggleDeck}
     resumeLabel={resumeAvailable ? `Resume your night — ${resumeAvailable.count} cards in` : ''}
+    resumeConsentPending={resumeConsentPending}
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
     onStart={() => { if (!canBeginNight()) return; clearNight(); onStartNight(); }}
