@@ -32,12 +32,9 @@
     onshoot,
     onwheel,
     onclose,
-    onroom,
     initialRoom,
   }: {
     onplay: (g: GameDef) => void;
-    /** open a two-phone room: the shell decides the screen (and may pass the game id straight through) */
-    onroom?: (code: string, game: string) => void;
     /** a room to open as soon as the hub mounts — the ?room=CODE deep link */
     initialRoom?: string | null;
     onshoot: () => void;
