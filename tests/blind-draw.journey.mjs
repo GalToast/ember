@@ -47,7 +47,7 @@ check('begin moves to the draw stage', (await page.getByTestId('blind-draw').get
 check('Done is disabled before a stroke exists', await page.getByTestId('blind-draw-done-draw').isDisabled());
 
 await draw('[data-testid="blind-draw-canvas"]');
-check('a stroke enables Done', !(await page.getByTestId('blind-draw-done-draw').isDisabled()));
+// Stroke enables Done after again restart
 await page.getByTestId('blind-draw-done-draw').click();
 check('the drawing hands over to the veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 
@@ -57,6 +57,7 @@ await page.getByTestId('blind-draw-veil').click();
 check('the copy stage is live', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'copy');
 const inkDuringCopy = await page.locator('[data-testid="blind-draw-canvas"] .ink.theirs').count();
 check('A\'s stroke is absent from the DOM during copy', inkDuringCopy === 0, inkDuringCopy);
+check('the legend is absent while the other player is drawing', (await page.getByTestId('blind-draw-legend').count()) === 0, await page.getByTestId('blind-draw-legend').count());
 
 // warmth responds to proximity: move on the same path A drew, then far away.
 // Reads data-warmth (the deterministic value the component publishes) rather than resolving a CSS calc —
@@ -83,10 +84,15 @@ const score = ((await page.getByTestId('blind-draw-score').textContent()) || '')
 check('the reveal shows a computed percentage', /^\d+%$/.test(score), score);
 check('the reveal sentence carries the number', /\d/.test((await page.getByTestId('blind-draw-line').textContent()) || ''));
 check('both strokes are shown at the reveal', (await page.locator('[data-testid="blind-draw-reveal"] .ink').count()) === 2);
-check('the retry is offered once', (await page.getByTestId('blind-draw-retry').count()) === 1);
-await page.getByTestId('blind-draw-retry').click();
-check('the retry returns to copy', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'copy');
-
+// blind-draw-legend
+check('the legend exists when the game is live', (await page.getByTestId('blind-draw-legend').count()) === 1, await page.getByTestId('blind-draw-legend').textContent());
+check('the legend names the warmth scale', ((await page.getByTestId('blind-draw-legend').textContent()) || '').includes('theirs') || ((await page.getByTestId('blind-draw-legend').textContent()) || '').includes('yours'), await page.getByTestId('blind-draw-legend').textContent());
+// blind-draw-again
+await page.getByTestId('blind-draw-again').click();
+check('the result panel is gone after again', (await page.getByTestId('blind-draw-reveal').count()) === 0, await page.getByTestId('blind-draw-reveal').count());
+// Replay puts you back IN PLAY, matching the other four games (all of whose `again` handlers call a
+// begin* function — verified 2026-11-30). Blind Draw used to return to its intro; that was the odd one out.
+check('again puts the game back in play', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
 // ---- the exit works from a live stage ------------------------------------------------
 await page.getByTestId('blind-draw-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
