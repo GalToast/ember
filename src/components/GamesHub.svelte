@@ -19,7 +19,7 @@
   import Icon from './Icon.svelte';
   import Rooms from './Rooms.svelte';
   import SignalRoom from './SignalRoom.svelte';
-  import { clientFor } from '../lib/net/session';
+  import { clientFor, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
   import { GAME_LIST } from '../lib/closer';
@@ -77,7 +77,7 @@
    * reducer and every journey that enumerates screens — for a surface that only exists while a room is open.
    * Keeping it here means the room can only ever be reached from the list that owns it.
    */
-  let room = $state<{ code: string; seat: Seat; client: RoomClient } | null>(null);
+  let room = $state<{ code: string; seat: Seat; client: RoomClient; game: string } | null>(null);
   let roomError = $state('');
 
   /** The deep link opens once, and only if this phone is actually in that room. */
@@ -94,7 +94,11 @@
         roomError = 'that room is not on this phone any more';
         return;
       }
-      room = { code, seat: found.seat, client: found.client };
+      // the room's GAME decides the surface. The first version always opened Signal, so a Trade room silently
+      // played the wrong game — the worst kind of bug, because it looks like it works.
+      const identity = await getIdentity();
+      const stored = identity.rooms.find((r: { code: string }) => r.code === code);
+      room = { code, seat: found.seat, client: found.client, game: stored?.game ?? 'unknown' };
     } catch (e) {
       roomError = String((e as Error).message ?? e);
     }
@@ -226,7 +230,18 @@
   {#if room}
     <!-- the room sits over the hub rather than replacing it: closing it puts you back in the list you came from -->
     <div class="room-veil" data-testid="room-veil">
-      <SignalRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {#if room.game === 'signal'}
+        <SignalRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {:else}
+        <!-- honest about what exists: an adapter can be built and tested before its screen is, and opening the
+             wrong game would be worse than saying so -->
+        <div class="room-pending" data-testid="room-pending">
+          <p class="rp-code">{room.code}</p>
+          <p class="rp-line">{room.game === 'unknown' ? 'this room' : room.game} is set up for two phones, but its screen is not built yet.</p>
+          <p class="rp-sub">Signal plays across two phones today. The rules for Hot &amp; Cold and Trade already work on the wire — they just have no screen.</p>
+          <button class="primary" type="button" data-testid="room-pending-close" onclick={() => (room = null)}>Back</button>
+        </div>
+      {/if}
     </div>
   {/if}
 
@@ -374,4 +389,8 @@
     overscroll-behavior: contain;
   }
   .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: #ff8a7a; }
+  .room-pending { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; min-height: 60vh; padding: 24px; text-align: center; }
+  .rp-code { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.18em; }
+  .rp-line { margin: 0; font-size: 16px; max-width: 34ch; }
+  .rp-sub { margin: 0; font-size: 12.5px; color: var(--ink-dim); max-width: 38ch; }
 </style>
