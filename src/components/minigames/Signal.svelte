@@ -19,6 +19,9 @@
     DIALS,
     DIAL_ORDER,
     ROUNDS,
+    GOAL_POINTS,
+    won,
+    actForRound,
     worstDial,
     type SignalState,
     type Dial,
@@ -56,7 +59,11 @@
   <header class="top">
     <button class="exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="signal-meta">
-      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
+      {g.phase === 'intro'
+        ? 'before you start'
+        : g.phase === 'end'
+          ? 'the reading'
+          : `${actForRound(g.roundIndex).label} · round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
 
@@ -73,10 +80,10 @@
     <p class="who" data-testid="signal-who">{g.phase === 'a' ? 'Player one' : 'Player two'}</p>
     <p class="prompt" data-testid="signal-prompt">{currentPrompt(g).text}</p>
     <!-- THE EVIDENCE: you are told two dials and must infer the third. That is what turns a guess into a read. -->
-    {@const ev = evidenceFor(currentPrompt(g), g.phase === 'a' ? 'a' : 'b')}
+    {@const ev = evidenceFor(currentPrompt(g), g.phase === 'a' ? 'a' : 'b', g.roundIndex)}
     <p class="evidence" data-testid="signal-evidence">
       told {Object.entries(ev.told).map(([k, v]) => `${k} ${v}`).join(' · ')}
-      <span class="infer">infer {ev.infer}</span>
+      <span class="infer">infer {ev.infer.join(' and ')}</span>
     </p>
 
     <div class="dials">
@@ -130,6 +137,7 @@
     </button>
   {:else if g.phase === 'end'}
     <div class="panel end">
+      <p class="outcome" data-testid="signal-outcome">{won(g) ? 'You read the evidence' : 'Not enough landed'}</p>
       <p class="big" data-testid="signal-headline">{headlineWord}</p>
       <p class="of" data-testid="signal-count">{counts.exact} of {counts.played} readings matched</p>
       <p class="line" data-testid="signal-closing">{closingLine(g)}</p>
@@ -179,6 +187,7 @@
   .pts { font-size: 13px; color: var(--ink-dim); }
   .gap { margin: 6px 0 0; font-size: 15px; text-align: center; }
 
+  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .big { margin: 0; font-size: clamp(52px, 14vmin, 88px); font-weight: 800; line-height: 1; }
   .of { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }

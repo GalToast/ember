@@ -60,18 +60,47 @@ export const PROMPTS: Prompt[] = [
   { text: 'A party where you only know each other.', target: { heat: 5, pace: 4, closeness: 3 } },
 ];
 
-export const ROUNDS = 3;
+export const ROUNDS = 4;
+
+/** Land this many of the 36 dial-readings and you have done what the game asked. INTERNAL, never rendered. */
+export const GOAL_POINTS = 24;
+
+/**
+ * THE ACTS (docs/games-structure.md). Escalation is not a timer here — it is LESS EVIDENCE. In the warm-up you
+ * are told two dials and infer one; from round three you are told ONE and infer two. The same prompt becomes
+ * materially harder without changing the words.
+ */
+export interface Act {
+  n: 1 | 2;
+  label: string;
+  told: Dial[];
+}
+
+export const ACTS: Act[] = [
+  { n: 1, label: 'Warm-up', told: ['heat', 'pace'] },
+  { n: 2, label: 'Thin air', told: ['pace'] },
+];
+
+export function actForRound(roundIndex: number): Act {
+  return roundIndex >= 2 ? ACTS[1] : ACTS[0];
+}
 
 /**
  * Which dials each player is TOLD. The one they are not told is the one they must infer, and the two players
  * infer different dials — which is the conversation the game exists to start.
  */
-export const GIVEN: Record<'a' | 'b', Dial[]> = {
-  a: ['heat', 'pace'],
-  b: ['pace', 'closeness'],
-};
+/** Who is told what, inside an act: the two players are told DIFFERENT dials, always. */
+export function toldFor(who: 'a' | 'b', act: Act): Dial[] {
+  if (act.n === 1) return who === 'a' ? ['heat', 'pace'] : ['pace', 'closeness'];
+  // thin air: one dial each, and still not the same one
+  return who === 'a' ? ['pace'] : ['closeness'];
+}
 
-export const INFERRED: Record<'a' | 'b', Dial> = { a: 'closeness', b: 'heat' };
+/** What each player must infer: everything they were not told. */
+export function inferredFor(who: 'a' | 'b', act: Act): Dial[] {
+  const told = toldFor(who, act);
+  return DIAL_ORDER.filter((d) => !told.includes(d));
+}
 
 export type Phase = 'intro' | 'a' | 'veil' | 'b' | 'reveal' | 'end';
 
@@ -106,10 +135,15 @@ export function neutralReadings(): Readings {
 }
 
 /** What a player is shown before they infer: the prompt, the dials they were told, and the one they were not. */
-export function evidenceFor(prompt: Prompt, who: 'a' | 'b'): { told: Partial<Readings>; infer: Dial } {
+export function evidenceFor(
+  prompt: Prompt,
+  who: 'a' | 'b',
+  roundIndex = 0,
+): { told: Partial<Readings>; infer: Dial[]; act: Act } {
+  const act = actForRound(roundIndex);
   const told: Partial<Readings> = {};
-  for (const dial of GIVEN[who]) told[dial] = prompt.target[dial];
-  return { told, infer: INFERRED[who] };
+  for (const dial of toldFor(who, act)) told[dial] = prompt.target[dial];
+  return { told, infer: inferredFor(who, act), act };
 }
 
 export function currentPrompt(state: SignalState): Prompt {
@@ -160,6 +194,11 @@ export function commit(state: SignalState): SignalState {
 export function passVeil(state: SignalState): SignalState {
   if (state.phase !== 'veil') return state;
   return { ...state, phase: 'b', draft: neutralReadings() };
+}
+
+/** The run's verdict: did the pair land enough readings to have done what was asked. */
+export function won(state: SignalState): boolean {
+  return total(state) >= GOAL_POINTS;
 }
 
 export function nextRound(state: SignalState, seed = 0): SignalState {

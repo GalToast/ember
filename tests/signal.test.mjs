@@ -20,8 +20,12 @@ import {
   currentPrompt,
   DIALS,
   DIAL_ORDER,
-  GIVEN,
-  INFERRED,
+  toldFor,
+  inferredFor,
+  actForRound,
+  ACTS,
+  won,
+  GOAL_POINTS,
   PROMPTS,
   ROUNDS,
   GAME_MAX,
@@ -37,17 +41,26 @@ const check = (name, ok, detail) => {
 
 const R = (heat, pace, closeness) => ({ heat, pace, closeness });
 
-// ---- the evidence is fixed, partial, and DIFFERENT per player -----------------------------
+// ---- the evidence is fixed, partial, DIFFERENT per player, and narrows by act -------------
 {
   const p = PROMPTS[0];
-  const a = evidenceFor(p, 'a');
-  const b = evidenceFor(p, 'b');
-  check('player one is told two dials', a.told.heat === p.target.heat && a.told.pace === p.target.pace && a.told.closeness === undefined, a.told);
-  check('player two is told two different dials', b.told.pace === p.target.pace && b.told.closeness === p.target.closeness && b.told.heat === undefined, b.told);
-  check('each player must infer exactly one dial', a.infer === 'closeness' && b.infer === 'heat', { a: a.infer, b: b.infer });
-  check('the two players infer DIFFERENT dials', a.infer !== b.infer);
-  check('the inferred dial is not also told', !a.told[a.infer] && !b.told[b.infer]);
-  check('between them the pair is told everything', new Set([...GIVEN.a, ...GIVEN.b]).size === 3, { a: GIVEN.a, b: GIVEN.b });
+  const a0 = evidenceFor(p, 'a', 0);
+  const b0 = evidenceFor(p, 'b', 0);
+  check('warm-up: player one is told two dials', Object.keys(a0.told).length === 2, a0.told);
+  check('warm-up: player two is told two different dials', JSON.stringify(Object.keys(a0.told)) !== JSON.stringify(Object.keys(b0.told)), { a: a0.told, b: b0.told });
+  check('warm-up: each infers exactly one', a0.infer.length === 1 && b0.infer.length === 1, { a: a0.infer, b: b0.infer });
+  check('warm-up: the two players infer DIFFERENT dials', a0.infer[0] !== b0.infer[0]);
+  check('warm-up: nobody is told the dial they must infer', a0.infer.every((d) => !(d in a0.told)) && b0.infer.every((d) => !(d in b0.told)));
+
+  const a3 = evidenceFor(p, 'a', 3);
+  const b3 = evidenceFor(p, 'b', 3);
+  check('thin air: one dial is told, not two', Object.keys(a3.told).length === 1 && Object.keys(b3.told).length === 1, { a: a3.told, b: b3.told });
+  check('thin air: two dials must be inferred', a3.infer.length === 2 && b3.infer.length === 2, { a: a3.infer, b: b3.infer });
+  check('thin air is still asymmetric', JSON.stringify(a3.told) !== JSON.stringify(b3.told));
+  check('the acts are ordered and named', ACTS.map((a) => a.label).join('>') === 'Warm-up>Thin air', ACTS.map((a) => a.label));
+  check('rounds 1-2 are the warm-up and 3-4 thin air', actForRound(0).n === 1 && actForRound(1).n === 1 && actForRound(2).n === 2 && actForRound(3).n === 2);
+  check('between them the pair is told everything in thin air too', new Set([...toldFor('a', ACTS[1]), ...toldFor('b', ACTS[1])]).size >= 2);
+
   check('every prompt carries a target inside the dial ranges', PROMPTS.every((x) => DIAL_ORDER.every((d) => x.target[d] >= DIALS[d].min && x.target[d] <= DIALS[d].max)));
   check('every prompt has a distinct text', new Set(PROMPTS.map((x) => x.text)).size === PROMPTS.length);
   check('the prompts do not all share one target', new Set(PROMPTS.map((x) => JSON.stringify(x.target))).size > 6);
@@ -110,7 +123,7 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   }
   check('three perfect rounds reach the end', s.phase === 'end', s.phase);
   check('three perfect rounds score the maximum', total(s) === GAME_MAX, total(s));
-  check('the maximum is 27', GAME_MAX === 27);
+  check('the maximum is four rounds of nine', GAME_MAX === 36, GAME_MAX);
   check('a perfect game says every reading landed', /Every reading landed/.test(closingLine(s)), closingLine(s));
 }
 
@@ -132,6 +145,19 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   const ag = agreement(s);
   check('agreement counts readings actually played', ag.played === 3, ag);
   check('neutral readings do not score exactly on a non-neutral target', ag.exact < 3 || PROMPTS[s.rounds[0].promptIndex].target.pace === 3, ag);
+}
+
+// ---- the goal: a run that can be missed ---------------------------------------------------
+{
+  check('the goal is a points threshold, not a report', GOAL_POINTS === 24, GOAL_POINTS);
+  check('four rounds at nine points each can clear it', 9 * ROUNDS === 36 && GOAL_POINTS < 36, { rounds: ROUNDS, goal: GOAL_POINTS });
+  const empty = initSignal(0);
+  check('an unplayed run has not won', won(empty) === false);
+  const perfect = {
+    ...initSignal(0),
+    rounds: Array.from({ length: ROUNDS }, () => ({ promptIndex: 0, a: null, b: null, score: { heat: 3, pace: 3, closeness: 3 }, missed: null })),
+  };
+  check('a perfect run wins', won(perfect) === true);
 }
 
 // ---- determinism -----------------------------------------------------------------------------

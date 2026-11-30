@@ -96,7 +96,7 @@ check('the reveal arrives', (await page.getByTestId('signal').getAttribute('data
 
 // ---- play to the end: the panel that used to print a 0-27 index -------------------------
 // Nothing covered this surface before, which is exactly why a compatibility score survived there.
-for (let r = 1; r < 3; r++) {
+for (let r = 1; r < 4; r++) {
   await page.getByTestId('signal-next').click();
   for (const seat of [0, 1]) {
     if (seat === 1) await page.getByTestId('signal-pass').click();
@@ -107,7 +107,8 @@ for (let r = 1; r < 3; r++) {
   }
 }
 await page.getByTestId('signal-next').click(); // the last reveal becomes the reading
-check('three rounds reach the reading', (await page.getByTestId('signal').getAttribute('data-phase')) === 'end');
+check('four rounds reach the reading', (await page.getByTestId('signal').getAttribute('data-phase')) === 'end');
+check('the reading names whether the goal was met', /read the evidence|not enough landed/i.test((await page.getByTestId('signal-outcome').textContent()) || ''), await page.getByTestId('signal-outcome').textContent());
 const headline = ((await page.getByTestId('signal-headline').textContent()) || '').trim();
 check('the headline is a named dial, not a score', /^(Aligned|Heat|Pace|Closeness)$/.test(headline), headline);
 const countLine = ((await page.getByTestId('signal-count').textContent()) || '').trim();
