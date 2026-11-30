@@ -177,10 +177,17 @@ export function worstDial(a: Readings, b: Readings): Dial {
   return worst;
 }
 
-/** A round is worth at most 9; the game at most 27. */
+/** A round is worth at most 9; the game at most 27. INTERNAL — never rendered to the couple. */
 export const ROUND_MAX = 9;
 export const GAME_MAX = ROUND_MAX * ROUNDS;
 
+/**
+ * The aggregate exists for the reducer's own invariants and for nothing else.
+ *
+ * `docs/BLUEPRINT.md` §2 forbids anything that scores the couple: the product reports counts and questions,
+ * never an index. This number must not reach a surface — `closingLine` proves it by never mentioning it, and
+ * `tests/signal.test.mjs` fails if that ever changes.
+ */
 export function total(state: SignalState): number {
   let sum = 0;
   for (const r of state.rounds) {
@@ -190,13 +197,43 @@ export function total(state: SignalState): number {
   return sum;
 }
 
-/** The closing line: a count and a question, never a verdict. */
+export interface Agreement {
+  /** readings that landed on the same number */
+  exact: number;
+  /** readings within one step */
+  near: number;
+  /** readings that were played at all (a round that never closed counts for nothing) */
+  played: number;
+}
+
+/** Counts, not an index: how many readings matched out of how many were actually played. */
+export function agreement(state: SignalState): Agreement {
+  let exact = 0;
+  let near = 0;
+  let played = 0;
+  for (const r of state.rounds) {
+    if (!r.score) continue;
+    for (const d of DIAL_ORDER) {
+      played++;
+      if (r.score[d] === 3) exact++;
+      else if (r.score[d] === 2) near++;
+    }
+  }
+  return { exact, near, played };
+}
+
+/**
+ * The closing line: a count and the thing to talk about, never a verdict.
+ *
+ * v1 said "You read each other on 15 of 27. The gaps are the interesting part." — a compatibility index with a
+ * diagnosis attached, which is the one thing §2 of the blueprint forbids. The ladder is gone; what is left is
+ * what they did (how many readings matched) and what is worth saying out loud (the dial furthest apart).
+ */
 export function closingLine(state: SignalState): string {
-  const t = total(state);
-  if (t >= 24) return `You read each other on ${t} of ${GAME_MAX}. Almost nothing to argue about.`;
-  if (t >= 15) return `You read each other on ${t} of ${GAME_MAX}. The gaps are the interesting part.`;
-  if (t >= 6) return `You read each other on ${t} of ${GAME_MAX}. You are describing different evenings.`;
-  return `You read each other on ${t} of ${GAME_MAX}. Worth finding out why.`;
+  const { exact, played } = agreement(state);
+  if (played === 0) return 'Nothing was played, so there is nothing to count.';
+  if (exact === played) return `Every reading matched — ${exact} of ${played}. The interesting part is what you both assumed it meant.`;
+  return `You matched ${exact} of ${played} readings. The one you were furthest apart on is the conversation.`;
 }
 
 /** The dial to talk about, named with what each of you said. */

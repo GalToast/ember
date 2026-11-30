@@ -11,6 +11,7 @@ import {
   scoreRound,
   worstDial,
   total,
+  agreement,
   closingLine,
   worstLine,
   neutralReadings,
@@ -107,7 +108,7 @@ check('a tie resolves to the first dial in order', DIAL_ORDER.indexOf(worstDial(
   check('three perfect rounds reach the end', s.phase === 'end', s.phase);
   check('three perfect rounds score the maximum', total(s) === GAME_MAX, total(s));
   check('the maximum is 27', GAME_MAX === 27);
-  check('a perfect game says there is nothing to argue about', /nothing to argue about/.test(closingLine(s)), closingLine(s));
+  check('a perfect game is described as a count, not a verdict', /Every reading matched/.test(closingLine(s)), closingLine(s));
 }
 
 // ---- silence is not a perfect match ---------------------------------------------------------
@@ -126,7 +127,26 @@ check('a tie resolves to the first dial in order', DIAL_ORDER.indexOf(worstDial(
 // ---- the lines -------------------------------------------------------------------------------
 {
   const zero = closingLine({ ...initSignal(0), rounds: [{ score: { heat: 0, pace: 0, closeness: 0 } }] });
-  check('a zero game carries its count', /0 of 27/.test(zero), zero);
+  check('a zero game carries its count, not an index', /matched 0 of 3 readings/.test(zero), zero);
+  // THE RAIL (docs/BLUEPRINT.md §2 + §3): a closing line may report what they did and ask a question. It may
+  // never report the 0-27 index, and it may never tell them what kind of couple they are.
+  {
+    const games = [
+      { ...initSignal(0), rounds: [{ score: { heat: 3, pace: 3, closeness: 3 } }] },
+      { ...initSignal(0), rounds: [{ score: { heat: 2, pace: 2, closeness: 2 } }] },
+      { ...initSignal(0), rounds: [{ score: { heat: 0, pace: 0, closeness: 0 } }] },
+      { ...initSignal(0), rounds: [{ score: { heat: 3, pace: 0, closeness: 2 } }, { score: { heat: 0, pace: 3, closeness: 0 } }] },
+    ];
+    const verdicts = /nothing to argue about|different evenings|worth finding out why|interesting part\.$/i;
+    for (const g of games) {
+      const line = closingLine(g);
+      check(`no index in the closing line: ${JSON.stringify(line.slice(0, 34))}`, !/27|of 27/.test(line), line);
+      check(`no verdict in the closing line: ${JSON.stringify(line.slice(0, 34))}`, !verdicts.test(line.replace(/The interesting part is what you both assumed it meant\./, '')), line);
+    }
+    const a = agreement(games[1]);
+    check('agreement counts readings actually played', a.exact === 0 && a.near === 3 && a.played === 3, a);
+    check('an unplayed round contributes nothing', agreement({ ...initSignal(0), rounds: [{ score: null }] }).played === 0);
+  }
   const w = worstLine({
     ...initSignal(0),
     rounds: [{ prompt: 'x', a: R(5, 3, 3), b: R(9, 3, 3), score: { heat: 0, pace: 3, closeness: 3 }, worst: 'heat' }],
