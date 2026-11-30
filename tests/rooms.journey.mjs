@@ -32,6 +32,13 @@ await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 
 check('the hub has a two-phones section', (await page.getByTestId('rooms').count()) === 1);
+// the chips must say which games actually play across two phones — a game can be BOTH one-device and two-phone
+for (const id of ['signal', 'hot-cold', 'trade']) {
+  const chip = (await page.getByTestId(`games-game-${id}`).textContent()) || '';
+  check(`${id} is marked as playable on two phones`, /two phones/.test(chip), chip.trim());
+}
+const lifeChip = (await page.getByTestId('games-game-life').textContent()) || '';
+check('a game without a two-phone surface is NOT marked as one', !/two phones/.test(lifeChip), lifeChip.trim());
 await page.getByTestId('rooms-new').click();
 check('creating a room asks WHICH GAME first', (await page.getByTestId('rooms-gamepick').count()) === 1);
 check('all three two-phone games are offered', (await page.locator('[data-testid^="rooms-new-"]').count()) >= 4, await page.locator('[data-testid^="rooms-new-"]').count());

@@ -85,6 +85,14 @@
     void openRoom(initialRoom);
   });
 
+  /**
+   * A game can be played on one device AND across two phones, so `players` (which says how many devices it NEEDS)
+   * cannot answer this. Signal, Hot & Cold and Trade are all marked players:1 — because a couple can play them on
+   * one phone — and marking them 2 would drop them from single-device rotation entirely.
+   */
+  const TWO_PHONE_SURFACES = new Set(['signal', 'hot-cold', 'trade']);
+  const twoPhoneLabel = (id: string) => (TWO_PHONE_SURFACES.has(id) ? ' · two phones' : '');
+
   const openRoom = async (code: string) => {
     roomError = '';
     try {
@@ -197,7 +205,7 @@
             {#each realGames as g (g.id)}
               <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
                 <span class="chip-name">{g.name}</span>
-                <span class="chip-meta">{span(g.seconds)}</span>
+                <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
               </button>
             {/each}
           </div>
@@ -212,7 +220,7 @@
                 {#each prompts as g (g.id)}
                   <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
                     <span class="chip-name">{g.name}</span>
-                    <span class="chip-meta">{span(g.seconds)}{g.players === 2 ? ' · two phones' : ''}</span>
+                    <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
                   </button>
                 {/each}
               </div>
@@ -241,7 +249,7 @@
         <div class="room-pending" data-testid="room-pending">
           <p class="rp-code">{room.code}</p>
           <p class="rp-line">{room.game === 'unknown' ? 'this room' : room.game} is set up for two phones, but its screen is not built yet.</p>
-          <p class="rp-sub">Signal plays across two phones today. The rules for Hot &amp; Cold and Trade already work on the wire — they just have no screen.</p>
+          <p class="rp-sub">Signal, Hot &amp; Cold and Trade all play across two phones today. There is no screen for this game yet.</p>
           <button class="primary" type="button" data-testid="room-pending-close" onclick={() => (room = null)}>Back</button>
         </div>
       {/if}
