@@ -109,6 +109,17 @@ const bNext = await B.getByTestId('signal-room').getAttribute('data-phase');
 check('round two hands the meaning to phone B', bNext === 'psychic', { bNext, aNext });
 check('and phone A is waiting on it', aNext === 'waiting-on-them', aNext);
 
+// ---- a room link opens straight into the room ---------------------------------------------
+{
+  const link = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await link.goto(`${BASE}/?nodemo&staticDev=1&room=${code}`, { waitUntil: 'networkidle' });
+  await link.waitForTimeout(1200);
+  // this third phone has never joined, so the honest outcome is the hub with a plain message — never a broken screen
+  check('a room link lands on the hub, not the splash', (await link.getByTestId('games-hub').count()) === 1);
+  const told = await link.getByTestId('hub-room-error').count();
+  check('and says plainly when the room is not on this phone', told === 1, told ? await link.getByTestId('hub-room-error').textContent() : 'no message');
+}
+
 check('no console or page errors', errors.length === 0, errors.slice(0, 3));
 
 await browser.close();

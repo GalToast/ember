@@ -20,6 +20,7 @@
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
+  import { roomFromUrl } from './lib/net/deeplink';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
@@ -167,7 +168,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let adultConsent = $state(false);
   let paused = $state(false);
   let wheelEndArmed = $state(false);
-  let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>('setup');
+    /**
+     * A room link (?room=ABCD) has to land on the hub with that room open — read once, before the first render, so
+     * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
+     */
+    const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
+    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : 'setup');
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -942,6 +948,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   </main>
 {:else if screen === 'games'}
   <GamesHub
+    initialRoom={bootRoom}
     onplay={(g) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={() => {
       // A saved legacy night may be live without the new consent field. The guard

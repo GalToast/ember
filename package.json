@@ -18,6 +18,8 @@
     "check": "node scripts/check-types.mjs",
     "check:types": "node scripts/check-types.mjs",
     "check:types:update": "node scripts/check-types.mjs --update-baseline",
+    "check:svelte": "node scripts/check-svelte.mjs",
+    "check:svelte:strict": "node scripts/check-svelte.mjs --strict",
     "test:journeys": "node scripts/run-journeys.mjs",
     "verify:sign": "node scripts/signing-verify.mjs",
     "verify:sign:installed": "node scripts/signing-verify.mjs --installed",
@@ -30,7 +32,9 @@
     "perf:art:headless": "node scripts/measure-card-art.mjs --runs 3",
     "analyze:typing": "node scripts/analyze-extreme-typing.mjs",
     "postbuild": "node scripts/preview.mjs --record",
-    "qa:tap:device": "node scripts/measure-tap-targets-device.mjs"
+    "qa:tap:device": "node scripts/measure-tap-targets-device.mjs",
+    "rooms": "node server/rooms.mjs",
+    "test:rooms": "node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

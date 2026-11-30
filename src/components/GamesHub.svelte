@@ -31,10 +31,13 @@
     onwheel,
     onclose,
     onroom,
+    initialRoom,
   }: {
     onplay: (g: GameDef) => void;
     /** open a two-phone room: the shell decides the screen (and may pass the game id straight through) */
     onroom?: (code: string, game: string) => void;
+    /** a room to open as soon as the hub mounts — the ?room=CODE deep link */
+    initialRoom?: string | null;
     onshoot: () => void;
     onwheel: () => void;
     onclose: () => void;
@@ -76,6 +79,12 @@
    */
   let room = $state<{ code: string; seat: Seat; client: RoomClient } | null>(null);
   let roomError = $state('');
+
+  /** The deep link opens once, and only if this phone is actually in that room. */
+  $effect(() => {
+    if (!initialRoom) return;
+    void openRoom(initialRoom);
+  });
 
   const openRoom = async (code: string) => {
     roomError = '';
