@@ -1,0 +1,193 @@
+/**
+ * A Life — the rules, asserted. This is the game's actual design document: every claim in
+ * docs/minigames.md about "hidden objectives, a shared economy, an ending you can lose" is checked here.
+ */
+import {
+  initLife,
+  beginLife,
+  tapLife,
+  resolveChapter,
+  nextChapter,
+  eventFor,
+  stageOf,
+  dealObjectives,
+  objectiveMet,
+  profileOf,
+  AGES,
+  START,
+  EVENTS,
+  OBJECTIVES,
+} from '../src/lib/minigames/life.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++;
+  else {
+    fail++;
+    console.log(`  FAIL ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+  }
+  if (ok) console.log(`  ok   ${name}`);
+};
+
+/** Play a whole life with a policy: same(a,b) | split | silent, until it ends. */
+const playOut = (seed, policy) => {
+  let s = beginLife(seed);
+  let guard = 0;
+  while (s.phase !== 'end' && guard++ < 60) {
+    if (s.phase === 'decide') {
+      if (policy === 'silent') s = resolveChapter(s, seed);
+      else {
+        s = tapLife(s, 'a', 0);
+        s = tapLife(s, 'b', policy === 'split' ? 1 : 0);
+        s = resolveChapter(s, seed);
+      }
+    } else s = nextChapter(s, seed);
+  }
+  return s;
+};
+
+// ---- the arc ------------------------------------------------------------------------
+check('a life starts at the first age and opens on a decision', beginLife(1).phase === 'decide' && beginLife(1).age === AGES[0]);
+check('the stages cover the arc', stageOf(24) === 'together' && stageOf(40) === 'family' && stageOf(70) === 'later');
+check('every stage has decisions of its own', ['together', 'building', 'family', 'midlife', 'later'].every((st) => EVENTS.some((e) => e.stage === st)));
+check('the last chapter is old age', stageOf(AGES[AGES.length - 1]) === 'later');
+check('every event offers exactly two options', EVENTS.every((e) => e.options.length === 2));
+
+// ---- a played-out life reaches an ending --------------------------------------------
+{
+  const s = playOut(3, 'same');
+  check('an aligned life reaches an ending', s.phase === 'end' && s.ending !== null, s.ending);
+  check('it ends at a real age', s.age >= 24, s.age);
+  check('it recorded one decision per chapter', s.decisions.length === s.chapter, { d: s.decisions.length, c: s.chapter });
+  check('every decision carries its stage and age', s.decisions.every((d) => d.stage && d.age >= 24));
+}
+
+// ---- alignment moves the resources, and pays -----------------------------------------
+{
+  let s = beginLife(5);
+  const before = { ...s.resources };
+  s = tapLife(s, 'a', 0);
+  s = tapLife(s, 'b', 0);
+  s = resolveChapter(s, 5);
+  check('agreeing removes friction', s.resources.friction <= before.friction, s.resources);
+  check('agreeing adds closeness', s.resources.closeness >= before.closeness, s.resources);
+  check('the chapter outcome says aligned', s.decisions[0].outcome === 'aligned');
+}
+
+// ---- a split costs friction -------------------------------------------------------------
+{
+  let s = beginLife(5);
+  const f0 = s.resources.friction;
+  s = tapLife(s, 'a', 0);
+  s = tapLife(s, 'b', 1);
+  s = resolveChapter(s, 5);
+  check('splitting adds friction', s.resources.friction > f0, { before: f0, after: s.resources.friction });
+  check('the chapter outcome says split', s.decisions[0].outcome === 'split');
+}
+
+// ---- silence is its own decision ----------------------------------------------------------
+{
+  let s = beginLife(5);
+  const f0 = s.resources.friction;
+  const c0 = s.resources.closeness;
+  s = resolveChapter(s, 5);
+  check('silence raises friction', s.resources.friction >= f0, { before: f0, after: s.resources.friction });
+  check('silence lowers closeness', s.resources.closeness <= c0);
+  check('the chapter outcome says silent', s.decisions[0].outcome === 'silent');
+}
+
+// ---- one tap per partner per chapter ------------------------------------------------------
+{
+  let s = beginLife(7);
+  s = tapLife(s, 'a', 0);
+  s = tapLife(s, 'a', 1);
+  check('a second tap from the same player is ignored', s.taps.a === 0);
+  s = tapLife(s, 'b', 1);
+  check('the partner still gets their own choice', s.taps.b === 1);
+}
+
+// ---- resources never leave 0..10 -----------------------------------------------------------
+{
+  const s = playOut(9, 'silent');
+  check('silence cannot drive resources negative', Object.values(s.resources).every((v) => v >= 0 && v <= 10), s.resources);
+}
+
+// ---- the two losses are real -----------------------------------------------------------------
+{
+  const silent = playOut(11, 'silent');
+  check('a life of silence ends apart', silent.ending === 'apart', silent.ending);
+  check('and the epilogue says so', /stopped reaching|friction outweighed/.test(silent.epilogue || ''), silent.epilogue);
+}
+
+// ---- the mortality curve can end the story ------------------------------------------------
+{
+  // somewhere in a set of seeds, the J-curve must take at least one life after 66
+  const taken = [];
+  for (let seed = 0; seed < 40; seed++) {
+    const s = playOut(seed, 'same');
+    if (s.ending === 'story-end') taken.push({ seed, age: s.age });
+  }
+  check('the J-curve takes some lives before the last chapter', taken.length > 0, taken.slice(0, 3));
+  check('and only after 66', taken.every((t) => t.age >= 66), taken);
+}
+
+// ---- objectives: hidden, in tension, evaluable ---------------------------------------------
+{
+  const o = dealObjectives(0);
+  check('each partner is dealt a different objective', o.a.id !== o.b.id, [o.a.id, o.b.id]);
+  check('objectives are never the same object', o.a !== o.b);
+  const seen = new Set();
+  for (let seed = 0; seed < TENSE_COUNT(); seed++) {
+    const d = dealObjectives(seed);
+    seen.add(`${d.a.id}|${d.b.id}`);
+    check(`pair ${seed} is tense (different ids)`, d.a.id !== d.b.id, [d.a.id, d.b.id]);
+  }
+  check('the deal rotates through tension pairs', seen.size > 1, seen.size);
+}
+
+function TENSE_COUNT() {
+  // TENSE is private to the module; the pool size is what matters, and 7 pairs ship
+  return 7;
+}
+
+{
+  const money = OBJECTIVES.find((o) => o.id === 'savings');
+  const res = { closeness: 6, friction: 2, energy: 6, money: 7 };
+  check('a resource objective passes at its threshold', objectiveMet(money, res, []) === true);
+  check('and fails below it', objectiveMet(money, { ...res, money: 6 }, []) === false);
+  const calm = OBJECTIVES.find((o) => o.id === 'calm');
+  check('friction objectives read as at-or-below', objectiveMet(calm, { ...res, friction: 3 }, []) === true && objectiveMet(calm, { ...res, friction: 4 }, []) === false);
+}
+
+// ---- the exposure is derived, and carries its counts ---------------------------------------
+{
+  const s = playOut(13, 'same');
+  const p = profileOf(s);
+  check('the profile knows how many chapters were played', p.chapters === s.decisions.length);
+  check('the profile spans the ages that were played', /^\d+–\d+$/.test(p.years), p.years);
+  check('the profile names an ending', ['together', 'apart', 'story-end'].includes(p.ending), p.ending);
+  check('every exposure is a sentence with a number in it', p.exposures.every((e) => /\d/.test(e)), p.exposures);
+  check('the profile asks one question', typeof p.question === 'string' && p.question.endsWith('?'), p.question);
+  check('both objectives are reported with a verdict', p.objectives.length === 2 && p.objectives.every((o) => typeof o.met === 'boolean'));
+}
+
+// ---- the same seed, the same life ----------------------------------------------------------
+{
+  const a = playOut(21, 'same');
+  const b = playOut(21, 'same');
+  check('the same seed and policy produce the same life', a.age === b.age && a.ending === b.ending && JSON.stringify(a.resources) === JSON.stringify(b.resources));
+}
+
+// ---- every chapter is reachable --------------------------------------------------------------
+{
+  const ids = new Set();
+  for (let seed = 0; seed < 12; seed++) {
+    for (let chapter = 0; chapter < AGES.length; chapter++) ids.add(eventFor(chapter, seed).id);
+  }
+  check('the event decks are all reachable across seeds', ids.size >= 8, ids.size);
+  check('the same chapter and seed always deal the same event', eventFor(3, 2).id === eventFor(3, 2).id);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

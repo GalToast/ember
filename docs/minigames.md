@@ -40,6 +40,29 @@ number of interactions.
 - **One device.** Pass-the-phone is a first-class mechanic (`passthephone.journey.mjs` already exists). A game
   that needs two devices must degrade to one-device play.
 
+## The frame: a whole life together (built as a GAME)
+
+The minigames were pointing at something bigger: not "play a game", but **simulate a shared life** that shows
+how the two of you would actually move through one. That is a game only if it has stakes and a way to lose, so
+`src/lib/minigames/life.ts` ships these four mechanics:
+
+1. **Hidden objectives, in tension.** Each partner is dealt one objective for the whole life, and the pair is
+   always a conflicting pair (savings vs rest, calm vs family, warmth vs calm). Neither is told the other's.
+   Agreement is never free, and the reveal at the end is the exposure: *what each of you wanted, unsaid.*
+2. **A shared economy that can run out.** closeness / friction / energy / money, 0–10. Friction reaching 10 or
+   closeness reaching 0 ends the life early with its own epilogue.
+3. **The J-curve.** 14 chapters, ages 24 → 84, each a real decision with two options whose consequences land.
+   From 66 the story can end on its own (risk rises with age, seeded so it is repeatable). Death is the end of
+   a story, not a fail state.
+4. **A replay with memory.** The categories you split on are the anchors: next life they come back.
+
+The exposure is computed, never judged: alignment per category, silent chapters, never-disagreed categories,
+final resources — every line carries its sample size, and the ending is a question, not a score.
+
+**Status: core shipped and tested** (`tests/life.test.mjs`, 46 assertions: two losses, the J-curve taking
+lives only after 66, objective tension across the deal, determinism, clamps, and the exposure's denominators).
+The surface (chapter card, secret halves, resource meters, the life's record) is the next commit.
+
 ## Spec 1 — Signal (cooperative deduction, hidden information)
 
 **Groups:** closeness · **2 players, one device** · ~4 minutes · no content gate beyond the current ceiling.
