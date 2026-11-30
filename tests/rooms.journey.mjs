@@ -40,11 +40,22 @@ check('join is still disabled at two letters', await page.getByTestId('rooms-joi
 await page.getByTestId('rooms-code').fill('ABCD');
 check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled()));
 
-// create a room
+// create a room: you just made it, so it opens
 await page.getByTestId('rooms-new-signal').click();
-await page.waitForTimeout(400);
+await page.waitForTimeout(500);
+check('creating a room opens it', (await page.getByTestId('signal-room').count()) === 1);
+check('the room opens in the psychic phase for its creator', (await page.getByTestId('signal-room').getAttribute('data-phase')) === 'psychic');
+check('the prompt is on screen', ((await page.getByTestId('signal-room-prompt').textContent()) || '').length > 10);
+check('the creator is told which dials they will hand over', /they will be told/.test((await page.getByTestId('signal-room-giving').textContent()) || ''));
+const roomCode = ((await page.getByTestId('signal-room-code').textContent()) || '').trim();
+check('the room shows its code, so it can be read aloud', /^[A-Z2-9]{4}$/.test(roomCode), roomCode);
+
+// leaving the room returns to the hub, and the room is in the list
+await page.getByTestId('signal-room-exit').click();
+await page.waitForTimeout(300);
+check('leaving the room returns to the hub', (await page.getByTestId('signal-room').count()) === 0 && (await page.getByTestId('games-hub').count()) === 1);
 const list = page.getByTestId('rooms-list');
-check('a created room appears in the list', (await list.count()) === 1);
+check('the room is in the list after leaving', (await list.count()) === 1);
 const first = page.locator('[data-testid^="room-line-"]').first();
 check('the room says whose move it is', /your move|waiting on|either of you/i.test((await first.textContent()) || ''), await first.textContent());
 const codeText = await page.locator('[data-testid^="room-open-"] .code').first().textContent();

@@ -50,10 +50,36 @@ export type SendResult = { ok: true } | { ok: false; reason: string };
 
 /* ---------------------------------------------------------------------------------------------------------- */
 
-/** In-process rooms: the pass-the-phone path, and the only transport the tests need to be deterministic. */
-export function loopbackTransport(): Transport & { get(code: string): Room | undefined } {
+/**
+ * In-process rooms: the pass-the-phone path, and the only transport the tests need to be deterministic.
+ *
+ * With `persistKey`, the rooms are also written to localStorage. That matters because the room LIST is persisted
+ * while the rooms themselves are not, so a reload would leave a couple looking at a room that no longer exists —
+ * a lie the list should never tell. Passing a key keeps the single-device demo honest; omitting it keeps the
+ * tests pure.
+ */
+export function loopbackTransport(opts: { persistKey?: string } = {}): Transport & { get(code: string): Room | undefined } {
   const rooms = new Map<string, Room>();
   const listeners = new Map<string, Set<() => void>>();
+
+  const save = () => {
+    if (!opts.persistKey) return;
+    try {
+      localStorage.setItem(opts.persistKey, JSON.stringify([...rooms.values()]));
+    } catch {
+      /* private mode or quota: the session still works, it just will not survive a reload */
+    }
+  };
+
+  if (opts.persistKey) {
+    try {
+      const raw = localStorage.getItem(opts.persistKey);
+      const parsed = raw ? (JSON.parse(raw) as Room[]) : [];
+      for (const room of parsed) if (room?.code) rooms.set(room.code, room);
+    } catch {
+      /* a corrupt blob must not stop the app booting */
+    }
+  }
 
   const notify = (code: string) => {
     for (const fn of listeners.get(code) ?? []) fn();
@@ -65,6 +91,7 @@ export function loopbackTransport(): Transport & { get(code: string): Room | und
       let code = '';
       do code = randomCode(); while (rooms.has(code));
       rooms.set(code, createRoom(code));
+      save();
       return code;
     },
     async join(code, seat, senderId) {
@@ -73,6 +100,7 @@ export function loopbackTransport(): Transport & { get(code: string): Room | und
       const out = joinSeat(room, seat, senderId);
       if (!out.ok) throw new Error(out.reason);
       rooms.set(code, out.room);
+      save();
       notify(code);
       return out.room;
     },
@@ -83,6 +111,7 @@ export function loopbackTransport(): Transport & { get(code: string): Room | und
       const out = appendAt(room, event.seat, event.type, event.payload, event.at, senderId);
       if (!out.ok) throw new Error(out.reason);
       rooms.set(code, out.room);
+      save();
       notify(code);
       return { seq: out.room.log.length - 1, head: out.room.log.length };
     },

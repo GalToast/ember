@@ -1,0 +1,79 @@
+/**
+ * One place that decides how this phone talks to the other.
+ *
+ * The app is a WebView on a phone and a tab on a laptop, and the same build has to work in both. So the transport
+ * is chosen once, here, from configuration:
+ *
+ *   VITE_ROOMS_URL set   -> httpTransport against that store (async + SSE realtime)
+ *   otherwise            -> loopback (two seats on one device: pass-the-phone, and the demo path)
+ *
+ * Nothing downstream knows which one it got. That is the point: a game asks for a RoomClient, and whether the
+ * other person is across the room or across the country is a deployment detail.
+ */
+import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport';
+import { loadIdentity, roomFor, upsertRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
+
+/** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
+export const webStore: KeyValueStore = {
+  get: (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* private mode: rooms live for the session only */
+    }
+  },
+};
+
+let store: KeyValueStore = webStore;
+let transport: Transport | null = null;
+let identityPromise: Promise<Identity> | null = null;
+
+export function setStore(next: KeyValueStore): void {
+  store = next;
+  identityPromise = null;
+}
+
+/** Resolve the transport once. Injected transports win, so tests and the loopback demo stay deterministic. */
+export function getTransport(): Transport {
+  if (transport) return transport;
+  const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+  transport = base ? httpTransport({ baseUrl: base }) : loopbackTransport({ persistKey: 'ember.loopback.rooms.v1' });
+  return transport;
+}
+
+export function setTransport(next: Transport): void {
+  transport = next;
+}
+
+export function getIdentity(): Promise<Identity> {
+  if (!identityPromise) identityPromise = loadIdentity(store);
+  return identityPromise;
+}
+
+export async function rememberRoom(identity: Identity, patch: Parameters<typeof upsertRoom>[1]): Promise<Identity> {
+  const next = upsertRoom(identity, patch);
+  await saveIdentity(store, next);
+  identityPromise = Promise.resolve(next);
+  return next;
+}
+
+/** A client for a room this device is already in. Returns null if the room is not one of ours. */
+export async function clientFor(code: string): Promise<{ client: RoomClient; seat: 'a' | 'b' } | null> {
+  const identity = await getIdentity();
+  const stored = roomFor(identity, code);
+  if (!stored) return null;
+  return {
+    client: new RoomClient(getTransport(), code, stored.seat, identity.id, stored.cursor),
+    seat: stored.seat,
+  };
+}
+
+export { RoomClient };
+export type { Transport };

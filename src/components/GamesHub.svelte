@@ -18,6 +18,10 @@
 
   import Icon from './Icon.svelte';
   import Rooms from './Rooms.svelte';
+  import SignalRoom from './SignalRoom.svelte';
+  import { clientFor } from '../lib/net/session';
+  import type { RoomClient } from '../lib/net/transport';
+  import type { Seat } from '../lib/net/room';
   import { GAME_LIST } from '../lib/closer';
   import type { GameDef } from '../lib/closer';
 
@@ -62,6 +66,30 @@
   let scrollEl = $state<HTMLElement | null>(null);
   let canScroll = $state(false);
   let atBottom = $state(false);
+
+  /**
+   * An open room is an OVERLAY on the hub, not a new screen.
+   *
+   * The hub already owns "which game are we playing"; adding a screen id would mean touching machine.ts, the
+   * reducer and every journey that enumerates screens — for a surface that only exists while a room is open.
+   * Keeping it here means the room can only ever be reached from the list that owns it.
+   */
+  let room = $state<{ code: string; seat: Seat; client: RoomClient } | null>(null);
+  let roomError = $state('');
+
+  const openRoom = async (code: string) => {
+    roomError = '';
+    try {
+      const found = await clientFor(code);
+      if (!found) {
+        roomError = 'that room is not on this phone any more';
+        return;
+      }
+      room = { code, seat: found.seat, client: found.client };
+    } catch (e) {
+      roomError = String((e as Error).message ?? e);
+    }
+  };
   const moreBelow = $derived(canScroll && !atBottom);
 
   function syncScroll(): void {
@@ -123,7 +151,7 @@
            async list is where a partner's move is waiting, and burying it under the camera would make a couple
            scroll past the one thing that has a person on the other end of it. -->
       <section data-testid="hub-rooms">
-        <Rooms onopen={(code, game) => onroom?.(code, game)} />
+        <Rooms onopen={(code) => void openRoom(code)} />
       </section>
 
       <section>
@@ -184,6 +212,17 @@
 
   {#if moreBelow}
     <div class="hub-fade" aria-hidden="true"></div>
+  {/if}
+
+  {#if room}
+    <!-- the room sits over the hub rather than replacing it: closing it puts you back in the list you came from -->
+    <div class="room-veil" data-testid="room-veil">
+      <SignalRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+    </div>
+  {/if}
+
+  {#if roomError}
+    <p class="room-err" role="alert" data-testid="hub-room-error">{roomError}</p>
   {/if}
 </div>
 
@@ -316,4 +355,14 @@
   .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
   .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); line-height: 1.15; }
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
+
+  .room-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: var(--bg, #120e0c);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: #ff8a7a; }
 </style>
