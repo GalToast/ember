@@ -22,6 +22,7 @@
     type CascadeState,
     type Category,
   } from '../../lib/minigames/cascade';
+  import EmberThread from '../EmberThread.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -102,6 +103,8 @@
       </span>
     </div>
   </header>
+
+  <EmberThread id="cascade" energy={run.phase === 'intro' ? 0.32 : run.phase === 'result' ? 0.32 : 0.78} />
 
   {#if run.phase === 'intro'}
     <div class="stage intro">

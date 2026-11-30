@@ -20,6 +20,7 @@
     type Round,
     type Stroke,
   } from '../../lib/minigames/blind-draw';
+  import EmberThread from '../EmberThread.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -84,6 +85,8 @@
     <button class="exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
     <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'reveal' ? 'the reveal' : `shape ${round.attempt + 1}`}</span>
   </header>
+
+  <EmberThread id="blind-draw" energy={round.phase === 'intro' ? 0.32 : round.phase === 'reveal' ? 0.32 : 0.78} />
 
   {#if round.phase === 'intro'}
     <div class="panel">

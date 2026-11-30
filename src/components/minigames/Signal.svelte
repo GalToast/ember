@@ -21,6 +21,7 @@
     type SignalState,
     type Dial,
   } from '../../lib/minigames/signal';
+  import EmberThread from '../EmberThread.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -44,6 +45,8 @@
       {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
+
+  <EmberThread id="signal" energy={g.phase === 'intro' ? 0.32 : g.phase === 'end' ? 0.32 : 0.78} />
 
   {#if g.phase === 'intro'}
     <div class="panel">

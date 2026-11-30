@@ -15,6 +15,7 @@
     type LifeState,
     type Resource,
   } from '../../lib/minigames/life';
+  import EmberThread from '../EmberThread.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -60,6 +61,8 @@
       {#if life.phase === 'end'}the record{:else}{life.age} years{/if}
     </div>
   </header>
+
+  <EmberThread id="life" energy={life.phase === 'intro' ? 0.32 : life.phase === 'end' ? 0.32 : 0.5} />
 
   {#if life.phase === 'intro' || veil !== 'open'}
     <div class="veil" data-testid="life-veil-{veil}">
