@@ -45,29 +45,56 @@ const chainBefore = await page.getByTestId('cascade-chain').textContent();
 check('the chain meter is on screen', /chain\s*0/.test(chainBefore || ''), chainBefore);
 check('the event is on screen', ((await page.getByTestId('cascade-event').textContent()) || '').length > 5);
 
+// ---- helpers: a pair is only a pair if BOTH taps are accepted ----------------------
+// Measured 2026-11-30: each Playwright click costs ~300 ms here, and the window shrinks with the chain.
+// A fixed 2600 ms sleep assumed the clock behaved; it does not under load, and a tap refused by the
+// window guard surfaced as "element was detached from the DOM" instead of as what it was. So the test
+// now asserts acceptance and then waits for the event itself to change, bounded.
+const eventText = async () => ((await page.getByTestId('cascade-event').textContent()) || '').trim();
+const chainText = async () => ((await page.getByTestId('cascade-chain').textContent()) || '').trim();
+const isPicked = async (id) => ((await page.getByTestId(id).getAttribute('class')) || '').includes('picked');
+
+async function tapPair(a, b) {
+  const before = await eventText();
+  await page.getByTestId(`cascade-a-${a}`).click();
+  await page.getByTestId(`cascade-b-${b}`).click();
+  check(`both halves of ${a}/${b} were accepted`, (await isPicked(`cascade-a-${a}`)) && (await isPicked(`cascade-b-${b}`)));
+  await page.waitForFunction(
+    (prev) => {
+      const phase = document.querySelector('[data-testid="cascade"]')?.getAttribute('data-phase');
+      const el = document.querySelector('[data-testid="cascade-event"]');
+      return phase !== 'run' || (el !== null && el.textContent?.trim() !== prev);
+    },
+    before,
+    { timeout: 6000 },
+  );
+}
+
 // ---- a matched pair grows the chain ------------------------------------------------
-await page.getByTestId('cascade-a-0').click();
-await page.getByTestId('cascade-b-0').click();
-await page.waitForTimeout(2600); // longer than the first window (2150ms)
-const chainAfter = await page.getByTestId('cascade-chain').textContent();
 if ((await game.getAttribute('data-phase')) === 'run') {
-  check('matching both halves grows the chain', /chain\s*1/.test(chainAfter || ''), chainAfter);
-} else {
-  check('matching both halves grows the chain', false, 'the run ended early');
+  await tapPair(0, 0);
+  if ((await game.getAttribute('data-phase')) === 'run') {
+    check('matching both halves grows the chain', /chain\s*1/.test(await chainText()), await chainText());
+  } else {
+    check('matching both halves grows the chain', false, 'the run ended early');
+  }
 }
 
 // ---- three splits end the run ------------------------------------------------------
 if ((await game.getAttribute('data-phase')) === 'run') {
   for (let i = 0; i < 3; i++) {
     if ((await game.getAttribute('data-phase')) !== 'run') break;
-    await page.getByTestId('cascade-a-0').click();
-    await page.getByTestId('cascade-b-1').click();
-    await page.waitForTimeout(2600);
+    await tapPair(0, 1);
   }
-  check('three splits end the run', (await game.getAttribute('data-phase')) === 'result');
+  check('three splits end the run', (await game.getAttribute('data-phase')) === 'result', await game.getAttribute('data-phase'));
   const best = await page.getByTestId('cascade-best').textContent();
   check('the result shows a computed chain number', /^\d+$/.test((best || '').trim()), best);
   check('the result is a sentence, not a score board', ((await page.getByTestId('cascade-result').textContent()) || '').length > 10);
+  // Replay: the result panel must be gone AND the run must be live again. start() calls begin(),
+  // which sets phase 'run' — asserting 'intro' would be wrong (it failed on the first attempt).
+  await page.getByTestId('cascade-again').click();
+  check('the result panel is gone after again', (await page.getByTestId('cascade-result').count()) === 0);
+  check('again puts the run back in play', (await game.getAttribute('data-phase')) === 'run', await game.getAttribute('data-phase'));
 } else {
   check('three splits end the run', false, 'run already over');
 }
