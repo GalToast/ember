@@ -1,0 +1,133 @@
+/**
+ * Hot & Cold — the rules, asserted. Distance bands, the found radius, the tap budget, and the score.
+ */
+import {
+  initGame,
+  beginGame,
+  hide,
+  confirmHide,
+  passVeil,
+  seek,
+  nextRound,
+  bandFor,
+  heatFor,
+  distance,
+  score,
+  closingLine,
+  FOUND_RADIUS,
+  MAX_TAPS,
+  ROUNDS,
+} from '../src/lib/minigames/hot-cold.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++;
+  else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+
+const P = (x, y) => ({ x, y });
+
+// ---- the bands are ordered and named ------------------------------------------------
+{
+  check('a point on the hidden spot is found', bandFor(0) === 'found');
+  check('the found radius is inclusive', bandFor(FOUND_RADIUS) === 'found');
+  check('just outside the radius is hot, not found', bandFor(FOUND_RADIUS + 0.001) === 'hot');
+  const ladder = [0, 0.1, 0.2, 0.3, 0.45, 0.9].map((d) => bandFor(d));
+  check('the ladder runs found -> freezing', JSON.stringify(ladder) === JSON.stringify(['found', 'hot', 'warm', 'cool', 'cold', 'freezing']), ladder);
+  check('every band carries a heat number', [0, 0.1, 0.2, 0.3, 0.45, 0.9].every((d) => heatFor(d) >= 0));
+  check('heat decreases with distance', heatFor(0) > heatFor(0.2) && heatFor(0.2) > heatFor(0.5), [heatFor(0), heatFor(0.2), heatFor(0.5)]);
+  check('band and heat agree at every step', [0, 0.1, 0.2, 0.3, 0.45, 0.9].every((d) => bandFor(d) !== 'freezing' || heatFor(d) === 0));
+}
+
+// ---- distance is euclidean in normalised space --------------------------------------
+check('distance is 0 for the same point', distance(P(0.5, 0.5), P(0.5, 0.5)) === 0);
+check('a horizontal offset is its own distance', Math.abs(distance(P(0, 0), P(0.3, 0)) - 0.3) < 1e-9);
+check('a diagonal is the hypotenuse', Math.abs(distance(P(0, 0), P(0.3, 0.4)) - 0.5) < 1e-9);
+
+// ---- the machine ----------------------------------------------------------------------
+{
+  let g = initGame();
+  check('a game starts on the intro with player one hiding', g.phase === 'intro' && g.hider === 0);
+  g = beginGame(g);
+  check('begin opens the hide stage with one empty round', g.phase === 'hide' && g.rounds.length === 1 && g.rounds[0].hidden === null);
+  check('seeking before hiding is refused', seek(g, P(0.5, 0.5)).phase === 'hide');
+
+  g = hide(g, P(0.6, 0.4));
+  check('hiding stores the point and KEEPS the hider on the hide stage', g.phase === 'hide' && g.rounds[0].hidden !== null);
+  check('a second tap can correct the spot', hide(g, P(0.1, 0.1)).rounds[0].hidden.x === 0.1);
+  const beforeConfirm = g;
+  g = confirmHide(g);
+  check('confirming hands over to the veil', g.phase === 'veil');
+  check('confirming without a spot is refused', confirmHide({ ...beforeConfirm, rounds: [{ hidden: null, guesses: [], foundIn: null }] }).phase === 'hide');
+  check('a hidden point is clamped to the field', JSON.stringify(hide({ ...g, phase: 'hide' }, P(-1, 2)).rounds[0].hidden) === JSON.stringify(P(0, 1)));
+  check('seeking from the veil is refused', seek(g, P(0.6, 0.4)).phase === 'veil');
+
+  g = passVeil(g);
+  check('passing the veil opens the search', g.phase === 'seek');
+
+  g = seek(g, P(0.2, 0.8));
+  check('a cold guess keeps the search open', g.phase === 'seek' && g.rounds[0].guesses.length === 1);
+  check('the guess records its band', g.rounds[0].guesses[0].band === 'cold' || g.rounds[0].guesses[0].band === 'freezing', g.rounds[0].guesses[0].band);
+
+  g = seek(g, P(0.605, 0.405));
+  check('a guess inside the radius ends the search', g.phase === 'reveal');
+  check('the round records how many taps it took', g.rounds[0].foundIn === 2, g.rounds[0].foundIn);
+}
+
+// ---- the tap budget -------------------------------------------------------------------
+{
+  let g = passVeil(confirmHide(hide(beginGame(initGame()), P(0.5, 0.5))));
+  for (let i = 0; i < MAX_TAPS; i++) g = seek(g, P(0.05, 0.05));
+  check('the search gives up after the tap budget', g.phase === 'reveal');
+  check('and does not claim it was found', g.rounds[0].foundIn === null, g.rounds[0].foundIn);
+  check('every tap is recorded', g.rounds[0].guesses.length === MAX_TAPS, g.rounds[0].guesses.length);
+  check('seeking after the reveal is refused', seek(g, P(0.5, 0.5)).phase === 'reveal');
+}
+
+// ---- rounds alternate, and the game ends ---------------------------------------------
+{
+  let g = beginGame(initGame());
+  const hiders = [];
+  for (let r = 0; r < ROUNDS; r++) {
+    hiders.push(g.hider);
+    g = confirmHide(hide(g, P(0.5, 0.5)));
+    g = passVeil(g);
+    g = seek(g, P(0.5, 0.5));
+    if (g.phase === 'reveal') g = nextRound(g);
+  }
+  check('the hider alternates every round', JSON.stringify(hiders) === JSON.stringify([0, 1, 0]), hiders);
+  check('three found rounds end the game', g.phase === 'end', g.phase);
+}
+
+// ---- scoring and the closing line ------------------------------------------------------
+{
+  let g = beginGame(initGame());
+  g = confirmHide(hide(g, P(0.5, 0.5)));
+  g = passVeil(g);
+  g = seek(g, P(0.9, 0.9));
+  g = seek(g, P(0.51, 0.5));
+  const s = score(g);
+  check('a found round scores its taps', s.taps === 2 && s.found === 1 && s.played === 1, s);
+  check('the closing line carries its counts', /\d/.test(closingLine(g)), closingLine(g));
+  check('a found game says so without grading', /Found/.test(closingLine(g)));
+}
+{
+  let g = passVeil(confirmHide(hide(beginGame(initGame()), P(0.5, 0.5))));
+  for (let i = 0; i < MAX_TAPS; i++) g = seek(g, P(0.05, 0.05));
+  const s = score(g);
+  check('a missed round costs the tap budget', s.taps === MAX_TAPS && s.found === 0, s);
+  check('never finding it is a sentence, not a verdict', /Never found/.test(closingLine(g)), closingLine(g));
+}
+check('an unplayed game has a line too', closingLine(initGame()).length > 5);
+
+// ---- determinism -----------------------------------------------------------------------
+{
+  const a = seek(passVeil(confirmHide(hide(beginGame(initGame()), P(0.3, 0.3)))), P(0.4, 0.3));
+  const b = seek(passVeil(confirmHide(hide(beginGame(initGame()), P(0.3, 0.3)))), P(0.4, 0.3));
+  check('the same taps produce the same state', JSON.stringify(a.rounds) === JSON.stringify(b.rounds));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

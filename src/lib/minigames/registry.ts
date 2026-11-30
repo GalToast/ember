@@ -15,6 +15,7 @@ import Cascade from '../../components/minigames/Cascade.svelte';
 import Life from '../../components/minigames/Life.svelte';
 import BlindDraw from '../../components/minigames/BlindDraw.svelte';
 import Signal from '../../components/minigames/Signal.svelte';
+import HotCold from '../../components/minigames/HotCold.svelte';
 
 export interface MinigameEntry {
   /** the component owns its own stages (intro / run / result) and reports its own exit */
@@ -28,6 +29,7 @@ export const MINIGAMES: Partial<Record<GameId, MinigameEntry>> = {
   life: { component: Life, reducer: 'src/lib/minigames/life.ts' },
   'blind-draw': { component: BlindDraw, reducer: 'src/lib/minigames/blind-draw.ts' },
   signal: { component: Signal, reducer: 'src/lib/minigames/signal.ts' },
+  'hot-cold': { component: HotCold, reducer: 'src/lib/minigames/hot-cold.ts' },
 };
 
 export function minigameFor(id: GameId): MinigameEntry | null {

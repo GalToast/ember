@@ -1,0 +1,192 @@
+<script lang="ts">
+  // Hot & Cold — one hides a spot, the other searches by warmth.
+  //
+  // The hider's point lives in the reducer, but the SEEK screen must not render it: the journey asserts the
+  // marker is absent from the DOM, not merely invisible. Warmth is a word plus a glow, never colour alone.
+  import {
+    initGame,
+    beginGame,
+    hide,
+    passVeil,
+    confirmHide,
+    seek,
+    nextRound,
+    bandFor,
+    heatFor,
+    distance,
+    score,
+    closingLine,
+    FOUND_RADIUS,
+    MAX_TAPS,
+    ROUNDS,
+    type GameState,
+    type Point,
+  } from '../../lib/minigames/hot-cold';
+  import EmberThread from '../EmberThread.svelte';
+
+  let { onclose }: { onclose: () => void } = $props();
+
+  let g: GameState = $state(initGame());
+
+  const round = $derived(g.rounds[g.roundIndex] ?? null);
+  const last = $derived(round?.guesses[round.guesses.length - 1] ?? null);
+  const restart = () => (g = beginGame(initGame()));
+
+  const pointFrom = (el: HTMLElement, ev: PointerEvent): Point => {
+    const r = el.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+  };
+
+  const onField = (ev: PointerEvent) => {
+    const el = ev.currentTarget as HTMLElement;
+    const p = pointFrom(el, ev);
+    if (g.phase === 'hide') g = hide(g, p);
+    else if (g.phase === 'seek') g = seek(g, p);
+  };
+
+  const hiderName = $derived(g.hider === 0 ? 'player one' : 'player two');
+  const seekerName = $derived(g.hider === 0 ? 'player two' : 'player one');
+</script>
+
+<div class="hc" data-testid="hot-cold" data-phase={g.phase}>
+  <header class="top">
+    <button class="exit" type="button" data-testid="hot-cold-exit" onclick={onclose}>Back</button>
+    <span class="meta" data-testid="hot-cold-meta">
+      {g.phase === 'intro'
+        ? 'before you start'
+        : g.phase === 'end'
+          ? 'the tally'
+          : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
+    </span>
+  </header>
+
+  <EmberThread id="hot-cold" energy={g.phase === 'seek' ? 0.78 : g.phase === 'hide' ? 0.5 : 0.32} />
+
+  {#if g.phase === 'intro'}
+    <div class="panel">
+      <h1>Hot &amp; Cold</h1>
+      <p class="rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
+      <p class="hint">{ROUNDS} rounds, taking turns hiding. You get {MAX_TAPS} taps to find it.</p>
+      <button class="primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>
+    </div>
+  {:else if g.phase === 'hide'}
+    <p class="who">{hiderName} hides</p>
+    <p class="prompt">Tap the spot you want found. Nobody sees where you put it.</p>
+    <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to hide a spot">
+      {#if round?.hidden}
+        <span class="hidden-mark" data-testid="hot-cold-hidden"></span>
+      {/if}
+    </div>
+    <button
+      class="primary"
+      type="button"
+      data-testid="hot-cold-hide-done"
+      disabled={!round?.hidden}
+      onclick={() => (g = confirmHide(g))}
+    >Hidden, pass it on</button>
+  {:else if g.phase === 'veil'}
+    <div class="panel">
+      <p class="who">Pass the phone</p>
+      <p class="rule">{seekerName} searches now. The spot is hidden.</p>
+      <button class="primary" type="button" data-testid="hot-cold-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
+    </div>
+  {:else if g.phase === 'seek'}
+    <p class="who">{seekerName} searches</p>
+    <p class="band" data-testid="hot-cold-band" data-heat={last ? heatFor(last.distance) : 0}>
+      {last ? last.band : 'tap anywhere to start'}
+      <span class="taps">{round?.guesses.length ?? 0} / {MAX_TAPS}</span>
+    </p>
+    <div class="field" data-testid="hot-cold-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to search">
+      {#each round?.guesses ?? [] as guess, i}
+        <span
+          class="guess heat-{heatFor(guess.distance)}"
+          style="left:{guess.point.x * 100}%; top:{guess.point.y * 100}%"
+          data-testid="hot-cold-guess-{i}"
+          data-band={guess.band}
+        ></span>
+      {/each}
+      {#if last}
+        <span
+          class="glow heat-{heatFor(last.distance)}"
+          style="left:{last.point.x * 100}%; top:{last.point.y * 100}%; --r:{12 + heatFor(last.distance) * 9}px"
+        ></span>
+      {/if}
+    </div>
+  {:else if g.phase === 'reveal' && round?.hidden}
+    <p class="result" data-testid="hot-cold-result">
+      {round.foundIn ? `Found in ${round.foundIn} taps.` : `Not found in ${MAX_TAPS} taps.`}
+    </p>
+    <div class="field reveal" data-testid="hot-cold-field">
+      <span class="hidden-mark" data-testid="hot-cold-hidden" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%"></span>
+      {#each round.guesses as guess, i}
+        <span
+          class="guess heat-{heatFor(guess.distance)}"
+          style="left:{guess.point.x * 100}%; top:{guess.point.y * 100}%"
+          data-testid="hot-cold-guess-{i}"
+        ></span>
+      {/each}
+      <span class="catch" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%; width:{FOUND_RADIUS * 200}%"></span>
+    </div>
+    <button class="primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
+      {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
+    </button>
+  {:else if g.phase === 'end'}
+    <div class="panel">
+      <p class="big" data-testid="hot-cold-taps">{score(g).taps}</p>
+      <p class="of">taps across {score(g).played} rounds</p>
+      <p class="line" data-testid="hot-cold-closing">{closingLine(g)}</p>
+      <div class="actions">
+        <button class="primary" type="button" data-testid="hot-cold-again" onclick={restart}>Again</button>
+        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+      </div>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .hc { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
+  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+
+  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
+  h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
+  .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
+  .hint { margin: 0; max-width: 34ch; font-size: 12.5px; color: var(--ink-dim); }
+  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+  .prompt { margin: 0; text-align: center; font-size: 15px; color: var(--ink-dim); }
+
+  .band { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 26px); display: flex; align-items: baseline; justify-content: center; gap: 12px; }
+  .band .taps { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
+
+  .field { position: relative; flex: 1; min-height: 260px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: manipulation; cursor: crosshair; }
+  .field.hide { cursor: cell; }
+  .field.reveal { cursor: default; min-height: 220px; }
+
+  .hidden-mark { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 999px; border: 2px solid var(--gold, #ffc46b); background: rgba(255, 196, 107, 0.25); }
+  .guess { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.5); }
+  /* heat is a size AND a tone: the band word on screen carries the meaning, this carries the feel */
+  .guess.heat-5, .guess.heat-4 { background: rgba(255, 107, 53, 0.9); border-color: rgba(255, 196, 107, 0.9); }
+  .guess.heat-3 { background: rgba(255, 140, 80, 0.7); }
+  .guess.heat-2, .guess.heat-1 { background: rgba(140, 170, 255, 0.6); }
+  .guess.heat-0 { background: rgba(160, 160, 170, 0.45); }
+  .glow { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 999px; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 196, 107, 0.55), transparent 75%); }
+  .glow.heat-2, .glow.heat-1, .glow.heat-0 { background: radial-gradient(closest-side, rgba(140, 170, 255, 0.35), transparent 75%); }
+  .catch { position: absolute; height: 0; margin: 0 0 0 0; border-top: 1px dashed rgba(255, 196, 107, 0.45); transform: translateY(0); }
+
+  .result { margin: 0; text-align: center; font-size: clamp(17px, 3.8vmin, 22px); }
+  .big { margin: 0; font-size: clamp(46px, 12vmin, 76px); font-weight: 800; line-height: 1; }
+  .of { margin: -4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .primary:disabled { opacity: 0.4; cursor: default; }
+  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+
+  @media (max-height: 480px) and (min-width: 640px) {
+    .hc { gap: 6px; padding: 8px 14px; }
+    .field { min-height: 150px; }
+    .panel { margin-top: 0; }
+  }
+</style>
