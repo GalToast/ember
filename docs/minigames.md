@@ -91,7 +91,56 @@ dials are the argument.
 **Why it is buildable cheaply:** no canvas, no timing, no new content. It needs the pass-the-phone veil
 (already exists), three sliders (the heat rail is the pattern), and a scoring function.
 
-## Spec 2 — Pulse (physical synchrony, teamwork)
+## Spec: Signal (supersedes Pulse as the next build)
+
+**Groups:** closeness · **2 players, one device** · 4 minutes · pass-the-phone with a veil.
+
+### The mechanic
+
+The app deals a card but shows it to **neither** player. Each sets three dials to describe how the card
+*feels*; then they see each other's dials and how close they were.
+
+| dial | range | ends |
+|---|---|---|
+| heat | 1–10 | cool → scorching |
+| pace | 1–5 | slow → urgent |
+| closeness | 1–5 | playful → intimate |
+
+### State machine (pure, `src/lib/minigames/signal.ts`)
+
+```
+intro → a-dials (private) → veil → b-dials (private) → reveal → next round | end
+```
+
+- `dealSignal(seed)` → a card id drawn **within the night's ceiling** and the anchors' categories.
+- `setDial(state, dial, value)` — only the active player's turn accepts input.
+- `commitDials(state)` — advances to the veil, then to the other player's turn.
+- `score(round)` — per dial: exact = 3, ±1 step = 2, else 0. Round max 9. Three rounds, max 27.
+- `reveal(round)` — per-dial delta, plus the one dial they disagreed on most.
+
+### Scoring rules (asserted in the reducer test)
+
+1. Identical dials on all three → 9.
+2. Off-by-one on all three → 6 (each dial = 2).
+3. Off-by-two on one dial → 0 for that dial, and the other two still count.
+4. A round with no second commit does not score (silence is not a perfect match).
+5. Score never exceeds 9 per round regardless of input.
+
+### Rails
+
+- The card is drawn through the **same ceiling path** as the main loop; no card above the ceiling is ever dealt.
+- After the reveal the pair may **play, soften or skip** the card. The score never forces a card.
+- The veil unmounts the other player's dials (not opacity 0) — the journey asserts absence by count.
+- The closing line names the dial they disagreed on most, as a question.
+
+### Why it is buildable cheaply
+
+No canvas, no clock, no persistence: three sliders (the heat rail is the existing pattern), a veil, and a
+scoring function. It is the first game that uses the deck — which is what makes D2 (do games award cards)
+answerable with code instead of opinion.
+
+## Spec 2 — Pulse (deferred)
+ (physical synchrony, teamwork)
 
 **Groups:** teamwork · **2 players, one device** · 45 seconds · content-free.
 
