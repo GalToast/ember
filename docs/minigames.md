@@ -154,7 +154,24 @@ That leaves the twelve placeholders reduced to zero, and six games that each pas
 
 | game | state |
 |---|---|
-| Cascade | **shipped** — reducer 36/36, journey 12/12, on the phone |
+| **A Life** | **shipped** — 51 reducer assertions + 30 journey assertions; two veils, 14 chapters, endings, the record |
+| **Cascade** | **shipped** — 36 reducer assertions + 12 journey assertions; matching under a shrinking clock, splits become anchors |
 | Signal | specified, not started |
 | Blind Draw | specified, not started |
 | the twelve prompt-games | still live; retired one per replacement above |
+
+### Known gap in A Life: content depth
+
+Fifteen chapters of events across fourteen chapter-slots means a second life starts to feel familiar. A
+whole-life game wants **40–60** events with stage-specific texture (a first flat, a diagnosis, a parent's
+funeral, a grandchild) before replay is genuinely different. That is writing, not engineering, and it is the
+single highest-value thing to add to this mode.
+
+### What the two shipped games prove
+
+- A minigame renders **instead of** the prompt runner (`GameDef.kind === 'minigame'`).
+- It needs its own leave action: `CLOSER_SKIP` routes to a stage minigames bypass — `CLOSER_LEAVE` returns to
+  the caller's `returnTo`. Caught by a journey, not by review.
+- Hub → game → back to **hub**; night → game → back to **night**.
+- Hidden information is enforceable in the DOM: the journey asserts the other player's objective is
+  *absent* (count 0), not merely hidden.
