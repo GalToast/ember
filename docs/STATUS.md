@@ -81,6 +81,19 @@ Two traps worth knowing before you run anything:
 - `6b466a9` feat: the 600-card extreme deck as its own vibe (11 wiring sites)
 - `dd1ab9f` fix: the edge slider mapped taps by the wrong box (visible-start selected level **3**)
 
+## Verified on the device (S23, 2026-11-30)
+
+`adb install -r` of the debug APK, launched, screenshotted at 1080×1920 (CSS 360×640):
+
+- **collapsed**: the whole setup surface fits — vibes, "600 awake tonight · 1400 in the box", the heat matrix,
+  `decks · 5 of 7 on ▾`, 18+ row, Start, and the footer (`Play a game · Browse decks · Pass the phone`).
+- **opened** (one tap on the disclosure): chevron flips, chips render with their deck glyphs
+  (Spark · Closer · Slow Burn …, horizontal strip), Start stays in view, footer scrolls just below the fold.
+- The "Tonight: …" deck line is **absent on phones by design** — `.picker .deckline { display: none }` — so the
+  disclosure is the only deck affordance there, which is exactly what R1 intended.
+
+Screenshots: `C:/tmp/s23-r1-setup.png`, `C:/tmp/s23-r1-open.png`.
+
 ## Measured gaps (numbers, not adjectives)
 
 - **The setup surface scrolls 64 px inside `.wrap` at 320×568 with a locked vibe** (Inferno or Extreme). Cause is
