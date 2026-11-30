@@ -43,7 +43,8 @@ await boot(B);
 check('both phones reach the hub', (await A.getByTestId('rooms').count()) === 1 && (await B.getByTestId('rooms').count()) === 1);
 
 // ---- A opens a room ----------------------------------------------------------------------
-await A.getByTestId('rooms-new-signal').click();
+await A.getByTestId('rooms-new').click();
+  await A.getByTestId('rooms-new-signal').click();
 await A.getByTestId('signal-room').waitFor({ timeout: 15000 });
 const code = ((await A.getByTestId('signal-room-code').textContent()) || '').trim();
 check('phone A opens a room and can read its code aloud', /^[A-Z2-9]{4}$/.test(code), code);

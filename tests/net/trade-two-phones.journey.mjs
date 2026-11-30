@@ -37,6 +37,7 @@ const created = await A.evaluate(async () => {
 check('a trade room can be created', /^[A-Z2-9]{4}$/.test(created || ''), created);
 
 for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
+  await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
   await page.waitForTimeout(400);
   await page.evaluate(async ({ code, seat }) => {

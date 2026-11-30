@@ -63,3 +63,41 @@ jobs:
           done
           npm run test:journeys
           kill $PREVIEW_PID
+
+  rooms:
+    # The two-phone gate. It needs three things the other jobs do not: a RUNNING STORE, a build made with
+    # VITE_ROOMS_URL pointing at it, and node 24 — the store imports the protocol .ts directly and relies on
+    # native type stripping, which node 22 does not do by default.
+    #
+    # Without all three the app falls back to loopback, every browser context gets its own private room table,
+    # and the journeys "pass" while testing nothing about the wire. qa:rooms refuses to run unless a store answers.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the room store
+        run: |
+          node --experimental-strip-types --no-warnings server/rooms.mjs &
+          for i in $(seq 1 30); do
+            curl -sf "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room" && break
+            sleep 1
+          done
+      - name: Start the preview
+        run: |
+          VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build
+          cat dist/.build-info.json || true
+          npx vite preview --host 127.0.0.1 --port 4173 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:4173 >/dev/null && break
+            sleep 1
+          done
+      - name: Two-phone journeys
+        env:
+          BASE: http://127.0.0.1:4173
+          ROOMS_URL: http://127.0.0.1:8891
+        run: npm run qa:rooms

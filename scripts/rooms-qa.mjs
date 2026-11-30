@@ -100,19 +100,26 @@ if (args.has('--build')) {
   }
   console.log(`  ${provenance?.trim() ?? 'built'}`);
 } else {
-  // the build must have been made against a store, or the journeys silently test loopback
-  const builtForStore = await (async () => {
-    try {
-      const html = await fetch(BASE).then((r) => r.text());
-      return html.includes('index-'); // sanity only; the real check is the first journey's room being shared
-    } catch {
-      return false;
-    }
-  })();
-  if (!builtForStore) {
-    console.error(`\n  FAIL: nothing serving at ${BASE} — start the preview (npm run preview) or pass --build\n`);
+  /**
+   * THE BUILD ITSELF MUST BE WIRED TO THE STORE.
+   *
+   * Checking only that a store answers is not enough, and this cost a debugging round: with a plain `npm run build`
+   * the app falls back to loopback, so both browsers keep their own private room tables, the store sits healthy and
+   * unused, and the journeys fail with "no such room". VITE_ROOMS_URL is inlined at build time, so the only honest
+   * check is to look for it in the shipped bundle.
+   */
+  const { readdirSync, readFileSync, existsSync } = await import('node:fs');
+  const assets = existsSync('dist/assets') ? readdirSync('dist/assets').filter((f) => f.endsWith('.js')) : [];
+  const host = new URL(STORE_URL).host;
+  const wired = assets.some((f) => readFileSync(`dist/assets/${f}`, 'utf8').includes(host));
+  if (!wired) {
+    console.error(`
+  FAIL: dist/ was built WITHOUT VITE_ROOMS_URL=${STORE_URL}`);
+    console.error('  The app would use loopback, so the journeys would test nothing about the wire.');
+    console.error('  Re-run with:  node scripts/rooms-qa.mjs --build');
     process.exit(1);
   }
+  console.log(`build is wired to ${host}`);
 }
 
 // ---- 3. the journeys -----------------------------------------------------------------------

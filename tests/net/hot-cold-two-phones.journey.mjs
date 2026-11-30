@@ -42,6 +42,7 @@ check('a room can be created with its game', /^[A-Z2-9]{4}$/.test(created || '')
 // both phones get an identity the app itself owns, then join the room as their own seat
 for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   // the app only persists an identity once it creates or joins something, so make it do that from the UI
+  await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
   await page.waitForTimeout(400);
   await page.evaluate(async ({ code, seat }) => {

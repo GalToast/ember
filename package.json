@@ -33,7 +33,7 @@
     "analyze:typing": "node scripts/analyze-extreme-typing.mjs",
     "postbuild": "node scripts/preview.mjs --record",
     "qa:tap:device": "node scripts/measure-tap-targets-device.mjs",
-    "rooms": "node server/rooms.mjs",
+    "rooms": "node --experimental-strip-types --no-warnings server/rooms.mjs",
     "test:rooms": "node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs && node --experimental-strip-types --no-warnings tests/net/hot-cold-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/trade-room.test.mjs",
     "qa:rooms": "node scripts/rooms-qa.mjs"
   },
