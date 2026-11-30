@@ -72,16 +72,29 @@ if ((await game.getAttribute('data-phase')) === 'run') {
   check('three splits end the run', false, 'run already over');
 }
 
-// ---- the exit always works ---------------------------------------------------------
+// ---- exit from the RESULT screen ---------------------------------------------------
 await page.getByTestId('cascade-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
-check('the exit returns to the games hub', (await page.getByTestId('games-hub').count()) === 1);
+check('the exit from the result screen returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
 
-// ---- the record persisted (fragments → anchors) ------------------------------------
+// ---- exit MID-RUN, not only from the result screen ---------------------------------
+// A game that can only be left at the end is a game you cannot stop, which is the one thing a couples
+// product may never ship. Re-open, start, and leave while the clock is running.
+await page.getByTestId('games-game-cascade').click();
+await page.getByTestId('cascade').waitFor({ timeout: 15000 });
+await page.getByTestId('cascade-begin').click();
+await page.waitForTimeout(250);
+check('a run can be left while it is live', (await page.getByTestId('cascade').getAttribute('data-phase')) === 'run');
+await page.getByTestId('cascade-exit').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
+check('leaving mid-run returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+
+// ---- the record persisted (fragments -> anchors) -----------------------------------
 const record = await page.evaluate(() => localStorage.getItem('ember:cascade:record'));
 check('the run wrote a fragment record', !!record && record.length > 2, record);
 check('the record holds category keys', !!record && /[a-z]+:\d/.test(record), record);
 
 await b.close();
-console.log(`\n${fail === 0 ? 'CASCADE JOURNEY PASS' : 'CASCADE JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
+console.log(`
+${fail === 0 ? 'CASCADE JOURNEY PASS' : 'CASCADE JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
 process.exit(fail ? 1 : 0);

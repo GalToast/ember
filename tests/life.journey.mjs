@@ -87,11 +87,20 @@ if (endPhase === 'end') {
   check('another life returns to the veils', (await page.getByTestId('life-obj-a').count()) === 1);
 }
 
-// ---- the exit always works -----------------------------------------------------------
+// ---- exit from the record screen -----------------------------------------------------
 await page.getByTestId('life-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
-check('the exit returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+check('the exit from the record returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+
+// ---- and from the veil, before a single chapter is played ----------------------------
+await page.getByTestId('games-game-life').click();
+await page.getByTestId('life').waitFor({ timeout: 15000 });
+check('the veil offers an exit', (await page.getByTestId('life-exit').count()) === 1);
+await page.getByTestId('life-exit').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
+check('leaving from the veil returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
 
 await b.close();
-console.log(`\n${fail === 0 ? 'LIFE JOURNEY PASS' : 'LIFE JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
+console.log(`
+${fail === 0 ? 'LIFE JOURNEY PASS' : 'LIFE JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
 process.exit(fail ? 1 : 0);
