@@ -21,6 +21,11 @@ const check = (name, ok, detail) => {
 };
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+
+// SEED THE CARRY. This journey used to pass only because earlier runs had left enough splits in localStorage
+// for a category to reach the carry threshold; on a clean profile the line never appeared. A test that depends
+// on the previous run's storage is not testing this run.
+await page.evaluate(() => localStorage.setItem('ember:life:carry', JSON.stringify({ money: 2 })));
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists A Life', (await page.getByTestId('games-game-life').count()) === 1);
@@ -108,6 +113,7 @@ if (endPhase === 'end') {
   const stored = await page.evaluate(() => localStorage.getItem('ember:life:carry'));
   check('a finished life writes a carry table', !!stored, stored);
   check('the table holds category counts, no choices', !!stored && /^\{[^}]*"[a-z]+":\d+/.test(stored), stored);
+  check('the seeded carry is still there and counted', !!stored && Number(JSON.parse(stored).money) >= 2, stored);
     // we are already on the veils (the leg above tapped Another life), so the carry line must be visible HERE
   const showedCarry = (await page.getByTestId('life-carry').count()) === 1;
   check('a new life says what it carried over', showedCarry);
@@ -129,6 +135,8 @@ check('the exit from the record returns to the hub', (await page.getByTestId('ga
 await page.getByTestId('games-game-life').click();
 await page.getByTestId('life').waitFor({ timeout: 15000 });
 check('the veil offers an exit', (await page.getByTestId('life-exit').count()) === 1);
+// The device capture caught this: the veil showed "24 YEARS" before the life had begun.
+check('the veil does not claim an age the life has not reached', /the deal/i.test((await page.getByTestId('life-age').textContent()) || ''), (await page.getByTestId('life-age').textContent()));
 await page.getByTestId('life-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
 check('leaving from the veil returns to the hub', (await page.getByTestId('games-hub').count()) === 1);

@@ -49,10 +49,16 @@
   let life: LifeState = $state(beginLife(4, loadCarry()));
 
   // When a life ends, add its split counts to the table and deal the next life with it.
+  //
+  // The guard is a PLAIN variable, not $state: an effect that reads `carry` and writes `carry` re-triggers
+  // itself, and Svelte reports effect_update_depth_exceeded. Caught by the journey's pageerror listener, not by
+  // a type check — the second life still worked, which is exactly how this kind of bug hides.
+  let persistedFor = -1;
   $effect(() => {
     if (life.phase !== 'end') return;
-    const next = mergeCarry(carry, carryFrom(life.decisions));
-    if (JSON.stringify(next) === JSON.stringify(carry)) return;
+    if (persistedFor === life.decisions.length) return;
+    persistedFor = life.decisions.length;
+    const next = mergeCarry(loadCarry(), carryFrom(life.decisions));
     carry = next;
     try {
       localStorage.setItem(CARRY_KEY, JSON.stringify(next));
@@ -95,7 +101,16 @@
   <header class="top">
     <button class="exit" type="button" data-testid="life-exit" onclick={onclose}>Back</button>
     <div class="age" data-testid="life-age">
-      {#if life.phase === 'end'}the record{:else}{life.age} years{/if}
+      <!-- The age belongs to a life that has STARTED. On the veils it read "24 YEARS" before the first
+           chapter, which the device capture caught: a game about a shared life should not begin by showing
+           an age nobody has reached yet. -->
+      {#if life.phase === 'end'}
+        the record
+      {:else if life.phase === 'intro' || veil !== 'open'}
+        the deal
+      {:else}
+        {life.age} years
+      {/if}
     </div>
   </header>
 
