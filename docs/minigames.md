@@ -179,6 +179,56 @@ persistence. It is the smallest complete minigame and the best proof of the fram
 **Why it is buildable:** one `<canvas>`, pointer strokes, a distance field. Risk: canvas performance on the
 S23's WebView — measure before specifying effects.
 
+## Spec: Trade (the last of the six)
+
+**Groups:** closeness · **2 players, one device** · ~6 minutes · pass-the-phone, three rounds.
+
+### The mechanic
+
+Each partner is dealt three **prompts** (short situations, not cards — the deck stays out of this until D2
+decides otherwise). Each ranks them 1-3 privately, in the order they would actually want to live them. Then the
+rankings are revealed side by side and the pair get **60 seconds to agree** on which single prompt the round
+plays.
+
+The game is the negotiation, not the reveal. A round where both put the same prompt first is a free pick and
+scores 3. A round that ends in agreement after a scramble scores 2. A round where the 60 seconds run out scores
+0 and the round plays the prompt **whoever ranked it first twice** — which is a real outcome, not a punishment.
+
+### State machine (`src/lib/minigames/trade.ts`)
+
+```
+intro → rank (A, private) → veil → rank (B, private) → negotiate (60s) → play → next round | end
+```
+
+- `dealTrade(seed)` → three distinct prompts from a pool of 24.
+- `rank(state, promptId, position)` — drag or tap-to-move, one rank per prompt, first player only while private.
+- `commitRank(state)` → veil → the other player's turn with a fresh order.
+- `openNegotiation(state)` → both orders visible, clock starts (60 s, pausable).
+- `settle(state, promptId | null)` — a pick ends the round; `null` when the clock expires.
+- `scoreRound` — same top pick = 3, agreed within the clock = 2, expired = 0 plus the first-ranked-twice prompt.
+- `nextRound` → after three rounds, `end` with counts (free picks / agreed / expired) and no verdict.
+
+### Scoring rules to assert
+
+1. Both rank the same prompt first → 3, and the clock never starts.
+2. Different tops, agreed in 5 s → 2.
+3. Different tops, clock expires → 0, and the round still plays a prompt (never a dead end).
+4. A rank set must contain each prompt exactly once (a partial order is refused).
+5. Three rounds, max 9; the closing line carries the counts and asks one question.
+
+### Rails
+
+- No card is dealt (D2 stays closed): the pool is prompts, so no consent surface is touched.
+- The clock never forces a pick the couple did not make: expiry has its own, stated outcome.
+- The private stage unmounts the other player's ordering (assert by count, as Signal and Blind Draw do).
+- Exits work in every stage.
+
+### Why it is worth building
+
+It is the only game in the roster where the two players have to **talk to reach a decision**, and the exposure
+is honest: the outcome is what they did together, not how well they guessed. It is also the cheapest of the
+remaining games — no canvas, no timing skill, no content beyond a prompt pool.
+
 ## Replacing the twelve (the rule)
 
 A placeholder is deleted **in the same commit that ships its replacement** — never before, or the games
@@ -191,7 +241,7 @@ itself:
 | 2 | **Signal** | mirror, whisper | hidden dials, pass-the-phone, prediction scoring | **SHIPPED** |
 | 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | **SHIPPED** |
 | 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | spec needed |
-| 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | spec needed |
+| 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | **specified** |
 | 6 | **Stack** | slow-dance, in-sync | alternating taps, shared tower, timing | spec needed |
 
 That leaves the twelve placeholders reduced to zero, and six games that each pass the four tests above.
