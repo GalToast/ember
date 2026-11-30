@@ -234,11 +234,12 @@ export class RoomClient {
   async catchUp(): Promise<RoomEvent[]> {
     const pull = await this.transport.pull(this.code, this.seat, this.cursor);
     this.last = pull;
-    const fresh = pull.events.filter((e) => e.seq >= this.cursor);
-    if (fresh.length) {
-      this.seen.push(...fresh);
-      this.cursor = pull.head;
-    }
+    // dedupe by seq: our own event may already be in `seen` because send() records it optimistically
+    const known = new Set(this.seen.map((e) => e.seq));
+    const fresh = pull.events.filter((e) => e.seq >= this.cursor && !known.has(e.seq));
+    this.seen.push(...fresh);
+    this.seen.sort((a, b) => a.seq - b.seq);
+    if (pull.head > this.cursor) this.cursor = pull.head;
     return fresh;
   }
 
@@ -256,7 +257,15 @@ export class RoomClient {
     // seq is a placeholder: the store assigns the real position. A client that has been away cannot know it.
     try {
       const out = await this.transport.send(this.code, this.senderId, { seq: -1, seat: this.seat, type, payload, at: now });
-      this.cursor = out.head;
+      /**
+       * NEVER ADVANCE THE CURSOR ON SEND.
+       *
+       * The first version jumped to `out.head`, and that is wrong whenever the partner's event landed between our
+       * last pull and our send: the cursor skipped past an event we had never seen, and it vanished from our log
+       * for good — a silently lost move, the worst failure in an async game. Trying to detect it locally does not
+       * work either: we believe we are caught up precisely because we have not heard from them yet. So the cursor
+       * only moves in catchUp(), and our own event is recorded in `seen` so the UI shows it immediately.
+       */
       this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at: now });
       return { ok: true };
     } catch (e) {
@@ -291,6 +300,11 @@ export class RoomClient {
   /** Everything this phone has actually seen, including its own moves. A game's view is built from this. */
   get events(): RoomEvent[] {
     return this.seen.slice();
+  }
+
+  /** the newest position the store has acknowledged, as far as this client knows */
+  get head(): number {
+    return Math.max(this.cursor, this.last?.head ?? 0);
   }
 
   get position(): { cursor: Cursor; head: number } {

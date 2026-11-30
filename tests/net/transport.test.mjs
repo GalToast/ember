@@ -31,7 +31,8 @@ await t.join(code, 'b', B);
 // the psychic sets a private target
 const sent = await phoneA.send('secret', { target: 7 });
 check('a client can send a secret', sent.ok, sent);
-check('the sender advances its own cursor', phoneA.position.cursor === 1, phoneA.position);
+// the cursor deliberately does NOT move on send (see the regression test at the bottom): the event is in `seen`
+check('the sender records its own move without moving the cursor', phoneA.events.length === 1 && phoneA.position.cursor === 0, phoneA.position);
 
 // the partner catches up the async way
 const toB = await phoneB.catchUp();
@@ -115,3 +116,26 @@ check('the author sees the reply', news.length === 1 && news[0].payload.pick ===
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+
+// ---- a send must never swallow an unseen partner event -------------------------------
+// Regression for the bug a two-round Trade test exposed: send() jumped the cursor to the new head, skipping any
+// event the partner had written since our last pull. That move disappeared from our log for good.
+{
+  const t9 = loopbackTransport();
+  const code9 = await t9.create();
+  const me = new RoomClient(t9, code9, 'a', A);
+  const them = new RoomClient(t9, code9, 'b', B);
+  await t9.join(code9, 'a', A);
+  await t9.join(code9, 'b', B);
+
+  await me.catchUp();
+  await them.send('move', { theirs: 1 });   // partner writes while we are idle
+  await me.send('move', { mine: 1 });       // we write before pulling
+  const got = await me.catchUp();
+  const seqs = me.events.map((e) => e.seq);
+  check("a send does not advance past an unseen partner event", me.events.some((e) => e.payload && e.payload.theirs === 1), me.events);
+  check('our own move is present exactly once', me.events.filter((e) => e.payload && e.payload.mine === 1).length === 1, seqs);
+  check('the cursor ends at the head', me.position.cursor === me.position.head, me.position);
+  check('a second catch-up is empty (dedupe by seq)', (await me.catchUp()).length === 0);
+  void got;
+}
