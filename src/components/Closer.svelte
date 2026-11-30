@@ -13,6 +13,7 @@
 
   import { GAMES, runPrompt, revealText, warmLine } from '../lib/closer';
   import Cascade from './minigames/Cascade.svelte';
+  import Life from './minigames/Life.svelte';
   import type { GameId, CloserStage, CloserRound } from '../lib/closer';
 
   let {
@@ -80,6 +81,8 @@
        mechanic into a card layout, so it is bypassed entirely. -->
   {#if game === 'cascade'}
     <Cascade onclose={() => (onleave ?? onskip)()} />
+  {:else if game === 'life'}
+    <Life onclose={() => (onleave ?? onskip)()} />
   {/if}
 {:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>

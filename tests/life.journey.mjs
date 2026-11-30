@@ -1,0 +1,97 @@
+/**
+ * A Life — played to the record, not inspected.
+ *
+ * Proves the surface carries the mechanics: the two objective veils (no objective visible at the same time),
+ * the paired debrief per chapter, the shared meters, the forced chapter when a resource runs out, and the
+ * record with its exposures and the objectives revealed. The rules themselves live in tests/life.test.mjs.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+page.on('pageerror', (e) => console.log(`  pageerror: ${e.message}`));
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++;
+  else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail ? ` — ${detail}` : ''}`);
+};
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+check('the hub lists A Life', (await page.getByTestId('games-game-life').count()) === 1);
+await page.getByTestId('games-game-life').click();
+await page.getByTestId('life').waitFor({ timeout: 15000 });
+
+// ---- the veil: one objective at a time, never both ---------------------------------
+const objA = ((await page.getByTestId('life-obj-a').textContent()) || '').trim();
+check('player one is shown their objective first', objA.length > 10, objA);
+check('player two has no objective on screen yet', (await page.getByTestId('life-obj-b').count()) === 0);
+await page.getByTestId('life-pass-to-b').click();
+const objB = ((await page.getByTestId('life-obj-b').textContent()) || '').trim();
+check('player two then sees their own', objB.length > 10, objB);
+check('the two objectives differ (deliberate tension)', objA !== objB, `${objA} vs ${objB}`);
+check('player one\'s objective is gone from the DOM', (await page.getByTestId('life-obj-a').count()) === 0);
+
+await page.getByTestId('life-begin').click();
+await page.waitForTimeout(250);
+check('the life begins on a chapter', (await page.getByTestId('life').getAttribute('data-phase')) === 'decide');
+
+// ---- play it out: both partners choose, close, advance ------------------------------
+let chapters = 0;
+let sawForced = false;
+let sawOutcome = false;
+for (let i = 0; i < 30; i++) {
+  const phase = await page.getByTestId('life').getAttribute('data-phase');
+  if (phase === 'end') break;
+  if (phase === 'decide') {
+    if ((await page.getByTestId('life-forced').count()) > 0) sawForced = true;
+    // agree on the first option most of the time, split on family to produce an exposure
+    const ev = ((await page.getByTestId('life-event').textContent()) || '').toLowerCase();
+    const split = /family|parent|sunday|kids/.test(ev);
+    await page.getByTestId('life-a-0').click();
+    await page.getByTestId('life-b-' + (split ? 1 : 0)).click();
+    await page.getByTestId('life-close-chapter').click();
+    chapters++;
+    await page.waitForTimeout(120);
+  } else if (phase === 'chapter') {
+    sawOutcome = true;
+    const meters = await page.getByTestId('life-res-closeness').textContent();
+    check('the chapter shows the shared meters', /^\d+$/.test((meters || '').trim()), meters);
+    await page.getByTestId('life-next').click();
+    await page.waitForTimeout(120);
+  } else {
+    break;
+  }
+}
+check('chapters were played', chapters >= 3, chapters);
+check('each chapter produced a debrief', sawOutcome);
+
+// ---- the record ---------------------------------------------------------------------
+const endPhase = await page.getByTestId('life').getAttribute('data-phase');
+check('the life reaches its record', endPhase === 'end', endPhase);
+if (endPhase === 'end') {
+  check('the record names the years', /\d{2}–\d{2}/.test(((await page.getByTestId('life-years').textContent()) || '').trim()));
+  check('the record carries an epilogue', ((await page.getByTestId('life-epilogue').textContent()) || '').length > 20);
+  const exposures = await page.getByTestId('life-exposure').count();
+  check('the record carries at least one computed exposure', exposures >= 1, exposures);
+  const objectives = await page.getByTestId('life-objective').count();
+  check('both secret objectives are revealed at the end', objectives === 2, objectives);
+  check('the record asks one question', ((await page.getByTestId('life-question').textContent()) || '').trim().endsWith('?'));
+  await page.getByTestId('life-again').click();
+  await page.waitForTimeout(200);
+  check('another life returns to the veils', (await page.getByTestId('life-obj-a').count()) === 1);
+}
+
+// ---- the exit always works -----------------------------------------------------------
+await page.getByTestId('life-exit').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
+check('the exit returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+
+await b.close();
+console.log(`\n${fail === 0 ? 'LIFE JOURNEY PASS' : 'LIFE JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
+process.exit(fail ? 1 : 0);

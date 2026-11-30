@@ -2,6 +2,20 @@
   "version": 1,
   "games": [
     {
+      "id": "life",
+      "name": "A Life",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 900,
+      "kind": "minigame",
+      "intro": "One shared life, decided twice per chapter. You each hold a secret objective for it.",
+      "warm": "The record keeps what you did, not what you meant.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "cascade",
       "name": "Cascade",
       "group": "teamwork",
