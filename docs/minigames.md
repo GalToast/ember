@@ -133,6 +133,12 @@ intro → a-dials (private) → veil → b-dials (private) → reveal → next r
 - The veil unmounts the other player's dials (not opacity 0) — the journey asserts absence by count.
 - The closing line names the dial they disagreed on most, as a question.
 
+### Scope actually shipped
+
+v1 scores **prompts**, not cards. Whether a game also deals a card as its prize is decision D2; until it is
+answered Signal touches no deck and no consent gate, and this document says so rather than implying integration
+the code does not have.
+
 ### Why it is buildable cheaply
 
 No canvas, no clock, no persistence: three sliders (the heat rail is the existing pattern), a veil, and a
@@ -182,7 +188,7 @@ itself:
 | # | game | replaces | mechanic | state |
 |---|---|---|---|---|
 | 1 | **Cascade** | (new) | matching taps under a shrinking clock; splits become anchors | **SHIPPED `dd181a1`** |
-| 2 | **Signal** | mirror, whisper | hidden dials, pass-the-phone, prediction scoring | specified |
+| 2 | **Signal** | mirror, whisper | hidden dials, pass-the-phone, prediction scoring | **SHIPPED** |
 | 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | **SHIPPED** |
 | 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | spec needed |
 | 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | spec needed |
@@ -205,7 +211,7 @@ That leaves the twelve placeholders reduced to zero, and six games that each pas
 |---|---|
 | **A Life** | **shipped** — 51 reducer assertions + 30 journey assertions; two veils, 14 chapters, endings, the record |
 | **Cascade** | **shipped** — 36 reducer assertions + 12 journey assertions; matching under a shrinking clock, splits become anchors |
-| Signal | specified, not started |
+| Signal | **shipped** — 32 reducer assertions, 17 journey assertions; the veil renders no readouts and no ranges |
 | Blind Draw | **shipped** — 34 reducer assertions, 17 journey assertions; A's stroke is absent from the DOM during copy |
 | the twelve prompt-games | still live; retired one per replacement above |
 

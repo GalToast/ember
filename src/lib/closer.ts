@@ -25,6 +25,7 @@ import gamesJson from '../../content/games.json' with { type: 'json' };
 /** The app's vocabulary of game ids. Must cover every id in content/games.json. */
 export const GAME_IDS = [
   'life',
+  'signal',
   'blind-draw',
   'cascade',
   'hold-thought',

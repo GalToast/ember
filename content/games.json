@@ -30,6 +30,20 @@
       "suggests": []
     },
     {
+      "id": "signal",
+      "name": "Signal",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 240,
+      "kind": "minigame",
+      "intro": "One prompt, three dials each. Neither of you sees the other's answer until you both commit.",
+      "warm": "The gap is the conversation.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "cascade",
       "name": "Cascade",
       "group": "teamwork",
