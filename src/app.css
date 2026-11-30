@@ -15,6 +15,15 @@
   --p2: #ff3d6e;
   --p2-deep: #8f1d3a;
   --ember: #ff6b35;
+  /* deck identity, one place, usable by any surface (the card tints its seal,
+     rim and fold with this so a deck is felt before it is read) */
+  --deck-spark: #8ad7c7;
+  --deck-closer: #9db8ff;
+  --deck-slowburn: #c9a0ff;
+  --deck-curious: #ffb26b;
+  --deck-afterdark: #7b6cff;
+  --deck-inferno: #ff5273;
+  --deck-extreme: #ff7a3d;
   --ember-soft: #ffc46b;
   --good: #7ec98a;
   --gold: #d4a574;

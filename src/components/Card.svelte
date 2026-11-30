@@ -283,7 +283,7 @@
   class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''}"
   data-level={shown.level}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle}"
+  style="{dragStyle} {flyStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
   data-testid="card"
   onpointerdown={down}
   onpointermove={move}
@@ -412,7 +412,16 @@
   .badge-badge { color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a); box-shadow: 0 8px 24px rgba(179, 69, 31, 0.45); }
   .badge-badge.landing { background: linear-gradient(135deg, #5a4a7a, #8f1d3a); color: #efe6ff; }
 
-  .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
+  /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
+     The tint runs the label, the hairline under the meta row, and the card's own rim — structural,
+     not a colour dot. Deck is public data, so this can never betray a seeded card (Tier-1). */
+  .meta {
+    display: flex; align-items: center; gap: 12px; color: var(--ink-dim);
+    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
+    padding-bottom: 8px;
+  }
+  .type { color: color-mix(in oklab, var(--tint, var(--ember)) 58%, var(--ink-dim)); }
+  .card { outline: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 16%, transparent); outline-offset: -1px; }
   .type {
     display: inline-flex; align-items: center; gap: 7px;
     font-size: clamp(11px, 1.5vmin, 13px); font-weight: 700;
