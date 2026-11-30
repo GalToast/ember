@@ -30,8 +30,8 @@ console.log('F1: GAMES keys match GameId union');
 // just prompts; this baseline tracks that roster and must move when a game lands.
 assert.strictEqual(GAME_IDS.length, 16, 'GAMES should have 16 entries');
 assert.strictEqual(GAME_LIST.length, GAME_IDS.length, 'GAME_LIST should cover the full roster');
-assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 5, 'five real games should be registered');
-assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 11, 'eleven prompts should remain');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 6, 'six real games should be registered');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 10, 'ten prompts should remain');
 // Verify every GameId value appears as a key
 for (const id of GAME_IDS) {
   assert.ok(id in GAMES, `GameId ${id} missing from GAMES keys`);

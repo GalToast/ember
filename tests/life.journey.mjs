@@ -34,7 +34,7 @@ check('the hub lists A Life', (await page.getByTestId('games-game-life').count()
     return { ids, headings };
   });
   check('the hub has a Games tier', order.headings.includes('Games'), order.headings);
-  const realIds = ['life', 'blind-draw', 'signal', 'cascade', 'hot-cold'];
+  const realIds = ['life', 'blind-draw', 'signal', 'cascade', 'hot-cold', 'trade'];
   const firstPrompt = order.ids.findIndex((id) => !realIds.includes(id));
   const lastReal = Math.max(...realIds.map((id) => order.ids.indexOf(id)));
   check('every real game is listed', realIds.every((id) => order.ids.includes(id)), order.ids);

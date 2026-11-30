@@ -58,6 +58,20 @@
       "suggests": []
     },
     {
+      "id": "trade",
+      "name": "Trade",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 360,
+      "kind": "minigame",
+      "intro": "Three prompts each, ranked alone in the order you would actually want them. Then sixty seconds to agree on one.",
+      "warm": "What you would not give up is the interesting part.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "hold-thought",
       "name": "Hold That Thought",
       "group": "closeness",
@@ -122,19 +136,6 @@
       "seconds": 90,
       "intro": "Your move — one small tender thing. Then swap. No stacking.",
       "warm": "Small things, on repeat. That's the whole secret.",
-      "touch": false,
-      "needsReveal": false,
-      "prompts": [],
-      "suggests": []
-    },
-    {
-      "id": "yes-and",
-      "name": "Yes, And…",
-      "group": "teamwork",
-      "players": 1,
-      "seconds": 60,
-      "intro": "We're opening a tiny restaurant on the moon. Each sentence starts with Yes, and…",
-      "warm": "You built a whole world and agreed the whole way.",
       "touch": false,
       "needsReveal": false,
       "prompts": [],
