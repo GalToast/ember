@@ -260,7 +260,7 @@
         <span class="chip-text">18+</span>
       </label>
       {#if resumeConsentPending && !adultConsent}
-        <p class="start-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
+        <p class="start-reason resume-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
       {/if}
     {/if}
     <button class="btn btn-primary start-btn" onclick={onStart} disabled={!canStart} data-testid="start">
@@ -277,7 +277,7 @@
         </ul>
       </details>
     </section>
-    {#if startReason}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
+    {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
   </div>
   {#if warn}
     <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>

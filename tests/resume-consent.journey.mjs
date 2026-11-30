@@ -68,7 +68,11 @@ function check(name, cond, detail) {
 
   // ─── STEP 5: assert NO card is rendered while consent is pending ────────
   const cardCount = await page.locator('[data-testid="card"]').count();
-  check('no card rendered while consent is pending', cardCount === 0, `${cardCount} card(s) found`);
+  // THE LEGIBILITY CHECK: the notice must not overprint the generic consent line. On hardware both
+// rendered into the same grid cell — "Confirm fo/nfirm you're both 18+..." — so existence alone was
+// not enough. While the notice is up, the generic line must be ABSENT.
+check('the generic consent line is not doubled under the notice', (await page.getByTestId('start-reason').count()) === 0);
+check('no card rendered while consent is pending', cardCount === 0, `${cardCount} card(s) found`);
 
   // ─── STEP 6: tick the consent chip ─────────────────────────────────────
   // The chip's data-testid is 'adult-consent-needs' when resumeConsentPending && !adultConsent,
