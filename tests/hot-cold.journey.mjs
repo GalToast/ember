@@ -35,6 +35,11 @@ check('the intro does not claim a round is running', /before you start/i.test((a
 
 await page.getByTestId('hot-cold-begin').click();
 check('begin opens the hide stage', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide');
+check('the hider must choose a rung before hiding', (await page.getByTestId('hot-cold-rungs').count()) === 1);
+await tapField(0.5, 0.5);
+check('tapping before a rung is chosen does nothing (the choice is the mechanic)', (await page.getByTestId('hot-cold-hidden').count()) === 0);
+await page.getByTestId('hot-cold-rung-close').click();
+check('a chosen rung is marked', (await page.getByTestId('hot-cold-rung-close').getAttribute('class') || '').includes('on'));
 check('the hider name is on screen', /hides/i.test((await page.getByTestId('hot-cold').textContent()) || ''));
 
 await tapField(0.5, 0.5);
@@ -64,6 +69,10 @@ check('the reveal says how many taps it took', /Found in 2 taps/.test((await pag
 
 // --- Round 2 ---
 await page.getByTestId('hot-cold-next').click();
+// round 1: the hider picks a rung again
+if ((await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide') {
+  await page.getByTestId('hot-cold-rung-wide').click();
+}
 check('round 2 begins on hide', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide');
 check('round 2 hider name', /player two/i.test((await page.getByTestId('hot-cold').textContent()) || ''));
 
@@ -90,6 +99,10 @@ check('round 2: reveals taps', /Found in 2 taps/.test((await page.getByTestId('h
 
 // --- Round 3 ---
 await page.getByTestId('hot-cold-next').click();
+// round 2: the hider picks a rung again
+if ((await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide') {
+  await page.getByTestId('hot-cold-rung-wide').click();
+}
 check('round 3 begins on hide', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide');
 check('round 3 hider name', /player one/i.test((await page.getByTestId('hot-cold').textContent()) || ''));
 
@@ -113,6 +126,10 @@ check('round 3: reveal shows spot', (await page.getByTestId('hot-cold-hidden').c
 check('round 3: reveals taps', /Found/.test(r3Result), r3Result);
 // Advance to end phase after 3rd round
 await page.getByTestId('hot-cold-next').click();
+// round 3: the hider picks a rung again
+if ((await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide') {
+  await page.getByTestId('hot-cold-rung-wide').click();
+}
 check('advance to end phase', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'end');
 // ---- hot-cold-closing — verify closing line shape while result panel is on screen ----
 const closingText = (await page.getByTestId('hot-cold-closing').textContent()) || '';

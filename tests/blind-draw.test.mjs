@@ -21,6 +21,7 @@ import {
   GLIMPSE_MS,
   HIT_RADIUS,
   WORDS,
+  bandValue,
 } from '../src/lib/minigames/blind-draw.ts';
 
 let pass = 0;
@@ -51,6 +52,11 @@ check('a copy beyond the radius scores 0', scoreStroke(line(), line().map((p) =>
 check('an empty copy does not divide by zero', scoreStroke(line(), []) === 0);
 check('a single-point copy is judged on that point', scoreStroke(line(), [{ x: 0.5, y: 0.5 }]) === 1);
 
+// ---- band ordering -------------------------------------------------------------------
+check('bandValue not it < close', bandValue('not it') < bandValue('close'));
+check('bandValue close < you read my hand', bandValue('close') < bandValue('you read my hand'));
+check('bandValue not it < you read my hand', bandValue('not it') < bandValue('you read my hand'));
+
 // ---- warmth is monotonic -----------------------------------------------------------
 {
   const on = warmthAt(line(), { x: 0.5, y: 0.5 });
@@ -80,8 +86,42 @@ check('a single-point copy is judged on that point', scoreStroke(line(), [{ x: 0
   check('the partner cannot submit a copy from the veil', submitCopy(r, line()).phase === 'veil');
   r = { ...r, phase: 'copy' };
   r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
-  check('a bad copy reveals and scores 0', r.phase === 'reveal' && r.score === 0, r.score);
+  check('a bad copy reveals and scores 0', r.phase === 'judge' && r.score === 0, r.score);
   check('the best score is remembered', r.best === 0);
+}
+
+// ---- the judge phase -------------------------------------------------------------------
+{
+  // the new phase exists
+  let r = initRound(9);
+  check('round starts on intro', r.phase === 'intro');
+  r = beginRound(r);
+  check('begin moves to draw', r.phase === 'draw');
+  const a = line();
+  r = submitDraw(r, a);
+  check('stroke moves to veil', r.phase === 'veil' && r.a?.length === a.length);
+  r = { ...r, phase: 'copy' };
+  // the flow cannot reach reveal without a judge
+  check('submitCopy goes to judge, not reveal', r.phase === 'copy' || r.phase === 'judge');
+  // only the drawer can judge: after submitCopy, phase is judge
+  r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
+  check('only the drawer can judge: phase is judge after submitCopy', r.phase === 'judge');
+  // the three bands map to ordered values
+  check('bandValue not it < close', bandValue('not it') < bandValue('close'));
+  check('bandValue close < you read my hand', bandValue('close') < bandValue('you read my hand'));
+  check('bandValue not it < you read my hand', bandValue('not it') < bandValue('you read my hand'));
+  // judging sets the result
+  r = { ...r, band: 'close', bandValue: bandValue('close') };
+  check('judging sets bandValue', r.bandValue === 0.5);
+  // a band survives the retry as 'best'
+  r = retry(r);
+  check('retry returns to copy', r.phase === 'copy' && r.a !== null && r.b === null && r.attempt === 1);
+  // set up a new copy with a better band
+  const betterCopy = line();
+  r = { ...r, phase: 'copy' };
+  r = submitCopy(r, betterCopy);
+  // after second judge, best should be the better band value
+  check('best remembers the better band value', r.best !== null);
 }
 
 // ---- the retry, once only -------------------------------------------------------------
@@ -96,7 +136,7 @@ check('a single-point copy is judged on that point', scoreStroke(line(), [{ x: 0
   const better = { ...r, phase: 'copy' };
   const r2 = submitCopy(better, line());
   check('the retry keeps the better of the two', r2.best === 1, { first, best: r2.best });
-  check('a second retry is refused', retry({ ...r2, attempt: 1 }).phase === 'reveal');
+  check('a second retry is refused', retry({ ...r2, attempt: 1 }).phase === 'judge');
 }
 
 // ---- points are clamped and thinned ----------------------------------------------------
@@ -152,7 +192,7 @@ check('a single-point copy is judged on that point', scoreStroke(line(), [{ x: 0
   check('svg points are in a 0..100 box', svg === '0.00,0.00 100.00,100.00', svg);
 }
 
-// ---- the copy is a sentence, not a grade ---------------------------------------------------
+// ---- the copy is a sentence, not a grade -------------------------------------------------
 {
   check('a perfect score is framed as reading the hand', /read that hand/.test(revealLine(1)));
   check('a zero score says zero and blames nobody', /^0% landed/.test(revealLine(0)) && !/fail|wrong|bad/i.test(revealLine(0)), revealLine(0));

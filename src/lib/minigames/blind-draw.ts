@@ -11,7 +11,7 @@
 export type Point = { x: number; y: number };
 export type Stroke = Point[];
 
-export type Phase = 'intro' | 'draw' | 'veil' | 'copy' | 'reveal';
+export type Phase = 'intro' | 'draw' | 'veil' | 'copy' | 'reveal' | 'judge';
 
 export interface Round {
   phase: Phase;
@@ -23,8 +23,12 @@ export interface Round {
   attempt: 0 | 1;
   /** best score so far, 0..1 */
   best: number | null;
-  /** the score of this attempt, once revealed */
+  /** the score of this attempt, once revealed; 0..1 computed by scoreStroke */
   score: number | null;
+  /** the drawer's band choice: 'not it', 'close', 'you read my hand' */
+  band: string | null;
+  /** the ordered value of the band, 0..1 */
+  bandValue: number | null;
   /**
    * GLIMPSES: the spendable resource. Three per round, each revealing A's stroke for a moment. They turn an
    * impossible copy into a decision — spend them and the copy is easier but says less; save them and the score
@@ -69,10 +73,21 @@ export function initRound(seed = 0): Round {
     attempt: 0,
     best: null,
     score: null,
+    band: null,
+    bandValue: null,
   glimpsesLeft: GLIMPSES,
   flashMs: 0,
   glimpsesUsed: 0,
   };
+}
+
+export function bandValue(band: string): number {
+  switch (band) {
+    case 'not it': return 0;
+    case 'close': return 0.5;
+    case 'you read my hand': return 1;
+    default: return 0;
+  }
 }
 
 export function beginRound(round: Round): Round {
@@ -124,16 +139,36 @@ export function submitCopy(round: Round, stroke: Stroke): Round {
   const score = scoreStroke(round.a, stroke);
   return {
     ...round,
-    phase: 'reveal',
+    phase: 'judge',
     b: stroke,
     score,
+    band: null,
+    bandValue: null,
     best: Math.max(round.best ?? 0, score),
   };
 }
 
-/** The one retry: back to copy with A's stroke kept, B's erased. */
-export function retry(round: Round): Round {
-  if (round.phase !== 'reveal' || round.attempt >= 1) return round;
+  /**
+   * The drawer's verdict is the RESULT. An outside critic's sharpest line about this game was "a shared activity
+   * with an automatic grader" — the machine was scoring a thing two people were doing together, so the moment the
+   * percentage appeared the couple stopped looking at each other. The bands are ordered, the drawer's word wins,
+   * and `best` now means "the best band you were given", not "the best fraction you hit".
+   */
+  export function judgeCopy(round: Round, band: string): Round {
+    if (round.phase !== 'judge') return round;
+    const value = bandValue(band);
+    return {
+      ...round,
+      phase: 'reveal',
+      band,
+      bandValue: value,
+      best: Math.max(round.best ?? 0, value),
+    };
+  }
+
+  /** The one retry: back to copy with A's stroke kept, B's erased. */
+  export function retry(round: Round): Round {
+    if (round.phase !== 'judge' && round.phase !== 'reveal' || round.attempt >= 1) return round;
   // a retry is a fresh attempt, so the glimpses come back: the point of a retry is "try again properly"
   return { ...round, phase: 'copy', b: null, score: null, attempt: 1, glimpsesLeft: GLIMPSES, glimpsesUsed: 0, flashMs: 0 };
 }
@@ -177,6 +212,16 @@ export function warmthAt(a: Stroke, p: Point): number {
   const d = distanceToStroke(p, a);
   const span = HIT_RADIUS * 2;
   return Math.max(0, Math.min(1, 1 - d / span));
+}
+
+/** The verdict as a sentence, from the drawer's band. No percentage in the headline. */
+export function verdictLine(band: string | null): string {
+  switch (band) {
+    case 'you read my hand': return 'They read your hand.';
+    case 'close': return 'Close. The line went where you meant, mostly.';
+    case 'not it': return 'Not it. You drew one thing and they drew another.';
+    default: return 'The drawer has not said yet.';
+  }
 }
 
 /** Evenly resampled copy of a stroke, for rendering long paths cheaply. Endpoints are preserved. */

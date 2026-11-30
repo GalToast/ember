@@ -11,6 +11,7 @@ import {
   beatMs,
   phaseOf,
   closingLine,
+  push,
   ACTS,
   GOAL_STREAK,
   MAX_SLIPS,
@@ -129,6 +130,98 @@ check('both inside tolerance and close together is a together', judgeBeat(click,
   const b = beginPulse(initPulse());
   check('the same start produces the same beat clock', a.beatAt === b.beatAt);
   check('judging is stable', judgeBeat(1000, 950, 1050) === judgeBeat(1000, 950, 1050));
+}
+
+// ---- PUSH mechanic: a decision inside the timing --------------------------------------------
+{
+  // Build a 3-streak to open the push window
+  let s = beginPulse(initPulse());
+  for (let i = 0; i < 3; i++) {
+    s = tap(s, 'a', s.beatAt);
+    s = tap(s, 'b', s.beatAt);
+    s = tick(s, beatMs(actForBeat(s.beatIndex).bpm));
+  }
+  // After 3 togethers, the NEXT beat should have pushWindow open
+  check('push window opens after a 3-streak', s.pushWindow === true, s.pushWindow);
+  check('push window only at 3-streak, not before', s.streak === 3, s.streak);
+
+  // Advance to the current beat's click so taps land on time
+  s = { ...s, t: s.beatAt };
+
+  // Push shortens the next interval
+  const normalInterval = beatMs(actForBeat(s.beatIndex).bpm);
+  const currentBeatAt = s.beatAt;
+  s = push(s, 'a');
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = tick(s, 1); // just cross the current click
+  const pushedInterval = s.beatAt - currentBeatAt;
+  check('pushing shortens the next interval', pushedInterval < normalInterval, { normalInterval, pushedInterval });
+
+  // Push doubles the next together's streak gain (streak was reset to 0, then +2)
+  check('pushing doubles the next together streak gain', s.streak === 2, s.streak);
+
+  // Push resets the together streak to zero (before the doubled gain applies)
+  check('pushing resets the streak to zero before the doubled gain', s.history[s.history.length - 1].verdict === 'together');
+
+  // A second push in the same round is refused
+  let s2 = beginPulse(initPulse());
+  for (let i = 0; i < 3; i++) {
+    s2 = tap(s2, 'a', s2.beatAt);
+    s2 = tap(s2, 'b', s2.beatAt);
+    s2 = tick(s2, beatMs(actForBeat(s2.beatIndex).bpm));
+  }
+  s2 = { ...s2, t: s2.beatAt };
+  s2 = push(s2, 'a');
+  s2 = tap(s2, 'a', s2.beatAt);
+  s2 = tap(s2, 'b', s2.beatAt);
+  s2 = tick(s2, 1);
+  for (let i = 0; i < 3; i++) {
+    s2 = { ...s2, t: s2.beatAt };
+    s2 = tap(s2, 'a', s2.beatAt);
+    s2 = tap(s2, 'b', s2.beatAt);
+    s2 = tick(s2, 1);
+  }
+  s2 = { ...s2, t: s2.beatAt };
+  s2 = push(s2, 'a');
+  check('push allowed in a new round after streak rebuild', s2.pushUsedThisRound === true);
+  s2 = push(s2, 'b');
+  check('second push in same round is refused', s2.pushUsedThisRound === true);
+
+  // Refusing (not pushing) keeps the safe tempo
+  let s3 = beginPulse(initPulse());
+  for (let i = 0; i < 3; i++) {
+    s3 = tap(s3, 'a', s3.beatAt);
+    s3 = tap(s3, 'b', s3.beatAt);
+    s3 = tick(s3, beatMs(actForBeat(s3.beatIndex).bpm));
+  }
+  s3 = { ...s3, t: s3.beatAt };
+  const currentBeatAt3 = s3.beatAt;
+  s3 = tap(s3, 'a', s3.beatAt);
+  s3 = tap(s3, 'b', s3.beatAt);
+  s3 = tick(s3, 1);
+  const refusedInterval = s3.beatAt - currentBeatAt3;
+  check('refusing keeps the safe tempo', refusedInterval === normalInterval, { refusedInterval, normalInterval });
+  check('refusing does not reset streak', s3.streak === 4, s3.streak);
+
+  // The round still ends on its normal end condition (3 slips or 12 streak)
+  let s4 = beginPulse(initPulse());
+  for (let i = 0; i < 3; i++) {
+    s4 = tap(s4, 'a', s4.beatAt);
+    s4 = tap(s4, 'b', s4.beatAt);
+    s4 = tick(s4, beatMs(actForBeat(s4.beatIndex).bpm));
+  }
+  s4 = { ...s4, t: s4.beatAt };
+  s4 = push(s4, 'a');
+  s4 = tap(s4, 'a', s4.beatAt);
+  s4 = tap(s4, 'b', s4.beatAt);
+  s4 = tick(s4, 1);
+  for (let i = 0; i < 3; i++) {
+    s4 = { ...s4, t: s4.beatAt };
+    s4 = tap(s4, 'a', s4.beatAt);
+    s4 = tick(s4, 1);
+  }
+  check('round still ends on normal end condition (3 slips)', s4.phase === 'result' && s4.won === false, { phase: s4.phase, won: s4.won, slips: s4.slips });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

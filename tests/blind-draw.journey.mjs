@@ -91,10 +91,15 @@ await draw('[data-testid="blind-draw-canvas"]');
 }
 
 await page.getByTestId('blind-draw-done-copy').click();
-check('the copy reveals', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'reveal');
-const score = ((await page.getByTestId('blind-draw-score').textContent()) || '').trim();
-check('the reveal shows a computed percentage', /^\d+%$/.test(score), score);
-check('the reveal sentence carries the number', /\d/.test((await page.getByTestId('blind-draw-line').textContent()) || ''));
+// The drawer judges now: the machine's percentage is a footnote, the human verdict is the result.
+check("the copy hands over to the drawer's judgment, not to a grade", (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'judge');
+check('all three bands are offered', (await page.locator('[data-testid^="blind-draw-band-"]').count()) === 3);
+check('no percentage is shown before the drawer has judged', (await page.getByTestId('blind-draw-score').count()) === 0 || !/\d+%/.test((await page.getByTestId('blind-draw-score').textContent()) || ''));
+await page.getByTestId('blind-draw-band-close').click();
+check('judging reveals', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'reveal');
+const verdict = ((await page.getByTestId('blind-draw-verdict').textContent()) || '').trim();
+check("the reveal leads with the drawer's own verdict, not a percentage", /close/i.test(verdict) && !/%/.test(verdict), verdict);
+check('the reveal sentence carries a number as a footnote', /\d/.test((await page.getByTestId('blind-draw-line').textContent()) || ''));
 check('both strokes are shown at the reveal', (await page.locator('[data-testid="blind-draw-reveal"] .ink').count()) === 2);
 // blind-draw-legend
 check('the legend exists when the game is live', (await page.getByTestId('blind-draw-legend').count()) === 1, await page.getByTestId('blind-draw-legend').textContent());

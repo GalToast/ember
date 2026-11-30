@@ -21,6 +21,9 @@
     tick,
     glimpsing,
     GLIMPSE_MS,
+    bandValue,
+    judgeCopy,
+    verdictLine,
     type Round,
     type Stroke,
   } from '../../lib/minigames/blind-draw';
@@ -100,7 +103,7 @@
 <div class="bd" data-testid="blind-draw" data-phase={round.phase}>
   <header class="top">
     <button class="exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
-    <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'reveal' ? 'the reveal' : `shape ${round.attempt + 1}`}</span>
+    <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `shape ${round.attempt + 1}`}</span>
   </header>
 
   <EmberThread id="blind-draw" energy={round.phase === 'intro' ? 0.32 : round.phase === 'reveal' ? 0.32 : 0.78} />
@@ -180,8 +183,25 @@
       {/if}
     </div>
     <button class="primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
+  {:else if round.phase === 'judge'}
+    <p class="score" data-testid="blind-draw-score">{round.band || '—'}</p>
+    <p class="line" data-testid="blind-draw-line">Judge what you see</p>
+    <svg class="canvas reveal" viewBox="0 0 100 100" preserveAspectRatio="none" data-testid="blind-draw-reveal">
+      <polyline class="ink theirs" points={aPath} />
+      <polyline class="ink yours" points={round.b ? toSvgPoints(round.b) : ''} />
+    </svg>
+    <div class="actions">
+        <button class="primary" type="button" data-testid="blind-draw-band-notit" onclick={() => (round = judgeCopy(round, 'not it'))}>Not it</button>
+        <button class="primary" type="button" data-testid="blind-draw-band-close" onclick={() => (round = judgeCopy(round, 'close'))}>Close</button>
+        <button class="primary" type="button" data-testid="blind-draw-band-youreadmyhand" onclick={() => (round = judgeCopy(round, 'you read my hand'))}>You read my hand</button>
+        <p class="best" data-testid="blind-draw-best">the drawer decides — you drew it, so you are the judge</p>
+      {#if round.attempt < 1}
+        <button class="primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
+      {/if}
+      <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
+    </div>
   {:else if round.phase === 'reveal'}
-    <p class="score" data-testid="blind-draw-score">{Math.round((round.score ?? 0) * 100)}%</p>
+    <p class="score" data-testid="blind-draw-verdict">{verdictLine(round.band)}</p>
     <p class="line" data-testid="blind-draw-line">{revealLine(round.score ?? 0)}</p>
     <svg class="canvas reveal" viewBox="0 0 100 100" preserveAspectRatio="none" data-testid="blind-draw-reveal">
       <polyline class="ink theirs" points={aPath} />

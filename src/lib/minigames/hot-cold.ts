@@ -14,6 +14,28 @@ export type Phase = 'intro' | 'hide' | 'veil' | 'seek' | 'reveal' | 'end';
 /** How close a tap must land to count as found. 7% of the field. */
 export const FOUND_RADIUS = 0.07;
 
+/**
+ * THE HIDER'S DECISION (the fix for "the hider is furniture").
+ *
+ * The field is read in STEP-sized units, and the classic found radius is TWO steps — so `close` is exactly the
+ * radius this game always had, and the other two rungs are multiples of it. Before each hide the hider picks a
+ * rung: how big a spot the seeker has to hit. A tight spot is hard to survive and pays well; a loose one is easy
+ * to survive and pays little. Both sides wager the same stake: survive it and the hider takes it, get found and
+ * the seeker does. The reach and the reward are exact inverses (reward x radius is constant), so no rung is a
+ * free lunch: `close` = 6, `wide` = 4, `far` = 3, and the reachable area doubles from rung to rung.
+ */
+export const STEP = FOUND_RADIUS / 2;
+/** Stake x reach is this constant; the reward for a rung is the pool divided by its step count. */
+export const REWARD_POOL = 12;
+
+export const DIFFICULTIES = [
+  { id: 'close', steps: 2 },
+  { id: 'wide', steps: 3 },
+  { id: 'far', steps: 4 },
+] as const;
+
+export type Difficulty = (typeof DIFFICULTIES)[number]['id'];
+
 /** Bands are named, so the signal never depends on colour: each has a word and a number. */
 export const BANDS = [
   { max: FOUND_RADIUS, word: 'found', heat: 5 },
@@ -37,6 +59,15 @@ export interface Round {
   guesses: Guess[];
   /** taps it took to find it; null until found or the round is given up */
   foundIn: number | null;
+  /** the hider's rung for this round; null until they pick one. Locked once the spot exists. */
+  difficulty: Difficulty | null;
+}
+
+/** What a finished round paid, and to whom. The stake is the same number of points either way. */
+export interface RoundPayout {
+  status: 'survived' | 'found';
+  reward: number;
+  to: 'hider' | 'seeker';
 }
 
 export interface GameState {
@@ -72,7 +103,41 @@ export function initGame(): GameState {
 }
 
 export function beginGame(state: GameState): GameState {
-  return { ...state, phase: 'hide', roundIndex: 0, rounds: [{ hidden: null, guesses: [], foundIn: null }], hider: 0 };
+  return {
+    ...state,
+    phase: 'hide',
+    roundIndex: 0,
+    rounds: [{ hidden: null, guesses: [], foundIn: null, difficulty: null }],
+    hider: 0,
+  };
+}
+
+const stepsFor = (difficulty: Difficulty | null | undefined): number =>
+  (DIFFICULTIES.find((d) => d.id === difficulty) ?? DIFFICULTIES[0]).steps;
+
+/** How big a spot this rung asks the seeker to hit. `close` is the radius this game always had. */
+export function radiusFor(difficulty: Difficulty | null | undefined): number {
+  return stepsFor(difficulty) * STEP;
+}
+
+/** What surviving this rung is worth — and what finding one is worth to the seeker. Inverse to the radius. */
+export function rewardFor(difficulty: Difficulty | null | undefined): number {
+  return REWARD_POOL / stepsFor(difficulty);
+}
+
+/**
+ * The hider's one real decision: how hard to make their own spot. Only before the spot is placed — once a point
+ * exists the rung is locked, because a hide you can re-price after seeing where you put it is not a risk.
+ */
+export function chooseDifficulty(state: GameState, difficulty: Difficulty): GameState {
+  if (state.phase !== 'hide') return state;
+  if (!DIFFICULTIES.some((d) => d.id === difficulty)) return state;
+  const round = state.rounds[state.roundIndex];
+  if (!round) return state;
+  if (round.hidden) return state;
+  const rounds = state.rounds.slice();
+  rounds[state.roundIndex] = { ...round, difficulty };
+  return { ...state, rounds };
 }
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
@@ -80,12 +145,17 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 /**
  * Place or REPLACE the hidden spot. Stays in the hide stage on purpose: a tap that immediately handed the
  * phone over meant the hider could not correct a mis-tap, and it left the confirm button dead.
+ *
+ * Refused until the hider has picked a rung: the brief is that the hider DECIDES, and a hide with no stated
+ * risk could not be paid for honestly. Placing a second point keeps the first rung.
  */
 export function hide(state: GameState, point: Point): GameState {
   if (state.phase !== 'hide') return state;
+  const round = state.rounds[state.roundIndex];
+  if (!round || !round.difficulty) return state;
   const p = { x: clamp01(point.x), y: clamp01(point.y) };
   const rounds = state.rounds.slice();
-  rounds[state.roundIndex] = { ...rounds[state.roundIndex], hidden: p };
+  rounds[state.roundIndex] = { ...round, hidden: p };
   return { ...state, rounds };
 }
 
@@ -129,9 +199,12 @@ export function seek(state: GameState, point: Point): GameState {
   const p = { x: clamp01(point.x), y: clamp01(point.y) };
   const d = distance(round.hidden, p);
   const prev = round.guesses[round.guesses.length - 1];
-  const guess: Guess = { point: p, distance: d, band: bandFor(d) };
+  // the rung widens or narrows what counts as a hit; every radius is >= FOUND_RADIUS, so a tap the ladder calls
+  // 'found' can never be a miss — only the other way round: a looser rung finds taps the ladder still calls warm.
+  const radius = radiusFor(round.difficulty);
+  const found = d <= radius;
+  const guess: Guess = { point: p, distance: d, band: found ? 'found' : bandFor(d) };
   const guesses = [...round.guesses, guess];
-  const found = d <= FOUND_RADIUS;
   const spent = guesses.length >= MAX_TAPS;
   const tapsLeft = state.tapsLeft - 1;
 
@@ -171,8 +244,40 @@ export function nextRound(state: GameState): GameState {
     roundIndex: next,
     hider: state.hider === 0 ? 1 : 0,
     lastDelta: null,
-    rounds: [...state.rounds, { hidden: null, guesses: [], foundIn: null }],
+    rounds: [...state.rounds, { hidden: null, guesses: [], foundIn: null, difficulty: null }],
   };
+}
+
+/** A round is over once it was found, once it burned MAX_TAPS, or once the run has moved past it. */
+const roundOver = (state: GameState, index: number): boolean => {
+  const r = state.rounds[index];
+  if (!r || !r.hidden) return false;
+  if (r.foundIn !== null) return true;
+  if (r.guesses.length >= MAX_TAPS) return true;
+  return index < state.roundIndex || state.phase === 'end';
+};
+
+/** What one round paid, or null while it can still be played. */
+export function roundPayout(state: GameState, index = state.roundIndex): RoundPayout | null {
+  const round = state.rounds[index];
+  if (!round || !round.difficulty || !roundOver(state, index)) return null;
+  const reward = rewardFor(round.difficulty);
+  return round.foundIn !== null
+    ? { status: 'found', reward, to: 'seeker' }
+    : { status: 'survived', reward, to: 'hider' };
+}
+
+/** The run's two tallies. A hider's points are the hides that survived; a seeker's are the ones they cracked. */
+export function totalPayout(state: GameState): { hider: number; seeker: number } {
+  let hider = 0;
+  let seeker = 0;
+  for (let i = 0; i < state.rounds.length; i++) {
+    const p = roundPayout(state, i);
+    if (!p) continue;
+    if (p.to === 'hider') hider += p.reward;
+    else seeker += p.reward;
+  }
+  return { hider, seeker };
 }
 
 /** Total taps across round(s) that were found; rounds not found cost the tap budget. */

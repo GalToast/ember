@@ -21,6 +21,11 @@
     ROUNDS,
     type GameState,
     type Point,
+    chooseDifficulty,
+    DIFFICULTIES,
+    radiusFor,
+    rewardFor,
+    type Difficulty,
   } from '../../lib/minigames/hot-cold';
   import EmberThread from '../EmberThread.svelte';
 
@@ -40,7 +45,7 @@
   const onField = (ev: PointerEvent) => {
     const el = ev.currentTarget as HTMLElement;
     const p = pointFrom(el, ev);
-    if (g.phase === 'hide') g = hide(g, p);
+    if (g.phase === 'hide' && round?.difficulty) g = hide(g, p);
     else if (g.phase === 'seek') g = seek(g, p);
   };
 
@@ -71,7 +76,22 @@
     </div>
   {:else if g.phase === 'hide'}
     <p class="who">{hiderName} hides</p>
-    <p class="prompt">Tap the spot you want found. Nobody sees where you put it.</p>
+    <p class="prompt">Pick how tight a spot you are giving them, then tap where it is.</p>
+    <div class="rungs" data-testid="hot-cold-rungs">
+      {#each DIFFICULTIES as d}
+        <button
+          class="rung"
+          class:on={round?.difficulty === d.id}
+          type="button"
+          data-testid="hot-cold-rung-{d.id}"
+          onclick={() => (g = chooseDifficulty(g, d.id as Difficulty))}
+        >
+          <b>{d.id}</b>
+          <span>{Math.round(radiusFor(d.id) * 100)}% of the board · worth {rewardFor(d.id)}</span>
+        </button>
+      {/each}
+    </div>
+    <p class="prompt">{round?.difficulty ? 'Now tap the spot.' : 'A tight spot is hard to survive and pays more.'}</p>
     <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to hide a spot">
       {#if round?.hidden}
         <span class="hidden-mark" data-testid="hot-cold-hidden"></span>
@@ -166,6 +186,11 @@
   .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .band .taps { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
 
+  .rungs { display: flex; gap: 8px; width: 100%; }
+  .rung { flex: 1; min-height: 56px; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; padding: 6px; }
+  .rung b { font-size: 14px; text-transform: capitalize; }
+  .rung span { font-size: 10.5px; color: var(--ink-dim); text-align: center; }
+  .rung.on { border-color: var(--ember); background: rgba(255,140,80,0.12); }
   .field { position: relative; flex: 1; min-height: 260px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: manipulation; cursor: crosshair; }
   .field.hide { cursor: cell; }
   .field.reveal { cursor: default; min-height: 220px; }

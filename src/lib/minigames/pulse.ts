@@ -60,6 +60,14 @@ export interface PulseState {
   /** the verdict of the beat that just resolved, for the surface's flash */
   lastVerdict: Verdict | null;
   won: boolean;
+  /** whether a push decision window is open on this beat */
+  pushWindow: boolean;
+  /** whether a push has been used since the last streak reset */
+  pushUsedThisRound: boolean;
+  /** multiplier for the next beat interval (1 = normal, <1 = pushed = shorter) */
+  nextIntervalMult: number;
+  /** multiplier for the next together's streak gain (1 = normal, 2 = pushed) */
+  nextTogetherMult: number;
 }
 
 export function initPulse(): PulseState {
@@ -75,6 +83,10 @@ export function initPulse(): PulseState {
     history: [],
     lastVerdict: null,
     won: false,
+    pushWindow: false,
+    pushUsedThisRound: false,
+    nextIntervalMult: 1,
+    nextTogetherMult: 1,
   };
 }
 
@@ -104,6 +116,10 @@ export function beginPulse(state: PulseState): PulseState {
     history: [],
     lastVerdict: null,
     won: false,
+    pushWindow: false,
+    pushUsedThisRound: false,
+    nextIntervalMult: 1,
+    nextTogetherMult: 1,
   };
 }
 
@@ -112,6 +128,20 @@ export function tap(state: PulseState, player: 'a' | 'b', at = state.t): PulseSt
   if (state.phase !== 'run') return state;
   if (state.taps[player] !== null) return state;
   return { ...state, taps: { ...state.taps, [player]: at } };
+}
+
+/** Player chooses to PUSH during the decision window: next interval shortens, next together doubles, streak resets. */
+export function push(state: PulseState, player: 'a' | 'b'): PulseState {
+  if (state.phase !== 'run') return state;
+  if (!state.pushWindow) return state;
+  if (state.pushUsedThisRound) return state;
+  return {
+    ...state,
+    pushUsedThisRound: true,
+    nextIntervalMult: 0.7, // shorten the next interval by ~30%
+    nextTogetherMult: 2,   // double the next together's streak gain
+    streak: 0,             // pushing resets the together streak to zero
+  };
 }
 
 /**
@@ -144,35 +174,57 @@ export function tick(state: PulseState, dtMs: number): PulseState {
       a: next.taps.a === null ? null : Math.round(next.taps.a - next.beatAt),
       b: next.taps.b === null ? null : Math.round(next.taps.b - next.beatAt),
     };
-    const streak = verdict === 'together' ? next.streak + 1 : 0;
+    
+    // Apply push effects if this beat was pushed
+    const togetherGain = verdict === 'together' ? next.nextTogetherMult : 0;
+    const baseStreak = verdict === 'together' ? next.streak + togetherGain : 0;
     const slips = verdict === 'slip' ? next.slips + 1 : next.slips;
     const history = [...next.history, record];
-    const won = streak >= GOAL_STREAK;
+    const won = baseStreak >= GOAL_STREAK;
     const lost = slips >= MAX_SLIPS;
+    
+    // Determine push window for the NEXT beat: opens when the streak (after this beat) reaches 3
+    // but only if push hasn't been used this round
+    const pushWindowOpens = !next.pushUsedThisRound && baseStreak >= 3;
+    
     if (won || lost) {
       return {
         ...next,
         t: next.t,
         phase: 'result',
         taps: { a: null, b: null },
-        streak,
-        best: Math.max(next.best, streak),
+        streak: baseStreak,
+        best: Math.max(next.best, baseStreak),
         slips,
         history,
         lastVerdict: verdict,
         won,
+        pushWindow: false,
+        pushUsedThisRound: next.pushUsedThisRound,
+        nextIntervalMult: 1,
+        nextTogetherMult: 1,
       };
     }
+    
+    // Calculate next beat interval with push multiplier if a push was active
+    const act = actForBeat(next.beatIndex + 1);
+    const baseInterval = beatMs(act.bpm);
+    const nextInterval = baseInterval * next.nextIntervalMult;
+    
     next = {
       ...next,
       beatIndex: next.beatIndex + 1,
-      beatAt: next.beatAt + beatMs(actForBeat(next.beatIndex + 1).bpm),
+      beatAt: next.beatAt + nextInterval,
       taps: { a: null, b: null },
-      streak,
-      best: Math.max(next.best, streak),
+      streak: baseStreak,
+      best: Math.max(next.best, baseStreak),
       slips,
       history,
       lastVerdict: verdict,
+      pushWindow: pushWindowOpens,
+      pushUsedThisRound: next.pushUsedThisRound,
+      nextIntervalMult: 1,           // reset after applying
+      nextTogetherMult: 1,           // reset after applying
     };
   }
   return next;
