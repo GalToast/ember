@@ -80,10 +80,13 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    color: color-mix(in srgb, var(--spot, #e8b44c) 55%, transparent);
+    /* deck-owned since 2026-11-30: the motif, the rim and the meta hairline now agree.
+       --tint comes from Card; --spot stays as the fallback for surfaces without a deck. */
+    color: color-mix(in srgb, var(--tint, var(--spot, #e8b44c)) 55%, transparent);
     /* the band sits on the same warm cavity the keybed uses, so the motif reads as
        lit from the card rather than pasted on it */
-    background: radial-gradient(ellipse at 50% 120%, rgba(232, 180, 76, 0.10), transparent 62%);
+    background: radial-gradient(ellipse at 50% 120%,
+      color-mix(in srgb, var(--tint, var(--spot, #e8b44c)) 12%, transparent), transparent 62%);
     border-radius: 6px;
     mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
