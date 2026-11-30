@@ -218,13 +218,10 @@ export function tick(state: TradeState, dtMs: number): TradeState {
   }
   const rounds = state.rounds.slice();
   const pick = fallbackPick(round);
-  rounds[state.roundIndex] = {
-    ...round,
-    msLeft: 0,
-    pick,
-    outcome: 'expired',
-    scored: { a: round.values.a[pick] ?? 0, b: round.values.b[pick] ?? 0 },
-  };
+  // EXPIRY COSTS. It used to play the fallback AND score both sides, so failing to agree cost nothing — the clock
+  // was decoration, and three of five outside critics named it as the biggest structural weakness in the set.
+  // The round still plays (the night never dead-ends), but neither of you takes its value.
+  rounds[state.roundIndex] = { ...round, msLeft: 0, pick, outcome: 'expired', scored: null };
   return { ...state, phase: 'play', rounds };
 }
 
@@ -318,7 +315,7 @@ export function closingLine(state: TradeState): string {
   if (!t.played) return 'No rounds were played.';
   if (t.free === t.played) return `You wanted the same thing first, all ${t.played} times.`;
   if (t.expired > 0) {
-    return `${t.free} free pick${t.free === 1 ? '' : 's'}, ${t.agreed} agreed, ${t.expired} ran out of time. What was the one you would not give up?`;
+    return `${t.free} free pick${t.free === 1 ? '' : 's'}, ${t.agreed} agreed, ${t.expired} ran out of time and scored nothing. What was the one you would not give up?`;
   }
   return `${t.free} free pick${t.free === 1 ? '' : 's'} and ${t.agreed} agreed after talking. Which one did you have to be persuaded about?`;
 }

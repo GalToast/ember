@@ -119,7 +119,7 @@
     </div>
   {:else if g.phase === 'negotiate' && round}
     <p class="clock" data-testid="trade-clock">{seconds}s</p>
-    <p class="prompt">You have both ranked. Agree on one before the clock runs out.</p>
+    <p class="prompt">You have both ranked. Agree on one before the clock runs out. If it runs out, the round plays and neither of you scores it.</p>
 
     <div class="orders">
       <div class="side" data-testid="trade-side-a">
@@ -155,9 +155,11 @@
     <div class="panel">
       <p class="who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>
       <p class="played" data-testid="trade-played">{picked.text}</p>
-      {#if round?.scored}
-        <p class="worth-line" data-testid="trade-took">it was worth {round.scored.a} to you and {round.scored.b} to them</p>
-      {/if}
+        {#if round?.scored}
+          <p class="worth-line" data-testid="trade-took">it was worth {round.scored.a} to you and {round.scored.b} to them</p>
+        {:else if round?.outcome === 'expired'}
+          <p class="worth-line dim" data-testid="trade-took">the clock ran out — this one scored nothing for either of you</p>
+        {/if}
       <button class="primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
         {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
       </button>
@@ -200,6 +202,7 @@
   .worth { display: inline-block; margin-left: 8px; font-size: 11px; font-style: normal; letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--gold, #ffc46b); }
   .worth-line { margin: 0; font-size: 14px; color: var(--gold, #ffc46b); }
+  .worth-line.dim { color: var(--ink-dim); }
   .took { margin: 2px 0 0; font-size: 14px; color: var(--ink-dim); }
   .chip { min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 

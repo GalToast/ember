@@ -199,8 +199,10 @@ const check = (name, ok, detail) => {
   const values = g.rounds[0].values;
   g = tick(g, NEGOTIATE_MS + 1);
   const pick = g.rounds[0].pick;
-  check('an expired round scores the fallback prompt', g.rounds[0].scored?.a === values.a[pick], { pick, scored: g.rounds[0].scored, values });
-  check('and it is still a real outcome, not a zero row', typeof pick === 'string' && pick.length > 0);
+  check('an expired round plays a prompt but SCORES NOTHING', g.rounds[0].scored === null, { pick, scored: g.rounds[0].scored });
+  check('and it is still a real outcome, not a dead end', typeof pick === 'string' && pick.length > 0);
+  check('the tally records the expiry', tally(g).expired === 1, tally(g));
+  check('and neither side banked a value', tally(g).tookA === 0 && tally(g).tookB === 0, tally(g));
 }
 
 // ---- a free pick still scores ------------------------------------------------------------
