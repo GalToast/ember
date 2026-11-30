@@ -1,0 +1,187 @@
+<script lang="ts">
+  // Blind Draw — one phone, one shape, two people who cannot see each other's hand.
+  //
+  // Player A draws the shape; the phone is handed over behind a veil; B draws the same shape seeing only a
+  // WARMTH field — a glow that grows near A's line and fades away from it. A's stroke is never rendered while
+  // B is drawing, and it is not merely transparent: it is not in the DOM.
+  //
+  // SVG, not canvas: the target is an Android WebView and canvas performance there is unmeasured, while an
+  // SVG polyline with a viewBox is resolution-independent and cheap.
+  import {
+    initRound,
+    beginRound,
+    addPoint,
+    submitDraw,
+    submitCopy,
+    retry,
+    warmthAt,
+    toSvgPoints,
+    revealLine,
+    type Round,
+    type Stroke,
+  } from '../../lib/minigames/blind-draw';
+
+  let { onclose }: { onclose: () => void } = $props();
+
+  let round: Round = $state(initRound(Math.floor(Math.random() * 1000)));
+  let draft: Stroke = $state([]);
+  let drawing = $state(false);
+  let warmth = $state(0);
+
+  const path = $derived(toSvgPoints(draft));
+  const aPath = $derived(round.a ? toSvgPoints(round.a) : '');
+
+  const newRound = () => {
+    round = initRound(Math.floor(Math.random() * 1000));
+    draft = [];
+    warmth = 0;
+  };
+
+  const begin = () => {
+    round = beginRound(round);
+    draft = [];
+  };
+
+  const pointFrom = (el: SVGSVGElement, ev: PointerEvent) => {
+    const r = el.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+  };
+
+  const down = (ev: PointerEvent) => {
+    if (round.phase !== 'draw' && round.phase !== 'copy') return;
+    const el = ev.currentTarget as SVGSVGElement;
+    el.setPointerCapture(ev.pointerId);
+    drawing = true;
+    draft = [];
+    draft = addPoint(draft, pointFrom(el, ev));
+  };
+
+  const move = (ev: PointerEvent) => {
+    if (!drawing) return;
+    const el = ev.currentTarget as SVGSVGElement;
+    const p = pointFrom(el, ev);
+    draft = addPoint(draft, p);
+    if (round.phase === 'copy' && round.a) warmth = warmthAt(round.a, p);
+  };
+
+  const up = () => {
+    drawing = false;
+    warmth = 0;
+  };
+
+  const doneDraw = () => {
+    round = submitDraw(round, draft);
+    draft = [];
+  };
+  const doneCopy = () => {
+    round = submitCopy(round, draft);
+    draft = [];
+  };
+</script>
+
+<div class="bd" data-testid="blind-draw" data-phase={round.phase}>
+  <header class="top">
+    <button class="exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
+    <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'reveal' ? 'the reveal' : `shape ${round.attempt + 1}`}</span>
+  </header>
+
+  {#if round.phase === 'intro'}
+    <div class="panel">
+      <h1>Blind Draw</h1>
+      <p class="rule">One of you draws the shape. The other copies it without ever seeing it — only warmth.</p>
+      <p class="word" data-testid="blind-draw-word">{round.word}</p>
+      <p class="hint">Hand the phone to whoever draws first. Neither of you shows the other the screen.</p>
+      <button class="primary" type="button" data-testid="blind-draw-begin" onclick={begin}>Start</button>
+    </div>
+  {:else if round.phase === 'draw'}
+    <p class="word" data-testid="blind-draw-word">{round.word}</p>
+    <p class="hint">One stroke. Lift your finger and it is done.</p>
+    <svg
+      class="canvas"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      data-testid="blind-draw-canvas"
+      onpointerdown={down}
+      onpointermove={move}
+      onpointerup={up}
+      onpointercancel={up}
+    >
+      <polyline class="ink" points={path} />
+    </svg>
+    <button class="primary" type="button" data-testid="blind-draw-done-draw" disabled={draft.length < 2} onclick={doneDraw}>Done</button>
+  {:else if round.phase === 'veil'}
+    <div class="panel">
+      <p class="who">Pass the phone</p>
+      <p class="rule">The shape is hidden. Whoever copies picks it up now.</p>
+      <button class="primary" type="button" data-testid="blind-draw-veil" onclick={() => (round = { ...round, phase: 'copy' })}>It is hidden, pass it on</button>
+    </div>
+  {:else if round.phase === 'copy'}
+    <p class="word" data-testid="blind-draw-word">{round.word}</p>
+    <p class="hint">Warm is close. Cold is far. You get one stroke.</p>
+    <svg
+      class="canvas copy"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      data-testid="blind-draw-canvas"
+      onpointerdown={down}
+      onpointermove={move}
+      onpointerup={up}
+      onpointercancel={up}
+    >
+      <!-- the warmth field: radius AND width, never colour alone -->
+      {#if drawing}
+        <circle class="warmth" cx={(draft[draft.length - 1]?.x ?? 0) * 100} cy={(draft[draft.length - 1]?.y ?? 0) * 100} r={4 + warmth * 16} style="opacity:{0.18 + warmth * 0.5}; stroke-width:{1 + warmth * 3}" />
+      {/if}
+      <polyline class="ink" points={path} />
+    </svg>
+    <button class="primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
+  {:else if round.phase === 'reveal'}
+    <p class="score" data-testid="blind-draw-score">{Math.round((round.score ?? 0) * 100)}%</p>
+    <p class="line" data-testid="blind-draw-line">{revealLine(round.score ?? 0)}</p>
+    <svg class="canvas reveal" viewBox="0 0 100 100" preserveAspectRatio="none" data-testid="blind-draw-reveal">
+      <polyline class="ink theirs" points={aPath} />
+      <polyline class="ink yours" points={round.b ? toSvgPoints(round.b) : ''} />
+    </svg>
+    <div class="actions">
+      {#if round.attempt < 1}
+        <button class="primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
+      {/if}
+      <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .bd { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
+  .stage { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+
+  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; margin-top: 6vh; }
+  h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
+  .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
+  .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+  .word { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 27px); }
+  .hint { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
+
+  .canvas { flex: 1; min-height: 240px; width: 100%; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: none; }
+  .canvas.copy { border-color: rgba(255, 107, 53, 0.35); }
+  .ink { fill: none; stroke: var(--ember); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .ink.theirs { stroke: rgba(255, 255, 255, 0.4); stroke-dasharray: 3 2; }
+  .ink.yours { stroke: var(--ember); }
+  .warmth { fill: rgba(255, 107, 53, 0.25); stroke: rgba(255, 196, 107, 0.9); }
+
+  .score { margin: 6px 0 0; text-align: center; font-size: clamp(40px, 11vmin, 64px); font-weight: 800; line-height: 1; }
+  .line { margin: 0; text-align: center; font-size: 15px; max-width: 34ch; align-self: center; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .primary:disabled { opacity: 0.4; cursor: default; }
+  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+
+  @media (max-height: 480px) and (min-width: 640px) {
+    .bd { gap: 6px; padding: 8px 14px; }
+    .canvas { min-height: 150px; }
+    .panel { margin-top: 2vh; }
+  }
+</style>

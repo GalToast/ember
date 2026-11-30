@@ -1,0 +1,99 @@
+/**
+ * Blind Draw — played against the built bundle, not inspected.
+ *
+ * The rules live in tests/blind-draw.test.mjs (34 assertions). This proves the surface carries them:
+ * the veil really removes A's stroke from the DOM, the warmth field responds to proximity, the reveal
+ * scores, the retry exists once, and the exit works at every stage.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+page.on('pageerror', (e) => console.log(`  pageerror: ${e.message}`));
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++;
+  else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+
+/** Draw a snake across the canvas with real pointer events. */
+const draw = async (sel, dy = 0) => {
+  const box = await page.locator(sel).boundingBox();
+  const x0 = box.x + box.width * 0.15;
+  const y0 = box.y + box.height * (0.4 + dy);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(x0 + (box.width * 0.7 * i) / 12, y0 + Math.sin(i / 2) * 12);
+  }
+  await page.mouse.up();
+};
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+check('the hub lists Blind Draw', (await page.getByTestId('games-game-blind-draw').count()) === 1);
+await page.getByTestId('games-game-blind-draw').click();
+await page.getByTestId('blind-draw').waitFor({ timeout: 15000 });
+
+check('it opens on the intro with a shape word', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'intro' && ((await page.getByTestId('blind-draw-word').textContent()) || '').length > 3);
+
+await page.getByTestId('blind-draw-begin').click();
+check('begin moves to the draw stage', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw');
+check('Done is disabled before a stroke exists', await page.getByTestId('blind-draw-done-draw').isDisabled());
+
+await draw('[data-testid="blind-draw-canvas"]');
+check('a stroke enables Done', !(await page.getByTestId('blind-draw-done-draw').isDisabled()));
+await page.getByTestId('blind-draw-done-draw').click();
+check('the drawing hands over to the veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
+
+// THE ASSERTION THAT MATTERS: A's stroke is not in the DOM while B draws.
+check('no reveal canvas exists during the veil', (await page.getByTestId('blind-draw-reveal').count()) === 0);
+await page.getByTestId('blind-draw-veil').click();
+check('the copy stage is live', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'copy');
+const inkDuringCopy = await page.locator('[data-testid="blind-draw-canvas"] .ink.theirs').count();
+check('A\'s stroke is absent from the DOM during copy', inkDuringCopy === 0, inkDuringCopy);
+
+// warmth responds to proximity: move on the same path A drew, then far away
+{
+  const box = await page.locator('[data-testid="blind-draw-canvas"]').boundingBox();
+  const onPath = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.4 };
+  await page.mouse.move(onPath.x, onPath.y);
+  await page.mouse.down();
+  await page.mouse.move(onPath.x + 6, onPath.y);
+  const near = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="blind-draw-canvas"] .warmth');
+    return c ? Number(getComputedStyle(c).opacity) : null;
+  });
+  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.9, { steps: 3 });
+  const far = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="blind-draw-canvas"] .warmth');
+    return c ? Number(getComputedStyle(c).opacity) : null;
+  });
+  await page.mouse.up();
+  check('the warmth field is warmer near the hidden line', near !== null && far !== null && near > far, { near, far });
+}
+
+await draw('[data-testid="blind-draw-canvas"]');
+await page.getByTestId('blind-draw-done-copy').click();
+check('the copy reveals', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'reveal');
+const score = ((await page.getByTestId('blind-draw-score').textContent()) || '').trim();
+check('the reveal shows a computed percentage', /^\d+%$/.test(score), score);
+check('the reveal sentence carries the number', /\d/.test((await page.getByTestId('blind-draw-line').textContent()) || ''));
+check('both strokes are shown at the reveal', (await page.locator('[data-testid="blind-draw-reveal"] .ink').count()) === 2);
+check('the retry is offered once', (await page.getByTestId('blind-draw-retry').count()) === 1);
+await page.getByTestId('blind-draw-retry').click();
+check('the retry returns to copy', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'copy');
+
+// ---- the exit works from a live stage ------------------------------------------------
+await page.getByTestId('blind-draw-exit').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
+check('the exit returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+
+await b.close();
+console.log(`\n${fail === 0 ? 'BLIND DRAW JOURNEY PASS' : 'BLIND DRAW JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
+process.exit(fail ? 1 : 0);

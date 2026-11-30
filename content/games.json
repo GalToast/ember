@@ -16,6 +16,20 @@
       "suggests": []
     },
     {
+      "id": "blind-draw",
+      "name": "Blind Draw",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 180,
+      "kind": "minigame",
+      "intro": "One of you draws the shape. The other copies it without ever seeing it — only warmth.",
+      "warm": "You found the shape with your hands, not your eyes.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "cascade",
       "name": "Cascade",
       "group": "teamwork",

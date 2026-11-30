@@ -183,7 +183,7 @@ itself:
 |---|---|---|---|---|
 | 1 | **Cascade** | (new) | matching taps under a shrinking clock; splits become anchors | **SHIPPED `dd181a1`** |
 | 2 | **Signal** | mirror, whisper | hidden dials, pass-the-phone, prediction scoring | specified |
-| 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | specified |
+| 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | **SHIPPED** |
 | 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | spec needed |
 | 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | spec needed |
 | 6 | **Stack** | slow-dance, in-sync | alternating taps, shared tower, timing | spec needed |
@@ -206,7 +206,7 @@ That leaves the twelve placeholders reduced to zero, and six games that each pas
 | **A Life** | **shipped** — 51 reducer assertions + 30 journey assertions; two veils, 14 chapters, endings, the record |
 | **Cascade** | **shipped** — 36 reducer assertions + 12 journey assertions; matching under a shrinking clock, splits become anchors |
 | Signal | specified, not started |
-| Blind Draw | specified, not started |
+| Blind Draw | **shipped** — 34 reducer assertions, 17 journey assertions; A's stroke is absent from the DOM during copy |
 | the twelve prompt-games | still live; retired one per replacement above |
 
 ### Known gap in A Life: content depth

@@ -123,11 +123,12 @@ to 84 now ends apart at 66, and the record says why.
 | cards | 1,400 (7 decks) | JSON, linted: cap, soften, type, anatomy scoping, near-dupes, quote-sense |
 | life chapters | 15 events across 5 stages | `life.ts`; each with two options, effects and a style |
 | prompt games | 12 (`kind` absent = prompt) | `games.json`, being retired |
-| real games | 2 shipped, 4 specified | roster + registry |
+| real games | **3 shipped** (A Life, Cascade, Blind Draw), 3 specified | roster + registry |
 
-**The largest content gap:** 15 chapters across 14 slots. A whole-life game needs **40–60** stage-specific
-chapters (a first flat, a diagnosis, a parent's funeral, a grandchild) before a second life feels different.
-That is writing, not engineering, and it is the highest-value addition to the mode.
+**The content gap, paid 2026-11-30:** the deck is now **60 chapters** — the fifteen that carried the spine and
+forty-five that carry a life's texture (a stairlift for a parent, a job that is safe and quietly unbearable,
+the last years). Depth is a test, not a claim: unique ids, ≥12 per stage, two options each, effects within
+±3, text under 120 characters.
 
 ## 7. Decisions this document does not make for us
 
