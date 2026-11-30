@@ -139,9 +139,11 @@ const server = createServer(async (req, res) => {
   try {
     // POST /room -> { code }
     if (req.method === 'POST' && parts.length === 1 && parts[0] === 'room') {
+      const body = await readBody(req).catch(() => ({}));
+      const game = typeof body?.game === 'string' ? body.game.slice(0, 40) : 'unknown';
       let code;
       do code = randomCode(); while (rooms.has(code));
-      const room = createRoom(code);
+      const room = createRoom(code, game);
       rooms.set(code, room);
       await persist(room);
       return json(res, 201, { code });
@@ -186,6 +188,7 @@ const server = createServer(async (req, res) => {
       const view = redactFor(room, seat);
       return json(res, 200, {
         code: view.code,
+        game: view.game,
         seats: view.seats,
         turn: view.turn,
         version: view.version,

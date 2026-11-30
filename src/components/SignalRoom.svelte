@@ -60,6 +60,16 @@
 
   const set = (dial: Dial, value: number) => (draft = { ...draft, [dial]: value });
 
+  /**
+   * A rejected send must be LOUD. RoomClient.send returns {ok:false} instead of throwing, so the first version of
+   * this surface swallowed refusals entirely: a tap did nothing, with no error and no clue — the same silent-
+   * rejection class that cost time in the adapters. Every send goes through here.
+   */
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+    const res = await client.send(send.type, send.payload);
+    if (!res.ok) throw new Error(res.reason);
+  };
+
   const act = async (fn: () => Promise<unknown>) => {
     if (busy) return;
     busy = true;
@@ -76,7 +86,7 @@
 
   const sendTarget = () =>
     act(async () => {
-      for (const send of openRound(view.roundIndex, draft)) await client.send(send.type, send.payload);
+      for (const send of openRound(view.roundIndex, draft)) await sendOrThrow(send);
     });
 
   const sendGuess = () =>
@@ -88,7 +98,7 @@
         if (typeof given === 'number') merged[d] = given;
       }
       const send = setGuess(view.roundIndex, merged);
-      await client.send(send.type, send.payload);
+      await sendOrThrow(send);
     });
 
   const doReveal = () =>
@@ -96,7 +106,7 @@
       const own = view.target;
       if (!own) return;
       const send = revealTarget(seat, view.roundIndex, own);
-      await client.send(send.type, send.payload);
+      await sendOrThrow(send);
     });
 
   const isPsychic = $derived(view.psychic === seat);

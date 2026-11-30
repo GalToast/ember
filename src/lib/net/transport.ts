@@ -28,6 +28,7 @@ import {
 
 export interface Pull {
   code: string;
+  game: string;
   seats: Room['seats'];
   turn: Room['turn'];
   version: number;
@@ -37,7 +38,7 @@ export interface Pull {
 }
 
 export interface Transport {
-  create(): Promise<string>;
+  create(game?: string): Promise<string>;
   join(code: string, seat: Seat, senderId: SeatId): Promise<Room>;
   send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number }>;
   /** Everything after the cursor, already redacted for this seat. */
@@ -87,10 +88,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
 
   return {
     get: (code) => rooms.get(code),
-    async create() {
+    async create(game = 'unknown') {
       let code = '';
       do code = randomCode(); while (rooms.has(code));
-      rooms.set(code, createRoom(code));
+      rooms.set(code, createRoom(code, game));
       save();
       return code;
     },
@@ -121,6 +122,7 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       const view = viewFor(room, seat);
       return {
         code: view.code,
+        game: view.game,
         seats: view.seats,
         turn: view.turn,
         version: view.version,
@@ -163,8 +165,8 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   };
 
   return {
-    async create() {
-      const data = await post('/room', {});
+    async create(game = 'unknown') {
+      const data = await post('/room', { game });
       return data.code as string;
     },
     async join(code, seat, senderId) {

@@ -49,6 +49,16 @@
     };
   });
 
+  /**
+   * A rejected send must be LOUD. RoomClient.send returns {ok:false} instead of throwing, so the first version of
+   * this surface swallowed refusals entirely: a tap did nothing, with no error and no clue — the same silent-
+   * rejection class that cost time in the adapters. Every send goes through here.
+   */
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+    const res = await client.send(send.type, send.payload);
+    if (!res.ok) throw new Error(res.reason);
+  };
+
   const act = async (fn: () => Promise<unknown>) => {
     if (busy) return;
     busy = true;
@@ -74,14 +84,14 @@
     if (view.phase === 'hide' && view.mine) draft = p;
     else if (view.phase === 'seek' && view.mine) void act(async () => {
       const send = sendGuess(view.roundIndex, p);
-      await client.send(send.type, send.payload);
+      await sendOrThrow(send);
     });
   };
 
   const hideIt = () =>
     act(async () => {
       if (!draft) return;
-      for (const send of setSpot(view.roundIndex, rung, draft)) await client.send(send.type, send.payload);
+      for (const send of setSpot(view.roundIndex, rung, draft)) await sendOrThrow(send);
       draft = null;
     });
 
@@ -91,7 +101,7 @@
       const spot = view.round.point;
       if (!last || !spot) return;
       const send = adjudicate(view.roundIndex, spot, last.point);
-      await client.send(send.type, send.payload);
+      await sendOrThrow(send);
     });
 
   const closeRound = () =>
@@ -99,7 +109,7 @@
       const spot = view.round.point;
       if (!spot) return;
       const send = endRound(view.roundIndex, spot);
-      await client.send(send.type, send.payload);
+      await sendOrThrow(send);
     });
 
   const iAmHider = $derived(view.round.hider === seat);

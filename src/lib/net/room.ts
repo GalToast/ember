@@ -38,6 +38,14 @@ export interface RoomEvent {
 
 export interface Room {
   code: string;
+  /**
+   * Which game this room is for.
+   *
+   * It lives in the ROOM, not in each phone's local identity: a joiner otherwise has no way to know what they are
+   * joining, and the surface would have to guess (or open the wrong game). The first version hardcoded 'signal' on
+   * the joining side, which is a lie as soon as a second game exists.
+   */
+  game: string;
   seats: Partial<Record<Seat, SeatId>>;
   /** whose turn it is, when the game is turn-based; null means either seat may move */
   turn: Seat | null;
@@ -64,8 +72,8 @@ export function roomCode(seed = Math.random()): string {
   return s;
 }
 
-export function createRoom(code = roomCode()): Room {
-  return { code, seats: {}, turn: null, log: [], version: 0, revealedSeats: [] };
+export function createRoom(code = roomCode(), game = 'unknown'): Room {
+  return { code, game, seats: {}, turn: null, log: [], version: 0, revealedSeats: [] };
 }
 
 /** A seat is taken once; the same connection may reclaim its own seat (reconnect). */

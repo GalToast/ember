@@ -137,12 +137,13 @@
         seat,
         cursor: pull.head,
         turn: pull.turn,
-        game: 'signal',
+        // the game comes from the ROOM: a joiner cannot know what they are joining otherwise
+        game: pull.game || 'unknown',
         lastAt: Date.now(),
         joinedAt: Date.now(),
       });
       joining = '';
-      onopen?.(code, 'signal');
+      onopen?.(code, pull.game || 'unknown');
     } catch (e) {
       error = String((e as Error).message ?? e);
     } finally {
