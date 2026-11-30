@@ -354,8 +354,8 @@ async function auditFocus(page, tag, hard) {
 
     // ---- closer: every game's intro (the intro card is the one that can get tall:
     //      touch games add the comfort pick), then a full round on one of them ----
-    const GAMES = ['hold-thought', 'mirror', 'compliment-rally', 'one-thing', 'yes-and',
-      'blind-build', 'hot-cold', 'in-sync', 'slow-dance', 'hand-stack', 'whisper', 'anchor'];
+    // the roster after the D3 prune: six prompts that no shipped game replaces
+    const GAMES = ['hold-thought', 'compliment-rally', 'one-thing', 'hot-cold', 'in-sync', 'slow-dance', 'anchor'];
     surfaces.closerIntros = {};
     const openHub = async () => {
       if (await page.getByTestId('games-open').count()) {
@@ -370,8 +370,8 @@ async function auditFocus(page, tag, hard) {
       await page.waitForTimeout(120);
       const n = await measure(`closer-intro:${id}`);
       surfaces.closerIntros[id] = n;
-      if (id === 'anchor' || id === 'mirror') await shot(`closer-intro-${id}`);
-      if (id === 'mirror') surfaces.closerFocus = await auditFocus(page, `${vp.name} closer`, hard);
+      if (id === 'anchor' || id === 'slow-dance') await shot(`closer-intro-${id}`);
+      if (id === 'slow-dance') surfaces.closerFocus = await auditFocus(page, `${vp.name} closer`, hard);
       // leave: skip is free and lands on the warm close, then the way back
       await page.getByTestId('closer-skip-intro').click();
       await page.waitForTimeout(200);

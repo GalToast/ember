@@ -94,19 +94,6 @@
       "suggests": []
     },
     {
-      "id": "mirror",
-      "name": "Mirror, Mirror",
-      "group": "closeness",
-      "players": 1,
-      "seconds": 60,
-      "intro": "Move slowly. Player A leads. Player B copies exactly. Slow.",
-      "warm": "You moved as one. Look how easily.",
-      "touch": false,
-      "needsReveal": false,
-      "prompts": [],
-      "suggests": []
-    },
-    {
       "id": "compliment-rally",
       "name": "Compliment Rally",
       "group": "closeness",
@@ -140,31 +127,6 @@
       "needsReveal": false,
       "prompts": [],
       "suggests": []
-    },
-    {
-      "id": "blind-build",
-      "name": "Blind Build",
-      "group": "togetherness",
-      "players": 1,
-      "seconds": 90,
-      "intro": "Player A sees a shape. Describe it without naming it. Player B draws what they hear.",
-      "warm": "Look what you made together.",
-      "touch": false,
-      "needsReveal": true,
-      "prompts": [
-        {
-          "at": 0,
-          "text": "A cat wearing a hat"
-        },
-        {
-          "at": 15,
-          "text": "Describe without naming it."
-        }
-      ],
-      "suggests": [
-        "The moon owes me three dollars.",
-        "A purple dragon with glasses."
-      ]
     },
     {
       "id": "hot-cold",
@@ -205,40 +167,6 @@
       "needsReveal": false,
       "prompts": [],
       "suggests": []
-    },
-    {
-      "id": "hand-stack",
-      "name": "Hand Stack",
-      "group": "togetherness",
-      "players": 1,
-      "seconds": 60,
-      "intro": "Hands stacked. No talking. Just breathe together for 60 seconds.",
-      "warm": "That was the whole conversation.",
-      "touch": false,
-      "needsReveal": false,
-      "prompts": [],
-      "suggests": []
-    },
-    {
-      "id": "whisper",
-      "name": "Whisper It",
-      "group": "togetherness",
-      "players": 1,
-      "seconds": 60,
-      "intro": "Player A invents a silly sentence. Whisper it once into B's ear. B whispers what they hear.",
-      "warm": "You both heard something lovely.",
-      "touch": false,
-      "needsReveal": true,
-      "prompts": [
-        {
-          "at": 0,
-          "text": "The moon owes me three dollars."
-        }
-      ],
-      "suggests": [
-        "The moon owes me three dollars.",
-        "A purple dragon with glasses."
-      ]
     },
     {
       "id": "anchor",

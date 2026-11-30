@@ -30,16 +30,11 @@ export const GAME_IDS = [
   'blind-draw',
   'cascade',
   'hold-thought',
-  'mirror',
   'compliment-rally',
   'one-thing',
-  'yes-and',
-  'blind-build',
   'hot-cold',
   'in-sync',
   'slow-dance',
-  'hand-stack',
-  'whisper',
   'anchor',
 ] as const;
 
@@ -166,12 +161,8 @@ export function tick(game: GameId, round: CloserRound): { round: CloserRound; st
 /** Build the reveal text for reveal-staged games (pure; no device I/O). */
 export function revealText(game: GameId, round: CloserRound): string {
   switch (game) {
-    case 'blind-build':
-      return round.result || 'Look what you made together.';
     case 'in-sync':
       return round.result || 'Close enough to count as one.';
-    case 'whisper':
-      return round.result || 'You both heard something lovely.';
     default:
       return GAMES[game].warm;
   }

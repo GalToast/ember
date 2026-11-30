@@ -28,10 +28,10 @@ console.log('F1: GAMES keys match GameId union');
 // 2026-11-30: four real minigames (life, signal, blind-draw, cascade) joined the
 // original twelve timed prompts. The list is the roster of playable entries, not
 // just prompts; this baseline tracks that roster and must move when a game lands.
-assert.strictEqual(GAME_IDS.length, 16, 'GAMES should have 16 entries');
+assert.strictEqual(GAME_IDS.length, 12, 'GAMES should have 12 entries (6 games + 6 prompts)');
 assert.strictEqual(GAME_LIST.length, GAME_IDS.length, 'GAME_LIST should cover the full roster');
 assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 6, 'six real games should be registered');
-assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 10, 'ten prompts should remain');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 6, 'six prompts should remain');
 // Verify every GameId value appears as a key
 for (const id of GAME_IDS) {
   assert.ok(id in GAMES, `GameId ${id} missing from GAMES keys`);
@@ -75,21 +75,15 @@ for (const id of GAME_IDS) {
 console.log('ok   tick decrements and flips stage at 0 for all games');
 
 console.log('F4: revealText for reveal-staged games');
-for (const id of ['blind-build', 'in-sync', 'whisper']) {
+for (const id of ['in-sync']) {
   const round = makeRound(id);
   round.result = 'test result';
   const rt = revealText(id, round);
-  if (id === 'blind-build') {
-    assert.strictEqual(rt, 'test result', `${id}: revealText should return the result string`);
-  } else if (id === 'in-sync') {
-    assert.strictEqual(rt, 'test result', `${id}: revealText should return the result string`);
-  } else if (id === 'whisper') {
-    assert.strictEqual(rt, 'test result', `${id}: revealText should return the result string`);
-  }
+  assert.strictEqual(rt, 'test result', `${id}: revealText should return the result string`);
   console.log(`ok   ${id}: revealText works`);
 }
 // Test without result set
-for (const id of ['blind-build', 'in-sync', 'whisper']) {
+for (const id of ['in-sync']) {
   const round = makeRound(id);
   // result is undefined
   const rt = revealText(id, round);
