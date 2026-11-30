@@ -1,0 +1,93 @@
+/**
+ * Trade — played against the built bundle. The rules live in tests/trade.test.mjs (41 assertions);
+ * this proves the surface carries them, above all that the other player's ranking is not in the DOM while
+ * one of you is ranking in private.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+page.on('pageerror', (e) => console.log(`  pageerror: ${e.message}`));
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++;
+  else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+
+const phase = async () => await page.getByTestId('trade').getAttribute('data-phase');
+
+/** Place every unplaced prompt, in rack order, so a ranking becomes complete. */
+const fill = async () => {
+  for (let i = 0; i < 3; i++) {
+    const chip = page.locator('[data-testid^="trade-place-"]').first();
+    if ((await chip.count()) === 0) break;
+    await chip.click();
+    await page.waitForTimeout(60);
+  }
+};
+
+/** One player's turn: fill the order, optionally move the first prompt down, then lock. */
+const rankTurn = async (moveFirstDown) => {
+  await fill();
+  if (moveFirstDown) {
+    const first = page.locator('[data-testid^="trade-down-"]').first();
+    await first.click();
+    await page.waitForTimeout(60);
+  }
+  await page.getByTestId('trade-commit').click();
+};
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+check('the hub lists Trade', (await page.getByTestId('games-game-trade').count()) === 1);
+await page.getByTestId('games-game-trade').click();
+await page.getByTestId('trade').waitFor({ timeout: 15000 });
+
+check('it opens on the intro', (await phase()) === 'intro');
+check('the intro does not claim a round is running', /before you start/i.test((await page.getByTestId('trade-meta').textContent()) || ''));
+await page.getByTestId('trade-begin').click();
+check('begin opens the first player ranking', (await phase()) === 'rank' && /player one/i.test((await page.getByTestId('trade-who').textContent()) || ''));
+
+// THE ASSERTION THAT MATTERS: player two's order does not exist while player one is ranking.
+check('the other player has no order on screen', (await page.locator('[data-testid^="trade-side-"]').count()) === 0);
+
+await fill();
+check('a full ranking enables the lock', !(await page.getByTestId('trade-commit').isDisabled()));
+check('the order holds exactly three prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
+await page.getByTestId('trade-commit').click();
+check('locking hands over to the veil', (await phase()) === 'veil');
+check('the veil shows no order', (await page.locator('[data-testid^="trade-rank-"]').count()) === 0);
+
+await page.getByTestId('trade-veil').click();
+check('player two ranks next', (await phase()) === 'rank' && /player two/i.test((await page.getByTestId('trade-who').textContent()) || ''));
+
+// Player two moves their first pick down, so the two orders do NOT share a top prompt.
+await rankTurn(true);
+check('locking player two opens the negotiation', (await phase()) === 'negotiate', await phase());
+check('the clock is counting', /\d+s/.test((await page.getByTestId('trade-clock').textContent()) || ''));
+check('both orders are visible side by side', (await page.locator('[data-testid^="trade-side-"]').count()) === 2);
+
+// Talk it out: settle on the first offered prompt.
+await page.getByTestId('trade-open').click();
+await page.waitForTimeout(150);
+if ((await phase()) === 'negotiate') {
+  const pick = page.locator('[data-testid^="trade-pick-"]').first();
+  check('an agreed pick is offered', (await pick.count()) === 1);
+  await pick.click();
+}
+check('the round settles into play', (await phase()) === 'play', await phase());
+check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
+
+// ---- the exit works from a live stage ------------------------------------------------
+await page.getByTestId('trade-exit').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
+check('the exit returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+
+await b.close();
+console.log(`\n${fail === 0 ? 'TRADE JOURNEY PASS' : 'TRADE JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);
+process.exit(fail ? 1 : 0);

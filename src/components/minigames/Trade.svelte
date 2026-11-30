@@ -122,13 +122,13 @@
     <p class="prompt">You have both ranked. Agree on one before the clock runs out.</p>
 
     <div class="orders">
-      <div class="side">
+      <div class="side" data-testid="trade-side-a">
         <span class="sidehead">Player one</span>
         {#each round.a ?? [] as id, i}
           <span class="mini" class:top={i === 0}>{PROMPTS_BY_ID[id].text}</span>
         {/each}
       </div>
-      <div class="side">
+      <div class="side" data-testid="trade-side-b">
         <span class="sidehead">Player two</span>
         {#each round.b ?? [] as id, i}
           <span class="mini" class:top={i === 0}>{PROMPTS_BY_ID[id].text}</span>
