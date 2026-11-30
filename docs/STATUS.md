@@ -22,9 +22,11 @@ git log --oneline -5                # what the last five commits actually were
   `dist/` is not tracked — the live site is `deploy.yml`'s own build of master.
 - **1,400 cards across 7 decks** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200,
   extreme 600).
-- `npm test` is **28 steps** (2 script gates + 26 test files). On Windows with no APK it exits **1** — the
-  only failure, `signing-verify`, which needs a built APK. On Linux the same step logs
-  `SKIP signing-verify: NOT VERIFIED on this host` and **returns 0**, so CI is green without an APK.
+- `npm test` is **29 steps**. The APK gate (`signing-verify`) is **last**, deliberately: it sat at step 12
+  until 2026-11-30, so every `npm test` on a Windows box without an APK stopped there and **16 gates after it
+  never ran** — while the chain still looked like "27 of 28 green". Measured after the reorder: 28 gates run,
+  **0 failures**, and step 29 fails only for the missing APK (2,068 pass lines, one error, no FAIL markers).
+  On Linux that same step logs `SKIP signing-verify: NOT VERIFIED on this host` and **returns 0**.
 - **19 journey suites**, 422 assertions, last full green run against the bundle built at `884be5c`.
 - `npm run lint` green: decks clean, games valid, FIT OK (max 258 ≤ 260).
 - `npm run check` green: errors 34 / baseline 36 / **new 0**.
@@ -81,8 +83,10 @@ Two traps worth knowing before you run anything:
   the 70 px warning panel, NOT the lock line: the unlocked control is `534/534, over=0`, locked is `598/534`.
   R1 made this *smaller* (seven 44 px chips → one 44 px line) but did not remove it. What falls below the fold
   is the "more" row; the heat matrix, Start and the warning are all in view (Start bottom 489 of 568).
-- **`scripts/run-journeys.mjs` ignores argv** — `node scripts/run-journeys.mjs a11y.journey.mjs` runs all 19
-  (line 5 is a plain readdir filter). Re-running one suite costs a full 4-minute pass; a `--only` flag is owed.
+- ~~`scripts/run-journeys.mjs` ignores argv~~ **FIXED 2026-11-30**: `--only=<substr>` narrows the run
+  (54 s for one suite vs 415 s for all 19), `--list` prints the selection without a browser, and a filter
+  matching nothing exits **2** instead of printing a pass. `tests/journey-runner-filter.test.mjs` proves all
+  four behaviours in the unit chain (8 checks), including "never claims a pass".
 - **The chips scroll horizontally, they do not wrap.** The R1 commit message says "wrapping to 2-3 rows at
   320px" — that was wrong; `.mx-chips` is `overflow-x: auto`. The height argument for R1 still holds, the
   wrapping detail never did.
