@@ -112,6 +112,20 @@ export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome 
 }
 
 /**
+ * Append a move WITHOUT the client knowing the head.
+ *
+ * A phone that has been in a pocket for two days cannot know the true `seq`, so making senders supply it means
+ * every async move risks being refused as "out of order" — a failure mode I hit immediately in the client tests.
+ * The store assigns the position; `append` stays strict for events arriving from the peer, where ordering IS the
+ * thing being checked.
+ */
+export function appendAt(room: Room, seat: Seat, type: EventType, payload: unknown, at = 0, senderId?: SeatId): Outcome {
+  const sender = senderId ?? room.seats[seat];
+  if (!sender) return { ok: false, reason: `seat ${seat} is not taken` };
+  return append(room, { seq: room.log.length, seat, type, payload, at }, sender);
+}
+
+/**
  * Turn passing is a game rule, so the room does not invent one: it alternates by default, and a game that needs
  * something else sends a `state` event that sets `turn` explicitly.
  */

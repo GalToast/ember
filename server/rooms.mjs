@@ -23,6 +23,7 @@ import {
   createRoom,
   join as joinSeat,
   append,
+  appendAt,
   viewFor,
   since,
   bothSeated,
@@ -168,12 +169,13 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && parts[2] === 'events') {
       const { senderId, event } = await readBody(req);
       if (!senderId || !event) return json(res, 400, { error: 'senderId and event required' });
-      const out = append(room, event, senderId);
+      // the store assigns the position; a phone that has been away cannot know the true head
+      const out = appendAt(room, event.seat, event.type, event.payload, event.at ?? Date.now(), senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
       rooms.set(code, out.room);
       await persist(out.room);
       broadcast(code);
-      return json(res, 200, { version: out.room.version, seq: event.seq, head: out.room.log.length });
+      return json(res, 200, { version: out.room.version, seq: out.room.log.length - 1, head: out.room.log.length });
     }
 
     // GET /room/:code?seat=a&since=0  -> the redacted view (this is the whole async path)

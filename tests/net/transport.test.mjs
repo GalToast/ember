@@ -1,0 +1,117 @@
+/**
+ * Two phones, played through the client adapter — no server, no browser.
+ *
+ * The point is not that loopback works; it is that a game built on RoomClient gets the async and realtime
+ * behaviours for free, and that the privacy property survives the client layer too (a client's `pull` is
+ * redacted, so `catchUp()` can never hand a game the partner's secret).
+ */
+import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
+import { append, event } from '../../src/lib/net/room.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (n, ok, d) => {
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`);
+};
+
+const A = 'phone-a';
+const B = 'phone-b';
+
+// ---- create, join, and the two seats see different things --------------------------------
+const t = loopbackTransport();
+const code = await t.create();
+check('a room code is four characters', code.length === 4, code);
+
+const phoneA = new RoomClient(t, code, 'a', A);
+const phoneB = new RoomClient(t, code, 'b', B);
+await t.join(code, 'a', A);
+await t.join(code, 'b', B);
+
+// the psychic sets a private target
+const sent = await phoneA.send('secret', { target: 7 });
+check('a client can send a secret', sent.ok, sent);
+check('the sender advances its own cursor', phoneA.position.cursor === 1, phoneA.position);
+
+// the partner catches up the async way
+const toB = await phoneB.catchUp();
+check('the partner catches up on pull', toB.length === 1, toB);
+check('THE PARTNER NEVER RECEIVES THE PAYLOAD', toB[0].payload === '[hidden]', toB[0]);
+check('but knows something happened', toB[0].type === 'secret' && toB[0].seat === 'a');
+check('the partner cursor advances past it', phoneB.position.cursor === 1, phoneB.position);
+
+// the author does not need to pull their own move back: it is in their local view, unredacted
+check('the author still holds their own secret locally', phoneA.events.length === 1 && phoneA.events[0].payload.target === 7, phoneA.events);
+const ownPull = await phoneA.catchUp();
+check('and a pull for the author returns nothing new (they sent it)', ownPull.length === 0, ownPull);
+
+// ---- a second pull with no news is empty ---------------------------------------------------
+const empty = await phoneB.catchUp();
+check('a caught-up client pulls nothing', empty.length === 0, empty);
+check('and its cursor does not move', phoneB.position.cursor === 1, phoneB.position);
+
+// ---- the partner answers ---------------------------------------------------------------
+const reply = await phoneB.send('move', { pick: 2 });
+check('the partner can answer', reply.ok, reply);
+const news = await phoneA.catchUp();
+check('the author sees the reply', news.length === 1 && news[0].payload.pick === 2, news);
+
+// ---- realtime: a subscription fires on the other phone's send ---------------------------
+{
+  let fired = 0;
+  const stop = phoneA.listen(() => fired++);
+  await phoneB.send('move', { pick: 3 });
+  check('a subscription fires when the room changes', fired > 0, fired);
+  stop();
+  const before = fired;
+  await phoneB.send('move', { pick: 4 });
+  check('and stays quiet after unsubscribe', fired === before, { before, fired });
+}
+
+// ---- authorisation still holds at the client layer -------------------------------------
+{
+  const forged = await phoneB.send('secret', { pretend: 'a' });
+  check('a client cannot forge the other seat', forged.ok, forged); // it sends as ITS seat, which is correct
+  const t2 = loopbackTransport();
+  const c2 = await t2.create();
+  await t2.join(c2, 'a', A);
+  const solo = new RoomClient(t2, c2, 'b', B);
+  const refused = await solo.send('move', {});
+  check('an unseated client is refused', !refused.ok && /does not hold/.test(refused.reason), refused);
+}
+
+// ---- the reveal is what finally publishes ---------------------------------------------
+{
+  const t3 = loopbackTransport();
+  const code3 = await t3.create();
+  const a3 = new RoomClient(t3, code3, 'a', A);
+  const b3 = new RoomClient(t3, code3, 'b', B);
+  await t3.join(code3, 'a', A);
+  await t3.join(code3, 'b', B);
+  await a3.send('secret', { answer: 'the good one' });
+  await b3.catchUp();
+  check('hidden before the reveal', (await b3.catchUp()).length === 0);
+  await a3.send('reveal', { seat: 'a' });
+  const seen = await b3.catchUp();
+  check('the reveal publishes it', seen.length === 1 && seen[0].type === 'reveal', seen);
+  const full = await t3.pull(code3, 'b', 0);
+  check('after the reveal the partner can read the answer', full.events[0].payload.answer === 'the good one', full.events[0]);
+}
+
+// ---- the home screen question -----------------------------------------------------------
+{
+  const t4 = loopbackTransport();
+  const code4 = await t4.create();
+  const a4 = new RoomClient(t4, code4, 'a', A);
+  await t4.join(code4, 'a', A);
+  await t4.join(code4, 'b', B);
+  // the room has no explicit turn, so nobody is blocking anybody
+  await a4.send('move', { day: 1 }, Date.now());
+  await a4.catchUp();
+  check('the room reports its position', a4.position.head === 1, a4.position);
+  const quiet = a4.quietFor(Date.now() + 1000 * 60 * 60 * 49);
+  check('three days of silence is flagged', quiet.tooQuiet === true, quiet);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

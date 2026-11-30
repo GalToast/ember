@@ -1,0 +1,277 @@
+/**
+ * The client side of a room.
+ *
+ * A game never learns whether it is playing realtime or async: it sends events and reads a view. The transport
+ * decides how the view arrives (an SSE nudge, or a pull when the app comes back into focus). That is the whole
+ * reason both modes are one feature.
+ *
+ * Two transports, same interface:
+ *   - `loopback` — rooms live in this process. Pass-the-phone, and the harness the seat-privacy tests use.
+ *   - `http`     — the store in server/rooms.mjs. Async is a GET with ?since=N; realtime adds an SSE nudge.
+ */
+import {
+  createRoom,
+  join as joinSeat,
+  append,
+  appendAt,
+  viewFor,
+  since,
+  watch,
+  staleness,
+  type Room,
+  type RoomEvent,
+  type Seat,
+  type SeatId,
+  type Cursor,
+  type Watch,
+} from './room.ts';
+
+export interface Pull {
+  code: string;
+  seats: Room['seats'];
+  turn: Room['turn'];
+  version: number;
+  head: number;
+  revealedSeats: Seat[];
+  events: RoomEvent[];
+}
+
+export interface Transport {
+  create(): Promise<string>;
+  join(code: string, seat: Seat, senderId: SeatId): Promise<Room>;
+  send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number }>;
+  /** Everything after the cursor, already redacted for this seat. */
+  pull(code: string, seat: Seat, cursor: Cursor): Promise<Pull>;
+  /** Ask to be told when there is news. Returns an unsubscribe. Async simply never calls it. */
+  subscribe(code: string, seat: Seat, onNews: () => void): () => void;
+}
+
+export type SendResult = { ok: true } | { ok: false; reason: string };
+
+/* ---------------------------------------------------------------------------------------------------------- */
+
+/** In-process rooms: the pass-the-phone path, and the only transport the tests need to be deterministic. */
+export function loopbackTransport(): Transport & { get(code: string): Room | undefined } {
+  const rooms = new Map<string, Room>();
+  const listeners = new Map<string, Set<() => void>>();
+
+  const notify = (code: string) => {
+    for (const fn of listeners.get(code) ?? []) fn();
+  };
+
+  return {
+    get: (code) => rooms.get(code),
+    async create() {
+      let code = '';
+      do code = randomCode(); while (rooms.has(code));
+      rooms.set(code, createRoom(code));
+      return code;
+    },
+    async join(code, seat, senderId) {
+      const room = rooms.get(code);
+      if (!room) throw new Error('no such room');
+      const out = joinSeat(room, seat, senderId);
+      if (!out.ok) throw new Error(out.reason);
+      rooms.set(code, out.room);
+      notify(code);
+      return out.room;
+    },
+    async send(code, senderId, event) {
+      const room = rooms.get(code);
+      if (!room) throw new Error('no such room');
+      // the store owns the position: a phone out of the loop for two days must not have to guess it
+      const out = appendAt(room, event.seat, event.type, event.payload, event.at, senderId);
+      if (!out.ok) throw new Error(out.reason);
+      rooms.set(code, out.room);
+      notify(code);
+      return { seq: out.room.log.length - 1, head: out.room.log.length };
+    },
+    async pull(code, seat, cursor) {
+      const room = rooms.get(code);
+      if (!room) throw new Error('no such room');
+      const view = viewFor(room, seat);
+      return {
+        code: view.code,
+        seats: view.seats,
+        turn: view.turn,
+        version: view.version,
+        head: view.log.length,
+        revealedSeats: view.revealedSeats,
+        events: since(view, cursor),
+      };
+    },
+    subscribe(code, _seat, onNews) {
+      if (!listeners.has(code)) listeners.set(code, new Set());
+      listeners.get(code)!.add(onNews);
+      return () => listeners.get(code)?.delete(onNews);
+    },
+  };
+}
+
+/* ---------------------------------------------------------------------------------------------------------- */
+
+export interface HttpTransportOptions {
+  baseUrl: string;
+  /** injectable for tests; defaults to global fetch */
+  fetch?: typeof fetch;
+  /** injectable for tests; defaults to EventSource when present */
+  eventSource?: (url: string) => { close(): void; onmessage: ((e: MessageEvent) => void) | null; addEventListener(t: string, fn: () => void): void };
+}
+
+export function httpTransport(opts: HttpTransportOptions): Transport {
+  const base = opts.baseUrl.replace(/\/$/, '');
+  const doFetch = opts.fetch ?? fetch;
+
+  const post = async (path: string, body: unknown) => {
+    const r = await doFetch(base + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
+    return data;
+  };
+
+  return {
+    async create() {
+      const data = await post('/room', {});
+      return data.code as string;
+    },
+    async join(code, seat, senderId) {
+      const data = await post(`/room/${code}/join`, { seat, senderId });
+      return data.room as Room;
+    },
+    async send(code, senderId, event) {
+      const data = await post(`/room/${code}/events`, { senderId, event });
+      return { seq: data.seq as number, head: data.head as number };
+    },
+    async pull(code, seat, cursor) {
+      const r = await doFetch(`${base}/room/${code}?seat=${seat}&since=${cursor}`);
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
+      return data as Pull;
+    },
+    subscribe(code, seat, onNews) {
+      if (!opts.eventSource) return () => {};
+      let es: ReturnType<NonNullable<HttpTransportOptions['eventSource']>> | null = null;
+      try {
+        es = opts.eventSource(`${base}/room/${code}/stream?seat=${seat}`);
+        es.addEventListener('change', onNews);
+        es.addEventListener('ready', onNews);
+      } catch {
+        return () => {};
+      }
+      return () => {
+        try {
+          es?.close();
+        } catch {
+          /* already gone */
+        }
+      };
+    },
+  };
+}
+
+/* ---------------------------------------------------------------------------------------------------------- */
+
+/**
+ * A seat on one phone: identity, cursor, and the small amount of memory that makes async work.
+ *
+ * The cursor is the entire async feature — persist it and a couple can put the game down for a week. This class
+ * keeps it in memory and hands it to a caller to persist; it deliberately does not touch storage itself, because
+ * the shell (Capacitor Preferences / localStorage) owns device state and the protocol should stay pure.
+ */
+export class RoomClient {
+  readonly transport: Transport;
+  readonly code: string;
+  readonly seat: Seat;
+  readonly senderId: SeatId;
+  private cursor: Cursor = 0;
+  private last: Pull | null = null;
+  /** events this client has actually seen, oldest first — the local view for status and staleness */
+  private seen: RoomEvent[] = [];
+  private unsubscribe: (() => void) | null = null;
+
+  constructor(transport: Transport, code: string, seat: Seat, senderId: SeatId, cursor: Cursor = 0) {
+    this.transport = transport;
+    this.code = code;
+    this.seat = seat;
+    this.senderId = senderId;
+    this.cursor = cursor;
+  }
+
+  /** Pull anything new and advance the cursor. Idempotent: a pull with no news changes nothing. */
+  async catchUp(): Promise<RoomEvent[]> {
+    const pull = await this.transport.pull(this.code, this.seat, this.cursor);
+    this.last = pull;
+    const fresh = pull.events.filter((e) => e.seq >= this.cursor);
+    if (fresh.length) {
+      this.seen.push(...fresh);
+      this.cursor = pull.head;
+    }
+    return fresh;
+  }
+
+  /** Realtime: be told when there is news, and catch up. Returns an unsubscribe. */
+  listen(onNews: () => void): () => void {
+    this.unsubscribe?.();
+    this.unsubscribe = this.transport.subscribe(this.code, this.seat, onNews);
+    return () => {
+      this.unsubscribe?.();
+      this.unsubscribe = null;
+    };
+  }
+
+  async send(type: RoomEvent['type'], payload: unknown, now = Date.now()): Promise<SendResult> {
+    // seq is a placeholder: the store assigns the real position. A client that has been away cannot know it.
+    try {
+      const out = await this.transport.send(this.code, this.senderId, { seq: -1, seat: this.seat, type, payload, at: now });
+      this.cursor = out.head;
+      this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at: now });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: String((e as Error).message ?? e) };
+    }
+  }
+
+  /** The home-screen answer: is it on me, or on them? */
+  status(): Watch {
+    if (!this.last) return { yourTurn: false, waitingOn: null, unread: 0, total: 0 };
+    return watch(
+      {
+        code: this.last.code,
+        seats: this.last.seats,
+        turn: this.last.turn,
+        log: this.seen,
+        version: this.last.version,
+        revealedSeats: this.last.revealedSeats,
+      } as Room,
+      this.seat,
+      this.cursor,
+    );
+  }
+
+  /** How long the room has been quiet, from the newest event this client knows about. */
+  quietFor(now = Date.now()): { since: number; tooQuiet: boolean } {
+    const newest = this.seen.length ? this.seen[this.seen.length - 1] : null;
+    if (!newest) return { since: 0, tooQuiet: false };
+    return staleness({ log: [newest] } as Room, now);
+  }
+
+  /** Everything this phone has actually seen, including its own moves. A game's view is built from this. */
+  get events(): RoomEvent[] {
+    return this.seen.slice();
+  }
+
+  get position(): { cursor: Cursor; head: number } {
+    return { cursor: this.cursor, head: this.last?.head ?? this.cursor };
+  }
+}
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function randomCode(): string {
+  let s = '';
+  for (let i = 0; i < 4; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+  return s;
+}
