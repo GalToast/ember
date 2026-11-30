@@ -102,6 +102,7 @@
         lastAt: Date.now(),
         joinedAt: Date.now(),
       });
+      choosing = false;
       onopen?.(code, game);
     } catch (e) {
       error = `could not open a room: ${String((e as Error).message ?? e)}`;
@@ -157,6 +158,14 @@
    * clipboard API is unavailable (older WebViews, or a page without a secure context).
    */
   let shared = $state('');
+  /** the game picker is open — a room's game is chosen once, when it is created */
+  let choosing = $state(false);
+  /** only games with a two-phone surface; the hub's chips already say which those are */
+  const TWO_PHONE_GAMES = [
+    { id: 'signal', name: 'Signal' },
+    { id: 'hot-cold', name: 'Hot & Cold' },
+    { id: 'trade', name: 'Trade' },
+  ];
   const share = async (code: string) => {
     const link = roomUrl(code, `${location.origin}${location.pathname}`);
     try {
@@ -224,11 +233,28 @@
     </button>
   </div>
 
-  <div class="newrow">
-    <button class="ghost" type="button" disabled={working} data-testid="rooms-new-signal" onclick={() => create('signal')}>
-      New room
-    </button>
-  </div>
+  {#if !choosing}
+    <div class="newrow">
+      <button class="ghost" type="button" disabled={working} data-testid="rooms-new" onclick={() => (choosing = true)}>
+        New room
+      </button>
+    </div>
+  {:else}
+    <!-- WHICH GAME, before the room exists. The room carries its game to both phones, so this is the only moment the
+         choice can be made — and the previous single button silently made every room a Signal room. -->
+    <div class="gamepick" data-testid="rooms-gamepick">
+      {#each TWO_PHONE_GAMES as g (g.id)}
+        <button
+          class="gamebtn"
+          type="button"
+          disabled={working}
+          data-testid="rooms-new-{g.id}"
+          onclick={() => create(g.id)}
+        >{g.name}</button>
+      {/each}
+      <button class="ghost small" type="button" data-testid="rooms-new-cancel" onclick={() => (choosing = false)}>Cancel</button>
+    </div>
+  {/if}
 
   {#if shared}
     <p class="shared" role="status" data-testid="rooms-shared">
@@ -315,4 +341,7 @@
   .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+  .gamepick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gamebtn { flex: 1 1 30%; min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .ghost.small { min-height: 44px; flex: 1 1 100%; }
 </style>

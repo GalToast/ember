@@ -32,6 +32,11 @@ await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 
 check('the hub has a two-phones section', (await page.getByTestId('rooms').count()) === 1);
+await page.getByTestId('rooms-new').click();
+check('creating a room asks WHICH GAME first', (await page.getByTestId('rooms-gamepick').count()) === 1);
+check('all three two-phone games are offered', (await page.locator('[data-testid^="rooms-new-"]').count()) >= 4, await page.locator('[data-testid^="rooms-new-"]').count());
+await page.getByTestId('rooms-new-cancel').click();
+check('the picker can be dismissed without making a room', (await page.getByTestId('rooms-gamepick').count()) === 0);
 check('an empty list says what to do, without shaming anyone', /open a room|read the four letters/i.test((await page.getByTestId('rooms-empty').textContent()) || ''));
 
 // join is refused until four characters
@@ -42,7 +47,8 @@ await page.getByTestId('rooms-code').fill('ABCD');
 check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled()));
 
 // create a room: you just made it, so it opens
-await page.getByTestId('rooms-new-signal').click();
+await page.getByTestId('rooms-new').click();
+  await page.getByTestId('rooms-new-signal').click();
 await page.waitForTimeout(500);
 check('creating a room opens it', (await page.getByTestId('signal-room').count()) === 1);
 check('the room opens in the psychic phase for its creator', (await page.getByTestId('signal-room').getAttribute('data-phase')) === 'psychic');
@@ -109,7 +115,8 @@ for (const [w, h, label] of [[780, 360, 'landscape'], [1280, 800, 'desktop']]) {
   await page.waitForTimeout(150);
   // the earlier steps left the room list empty, so make one; it opens immediately
   if ((await page.locator('[data-testid^="room-open-"]').count()) === 0) {
-    await page.getByTestId('rooms-new-signal').click();
+    await page.getByTestId('rooms-new').click();
+  await page.getByTestId('rooms-new-signal').click();
   } else {
     await page.locator('[data-testid^="room-open-"]').first().click();
   }
