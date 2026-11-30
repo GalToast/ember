@@ -1,14 +1,15 @@
 /**
- * Signal — read the evidence, not your partner's taste.
+ * Signal — one of you MEANS something, the other reads it.
  *
- * v1 of this game asked both players to describe how a prompt FEELS and scored how closely their dials matched.
- * `docs/games-critique.md` called that what it was: a guess dressed as a game, because nothing in front of a
- * player let them infer a dial. There was no correct answer and therefore no skill.
+ * v3, after an outside critique that named the real fault in v2: the app held the target, so the pair were
+ * co-guessing a stranger's taste rather than reading each other. In Wavelength the psychic chooses the clue for
+ * a target they set — the creative act and the risk are the mechanic. This is that shape.
  *
- * v2 keeps the veil and the three dials, and changes what they are FOR: every prompt has a hidden target
- * reading, and each player is told only PART of it. One of you is told heat and pace and must infer closeness;
- * the other is told pace and closeness and must infer heat. You each set all three, and the app scores against
- * the TARGET. Agreement between the two of you is now a consequence of both reading well, not the goal.
+ * Each round one player is the PSYCHIC: they see the prompt, and they SET the three dials to mean what they
+ * think the prompt means. Then the phone changes hands. The GUESSER is shown the prompt and only SOME of the
+ * psychic's dials — one in the early acts, two later… no: fewer and fewer — and must infer the rest.
+ *
+ * The app no longer knows the answer. The psychic does. A bad score has a face attached to it.
  *
  * Pure: no DOM, no clock, no storage.
  *
@@ -35,90 +36,65 @@ export const DIAL_ORDER: Dial[] = ['heat', 'pace', 'closeness'];
 
 export type Readings = Record<Dial, number>;
 
-export interface Prompt {
-  text: string;
-  /** the reading the prompt actually implies — the thing both players are trying to land on */
-  target: Readings;
-}
-
-/**
- * Twelve moments, each with a target reading. The targets are authored, not derived: a hospital corridor at 2am
- * is not "hot", and a wedding drive home is. That is what makes the inference possible.
- */
-export const PROMPTS: Prompt[] = [
-  { text: 'The first night in a new flat, with nothing unpacked.', target: { heat: 4, pace: 2, closeness: 5 } },
-  { text: 'A Sunday with no plans and no phones.', target: { heat: 3, pace: 1, closeness: 4 } },
-  { text: 'Dinner with the people who raised you.', target: { heat: 2, pace: 2, closeness: 3 } },
-  { text: 'The drive home after a good wedding.', target: { heat: 7, pace: 3, closeness: 5 } },
-  { text: 'A week apart, for work.', target: { heat: 5, pace: 2, closeness: 4 } },
-  { text: 'The morning after an argument neither of you finished.', target: { heat: 3, pace: 4, closeness: 2 } },
-  { text: 'A cheap hotel with a bad view.', target: { heat: 6, pace: 3, closeness: 4 } },
-  { text: 'The last day of a holiday.', target: { heat: 5, pace: 2, closeness: 4 } },
-  { text: 'A hospital corridor at two in the morning.', target: { heat: 1, pace: 5, closeness: 5 } },
-  { text: 'Money that is tighter than you said out loud.', target: { heat: 4, pace: 3, closeness: 3 } },
-  { text: 'The first time you said it.', target: { heat: 6, pace: 2, closeness: 5 } },
-  { text: 'A party where you only know each other.', target: { heat: 5, pace: 4, closeness: 3 } },
+/** The prompts are shared language only — the MEANING is now supplied by a player, not by the app. */
+export const PROMPTS: string[] = [
+  'The first night in a new flat, with nothing unpacked.',
+  'A Sunday with no plans and no phones.',
+  'Dinner with the people who raised you.',
+  'The drive home after a good wedding.',
+  'A week apart, for work.',
+  'The morning after an argument neither of you finished.',
+  'A cheap hotel with a bad view.',
+  'The last day of a holiday.',
+  'A hospital corridor at two in the morning.',
+  'Money that is tighter than you said out loud.',
+  'The first time you said it.',
+  'A party where you only know each other.',
 ];
 
 export const ROUNDS = 4;
 
-/** Land this many of the 36 dial-readings and you have done what the game asked. INTERNAL, never rendered. */
-export const GOAL_POINTS = 24;
-
 /**
- * THE ACTS (docs/games-structure.md). Escalation is not a timer here — it is LESS EVIDENCE. In the warm-up you
- * are told two dials and infer one; from round three you are told ONE and infer two. The same prompt becomes
- * materially harder without changing the words.
+ * How many of the psychic's dials the guesser is TOLD, per round. It tightens as the run goes on: first you read
+ * your partner with two thirds of their answer in front of you, then with one.
  */
-export interface Act {
-  n: 1 | 2;
-  label: string;
-  told: Dial[];
+export function hintsForRound(roundIndex: number): Dial[] {
+  // two hints in the warm-up, one in the bare act — so the guesser has to infer one dial, then two
+  if (roundIndex >= 2) return ['pace'];
+  return ['heat', 'pace'];
 }
 
-export const ACTS: Act[] = [
-  { n: 1, label: 'Warm-up', told: ['heat', 'pace'] },
-  { n: 2, label: 'Thin air', told: ['pace'] },
-];
+/** The dials the guesser must actually infer. These are the only ones that score. */
+export function hiddenForRound(roundIndex: number): Dial[] {
+  const hints = hintsForRound(roundIndex);
+  return DIAL_ORDER.filter((d) => !hints.includes(d));
+}
 
+export type Act = { n: 1 | 2; label: string };
 export function actForRound(roundIndex: number): Act {
-  return roundIndex >= 2 ? ACTS[1] : ACTS[0];
+  return roundIndex >= 2 ? { n: 2, label: 'Bare hints' } : { n: 1, label: 'Warm-up' };
 }
 
-/**
- * Which dials each player is TOLD. The one they are not told is the one they must infer, and the two players
- * infer different dials — which is the conversation the game exists to start.
- */
-/** Who is told what, inside an act: the two players are told DIFFERENT dials, always. */
-export function toldFor(who: 'a' | 'b', act: Act): Dial[] {
-  if (act.n === 1) return who === 'a' ? ['heat', 'pace'] : ['pace', 'closeness'];
-  // thin air: one dial each, and still not the same one
-  return who === 'a' ? ['pace'] : ['closeness'];
-}
-
-/** What each player must infer: everything they were not told. */
-export function inferredFor(who: 'a' | 'b', act: Act): Dial[] {
-  const told = toldFor(who, act);
-  return DIAL_ORDER.filter((d) => !told.includes(d));
-}
-
-export type Phase = 'intro' | 'a' | 'veil' | 'b' | 'reveal' | 'end';
+export type Phase = 'intro' | 'psychic' | 'veil' | 'guess' | 'reveal' | 'end';
+export type Who = 'a' | 'b';
 
 export interface SignalRound {
   promptIndex: number;
-  a: Readings | null;
-  b: Readings | null;
-  /** per-dial points against the TARGET: exact 3, one step away 2, anything else 0 */
+  /** whose meaning this round is */
+  psychic: Who;
+  /** what the psychic set — the truth for this round */
+  target: Readings | null;
+  /** what the guesser inferred */
+  guess: Readings | null;
+  /** per-dial points, only for the dials the guesser was not told */
   score: Partial<Record<Dial, number>> | null;
-  /** for the reveal: the dial the pair was furthest from the target on */
-  missed: Dial | null;
 }
 
 export interface SignalState {
   phase: Phase;
   roundIndex: number;
   rounds: SignalRound[];
-  /** what the CURRENT player has dialled so far */
+  /** what the active player is dialling now */
   draft: Readings;
 }
 
@@ -126,184 +102,153 @@ const clamp = (dial: Dial, value: number) => {
   const r = DIALS[dial];
   return Math.max(r.min, Math.min(r.max, Math.round(value)));
 };
-
 const mid = (dial: Dial) => Math.round((DIALS[dial].min + DIALS[dial].max) / 2);
 
-/** A fresh draft starts at the mid-point of each dial — no evidence applied yet. */
 export function neutralReadings(): Readings {
   return { heat: mid('heat'), pace: mid('pace'), closeness: mid('closeness') };
 }
 
-/** What a player is shown before they infer: the prompt, the dials they were told, and the one they were not. */
-export function evidenceFor(
-  prompt: Prompt,
-  who: 'a' | 'b',
-  roundIndex = 0,
-): { told: Partial<Readings>; infer: Dial[]; act: Act } {
-  const act = actForRound(roundIndex);
-  const told: Partial<Readings> = {};
-  for (const dial of toldFor(who, act)) told[dial] = prompt.target[dial];
-  return { told, infer: inferredFor(who, act), act };
+export function currentRound(state: SignalState): SignalRound {
+  return state.rounds[state.roundIndex];
 }
 
-export function currentPrompt(state: SignalState): Prompt {
-  const r = state.rounds[state.roundIndex];
-  return PROMPTS[r?.promptIndex ?? 0];
+export function currentPrompt(state: SignalState): string {
+  return PROMPTS[currentRound(state).promptIndex] ?? PROMPTS[0];
 }
 
 export function initSignal(seed = 0): SignalState {
   return { phase: 'intro', roundIndex: 0, rounds: [], draft: neutralReadings() };
 }
 
+/** The psychic alternates every round, so both of you get to be the one being read. */
+export function psychicFor(roundIndex: number): Who {
+  return roundIndex % 2 === 0 ? 'a' : 'b';
+}
+
 export function beginSignal(state: SignalState, seed = 0): SignalState {
   const promptIndex = Math.abs(Math.floor(seed)) % PROMPTS.length;
   return {
     ...state,
-    phase: 'a',
+    phase: 'psychic',
     roundIndex: 0,
-    rounds: [{ promptIndex, a: null, b: null, score: null, missed: null }],
     draft: neutralReadings(),
+    rounds: [{ promptIndex, psychic: psychicFor(0), target: null, guess: null, score: null }],
   };
 }
 
 export function setDial(state: SignalState, dial: Dial, value: number): SignalState {
-  if (state.phase !== 'a' && state.phase !== 'b') return state;
+  if (state.phase !== 'psychic' && state.phase !== 'guess') return state;
   return { ...state, draft: { ...state.draft, [dial]: clamp(dial, value) } };
 }
 
-/** Commit the active player's readings. A hands over; B reveals. */
-export function commit(state: SignalState): SignalState {
-  if (state.phase !== 'a' && state.phase !== 'b') return state;
-  const i = state.roundIndex;
+/** The psychic commits their meaning. */
+export function commitPsychic(state: SignalState): SignalState {
+  if (state.phase !== 'psychic') return state;
   const rounds = state.rounds.slice();
-  const round = { ...rounds[i] };
-
-  if (state.phase === 'a') {
-    round.a = state.draft;
-    rounds[i] = round;
-    return { ...state, phase: 'veil', rounds };
-  }
-
-  round.b = state.draft;
-  round.score = scoreRound(PROMPTS[round.promptIndex].target, state.draft);
-  round.missed = worstDial(PROMPTS[round.promptIndex].target, state.draft);
-  rounds[i] = round;
-  return { ...state, phase: 'reveal', rounds };
+  rounds[state.roundIndex] = { ...rounds[state.roundIndex], target: state.draft };
+  return { ...state, phase: 'veil', rounds };
 }
 
 export function passVeil(state: SignalState): SignalState {
   if (state.phase !== 'veil') return state;
-  return { ...state, phase: 'b', draft: neutralReadings() };
+  return { ...state, phase: 'guess', draft: neutralReadings() };
 }
 
-/** The run's verdict: did the pair land enough readings to have done what was asked. */
-export function won(state: SignalState): boolean {
-  return total(state) >= GOAL_POINTS;
+/**
+ * The guesser commits. Scoring counts ONLY the dials they were not told: copying a hint is not reading a person.
+ * The told dials are pre-filled into their draft by the surface, so a perfect run is possible but not free.
+ */
+export function commitGuess(state: SignalState): SignalState {
+  if (state.phase !== 'guess') return state;
+  const i = state.roundIndex;
+  const round = state.rounds[i];
+  if (!round.target) return state;
+  const scored: Partial<Record<Dial, number>> = {};
+  for (const d of hiddenForRound(i)) {
+    const delta = Math.abs(round.target[d] - state.draft[d]);
+    scored[d] = delta === 0 ? 3 : delta === 1 ? 2 : 0;
+  }
+  const rounds = state.rounds.slice();
+  rounds[i] = { ...round, guess: state.draft, score: scored };
+  return { ...state, phase: 'reveal', rounds };
 }
 
 export function nextRound(state: SignalState, seed = 0): SignalState {
   if (state.phase !== 'reveal') return state;
   const next = state.roundIndex + 1;
   if (next >= ROUNDS) return { ...state, phase: 'end' };
-  const promptIndex = PROMPTS.length - 1 - ((Math.abs(Math.floor(seed)) + next * 5) % PROMPTS.length);
+  const promptIndex = (Math.abs(Math.floor(seed)) + next * 5) % PROMPTS.length;
   return {
     ...state,
-    phase: 'a',
+    phase: 'psychic',
     roundIndex: next,
-    rounds: [...state.rounds, { promptIndex, a: null, b: null, score: null, missed: null }],
     draft: neutralReadings(),
+    rounds: [...state.rounds, { promptIndex, psychic: psychicFor(next), target: null, guess: null, score: null }],
   };
 }
 
-/**
- * Per-dial scoring AGAINST THE TARGET: exact = 3, one step = 2, anything else = 0. A dial that is far off is
- * worth nothing rather than negative — the game measures how well you read, it does not punish.
- */
-export function scoreRound(target: Readings, given: Readings): Record<Dial, number> {
-  const out = {} as Record<Dial, number>;
-  for (const d of DIAL_ORDER) {
-    const delta = Math.abs(target[d] - given[d]);
-    out[d] = delta === 0 ? 3 : delta === 1 ? 2 : 0;
-  }
-  return out;
+/** Score a single prediction: exact 3, one step 2, else 0. Exported for the tests and the surface. */
+export function scoreDial(target: number, guess: number): number {
+  const delta = Math.abs(target - guess);
+  return delta === 0 ? 3 : delta === 1 ? 2 : 0;
 }
 
-export function worstDial(target: Readings, given: Readings): Dial {
-  let worst: Dial = DIAL_ORDER[0];
-  let biggest = -1;
-  for (const d of DIAL_ORDER) {
-    const delta = Math.abs(target[d] - given[d]);
-    if (delta > biggest) {
-      biggest = delta;
-      worst = d;
-    }
-  }
-  return worst;
-}
-
-export const ROUND_MAX = 9;
-export const GAME_MAX = ROUND_MAX * ROUNDS;
-
-/** INTERNAL: the aggregate exists for the reducer's invariants and must never be rendered to the couple. */
-export function total(state: SignalState): number {
-  let sum = 0;
-  for (const r of state.rounds) {
-    if (!r.score) continue;
-    for (const d of DIAL_ORDER) sum += r.score[d] ?? 0;
-  }
-  return sum;
-}
-
-export interface Agreement {
+export interface Run {
+  /** hidden dials the guesser landed exactly */
   exact: number;
+  /** hidden dials within one step */
   near: number;
-  played: number;
+  /** hidden dials that were played at all */
+  attempted: number;
+  /** the loudest miss: the dial with the biggest gap across the run */
+  worst: { dial: Dial; gap: number } | null;
 }
 
-/** Counts, not an index: how many dial readings landed on the target, out of how many were played. */
-export function agreement(state: SignalState): Agreement {
+/** Counts, not an index. Every number here is a count of dials, and the worst gap is named. */
+export function run(state: SignalState): Run {
   let exact = 0;
   let near = 0;
-  let played = 0;
-  for (const r of state.rounds) {
-    if (!r.score) continue;
-    for (const d of DIAL_ORDER) {
-      played++;
+  let attempted = 0;
+  let worst: Run['worst'] = null;
+  for (let i = 0; i < state.rounds.length; i++) {
+    const r = state.rounds[i];
+    if (!r.score || !r.target || !r.guess) continue;
+    for (const d of hiddenForRound(i)) {
+      attempted++;
+      const gap = Math.abs(r.target[d] - r.guess[d]);
       if (r.score[d] === 3) exact++;
       else if (r.score[d] === 2) near++;
+      if (!worst || gap > worst.gap) worst = { dial: d, gap };
     }
   }
-  return { exact, near, played };
+  return { exact, near, attempted, worst };
 }
 
-/** How close the two players were to EACH OTHER — a consequence of both reading well, shown for interest only. */
-export function betweenThem(state: SignalState): { dial: Dial; gap: number } | null {
-  const played = state.rounds.filter((r) => r.a && r.b);
-  if (!played.length) return null;
-  const last = played[played.length - 1];
-  const gap = {} as Record<Dial, number>;
-  for (const d of DIAL_ORDER) gap[d] = Math.abs((last.a as Readings)[d] - (last.b as Readings)[d]);
-  let worst: Dial = DIAL_ORDER[0];
-  for (const d of DIAL_ORDER) if (gap[d] > gap[worst]) worst = d;
-  return { dial: worst, gap: gap[worst] };
+/** The goal: land most of the hidden dials exactly. A run you can miss. */
+export function goalPoints(state: SignalState): number {
+  return state.rounds.reduce(
+    (sum, r) => sum + (r.score ? Object.values(r.score).reduce((a, b) => a + (b ?? 0), 0) : 0),
+    0,
+  );
 }
 
-/** The closing line: a count of readings that landed, and a question. Never a verdict, never an index. */
+export const GOAL = 12;
+
+export function won(state: SignalState): boolean {
+  return goalPoints(state) >= GOAL;
+}
+
 export function closingLine(state: SignalState): string {
-  const { exact, played } = agreement(state);
-  if (played === 0) return 'Nothing was played: 0 readings landed.';
-  if (exact === played) return `Every reading landed — ${exact} of ${played}. The interesting part is what you both assumed it meant.`;
-  if (exact >= played / 2) return `${exact} of ${played} readings landed on the target. The rest is where you two read the moment differently.`;
-  return `${exact} of ${played} readings landed. You are both describing a different evening from the one the prompt named.`;
+  const r = run(state);
+  if (!r.attempted) return 'Nothing was played: 0 readings landed.';
+  if (r.exact === r.attempted) return `Every hidden reading landed — ${r.exact} of ${r.attempted}. You two mean the same things.`;
+  if (r.exact >= r.attempted / 2) return `${r.exact} of ${r.attempted} hidden readings landed. The rest is where you two mean something different by the same words.`;
+  return `${r.exact} of ${r.attempted} hidden readings landed. You are reading a person, and tonight you read a different one.`;
 }
 
-/** The dial to talk about: the one furthest from what the prompt implied. */
-export function missedLine(state: SignalState): string | null {
-  const last = state.rounds[state.rounds.length - 1];
-  if (!last || !last.score || !last.missed || !last.b) return null;
-  const prompt = PROMPTS[last.promptIndex];
-  const d = last.missed;
-  const delta = Math.abs(prompt.target[d] - last.b[d]);
-  if (delta === 0) return null;
-  return `On ${d} the moment reads ${prompt.target[d]}; you both went ${last.b[d]} apart from it by ${delta}.`;
+/** The dial to talk about: the biggest gap between meaning and reading across the run. */
+export function gapLine(state: SignalState): string | null {
+  const r = run(state);
+  if (!r.worst || r.worst.gap === 0) return null;
+  return `The widest gap was ${r.worst.dial}: ${r.worst.gap} apart.`;
 }

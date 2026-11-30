@@ -1,30 +1,33 @@
 <script lang="ts">
-  // Signal — three dials, two people, one prompt nobody sees the other's answer to.
+  // Signal v3 — one of you MEANS something, the other reads it.
   //
-  // The veil between A and B is the game: A dials and commits, the phone changes hands, B dials blind. The
-  // reveal scores per dial (exact = 3, one step = 2, else 0) and names the dial they landed furthest apart on,
-  // because that is the thing worth talking about.
+  // The app is no longer the oracle (an outside critique's sharpest point: if the app holds the answer, the
+  // pair are co-guessing a stranger). Each round one player sets the three dials to mean what they think the
+  // prompt means; the phone changes hands; the other is told SOME of those dials and must infer the rest. Only
+  // the dials they were not told are scored — copying a hint is not reading a person.
   import {
     initSignal,
     beginSignal,
     setDial,
-    commit,
+    commitPsychic,
     passVeil,
+    commitGuess,
     nextRound,
-    agreement,
-    closingLine,
-    missedLine,
-    evidenceFor,
+    psychicFor,
+    hintsForRound,
+    hiddenForRound,
     currentPrompt,
-    DIALS,
-    DIAL_ORDER,
-    ROUNDS,
-    GOAL_POINTS,
+    currentRound,
+    goalPoints,
     won,
-    actForRound,
-    worstDial,
-    type SignalState,
+    closingLine,
+    gapLine,
+    DIAL_ORDER,
+    DIALS,
+    ROUNDS,
+    GOAL,
     type Dial,
+    type SignalState,
   } from '../../lib/minigames/signal';
   import EmberThread from '../EmberThread.svelte';
 
@@ -38,108 +41,108 @@
     g = beginSignal(initSignal(seed), seed);
   };
 
-  const active = $derived(g.phase === 'a' || g.phase === 'b');
-  const round = $derived(g.rounds[g.roundIndex] ?? null);
-  const counts = $derived(agreement(g));
-  /** The end-screen headline is the dial they landed furthest apart on — a word, never a score. */
-  const headlineWord = $derived.by(() => {
-    const last = g.rounds.filter((r) => r.score).pop();
-    const a = last?.a;
-    const b = last?.b;
-    if (!a || !b) return 'Nothing played';
-    const d = worstDial(a, b);
-    const delta = Math.abs(a[d] - b[d]);
-    return delta === 0 ? 'Aligned' : d.charAt(0).toUpperCase() + d.slice(1);
-  });
-  /** Per-dial feedback as language: the points stay in the reducer, where they belong. */
-  const gapWord = (pts: number) => (pts === 3 ? 'matched' : pts === 2 ? 'one step' : 'far apart');
+  const nameOf = (who: 'a' | 'b') => (who === 'a' ? 'Player one' : 'Player two');
+  const psychic = $derived(g.rounds[g.roundIndex]?.psychic ?? 'a');
+  const guesser = $derived(psychic === 'a' ? 'b' : 'a');
+  const hints = $derived(hintsForRound(g.roundIndex));
+  const hidden = $derived(hiddenForRound(g.roundIndex));
+
+  const set = (dial: Dial, value: number) => (g = setDial(g, dial, value));
 </script>
 
 <div class="sig" data-testid="signal" data-phase={g.phase}>
   <header class="top">
     <button class="exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="signal-meta">
-      {g.phase === 'intro'
-        ? 'before you start'
-        : g.phase === 'end'
-          ? 'the reading'
-          : `${actForRound(g.roundIndex).label} · round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
+      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
 
-  <EmberThread id="signal" energy={g.phase === 'intro' ? 0.32 : g.phase === 'end' ? 0.32 : 0.78} />
+  <EmberThread id="signal" energy={g.phase === 'intro' || g.phase === 'end' ? 0.32 : g.phase === 'reveal' ? 0.5 : 0.78} />
 
   {#if g.phase === 'intro'}
     <div class="panel">
       <h1>Signal</h1>
-      <p class="rule">One prompt, three dials each. Neither of you sees the other's answer until you both commit.</p>
-      <p class="hint">Exact match is three points a dial. One step away is two. Anything further is nothing.</p>
+      <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets two of those dials and has to read the rest.</p>
+      <p class="hint">You take turns being the one who is read. Only the dials they were not shown are scored.</p>
       <button class="primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
     </div>
-  {:else if active}
-    <p class="who" data-testid="signal-who">{g.phase === 'a' ? 'Player one' : 'Player two'}</p>
-    <p class="prompt" data-testid="signal-prompt">{currentPrompt(g).text}</p>
-    <!-- THE EVIDENCE: you are told two dials and must infer the third. That is what turns a guess into a read. -->
-    {@const ev = evidenceFor(currentPrompt(g), g.phase === 'a' ? 'a' : 'b', g.roundIndex)}
-    <p class="evidence" data-testid="signal-evidence">
-      told {Object.entries(ev.told).map(([k, v]) => `${k} ${v}`).join(' · ')}
-      <span class="infer">infer {ev.infer.join(' and ')}</span>
-    </p>
-
+  {:else if g.phase === 'psychic'}
+    <p class="who" data-testid="signal-who">{nameOf(psychic)} means</p>
+    <p class="prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
+    <p class="hint">Set what this means to YOU. Nobody sees your dials until you hand over.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         <label class="dial" data-testid="signal-dial-{dial}">
           <span class="row-top"><span class="name">{dial}</span><b class="val" data-testid="signal-value-{dial}">{g.draft[dial]}</b></span>
-          <input
-            type="range"
-            min={DIALS[dial].min}
-            max={DIALS[dial].max}
-            step="1"
-            value={g.draft[dial]}
+          <input type="range" min={DIALS[dial].min} max={DIALS[dial].max} step="1" value={g.draft[dial]}
             aria-label={`${dial}, ${DIALS[dial].low} to ${DIALS[dial].high}`}
             aria-valuetext={`${g.draft[dial]} of ${DIALS[dial].max}`}
-            oninput={(e) => (g = setDial(g, dial as Dial, Number((e.currentTarget as HTMLInputElement).value)))}
-          />
+            oninput={(e) => set(dial as Dial, Number((e.currentTarget as HTMLInputElement).value))} />
           <span class="ends"><em>{DIALS[dial].low}</em><em>{DIALS[dial].high}</em></span>
         </label>
       {/each}
     </div>
-
-    <button class="primary" type="button" data-testid="signal-commit" onclick={() => (g = commit(g))}>Lock it in</button>
+    <button class="primary" type="button" data-testid="signal-commit-psychic" onclick={() => (g = commitPsychic(g))}>That is what it means</button>
   {:else if g.phase === 'veil'}
     <div class="panel">
       <p class="who">Pass the phone</p>
-      <p class="rule">Player one's dials are hidden. Do not show the screen while you hand it over.</p>
-      <button class="primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
+      <p class="rule">{nameOf(guesser)} reads {nameOf(psychic)} now. Your dials are hidden.</p>
+      <button class="primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, hand it over</button>
     </div>
-  {:else if g.phase === 'reveal' && round?.score}
-    <p class="prompt small" data-testid="signal-reveal-prompt">{currentPrompt(g).text}</p>
+  {:else if g.phase === 'guess'}
+    <p class="who" data-testid="signal-who">{nameOf(guesser)} reads {nameOf(psychic)}</p>
+    <p class="prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
+    <p class="evidence" data-testid="signal-evidence">
+      they showed you {hints.map((d) => `${d} ${currentRound(g).target?.[d]}`).join(' · ')}
+      <span class="infer">read {hidden.join(' and ')}</span>
+    </p>
+    <div class="dials">
+      {#each DIAL_ORDER as dial}
+        {#if hints.includes(dial)}
+          <div class="dial fixed" data-testid="signal-given-{dial}">
+            <span class="row-top"><span class="name">{dial}</span><b class="val">{currentRound(g).target?.[dial]}</b></span>
+            <span class="given">shown to you</span>
+          </div>
+        {:else}
+          <label class="dial" data-testid="signal-dial-{dial}">
+            <span class="row-top"><span class="name">{dial}</span><b class="val" data-testid="signal-value-{dial}">{g.draft[dial]}</b></span>
+            <input type="range" min={DIALS[dial].min} max={DIALS[dial].max} step="1" value={g.draft[dial]}
+              aria-label={`${dial}, ${DIALS[dial].low} to ${DIALS[dial].high}`}
+              aria-valuetext={`${g.draft[dial]} of ${DIALS[dial].max}`}
+              oninput={(e) => set(dial as Dial, Number((e.currentTarget as HTMLInputElement).value))} />
+            <span class="ends"><em>{DIALS[dial].low}</em><em>{DIALS[dial].high}</em></span>
+          </label>
+        {/if}
+      {/each}
+    </div>
+    <button class="primary" type="button" data-testid="signal-commit-guess" onclick={() => (g = commitGuess(g))}>That is what I read</button>
+  {:else if g.phase === 'reveal'}
+    <p class="prompt small" data-testid="signal-reveal-prompt">{currentPrompt(g)}</p>
     <div class="reveal" data-testid="signal-reveal">
-      <!-- whose reading is whose: "6 · 6" alone made the pair ambiguous -->
       <div class="row head" aria-hidden="true">
-        <span class="rn"></span>
-        <span class="vals">reads · you · them</span>
-        <span class="pts">reading</span>
+        <span class="rn"></span><span class="vals">meant · read</span><span class="pts">reading</span>
       </div>
       {#each DIAL_ORDER as dial}
-        <div class="row" data-testid="signal-score-{dial}">
+        {@const scored = hidden.includes(dial)}
+        <div class="row" class:free={!scored} data-testid="signal-score-{dial}">
           <span class="rn">{dial}</span>
-          <span class="vals" data-testid="signal-pair-{dial}">{currentPrompt(g).target[dial]} · {round.a?.[dial]} · {round.b?.[dial]}</span>
-          <span class="pts">{gapWord(round.score[dial] ?? 0)}</span>
+          <span class="vals" data-testid="signal-pair-{dial}">{currentRound(g).target?.[dial]} · {currentRound(g).guess?.[dial]}</span>
+          <span class="pts">{scored ? (currentRound(g).score?.[dial] === 3 ? 'exact' : currentRound(g).score?.[dial] === 2 ? 'one step' : 'far') : 'shown'}</span>
         </div>
       {/each}
-      {#if missedLine(g)}
-        <p class="gap" data-testid="signal-gap">{missedLine(g)}</p>
+      {#if gapLine(g)}
+        <p class="gap" data-testid="signal-gap">{gapLine(g)}</p>
       {/if}
     </div>
     <button class="primary" type="button" data-testid="signal-next" onclick={() => (g = nextRound(g, seed))}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the reading' : 'Next prompt'}
     </button>
   {:else if g.phase === 'end'}
-    <div class="panel end">
-      <p class="outcome" data-testid="signal-outcome">{won(g) ? 'You read the evidence' : 'Not enough landed'}</p>
-      <p class="big" data-testid="signal-headline">{headlineWord}</p>
-      <p class="of" data-testid="signal-count">{counts.exact} of {counts.played} readings matched</p>
+    <div class="panel">
+      <p class="outcome" data-testid="signal-outcome">{won(g) ? 'You read each other' : 'Not enough landed'}</p>
+      <p class="big" data-testid="signal-headline">{goalPoints(g)}</p>
+      <p class="of">of a goal of {GOAL}</p>
       <p class="line" data-testid="signal-closing">{closingLine(g)}</p>
       <div class="actions">
         <button class="primary" type="button" data-testid="signal-again" onclick={start}>Again</button>
@@ -150,41 +153,39 @@
 </div>
 
 <style>
-  .sig { display: flex; flex-direction: column; gap: 12px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
+  .sig { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
-  .hint { margin: 0; max-width: 36ch; font-size: 12.5px; color: var(--ink-dim); }
+  .rule { margin: 0; max-width: 40ch; font-size: 15px; line-height: 1.45; }
+  .hint { margin: 0; max-width: 38ch; font-size: 12.5px; color: var(--ink-dim); }
   .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
-
-  /* the dials own the middle of the screen: three sliders spread over the space are easier to hit than
-     three sliders stacked at the top with a third of the phone empty underneath */
-  .dials { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; flex: 1; justify-content: center; }
-  .dial { display: flex; flex-direction: column; gap: 6px; }
-  .dial .name { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .row-top { display: flex; align-items: baseline; justify-content: space-between; }
-  .row-top .val { font-size: 20px; color: var(--ink); }
   .prompt.small { font-size: 14px; color: var(--ink-dim); }
   .evidence { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--gold, #ffc46b); }
-  .evidence .infer { display: block; margin-top: 2px; font-size: 11.5px; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--ink-dim); }
+  .evidence .infer { display: block; margin-top: 2px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+
+  .dials { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; }
+  .dial { display: flex; flex-direction: column; gap: 6px; }
+  .dial.fixed { opacity: 0.75; }
+  .row-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .name { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .val { font-size: 20px; color: var(--ink); }
   .dial input[type='range'] { width: 100%; height: 44px; accent-color: var(--ember); }
-  .ends { display: flex; align-items: baseline; justify-content: space-between; font-size: 11.5px; color: var(--ink-dim); }
-  .ends b { font-size: 18px; color: var(--ink); }
+  .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-dim); }
+  .given { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 
   .reveal { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; }
-  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); }
-  .rn { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
+  .row.free { opacity: 0.55; }
   .row.head { background: none; border: 0; padding: 0 12px; }
-  .row.head .vals, .row.head .pts { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); font-weight: 400; }
-  /* word-spacing, not literal spaces: "6·6" read as one number, "6 · 6" reads as two readings */
+  .rn { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
   .vals { font-size: 18px; font-weight: 700; word-spacing: 0.28em; }
   .pts { font-size: 13px; color: var(--ink-dim); }
+  .row.head .vals, .row.head .pts { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
   .gap { margin: 6px 0 0; font-size: 15px; text-align: center; }
 
   .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
@@ -198,7 +199,7 @@
 
   @media (max-height: 480px) and (min-width: 640px) {
     .sig { gap: 6px; padding: 8px 14px; }
-    .panel { margin-top: 2vh; }
+    .panel { margin-top: 0; }
     .dials { gap: 6px; }
     .dial input[type='range'] { height: 32px; }
   }
