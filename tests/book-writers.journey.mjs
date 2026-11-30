@@ -1,0 +1,70 @@
+/**
+ * Book writers + the record reader, end to end.
+ *
+ * The record screen reads localStorage['ember.book']; for one commit it read an empty table because
+ * nothing wrote to it. This journey closes the loop: play a night, end it, then open the record and
+ * find the night there.
+ *
+ * It also encodes the two traps that cost real time while proving it:
+ *   - the dock's END arms on the first tap and confirms on the second (`end-confirm-yes`);
+ *   - names go to `name-a`/`name-b` by testid, because `fill('input', …)` twice writes the same field
+ *     and leaves Start disabled.
+ */
+import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+let pass = 0;
+let fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++;
+  else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+
+await page.goto(BASE, { waitUntil: 'networkidle' });
+await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+await page.reload({ waitUntil: 'networkidle' });
+await page.waitForTimeout(300);
+
+await page.getByTestId('name-a').fill('Fred');
+await page.getByTestId('name-b').fill('Christen');
+await page.getByTestId('adult-consent').check().catch(() => {});
+await page.getByTestId('start').click({ timeout: 8000 });
+await stepThroughSplash(page);
+await page.waitForSelector('[data-testid="card"]', { timeout: 15000 });
+
+const beforeEnd = await page.evaluate(() => localStorage.getItem('ember.book'));
+check('no night entry while the night is still running', beforeEnd === null, beforeEnd);
+
+// end the night: arm, then confirm
+await page.locator('.icon-btn.end').first().click({ timeout: 5000 });
+await page.waitForTimeout(250);
+await page.getByTestId('end-confirm-yes').click({ timeout: 5000 });
+await page.waitForTimeout(600);
+
+const raw = await page.evaluate(() => localStorage.getItem('ember.book'));
+const book = raw ? JSON.parse(raw) : [];
+check('ending the night writes a book entry', book.length >= 1, raw);
+check('the entry is a night with a card count', book[0]?.kind === 'night' && (book[0]?.counts?.cards ?? 0) >= 1, book[0]);
+
+// and the record screen shows it
+// After ending a night the app lands on the closing screen, not setup — a reload returns to setup
+// (with the resume chip), which is where the record link lives.
+await page.reload({ waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
+await page.getByTestId('record-open').click({ timeout: 8000 });
+await page.getByTestId('record').waitFor({ timeout: 8000 });
+const kept = (await page.getByTestId('record-book').textContent()) || '';
+check('the record shows the night that was just kept', /A night of cards/.test(kept), kept.slice(0, 80));
+check('the kept count is at least one', (await page.getByTestId('record-entries').textContent())?.includes('1'), await page.getByTestId('record-entries').textContent());
+check('zero console/page errors', errors.length === 0, errors[0] || '');
+
+await b.close();
+console.log(`\n${fail === 0 ? 'BOOK WRITERS JOURNEY PASS' : `BOOK WRITERS JOURNEY FAIL (${fail})`} (${pass} ok, ${fail} fail)`);
+process.exit(fail ? 1 : 0);
