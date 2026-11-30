@@ -220,6 +220,21 @@ function TENSE_COUNT() {
   check('an empty wallet queues broke', m.forcedNext === 'broke', { forcedNext: m.forcedNext, money: m.resources.money });
 }
 
+// ---- the deck is deep enough for a second life -------------------------------------
+{
+  check('the deck holds at least 45 chapters', EVENTS.length >= 45, EVENTS.length);
+  const ids = new Set(EVENTS.map((e) => e.id));
+  check('every chapter id is unique', ids.size === EVENTS.length, { total: EVENTS.length, unique: ids.size });
+  const perStage = {};
+  for (const e of EVENTS) perStage[e.stage] = (perStage[e.stage] || 0) + 1;
+  for (const st of ['together', 'building', 'family', 'midlife', 'later']) {
+    check(`stage ${st} has at least 12 chapters`, (perStage[st] || 0) >= 12, perStage);
+  }
+  check('every chapter offers exactly two options', EVENTS.every((e) => e.options.length === 2));
+  check('no chapter effect exceeds 3', EVENTS.every((e) => e.options.every((o) => Object.values(o.effects).every((v) => Math.abs(v) <= 3))));
+  check('every chapter text stays under 120 characters', EVENTS.every((e) => e.text.length <= 120), EVENTS.filter((e) => e.text.length > 120).map((e) => e.id));
+}
+
 // ---- every chapter is reachable --------------------------------------------------------------
 {
   const ids = new Set();

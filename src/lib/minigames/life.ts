@@ -59,6 +59,11 @@ const clamp = (n: number) => Math.max(0, Math.min(10, Math.round(n)));
  * The chapters. Each stage carries its own kinds of decisions: what you are building at 30 is not what
  * you are deciding at 72. Two real options each, with the consequences the choice actually carries.
  */
+// The deck. Sixty chapters across fourteen slots: the fifteen that carry the spine of a life, and
+// forty-five that carry its texture. They live in this module rather than a sibling content file
+// because the repo runs the same module through two toolchains — Vite (extensionless imports) and
+// plain `node --experimental-strip-types` (explicit .ts required) — and only one of those can be
+// satisfied by an import specifier. One module per mode sidesteps the split.
 export const EVENTS: LifeEvent[] = [
   // ---- together -------------------------------------------------------------------
   {
@@ -183,6 +188,468 @@ export const EVENTS: LifeEvent[] = [
     options: [
       { label: 'The people', style: 'generous', effects: { closeness: 1 } },
       { label: 'The work', style: 'practical', effects: { friction: 1, money: 1 } },
+    ],
+  },
+
+  // ---- the forty-five ----
+
+  // ---------------------------------------------------------------- together (under 30)
+  {
+    id: 'two-month-deposit',
+    stage: 'together',
+    category: 'home',
+    text: 'The flat needs two months up front and is only free this week.',
+    options: [
+      { label: 'Pay it together', style: 'direct', effects: { money: -2, closeness: 1, energy: -1 } },
+      { label: 'Let it go, keep saving', style: 'practical', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'friends-or-us',
+    stage: 'together',
+    category: 'play',
+    text: 'Your friends are out on the one night you both have free.',
+    options: [
+      { label: 'Go out with them', style: 'playful', effects: { energy: -1, closeness: -1, money: -1 } },
+      { label: 'Stay in, just you two', style: 'soft', effects: { closeness: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'parents-meet',
+    stage: 'together',
+    category: 'family',
+    text: 'The parents want to meet. All four of them. At once.',
+    options: [
+      { label: 'Do it, get it over with', style: 'direct', effects: { energy: -2, closeness: 1 } },
+      { label: 'Wait until we are surer', style: 'guarded', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'first-real-fight',
+    stage: 'together',
+    category: 'time',
+    text: 'The first proper row, and neither of you is good at stopping.',
+    options: [
+      { label: 'Stay until it is said', style: 'direct', effects: { energy: -2, closeness: 1, friction: -1 } },
+      { label: 'Walk, sleep, come back to it', style: 'soft', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'shared-account',
+    stage: 'together',
+    category: 'money',
+    text: 'One account or two, and everything that follows from it.',
+    options: [
+      { label: 'One pot, no secrets', style: 'generous', effects: { closeness: 1, money: 1, friction: 1 } },
+      { label: 'Separate, split the bills', style: 'practical', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'weekend-shift',
+    stage: 'together',
+    category: 'work',
+    text: 'A weekend shift pays double, and it is every weekend.',
+    options: [
+      { label: 'Take the shifts', style: 'practical', effects: { money: 2, closeness: -2, energy: -1 } },
+      { label: 'Keep the weekends', style: 'soft', effects: { closeness: 1, money: -1 } },
+    ],
+  },
+  {
+    id: 'one-bed-flat',
+    stage: 'together',
+    category: 'home',
+    text: 'The cheap flat has one room, which means every mood is shared.',
+    options: [
+      { label: 'Take it, save the rent', style: 'practical', effects: { money: 2, friction: 1, energy: -1 } },
+      { label: 'Pay more for a door', style: 'guarded', effects: { money: -2, energy: 1 } },
+    ],
+  },
+  {
+    id: 'holiday-split',
+    stage: 'together',
+    category: 'family',
+    text: 'Both families want the same four days in December.',
+    options: [
+      { label: 'One day each, drive twice', style: 'generous', effects: { energy: -2, closeness: 1 } },
+      { label: 'Stay home, see nobody', style: 'guarded', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'cheap-flight',
+    stage: 'together',
+    category: 'play',
+    text: 'A cheap flight to somewhere neither of you has been.',
+    options: [
+      { label: 'Book it tonight', style: 'playful', effects: { money: -2, closeness: 2, energy: -1 } },
+      { label: 'The sensible answer is no', style: 'practical', effects: { money: 1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- building (30s)
+  {
+    id: 'promotion-relocate',
+    stage: 'building',
+    category: 'work',
+    text: 'The promotion comes with a city neither of you chose.',
+    options: [
+      { label: 'Go, together', style: 'direct', effects: { money: 2, closeness: -1, energy: -1 } },
+      { label: 'Not that job, not that city', style: 'soft', effects: { money: -1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'deposit-stretch',
+    stage: 'building',
+    category: 'money',
+    text: 'The deposit works, if nothing else goes wrong for a year.',
+    options: [
+      { label: 'Stretch for the place', style: 'practical', effects: { money: 2, friction: 1, energy: -1 } },
+      { label: 'Keep renting, keep room', style: 'soft', effects: { money: -1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'wedding-size',
+    stage: 'building',
+    category: 'family',
+    text: 'One guest list, two families, and no natural size.',
+    options: [
+      { label: 'Invite everyone, spend deep', style: 'generous', effects: { money: -2, closeness: 1, energy: -1 } },
+      { label: 'Small, fifteen people', style: 'guarded', effects: { money: 1, friction: 2 } },
+    ],
+  },
+  {
+    id: 'side-project',
+    stage: 'building',
+    category: 'time',
+    text: 'One of you wants to spend a year building something on the side.',
+    options: [
+      { label: 'Do it, take the evenings', style: 'direct', effects: { money: -1, closeness: -1, energy: -1 } },
+      { label: 'Not yet, keep the evenings', style: 'practical', effects: { friction: 1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'spare-room',
+    stage: 'building',
+    category: 'home',
+    text: 'The second bedroom: office, guest room, or the room for a child.',
+    options: [
+      { label: 'Make it the office', style: 'practical', effects: { money: 1, friction: 1 } },
+      { label: 'Leave it empty, decide later', style: 'soft', effects: { energy: 1 } },
+    ],
+  },
+  {
+    id: 'friend-crisis',
+    stage: 'building',
+    category: 'play',
+    text: 'A friend needs a place to stay for a month, starting tonight.',
+    options: [
+      { label: 'Take them in', style: 'generous', effects: { energy: -2, closeness: 1 } },
+      { label: 'Help another way', style: 'guarded', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'car-or-save',
+    stage: 'building',
+    category: 'money',
+    text: 'The car is dying, and the savings were going somewhere else.',
+    options: [
+      { label: 'Buy boring and cheap', style: 'practical', effects: { money: -1, energy: -1 } },
+      { label: 'Buy good, keep it years', style: 'direct', effects: { money: -2, energy: 1 } },
+    ],
+  },
+  {
+    id: 'in-laws-holiday',
+    stage: 'building',
+    category: 'family',
+    text: 'Two weeks with your in-laws, or two weeks of peace, or two weeks of argument.',
+    options: [
+      { label: 'Go, all of it', style: 'generous', effects: { energy: -2, closeness: 1 } },
+      { label: 'Say we need our own week', style: 'direct', effects: { friction: 2, energy: 1 } },
+    ],
+  },
+  {
+    id: 'night-shift',
+    stage: 'building',
+    category: 'work',
+    text: 'The night shift is quiet, better paid, and puts you in different rooms.',
+    options: [
+      { label: 'Take it for the money', style: 'practical', effects: { money: 2, closeness: -2 } },
+      { label: 'Stay on days, tighter', style: 'soft', effects: { money: -1, closeness: 1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- family (40s)
+  {
+    id: 'kids-question',
+    stage: 'family',
+    category: 'family',
+    text: 'The question stops being theoretical and starts being a month.',
+    options: [
+      { label: 'Try now', style: 'generous', effects: { closeness: 2, energy: -3, money: -1 } },
+      { label: 'Not for us, say it out loud', style: 'direct', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'childcare-cost',
+    stage: 'family',
+    category: 'money',
+    text: 'Childcare costs more than one of the salaries.',
+    options: [
+      { label: 'One of you stays home', style: 'soft', effects: { money: -2, closeness: 2, energy: -1 } },
+      { label: 'Both work, pay the gap', style: 'practical', effects: { money: -1, energy: -1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'school-catchment',
+    stage: 'family',
+    category: 'home',
+    text: 'The good school needs an address you cannot afford without moving.',
+    options: [
+      { label: 'Move for the school', style: 'practical', effects: { money: 2, energy: -2, friction: 1 } },
+      { label: 'Stay, take the local one', style: 'guarded', effects: { energy: 1, money: -1 } },
+    ],
+  },
+  {
+    id: 'career-pause',
+    stage: 'family',
+    category: 'work',
+    text: 'One career pauses for three years. Whose, and does anyone say it.',
+    options: [
+      { label: 'Take the pause yourselves', style: 'generous', effects: { money: -2, closeness: 2 } },
+      { label: 'Keep both plates spinning', style: 'direct', effects: { energy: -3, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'birthday-hall',
+    stage: 'family',
+    category: 'play',
+    text: 'The birthday has grown into a full house and a full weekend.',
+    options: [
+      { label: 'Hire the hall, do it properly', style: 'playful', effects: { money: -2, closeness: 1, energy: -1 } },
+      { label: 'Small at home, no fuss', style: 'practical', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'laptop-dinner',
+    stage: 'family',
+    category: 'work',
+    text: 'Remote work put a laptop beside every meal.',
+    options: [
+      { label: 'Set a rule, no screens', style: 'direct', effects: { closeness: 1, friction: 1 } },
+      { label: 'Say nothing, keep the pace', style: 'guarded', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'sick-child',
+    stage: 'family',
+    category: 'health',
+    text: 'A sick week, and two jobs that do not care.',
+    options: [
+      { label: 'One of you takes the week', style: 'soft', effects: { money: -1, closeness: 1, energy: -2 } },
+      { label: 'Divide the days, soldier on', style: 'practical', effects: { energy: -1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'sunday-obligation',
+    stage: 'family',
+    category: 'time',
+    text: 'Every Sunday belongs to someone else, and it has been years.',
+    options: [
+      { label: 'Take one Sunday back', style: 'direct', effects: { energy: 2, friction: 2 } },
+      { label: 'Keep the pattern', style: 'generous', effects: { closeness: 1, energy: -1 } },
+    ],
+  },
+  {
+    id: 'savings-vs-trip',
+    stage: 'family',
+    category: 'money',
+    text: 'The savings would cover one good holiday or nothing at all.',
+    options: [
+      { label: 'Take the holiday now', style: 'playful', effects: { money: -2, closeness: 2, energy: -1 } },
+      { label: 'Leave the savings alone', style: 'practical', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- midlife (50s)
+  {
+    id: 'parent-stairlift',
+    stage: 'midlife',
+    category: 'family',
+    text: 'A parent can stay home with a stairlift and weekly visits.',
+    options: [
+      { label: 'Pay for the stairlift', style: 'generous', effects: { money: -2, energy: -2, closeness: 1 } },
+      { label: 'Move them closer to you', style: 'practical', effects: { money: -1, energy: -1, friction: 2 } },
+    ],
+  },
+  {
+    id: 'midlife-job',
+    stage: 'midlife',
+    category: 'work',
+    text: 'The job is safe, well paid, and quietly unbearable.',
+    options: [
+      { label: 'Leave it, take the risk', style: 'direct', effects: { money: -2, energy: 2, friction: 1 } },
+      { label: 'Stay, keep the life', style: 'practical', effects: { money: 1, energy: -2 } },
+    ],
+  },
+  {
+    id: 'renovation',
+    stage: 'midlife',
+    category: 'home',
+    text: 'The house needs a year of work, or a decade of pretending.',
+    options: [
+      { label: 'Do it all now', style: 'direct', effects: { money: -2, energy: -2, closeness: -1 } },
+      { label: 'One room at a time', style: 'practical', effects: { energy: -1, money: 1 } },
+    ],
+  },
+  {
+    id: 'old-friends',
+    stage: 'midlife',
+    category: 'play',
+    text: 'The old friends still meet every month, and you stopped going.',
+    options: [
+      { label: 'Turn up again', style: 'playful', effects: { energy: -1, closeness: 1 } },
+      { label: 'Let that season go', style: 'guarded', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'health-scare',
+    stage: 'midlife',
+    category: 'health',
+    text: 'A scan comes back with something to watch.',
+    options: [
+      { label: 'Change the habits together', style: 'direct', effects: { energy: 2, money: -1, closeness: 1 } },
+      { label: 'Wait and see', style: 'guarded', effects: { energy: -1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'teen-trouble',
+    stage: 'midlife',
+    category: 'family',
+    text: 'One of the kids is in real trouble and will not say what.',
+    options: [
+      { label: 'Push, gently, every day', style: 'direct', effects: { energy: -2, closeness: 1 } },
+      { label: 'Leave the door open, wait', style: 'soft', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'business-bet',
+    stage: 'midlife',
+    category: 'money',
+    text: 'A friend has a business idea and wants your savings in it.',
+    options: [
+      { label: 'Put the money in', style: 'generous', effects: { money: -2, friction: 2 } },
+      { label: 'Say no, keep the friendship', style: 'practical', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'reconnect-trip',
+    stage: 'midlife',
+    category: 'time',
+    text: 'A week away, just the two of you, for the first time in years.',
+    options: [
+      { label: 'Book it, sort the rest later', style: 'playful', effects: { money: -2, closeness: 2, energy: -1 } },
+      { label: 'Not this year', style: 'practical', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'caring-load',
+    stage: 'midlife',
+    category: 'family',
+    text: 'Two parents, one of them failing, and no plan between you.',
+    options: [
+      { label: 'Share it evenly, formally', style: 'practical', effects: { energy: -2, friction: 1 } },
+      { label: 'One of you carries it', style: 'generous', effects: { energy: -3, closeness: 1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- later (60+)
+  {
+    id: 'retire-early',
+    stage: 'later',
+    category: 'money',
+    text: 'Retirement is close enough to touch, or far enough to keep working.',
+    options: [
+      { label: 'Stop early, live smaller', style: 'soft', effects: { money: -2, energy: 2, closeness: 1 } },
+      { label: 'Two more years, then proper', style: 'practical', effects: { money: 2, energy: -2 } },
+    ],
+  },
+  {
+    id: 'move-near-kids',
+    stage: 'later',
+    category: 'home',
+    text: 'The children are three hours away and the house is too big.',
+    options: [
+      { label: 'Move closer to them', style: 'generous', effects: { closeness: 1, energy: -1, money: -1 } },
+      { label: 'Stay where your life is', style: 'guarded', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'health-plan',
+    stage: 'later',
+    category: 'health',
+    text: 'One of you needs a plan for the years ahead, written down.',
+    options: [
+      { label: 'Write it together now', style: 'direct', effects: { closeness: 1, energy: -1, friction: -1 } },
+      { label: 'Deal with it when it comes', style: 'guarded', effects: { friction: 2 } },
+    ],
+  },
+  {
+    id: 'legacy-work',
+    stage: 'later',
+    category: 'time',
+    text: 'There is time now for the thing you always said you would make.',
+    options: [
+      { label: 'Make it, properly', style: 'playful', effects: { energy: -2, closeness: 1 } },
+      { label: 'Spend the time on people', style: 'generous', effects: { closeness: 2 } },
+    ],
+  },
+  {
+    id: 'grandchild-care',
+    stage: 'later',
+    category: 'family',
+    text: 'They need you three days a week, and you are not as strong as last year.',
+    options: [
+      { label: 'Say yes to all three', style: 'generous', effects: { energy: -3, closeness: 2 } },
+      { label: 'Offer two, keep one', style: 'practical', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'downsizing',
+    stage: 'later',
+    category: 'home',
+    text: 'The house holds forty years and neither of you wants to sort it.',
+    options: [
+      { label: 'Downsize, do it now', style: 'practical', effects: { money: 1, energy: -2, closeness: 1 } },
+      { label: 'Stay, let it be', style: 'soft', effects: { energy: 1, money: -1 } },
+    ],
+  },
+  {
+    id: 'travel-window',
+    stage: 'later',
+    category: 'play',
+    text: 'The window for the long trip is open, and closing.',
+    options: [
+      { label: 'Go while you can', style: 'playful', effects: { money: -2, closeness: 2, energy: -1 } },
+      { label: 'Keep the money for later', style: 'practical', effects: { money: 1 } },
+    ],
+  },
+  {
+    id: 'will-conversation',
+    stage: 'later',
+    category: 'money',
+    text: 'The will is out of date and the conversation is worse.',
+    options: [
+      { label: 'Sit down and do it', style: 'direct', effects: { money: 1, friction: -1 } },
+      { label: 'Leave it another year', style: 'guarded', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'last-chapter',
+    stage: 'later',
+    category: 'time',
+    text: 'One of you asks what the last years should be for.',
+    options: [
+      { label: 'Answer honestly', style: 'direct', effects: { closeness: 2, friction: -1 } },
+      { label: 'Change the subject', style: 'guarded', effects: { closeness: -1, friction: 1 } },
     ],
   },
 ];
