@@ -161,7 +161,7 @@
   .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .age { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .veil { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; margin-top: 6vh; }
+  .veil { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   .veil .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .label { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .obj { margin: 4px 0; font-size: clamp(20px, 4.6vmin, 28px); line-height: 1.3; max-width: 24ch; }

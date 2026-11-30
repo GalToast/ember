@@ -40,7 +40,9 @@
 <div class="sig" data-testid="signal" data-phase={g.phase}>
   <header class="top">
     <button class="exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
-    <span class="meta">{g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
+    <span class="meta" data-testid="signal-meta">
+      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
+    </span>
   </header>
 
   {#if g.phase === 'intro'}
@@ -57,7 +59,7 @@
     <div class="dials">
       {#each DIAL_ORDER as dial}
         <label class="dial" data-testid="signal-dial-{dial}">
-          <span class="name">{dial}</span>
+          <span class="row-top"><span class="name">{dial}</span><b class="val" data-testid="signal-value-{dial}">{g.draft[dial]}</b></span>
           <input
             type="range"
             min={DIALS[dial].min}
@@ -68,7 +70,7 @@
             aria-valuetext={`${g.draft[dial]} of ${DIALS[dial].max}`}
             oninput={(e) => (g = setDial(g, dial as Dial, Number((e.currentTarget as HTMLInputElement).value)))}
           />
-          <span class="ends"><em>{DIALS[dial].low}</em><b data-testid="signal-value-{dial}">{g.draft[dial]}</b><em>{DIALS[dial].high}</em></span>
+          <span class="ends"><em>{DIALS[dial].low}</em><em>{DIALS[dial].high}</em></span>
         </label>
       {/each}
     </div>
@@ -81,11 +83,18 @@
       <button class="primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
     </div>
   {:else if g.phase === 'reveal' && round?.score}
+    <p class="prompt small" data-testid="signal-reveal-prompt">{round?.prompt}</p>
     <div class="reveal" data-testid="signal-reveal">
+      <!-- whose reading is whose: "6 · 6" alone made the pair ambiguous -->
+      <div class="row head" aria-hidden="true">
+        <span class="rn"></span>
+        <span class="vals">you · them</span>
+        <span class="pts">points</span>
+      </div>
       {#each DIAL_ORDER as dial}
         <div class="row" data-testid="signal-score-{dial}">
           <span class="rn">{dial}</span>
-          <span class="vals">{round.a?.[dial]} · {round.b?.[dial]}</span>
+          <span class="vals" data-testid="signal-pair-{dial}">{round.a?.[dial]} · {round.b?.[dial]}</span>
           <span class="pts">{round.score[dial]} / 3</span>
         </div>
       {/each}
@@ -115,24 +124,32 @@
   .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; margin-top: 6vh; }
+  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 36ch; font-size: 12.5px; color: var(--ink-dim); }
   .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
 
-  .dials { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+  /* the dials own the middle of the screen: three sliders spread over the space are easier to hit than
+     three sliders stacked at the top with a third of the phone empty underneath */
+  .dials { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; flex: 1; justify-content: center; }
   .dial { display: flex; flex-direction: column; gap: 6px; }
   .dial .name { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .row-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .row-top .val { font-size: 20px; color: var(--ink); }
+  .prompt.small { font-size: 14px; color: var(--ink-dim); }
   .dial input[type='range'] { width: 100%; height: 44px; accent-color: var(--ember); }
   .ends { display: flex; align-items: baseline; justify-content: space-between; font-size: 11.5px; color: var(--ink-dim); }
   .ends b { font-size: 18px; color: var(--ink); }
 
-  .reveal { display: flex; flex-direction: column; gap: 8px; }
+  .reveal { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; }
   .row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); }
   .rn { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
-  .vals { font-size: 18px; font-weight: 700; }
+  .row.head { background: none; border: 0; padding: 0 12px; }
+  .row.head .vals, .row.head .pts { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); font-weight: 400; }
+  /* word-spacing, not literal spaces: "6·6" read as one number, "6 · 6" reads as two readings */
+  .vals { font-size: 18px; font-weight: 700; word-spacing: 0.28em; }
   .pts { font-size: 13px; color: var(--ink-dim); }
   .gap { margin: 6px 0 0; font-size: 15px; text-align: center; }
 

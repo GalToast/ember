@@ -183,7 +183,7 @@
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
   .bead.on { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
 
-  .stage { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; margin-top: 8px; }
+  .stage { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(26px, 6vmin, 38px); }
   .rule { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
   .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
@@ -209,10 +209,12 @@
   @media (prefers-reduced-motion: reduce) { .window-fill { transition: none; } }
 
   .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
-  .hand { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
+  .hand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
   .who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
   .opt {
+    /* 44px floor, 132px ceiling: six panels of one short phrase at 320 used to read as empty boxes */
     flex: 1;
+    max-height: 132px;
     min-height: 56px;
     border-radius: 12px;
     border: 1px solid var(--edge-strong);

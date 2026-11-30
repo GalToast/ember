@@ -118,22 +118,31 @@
   {:else if round.phase === 'copy'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
     <p class="hint">Warm is close. Cold is far. You get one stroke.</p>
-    <svg
-      class="canvas copy"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      data-testid="blind-draw-canvas"
-      onpointerdown={down}
-      onpointermove={move}
-      onpointerup={up}
-      onpointercancel={up}
-    >
-      <!-- the warmth field: radius AND width, never colour alone -->
+    <div class="canvas-wrap">
+      <svg
+        class="canvas copy"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        data-testid="blind-draw-canvas"
+        onpointerdown={down}
+        onpointermove={move}
+        onpointerup={up}
+        onpointercancel={up}
+      >
+        <polyline class="ink" points={path} />
+      </svg>
+      <!-- THE WARMTH FIELD. It used to be an SVG circle in this stretched viewBox, which turned it into a
+           tall gold ellipse that read as a deliberate shape — the one thing the field must never look like.
+           A positioned div with a radial gradient keeps it circular at any viewport and costs nothing. -->
       {#if drawing}
-        <circle class="warmth" cx={(draft[draft.length - 1]?.x ?? 0) * 100} cy={(draft[draft.length - 1]?.y ?? 0) * 100} r={4 + warmth * 16} style="opacity:{0.18 + warmth * 0.5}; stroke-width:{1 + warmth * 3}" />
+        <div
+          class="warmth"
+          data-testid="blind-draw-warmth"
+          data-warmth={warmth.toFixed(2)}
+          style="left:{(draft[draft.length - 1]?.x ?? 0) * 100}%; top:{(draft[draft.length - 1]?.y ?? 0) * 100}%; --w:{warmth.toFixed(2)}"
+        ></div>
       {/if}
-      <polyline class="ink" points={path} />
-    </svg>
+    </div>
     <button class="primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
   {:else if round.phase === 'reveal'}
     <p class="score" data-testid="blind-draw-score">{Math.round((round.score ?? 0) * 100)}%</p>
@@ -142,6 +151,13 @@
       <polyline class="ink theirs" points={aPath} />
       <polyline class="ink yours" points={round.b ? toSvgPoints(round.b) : ''} />
     </svg>
+    <p class="legend" data-testid="blind-draw-legend">
+      <span class="key theirs"></span>theirs
+      <span class="key yours"></span>yours
+    </p>
+    {#if round.attempt > 0}
+      <p class="best" data-testid="blind-draw-best">best of two: {Math.round((round.best ?? 0) * 100)}%</p>
+    {/if}
     <div class="actions">
       {#if round.attempt < 1}
         <button class="primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
@@ -157,7 +173,7 @@
   .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .stage { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; margin-top: 6vh; }
+  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
@@ -169,7 +185,27 @@
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .ink.theirs { stroke: rgba(255, 255, 255, 0.4); stroke-dasharray: 3 2; }
   .ink.yours { stroke: var(--ember); }
-  .warmth { fill: rgba(255, 107, 53, 0.25); stroke: rgba(255, 196, 107, 0.9); }
+  .canvas-wrap { position: relative; flex: 1; display: flex; min-height: 240px; }
+  .canvas-wrap .canvas { flex: 1; }
+  /* radius AND alpha move with warmth: never colour alone */
+  .warmth {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    margin: -60px 0 0 -60px;
+    pointer-events: none;
+    border-radius: 999px;
+    background: radial-gradient(closest-side, rgba(255, 196, 107, 0.85), rgba(255, 107, 53, 0.28) 55%, transparent 78%);
+    transform: scale(calc(0.55 + var(--w) * 0.45));
+    opacity: calc(0.25 + var(--w) * 0.6);
+    transition: transform 60ms linear, opacity 60ms linear;
+  }
+  @media (prefers-reduced-motion: reduce) { .warmth { transition: none; } }
+  .legend { margin: 2px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--ink-dim); }
+  .key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
+  .key.theirs { border-top-style: dashed; border-color: rgba(255, 255, 255, 0.45); }
+  .key.yours { border-color: var(--ember); }
+  .best { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
 
   .score { margin: 6px 0 0; text-align: center; font-size: clamp(40px, 11vmin, 64px); font-weight: 800; line-height: 1; }
   .line { margin: 0; text-align: center; font-size: 15px; max-width: 34ch; align-self: center; }
