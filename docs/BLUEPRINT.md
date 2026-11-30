@@ -39,18 +39,26 @@ competitive with itself ("beat your best chain"); it may never be comparative.
 
 ## 3. The emotional contract
 
-A couples product that asks people to be honest about money, family and fear owes them four things:
+A couples product that asks people to be honest about money, family and fear owes them four things — and
+they apply **per layer**, because the layers do not have the same controls:
 
-1. **A way out that always works.** Pause, soften, "never again" and the safe word are reachable on every
-   surface — including inside a game. A minigame may own the screen; it may not own the exits.
-2. **No surprise content.** Nothing above the heat ceiling is ever drawn, and adult decks require the
-   explicit 18+ opt-in on the same screen. Games that hand out cards must call the same draw path.
-3. **No verdicts.** Exposure is described in counts and questions.
-4. **Nothing kept that they did not choose to keep.** Records are local, labelled, and resettable.
+| rail | a night (cards) | games (no cards) | a life |
+|---|---|---|---|
+| **a way out** | pause, soften, never again, safe word, all on the card surface | **one-tap exit only** — verified: the two shipped games expose exactly one control (`onclose`) | one-tap exit |
+| **no surprise content** | ceiling + 18+ gate + deck selection | nothing to surprise: no content is dealt | nothing dealt |
+| **no verdicts** | n/a | score framed as a streak, compared only to your own best | counts + a question |
+| **nothing kept without consent** | night state is local and clearable | Cascade stores fragments in localStorage (labelled) | **nothing stored** — the promise of memory is not implemented |
 
-**Gap, measured 2026-11-30:** (1) and (2) are enforced for cards and unenforced-by-vacuity for games, because
-**no game draws a card at all**. That is the single largest architectural incoherence in the product right
-now — see §7 decision D2.
+**The honest gaps, measured 2026-11-30:**
+
+1. **Soften / never-again do not exist inside a game.** The blueprint's earlier wording lumped them in. They
+   are card rails: a game with no card has nothing to soften. What a game *must* have is the exit, and both
+   do. If D2 lands (games award cards), the card rails become live inside games and the shell must render
+   them — that is a real piece of work, not a wording fix.
+2. **No game draws a card at all**, so the consent gate is *vacuously* satisfied for games and the three
+   layers never meet. That is decision D2 and the largest incoherence in the product.
+3. **A Life keeps nothing**, while its own header promised a replay with memory. Either implement (D1) or
+   remove the promise; it is currently the only claim in the code that the code does not keep.
 
 ## 4. Architecture
 
