@@ -424,7 +424,19 @@
     border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
     padding-bottom: 8px;
   }
-  .card { outline: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 16%, transparent); outline-offset: -1px; }
+  /* The deck rim is an inset shadow on a pseudo-element, NOT an `outline`: an outline follows the
+     border box and gives SQUARE corners on a rounded card — invisible at 16 %, obvious the moment the
+     strength is raised (captured at 30 %, 2026-11-30). box-shadow inherits the radius; a pseudo-element
+     keeps the heat-band rules free to own .card's own box-shadow. */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
+  }
   .type {
     display: inline-flex; align-items: center; gap: 7px;
     font-size: clamp(11px, 1.5vmin, 13px); font-weight: 700;
