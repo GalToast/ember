@@ -91,7 +91,7 @@
     working = true;
     error = '';
     try {
-      const code = await transport.create();
+      const code = await transport.create(game);
       await transport.join(code, 'a', identity.id);
       await persist({
         code,
