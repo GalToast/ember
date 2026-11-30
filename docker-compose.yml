@@ -1,0 +1,27 @@
+# The room store, with the one thing that is easy to get wrong: a VOLUME.
+#
+# Without it a redeploy forgets every game in progress — the phones keep their cursors and the rooms vanish, which
+# looks exactly like corruption from the app's side. `room-store` is named so `docker compose down` keeps the data.
+services:
+  rooms:
+    build: .
+    image: ember-rooms:local
+    restart: unless-stopped
+    ports:
+      - "8891:8891"
+    environment:
+      ROOM_PORT: "8891"
+      ROOM_HOST: "0.0.0.0"
+      ROOM_STORE: /data
+      ROOM_TTL_MS: "2592000000" # 30 days
+    volumes:
+      - room-store:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8891/room/AAAA?seat=a').then(r=>process.exit(r.status===404?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+volumes:
+  room-store:

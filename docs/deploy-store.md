@@ -62,3 +62,31 @@ VITE_ROOMS_URL=https://rooms.example.com npm run build
   enough — it needs per-room tokens before it is exposed to more than one household.
 - **One process.** The SSE fan-out is in-memory; running two instances behind a load balancer would split the
   stream. Scale by giving each household its own store, not by adding replicas.
+
+## Ready-made artifacts
+
+| file | what it is |
+|---|---|
+| `Dockerfile` | node:24-alpine, `/data` volume, healthcheck |
+| `docker-compose.yml` | the store with a NAMED volume, so `docker compose down` keeps every game in progress |
+| `deploy/ember-rooms.service` | systemd unit for a VPS, hardened (`ProtectSystem=strict`, one writable dir) |
+| `deploy/rooms-smoke.mjs` | run this against a deployed host before pointing a build at it |
+
+```bash
+# container
+docker compose up -d --build
+ROOMS_URL=http://<host>:8891 node deploy/rooms-smoke.mjs
+
+# systemd
+sudo cp deploy/ember-rooms.service /etc/systemd/system/
+sudo useradd --system --home /var/lib/ember-rooms ember
+sudo systemctl daemon-reload && sudo systemctl enable --now ember-rooms
+```
+
+The smoke test checks the three things that actually break a deployment: the service answers, a room can be created,
+and **a secret never crosses to the other seat**. That last one is the reason the server exists, so it is verified on
+every deploy rather than trusted.
+
+One Windows note, because it cost time: `process.exit()` while undici's keep-alive sockets are closing makes libuv
+assert and the exit code becomes **127** — which reads as "command not found". The smoke sets `process.exitCode` and
+waits instead. Any Node script here that fetches and exits should do the same.

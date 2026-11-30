@@ -1,0 +1,35 @@
+# systemd unit for the room store on a small VPS or a box you already leave on.
+#
+# Install:
+#   sudo cp deploy/ember-rooms.service /etc/systemd/system/
+#   sudo useradd --system --home /var/lib/ember-rooms ember
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ember-rooms
+# Put the repo at /opt/ember (server/ plus src/lib/net/room.ts is enough).
+[Unit]
+Description=Ember room store (two-phone games: async catch-up + SSE realtime)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ember
+ExecStart=/usr/bin/node server/rooms.mjs
+Environment=ROOM_PORT=8891
+Environment=ROOM_HOST=127.0.0.1
+Environment=ROOM_STORE=/var/lib/ember-rooms
+Environment=ROOM_TTL_MS=2592000000
+StateDirectory=ember-rooms
+User=ember
+Group=ember
+Restart=always
+RestartSec=2
+
+# it needs a socket and one directory, not the machine
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ember-rooms
+
+[Install]
+WantedBy=multi-user.target
