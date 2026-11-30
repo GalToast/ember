@@ -229,7 +229,7 @@
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} compact />
+    <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} compact decksCollapsed />
   </div>
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under

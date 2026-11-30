@@ -151,6 +151,18 @@ async function threadGeometry(page) {
   check('Start fits the first screen too', fits.startInView, JSON.stringify(fits));
   check('the setup screen does not scroll at all', !fits.pageScrolls, JSON.stringify(fits));
   check('all 7 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 7);
+  // R1 (team vote 2026-11-29): the vibes are the only selector on the surface, so the chips live behind ONE
+  // disclosure. A <details> keeps its children in the DOM, so the count above still proves all seven exist;
+  // what matters here is that they are NOT selectable until the disclosure is opened, and that the thing
+  // you tap to open them meets the 44px floor.
+  const disclosure = page.getByTestId('decks-disclosure');
+  check('the deck list is collapsed by default — one selector on the surface', (await disclosure.count()) === 1 && !(await disclosure.evaluate((d) => d.open)));
+  const summaryBox = await disclosure.locator('summary').boundingBox();
+  check('the deck disclosure itself is a 44px target', !!summaryBox && summaryBox.height >= 44, summaryBox ? `${Math.round(summaryBox.width)}x${Math.round(summaryBox.height)}` : 'no box');
+  check('a chip is NOT visible while the disclosure is closed', !(await page.getByTestId('matrix-row-spark').isVisible()));
+  await disclosure.locator('summary').click();
+  await page.waitForTimeout(150);
+  check('opening it reveals the chips', await page.getByTestId('matrix-row-spark').isVisible());
   // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
   const track = page.getByTestId('heat-matrix-track');
   const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent())?.trim();
@@ -271,12 +283,15 @@ async function threadGeometry(page) {
   const adv2 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   const warnTxt = ((await page.getByTestId('inferno-warning').textContent()) || '').trim();
   check('the inferno warning explains that it is the whole deck', /whole deck/i.test(warnTxt), warnTxt);
-  check('the inferno deck row is locked', await page.getByTestId('matrix-row-inferno').isDisabled());
+  // R1: a fixed vibe renders NO deck control at all (chips behind a disclosure would mean inviting a tap
+  // that reveals seven disabled chips). The absence IS the lock, and the line states it.
+  check('a fixed vibe renders no deck control', (await page.getByTestId('matrix-row-inferno').count()) === 0);
+  check('and says why', /fixed by this vibe/i.test((await page.getByTestId('decks-locked').textContent()) || ''));
   const summary3 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('inferno means the inferno deck only', summary3.includes('Inferno') && !summary3.includes('Spark'), summary3);
   await page.getByTestId('mode-mixup').click();
   await page.waitForTimeout(200);
-  check('switching back to mixup unlocks the rows', !(await page.getByTestId('matrix-row-inferno').isDisabled()));
+  check('switching back to mixup returns the control', (await page.getByTestId('decks-disclosure').count()) === 1);
 
   // ---- 5. one compact safety-rails panel ------------------------------------
   const rails = page.getByTestId('rails');

@@ -26,6 +26,7 @@
     onToggle,
     locked = false,
     compact = false,
+    decksCollapsed = false,
   }: {
     heatCeiling: HeatLevel;
     decks: DeckId[];
@@ -37,6 +38,11 @@
      *  and a single strip of deck chips. The 7x10 grid is the detail view, not the default — it costs
      *  308px of a 746px screen and made the page scroll. */
     compact?: boolean;
+    /** R1 (team vote 2026-11-29): on the setup surface the vibes are the only SELECTOR, so the deck list
+     *  collapses behind one disclosure. The chips keep their handler and testids — fine control survives
+     *  behind a link (which is what pi-0037's falsifier asked for) — but nothing on the bare screen
+     *  competes with the vibes for the "you can select things here" shape. */
+    decksCollapsed?: boolean;
   } = $props();
 
   const model = $derived(
@@ -180,7 +186,32 @@
     </div>
   </div>
 
-  {#if compact}
+  {#if compact && locked}
+    <!-- A fixed vibe owns its deck. Under R1 the chips are behind a disclosure, which would mean inviting a
+         tap that reveals seven DISABLED chips — the "panel of dead controls" this whole change is meant to
+         remove, moved one tap deeper. So there is no control here at all: the deck line above already says
+         which deck the vibe picked. -->
+    <p class="mx-locked" data-testid="decks-locked">deck fixed by this vibe</p>
+  {:else if compact && decksCollapsed}
+    <details class="mx-decks" data-testid="decks-disclosure">
+      <summary><span>decks · {model.decksOn} of {model.decksTotal} on</span></summary>
+      <div class="mx-chips" role="group" aria-label="Decks in play">
+        {#each rows as row (row.id)}
+          <button
+            type="button"
+            class="mx-chip"
+            class:off={!row.on}
+            data-testid="matrix-row-{row.id}"
+            aria-pressed={row.on}
+            onclick={() => onToggle(row.id as DeckId)}
+            style="--c:var(--deck-{row.id}); --bands:{Math.max(3, Math.min(6, Math.round(row.total / 100) + 2))}"
+          >
+            <i aria-hidden="true"></i>{row.name}{#if row.on && row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
+          </button>
+        {/each}
+      </div>
+    </details>
+  {:else if compact}
     <div class="mx-chips" role="group" aria-label="Decks in play">
       {#each rows as row (row.id)}
         <button
@@ -189,7 +220,6 @@
           class:off={!row.on}
           data-testid="matrix-row-{row.id}"
           aria-pressed={row.on}
-          disabled={locked}
           onclick={() => onToggle(row.id as DeckId)}
           style="--c:var(--deck-{row.id}); --bands:{Math.max(3, Math.min(6, Math.round(row.total / 100) + 2))}"
         >
@@ -509,6 +539,30 @@
   }
 
   /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
+  .mx-locked {
+    margin: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.42);
+  }
+
+  .mx-decks > summary {
+    list-style: none;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--ink-dim, #a49bb8);
+    cursor: pointer;
+  }
+  .mx-decks > summary::-webkit-details-marker { display: none; }
+  .mx-decks > summary::after { content: '▾'; font-size: 9px; opacity: 0.7; }
+  .mx-decks[open] > summary::after { content: '▴'; }
+  .mx-decks > .mx-chips { margin-top: 4px; }
+
   .mx-chips {
     display: flex;
     gap: 6px;
