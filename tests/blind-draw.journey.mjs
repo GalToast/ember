@@ -78,6 +78,18 @@ check('the legend is absent while the other player is drawing', (await page.getB
 }
 
 await draw('[data-testid="blind-draw-canvas"]');
+// ---- the glimpse resource: A's line appears ONLY while a glimpse is running -----------------
+{
+  check('the copy stage offers three glimpses', /3 left/.test((await page.getByTestId('blind-draw-glimpse').textContent()) || ''));
+  check("and A's line is absent before one is spent", (await page.getByTestId('blind-draw-glimpse-ink').count()) === 0);
+  await page.getByTestId('blind-draw-glimpse').click();
+  const flashing = (await page.getByTestId('blind-draw-glimpse-ink').count()) === 1;
+  check('spending one shows their line', flashing);
+  check('the supply drops to two', /2 left/.test((await page.getByTestId('blind-draw-glimpse').textContent()) || ''), await page.getByTestId('blind-draw-glimpse').textContent());
+  await page.waitForTimeout(600);
+  check('the glimpse expires on its own', (await page.getByTestId('blind-draw-glimpse-ink').count()) === 0);
+}
+
 await page.getByTestId('blind-draw-done-copy').click();
 check('the copy reveals', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'reveal');
 const score = ((await page.getByTestId('blind-draw-score').textContent()) || '').trim();

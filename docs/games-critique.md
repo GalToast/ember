@@ -91,5 +91,5 @@ than a new design each time.
 | Hot & Cold | a game, thin |
 | Cascade | **fixed** — options carry safe/bold stakes |
 | Signal | **fixed** — the dials are now an inference from split evidence; each player is told two and must read the third |
-| Blind Draw | needs the glimpse resource (3) |
-| Trade | needs hidden value (4) |
+| Blind Draw | **fixed** — three spendable glimpses: A's line shows for 400 ms, and the supply is the cost |
+| Trade | **not yet** — needs hidden value per player (4) |

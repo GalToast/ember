@@ -14,6 +14,11 @@ import {
   resample,
   toSvgPoints,
   revealLine,
+  useGlimpse,
+  tick,
+  glimpsing,
+  GLIMPSES,
+  GLIMPSE_MS,
   HIT_RADIUS,
   WORDS,
 } from '../src/lib/minigames/blind-draw.ts';
@@ -100,6 +105,41 @@ check('a single-point copy is judged on that point', scoreStroke(line(), [{ x: 0
   check('points are clamped into the canvas', s[0].x === 0 && s[0].y === 1, s[0]);
   const same = addPoint(s, { x: 0.5001, y: 0.5001 });
   check('a hair-close point is dropped', same.length === s.length, same.length);
+}
+
+// ---- the glimpse resource: a decision with a cost -------------------------------------
+{
+  let r = beginRound(initRound(2));
+  check('a round starts with three glimpses', r.glimpsesLeft === GLIMPSES, r.glimpsesLeft);
+  check('nothing is visible before one is spent', glimpsing(r) === false && r.flashMs === 0);
+  check('a glimpse cannot be spent while drawing', useGlimpse(r).glimpsesLeft === GLIMPSES);
+
+  r = submitDraw(r, line());
+  r = { ...r, phase: 'copy' };
+  r = useGlimpse(r);
+  check('spending one decrements the supply', r.glimpsesLeft === GLIMPSES - 1, r.glimpsesLeft);
+  check('and starts the flash', r.flashMs === GLIMPSE_MS && glimpsing(r));
+  check('a second glimpse cannot be spent during a flash', useGlimpse(r).glimpsesLeft === r.glimpsesLeft);
+
+  r = tick(r, GLIMPSE_MS - 1);
+  check('the flash is still running one ms before its end', glimpsing(r));
+  r = tick(r, 1);
+  check('the flash ends exactly at its budget', glimpsing(r) === false && r.flashMs === 0);
+  check('and the supply is not refunded', r.glimpsesLeft === GLIMPSES - 1, r.glimpsesLeft);
+
+  // exhaust them
+  let d = { ...r };
+  for (let i = 0; i < 5; i++) {
+    d = tick(useGlimpse(d), GLIMPSE_MS);
+  }
+  check('the supply bottoms out at zero', d.glimpsesLeft === 0, d.glimpsesLeft);
+  check('and records how many were used', d.glimpsesUsed === GLIMPSES, d.glimpsesUsed);
+  check('the clock cannot go negative', tick(d, 99999).flashMs === 0);
+
+  // the retry refunds them, because a retry is a fresh attempt
+  d = submitCopy(d, line());
+  const retried = retry(d);
+  check('a retry refills the glimpses', retried.glimpsesLeft === GLIMPSES && retried.glimpsesUsed === 0, retried.glimpsesLeft);
 }
 
 // ---- rendering helpers -------------------------------------------------------------------

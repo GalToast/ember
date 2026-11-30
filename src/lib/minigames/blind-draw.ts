@@ -25,7 +25,21 @@ export interface Round {
   best: number | null;
   /** the score of this attempt, once revealed */
   score: number | null;
+  /**
+   * GLIMPSES: the spendable resource. Three per round, each revealing A's stroke for a moment. They turn an
+   * impossible copy into a decision — spend them and the copy is easier but says less; save them and the score
+   * is honest. Fix 3 from docs/games-critique.md: without a cost, being wrong was free and this was a novelty.
+   */
+  glimpsesLeft: number;
+  /** ms of reveal left in the current glimpse; 0 when none is running */
+  flashMs: number;
+  /** how many glimpses this round actually used, for the reveal to report */
+  glimpsesUsed: number;
 }
+
+/** How many glimpses a round allows, and how long each lasts. */
+export const GLIMPSES = 3;
+export const GLIMPSE_MS = 400;
 
 /** How far from A's line a point may sit and still count. 6% of the canvas. */
 export const HIT_RADIUS = 0.06;
@@ -55,6 +69,9 @@ export function initRound(seed = 0): Round {
     attempt: 0,
     best: null,
     score: null,
+  glimpsesLeft: GLIMPSES,
+  flashMs: 0,
+  glimpsesUsed: 0,
   };
 }
 
@@ -72,6 +89,31 @@ export function addPoint(stroke: Stroke, point: Point): Stroke {
 }
 
 /** Hand A's stroke over and move to the veil. Fewer than two points is not a stroke. */
+/**
+ * Spend a glimpse: reveal A's stroke for GLIMPSE_MS. Only during the copy, only while any are left, and never
+ * two at once — a glimpse that could be re-rolled would be free information.
+ */
+export function useGlimpse(round: Round): Round {
+  if (round.phase !== 'copy' || round.glimpsesLeft <= 0 || round.flashMs > 0) return round;
+  return {
+    ...round,
+    glimpsesLeft: round.glimpsesLeft - 1,
+    glimpsesUsed: round.glimpsesUsed + 1,
+    flashMs: GLIMPSE_MS,
+  };
+}
+
+/** Advance the glimpse clock; the component feeds this the way Cascade feeds its event window. */
+export function tick(round: Round, dtMs: number): Round {
+  if (round.flashMs <= 0) return round;
+  return { ...round, flashMs: Math.max(0, round.flashMs - dtMs) };
+}
+
+/** Is A's stroke visible right now? Only inside a spent glimpse, and only during the copy. */
+export function glimpsing(round: Round): boolean {
+  return round.phase === 'copy' && round.flashMs > 0;
+}
+
 export function submitDraw(round: Round, stroke: Stroke): Round {
   if (round.phase !== 'draw' || stroke.length < 2) return round;
   return { ...round, phase: 'veil', a: stroke };
@@ -92,7 +134,8 @@ export function submitCopy(round: Round, stroke: Stroke): Round {
 /** The one retry: back to copy with A's stroke kept, B's erased. */
 export function retry(round: Round): Round {
   if (round.phase !== 'reveal' || round.attempt >= 1) return round;
-  return { ...round, phase: 'copy', b: null, score: null, attempt: 1 };
+  // a retry is a fresh attempt, so the glimpses come back: the point of a retry is "try again properly"
+  return { ...round, phase: 'copy', b: null, score: null, attempt: 1, glimpsesLeft: GLIMPSES, glimpsesUsed: 0, flashMs: 0 };
 }
 
 /** Distance from a point to a segment, the primitive everything here is built on. */

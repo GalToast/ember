@@ -17,6 +17,10 @@
     warmthAt,
     toSvgPoints,
     revealLine,
+    useGlimpse,
+    tick,
+    glimpsing,
+    GLIMPSE_MS,
     type Round,
     type Stroke,
   } from '../../lib/minigames/blind-draw';
@@ -82,6 +86,15 @@
     round = submitCopy(round, draft);
     draft = [];
   };
+
+  // the glimpse clock lives in the reducer; this only feeds it, so a flash can be tested without a browser
+  $effect(() => {
+    if (round.flashMs <= 0) return;
+    const id = setInterval(() => (round = tick(round, 50)), 50);
+    return () => clearInterval(id);
+  });
+
+  const spendGlimpse = () => (round = useGlimpse(round));
 </script>
 
 <div class="bd" data-testid="blind-draw" data-phase={round.phase}>
@@ -125,6 +138,18 @@
   {:else if round.phase === 'copy'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
     <p class="hint">Warm is close. Cold is far. You get one stroke.</p>
+    <div class="glimpse-row">
+      <button
+        class="glimpse"
+        type="button"
+        data-testid="blind-draw-glimpse"
+        disabled={round.glimpsesLeft <= 0 || round.flashMs > 0}
+        onclick={spendGlimpse}
+      >{round.glimpsesLeft > 0 ? `Use a glimpse (${round.glimpsesLeft} left)` : 'No glimpses left'}</button>
+      {#if glimpsing(round)}
+        <span class="flashing">showing their line</span>
+      {/if}
+    </div>
     <div class="canvas-wrap">
       <svg
         class="canvas copy"
@@ -136,6 +161,10 @@
         onpointerup={up}
         onpointercancel={up}
       >
+        {#if glimpsing(round) && round.a}
+          <!-- A's line, visible ONLY inside a spent glimpse and never otherwise before the reveal -->
+          <polyline class="ink glimpse-ink" data-testid="blind-draw-glimpse-ink" points={aPath} />
+        {/if}
         <polyline class="ink" points={path} />
       </svg>
       <!-- THE WARMTH FIELD. It used to be an SVG circle in this stretched viewBox, which turned it into a
@@ -208,6 +237,12 @@
     transition: transform 60ms linear, opacity 60ms linear;
   }
   @media (prefers-reduced-motion: reduce) { .warmth { transition: none; } }
+  .glimpse-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .glimpse { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--edge-strong);
+    background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+  .glimpse:disabled { opacity: 0.45; cursor: default; }
+  .flashing { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .ink.glimpse-ink { stroke: rgba(255, 196, 107, 0.85); stroke-dasharray: 3 2; }
   .legend { margin: 2px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--ink-dim); }
   .key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
   .key.theirs { border-top-style: dashed; border-color: rgba(255, 255, 255, 0.45); }
