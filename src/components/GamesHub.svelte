@@ -33,6 +33,8 @@
   } = $props();
 
   const rows: GameDef[] = GAME_LIST;
+  /** the tier that has a mechanic; roster order, so A Life stays first */
+  const realGames = $derived(rows.filter((g) => g.kind === 'minigame'));
 
   const groups = [
     { id: 'closeness', label: 'Closeness' },
@@ -135,19 +137,37 @@
         </button>
       </section>
 
-      {#each groups as group (group.id)}
+        <!-- TWO TIERS, not one list (D3, answered by muse 2026-11-30). A real game has its own mechanic, its
+             own surface and a result it computes; a prompt is a timed instruction. Presenting them identically
+             made effort indistinguishable from filler, and the couple had no way to tell which was which. -->
         <section>
-          <h3>{group.label}</h3>
+          <h3>Games</h3>
           <div class="rack">
-            {#each byGroup(group.id) as g (g.id)}
+            {#each realGames as g (g.id)}
               <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
                 <span class="chip-name">{g.name}</span>
-                <span class="chip-meta">{span(g.seconds)}{g.players === 2 ? ' · two phones' : ''}</span>
+                <span class="chip-meta">{span(g.seconds)}</span>
               </button>
             {/each}
           </div>
         </section>
-      {/each}
+
+        {#each groups as group (group.id)}
+          {@const prompts = byGroup(group.id).filter((g) => g.kind !== 'minigame')}
+          {#if prompts.length}
+            <section>
+              <h3>{group.label}</h3>
+              <div class="rack">
+                {#each prompts as g (g.id)}
+                  <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
+                    <span class="chip-name">{g.name}</span>
+                    <span class="chip-meta">{span(g.seconds)}{g.players === 2 ? ' · two phones' : ''}</span>
+                  </button>
+                {/each}
+              </div>
+            </section>
+          {/if}
+        {/each}
     </div>
   </section>
 

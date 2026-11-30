@@ -136,9 +136,23 @@ the last years). Depth is a test, not a claim: unique ids, ≥12 per stage, two 
 |---|---|---|---|
 | **D1** | Do games persist across sessions, and what is shown back? | the difference between "a game you played" and "a relationship the app remembers" | Fred |
 | **D2** | Do minigames **award** cards (game → prize drawn within the ceiling), or stay a parallel stream? | the only way the consent gate applies to games rather than being vacuously true; also the strongest bridge between the three layers | Fred |
-| **D3** | Hub tiering: delete the 12 prompts as replacements land, or keep a "quick prompts" tier? | 12 low-effort entries currently sit beside 2 real ones | Fred |
+| ~~D3~~ | **ANSWERED 2026-11-30 (muse):** Games above Prompts, retire one prompt per real game. **Shipped**: the hub now renders a Games tier first, then the prompts by group. | the hub could not tell effort from filler | muse |
 | **D4** | Is "a whole life" the flagship (deployable as the product's promise) or a mode inside a night? | changes the store listing, the onboarding, and the first-run flow | Fred |
 | **D5** | E / limits-first: 16 tags across 1,100 adult cards (6–9 h of review) | the strongest consent feature prototyped, unbuilt | Fred / muse |
+
+**Team design input, 2026-11-30 (muse-vm; owner-flagged, not a gate vote — Fred may flip any line):**
+
+- **D1:** persist per-category counts only, never the chosen answer. Show the couple what carries over, and let
+  them inspect and clear it in one tap. Carry-over is a theme, not a verdict.
+- **D2:** yes — a game may award a card drawn inside the night's ceiling. The framing is still open: muse called
+  it the prize; the earlier review argued the deck should answer the shared experience and deal regardless of
+  result. Do not implement D2 from one line of this note.
+- **D3 (answered, shipped 2026-11-30):** Games above Prompts; retire one prompt for each real game. The hub
+  now renders a **Games** tier first and the prompts beneath it by group; retirement is one-per-replacement.
+- **D4 (corrected):** Ember the app promises **the night**. A Life is a game inside that night; "a whole life
+  together" is the promise *inside A Life's own framing*, not the store-copy or first-run promise for Ember.
+- **Q1:** counts, not scores. A named split can become a weapon in a bad week, so carry-over must be framed as
+  themes, never failures, with a penalty-free fresh start.
 
 ## 8. Verification ladder
 

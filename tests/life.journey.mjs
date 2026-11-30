@@ -24,6 +24,22 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists A Life', (await page.getByTestId('games-game-life').count()) === 1);
+
+// D3: the hub presents two tiers, and the real games come first. Before this, a 20-minute game and a 45-second
+// staring contest sat in the same list with nothing to tell them apart.
+{
+  const order = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[data-testid^="games-game-"]')].map((el) => el.getAttribute('data-testid').replace('games-game-', ''));
+    const headings = [...document.querySelectorAll('.hub h3')].map((h) => (h.textContent || '').trim());
+    return { ids, headings };
+  });
+  check('the hub has a Games tier', order.headings.includes('Games'), order.headings);
+  const realIds = ['life', 'blind-draw', 'signal', 'cascade', 'hot-cold'];
+  const firstPrompt = order.ids.findIndex((id) => !realIds.includes(id));
+  const lastReal = Math.max(...realIds.map((id) => order.ids.indexOf(id)));
+  check('every real game is listed', realIds.every((id) => order.ids.includes(id)), order.ids);
+  check('the real games come before the prompts', firstPrompt === -1 || lastReal < firstPrompt, { lastReal, firstPrompt });
+}
 await page.getByTestId('games-game-life').click();
 await page.getByTestId('life').waitFor({ timeout: 15000 });
 
