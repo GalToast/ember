@@ -887,7 +887,14 @@
   @media (max-height: 480px) and (min-width: 640px) {
     .wrap {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      /* MEASURED 2026-11-30 (landscape audit): this was `1fr 1fr`, and `1fr` keeps an automatic min-content
+         floor — .names bottoms out at its 520px max-width and .go-row at ~270px, so the row measured 826px
+         inside a 780px viewport and BODY CLIPPED IT: "Start the night" ran 46px off the right edge at the very
+         780x360 size this layout exists for (worse at 666 and 640). Introduced by 6dbda59, the commit that
+         claimed one screen at every supported size. Proportional tracks with an explicit 0 floor keep the
+         520:270 composition and let it scale: measured after, 780 -> Start 592..764 fully visible, 666 ->
+         517..650, no overlap, no horizontal scroll. */
+      grid-template-columns: minmax(0, 520fr) minmax(0, 270fr);
       grid-template-areas:
         "head matrix"
         "names matrix"
@@ -896,6 +903,11 @@
       column-gap: 20px;
       align-items: start;
     }
+    /* Tracks only shrink if their children do; the fixed widths below are single-column sizes and would
+       otherwise push straight back out of the column. */
+    .wrap > * { min-width: 0; max-width: 100%; }
+    .names, .picker, .cta-row, .advanced { width: 100%; }
+    .go-row { width: 100%; }
     .hero { grid-area: head; }
     .names { grid-area: names; }
     .picker { grid-area: strip; }
