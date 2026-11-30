@@ -282,6 +282,7 @@
   bind:this={cardEl}
   class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''}"
   data-level={shown.level}
+  data-deck={shown.deck}
   data-type={shown.type}
   style="{dragStyle} {flyStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
   data-testid="card"
