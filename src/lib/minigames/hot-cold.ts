@@ -45,14 +45,30 @@ export interface GameState {
   rounds: Round[];
   /** whose turn to hide: 0 = player one, 1 = player two */
   hider: 0 | 1;
+  /** taps left in the run's shared pocket */
+  tapsLeft: number;
+  /** how the last guess changed things — the feedback that teaches */
+  lastDelta: Delta | null;
+  /** did the pair find every spot before the pocket ran out */
+  won: boolean;
 }
 
 export const ROUNDS = 3;
 /** A round gives up after this many taps, so nobody is stuck hunting forever. */
 export const MAX_TAPS = 12;
 
+/**
+ * THE RUN (docs/games-structure.md). The taps are ONE shared pool across the whole run, not a per-round
+ * allowance: every round spends from the same pocket, so an inefficient round costs you the next one — and the
+ * goal is to find all three spots before the pocket is empty.
+ */
+export const TAP_POOL = 18;
+
+/** How much a guess moved you: a teaching signal, not just a temperature. */
+export type Delta = 'closer' | 'farther' | 'first' | 'found';
+
 export function initGame(): GameState {
-  return { phase: 'intro', roundIndex: 0, rounds: [], hider: 0 };
+  return { phase: 'intro', roundIndex: 0, rounds: [], hider: 0, tapsLeft: TAP_POOL, lastDelta: null, won: false };
 }
 
 export function beginGame(state: GameState): GameState {
@@ -108,58 +124,76 @@ export function seek(state: GameState, point: Point): GameState {
   if (state.phase !== 'seek') return state;
   const round = state.rounds[state.roundIndex];
   if (!round.hidden) return state;
+  if (state.tapsLeft <= 0) return state;
+
   const p = { x: clamp01(point.x), y: clamp01(point.y) };
   const d = distance(round.hidden, p);
+  const prev = round.guesses[round.guesses.length - 1];
   const guess: Guess = { point: p, distance: d, band: bandFor(d) };
   const guesses = [...round.guesses, guess];
   const found = d <= FOUND_RADIUS;
   const spent = guesses.length >= MAX_TAPS;
-  const rounds = state.rounds.slice();
-  rounds[state.roundIndex] = {
+  const tapsLeft = state.tapsLeft - 1;
+
+  const nextRounds = state.rounds.slice();
+  nextRounds[state.roundIndex] = {
     ...round,
     guesses,
     foundIn: found ? guesses.length : spent ? null : round.foundIn,
   };
-  const phase: Phase = found || spent ? 'reveal' : 'seek';
-  return { ...state, phase, rounds };
+
+  // the delta is the teaching signal: closer/farther than your last guess, in words
+  const lastDelta: Delta = found
+    ? 'found'
+    : !prev
+      ? 'first'
+      : d < prev.distance
+        ? 'closer'
+        : 'farther';
+
+  const outOfPocket = tapsLeft <= 0;
+  const phase: Phase = found || spent ? 'reveal' : outOfPocket ? 'end' : 'seek';
+  return { ...state, phase, rounds: nextRounds, tapsLeft, lastDelta };
 }
 
 export function nextRound(state: GameState): GameState {
   if (state.phase !== 'reveal') return state;
+  const foundSoFar = state.rounds.filter((r) => r.foundIn !== null).length;
   const next = state.roundIndex + 1;
-  if (next >= ROUNDS) return { ...state, phase: 'end' };
+  const done = next >= ROUNDS;
+  // the goal is every spot found; running out of taps is a loss even if rounds remain
+  const won = done && foundSoFar >= ROUNDS;
+  const lost = state.tapsLeft <= 0 && foundSoFar < ROUNDS;
+  if (done || lost) return { ...state, phase: 'end', won };
   return {
     ...state,
     phase: 'hide',
     roundIndex: next,
     hider: state.hider === 0 ? 1 : 0,
+    lastDelta: null,
     rounds: [...state.rounds, { hidden: null, guesses: [], foundIn: null }],
   };
 }
 
 /** Total taps across round(s) that were found; rounds not found cost the tap budget. */
-export function score(state: GameState): { taps: number; found: number; played: number } {
+export function score(state: GameState): { taps: number; found: number; played: number; left: number } {
   let taps = 0;
   let found = 0;
   let played = 0;
   for (const r of state.rounds) {
     if (!r.guesses.length && r.hidden === null) continue;
     played++;
-    if (r.foundIn !== null) {
-      found++;
-      taps += r.foundIn;
-    } else {
-      taps += MAX_TAPS;
-    }
+    taps += r.guesses.length;
+    if (r.foundIn !== null) found++;
   }
-  return { taps, found, played };
+  return { taps, found, played, left: state.tapsLeft };
 }
 
 /** Counts and a question, never a verdict. */
 export function closingLine(state: GameState): string {
   const { taps, found, played } = score(state);
   if (!played) return 'No rounds were played.';
-  if (found === played) return `Found every time, in ${taps} taps across ${played} round${played === 1 ? '' : 's'}.`;
-  if (found === 0) return `Never found it in ${taps} taps. The hider knows something you do not.`;
-  return `Found ${found} of ${played}, in ${taps} taps. Which one surprised you?`;
+  if (state.won) return `You found all ${ROUNDS} in ${taps} taps and still had ${state.tapsLeft} left.`;
+  if (found === 0) return `None of the ${ROUNDS} were found in ${taps} taps. The hiders know something you do not.`;
+  return `You found ${found} of ${ROUNDS} before the pocket ran out, in ${taps} taps. Which one beat you?`;
 }

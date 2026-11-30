@@ -66,5 +66,6 @@ and the glimpse as an escalating supply rather than a fixed three).
 | game | state |
 |---|---|
 | Cascade | **restructured to the template** — goal, three acts, beat, win/lose |
-| Hot & Cold, Signal, Trade, Blind Draw | still tallies; each gets the template next |
+| Hot & Cold | **restructured** — one shared tap pocket for the whole run, a goal (all three spots), closer/farther feedback, win or loss |
+| Signal, Trade, Blind Draw | still tallies; each gets the template next |
 | A Life | already structured like a game; untouched |

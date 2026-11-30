@@ -17,6 +17,7 @@ import {
   FOUND_RADIUS,
   MAX_TAPS,
   ROUNDS,
+  TAP_POOL,
 } from '../src/lib/minigames/hot-cold.ts';
 
 let pass = 0;
@@ -111,16 +112,67 @@ check('a diagonal is the hypotenuse', Math.abs(distance(P(0, 0), P(0.3, 0.4)) - 
   const s = score(g);
   check('a found round scores its taps', s.taps === 2 && s.found === 1 && s.played === 1, s);
   check('the closing line carries its counts', /\d/.test(closingLine(g)), closingLine(g));
-  check('a found game says so without grading', /Found/.test(closingLine(g)));
+  check('a run that found one of three says so with counts', /found 1 of 3|found all/i.test(closingLine(g)), closingLine(g));
 }
 {
   let g = passVeil(confirmHide(hide(beginGame(initGame()), P(0.5, 0.5))));
   for (let i = 0; i < MAX_TAPS; i++) g = seek(g, P(0.05, 0.05));
   const s = score(g);
   check('a missed round costs the tap budget', s.taps === MAX_TAPS && s.found === 0, s);
-  check('never finding it is a sentence, not a verdict', /Never found/.test(closingLine(g)), closingLine(g));
+  check('a failed run is a sentence, not a verdict', /None of the|beat you/i.test(closingLine(g)) && !/fail|wrong/i.test(closingLine(g)), closingLine(g));
 }
 check('an unplayed game has a line too', closingLine(initGame()).length > 5);
+
+// ---- the run: one shared pocket, a goal, and feedback that teaches ---------------------
+{
+  check('the run starts with a shared tap pocket', initGame().tapsLeft === TAP_POOL, initGame().tapsLeft);
+  let g = beginGame(initGame());
+  // the hide is TWO steps: place (or replace) the spot, then confirm — the hider keeps the stage until then
+  g = confirmHide(hide(g, P(0.5, 0.5)));
+  g = passVeil(g);
+  const pool0 = g.tapsLeft;
+  g = seek(g, P(0.2, 0.2));
+  check('a guess spends from the pocket', g.tapsLeft === pool0 - 1, g.tapsLeft);
+  check('the first guess reads as "first", not closer/farther', g.lastDelta === 'first', g.lastDelta);
+
+  const before = g.rounds[0].guesses[0].distance;
+  // move toward the hidden point
+  g = seek(g, P(0.45, 0.45));
+  check('a guess that closes the distance says so', g.lastDelta === 'closer' || g.lastDelta === 'found', { delta: g.lastDelta, before });
+  if (g.phase === 'seek') {
+    g = seek(g, P(0.1, 0.1));
+    check('a guess that widens the distance says so', g.lastDelta === 'farther', g.lastDelta);
+  }
+}
+
+// ---- winning needs every spot; losing is the empty pocket -------------------------------
+{
+  let g = beginGame(initGame());
+  let found = 0;
+  let guard = 0;
+  // three rounds x four stages each = 12 steps, so the guard has to clear that
+  while (g.phase !== 'end' && guard++ < 40) {
+    if (g.phase === 'hide') g = confirmHide(hide(g, P(0.5, 0.5)));
+    else if (g.phase === 'veil') g = passVeil(g);
+    else if (g.phase === 'seek') g = seek(g, P(0.5, 0.5));
+    else if (g.phase === 'reveal') g = nextRound(g);
+  }
+  check('finding every spot wins the run', g.phase === 'end' && g.won === true, { phase: g.phase, won: g.won, found: g.rounds.filter((r) => r.foundIn).length });
+}
+
+{
+  // burn the pocket on misses: the run must end as a loss, not continue
+  let g = beginGame(initGame());
+  let guard = 0;
+  while (g.phase !== 'end' && guard++ < 40) {
+    if (g.phase === 'hide') g = confirmHide(hide(g, P(0.05, 0.05)));
+    else if (g.phase === 'veil') g = passVeil(g);
+    else if (g.phase === 'seek') g = seek(g, P(0.9, 0.9));
+    else if (g.phase === 'reveal') g = nextRound(g);
+  }
+  check('an empty pocket ends the run as a loss', g.phase === 'end' && g.won === false, { phase: g.phase, won: g.won, left: g.tapsLeft });
+  check('and the pocket never goes negative', g.tapsLeft >= 0, g.tapsLeft);
+}
 
 // ---- determinism -----------------------------------------------------------------------
 {

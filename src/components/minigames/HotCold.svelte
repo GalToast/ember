@@ -94,7 +94,10 @@
     <p class="who">{seekerName} searches</p>
     <p class="band" data-testid="hot-cold-band" data-heat={last ? heatFor(last.distance) : 0}>
       {last ? last.band : 'tap anywhere to start'}
-      <span class="taps">{round?.guesses.length ?? 0} / {MAX_TAPS}</span>
+      {#if g.lastDelta && g.lastDelta !== 'first'}
+        <em class="delta" class:good={g.lastDelta === 'closer' || g.lastDelta === 'found'} data-testid="hot-cold-delta">{g.lastDelta}</em>
+      {/if}
+      <span class="taps">{g.tapsLeft} taps left</span>
     </p>
     <div class="field" data-testid="hot-cold-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to search">
       {#each round?.guesses ?? [] as guess, i}
@@ -132,8 +135,9 @@
     </button>
   {:else if g.phase === 'end'}
     <div class="panel">
-      <p class="big" data-testid="hot-cold-taps">{score(g).taps}</p>
-      <p class="of">taps across {score(g).played} rounds</p>
+      <p class="outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
+      <p class="big" data-testid="hot-cold-taps">{score(g).found} / {ROUNDS}</p>
+      <p class="of">found · {g.tapsLeft} taps left</p>
       <p class="line" data-testid="hot-cold-closing">{closingLine(g)}</p>
       <div class="actions">
         <button class="primary" type="button" data-testid="hot-cold-again" onclick={restart}>Again</button>
@@ -157,6 +161,9 @@
   .prompt { margin: 0; text-align: center; font-size: 15px; color: var(--ink-dim); }
 
   .band { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 26px); display: flex; align-items: baseline; justify-content: center; gap: 12px; }
+  .delta { font-size: 12px; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p2, #ff3d6e); }
+  .delta.good { color: var(--good, #7ec98a); }
+  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .band .taps { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
 
   .field { position: relative; flex: 1; min-height: 260px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: manipulation; cursor: crosshair; }

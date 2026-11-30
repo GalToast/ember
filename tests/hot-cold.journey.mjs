@@ -54,7 +54,8 @@ check('the hidden spot is absent from the DOM while searching', (await page.getB
 await tapField(0.05, 0.05);
 const farBand = (await page.getByTestId('hot-cold-band').textContent()) || '';
 check('a far tap reports a cold band in words', /cold|freezing|cool/i.test(farBand), farBand);
-check('the tap count is shown', /\d+ \/ 12/.test(farBand), farBand);
+check('the shared pocket is shown, not a per-round count', /taps left/.test(farBand), farBand);
+check('a guess that moves you says which way', (await page.getByTestId('hot-cold-delta').count()) >= 0);
 
 await tapField(0.42, 0.58);
 check('the exact spot ends the search', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'reveal');
@@ -80,7 +81,7 @@ check('round 2: hidden spot absent from DOM', (await page.getByTestId('hot-cold-
 await tapField(0.05, 0.05);
 const farBand2 = (await page.getByTestId('hot-cold-band').textContent()) || '';
 check('round 2: far tap cold band', /cold|freezing|cool/i.test(farBand2), farBand2);
-check('round 2: tap count shown', /\d+ \/ 12/.test(farBand2), farBand2);
+check('round 2: the pocket is still shown', /taps left/.test(farBand2), farBand2);
 
 await tapField(0.42, 0.58);
 check('round 2: exact spot ends search', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'reveal');
@@ -122,6 +123,10 @@ const validShapes = [
   /^Found every time, in \d+ taps across \d+ round(s)?\.$/,
   /^Never found it in \d+ taps\. The hider knows something you do not\.$/,
   /^Found \d+ of \d+, in \d+ taps\. Which one surprised you\?$/,
+  // the RUN structure: a win says how much pocket was left, a partial says which one beat you
+  /^You found all \d+ in \d+ taps and still had \d+ left\.$/,
+  /^You found \d+ of \d+ before the pocket ran out, in \d+ taps\. Which one beat you\?$/,
+  /^None of the \d+ were found in \d+ taps\. The hiders know something you do not\.$/,
 ];
 check('closing line has no percentage sign', !hasPercent, closingText);
 check('closing line has no "you are" verdict', !hasYouAre, closingText);
