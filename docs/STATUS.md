@@ -81,6 +81,26 @@ Two traps worth knowing before you run anything:
 - `6b466a9` feat: the 600-card extreme deck as its own vibe (11 wiring sites)
 - `dd1ab9f` fix: the edge slider mapped taps by the wrong box (visible-start selected level **3**)
 
+## How to take a receipt that means something (2026-11-30)
+
+`dist/` is a single mutable artifact that every lane rebuilds, so a journey run on the shared tree can span a
+rebuild without anyone noticing. Measured twice tonight: a run that reported "ALL 26 JOURNEY SUITES PASS" had a
+bundle that changed from `index-IJMkKFon.js` to `index-DVLFe5Li.js` mid-flight, and HEAD moved
+`e3ddb1d` -> `83c91c8`. That pass could not say which code passed.
+
+**Run the gate in an isolated worktree, and quote its bundle hash:**
+
+```bash
+git worktree add --detach /c/tmp/ember-receipt-wt HEAD
+cd /c/tmp/ember-receipt-wt
+cmd //c "mklink /J node_modules C:/Users/HP/repos/ember/node_modules"
+npm run build                                  # writes dist/.build-info.json in THIS tree
+npx vite preview --host 127.0.0.1 --port 4291 --strictPort &
+BASE=http://127.0.0.1:4291 node scripts/run-journeys.mjs
+```
+
+The last clean receipt on this method: **HEAD `83c91c8`, dirty 0, bundle `index-DVLFe5Li.js`, 26/26 suites**.
+
 ## The games layer (2026-11-30)
 
 Ember now carries **six real games** beside the ten remaining timed prompts — 16 roster entries in total. A real
