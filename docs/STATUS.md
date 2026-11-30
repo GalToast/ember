@@ -22,12 +22,16 @@ git log --oneline -5                # what the last five commits actually were
   `dist/` is not tracked — the live site is `deploy.yml`'s own build of master.
 - **1,400 cards across 7 decks** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200,
   extreme 600).
-- `npm test` is **29 steps**. The APK gate (`signing-verify`) is **last**, deliberately: it sat at step 12
-  until 2026-11-30, so every `npm test` on a Windows box without an APK stopped there and **16 gates after it
-  never ran** — while the chain still looked like "27 of 28 green". Measured after the reorder: 28 gates run,
-  **0 failures**, and step 29 fails only for the missing APK (2,068 pass lines, one error, no FAIL markers).
-  On Linux that same step logs `SKIP signing-verify: NOT VERIFIED on this host` and **returns 0**.
-- **19 journey suites**, 422 assertions, last full green run against the bundle built at `884be5c`.
+- `npm test` is **29 steps**, and on 2026-11-30 with a freshly built debug APK it is **rc=0 — all 29 green
+  on Windows for the first time** (1,790 assertions across the six tally blocks, 0 failures, 0 APK errors).
+  The APK gate (`signing-verify`) was **step 12 of 28** until this date: on any Windows box without an APK it
+  exited 1 there, so **16 gates behind it never ran** while the chain still looked like "27 of 28 green".
+  It is last now, and `android/app/build/outputs/apk/debug/app-debug.apk` (6,021,795 B, mtime 18:29:35 >
+  commit 18:25:46) makes it pass — the APK's own `assets/public/index.html` names `index-YVkthsTg.js` (the
+  same bundle dist ships), the R1 marker is inside it, and zero files from the previous bundle remain.
+  On Linux that step logs `SKIP signing-verify: NOT VERIFIED on this host` and **returns 0**.
+- **19 journey suites**, and they now include the two states no suite measured before: locked 320×568
+  (Start bottom 489, warning readable) and the disclosure opened at 390×844 (chips 44 px).
 - `npm run lint` green: decks clean, games valid, FIT OK (max 258 ≤ 260).
 - `npm run check` green: errors 34 / baseline 36 / **new 0**.
 
