@@ -101,21 +101,37 @@ persistence. It is the smallest complete minigame and the best proof of the fram
 **Why it is buildable:** one `<canvas>`, pointer strokes, a distance field. Risk: canvas performance on the
 S23's WebView — measure before specifying effects.
 
-## Build order and why
+## Replacing the twelve (the rule)
 
-1. **Pulse** — smallest, no content, no consent surface, proves the `minigames/` frame end to end.
-2. **Signal** — the first game that uses cards; exercises the pass-the-phone veil and the scoring reveal.
-3. **Blind Draw** — new rendering surface (canvas); worth its own risk budget.
-4. **Trade** (not specified here) — the negotiation game; needs Signal's card plumbing first.
+A placeholder is deleted **in the same commit that ships its replacement** — never before, or the games
+screen goes quiet between waves. Replacement order, each a distinct mechanic so the roster never repeats
+itself:
 
-Each lands with (a) a pure reducer in `src/lib/minigames/<id>.ts` with unit tests, (b) a component,
-(c) one journey suite that plays it to a result, (d) an entry in this doc's status table.
+| # | game | replaces | mechanic | state |
+|---|---|---|---|---|
+| 1 | **Cascade** | (new) | matching taps under a shrinking clock; splits become anchors | **SHIPPED `dd181a1`** |
+| 2 | **Signal** | mirror, whisper | hidden dials, pass-the-phone, prediction scoring | specified |
+| 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | specified |
+| 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | spec needed |
+| 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | spec needed |
+| 6 | **Stack** | slow-dance, in-sync | alternating taps, shared tower, timing | spec needed |
+
+That leaves the twelve placeholders reduced to zero, and six games that each pass the four tests above.
+
+## What Cascade proved about the frame
+
+- A minigame renders **instead of** the prompt runner (`GameDef.kind === 'minigame'`), never inside it.
+- It needs its own leave action: `CLOSER_SKIP` routes to the prompt runner's close stage, which a minigame
+  bypasses — an invisible dead end. `CLOSER_LEAVE` returns straight to `returnTo`. The journey caught it.
+- A game opened from the hub returns **to the hub**; a game opened from the night returns to the night.
+- Persistence is `localStorage` only; the reducer stays pure and every rule is asserted in
+  `tests/cascade.test.mjs` (36 assertions, two of which caught real bugs in the first version).
 
 ## Status
 
 | game | state |
 |---|---|
-| Pulse | **in progress** — frame + reducer + component + journey |
+| Cascade | **shipped** — reducer 36/36, journey 12/12, on the phone |
 | Signal | specified, not started |
 | Blind Draw | specified, not started |
-| the twelve prompt-games | unchanged; they keep working through the old stage machine |
+| the twelve prompt-games | still live; retired one per replacement above |
