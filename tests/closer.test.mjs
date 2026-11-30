@@ -25,12 +25,18 @@ const GAME_IDS = Object.keys(GAMES);
 // ---------------------------------------------------------------------------
 
 console.log('F1: GAMES keys match GameId union');
-assert.strictEqual(GAME_IDS.length, 12, 'GAMES should have 12 entries');
+// 2026-11-30: four real minigames (life, signal, blind-draw, cascade) joined the
+// original twelve timed prompts. The list is the roster of playable entries, not
+// just prompts; this baseline tracks that roster and must move when a game lands.
+assert.strictEqual(GAME_IDS.length, 16, 'GAMES should have 16 entries');
+assert.strictEqual(GAME_LIST.length, GAME_IDS.length, 'GAME_LIST should cover the full roster');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 4, 'four real games should be registered');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 12, 'twelve prompts should remain');
 // Verify every GameId value appears as a key
 for (const id of GAME_IDS) {
   assert.ok(id in GAMES, `GameId ${id} missing from GAMES keys`);
 }
-console.log('ok   all 12 GameId values present as GAMES keys');
+console.log('ok   all 16 GameId values present as GAMES keys (4 games + 12 prompts)');
 
 console.log('F2: makeRound produces valid CloserRound for all games');
 for (const id of GAME_IDS) {
@@ -42,7 +48,7 @@ for (const id of GAME_IDS) {
   assert.strictEqual(round.rally, 0, `${id}: rally should be 0`);
   assert.ok(round.secondsLeft > 0, `${id}: secondsLeft should be > 0`);
 }
-console.log('ok   makeRound works for all 12 games');
+console.log('ok   makeRound works for all 16 roster entries');
 
 console.log('F3: tick decrements and flips stage at 0');
 for (const id of GAME_IDS) {
@@ -98,7 +104,7 @@ for (const id of GAME_IDS) {
   assert.ok(wl.length > 0, `${id}: warmLine should be non-empty`);
   console.log(`ok   ${id}: warmLine = "${wl}"`);
 }
-console.log('ok   warmLine non-empty for all 12 games');
+console.log('ok   warmLine non-empty for all 16 roster entries');
 
 console.log('F6: pickGames(n, false) returns only players:1 games');
 {
