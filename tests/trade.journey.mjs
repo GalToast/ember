@@ -59,6 +59,9 @@ check('the other player has no order on screen', (await page.locator('[data-test
 await fill();
 check('a full ranking enables the lock', !(await page.getByTestId('trade-commit').isDisabled()));
 check('the order holds exactly three prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
+// the values are the price of agreeing: you see YOURS while you rank, and never theirs
+check('the ranker sees what each prompt is worth to them', (await page.locator('[data-testid^="trade-worth-"]').count()) >= 1);
+check('every prompt the ranker places shows its worth', (await page.locator('[data-testid^="trade-worth-"]').count()) === 3, await page.locator('[data-testid^="trade-worth-"]').count());
 await page.getByTestId('trade-commit').click();
 check('locking hands over to the veil', (await phase()) === 'veil');
 check('the veil shows no order', (await page.locator('[data-testid^="trade-rank-"]').count()) === 0);
@@ -82,6 +85,7 @@ if ((await phase()) === 'negotiate') {
 }
 check('the round settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
+check('the round shows what it was worth to each of you', /worth \d+ to you and \d+ to them/.test((await page.getByTestId('trade-took').textContent()) || ''), await page.getByTestId('trade-took').textContent());
 
 // ---- the exit works from a live stage ------------------------------------------------
 await page.getByTestId('trade-exit').click();

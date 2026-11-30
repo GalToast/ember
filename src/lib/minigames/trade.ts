@@ -57,6 +57,14 @@ export const DEAL_SIZE = 3;
 
 export type Outcome = 'free' | 'agreed' | 'expired';
 
+/**
+ * WHAT IT IS WORTH TO YOU. Each player is dealt a secret value for every prompt in the deal. Agreement is not
+ * free any more: the pair share one prompt, and they each keep their OWN value for it. Your top-ranked pick and
+ * your highest-value pick are often different, so the negotiation is a trade — you are asking your partner to
+ * give up 4 so you can take 5, and you both know it.
+ */
+export type Values = Record<PromptId, number>;
+
 export interface Round {
   deal: PromptId[];
   /** player one's order, most wanted first */
@@ -67,6 +75,10 @@ export interface Round {
   outcome: Outcome | null;
   /** ms left on the negotiation clock, once it starts */
   msLeft: number;
+  /** secret per-player values for this round's prompts */
+  values: { a: Values; b: Values };
+  /** what each player took from the settled prompt; null until the round settles */
+  scored: { a: number; b: number } | null;
 }
 
 export interface TradeState {
@@ -97,6 +109,23 @@ export function deal(seed: number, roundIndex: number): PromptId[] {
   return mixed.slice(0, DEAL_SIZE);
 }
 
+/**
+ * A secret value table for one round: each dealt prompt is worth 1..5 to each player, and the two tables are
+ * deliberately not the same, otherwise there is nothing to trade.
+ */
+export function dealValues(seed: number, roundIndex: number, dealIds: PromptId[]): { a: Values; b: Values } {
+  const a: Values = {};
+  const b: Values = {};
+  let s = (Math.abs(Math.floor(seed)) + roundIndex * 31) || 7;
+  const next = () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s;
+  };
+  for (const id of dealIds) a[id] = 1 + (next() % 5);
+  for (const id of dealIds) b[id] = 1 + (next() % 5);
+  return { a, b };
+}
+
 export function initTrade(): TradeState {
   return { phase: 'intro', roundIndex: 0, rounds: [], draft: [], ranker: 0 };
 }
@@ -108,7 +137,12 @@ export function beginTrade(state: TradeState, seed: number): TradeState {
     roundIndex: 0,
     ranker: 0,
     draft: [],
-    rounds: [{ deal: deal(seed, 0), a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS }],
+    rounds: [
+      (() => {
+        const dealIds = deal(seed, 0);
+        return { deal: dealIds, a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS, values: dealValues(seed, 0, dealIds), scored: null };
+      })(),
+    ],
   };
 }
 
@@ -164,7 +198,9 @@ export function openNegotiation(state: TradeState): TradeState {
   if (state.phase !== 'negotiate') return state;
   if (sameTop(state)) {
     const rounds = state.rounds.slice();
-    rounds[state.roundIndex] = { ...rounds[state.roundIndex], pick: rounds[state.roundIndex].a![0], outcome: 'free' };
+    const r = rounds[state.roundIndex];
+    const pick = r.a![0];
+    rounds[state.roundIndex] = { ...r, pick, outcome: 'free', scored: { a: r.values.a[pick] ?? 0, b: r.values.b[pick] ?? 0 } };
     return { ...state, phase: 'play', rounds };
   }
   return state;
@@ -181,7 +217,14 @@ export function tick(state: TradeState, dtMs: number): TradeState {
     return { ...state, rounds };
   }
   const rounds = state.rounds.slice();
-  rounds[state.roundIndex] = { ...round, msLeft: 0, pick: fallbackPick(round), outcome: 'expired' };
+  const pick = fallbackPick(round);
+  rounds[state.roundIndex] = {
+    ...round,
+    msLeft: 0,
+    pick,
+    outcome: 'expired',
+    scored: { a: round.values.a[pick] ?? 0, b: round.values.b[pick] ?? 0 },
+  };
   return { ...state, phase: 'play', rounds };
 }
 
@@ -216,7 +259,13 @@ export function settle(state: TradeState, promptId: PromptId): TradeState {
   const round = state.rounds[state.roundIndex];
   if (!round.deal.includes(promptId)) return state;
   const rounds = state.rounds.slice();
-  rounds[state.roundIndex] = { ...round, pick: promptId, outcome: 'agreed' };
+  // the pair share one prompt; each keeps their OWN value for it — that is the trade
+  rounds[state.roundIndex] = {
+    ...round,
+    pick: promptId,
+    outcome: 'agreed',
+    scored: { a: round.values.a[promptId] ?? 0, b: round.values.b[promptId] ?? 0 },
+  };
   return { ...state, phase: 'play', rounds };
 }
 
@@ -233,7 +282,10 @@ export function playRound(state: TradeState): TradeState {
     draft: [],
     rounds: [
       ...state.rounds,
-      { deal: deal(1, next), a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS },
+      (() => {
+        const dealIds = deal(1, next);
+        return { deal: dealIds, a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS, values: dealValues(1, next, dealIds), scored: null };
+      })(),
     ],
   };
 }
@@ -243,14 +295,19 @@ export interface Tally {
   agreed: number;
   expired: number;
   played: number;
+  /** what each side took from the prompts they settled on */
+  tookA: number;
+  tookB: number;
 }
 
 export function tally(state: TradeState): Tally {
-  const t: Tally = { free: 0, agreed: 0, expired: 0, played: 0 };
+  const t: Tally = { free: 0, agreed: 0, expired: 0, played: 0, tookA: 0, tookB: 0 };
   for (const r of state.rounds) {
     if (!r.outcome) continue;
     t.played++;
     t[r.outcome]++;
+    t.tookA += r.scored?.a ?? 0;
+    t.tookB += r.scored?.b ?? 0;
   }
   return t;
 }

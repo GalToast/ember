@@ -92,4 +92,4 @@ than a new design each time.
 | Cascade | **fixed** — options carry safe/bold stakes |
 | Signal | **fixed** — the dials are now an inference from split evidence; each player is told two and must read the third |
 | Blind Draw | **fixed** — three spendable glimpses: A's line shows for 400 ms, and the supply is the cost |
-| Trade | **not yet** — needs hidden value per player (4) |
+| Trade | **fixed** — each player has a secret value table, so agreeing has a price and the negotiation is a trade |

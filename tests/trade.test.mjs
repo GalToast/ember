@@ -17,6 +17,7 @@ import {
   tally,
   closingLine,
   deal,
+  dealValues,
   PROMPTS,
   PROMPTS_BY_ID,
   DEAL_SIZE,
@@ -156,6 +157,64 @@ const check = (name, ok, detail) => {
   check('every round is tallied', tally(g).played === ROUNDS, tally(g));
   check('three free picks say so', /all 3 times/.test(closingLine(g)), closingLine(g));
   check('the closing line carries counts, not an index', !/\bof\s+\d+\b/.test(closingLine(g).replace(/\d+ (free|agreed)/g, '')), closingLine(g));
+}
+
+// ---- the values: secret, per player, and the price of agreeing -------------------------
+{
+  const d = deal(11, 0);
+  const v = dealValues(11, 0, d);
+  check('every dealt prompt has a value for both players', d.every((id) => typeof v.a[id] === 'number' && typeof v.b[id] === 'number'), v);
+  check('values sit in 1..5', d.every((id) => v.a[id] >= 1 && v.a[id] <= 5 && v.b[id] >= 1 && v.b[id] <= 5));
+  check('the two tables are not identical (there is something to trade)', JSON.stringify(v.a) !== JSON.stringify(v.b), v);
+  check('the same seed and round deal the same values', JSON.stringify(dealValues(11, 0, d)) === JSON.stringify(v));
+  check('a different round deals different values', JSON.stringify(dealValues(11, 1, d)) !== JSON.stringify(v));
+}
+
+// ---- settling scores each side its OWN value -------------------------------------------
+{
+  let g = beginTrade(initTrade(), 13);
+  const round = g.rounds[0];
+  const d = round.deal;
+  g = rank(g, d[0], 0);
+  g = commitRank(g);
+  g = passVeil(g);
+  g = rank(g, d[1], 0);
+  g = commitRank(g);
+  const picked = d[2];
+  g = settle(g, picked);
+  check('the round records what each player took', g.rounds[0].scored !== null, g.rounds[0].scored);
+  check('each side takes its OWN value for the shared prompt', g.rounds[0].scored.a === round.values.a[picked] && g.rounds[0].scored.b === round.values.b[picked], { scored: g.rounds[0].scored, values: round.values });
+  check('the tally adds both columns', tally(g).tookA === round.values.a[picked] && tally(g).tookB === round.values.b[picked], tally(g));
+}
+
+// ---- an expired round still scores the fallback -------------------------------------------
+{
+  let g = beginTrade(initTrade(), 17);
+  const d = g.rounds[0].deal;
+  g = rank(g, d[0], 0);
+  g = commitRank(g);
+  g = passVeil(g);
+  g = rank(g, d[1], 0);
+  g = commitRank(g);
+  const values = g.rounds[0].values;
+  g = tick(g, NEGOTIATE_MS + 1);
+  const pick = g.rounds[0].pick;
+  check('an expired round scores the fallback prompt', g.rounds[0].scored?.a === values.a[pick], { pick, scored: g.rounds[0].scored, values });
+  check('and it is still a real outcome, not a zero row', typeof pick === 'string' && pick.length > 0);
+}
+
+// ---- a free pick still scores ------------------------------------------------------------
+{
+  let g = beginTrade(initTrade(), 19);
+  const d = g.rounds[0].deal;
+  g = rank(g, d[0], 0);
+  g = commitRank(g);
+  g = passVeil(g);
+  g = rank(g, d[0], 0);
+  g = commitRank(g);
+  const values = g.rounds[0].values;
+  g = openNegotiation(g);
+  check('a shared top pick scores both sides', g.rounds[0].scored?.a === values.a[d[0]] && g.rounds[0].scored?.b === values.b[d[0]], g.rounds[0].scored);
 }
 
 // ---- determinism ------------------------------------------------------------------------------

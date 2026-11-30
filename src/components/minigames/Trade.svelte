@@ -81,7 +81,7 @@
       {#each g.draft as id, i (id)}
         <li class="row" data-testid="trade-rank-{i}">
           <span class="num">{i + 1}</span>
-          <span class="text">{PROMPTS_BY_ID[id].text}</span>
+          <span class="text">{PROMPTS_BY_ID[id].text}<em class="worth" data-testid="trade-worth-{id}">worth {round?.values[g.ranker === 0 ? 'a' : 'b'][id]} to you</em></span>
           <span class="moves">
             <button type="button" class="mv" data-testid="trade-up-{id}" disabled={i === 0} onclick={() => move(id, -1)} aria-label="move up">↑</button>
             <button type="button" class="mv" data-testid="trade-down-{id}" disabled={i === g.draft.length - 1} onclick={() => move(id, 1)} aria-label="move down">↓</button>
@@ -97,7 +97,7 @@
         <div class="rack">
           {#each left as id (id)}
             <button class="chip" type="button" data-testid="trade-place-{id}" onclick={() => (g = rank(g, id, g.draft.length))}>
-              {PROMPTS_BY_ID[id].text}
+              {PROMPTS_BY_ID[id].text} <em class="worth">worth {round?.values[g.ranker === 0 ? 'a' : 'b'][id]}</em>
             </button>
           {/each}
         </div>
@@ -155,6 +155,9 @@
     <div class="panel">
       <p class="who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>
       <p class="played" data-testid="trade-played">{picked.text}</p>
+      {#if round?.scored}
+        <p class="worth-line" data-testid="trade-took">it was worth {round.scored.a} to you and {round.scored.b} to them</p>
+      {/if}
       <button class="primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
         {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
       </button>
@@ -163,6 +166,7 @@
     <div class="panel">
       <p class="counts" data-testid="trade-counts">{t.free} · {t.agreed} · {t.expired}</p>
       <p class="of">free · agreed · ran out</p>
+      <p class="took" data-testid="trade-tally">you took {t.tookA} · they took {t.tookB}</p>
       <p class="line" data-testid="trade-closing">{closingLine(g)}</p>
       <div class="actions">
         <button class="primary" type="button" data-testid="trade-again" onclick={start}>Again</button>
@@ -193,6 +197,10 @@
   .mv:disabled { opacity: 0.3; cursor: default; }
 
   .rack { display: flex; flex-direction: column; gap: 8px; }
+  .worth { display: inline-block; margin-left: 8px; font-size: 11px; font-style: normal; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .worth-line { margin: 0; font-size: 14px; color: var(--gold, #ffc46b); }
+  .took { margin: 2px 0 0; font-size: 14px; color: var(--ink-dim); }
   .chip { min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 
   .clock { margin: 4px 0 0; text-align: center; font-size: clamp(34px, 9vmin, 54px); font-weight: 800; line-height: 1; }
