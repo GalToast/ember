@@ -1,5 +1,10 @@
 <script lang="ts">
-  // The record — the one place a night, a game and a life are meant to meet (BLUEPRINT §9.1).
+  // The kept record — the one place a night, a game and a life are meant to meet (BLUEPRINT §9.1).
+  //
+  // Named Kept, not Record: importing a component called `Record` into a .svelte file shadows
+  // TypeScript's built-in Record<K,V> utility type for that whole module. That is not theoretical —
+  // it broke App.svelte on 2026-11-30 and another lane had to add an index signature to get the build
+  // green. A component name must not collide with a global type.
   //
   // This is deliberately NOT a dashboard and NOT a score. It shows what happened: how many nights,
   // how far the couple got, whether they came back, and the dated notes they chose to add. There is

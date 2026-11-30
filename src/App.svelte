@@ -13,17 +13,19 @@
   import Closer from './components/Closer.svelte';
   import Wheel from './components/Wheel.svelte';
   import Privacy from './components/Privacy.svelte';
-  import Record from './components/Record.svelte';
+  import Kept from './components/Kept.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
+import { GAMES } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
+import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
 
   const persisted = $state(load());
@@ -334,6 +336,18 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     night.turn = night.turn ?? 'a';
     saveNight(night);
   }
+  function keep(kind: 'night' | 'game' | 'life', title: string, counts: { [k: string]: number }) {
+    try {
+      const raw = localStorage.getItem('ember.book');
+      const book = parseBook(raw);
+      const entry = { at: Date.now(), kind, title, counts };
+      const next = appendBook(book, entry);
+      localStorage.setItem('ember.book', serializeBook(next));
+    } catch {
+      // never throw - book failure cannot break a night
+    }
+  }
+
   async function lockScreen() {
     try { wakeLock = (await navigator.wakeLock.request('screen')) as typeof wakeLock; } catch { /* best effort */ }
   }
@@ -609,6 +623,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 
   function end() {
     dispatch({ type: 'END' });
+    keep('night', 'A night of cards', { cards: count });
     unlockScreen();
     swell();
   }
@@ -768,7 +783,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     }}
   />
 {:else if screen === 'record'}
-  <Record onClose={() => { screen = 'setup'; }} />
+  <Kept onClose={() => { screen = 'setup'; }} />
 {:else if screen === 'privacy'}
   <Privacy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />
 {:else if screen === 'seed'}
@@ -957,7 +972,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     onhit={() => dispatch({ type: 'SHOOT_HIT' })}
     onfallback={() => dispatch({ type: 'SHOOT_FALLBACK' })}
     onroundend={() => dispatch({ type: 'SHOOT_ROUND_END' })}
-    onexit={() => dispatch({ type: 'SHOOT_EXIT' })}
+    onexit={() => { dispatch({ type: 'SHOOT_EXIT' }); keep('game', 'Shoot', { rounds: shootState?.shotCount ?? 0 }); }}
   />
 {:else if screen === 'closer' && closerState}
   <Closer
@@ -969,7 +984,7 @@ import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
     onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
-    onleave={() => dispatch({ type: 'CLOSER_LEAVE' })}
+    onleave={() => { dispatch({ type: 'CLOSER_LEAVE' }); keep('game', (GAMES as unknown as { [k: string]: { name?: string } | undefined })[closerState?.game ?? '']?.name ?? closerState?.game ?? '', { rounds: closerState?.round?.rally ?? 0 }); }}
     backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
   />
 {:else if screen === 'wheel' && wheelState}
