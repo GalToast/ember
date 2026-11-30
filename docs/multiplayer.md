@@ -75,19 +75,46 @@ phones change what is possible:
   multiplayer beyond convenience.
 - **Trade**: both rank on their own phone, so no one can see the partner's ranking by glancing.
 
-## What still needs building (in order)
+## Current state (measured 2026-11-30)
 
-1. **A store**: async requires somewhere the room lives between sessions. One endpoint shape covers both modes:
-   - `POST /room/:code/events` (append, with the sender's device id)
-   - `GET  /room/:code?since=N` (catch-up, already redacted server-side)
-   - realtime adds `GET /room/:code/stream` (SSE, not WebSocket — same endpoint, simpler, reconnects natively)
-2. **Identity**: persist a device id + display name (Capacitor Preferences). Not in the room.
-3. **Transport adapters** behind one interface, so the games never change:
-   - `loopback` — two seats in one page (pass-the-phone, and the test harness for seat privacy)
-   - `http` — async, poll on focus
-   - `sse` — realtime, same store
-4. **Home screen**: a room list with "your move" / "waiting on them since Tuesday", plus `staleness` nudges.
-5. **Then** re-point the games one at a time, Signal first (its two-screen split is the whole point).
+| piece | where | proof |
+|---|---|---|
+| protocol (seats, append, redaction, cursor, reveal) | `src/lib/net/room.ts` | `tests/net/room.test.mjs` 38 |
+| client (loopback + http/SSE, RoomClient) | `src/lib/net/transport.ts` | `tests/net/transport.test.mjs` 22 |
+| what a phone remembers (identity, room list, copy) | `src/lib/net/identity.ts` | `tests/net/identity.test.mjs` 36 |
+| deep links (`?room=ABCD`) | `src/lib/net/deeplink.ts` | `tests/net/deeplink.test.mjs` 12 |
+| store (HTTP + SSE + JSON files) | `server/rooms.mjs` | `tests/net/rooms.server.test.mjs` 21 |
+| **Signal** | `games/signal-room.ts` + `SignalRoom.svelte` | adapter 32 · two-phone 24 |
+| **Hot & Cold** | `games/hot-cold-room.ts` + `HotColdRoom.svelte` | adapter 24 · two-phone 15 |
+| **Trade** | `games/trade-room.ts` + `TradeRoom.svelte` | adapter 24 · two-phone 12 |
+
+Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the three two-phone journeys; it
+refuses to run unless a store answers *and* the build carries `VITE_ROOMS_URL` — without both the app silently falls
+back to loopback and the journeys test nothing about the wire).
+
+## Adding a fourth two-phone game
+
+The three that exist all follow the same shape, and the shape is the point:
+
+1. **An adapter, pure and testable** — `src/lib/net/games/<game>-room.ts`. It maps the game's rounds onto room
+   events and projects a seat's view back. No DOM, no transport, no clock.
+2. **The private thing must belong to a PLAYER, not the app.** Signal's target, Hot & Cold's spot, Trade's ranking:
+   each is held by one phone and the other never receives it. If the app holds it, the couple is co-playing a
+   machine — which is the defect all three were built to fix.
+3. **Two events when one value is both private and necessary.** A hidden secret reaches the other phone as a
+   tombstone, and a tombstone cannot say *what* it was. If the partner must know something happened (a pick was made,
+   a rung was chosen), publish a small PUBLIC marker beside the private value.
+4. **A reveal carries its payload.** The wire is append-only, so an event the partner already received can never be
+   un-redacted. Publishing means a NEW event carrying the value — not a flag on the old one.
+5. **The hider adjudicates, when the feedback depends on the secret.** Hot & Cold's temperature is a function of the
+   spot; rather than the app computing it, the phone that knows the spot answers. That is both more private and more
+   social.
+6. **A surface** — `src/components/<Game>Room.svelte`, routed by `room.game` in `GamesHub`, with a `data-phase`
+   attribute (every journey asserts on it) and every send going through a checked helper: **`RoomClient.send` returns
+   `{ok:false}` instead of throwing, and an unchecked send fails silently.**
+7. **A two-phone journey** in `tests/net/`, then add it to `scripts/rooms-qa.mjs`.
+
+Realtime games (Cascade, Pulse) cannot follow this path — their tension is simultaneity. See `docs/realtime-games.md`.
 
 ## Honest limits
 
