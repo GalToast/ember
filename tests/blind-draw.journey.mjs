@@ -58,24 +58,22 @@ check('the copy stage is live', (await page.getByTestId('blind-draw').getAttribu
 const inkDuringCopy = await page.locator('[data-testid="blind-draw-canvas"] .ink.theirs').count();
 check('A\'s stroke is absent from the DOM during copy', inkDuringCopy === 0, inkDuringCopy);
 
-// warmth responds to proximity: move on the same path A drew, then far away
+// warmth responds to proximity: move on the same path A drew, then far away.
+// Reads data-warmth (the deterministic value the component publishes) rather than resolving a CSS calc —
+// my first version queried `.warmth` as a child of the SVG, which broke the moment the glow became a
+// positioned sibling to escape the viewBox distortion.
 {
   const box = await page.locator('[data-testid="blind-draw-canvas"]').boundingBox();
   const onPath = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.4 };
   await page.mouse.move(onPath.x, onPath.y);
   await page.mouse.down();
   await page.mouse.move(onPath.x + 6, onPath.y);
-  const near = await page.evaluate(() => {
-    const c = document.querySelector('[data-testid="blind-draw-canvas"] .warmth');
-    return c ? Number(getComputedStyle(c).opacity) : null;
-  });
+  const near = await page.evaluate(() => Number(document.querySelector('[data-testid="blind-draw-warmth"]')?.getAttribute('data-warmth') ?? NaN));
   await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.9, { steps: 3 });
-  const far = await page.evaluate(() => {
-    const c = document.querySelector('[data-testid="blind-draw-canvas"] .warmth');
-    return c ? Number(getComputedStyle(c).opacity) : null;
-  });
+  const far = await page.evaluate(() => Number(document.querySelector('[data-testid="blind-draw-warmth"]')?.getAttribute('data-warmth') ?? NaN));
   await page.mouse.up();
-  check('the warmth field is warmer near the hidden line', near !== null && far !== null && near > far, { near, far });
+  check('the warmth field is warmer near the hidden line', Number.isFinite(near) && Number.isFinite(far) && near > far, { near, far });
+  check('the warmth field is warm on the line it cannot show', near > 0.8, near);
 }
 
 await draw('[data-testid="blind-draw-canvas"]');
