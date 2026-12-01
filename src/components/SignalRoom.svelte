@@ -52,7 +52,9 @@
       const turn: 'a' | 'b' = view.mine ? seat : seat === 'a' ? 'b' : 'a';
       const cursor = client.position.cursor;
       if (stored.cursor !== cursor || stored.turn !== turn) {
-        await rememberRoom(identity, { ...stored, cursor, turn, lastAt: Date.now() });
+        // NARROW, never a spread of a snapshot: the queue writes from the CURRENT record, and a spread would
+        // hand it stale values for fields this surface never meant to touch.
+        await rememberRoom(identity, { code, seat, cursor, turn, game: stored.game, joinedAt: stored.joinedAt, lastAt: Date.now() });
       }
     }
   };
