@@ -24,6 +24,12 @@ page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text());
 });
 
+// record badge calls: the icon badge is how an async room announces "your move" while you are not looking
+await page.addInitScript(() => {
+  window.__badges = [];
+  Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: (n) => { window.__badges.push(n ?? 0); return Promise.resolve(); } });
+  Object.defineProperty(navigator, 'clearAppBadge', { configurable: true, value: () => { window.__badges.push(0); return Promise.resolve(); } });
+});
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 // a first run shows the splash; step past it
 const cta = page.getByTestId('splash-cta');
@@ -142,6 +148,15 @@ for (const [w, h, label] of [[780, 360, 'landscape'], [1280, 800, 'desktop']]) {
   await page.waitForTimeout(200);
 }
 await page.setViewportSize({ width: 390, height: 844 });
+
+// ---- the app icon says how many rooms are waiting on you -------------------------------
+{
+  const badges = await page.evaluate('window.__badges || []');
+  check('the badge API is exercised when rooms exist', badges.length > 0, badges.length);
+  const positive = badges.filter((n) => n > 0);
+  check('any positive badge count is a whole number of rooms', positive.every((n) => Number.isInteger(n) && n >= 0), positive);
+  check('the badge never goes negative', badges.every((n) => n >= 0), badges);
+}
 
 check('no console or page errors', errors.length === 0, errors.slice(0, 2));
 

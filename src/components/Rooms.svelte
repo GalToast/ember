@@ -86,6 +86,27 @@
   };
 
   /** Create a room and sit in seat a. The partner joins with the four letters. */
+  /**
+   * The icon badge, for the between-sessions case.
+   *
+   * Async play's whole promise is "take your move when you can" — which means you are not looking at the app when it
+   * becomes your move. A count of rooms waiting on you is the cheapest honest signal: the app icon on the home screen.
+   * Supported in Chrome/Android; absent elsewhere, and its absence is not an error (hence the guard and the catch).
+   */
+  $effect(() => {
+    const waiting = rooms.filter((r) => r.yourTurn === true).length;
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    try {
+      if (waiting > 0 && typeof nav.setAppBadge === 'function') void nav.setAppBadge(waiting).catch(() => {});
+      else if (waiting === 0 && typeof nav.clearAppBadge === 'function') void nav.clearAppBadge().catch(() => {});
+    } catch {
+      // a badge is a nicety, never a failure path
+    }
+  });
+
   const create = async (game: string) => {
     if (working) return;
     working = true;
