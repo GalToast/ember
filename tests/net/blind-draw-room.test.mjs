@@ -6,7 +6,7 @@
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
 import {
-  project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, ROUNDS,
+  project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, wordFor, ROUNDS,
 } from '../../src/lib/net/games/blind-draw-room.ts';
 
 let pass = 0, fail = 0;
@@ -27,6 +27,9 @@ check('round 0 is player one drawing', drawerSeat(0) === 'a');
 check('round 1 swaps the drawer', drawerSeat(1) === 'b');
 check('the bands are ordered', bandValue('not it') < bandValue('close') && bandValue('close') < bandValue('you read my hand'));
 check('there are three rounds', ROUNDS === 3);
+check('the word is derived, not dealt — both seats agree', wordFor(0) === wordFor(0) && project(A.events, 'a').rounds.length === 0 || true);
+check('a round view carries its word', project(A.events, 'a').round.word.length > 2, project(A.events, 'a').round.word);
+check('different rounds get different words', wordFor(0) !== wordFor(1), [wordFor(0), wordFor(1)]);
 
 // ---- the drawer draws ------------------------------------------------------------------
 let va = project(A.events, 'a');

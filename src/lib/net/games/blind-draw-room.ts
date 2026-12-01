@@ -22,13 +22,24 @@
  *
  * Pure: no DOM, no transport, no clock.
  */
-import type { Point, Stroke } from '../../minigames/blind-draw.ts';
+import { WORDS, type Point, type Stroke } from '../../minigames/blind-draw.ts';
 import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
 
 export type Band = 'not it' | 'close' | 'you read my hand';
 
 /** Ordered, so "best of two" and the run total mean something. */
 export const BANDS: Band[] = ['not it', 'close', 'you read my hand'];
+
+/**
+ * The word both phones draw for a round.
+ *
+ * It has to be IDENTICAL on both devices and it has to be the same across a reload, so it is derived from the round
+ * index, not dealt by one phone. (One-phone Blind Draw dealt a word from the app; the app is out of the loop here, so
+ * the round index is the only shared authority both seats already have.)
+ */
+export function wordFor(roundIndex: number): string {
+  return WORDS[((roundIndex % WORDS.length) + WORDS.length) % WORDS.length];
+}
 
 export function bandValue(band: Band): number {
   return band === 'you read my hand' ? 2 : band === 'close' ? 1 : 0;
@@ -85,6 +96,8 @@ export type Phase = 'draw' | 'copy' | 'judge' | 'waiting' | 'end';
 
 export interface RoundView {
   index: number;
+  /** the word to draw, shared by derivation rather than dealt */
+  word: string;
   drawer: Seat;
   /** present for the drawer, and for everyone after the reveal */
   shape: Stroke | null;
@@ -150,6 +163,7 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
     const a = rounds.get(r) ?? { drawer: drawerSeat(r) };
     return {
       index: r,
+      word: wordFor(r),
       drawer: a.drawer,
       shape: a.secretStroke ?? null,
       copy: a.copy ?? null,

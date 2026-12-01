@@ -21,6 +21,7 @@
   import SignalRoom from './SignalRoom.svelte';
   import HotColdRoom from './HotColdRoom.svelte';
   import TradeRoom from './TradeRoom.svelte';
+  import BlindDrawRoom from './BlindDrawRoom.svelte';
   import { clientFor, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -90,7 +91,7 @@
    * cannot answer this. Signal, Hot & Cold and Trade are all marked players:1 — because a couple can play them on
    * one phone — and marking them 2 would drop them from single-device rotation entirely.
    */
-  const TWO_PHONE_SURFACES = new Set(['signal', 'hot-cold', 'trade']);
+  const TWO_PHONE_SURFACES = new Set(['signal', 'hot-cold', 'trade', 'blind-draw']);
   const twoPhoneLabel = (id: string) => (TWO_PHONE_SURFACES.has(id) ? ' · two phones' : '');
 
   const openRoom = async (code: string) => {
@@ -243,6 +244,8 @@
         <HotColdRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else if room.game === 'trade'}
         <TradeRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {:else if room.game === 'blind-draw'}
+        <BlindDrawRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else}
         <!-- honest about what exists: an adapter can be built and tested before its screen is, and opening the
              wrong game would be worse than saying so -->

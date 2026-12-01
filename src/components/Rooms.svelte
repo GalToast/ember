@@ -186,6 +186,7 @@
     { id: 'signal', name: 'Signal' },
     { id: 'hot-cold', name: 'Hot & Cold' },
     { id: 'trade', name: 'Trade' },
+    { id: 'blind-draw', name: 'Blind Draw' },
   ];
   const share = async (code: string) => {
     const link = roomUrl(code, `${location.origin}${location.pathname}`);
