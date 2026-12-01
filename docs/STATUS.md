@@ -20,6 +20,8 @@ git log --oneline -5                # what the last five commits actually were
 **Two phones (this session).** Three games now play across two devices, and the app no longer holds their secrets.
 Newest first:
 
+- `f8b655f` multiplayer doc: Blind Draw in the table, adjudication rule stated generally · `7de682c` Blind Draw
+  surface + two-phone journey (12) · `6cd7ac3` Blind Draw adapter (25) · `b348922` mount helper reads the app's error.
 - `4459fb3` app icon badge: rooms waiting on you, from the same `summarise()` the list renders — async play's
   between-sessions signal (Chrome/Android; absent elsewhere by design).
 - `18a7501` README test section: `rooms` / `test:rooms` / `qa:rooms`, with the warning that a two-phone green needs a
@@ -41,8 +43,8 @@ Newest first:
   transport/client · `3cf7c80` what a phone remembers · `a738128` deep links + deploy artifacts.
 
 State now: **HEAD `4459fb3`**, tree dirty only with another lane's svelte-check gate. `npm test` **rc=0** (36 chained
-steps, 25 PASS blocks) · `npm run test:rooms` **7 suites** · `npm run qa:rooms` **3/3** with a HEAD anchor ·
-`npm run check` 34 errors, baseline 36, **new 0**. Journey suites **33** (30 single-device + 3 two-phone).
+steps, 25 PASS blocks) · `npm run test:rooms` **7 suites** · `npm run qa:rooms` **4/4** with a HEAD anchor ·
+`npm run check` 34 errors, baseline 36, **new 0**. Journey suites **34** (30 single-device + 4 two-phone).
 
 ## As of 2026-11-30, branch `ci/journey-gate`
 
