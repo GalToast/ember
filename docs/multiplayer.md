@@ -112,7 +112,12 @@ The three that exist all follow the same shape, and the shape is the point:
 6. **A surface** — `src/components/<Game>Room.svelte`, routed by `room.game` in `GamesHub`, with a `data-phase`
    attribute (every journey asserts on it) and every send going through a checked helper: **`RoomClient.send` returns
    `{ok:false}` instead of throwing, and an unchecked send fails silently.**
-7. **A two-phone journey** in `tests/net/`, then add it to `scripts/rooms-qa.mjs`.
+7. **Never write the identity by hand.** Every mutation goes through the queue
+   (`src/lib/net/identity-write-queue.ts` via `rememberRoom` / `syncRoomTurn`), and the patch names the fields it
+   changes — never `{ ...stored }`. Two read-modify-writes against the whole identity is how the same lost update
+   shipped three times: the turn you set is silently put back by a cursor write that read the record earlier. The
+   queue computes from the CURRENT record, and a test with a CONTROL case fails if that property is removed.
+8. **A two-phone journey** in `tests/net/`, then add it to `scripts/rooms-qa.mjs`.
 
 Realtime games (Cascade, Pulse) cannot follow this path — their tension is simultaneity. See `docs/realtime-games.md`.
 
