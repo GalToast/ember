@@ -106,6 +106,10 @@ The three that exist all follow the same shape, and the shape is the point:
    a rung was chosen), publish a small PUBLIC marker beside the private value.
 4. **A reveal carries its payload.** The wire is append-only, so an event the partner already received can never be
    un-redacted. Publishing means a NEW event carrying the value — not a flag on the old one.
+   **And a reveal publishes a whole SEAT, not one event:** `revealedSeats` un-redacts *every* secret that seat ever
+   sent. If a game has two secret kinds, publish with a public `move` carrying the value instead of revealing the
+   seat — Trade does exactly this, because revealing the pick would have handed over the private ranking. The failure
+   mode is silent: the partner's phone simply receives the second secret in full, with no error anywhere.
 5. **The hider adjudicates, when the feedback depends on the secret.** Hot & Cold's temperature is a function of the
    spot; rather than the app computing it, the phone that knows the spot answers. That is both more private and more
    social.

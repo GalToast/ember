@@ -63,8 +63,17 @@ check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled(
 await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
 await page.waitForTimeout(500);
-check('creating a room opens it', (await page.getByTestId('signal-room').count()) === 1);
-check('the room opens in the psychic phase for its creator', (await page.getByTestId('signal-room').getAttribute('data-phase')) === 'psychic');
+// `create()` catches a failure into `error` and renders it at data-testid="rooms-error" (Rooms.svelte:287).
+// The journey never read that element, so a room that could NOT be created surfaced as a 30 s
+// Playwright timeout on getByTestId('signal-room') with no clue WHY — the red line was
+// unexplainable. Read the error first and report it, so a failure names its cause.
+// A settled check: give the room a moment to open before concluding it did not.
+await page.waitForSelector('[data-testid="signal-room"]', { state: 'attached', timeout: 8000 }).catch(() => {});
+const roomError = (await page.getByTestId('rooms-error').count())
+  ? ((await page.getByTestId('rooms-error').textContent()) || '').trim()
+  : '';
+check('creating a room opens it', (await page.getByTestId('signal-room').count()) === 1, roomError ? `rooms-error: ${roomError}` : 'no room and no error shown');
+check('the room opens in the psychic phase for its creator', (await page.getByTestId('signal-room').getAttribute('data-phase') ?? '') === 'psychic');
 check('the prompt is on screen', ((await page.getByTestId('signal-room-prompt').textContent()) || '').length > 10);
 check('the creator is told which dials they will hand over', /they will be told/.test((await page.getByTestId('signal-room-giving').textContent()) || ''));
 const roomCode = ((await page.getByTestId('signal-room-code').textContent()) || '').trim();
@@ -123,7 +132,9 @@ if (roomTestId) {
 // ---- the room overlay at landscape and desktop sizes -----------------------------------
 // three surfaces now share one container, and a couple may well have a laptop open beside a phone. The overlay must
 // never overflow horizontally, and its primary action must stay reachable (scroll, not clip).
-for (const [w, h, label] of [[780, 360, 'landscape'], [1280, 800, 'desktop']]) {
+// 320x568 is the narrowest phone the project's rule names explicitly, and it is exactly where a two-phone surface
+// is most likely to squeeze a control under the 44 px floor — so it belongs in this loop, not in a comment.
+for (const [w, h, label] of [[320, 568, 'narrow phone'], [780, 360, 'landscape'], [1280, 800, 'desktop']]) {
   await page.setViewportSize({ width: w, height: h });
   await page.waitForTimeout(150);
   // the earlier steps left the room list empty, so make one; it opens immediately
