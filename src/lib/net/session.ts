@@ -12,6 +12,7 @@
  */
 import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport';
 import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
+import { createIdentityWriteQueue } from './identity-write-queue';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
@@ -76,19 +77,29 @@ export function getIdentity(): Promise<Identity> {
   return identityPromise;
 }
 
-export async function rememberRoom(identity: Identity, patch: Parameters<typeof upsertRoom>[1]): Promise<Identity> {
-  const next = upsertRoom(identity, patch);
-  await saveIdentity(store, next);
-  identityPromise = Promise.resolve(next);
-  return next;
+/**
+ * Every write to the identity goes through this queue: one at a time, each computed from the current record. See
+ * identity-write-queue.ts for why (the same lost update shipped twice).
+ */
+const mutateIdentity = createIdentityWriteQueue({
+  read: () => getIdentity(),
+  write: (next) => saveIdentity(store, next),
+  setCache: (next) => {
+    identityPromise = Promise.resolve(next);
+  },
+});
+
+/**
+ * `identity` is accepted for call-site compatibility and ignored on purpose: the write is computed from whatever is
+ * current when it runs, so a caller holding a stale snapshot cannot resurrect the fields someone else just changed.
+ */
+export function rememberRoom(_identity: Identity, patch: Parameters<typeof upsertRoom>[1]): Promise<Identity> {
+  return mutateIdentity((current) => upsertRoom(current, patch));
 }
 
 /** Leave a room. Same one-cache rule as rememberRoom, or the list and the router disagree about what exists. */
-export async function forgetRoomEverywhere(identity: Identity, code: string): Promise<Identity> {
-  const next = forgetRoom(identity, code);
-  await saveIdentity(store, next);
-  identityPromise = Promise.resolve(next);
-  return next;
+export function forgetRoomEverywhere(_identity: Identity, code: string): Promise<Identity> {
+  return mutateIdentity((current) => forgetRoom(current, code));
 }
 
 /**
@@ -100,12 +111,12 @@ export async function forgetRoomEverywhere(identity: Identity, code: string): Pr
  * forever, which is the least useful thing it could say.
  */
 export async function syncRoomTurn(code: string, yourMove: boolean, seat: 'a' | 'b'): Promise<void> {
-  const identity = await getIdentity();
-  const stored = identity.rooms.find((r) => r.code === code);
-  if (!stored) return;
-  const turn = yourMove ? seat : seat === 'a' ? 'b' : 'a';
-  if (stored.turn === turn) return;
-  await rememberRoom(identity, { ...stored, turn, lastAt: Date.now() });
+  const desired: 'a' | 'b' = yourMove ? seat : seat === 'a' ? 'b' : 'a';
+  await mutateIdentity((current) => {
+    const stored = current.rooms.find((r) => r.code === code);
+    if (!stored || stored.turn === desired) return current;
+    return upsertRoom(current, { ...stored, turn: desired, lastAt: Date.now() });
+  });
 }
 
 /** A client for a room this device is already in. Returns null if the room is not one of ours. */
