@@ -98,9 +98,19 @@ judge, reveal, next round with the roles swapped.
 **How they were wired (repeatable):**
 
 ```
-adb reverse tcp:4173 tcp:4173     # app (vite preview)
-adb reverse tcp:8891 tcp:8891     # the room store
-am start -a android.intent.action.VIEW -d 'http://127.0.0.1:4173/?nodemo&staticDev=1'
+ANDROID_ADB_SERVER_PORT=5038 ADB=C:/Users/HP/repos/platnew/platform-tools/adb.exe \
+  node scripts/phone-pair.mjs --open [--room=ABCD]
+```
+
+That reverses both ports on every attached device, asks each PHONE to fetch the app, and reports per-device pass/fail
+(non-zero exit if any fails). It exists because the manual version cost two debugging rounds — see below.
+
+Underneath it is still:
+
+```
+adb reverse tcp:4173 tcp:4173      # app (vite preview)
+adb reverse tcp:8891 tcp:8891      # the room store
+am start -a android.intent.action.VIEW -d "http://127.0.0.1:4173/?nodemo&staticDev=1"
 ```
 
 `adb reverse` is the trick: it tunnels each phone's loopback to this box over the existing adb link, so **no wifi
