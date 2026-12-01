@@ -141,7 +141,7 @@ remembered), and the journey `tests/net/room-link-join.journey.mjs` fails withou
 the surface never appears) and passes with it. Two bugs had to be fixed for one feature: refusing instead of joining,
 then asking for seat `a` first — held by the creator — and reporting *"that room is full"*.
 
-**The gap it exposed (open):** a phone that loses its local record cannot reclaim its seat — the store identifies seats
+**The gap it exposed (open, decision doc: `docs/seat-recovery.md`):** a phone that loses its local record cannot reclaim its seat — the store identifies seats
 by device id, so a cleared cache/reinstall orphans the old seat and the room answers *"seat a is taken"*. For a couple
 who keeps one room for weeks this matters. Options: a reclaim token in the room link, or letting a seat whose sender is
 absent be taken over after a timeout. **Not decided — it is a product call about how much history a stranger with the
