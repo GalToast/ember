@@ -47,7 +47,13 @@ const mountRoom = async (page, testid, label) => {
     const veil = await page.getByTestId('room-veil').count();
     const veilText = veil ? ((await page.getByTestId('room-veil').textContent()) || '').replace(/\s+/g, ' ').slice(0, 160) : '';
     const where = pending ? 'PENDING PANEL (room opened for a game with no surface — check the stored game id)' : veil ? `VEIL PRESENT, COMPONENT ABSENT (mount bug) veil="${veilText}"` : 'NOTHING OPENED (the click did not reach the overlay)';
-    throw new Error(`${label}: ${testid} did not mount in 15s -> ${where}`);
+    // the error elements carry the CAUSE when the app refused (seat taken, store down, no such room).
+    // Another lane added exactly this to the rooms journey; without it a failure is a 15s timeout with no reason.
+    const errText = await page.evaluate(() => {
+      const pick = (id) => document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? '';
+      return [pick('rooms-error'), pick('hub-room-error')].filter(Boolean).join(' | ');
+    });
+    throw new Error(`${label}: ${testid} did not mount in 15s -> ${where}${errText ? ` [${errText}]` : ''}`);
   }
 };
 
