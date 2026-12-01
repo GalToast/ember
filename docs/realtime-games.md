@@ -29,6 +29,11 @@ Not a new protocol — the room already supports it. They need **a bounded round
 | a shared clock | both phones must agree when the beat starts | nothing yet — and this is the real gap |
 | presence, honestly | if the partner drops, the round must end, not stall | `staleness()` reports silence, but nothing watches a live round |
 
+**The clock is the crux — and its mechanism is now built** (`src/lib/net/beat.ts`, 19 assertions): the round's origin
+is the earliest store stamp among its events, so both phones schedule the same instants from data rather than from
+their own clocks. `silenceMs` and `beatsOfSilence` report silence and deliberately do not judge it; the abandon-vs-pause
+rule below is still the owner's.
+
 **The clock is the crux.** Two phones' wall clocks differ by seconds; a beat scheduled on each phone's own
 `Date.now()` would drift apart exactly where the game is decided. The fix is to let the STORE own the beat: the
 server stamps each event with its own clock, and the round's start time is the first event in that round. Both phones
