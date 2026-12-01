@@ -12,6 +12,24 @@
  *   node scripts/rooms-qa.mjs --spawn-store   # start a private store on a temp dir, kill it at the end
  */
 import { spawn, spawnSync } from 'node:child_process';
+
+/**
+ * The head this run measured, printed with the verdict.
+ *
+ * Three times in one night a green was read against a head it had already left. Every green should carry its own
+ * anchor, computed at run time so it cannot go stale the way a hand-written note does.
+ */
+const gitHead = () => {
+  try {
+    const head = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    const dirty = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).stdout
+      .split(String.fromCharCode(10))
+      .filter(Boolean).length;
+    return dirty ? `${head} (${dirty} dirty files)` : head;
+  } catch {
+    return 'unknown (not a git checkout?)';
+  }
+};
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -38,8 +56,16 @@ const alive = async (url) => {
 
 let storeProcess = null;
 let storeDir = null;
+let previewProcess = null;
 
 const cleanup = () => {
+  if (previewProcess && !previewProcess.killed) {
+    try {
+      previewProcess.kill();
+    } catch {
+      /* already gone */
+    }
+  }
   if (storeProcess && !storeProcess.killed) {
     try {
       storeProcess.kill();
@@ -120,10 +146,36 @@ if (args.has('--build')) {
     process.exit(1);
   }
   console.log(`build is wired to ${host}`);
+
+  // nothing serving? start a preview ourselves rather than telling the operator to open another shell
+  const serving = await fetch(BASE).then((r) => r.ok).catch(() => false);
+  if (!serving) {
+    console.log(`starting a preview on ${BASE}`);
+    previewProcess = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', '4173'], {
+      stdio: 'ignore',
+      shell: true,
+      detached: false,
+    });
+    let up = false;
+    for (let ci = 0; ci < 40; ci++) {
+      await new Promise((r) => setTimeout(r, 250));
+      up = await fetch(BASE).then((r) => r.ok).catch(() => false);
+      if (up) break;
+    }
+    if (!up) {
+      console.error(`
+  FAIL: could not start a preview on ${BASE}
+`);
+      cleanup();
+      process.exit(1);
+    }
+  }
 }
 
 // ---- 3. the journeys -----------------------------------------------------------------------
 const results = [];
+const anchor = gitHead();
+console.log(`HEAD ${anchor}`);
 for (const file of JOURNEYS) {
   process.stdout.write(`\n${file}\n`);
   const run = spawnSync(process.execPath, [file], {
@@ -140,6 +192,6 @@ for (const file of JOURNEYS) {
 }
 
 const failed = results.filter((r) => !r.ok);
-console.log(`\n${failed.length ? `ROOMS QA FAIL (${failed.length} of ${results.length})` : `ROOMS QA PASS (${results.length} journeys)`}`);
+console.log(`\n${failed.length ? `ROOMS QA FAIL (${failed.length} of ${results.length})` : `ROOMS QA PASS (${results.length} journeys)`}  [HEAD ${anchor}]`);
 process.exitCode = failed.length ? 1 : 0;
 await new Promise((r) => setTimeout(r, 200));
