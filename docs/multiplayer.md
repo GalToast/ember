@@ -56,7 +56,7 @@ The mode is a property of the *decision structure*, not of the code:
 | **Trade** | ✅ | ✅ | both rank privately, then one reveal — the 60 s clock is realtime-only |
 | **Signal** | ✅ | ✅ | psychic sets, partner reads; the two-screen split makes the asymmetry real |
 | **Hot & Cold** | ✅ | ✅ | hide / seek, one move each |
-| **Blind Draw** | ⚠️ | ✅ | works, but the warmth feedback wants both watching |
+| **Blind Draw** | ✅ | ✅ | draw, copy BLIND, judge — the drawer is the judge, so no warmth feedback is needed |
 | **Cascade** | ❌ | ✅ | simultaneous taps; its stakes need to be *live* to bite |
 | **Pulse** | ❌ | ✅ | rhythm is the game |
 
@@ -87,8 +87,9 @@ phones change what is possible:
 | **Signal** | `games/signal-room.ts` + `SignalRoom.svelte` | adapter 32 · two-phone 24 |
 | **Hot & Cold** | `games/hot-cold-room.ts` + `HotColdRoom.svelte` | adapter 24 · two-phone 15 |
 | **Trade** | `games/trade-room.ts` + `TradeRoom.svelte` | adapter 24 · two-phone 12 |
+| **Blind Draw** | `games/blind-draw-room.ts` + `BlindDrawRoom.svelte` | adapter 25 · two-phone 12 |
 
-Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the three two-phone journeys; it
+Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the four two-phone journeys; it
 refuses to run unless a store answers *and* the build carries `VITE_ROOMS_URL` — without both the app silently falls
 back to loopback and the journeys test nothing about the wire).
 
@@ -110,9 +111,11 @@ The three that exist all follow the same shape, and the shape is the point:
    sent. If a game has two secret kinds, publish with a public `move` carrying the value instead of revealing the
    seat — Trade does exactly this, because revealing the pick would have handed over the private ranking. The failure
    mode is silent: the partner's phone simply receives the second secret in full, with no error anywhere.
-5. **The hider adjudicates, when the feedback depends on the secret.** Hot & Cold's temperature is a function of the
-   spot; rather than the app computing it, the phone that knows the spot answers. That is both more private and more
-   social.
+5. **Whoever holds the secret adjudicates, when feedback depends on it.** Hot & Cold's temperature is a function of
+   the spot; Blind Draw's score is a function of the stroke. Rather than the app computing either, the phone that
+   holds the secret answers — temperature as a band per tap, the copy as one of three verdicts. This is also where the
+   outside critics' fix and the privacy model become the same change: Blind Draw's fault was "an automatic grader",
+   and letting the drawer judge is exactly what removes the machine from the loop.
 6. **A surface** — `src/components/<Game>Room.svelte`, routed by `room.game` in `GamesHub`, with a `data-phase`
    attribute (every journey asserts on it) and every send going through a checked helper: **`RoomClient.send` returns
    `{ok:false}` instead of throwing, and an unchecked send fails silently.**
