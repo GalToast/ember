@@ -64,6 +64,10 @@ steps, 25 PASS blocks) · `npm run test:rooms` **7 suites** · `npm run qa:rooms
 - `npm run lint` green: decks clean, games valid, FIT OK (max 258 ≤ 260).
 - `npm run check` green: errors 34 / baseline 36 / **new 0**.
 
+**Waiting on the owner** (not tasks, choices): [`docs/OPEN-DECISIONS.md`](OPEN-DECISIONS.md) — where the room store
+lives, whether a realtime round abandons or pauses, and whether A Life shows its numbers. Each entry has a
+recommendation and says exactly what unblocks it.
+
 ## Gates and what they are for
 
 | command | gates |
