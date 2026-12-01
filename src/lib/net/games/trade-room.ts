@@ -82,6 +82,16 @@ export function publishPick(roundIndex: number, pick: string, seat: Seat = first
 }
 
 /** Named variant for callers that already know which seat is publishing. */
+/**
+ * Turn the page on a resolved round.
+ *
+ * Without this the result had nowhere to live: it appeared and the next round began in the same frame. One move,
+ * from whichever phone looks first, and both advance together because it is on the wire.
+ */
+export function turnPage(roundIndex: number): Send {
+  return { type: 'move', payload: { round: roundIndex, turned: true } };
+}
+
 export function publishPickAs(seat: Seat, roundIndex: number, pick: string): Send {
   return { type: 'move', payload: { round: roundIndex, pick, published: true, seat } };
 }
@@ -118,6 +128,8 @@ interface Acc {
   published: Partial<Record<Seat, string>>;
   /** public "I have chosen" markers — the only way either phone learns the other is ready */
   ready: Partial<Record<Seat, boolean>>;
+  /** someone has turned the page on this round's RESULT — see turnPage */
+  turned: Partial<Record<Seat, boolean>>;
 }
 
 export function project(events: RoomEvent[], seat: Seat): TradeView {
@@ -126,7 +138,7 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   const at = (r: number): Acc => {
     let a = rounds.get(r);
     if (!a) {
-      a = { rankings: {}, picks: {}, published: {}, ready: {} };
+      a = { rankings: {}, picks: {}, published: {}, ready: {}, turned: {} };
       rounds.set(r, a);
     }
     return a;
@@ -149,6 +161,9 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
     if (e.type === 'move' && payload.pickReady === true && (e.seat === 'a' || e.seat === 'b')) {
       acc.ready[e.seat as Seat] = true;
     }
+      if (e.type === 'move' && payload.turned === true && (e.seat === 'a' || e.seat === 'b')) {
+        acc.turned[e.seat as Seat] = true;
+      }
     if (e.type === 'move' && payload.published === true && typeof payload.pick === 'string' && (payload.seat === 'a' || payload.seat === 'b')) {
       acc.published[payload.seat as Seat] = payload.pick;
     }
@@ -158,7 +173,7 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   const other: Seat = seat === 'a' ? 'b' : 'a';
 
   const build = (r: number): RoundView => {
-    const a: Acc = rounds.get(r) ?? { rankings: {}, picks: {}, published: {}, ready: {} };
+    const a: Acc = rounds.get(r) ?? { rankings: {}, picks: {}, published: {}, ready: {}, turned: {} };
     const myRanking = a.rankings[seat] ?? [];
     // your own pick is visible to you immediately (it is your secret); the partner's only once published
     let myPick: string | null = a.published[seat] ?? a.picks[seat] ?? null;
@@ -180,16 +195,21 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
     };
   };
 
-  // the current round is the first that is not resolved
+  /**
+   * The round in front of the pair: the first that is neither unresolved NOR turned.
+   *
+   * The first version stopped at "the first that is not resolved", which advanced past a round the instant it
+   * resolved — so 'resolved', the whole payoff of the game, could never be displayed. Same defect as Blind
+   * Draw's unreachable 'reveal', found the same way: playing it on two phones and watching both jump to the
+   * next round with no result. A result now stays on screen until someone turns the page.
+   */
   let current = 0;
   for (let r = 0; r < ROUNDS; r++) {
     const rv = build(r);
-    const resolved = rv.outcome !== null;
-    if (!resolved) {
-      current = r;
-      break;
-    }
+    const accR = rounds.get(r);
+    const turned = Boolean(accR?.turned.a || accR?.turned.b);
     current = r;
+    if (rv.outcome === null || !turned) break;
   }
 
   const round = build(current);
@@ -210,8 +230,9 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
     phase = 'pick';
     mine = true;
   } else if (round.outcome) {
+    // turning the page belongs to whoever is looking at it: async means either could be first
     phase = 'resolved';
-    mine = current + 1 < ROUNDS;
+    mine = true;
   } else if (bothPicksIn) {
     // both have chosen; whoever may publish does so
     if (!myPublished && (seat === first || theirPublished)) {
@@ -227,7 +248,8 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   }
 
   const all = [...Array(ROUNDS).keys()].map(build);
-  const done = all.every((rv) => rv.outcome !== null);
+  const lastTurned = Boolean(rounds.get(ROUNDS - 1)?.turned.a || rounds.get(ROUNDS - 1)?.turned.b);
+  const done = all.every((rv) => rv.outcome !== null) && lastTurned;
   const mineTotal = all.reduce((n, rv) => n + (rv.myValue ?? 0), 0);
 
   return { roundIndex: current, phase: done ? 'end' : phase, mine, first, round, rounds: all, mineTotal, done };

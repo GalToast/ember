@@ -5,7 +5,7 @@
  * seat ranks privately, and only the pick is ever published. The assertions that matter are the privacy ones.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { sendRanking, sendPick, publishPickAs, project, firstRevealer, pointsFor, waitingLine } from '../../src/lib/net/games/trade-room.ts';
+import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine } from '../../src/lib/net/games/trade-room.ts';
 import { ROUNDS } from '../../src/lib/minigames/trade.ts';
 
 let pass = 0; let fail = 0;
@@ -69,7 +69,16 @@ va = project(A.events, 'a');
 vb = project(B.events, 'b');
 check('disagreement resolves as expired', va.rounds[0].outcome === 'expired' && vb.rounds[0].outcome === 'expired', { a: va.rounds[0].outcome, b: vb.rounds[0].outcome });
 check('an expired round scores nothing for anyone', va.rounds[0].myValue === null && vb.rounds[0].myValue === null, { a: va.rounds[0].myValue, b: vb.rounds[0].myValue });
-check('the view moves to the next round', va.roundIndex === 1, va.roundIndex);
+check('the pair SEES the result instead of being moved on', va.roundIndex === 0 && va.phase === 'resolved', { round: va.roundIndex, phase: va.phase });
+check('and the other phone sees it too, in the same round', vb.roundIndex === 0 && vb.phase === 'resolved', { round: vb.roundIndex, phase: vb.phase });
+check('the result names both picks — and only the picks', va.round.myPick === 'p01' && va.round.theirPick === 'p08', { mine: va.round.myPick, theirs: va.round.theirPick });
+check('neither phone has the other ranking', va.rounds[0].theirValue === null && vb.rounds[0].theirValue === null);
+
+// either phone can turn the page, and the move is on the wire so both advance together
+await B.send(...Object.values(turnPage(0)));
+await sync();
+va = project(A.events, 'a');
+check('turning the page advances BOTH phones', va.roundIndex === 1, va.roundIndex);
 
 // ---- agreement scores from YOUR OWN values ---------------------------------------------
 await A.send(...Object.values(sendRanking(1, rankA)));

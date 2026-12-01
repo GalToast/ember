@@ -14,6 +14,7 @@
     sendRanking,
     sendPick,
     publishPickAs,
+    turnPage,
     waitingLine,
     pointsFor,
     PROMPT_COUNT,
@@ -96,6 +97,17 @@
     await sendOrThrow(publishPickAs(seat, view.roundIndex, view.round.myPick));
   });
 
+  /**
+   * Turn the page on the result.
+   *
+   * The adapter now HOLDS the resolved round on screen until someone asks for the next one — before this, the
+   * result flashed past in the same frame as the next ranking, so a couple never learned whether they matched.
+   * Either phone may turn it; the move is on the wire, so both advance together.
+   */
+  const next = () => act(async () => {
+    await sendOrThrow(turnPage(view.roundIndex));
+  });
+
   const textFor = (id: string) => view.round.promptSet.find((p) => p.id === id)?.text ?? id;
   const worth = (id: string) => pointsFor(order, id);
   const iAmFirst = $derived(view.first === seat);
@@ -142,6 +154,9 @@
     {#if view.round.outcome === 'agreed' && view.round.myValue}
       <p class="worth" data-testid="trade-room-worth">that was worth {view.round.myValue} to you</p>
     {/if}
+    <button class="primary" type="button" disabled={busy} data-testid="trade-room-next" onclick={next}>
+      {view.roundIndex + 1 < ROUNDS ? 'Next round' : 'Finish the run'}
+    </button>
   {:else}
     <p class="sub" data-testid="trade-room-waiting">waiting on them</p>
     <button class="ghost" type="button" disabled={busy} data-testid="trade-room-refresh" onclick={() => void refresh()}>Check again</button>

@@ -94,6 +94,14 @@ await B.waitForTimeout(1500);
 // ---- both agree the round is settled, and each scores from their OWN list ------------------
 const aHist = (await A.getByTestId('trade-room-history').textContent()) || '';
 const bHist = (await B.getByTestId('trade-room-history').textContent()) || '';
+// the result must be VISIBLE, not skipped: the pair never learned whether they matched before this
+check('the outcome is on screen, not jumped past', (await A.getByTestId('trade-room').getAttribute('data-phase')) === 'resolved' && (await B.getByTestId('trade-room').getAttribute('data-phase')) === 'resolved');
+check('both phones name the outcome', (await A.getByTestId('trade-room-outcome').count()) === 1 && (await B.getByTestId('trade-room-outcome').count()) === 1);
+await B.getByTestId('trade-room-next').click();
+await A.waitForTimeout(1300);
+await B.waitForTimeout(1300);
+check('one phone turns the page and BOTH advance', (await A.getByTestId('trade-room').getAttribute('data-round')) === '1' && (await B.getByTestId('trade-room').getAttribute('data-round')) === '1', { a: await A.getByTestId('trade-room').getAttribute('data-round'), b: await B.getByTestId('trade-room').getAttribute('data-round') });
+
 check('both phones show round 1 as agreed', /r1\s*agreed/.test(aHist.replace(/\s+/g, ' ')) && /r1\s*agreed/.test(bHist.replace(/\s+/g, ' ')), { aHist, bHist });
 check("A's total comes from A's own ranking", /1\s*$|your total \d+/.test((await A.getByTestId('trade-room-score').textContent()) || ''), await A.getByTestId('trade-room-score').textContent());
 
