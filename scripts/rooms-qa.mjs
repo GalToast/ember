@@ -45,6 +45,7 @@ const JOURNEYS = [
   'tests/net/trade-two-phones.journey.mjs',
   'tests/net/blind-draw-two-phones.journey.mjs',
   'tests/net/room-link-join.journey.mjs',
+  'tests/net/room-tap-floors.journey.mjs',
 ];
 
 const alive = async (url) => {
