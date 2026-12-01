@@ -89,6 +89,20 @@ phones change what is possible:
 | **Trade** | `games/trade-room.ts` + `TradeRoom.svelte` | adapter 24 · two-phone 12 |
 | **Blind Draw** | `games/blind-draw-room.ts` + `BlindDrawRoom.svelte` | adapter 25 · two-phone 12 |
 
+## Where the room version must differ from one phone — stated, not drifted
+
+**Trade's expired round has no fallback, and cannot have one.**
+
+On one phone, an expired Trade round still plays the prompt that both players ranked highest in common
+(`fallbackPick` in `src/lib/minigames/trade.ts`), so "the night never dead-ends". The room version shows the expiry and
+moves on. That looks like drift and is not: computing that fallback requires **both private rankings on one device**,
+which is the single thing this version exists to prevent. The one-phone engine can do it because the phone already holds
+both tables; the room cannot, and asking the seats to publish rankings to enable it would undo the game.
+
+So the room's expiry costs the round's value and says so, instead of substituting a shared pick. If a future revision
+wants the one-phone behaviour here, it needs a rule that leaks ONE CELL (e.g. "you ranked their pick 5th") rather than
+the list — a real design change with its own privacy argument, not a port.
+
 ## Tested on real phones (2026-12-01)
 
 Both games' whole point is two devices, so a Chromium pair is evidence with a caveat. First real session:

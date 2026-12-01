@@ -269,7 +269,12 @@ export function waitingLine(view: TradeView): string {
     case 'resolved':
       // the standing line must not repeat the outcome paragraph below it, and it must never show a prompt ID —
       // 'you both chose p01' was on a real phone's screen while the human-readable line sat right under it
-      return view.round.outcome === 'agreed' ? 'you both chose the same one' : 'you chose different things';
+      // on one phone an expired round still plays a fallback (both rankings are on that device); the room cannot
+  // compute one without seeing both private lists, so the cost is stated instead of softened. See
+  // docs/multiplayer.md, 'Where the room version must differ from one phone'.
+  return view.round.outcome === 'agreed'
+    ? 'you both chose the same one'
+    : 'you chose different things — neither of you scores that one';
     default:
       return 'that is the game';
   }

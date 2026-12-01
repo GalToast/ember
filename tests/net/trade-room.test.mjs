@@ -69,6 +69,10 @@ va = project(A.events, 'a');
 vb = project(B.events, 'b');
 check('disagreement resolves as expired', va.rounds[0].outcome === 'expired' && vb.rounds[0].outcome === 'expired', { a: va.rounds[0].outcome, b: vb.rounds[0].outcome });
 check('an expired round scores nothing for anyone', va.rounds[0].myValue === null && vb.rounds[0].myValue === null, { a: va.rounds[0].myValue, b: vb.rounds[0].myValue });
+check('and the expiry NAMES its cost rather than softening it', /neither of you scores that one/.test(waitingLine(va)), waitingLine(va));
+// the one-phone engine plays a fallback here because it holds both rankings; the room cannot, and quietly
+// porting that would publish the private lists this game exists to keep home (docs/multiplayer.md)
+check('no fallback pick is disclosed in an expired round', va.round.theirPick === 'p08' && va.round.myPick === 'p01', { mine: va.round.myPick, theirs: va.round.theirPick });
 check('the pair SEES the result instead of being moved on', va.roundIndex === 0 && va.phase === 'resolved', { round: va.roundIndex, phase: va.phase });
 check('and the other phone sees it too, in the same round', vb.roundIndex === 0 && vb.phase === 'resolved', { round: vb.roundIndex, phase: vb.phase });
 check('the result names both picks — and only the picks', va.round.myPick === 'p01' && va.round.theirPick === 'p08', { mine: va.round.myPick, theirs: va.round.theirPick });
