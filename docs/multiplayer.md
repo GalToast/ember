@@ -114,6 +114,10 @@ routing and no LAN IP** are involved. It is also where the first hour went:
   phone's room binding and its device identity. In production this is one fixed origin.
 - **`svc power stayon true`** on both, or the screens lock mid-game.
 
+**Games played on hardware (2026-12-01):** Blind Draw (full round, both roles), Hot & Cold (hide, seek, answer), and
+Signal (commit dials, read the hidden one, reveal). **Trade is still browser-only.** Signal also confirmed the phone can
+rotate to landscape mid-game without losing the round.
+
 **What only a real phone found:**
 
 1. a copier in a room with **no events at all** was told *"waiting for them to judge"* — a judgement that could not
