@@ -22,7 +22,7 @@
   import HotColdRoom from './HotColdRoom.svelte';
   import TradeRoom from './TradeRoom.svelte';
   import BlindDrawRoom from './BlindDrawRoom.svelte';
-  import { clientFor, getIdentity } from '../lib/net/session';
+  import { clientFor, joinRoomFromLink, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
   import { GAME_LIST } from '../lib/closer';
@@ -97,9 +97,10 @@
   const openRoom = async (code: string) => {
     roomError = '';
     try {
-      const found = await clientFor(code);
+      // a link from a partner arrives on a phone that has never seen the room: join it rather than refusing it
+      const found = (await clientFor(code)) ?? (await joinRoomFromLink(code));
       if (!found) {
-        roomError = 'that room is not on this phone any more';
+        roomError = 'that room is full';
         return;
       }
       // the room's GAME decides the surface. The first version always opened Signal, so a Trade room silently

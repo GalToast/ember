@@ -121,6 +121,12 @@ routing and no LAN IP** are involved. It is also where the first hour went:
 2. the judge screen said **"you are drawing"** while asking for a verdict (fixed).
 3. the status line was printed **twice** in the waiting panel (fixed).
 
+**A room link now works on the phone that has never seen it.** `?room=ABCD` used to answer *"that room is not on this
+phone any more"* — on exactly the phone the link was meant for. The router now joins the room (free seat, then
+remembered), and the journey `tests/net/room-link-join.journey.mjs` fails without the fix (verified by reverting it:
+the surface never appears) and passes with it. Two bugs had to be fixed for one feature: refusing instead of joining,
+then asking for seat `a` first — held by the creator — and reporting *"that room is full"*.
+
 **The gap it exposed (open):** a phone that loses its local record cannot reclaim its seat — the store identifies seats
 by device id, so a cleared cache/reinstall orphans the old seat and the room answers *"seat a is taken"*. For a couple
 who keeps one room for weeks this matters. Options: a reclaim token in the room link, or letting a seat whose sender is

@@ -130,5 +130,49 @@ export async function clientFor(code: string): Promise<{ client: RoomClient; sea
   };
 }
 
+/**
+ * A client for a room this device is NOT yet in — by joining it.
+ *
+ * The whole point of a four-letter code is that one person sends it to the other, so `?room=ABCD` opened on the
+ * PARTNER'S phone has to work. It did not: the router answered "that room is not on this phone any more", which is
+ * precisely the phone the link was meant for. (Found by opening such a link on a second real phone.)
+ *
+ * Joining takes the same path as the Join button — the free seat, then remember it — so the two routes cannot drift.
+ * A room with no free seat returns null and the caller keeps its own wording.
+ */
+export async function joinRoomFromLink(code: string): Promise<{ client: RoomClient; seat: 'a' | 'b' } | null> {
+  const existing = await clientFor(code);
+  if (existing) return existing;
+  const identity = await getIdentity();
+  const transport = getTransport();
+  // ask for the seat the JOIN BUTTON asks for first ('b'), then fall back to 'a' — the creator holds 'a', so a link
+  // opened by the partner must try 'b' BEFORE concluding the room is full. (First version asked for 'a', got a
+  // legitimate "seat a is taken", and told the partner the room was full.)
+  let room: Awaited<ReturnType<typeof transport.join>> | null = null;
+  for (const wanted of ['b', 'a'] as const) {
+    try {
+      room = await transport.join(code, wanted, identity.id);
+      break;
+    } catch (e) {
+      if (!/taken/.test(String((e as Error).message ?? e))) throw e;
+    }
+  }
+  if (!room) return null;
+  // room.seats is seat -> id, so the seat this device just took is the one holding our id
+  const taken = (['a', 'b'] as const).find((seat) => room.seats[seat] === identity.id);
+  if (!taken) return null;
+  await rememberRoom(identity, {
+    code,
+    seat: taken,
+    cursor: 0,
+    turn: null,
+    game: room.game,
+    lastAt: Date.now(),
+    joinedAt: Date.now(),
+  });
+  return { client: new RoomClient(transport, code, taken, identity.id, 0), seat: taken };
+}
+
+
 export { RoomClient };
 export type { Transport };
