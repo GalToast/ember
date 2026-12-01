@@ -91,6 +91,23 @@ export async function forgetRoomEverywhere(identity: Identity, code: string): Pr
   return next;
 }
 
+/**
+ * Keep the stored turn in step with what the game says, so the home screen can answer "is it on me?".
+ *
+ * The room itself has no turn for these games — a Signal round is not seat A's then seat B's in any way the protocol
+ * understands. But each game's projection KNOWS whose move it is, and the room list is the one place a couple looks
+ * between sessions. So the surface reports it back after every refresh. Without this the list says "either of you"
+ * forever, which is the least useful thing it could say.
+ */
+export async function syncRoomTurn(code: string, yourMove: boolean, seat: 'a' | 'b'): Promise<void> {
+  const identity = await getIdentity();
+  const stored = identity.rooms.find((r) => r.code === code);
+  if (!stored) return;
+  const turn = yourMove ? seat : seat === 'a' ? 'b' : 'a';
+  if (stored.turn === turn) return;
+  await rememberRoom(identity, { ...stored, turn, lastAt: Date.now() });
+}
+
 /** A client for a room this device is already in. Returns null if the room is not one of ours. */
 export async function clientFor(code: string): Promise<{ client: RoomClient; seat: 'a' | 'b' } | null> {
   const identity = await getIdentity();

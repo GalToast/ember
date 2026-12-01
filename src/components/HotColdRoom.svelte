@@ -17,6 +17,7 @@
   } from '../lib/net/games/hot-cold-room';
   import { DIFFICULTIES, MAX_TAPS, ROUNDS, radiusFor, rewardFor, type Difficulty, type Point } from '../lib/minigames/hot-cold';
   import { RoomClient } from '../lib/net/transport';
+  import { syncRoomTurn } from '../lib/net/session';
   import type { Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
 
@@ -36,6 +37,7 @@
       return;
     }
     view = project(client.events, seat);
+    void syncRoomTurn(code, view.mine, seat);
   };
 
   $effect(() => {

@@ -68,6 +68,23 @@ await setDial(A, 'pace', 2);
 await setDial(A, 'closeness', 4);
 await A.getByTestId('signal-room-set').click();
 await A.waitForTimeout(1200);
+// the stored turn is what the home screen reads between sessions: after A sets, it must say B's move
+{
+  // propagation is asynchronous (SSE), so poll rather than sample once: the claim is "eventually it says B's move"
+  const readTurn = () => B.evaluate((code) => {
+    const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
+    const r = id?.rooms?.find((x) => x.code === code);
+    return r ? r.turn : null;
+  }, code);
+  let storedB = null;
+  for (let i = 0; i < 20; i++) {
+    storedB = await readTurn();
+    if (storedB === 'b') break;
+    await B.waitForTimeout(250);
+  }
+  check("B's stored room says it is B's move (the home screen can answer it)", storedB === 'b', storedB);
+}
+
 check('phone A now waits for B to read it', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await A.getByTestId('signal-room').getAttribute('data-phase'));
 
 // ---- B sees the handover, WITHOUT the target ---------------------------------------------

@@ -39,11 +39,21 @@
       return;
     }
     view = project(client.events, seat);
-    // the partner's move may have landed; keep the stored cursor current so the list stays truthful
+    /**
+     * ONE WRITE for cursor and turn.
+     *
+     * These were two: syncRoomTurn wrote the turn, then this block wrote the cursor using a `stored` snapshot taken
+     * BEFORE that write — so the second write put the old turn back. Two writers, one record, last one wins with stale
+     * data. The home screen then said "it is on you" forever, which is the one thing it must get right.
+     */
     const identity = await getIdentity();
     const stored = identity.rooms.find((r) => r.code === code);
-    if (stored && stored.cursor !== client.position.cursor) {
-      await rememberRoom(identity, { ...stored, cursor: client.position.cursor, lastAt: Date.now() });
+    if (stored) {
+      const turn: 'a' | 'b' = view.mine ? seat : seat === 'a' ? 'b' : 'a';
+      const cursor = client.position.cursor;
+      if (stored.cursor !== cursor || stored.turn !== turn) {
+        await rememberRoom(identity, { ...stored, cursor, turn, lastAt: Date.now() });
+      }
     }
   };
 
