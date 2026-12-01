@@ -221,8 +221,13 @@ export function waitingLine(view: BlindDrawView): string {
       return 'copy the shape from the word alone — you cannot see their line, and they will judge how close you came.';
     case 'judge':
       return 'they have drawn their copy. Only you can see how close it is.';
-    case 'waiting':
-      return view.iAmDrawer ? 'waiting for them to draw' : 'waiting for them to judge';
+    case 'waiting': {
+      // A real phone caught this: with no events at all, the copier was told to wait for a JUDGEMENT that could not
+      // exist yet. 'waiting' is three different situations and the copy must say which one it is.
+      if (view.round.copy) return 'waiting for them to judge';
+      if (view.round.shape) return 'waiting for them to draw';
+      return view.iAmDrawer ? 'waiting for them to copy' : 'waiting for them to draw';
+    }
     default:
       return 'that is the run';
   }

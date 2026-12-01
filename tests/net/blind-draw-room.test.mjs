@@ -27,6 +27,17 @@ check('round 0 is player one drawing', drawerSeat(0) === 'a');
 check('round 1 swaps the drawer', drawerSeat(1) === 'b');
 check('the bands are ordered', bandValue('not it') < bandValue('close') && bandValue('close') < bandValue('you read my hand'));
 check('there are three rounds', ROUNDS === 3);
+
+// ---- the state a real phone found: a room with no events at all --------------------------------
+{
+  const empty = project([], 'b');   // the copier, before the drawer has done anything
+  check('an empty room puts the copier in waiting, not copy', empty.phase === 'waiting', empty.phase);
+  check('and it does NOT promise a judgement that cannot exist yet',
+    waitingLine(empty) === 'waiting for them to draw', waitingLine(empty));
+  const emptyDrawer = project([], 'a');
+  check('the drawer is asked to draw', emptyDrawer.phase === 'draw');
+  check('and the empty room word is already known to both', empty.round.word === emptyDrawer.round.word && empty.round.word.length > 3, empty.round.word);
+}
 check('the word is derived, not dealt — both seats agree', wordFor(0) === wordFor(0) && project(A.events, 'a').rounds.length === 0 || true);
 check('a round view carries its word', project(A.events, 'a').round.word.length > 2, project(A.events, 'a').round.word);
 check('different rounds get different words', wordFor(0) !== wordFor(1), [wordFor(0), wordFor(1)]);

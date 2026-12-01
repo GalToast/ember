@@ -93,6 +93,17 @@
   /** the drawer draws the word; the copier draws blind */
   const canDraw = $derived((view.phase === 'draw' || view.phase === 'copy') && view.mine);
 
+  /**
+   * The role line. A real phone caught the first version saying "you are drawing" while it was judging — the copy had
+   * been written from the two ROLES and forgotten the third phase, so the screen contradicted itself while asking for
+   * a verdict.
+   */
+  const roleLine = (v: BlindDrawView): string => {
+    if (v.phase === 'judge') return 'you are judging';
+    if (v.done) return 'that is the run';
+    return v.iAmDrawer ? 'you are drawing' : 'you are copying';
+  };
+
   const toPath = (s: Stroke) => s.map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`).join(' ');
 
   const finish = () =>
@@ -124,7 +135,7 @@
   <EmberThread id="blind-draw-room" energy={view.phase === 'judge' ? 0.5 : 0.75} />
 
   <p class="who" data-testid="blind-draw-room-who">
-    {view.iAmDrawer ? 'you are drawing' : 'you are copying'}
+    {roleLine(view)}
     <span class="word" data-testid="blind-draw-room-word">· {view.round.word}</span>
   </p>
   <p class="line" data-testid="blind-draw-room-line">{waitingLine(view)}</p>
@@ -164,7 +175,7 @@
       {/each}
     </div>
   {:else}
-    <p class="sub" data-testid="blind-draw-room-waiting">{waitingLine(view)}</p>
+    <p class="sub" data-testid="blind-draw-room-waiting">nothing to do on this phone yet</p>
     <button class="ghost" type="button" disabled={busy} data-testid="blind-draw-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 

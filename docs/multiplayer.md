@@ -89,6 +89,44 @@ phones change what is possible:
 | **Trade** | `games/trade-room.ts` + `TradeRoom.svelte` | adapter 24 · two-phone 12 |
 | **Blind Draw** | `games/blind-draw-room.ts` + `BlindDrawRoom.svelte` | adapter 25 · two-phone 12 |
 
+## Tested on real phones (2026-12-01)
+
+Both games' whole point is two devices, so a Chromium pair is evidence with a caveat. First real session:
+**OnePlus 7T Pro (USB) + Samsung S23 (wireless adb)**, both on Chrome, Blind Draw played end to end — draw, blind copy,
+judge, reveal, next round with the roles swapped.
+
+**How they were wired (repeatable):**
+
+```
+adb reverse tcp:4173 tcp:4173     # app (vite preview)
+adb reverse tcp:8891 tcp:8891     # the room store
+am start -a android.intent.action.VIEW -d 'http://127.0.0.1:4173/?nodemo&staticDev=1'
+```
+
+`adb reverse` is the trick: it tunnels each phone's loopback to this box over the existing adb link, so **no wifi
+routing and no LAN IP** are involved. It is also where the first hour went:
+
+- **`localhost` is not `127.0.0.1` on Android.** Chrome on the S23 resolved `localhost` to `::1`, and adb reverse binds
+  IPv4 only → `ERR_CONNECTION_REFUSED`, while `curl localhost` on the same phone worked (IPv4). Use `127.0.0.1`.
+- **A wireless adb transport silently drops its reverses** when it reconnects. `adb reverse --list` is the check; the
+  probes returning 000 are the symptom.
+- **The origin must stay stable.** `localhost` and `127.0.0.1` are different storage origins, so switching lost the
+  phone's room binding and its device identity. In production this is one fixed origin.
+- **`svc power stayon true`** on both, or the screens lock mid-game.
+
+**What only a real phone found:**
+
+1. a copier in a room with **no events at all** was told *"waiting for them to judge"* — a judgement that could not
+   exist yet. `waiting` is three states and the copy must say which (fixed, with a test).
+2. the judge screen said **"you are drawing"** while asking for a verdict (fixed).
+3. the status line was printed **twice** in the waiting panel (fixed).
+
+**The gap it exposed (open):** a phone that loses its local record cannot reclaim its seat — the store identifies seats
+by device id, so a cleared cache/reinstall orphans the old seat and the room answers *"seat a is taken"*. For a couple
+who keeps one room for weeks this matters. Options: a reclaim token in the room link, or letting a seat whose sender is
+absent be taken over after a timeout. **Not decided — it is a product call about how much history a stranger with the
+code could inherit.**
+
 Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the four two-phone journeys; it
 refuses to run unless a store answers *and* the build carries `VITE_ROOMS_URL` — without both the app silently falls
 back to loopback and the journeys test nothing about the wire).
