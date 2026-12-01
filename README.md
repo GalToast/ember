@@ -2,7 +2,7 @@
 
 A couples party game for one phone and a TV. Truth, dare, challenges, ice breakers, and conversation cards that escalate from laughs to heat — built to get two people sitting down, wrapped around each other, actually talking.
 
-**Live: https://galtoast.github.io/ember/** — installable PWA, plays offline, zero backend, nothing leaves the device. Android APK via Capacitor (sideloaded).
+**Live: https://galtoast.github.io/ember/** — installable PWA, plays offline, zero backend for everything single-device: cards, decks, nights and the games all run on the phone, nothing leaves it. Android APK via Capacitor (sideloaded). Two-phone rooms are the one exception and need a small store you host yourself — see [Two phones](#two-phones).
 
 ## The decks
 
@@ -27,7 +27,7 @@ Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (
 - **Heat scale 1-10** — the old flat 1-4 scale is now ten rungs so "hotter" is additive, not a redefinition; the meter is five dots with half-steps (each dot owns two levels, an odd level renders half-lit); content was reclassified onto the scale (afterdark widened to [4,5,6], eight curious cards corrected down, inferno re-mapped)
 - **Heat ceiling + adult preflight** — choose a ceiling before the night (default 6); adult decks require both people to confirm they are 18+ and choosing together. Changing mode or decks clears that opt-in. The ceiling persists with the night and the safeword reminder fires from level 7
 - **Pause/resume** — pause from the play screen; card timers freeze and their remaining seconds survive reload. Hiding the document auto-pauses a live card
-- **Privacy & data** — export/import every `ember.*` store, or arm a two-step delete-all. Data stays in browser localStorage (not encrypted); Android backups are disabled and screenshot/recents protection is optional
+- **Privacy & data** — export/import every `ember.*` store, or arm a two-step delete-all. Data stays in browser localStorage (not encrypted); Android backups are disabled and screenshot/recents protection is optional. The only thing that ever leaves the device is a two-phone room, and only when you start one — see [Two phones](#two-phones)
 - **Request tokens** — 3 each per night; spend one and the next card is a playful invitation. Skip and Soften remain available. Unspent requests are named at the finale without guilt or obligation
 - **`speak:` dares** — a second line delivered *while* the dare happens: physical act + meaningful words at the same time
 - **Soften** — every dare and challenge ships with a lower-heat variant, one tap away; the retire undo bar echoes the card's own words so a mis-tap is recognizable in the dark
@@ -43,6 +43,38 @@ Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (
 - **Our Deck** — write your own cards in-app (live house-rule validation, author attribution, export/import as JSON)
 - **Sound** — Web Audio synthesis: deal whoosh, bomb sting, timer ticks, celebration swell; mute toggle persisted
 - **Celebration ending** — every night ends warm, by design (peak-end rule, enforced by the engine)
+
+## Two phones
+
+Three games also play across two phones, because their whole point is information one of you holds and the other
+doesn't:
+
+| Game | What is hidden | Who holds it |
+|---|---|---|
+| **Signal** | the meaning of a prompt | the psychic, who sets three dials and hands over two |
+| **Hot & Cold** | where the spot is | the hider, who answers each tap with a band |
+| **Trade** | what each prompt is worth | you, privately — only your pick is ever published |
+
+The app used to hold all three of those things itself, which meant a couple was co-playing a machine. Now a player
+holds them, and **the other phone is never sent them** — secrets are redacted at the wire, not hidden in the UI, so
+reading your partner's answer out of a devtools panel is not possible.
+
+Rooms come in two flavours from the same protocol: **realtime** (both on, events arrive as they happen) and **async**
+(take your move when you can; the home screen says "your move" or "waiting on Wren"). A room is a four-letter code
+you can send as a link.
+
+### The one thing that leaves the device
+
+A room needs somewhere for both phones to meet, so two-phone play uses a small store (`server/rooms.mjs` — one Node
+file, JSON files, no database, no third-party service). Nothing else in the app talks to it, and the app is fully
+playable without it.
+
+What the store sees: the room code, two device ids, the moves, and which seat they belong to. What it never sees on
+the wrong phone: your secret. It serves the same room differently to each seat, and that is enforced server-side.
+
+Self-host it — `docker compose up -d --build`, or the systemd unit in `deploy/` — then build with
+`VITE_ROOMS_URL=https://your-host`. Full detail, including what a deployment must not get wrong: `docs/deploy-store.md`.
+Why Cascade and Pulse cannot join this list: `docs/realtime-games.md`.
 
 ## Content-as-code
 
