@@ -34,6 +34,15 @@ is the earliest store stamp among its events, so both phones schedule the same i
 their own clocks. `silenceMs` and `beatsOfSilence` report silence and deliberately do not judge it; the abandon-vs-pause
 rule below is still the owner's.
 
+**Latency is part of the score, and that is the problem to solve before Pulse.** A tap is stamped by the STORE when it
+arrives, not by the hand that made it, so a player on a slower leg of wifi is scored against the network. Two players
+on the same router can differ by 40-80 ms, and a rhythm tolerance of 120 ms is then decided partly by the router.
+`src/lib/net/beat.ts` now carries the tools: `clockOffset` (one-way estimate, error = the network leg), `toStoreClock`
+so a locally-timed tap can be reported in store time, `judgeTap` (signed distance, not just hit/miss), and
+`toleranceIsFair` — which refuses a tolerance narrower than twice the measured error, because that game is a network
+test wearing a rhythm costume. What is still missing is a round-trip probe: the store does not echo a client timestamp,
+so the offset cannot be tightened beyond one leg. **That is a protocol change, and it is the gate on Pulse.**
+
 **The clock is the crux.** Two phones' wall clocks differ by seconds; a beat scheduled on each phone's own
 `Date.now()` would drift apart exactly where the game is decided. The fix is to let the STORE own the beat: the
 server stamps each event with its own clock, and the round's start time is the first event in that round. Both phones

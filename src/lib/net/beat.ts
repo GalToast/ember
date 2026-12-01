@@ -98,3 +98,49 @@ export function silenceMs(
 export function beatsOfSilence(ms: number, intervalMs: number): number {
   return Math.floor(ms / Math.max(1, intervalMs));
 }
+
+/**
+ * LATENCY IS PART OF THE SCORE, and that is the realtime problem nobody has solved yet.
+ *
+ * A tap is stamped by the STORE when it arrives, not by the hand that made it. So a player on a slower leg of wifi is
+ * scored against the store's receipt time, and the game quietly measures the network instead of the pair. Two players
+ * two meters apart on the same router can differ by 40-80 ms; a rhythm game whose tolerance is 120 ms is then decided
+ * partly by the router.
+ *
+ * The fix is an offset, measured once per session, so a phone can report *store-clock* time for a tap it timed locally:
+ *
+ *   send at localSend  ->  store answers with its own stamp at storeAt
+ *   offset ≈ storeAt - localSend        (one-way guess; the error is the network leg)
+ *
+ * A round-trip probe does better — it bounds the error by the two legs separately — but it needs the store to echo a
+ * client timestamp, which the protocol does not carry yet. Until it does, this function is honest about being a
+ * one-way estimate and callers should treat ±RTT/2 as the error band.
+ */
+export function clockOffset(localSendAt: number, storeAt: number): number {
+  if (!Number.isFinite(localSendAt) || !Number.isFinite(storeAt)) return 0;
+  return storeAt - localSendAt;
+}
+
+/** Local time expressed in the store's clock, so a tap can be compared with a beat origin. */
+export function toStoreClock(localAt: number, offset: number): number {
+  return localAt + offset;
+}
+
+/**
+ * Whether a tap landed on a beat, given the tolerance both players agreed to.
+ *
+ * Returns the signed distance in ms (negative = early) and whether it counts. Reporting the distance rather than a
+ * boolean is deliberate: "you were 30 ms early" is feedback a couple can act on, and it is the only way to tell a
+ * mis-timed pair from a broken connection.
+ */
+export function judgeTap(localAt: number, origin: number, n: number, intervalMs: number, offset: number, toleranceMs: number):
+  { deltaMs: number; landed: boolean } {
+  const at = toStoreClock(localAt, offset);
+  const deltaMs = at - beatAt(origin, n, intervalMs);
+  return { deltaMs, landed: Math.abs(deltaMs) <= Math.max(0, toleranceMs) };
+}
+
+/** A note the realtime games must show: the tolerance must exceed the measured clock error, or the game is a network test. */
+export function toleranceIsFair(toleranceMs: number, measuredErrorMs: number): boolean {
+  return toleranceMs > measuredErrorMs * 2;
+}

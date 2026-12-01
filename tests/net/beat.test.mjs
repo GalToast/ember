@@ -4,7 +4,7 @@
  * Realtime fails differently from async: a missed beat is a lost beat, not a late move. Two phones' clocks differ by
  * seconds, so the origin must come from the STORE's stamps, which both phones receive as data.
  */
-import { roundOrigin, beatAt, beatIndex, beatProgress, silenceMs, beatsOfSilence } from '../../src/lib/net/beat.ts';
+import { roundOrigin, beatAt, beatIndex, beatProgress, silenceMs, beatsOfSilence, clockOffset, toStoreClock, judgeTap, toleranceIsFair } from '../../src/lib/net/beat.ts';
 
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
@@ -47,6 +47,29 @@ const roundOf = (e) => (typeof e.payload?.round === 'number' ? e.payload.round :
   check('the module contains no policy word', !/abandon|pause/i.test(
     [roundOrigin, beatAt, beatIndex, beatProgress, silenceMs, beatsOfSilence].map((f) => f.toString()).join(' ')
   ));
+}
+
+// ---- latency is part of the score, and the offset is what cancels it ----
+{
+  const origin = 10_000, interval = 500, tolerance = 120;
+  const offset = clockOffset(1_000, 10_080);
+  check('the offset is the store clock minus the local clock', offset === 9_080, offset);
+  const now = toStoreClock(1_500, offset);
+  check('local time can be expressed in the store clock', now === 10_580, now);
+
+  const onBeat = judgeTap(1_420, origin, 1, interval, offset, tolerance);
+  check('a tap offset-corrected onto the beat lands', onBeat.landed === true && onBeat.deltaMs === 0, onBeat);
+
+  const early = judgeTap(1_299, origin, 1, interval, offset, tolerance);
+  check('an early tap reports a NEGATIVE distance and misses', early.deltaMs < 0 && early.landed === false, early);
+
+  check('the tolerance is INCLUSIVE: exactly -tolerance still lands', judgeTap(1_380, origin, 1, interval, offset, tolerance).landed === true);
+
+  const late = judgeTap(2_000, origin, 1, interval, offset, tolerance);
+  check('a tap outside the tolerance misses', late.landed === false && late.deltaMs > 0, late);
+
+  check('a tolerance narrower than twice the clock error is unfair', toleranceIsFair(100, 80) === false);
+  check('a tolerance comfortably wider is fair', toleranceIsFair(300, 80) === true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
