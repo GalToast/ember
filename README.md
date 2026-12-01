@@ -123,6 +123,23 @@ node tests/tap-targets.journey.mjs # 44px floors + the one-screen budget, three 
 node tests/setup-item1.journey.mjs # the setup surface: slider aria/keyboard, pointer mapping, budget
 ```
 
+### Two-phone games
+
+These need something the other journeys do not: a **running store** and a build made with `VITE_ROOMS_URL` pointing
+at it. Without both, the app silently falls back to loopback, each browser gets its own private room table, and a
+two-phone journey would "pass" while testing nothing about the wire. `qa:rooms` refuses to run in that state rather
+than produce that green.
+
+```bash
+npm run test:rooms                 # the adapters: no store, no browser, seconds
+npm run qa:rooms                   # the three two-phone journeys, end to end
+npm run qa:rooms -- --build        # rebuild against the store first
+npm run qa:rooms -- --spawn-store  # start a private store on a temp dir, kill it after
+```
+
+`qa:rooms` prints its `HEAD` anchor with the verdict, so a green names the tree it measured. It starts the preview
+itself when nothing is serving, and never kills a preview or store it did not start.
+
 The "what are we skipping" (limits-first) idea and what it would cost — a per-card content tag across
 1,400 cards — is costed in [`docs/content-tags.md`](docs/content-tags.md).
 
