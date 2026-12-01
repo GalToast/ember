@@ -15,6 +15,35 @@ git status --porcelain | wc -l      # 0 = clean
 git log --oneline -5                # what the last five commits actually were
 ```
 
+## As of 2026-12-01, branch `ci/journey-gate`
+
+**Two phones (this session).** Three games now play across two devices, and the app no longer holds their secrets.
+Newest first:
+
+- `4459fb3` app icon badge: rooms waiting on you, from the same `summarise()` the list renders — async play's
+  between-sessions signal (Chrome/Android; absent elsewhere by design).
+- `18a7501` README test section: `rooms` / `test:rooms` / `qa:rooms`, with the warning that a two-phone green needs a
+  store AND a `VITE_ROOMS_URL` build.
+- `876262b` `docs/multiplayer.md` checklist step 7: never write the identity by hand (the lost-update class).
+- `1a7ffcc` identity writes serialised (`identity-write-queue.ts`, 6 tests incl. a CONTROL); `SignalRoom` patch is
+  narrow, never a snapshot spread.
+- `47d47ef` `qa:rooms` prints its HEAD anchor and starts its own preview, killing only its own child.
+- `ee3214c` mount timeouts say WHICH failure (pending panel / veil / click) instead of "locator not visible".
+- `42789b8` README headline corrected — "zero backend" was no longer true once two-phone rooms exist.
+- `1cf6c6c` hub chips mark the games that actually play across two phones (`players: 1` could never answer that).
+- `bb0d7c8` home screen answers "is it on me?": surfaces report `view.mine` back into the stored turn.
+- `d19a191` "New room" asks WHICH GAME; `addd726` the room carries its game to both phones (`Rooms.join` used to
+  hardcode signal); `506b27d` overlay gated at landscape + desktop; `025323d` one-tap share of `?room=CODE`.
+- `97ade1f` trade two-phone journey 12 · `6e7e6e4` hot-cold two-phone 15 · `8a76a23` signal two-phone 24.
+- `2b68bf3` hot-cold adapter (the hider adjudicates; the seeker never receives the spot) · `8fb6af5` signal adapter
+  (the psychic's target never crosses the wire) · `5b6615d` trade adapter (rankings stay private).
+- `c6d0d56` the room protocol + `e8c6764` the store (`server/rooms.mjs`, HTTP + SSE, JSON files) · `ddcb1ac` the
+  transport/client · `3cf7c80` what a phone remembers · `a738128` deep links + deploy artifacts.
+
+State now: **HEAD `4459fb3`**, tree dirty only with another lane's svelte-check gate. `npm test` **rc=0** (36 chained
+steps, 25 PASS blocks) · `npm run test:rooms` **7 suites** · `npm run qa:rooms` **3/3** with a HEAD anchor ·
+`npm run check` 34 errors, baseline 36, **new 0**. Journey suites **33** (30 single-device + 3 two-phone).
+
 ## As of 2026-11-30, branch `ci/journey-gate`
 
 - **HEAD `1b4a843`**, tree clean, pushed to `origin/ci/journey-gate` (4 branches on origin). `master` is the
