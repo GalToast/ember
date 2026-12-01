@@ -267,7 +267,9 @@ export function waitingLine(view: TradeView): string {
     case 'reveal':
       return view.first === 'a' || view.first === 'b' ? 'open your pick so you can both see the round' : 'waiting';
     case 'resolved':
-      return view.round.outcome === 'agreed' ? `you both chose ${view.round.myPick}` : 'you chose different things — the round scored nothing';
+      // the standing line must not repeat the outcome paragraph below it, and it must never show a prompt ID —
+      // 'you both chose p01' was on a real phone's screen while the human-readable line sat right under it
+      return view.round.outcome === 'agreed' ? 'you both chose the same one' : 'you chose different things';
     default:
       return 'that is the game';
   }
