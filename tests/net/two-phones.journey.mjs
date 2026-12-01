@@ -29,6 +29,28 @@ for (const [name, p] of [['A', A], ['B', B]]) {
   });
 }
 
+/**
+ * Wait for a room surface, and SAY WHAT WAS THERE if it never mounts.
+ *
+ * A bare `waitFor({timeout:15000})` reports "locator not visible" and nothing else, which is why one rare failure
+ * cost more time than the feature it tested. The three possible states are distinguishable, and the message should
+ * tell them apart:
+ *   room-pending  -> the room opened, but its game has no surface (wrong/absent game id)  — a DATA bug
+ *   room-veil     -> the overlay is up but the component never mounted                  — a MOUNT bug
+ *   neither       -> the click never opened anything at all                             — a CLICK bug
+ */
+const mountRoom = async (page, testid, label) => {
+  try {
+    await page.getByTestId(testid).waitFor({ timeout: 15000 });
+  } catch (e) {
+    const pending = await page.getByTestId('room-pending').count();
+    const veil = await page.getByTestId('room-veil').count();
+    const veilText = veil ? ((await page.getByTestId('room-veil').textContent()) || '').replace(/\s+/g, ' ').slice(0, 160) : '';
+    const where = pending ? 'PENDING PANEL (room opened for a game with no surface — check the stored game id)' : veil ? `VEIL PRESENT, COMPONENT ABSENT (mount bug) veil="${veilText}"` : 'NOTHING OPENED (the click did not reach the overlay)';
+    throw new Error(`${label}: ${testid} did not mount in 15s -> ${where}`);
+  }
+};
+
 const boot = async (page) => {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
   const cta = page.getByTestId('splash-cta');
@@ -45,7 +67,7 @@ check('both phones reach the hub', (await A.getByTestId('rooms').count()) === 1 
 // ---- A opens a room ----------------------------------------------------------------------
 await A.getByTestId('rooms-new').click();
   await A.getByTestId('rooms-new-signal').click();
-await A.getByTestId('signal-room').waitFor({ timeout: 15000 });
+await mountRoom(A, 'signal-room', 'phone A create');
 const code = ((await A.getByTestId('signal-room-code').textContent()) || '').trim();
 check('phone A opens a room and can read its code aloud', /^[A-Z2-9]{4}$/.test(code), code);
 check('phone A is the psychic of round one', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'psychic');
@@ -54,7 +76,7 @@ check('phone A is told which dials it will hand over', /they will be told/.test(
 // ---- B joins with the code ---------------------------------------------------------------
 await B.getByTestId('rooms-code').fill(code);
 await B.getByTestId('rooms-join').click();
-await B.getByTestId('signal-room').waitFor({ timeout: 15000 });
+await mountRoom(B, 'signal-room', 'phone B join');
 check('phone B joins the same room', ((await B.getByTestId('signal-room-code').textContent()) || '').trim() === code);
 check('phone B is waiting, and is not asked to act', (await B.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await B.getByTestId('signal-room').getAttribute('data-phase'));
 
