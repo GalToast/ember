@@ -64,12 +64,37 @@ workers, ~100-400 KB of deltas, zero answer). **A one-question, ≤30-word promp
 follow-up answered too.** So: split the sheet into one question per probe on this route, rather than asking for the whole
 thing and blaming the model.
 
+## Q2 — CLOSED. Q5 — congruent on "both", split on which dominates
+
+**Q2 = a — the displaced device is told, via an appended room event.** Second independent answer, congruent with C:
+
+> "an auditable room event tells the displaced device its seat is gone, preventing stale-state confusion and letting it
+> react."
+
+Asked for the cost, it named one:
+```
+COST  one extra event write; it also tells a displaced, possibly untrusted holder that rebinding happened
+```
+That completes the rubric → **10/10** on this question for both reviewers. **Q2 CLOSED.**
+
+**Q5 is the interesting split.** Two independent answers, same label, opposite dominance:
+
+| reviewer | label | dominance |
+|---|---|---|
+| C | c | **availability** dominates |
+| q5-short | c | **security** dominates — "recovering the seat requires proving ownership, or an impostor inherits the entire private history" |
+
+They agree it is **both**; they disagree which one should drive the design. **Not congruent, so Q5 stays open.**
+Worth noting for whoever resolves it: Q1's answer already *supplies* the ownership proof q5-short demands — with only the
+peer approving, no impostor can self-serve. If that argument holds, the security requirement is met by construction and
+what is left to optimise is availability. That is a synthesis, not a verdict, and it is not mine to declare.
+
 ## Congruence status
 
 | Q | A (any seat) | C (other seat) | q1-short | congruent? |
 |---|---|---|---|---|
 | 1 | a | **b** | **b** | **CLOSED — b** (2 independent, both 10/10) |
-| 2 | a | a | needs a second answer |
+| 2 | a | a | **CLOSED — a** (2 independent, both 10/10) |
 | 3 | a | a | needs a second answer |
 | 4 | (not yet specified by me) | specified | needs a second answer |
 | 5 | b (availability) | c (both, availability dominates) | partial |
