@@ -89,13 +89,43 @@ Worth noting for whoever resolves it: Q1's answer already *supplies* the ownersh
 peer approving, no impostor can self-serve. If that argument holds, the security requirement is met by construction and
 what is left to optimise is availability. That is a synthesis, not a verdict, and it is not mine to declare.
 
+## Q3 — SPLIT (second disagreement). Q4 — congruent in substance
+
+**Q3 = b — no claim-token link.**
+
+> "claim token is a bearer secret in a shareable link; peer approval is the gate, and the link can leak."
+
+That is the **opposite** of reviewer C, which said **a — yes, with constraints** (entropy far above the code,
+out-of-band, rotatable, every use appended, single-use). So Q3 does not close, and the disagreement is substantive
+rather than semantic: one reviewer treats the link as a second credential that can only weaken the peer-approval gate;
+the other treats it as the only artefact that survives a cache clear and therefore the one thing that makes recovery
+possible while the peer is unreachable.
+
+The trade is exact and now on the record: **Q3 buys availability at the price of a second bearer secret.** Q5 was already
+the "which dominates" question — Q3 is where that split becomes concrete.
+
+**Q4 — congruent in substance.** Two independent answers, same shape:
+
+| phone | C | q4-short |
+|---|---|---|
+| asker | "pending partner approval", and cannot append until approved | "Waiting for approval to rejoin the room" |
+| approver | approve/decline prompt naming the seat and device | "Approve phone to reclaim its seat?" |
+
+Both say: the asker waits (and C adds the rule that it cannot append meanwhile), the approver gets an explicit approve
+action naming what is being approved. Wording differs, substance agrees.
+
+Scoring note, stated rather than hidden: **the rubric was built for decision questions and fits copy imperfectly.**
+C scores 10/10 because it carries the *rule* (no appends until approved); q4-short scores lower on "cost" because copy
+has none to name. Under a copy-adapted test — names the state · plain words · tells each phone what to do · no jargon ·
+matches the rule — the two answers together are the 10: C supplies the rule, q4-short supplies the plain wording.
+
 ## Congruence status
 
 | Q | A (any seat) | C (other seat) | q1-short | congruent? |
 |---|---|---|---|---|
 | 1 | a | **b** | **b** | **CLOSED — b** (2 independent, both 10/10) |
 | 2 | a | a | **CLOSED — a** (2 independent, both 10/10) |
-| 3 | a | a | needs a second answer |
+| 3 | a (with constraints) | **b (no link)** | **SPLIT — stays open** |
 | 4 | (not yet specified by me) | specified | needs a second answer |
 | 5 | b (availability) | c (both, availability dominates) | partial |
 
