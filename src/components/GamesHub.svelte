@@ -100,7 +100,9 @@
       // a link from a partner arrives on a phone that has never seen the room: join it rather than refusing it
       const found = (await clientFor(code)) ?? (await joinRoomFromLink(code));
       if (!found) {
-        roomError = 'that room is full';
+        // Both seats are held by other devices — which is what a lost identity looks like from the inside. Say what is
+        // true and name the one step that works today (the partner's link), rather than a dead 'full'.
+        roomError = 'this room is already on two other phones. Open the link your partner sent, or start a new room.';
         return;
       }
       // the room's GAME decides the surface. The first version always opened Signal, so a Trade room silently

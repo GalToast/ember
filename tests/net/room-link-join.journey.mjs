@@ -61,6 +61,18 @@ const held = await A.evaluate(async ({ store, code }) => {
 }, { store: STORE, code });
 check('seat a stayed with the creator', held.a !== held.b && !!held.a && !!held.b, held);
 
+// ---- a full room tells the stranger WHY, and names the one step that works today ----------------
+{
+  const ctxC = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const C = await ctxC.newPage();
+  await C.goto(`${BASE}/?nodemo&staticDev=1&room=${code}`, { waitUntil: 'domcontentloaded' });
+  await C.waitForTimeout(1500);
+  const said = (await C.getByTestId('hub-room-error').textContent()) ?? '';
+  check('a full room says it is full', /two other phones/.test(said), said.trim());
+  check('and names the step that works (the link) rather than a dead end', /link/.test(said), said.trim());
+  await ctxC.close();
+}
+
 await browser.close();
 console.log(`\n${fail === 0 ? 'ROOM LINK JOIN PASS' : 'ROOM LINK JOIN FAIL'} (${pass} ok, ${fail} fail)`);
 process.exit(fail ? 1 : 0);

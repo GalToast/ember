@@ -157,7 +157,13 @@ export async function joinRoomFromLink(code: string): Promise<{ client: RoomClie
       if (!/taken/.test(String((e as Error).message ?? e))) throw e;
     }
   }
-  if (!room) return null;
+  // Both seats taken and neither is ours. Say so plainly: the phone cannot enter, but it can still be TOLD why, and
+  // the one useful next step (open the link the partner sent) needs no new capability. Before this the hub said
+  // "that room is full", which is true and tells nobody anything. (What actually recovers the seat is still an open
+  // product decision — docs/seat-recovery.md.)
+  if (!room) {
+    return null;
+  }
   // room.seats is seat -> id, so the seat this device just took is the one holding our id
   const taken = (['a', 'b'] as const).find((seat) => room.seats[seat] === identity.id);
   if (!taken) return null;
