@@ -36,11 +36,39 @@ requester approve its own reclaim; "the other seat" cannot. That is a correctnes
 Q5 remains genuinely contested: C says both, availability dominates; I said availability only. Both agree availability
 dominates, so the *choice* may already be congruent even though the label differs.
 
+## Q1 — CLOSED, and it is not my answer
+
+A second, independent reviewer (fresh session, one-question short form) chose **b** as well:
+
+> **Q1=b** — "Only the co-occupant of the other seat is the legitimate peer; 'any seated phone' is broader than needed."
+
+Asked for the two costs, it named both:
+```
+COST_A  A compromised seated phone could approve hijacking its peer's seat
+COST_B  If the other-seat phone is offline, no reclaim can ever proceed
+```
+
+That completes the rubric for its answer (Decision · Grounded · **Cost** · Boundary · Buildable) → **10/10**. Reviewer C's
+Q1 was already 10/10 (it named the self-approval hole). **Two independent answers, congruent, both 10/10: Q1 = b.**
+
+**Q1 CLOSED: only the phone holding the OTHER seat may approve a reclaim.** My original position (a) is overruled on a
+correctness argument, not a preference: "any seated phone" lets a requester whose own seat is still live approve itself.
+
+The cost both reviewers accepted, recorded so nobody re-litigates it as a surprise: **if the partner's phone is offline,
+no reclaim can proceed.** That is the price of not letting a compromised seat approve its own hijack.
+
+### Method note (why the first four reviewer attempts said nothing)
+
+The 400-word answer sheet dies on the only healthy route: the model reads, thinks, and never emits a text block (two
+workers, ~100-400 KB of deltas, zero answer). **A one-question, ≤30-word prompt answered first try, and a ≤15-word
+follow-up answered too.** So: split the sheet into one question per probe on this route, rather than asking for the whole
+thing and blaming the model.
+
 ## Congruence status
 
-| Q | A (any seat) | C (other seat) | congruent? |
-|---|---|---|---|
-| 1 | a | **b** | **NO — C is better reasoned** |
+| Q | A (any seat) | C (other seat) | q1-short | congruent? |
+|---|---|---|---|---|
+| 1 | a | **b** | **b** | **CLOSED — b** (2 independent, both 10/10) |
 | 2 | a | a | needs a second answer |
 | 3 | a | a | needs a second answer |
 | 4 | (not yet specified by me) | specified | needs a second answer |
