@@ -119,6 +119,40 @@ C scores 10/10 because it carries the *rule* (no appends until approved); q4-sho
 has none to name. Under a copy-adapted test — names the state · plain words · tells each phone what to do · no jargon ·
 matches the rule — the two answers together are the 10: C supplies the rule, q4-short supplies the plain wording.
 
+## Gate outcome (2026-12-02, after five independent answers)
+
+| Q | verdict | who |
+|---|---|---|
+| 1 — who approves | **CLOSED: only the phone holding the OTHER seat** | C + q1-short, congruent, both 10/10 |
+| 2 — displaced device told | **CLOSED: yes, an appended room event** | C + q2-short, congruent, both 10/10 |
+| 3 — claim link | **SPLIT** | C: yes with constraints · q3-short: **no** |
+| 4 — room list copy | **congruent in substance** | C supplies the rule, q4-short the wording |
+| 5 — security vs availability | **SPLIT on dominance** | C: availability · q5-short: security |
+
+**The two splits are one decision.** Q5 asks which concern dominates; Q3 is that question made concrete: the claim link
+buys availability at the price of a second bearer secret. Q3 cannot be settled without settling Q5, and Q5 cannot be
+settled by congruence because the reviewers split on a value judgement rather than a fact.
+
+**So the gate did its job and stopped exactly where a gate should:** at a decision that is the owner's, not the team's.
+
+## What is decidable now, without touching the open question
+
+Q1 + Q2 together describe a complete, minimal feature that adds **no new secret**:
+
+```
+a stranded phone ASKS to reclaim seat X
+  -> the phone holding the OTHER seat is the only one that can APPROVE
+  -> the store rebinds seat X to the new device id
+  -> an appended room event records it, visible to both
+```
+
+The claim link is **additive** to that shape — it changes who can be let in when the peer is unreachable, and nothing
+else. So it can be built later without reworking the core, and the core does not depend on the split being resolved.
+
+What the core does NOT fix, stated plainly, because it is the cost Q1's answer accepted: **if the partner is offline, a
+stranded phone still cannot get back in.** That is the exact gap the claim link would close, and it stays open until the
+owner rules on Q5.
+
 ## Congruence status
 
 | Q | A (any seat) | C (other seat) | q1-short | congruent? |
