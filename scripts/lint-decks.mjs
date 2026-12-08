@@ -16,6 +16,10 @@ const STILTED = /^Invite them to |^Invite a |^Invite an /;
 const REPAIR_OCCUPATION = /repair(s|ing|ed)?\b(?!\s+(tech|shop|man|woman|person|worker|guy|job|van|kit)\b)/i;
 const BANNED = [/reconnect\w*/i, REPAIR_OCCUPATION, /heal(ed|ing|s)?\b/i, /communication exercise/i, /emotional intimacy/i, /therap\w*/i];
 // v2.5.2: sense + anatomy gates now live in lint (was: post-hoc scripts)
+// MIND-FUCK CAP — OWNER RULING 5678 (Fred, 18:28 CST, "Give Mindfuck its own 260-char cap -
+// ingest proceeds. Record it as the deck's STANDING per-deck lint rule"). Deliberately per-deck and
+// deliberately not a waiver: inferno keeps 160, and this entry does not widen inferno's or extreme's.
+// The 400 drafted cards were authored and gate-verified to this 260 standard in November.
 const SENSE_MY = /\bmy\b/i;
 const SENSE_I = /^I /;
 // A slash-construction is two alternatives written with a slash. The spaced forms are
@@ -27,24 +31,51 @@ const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;
 // afterdark 4-6 (target 4-5; nine 'Specific' cards sit at 6 by judgment — see heat-migration receipt),
 // curious 2-6 (consent/scaffolding cards as low as 2-3 — mis-tiered at 4 under the old flat scale),
 // inferno 4-10 (where the new headroom lives). Spice bombs = one level above deck baseline.
-const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4, 5, 6], curious: [2, 3, 4, 5, 6], inferno: [4, 5, 6, 7, 8, 9, 10], extreme: [7, 8, 9, 10] };
+// mindfuck 8-10: the 400 drafted cards carry heats 8/9/10 only (board #366, owner ruling 5678).
+const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4, 5, 6], curious: [2, 3, 4, 5, 6], inferno: [4, 5, 6, 7, 8, 9, 10], extreme: [7, 8, 9, 10], mindfuck: [8, 9, 10] };
 
-// ANATOMY EXEMPTION — OWNER DECISIONS (Fred, relayed by muse-vm 2026-11-26):
-//   msg 1794520594080: "We can use anatomy and slang anatomy (vulgarity)." — extreme deck (heat 7-10)
-//   msg 1794520594087: "Inferno is already extreme, should have vulgar anatomy." — inferno also exempt
-// SCOPE IS EXPLICIT AND CLOSED: only these two decks. spark/closer/slowburn/afterdark/curious keep the
-// anatomy-neutral house style, and tests/lint-decks-anatomy.test.mjs proves it per deck for all five.
-// Widening the set is an owner decision, never a lane's convenience. Note "adult" is NOT the key —
-// afterdark, curious and inferno are all `adult: true`, and only inferno is exempt.
+// ANATOMY GATE — RETIRED 2026-12-04 (owner ruling, Fred 22:17 CST verbatim: "The anatomy rule is
+// stupid.", relayed by muse-vm 5732). The former anatomy-exemption set and the 2026-11-26 scoped
+// exemption (msgs 1794520594080/4087) are gone WITH the gate — explicit anatomy is permitted in card
+// text across ALL decks. tests/lint-decks-anatomy.test.mjs pins the retired state.
 // Repo house style only, not a store-policy question: Ember ships as a GitHub Pages PWA plus a
 // sideloaded APK, so no store listing is implicated.
-const ANATOMY_EXEMPT_DECKS = new Set(['extreme', 'inferno']);
 
 // TEXT CAP — OWNER DECISION 2026-11-27 (msg 1794520594261): extreme may carry 260-character prompts;
 // every other deck stays at 160. Deliberately INDEPENDENT of the anatomy set above: inferno is
 // anatomy-exempt but NOT text-cap-exempt, so the two exempt lists are not the same list.
-const TEXT_CAP_BY_DECK = { extreme: 260 };
-const files = existsSync(DECKS_DIR) ? readdirSync(DECKS_DIR).filter((f) => f.endsWith('.json')) : [];
+const TEXT_CAP_BY_DECK = { extreme: 260, mindfuck: 260 };
+// PER-DECK MODE (board #366, Mindfuck ingest dependency): lint ONE deck by id, so an ingested
+// set can be gate-verified on its own before it joins the build. Default (no --deck/EMBER_DECK)
+// is unchanged: the whole DECKS_DIR, every gate, same exit codes.
+const argv = process.argv.slice(2);
+const onlyDeck = process.env.EMBER_DECK || (argv.includes('--deck') ? argv[argv.indexOf('--deck') + 1] : null);
+if (argv.includes('--deck') && !argv[argv.indexOf('--deck') + 1]) {
+  console.error('FAIL: --deck requires a deck id');
+  process.exit(1);
+}
+let files = existsSync(DECKS_DIR) ? readdirSync(DECKS_DIR).filter((f) => f.endsWith('.json')) : [];
+
+if (onlyDeck) {
+  const want = onlyDeck.replace(/\.json$/, '') + '.json';
+  const before = files.length;
+  files = files.filter((f) => f === want);
+  if (files.length === 0) {
+    console.error(`FAIL: deck "${onlyDeck}" not found in ${DECKS_DIR} (have ${before} decks: ${readdirSync(DECKS_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace('.json', '')).join(', ')})`);
+    process.exit(1);
+  }
+  console.log(`# per-deck mode: ${onlyDeck} (${files[0]})`);
+  // A deck id absent from LEVELS fails every card ('level N not allowed ... want undefined'), which
+  // reads as a card bug when it is a CONFIG gap. Name it explicitly instead — the heat band, and
+  // with it any anatomy/text-cap exemption, is an owner decision, not a lane's convenience.
+  if (!LEVELS[onlyDeck]) {
+    console.log(`note: "${onlyDeck}" is not in LEVELS — every card will fail its level gate until an owner sets its band`);
+  }
+  // anatomy note retired with the gate (owner ruling 2026-12-04, 5732)
+  if (!TEXT_CAP_BY_DECK[onlyDeck]) {
+    console.log(`note: "${onlyDeck}" uses the default 160-char text cap`);
+  }
+}
 
 if (files.length === 0) {
   console.error('FAIL: no deck files found in content/decks/');
@@ -79,9 +110,13 @@ for (const f of files) {
       if (!c.text || typeof c.text !== 'string') fail(f, c.id, 'missing text');
       else if (c.text.length > textCap) fail(f, c.id, `text too long (${c.text.length} > ${textCap})`);
       else if (BANNED.some((r) => r.test(c.text))) fail(f, c.id, 'banned clinical word in text');
-      else if (!ANATOMY_EXEMPT_DECKS.has(deckId) && ANATOMY.test(c.text))
-        fail(f, c.id, `gendered anatomy in text (house style is anatomy-neutral for base decks; exempt: ${[...ANATOMY_EXEMPT_DECKS].join(', ')})`);
       else {
+        // ANATOMY GATE RETIRED — OWNER RULING 2026-12-04 (Fred 22:17 CST, verbatim: "The anatomy rule
+        // is stupid.", relayed by muse-vm 5732): the anatomy-neutral house-style gate is REMOVED
+        // entirely, not extended. Explicit anatomy wording is permitted in card text across ALL decks.
+        // Supersedes: the 2026-11-26 exemption decisions (1794520594080/4087) and the closed
+        // former anatomy-exemption set — both moot now that the gate is gone. The ANATOMY regex above is
+        // retained only as a dead reference pending cleanup. All other gates unchanged.
         // sense gates: first-person outside quoted speech + slash constructions (strip quotes first)
         // MEASURED 2026-11-29: the old inline regex ("[^"]*"|'[^']*') treated every apostrophe as a quote
         // delimiter, so single-quoted dialogue containing contractions ('I'm still inside', 'that's my cum')

@@ -1,27 +1,25 @@
 /**
- * The anatomy exemption must be SCOPED, not global.
+ * The anatomy gate is RETIRED.
  *
- * Owner decisions 2026-11-26 (Fred via muse-vm):
- *   msg 1794520594080 — extreme deck (heat 7-10) may carry explicit anatomy and vulgar slang.
- *   msg 1794520594087 — "Inferno is already extreme, should have vulgar anatomy" (widened scope).
+ * Owner ruling 2026-12-04 (Fred 22:17 CST, verbatim: "The anatomy rule is stupid.", relayed by
+ * muse-vm msg 1794520595732): the anatomy-neutral house-style gate is REMOVED from lint-decks
+ * entirely — not extended. Explicit anatomy wording is permitted in card text across ALL decks.
+ * This supersedes the 2026-11-26 scoped-exemption decisions (msgs 1794520594080/4087) and the
+ * former anatomy-exemption set, both moot now that the gate is gone.
  *
- * An exemption that leaks to the base decks would rewrite Ember's house style by accident, and one
- * that silently shrinks would quietly censor the two decks the owner opened. So both directions are
- * pinned: the SAME anatomy-bearing fixture text must PASS in extreme and inferno, and FAIL in each of
- * the five base decks - asserted per deck, not once.
- *
- * Also pinned: "adult" is NOT the exemption key. afterdark, curious and inferno are all adult: true;
- * only inferno is exempt.
+ * This test pins the RETIRED state from both directions:
+ *   1. the SAME anatomy-bearing fixture text must PASS the lint on EVERY deck (no gate may
+ *      silently return) — each deck linted in ISOLATION with a level valid for its own band;
+ *   2. the lint source must no longer reference the exemption set or emit the old failure string
+ *      (a regression that reintroduces the gate cannot pass quietly).
  */
-import { writeFileSync, mkdtempSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const LINT = path.join(ROOT, 'scripts/lint-decks.mjs');
-const dir = mkdtempSync(path.join(os.tmpdir(), 'lint-decks-anatomy-'));
-const NL = String.fromCharCode(10);
 
 let failed = 0;
 const ok = (name, cond, detail = '') => {
@@ -32,87 +30,36 @@ const ok = (name, cond, detail = '') => {
   }
 };
 
-// The vocabulary the house style bans, used as fixture data in a temp dir — never in a shipped deck.
-const ANATOMY_TEXT = 'Name the cock and the pussy out loud, once each.';
-
-const card = (id, deck, level, text) => ({ id, deck, type: 'dare', level, text, soften: 'Say it softer.' });
-const deckFile = (id, adult, cards) => ({ id, name: id, adult, cards });
-
-const runIn = (files) => {
-  const d = mkdtempSync(path.join(dir, 'case-'));
-  for (const [name, obj] of Object.entries(files)) writeFileSync(path.join(d, name), JSON.stringify(obj));
-  try {
-    return {
-      code: 0,
-      out: execFileSync('node', [LINT], {
-        encoding: 'utf8',
-        env: { ...process.env, EMBER_DECKS_DIR: d },
-        stdio: ['ignore', 'pipe', 'pipe'],
-      }),
-    };
-  } catch (e) {
-    return { code: e.status ?? 1, out: String(e.stdout || '') + String(e.stderr || '') };
-  }
+// deck -> a level valid for that deck's own LEVELS band
+const DECKS = {
+  spark: 1, closer: 2, slowburn: 3, afterdark: 4,
+  curious: 2, inferno: 7, extreme: 7, mindfuck: 8,
 };
+const ANATOMY_TEXT = 'Slowly he pressed his cock against her pussy until she gasped.';
 
-const tail = (r) => r.out.trim().split(NL).slice(-2).join(' | ');
-
-// 1. base deck carrying anatomy must FAIL
-const baseBad = runIn({
-  'afterdark.json': deckFile('afterdark', true, [card('afterdark-001', 'afterdark', 4, ANATOMY_TEXT)]),
-});
-ok('base deck with anatomy still FAILS', baseBad.code === 1 && /gendered anatomy/.test(baseBad.out), tail(baseBad));
-
-// 2. extreme deck carrying the SAME text must PASS
-const extremeOk = runIn({
-  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, ANATOMY_TEXT)]),
-});
-ok('extreme deck with anatomy PASSES', extremeOk.code === 0, tail(extremeOk));
-
-// 3. extreme deck still obeys every OTHER gate (level band 7-10)
-const extremeBadLevel = runIn({
-  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 3, 'Plain text with no anatomy at all.')]),
-});
-ok('extreme deck still enforces its level band (3 rejected)', extremeBadLevel.code === 1 && /level 3 not allowed/.test(extremeBadLevel.out), tail(extremeBadLevel));
-
-// 4. inferno IS exempt (owner ruling 2026-11-26, msg 1794520594087). This assertion was previously
-//    the opposite; it is INVERTED rather than deleted so the ruling is recorded in the test too.
-const infernoOk = runIn({
-  'inferno.json': deckFile('inferno', true, [card('inferno-001', 'inferno', 9, ANATOMY_TEXT)]),
-});
-ok('inferno inherits the exemption (owner ruling)', infernoOk.code === 0, tail(infernoOk));
-
-// 5. every REMAINING base deck must still fail — one assertion per deck, not a single spot check
-const BASE = [
-  ['spark', 1, false],
-  ['closer', 2, false],
-  ['slowburn', 3, false],
-  ['afterdark', 4, true],
-  ['curious', 4, true],
-];
-for (const [deck, level, adult] of BASE) {
-  const r = runIn({ [`${deck}.json`]: deckFile(deck, adult, [card(`${deck}-001`, deck, level, ANATOMY_TEXT)]) });
-  ok(
-    `${deck} still FAILS anatomy${adult ? ' (adult, but not exempt)' : ''}`,
-    r.code === 1 && /gendered anatomy/.test(r.out),
-    tail(r),
-  );
+for (const [deck, level] of Object.entries(DECKS)) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), `lint-anat-${deck}-`));
+  try {
+    const deckJson = JSON.stringify({
+      id: deck,
+      name: deck,
+      adult: true,
+      cards: [{ id: `${deck}-anat-001`, type: 'dare', level, text: ANATOMY_TEXT, soften: 'tap out any time' }],
+    });
+    writeFileSync(path.join(dir, `${deck}.json`), deckJson);
+    try {
+      execFileSync('node', [LINT], { cwd: ROOT, env: { ...process.env, EMBER_DECKS_DIR: dir }, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
+      ok(`anatomy text passes lint on ${deck}`, true);
+    } catch (e) {
+      ok(`anatomy text passes lint on ${deck}`, false, String((e && (e.stderr || e.message)) || e).slice(0, 160));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
-// 6. mixed run: both exempt decks pass, the base card is the only failure
-const mixed = runIn({
-  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 9, ANATOMY_TEXT)]),
-  'inferno.json': deckFile('inferno', true, [card('inferno-001', 'inferno', 9, ANATOMY_TEXT)]),
-  'slowburn.json': deckFile('slowburn', false, [card('slowburn-001', 'slowburn', 3, ANATOMY_TEXT)]),
-});
-ok(
-  'mixed run fails ONLY on the base card (both exempt decks pass)',
-  mixed.code === 1 &&
-    /slowburn-001/.test(mixed.out) &&
-    !/extreme-001.*gendered anatomy/.test(mixed.out) &&
-    !/inferno-001.*gendered anatomy/.test(mixed.out),
-  mixed.out.trim().split(NL).filter((l) => /anatomy/.test(l)).join(' | '),
-);
+const src = readFileSync(LINT, 'utf-8');
+ok('no anatomy-exemption set in lint source', !src.includes('ANATOMY_EXEMPT_DECKS'));
+ok('no "gendered anatomy" failure string in lint source', !src.includes('gendered anatomy'));
 
-console.log(failed === 0 ? `${NL}ANATOMY SCOPING PASS` : `${NL}${failed} anatomy-scoping check(s) FAILED`);
-process.exit(failed === 0 ? 0 : 1);
+process.exit(failed ? 1 : 0);
