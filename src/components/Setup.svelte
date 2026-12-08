@@ -882,6 +882,12 @@
     box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
 
+  /* P0 (6308): on phone widths the third vibe card was the one clipped mid-word. Three equal
+     cards fit the strip; the fourth begins under the edge fade, which is the swipe cue. */
+  @media (max-width: 480px) {
+    .modes > .mode { width: calc((100% - 14px) / 3); min-width: 0; }
+  }
+
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
      where the first screen was not one screen. Nothing interactive drops below its 44px floor here: what
      goes is the onboarding line (read once), the oversized headline, the name captions (the inputs keep
