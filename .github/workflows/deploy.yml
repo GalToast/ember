@@ -58,6 +58,12 @@ jobs:
           npm run lint
           npm test
       - run: npm run build
+      # SIDELOAD-ONLY RULING (board 5864, Fred 2026-12-05): explicit heat-10 keeper art ships in
+      # the sideloaded APK only. `public/` is a TRACKED dir, so art there would be COMMITTED to
+      # this public repo and survive in history — hence a hard gate before the artifact is
+      # uploaded, not a convention. This job builds the PWA, so it must be art-free.
+      - name: assert no explicit art in the Pages artifact
+        run: node scripts/assert-no-art.mjs dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

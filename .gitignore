@@ -14,3 +14,7 @@ tmp/preview.pid
 android/keystore.properties
 android/*.jks
 android/*.keystore
+
+# A4 sideload-only ruling (5864): explicit keeper art is staged here for APK builds
+# and must NEVER be committed. Enforced by scripts/assert-no-art.mjs + a test.
+art-local/

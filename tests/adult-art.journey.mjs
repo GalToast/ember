@@ -8,6 +8,46 @@ const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4402';
+
+/**
+ * This suite is written for its own build on :4402 (see the header). When that preview is not running, say so and
+ * exit 3 — "precondition missing" — which the journey runner reports as *skipped*, by name. Pretending to fail makes a
+ * regression and a missing server look identical; pretending to pass is worse.
+ *
+ * A reachability probe is NOT enough: a sweep that sets `BASE=<the main preview>` finds a live server and then runs these
+ * assertions against a different build. Measured 2026-12-02 — a verifier ran this suite at BASE=:4207, it "passed", and
+ * that result said nothing about the adult slice. So the port must actually be the adult one, unless the override is set.
+ */
+const ADULT_PORT = 4402;
+const ALLOW_ANY_BASE = process.env.ADULT_BASE_ALLOW_OVERRIDE === '1';
+{
+  let port = 0;
+  try {
+    port = Number(new URL(BASE).port || (new URL(BASE).protocol === 'https:' ? 443 : 80));
+  } catch {
+    port = 0;
+  }
+  if (port !== ADULT_PORT && !ALLOW_ANY_BASE) {
+    console.log(`SKIP adult-art journey — BASE ${BASE} is not the adult build (port ${ADULT_PORT})`);
+    console.log('  this suite would otherwise assert against a different app and could pass without meaning anything');
+    console.log('  set ADULT_BASE_ALLOW_OVERRIDE=1 only if you know BASE serves the adult slice');
+    process.exit(3);
+  }
+}
+{
+  let reachable = false;
+  try {
+    const r = await fetch(BASE, { signal: AbortSignal.timeout(3000) });
+    reachable = r.ok;
+  } catch {
+    reachable = false;
+  }
+  if (!reachable) {
+    console.log(`SKIP adult-art journey — no preview at ${BASE}`);
+    console.log('  run it with: BASE=http://127.0.0.1:4402 PW_ROOT=C:/tmp/ember-adult-20261125 node tests/adult-art.journey.mjs');
+    process.exit(3);
+  }
+}
 const SHOT_DIR = 'C:/tmp/ember-adult-motion';
 let fail = 0;
 function check(name, cond, detail = '') {

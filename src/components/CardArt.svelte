@@ -22,11 +22,33 @@
    */
   import type { DeckId } from '../lib/schema';
   import AdultMotion from './AdultMotion.svelte';
+  import { artUrl } from '../lib/art';
 
   let { deck, cardId = '' }: { deck: DeckId; cardId?: string } = $props();
 
+  // A4 (board 5864): keeper frames exist only in the SIDELOAD build. `artUrl` returns null in a
+  // PWA build by construction (VITE_ART unset -> empty glob), so this branch is inert on Pages
+  // and no explicit asset can reach the public bundle. Resolved lazily per card, and any failure
+  // falls back to the procedural band below rather than breaking the card.
+  let artSrc = $state<string | null>(null);
+  $effect(() => {
+    const id = cardId;
+    let cancelled = false;
+    artSrc = null;
+    if (id) {
+      artUrl(id).then((u) => {
+        if (!cancelled) artSrc = u;
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  });
+
   // Explicit-adult art belongs only to the 18+ decks; the gentler decks keep the original motif.
-  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno', 'extreme']);
+  // mindfuck joins the adult set: 400 cards at heat 8-10 (kick 8 item 1). Without it the deck
+  // renders the gentle motif and skips the 18+ treatment - the silent failure site 10/11 exists for.
+  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno', 'extreme', 'mindfuck']);
   const adult = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
@@ -60,7 +82,11 @@
   const d = $derived(motifs[deck] ?? motifs.spark);
 </script>
 
-{#if adult}
+{#if artSrc}
+  <div class="band art" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
+    <img src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+  </div>
+{:else if adult}
   <AdultMotion {deck} {cardId} />
 {:else}
   <div class="band" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
@@ -96,6 +122,18 @@
     height: auto;
     transform: scaleX(var(--flip, 1)) rotate(var(--angle, 0deg)) scale(var(--scale, 1));
     opacity: 0.9;
+  }
+  /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
+  .band.art {
+    background: #0a0609;
+  }
+  .band.art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    opacity: 0.98;
+    transform: none;
   }
   /* draw-on: one stroke, one gesture, on deal */
   .band path {

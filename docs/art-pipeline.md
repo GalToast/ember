@@ -172,6 +172,26 @@ only; `ANATOMY_EXEMPT_DECKS` in `scripts/lint-decks.mjs` is the single source, a
 "Adult" is **not** the exemption key: afterdark, curious and inferno are all `adult: true`, and only
 inferno is exempt.
 
+## Lettering: what actually summons text into a frame
+
+Measured on 160 renders of the heat-9 `extreme` pack (b01–b04, Anima Noct v2 int8, best-of-2; receipt
+board msg 1794520596046, report `C:/tmp/heat9-b03-eye-crosscheck-20261207.md`):
+
+- **Verbal-act cards letter 5 frames in 8** — describe-it-out-loud (2/2 frames: speech bubbles),
+  speech beats (1/2), hum-a-song (1/2, rendered as onomatopoeia `Humig~`), count-out-loud (1/2, garbled
+  moan text).
+- **Every other card across all four blocks: 0 in 152.** Numbers, intensity and counted-stroke booru tags
+  are not the trigger.
+- The tag alone does **not** summon text: a card with `counted strokes` *plus* "his fingers raised
+  counting aloud" rendered raised fingers and **zero numerals**. The leak happens when the beat is **a
+  voice with no physical carrier** — "she counts every thrust out loud" with no gesture to land on.
+- **Diegetic screens are props, not failures.** A card that specifies a phone stopwatch renders glyphs on
+  the phone; score it as the anchor.
+
+**Writing rule:** give every temporal or verbal beat a body — fingers ticking, a phone timer, a grip
+that tightens per stroke — and keep the count out of the prose. Do not "just add NEG text" to fix
+lettering; the negative prompt loses to a positive summons that has nothing else to render.
+
 ## Gates wired into `npm test`
 
 `lint-decks`, `lint-fit`, `lint-games`, `sw-cache`, `heat-ceiling`, `lint-art`, `lint-recipes`,

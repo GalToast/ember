@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/**
+ * seed-art.mjs — stage keeper frames into art-local/ for a SIDELOAD (APK) build.
+ *
+ * THE RULING (board 5864, Fred 2026-12-05): explicit heat-10 keeper art ships in the sideloaded
+ * APK only. The public Pages build and the public repo must never carry it. That is why this
+ * script writes ONLY into `art-local/`, which is gitignored (see .gitignore) and checked by
+ * scripts/assert-no-art.mjs in the Pages workflow.
+ *
+ * WHY A SOURCE OUTSIDE THE REPO
+ * `public/` is a TRACKED directory here; art placed there would be committed to
+ * github.com/GalToast/ember and survive in history after deletion. So the source of truth lives
+ * outside the working tree and is copied in only for the build that is allowed to carry it.
+ *
+ * USAGE
+ *   node scripts/seed-art.mjs                       # source: C:/tmp/ember-art
+ *   EMBER_ART_SRC=/path/to/frames node scripts/seed-art.mjs
+ *   node scripts/seed-art.mjs --quality 82 --width 640
+ *
+ * RECOGNISED INPUT NAMES (either shape)
+ *   <CARD>.png|webp|jpg                      e.g. EXJ-003.png           (already-picked keeper)
+ *   batch<N>_<CARD>_s<SEED>_<idx>.png        e.g. batch5_EXJ-003_s7247_00001_.png
+ *
+ * OUTPUT
+ *   art-local/<CARD>.webp   resized to --width x proportional height, WebP
+ *   art-local/.seed-report.json   what was written, skipped, or duplicated
+ *
+ * FAIL-LOUD CONTRACT
+ *   - missing/empty source            -> exit 1, nothing written
+ *   - two source files for one card   -> exit 1 and list them (a keeper must be one frame)
+ *   - sharp missing                   -> exit 1 with the reason
+ *   It never silently produces a partial set, because a partial set looks like a finished one.
+ */
+import { readdirSync, mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
+import { join, extname, basename } from 'node:path';
+
+const argv = process.argv.slice(2);
+const arg = (name, dflt) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
+};
+
+const SRC = process.env.EMBER_ART_SRC || 'C:/tmp/ember-art';
+const OUT = 'art-local';
+const WIDTH = Number(arg('width', 512));
+const QUALITY = Number(arg('quality', 80));
+const IMAGE_EXT = new Set(['.png', '.webp', '.jpg', '.jpeg', '.avif']);
+
+let sharp;
+try {
+  ({ default: sharp } = await import('sharp'));
+} catch (e) {
+  console.error('FAIL: sharp is not available in this checkout.');
+  console.error('      art seeding needs it to transcode; run `npm ci` first.');
+  console.error(`      (${e.message})`);
+  process.exit(1);
+}
+
+let files;
+try {
+  files = readdirSync(SRC).filter((f) => IMAGE_EXT.has(extname(f).toLowerCase()));
+} catch (e) {
+  console.error(`FAIL: cannot read art source: ${SRC}`);
+  console.error(`      ${e.message}`);
+  console.error('      Keep keeper frames outside the repo (the repo is public) and point at them');
+  console.error('      with EMBER_ART_SRC. Nothing was written.');
+  process.exit(1);
+}
+
+if (files.length === 0) {
+  console.error(`FAIL: no image files in ${SRC} — refusing to write an empty art set.`);
+  process.exit(1);
+}
+
+/** Map a filename to its card id, or null if it is not a recognised keeper name. */
+function cardOf(file) {
+  const base = basename(file, extname(file));
+  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3})_s\d+_\d+_$/);
+  if (comfy) return comfy[1];
+  const staged = base.match(/^([A-Z]{3}-\d{3})$/);
+  if (staged) return staged[1];
+  return null;
+}
+
+const byCard = new Map();
+const unrecognised = [];
+for (const f of files) {
+  const card = cardOf(f);
+  if (!card) {
+    unrecognised.push(f);
+    continue;
+  }
+  if (!byCard.has(card)) byCard.set(card, []);
+  byCard.get(card).push(f);
+}
+
+// A keeper is exactly ONE frame per card. Two matches means nobody picked yet — that is a
+// content decision, not something this script should break a tie on.
+const dupes = [...byCard.entries()].filter(([, v]) => v.length > 1);
+if (dupes.length) {
+  console.error(`FAIL: ${dupes.length} card(s) have more than one candidate frame.`);
+  console.error('      A keeper must be a single picked frame; this script will not choose.');
+  for (const [card, v] of dupes.slice(0, 10)) console.error(`  - ${card}: ${v.join(', ')}`);
+  if (dupes.length > 10) console.error(`  ... and ${dupes.length - 10} more`);
+  process.exit(1);
+}
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+const report = { source: SRC, width: WIDTH, quality: QUALITY, written: [], unrecognised: [], bytes: 0 };
+for (const [card, [file]] of [...byCard.entries()].sort()) {
+  const src = join(SRC, file);
+  const dest = join(OUT, `${card}.webp`);
+  const info = await sharp(src)
+    .resize({ width: WIDTH, withoutEnlargement: true })
+    .webp({ quality: QUALITY })
+    .toFile(dest);
+  report.written.push({ card, from: file, bytes: info.size, width: info.width, height: info.height });
+  report.bytes += info.size;
+}
+report.unrecognised = unrecognised;
+writeFileSync(join(OUT, '.seed-report.json'), JSON.stringify(report, null, 1));
+
+console.log(`seeded ${report.written.length} card(s) into ${OUT}/`);
+console.log(`  ${(report.bytes / 1048576).toFixed(2)} MB total, ${WIDTH}px wide, webp q${QUALITY}`);
+if (unrecognised.length) {
+  console.log(`  ignored ${unrecognised.length} file(s) that are not keeper-shaped:`);
+  for (const f of unrecognised.slice(0, 5)) console.log(`    - ${f}`);
+}
+console.log('  next: npm run build:apk (art is included), and the Pages build stays art-free');
