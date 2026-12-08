@@ -442,9 +442,13 @@
   .plabel {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
+    /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
+       it a deliberate gap at the text instead of striking through 'Player one/two'. */
+    align-self: flex-start; padding: 1px 5px; border-radius: 6px;
+    background: var(--bg);
   }
   .plabel.p1 { color: var(--p1); }
-  .plabel.p2 { color: var(--p2); justify-content: flex-end; }
+  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
@@ -464,6 +468,10 @@
   /* horizontal snap strip: 215px -> ~66px, and swiping selects */
   .modes { display: flex; gap: 7px; width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
     scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
+    /* P0 (6308): the horizontal strip must never end in a hard mid-word slice. Fade the
+       last 28px so a partly-visible card reads as a swipe affordance, not a clipped word. */
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
   /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
