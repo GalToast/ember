@@ -128,9 +128,11 @@ async function threadGeometry(page) {
   // ---- 4. ONE primary selector ----------------------------------------------
   check('vibe tiles are visible (the primary)', await page.getByTestId('modes').isVisible());
   // Updated 2026-11-28: the extreme deck landed as its own vibe under the owner's ruling (board
-  // 1794520594375), so the picker has five. The exact count stays asserted on purpose — it is what
-  // catches a mode being added without anyone deciding to.
-  check('there are exactly 5 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 5);
+  // 1794520594375), so the picker had five. Updated again 2026-12-05: the mindfuck deck landed as
+  // its own vibe (board 1794520595752, Fred kick-8 item 1 / ruling 5678), so the picker has SIX.
+  // The exact count stays asserted on purpose — it is what catches a mode being added without
+  // anyone deciding to. It fired correctly for mindfuck; this line is the decision being recorded.
+  check('there are exactly 6 vibe tiles', (await page.locator('[data-testid^="mode-"]').count()) === 6);
   check('the edge control is on the first screen — nothing is demoted out of sight',
     await page.getByTestId('heat-matrix').isVisible());
   const summary0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
@@ -185,7 +187,9 @@ async function threadGeometry(page) {
   check('Home closes to edge 1', (await edgeNow()) === '1', String(await edgeNow()));
   check('and only the gentlest cards remain', (await awakeNow()) === '90', String(await awakeNow()));
   const mxSummary = (await page.locator('#mx-summary').textContent()) || '';
-  check('a screen reader gets a sentence, not a grid', /90 of 1400 cards are awake tonight at edge 1/.test(mxSummary), mxSummary.slice(0, 90));
+  // 1800 = 1400 + mindfuck's 400 (board 1794520595752, 2026-12-05). The edge-1 population is still 90;
+  // only the denominator moved, which is why this assertion changed and the one above did not.
+  check('a screen reader gets a sentence, not a grid', /90 of 1800 cards are awake tonight at edge 1/.test(mxSummary), mxSummary.slice(0, 90));
 
   await track.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');

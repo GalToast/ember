@@ -9,7 +9,10 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4183';
+// The header above says :4173, and every other journey in this directory defaults to :4173 — this one was left on a
+// port from a two-preview debugging session, so the default sweep hit ERR_CONNECTION_REFUSED:4183 and reported a red
+// that had nothing to do with the code. BASE still overrides for an isolated run.
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));

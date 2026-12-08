@@ -43,11 +43,14 @@ async function main() {
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
 
   // F1 updated 2026-11-28: the extreme deck landed under owner ruling A (board 1794520594375), so the
-  // library is seven decks / 1400 cards. The old 6/800 was true until tonight; these are updated to the
-  // new truth rather than loosened, and the new deck is asserted explicitly.
-  // ---- F1: seven decks, 1400 cards, no duplicate card ids ----
+  // library is seven decks / 1400 cards. The old 6/800 was true until tonight.
+  // F1 updated 2026-12-04: the mindfuck deck landed under owner ruling (board 5678, "its own 260-char
+  // cap - ingest proceeds"; the 400 were their OWN deck, not an inferno expansion — see 5725), so the
+  // library is eight decks / 1800 cards. Updated to the new truth rather than loosened, and the new
+  // deck is asserted explicitly, exactly as the extreme precedent did.
+  // ---- F1: eight decks, 1800 cards, no duplicate card ids ----
   const ids = Object.keys(g.DECKS);
-  eq('seven decks', ids.length, 7);
+  eq('eight decks', ids.length, 8);
   let total = 0;
   const seenIds = new Set();
   for (const id of ids) {
@@ -58,9 +61,12 @@ async function main() {
       seenIds.add(c.id);
     }
   }
-  eq('1400 cards', total, 1400);
+  eq('1800 cards', total, 1800);
   eq('extreme deck is 600 cards', g.DECKS.extreme?.cards.length, 600);
   ok('extreme cards are prefixed', g.DECKS.extreme.cards.every((c) => c.id.startsWith('extreme-')));
+  eq('mindfuck deck is 400 cards', g.DECKS.mindfuck?.cards.length, 400);
+  ok('mindfuck cards are prefixed', g.DECKS.mindfuck.cards.every((c) => c.id.startsWith('mindfuck-')));
+  ok('mindfuck cards are heat 8-10', g.DECKS.mindfuck.cards.every((c) => c.level >= 8 && c.level <= 10));
 
   // ---- F2: mode → deck membership matches the fixed bundles ----
   eq('chill = spark+closer', g.decksFor('chill').join(','), 'spark,closer');
@@ -68,10 +74,12 @@ async function main() {
   eq('mixup = everything but inferno', g.decksFor('mixup').join(','), 'spark,closer,slowburn,afterdark,curious');
   eq('inferno = inferno only', g.decksFor('inferno').join(','), 'inferno');
   eq('extreme = extreme only', g.decksFor('extreme').join(','), 'extreme');
+  eq('mindfuck = mindfuck only', g.decksFor('mindfuck').join(','), 'mindfuck');
   ok('mixup does not pick up extreme', !g.decksFor('mixup').includes('extreme'));
+  ok('mixup does not pick up mindfuck', !g.decksFor('mixup').includes('mindfuck'));
   // ONE AUTHORITY: the reducer's mapping must never disagree with the screen's (this is the bug the
-  // six-site gate caught — decksForMode used to re-derive from ALL_DECKS.filter).
-  const vibes = ['chill', 'heat', 'mixup', 'inferno', 'extreme'];
+  // seven-site gate caught — decksForMode used to re-derive from ALL_DECKS.filter).
+  const vibes = ['chill', 'heat', 'mixup', 'inferno', 'extreme', 'mindfuck'];
   eq('decksForMode agrees with decksFor for every vibe',
     vibes.map((m) => `${m}:${g.decksForMode(m).join('+')}`).join('|'),
     vibes.map((m) => `${m}:${g.decksFor(m).join('+')}`).join('|'));

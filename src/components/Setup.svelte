@@ -97,7 +97,11 @@
   // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
   // selecting it also lifts the ceiling instead of opening to zero cards.
   const extremeVibe = $derived(mode === 'extreme');
-  const fixedVibe = $derived(infernoVibe || extremeVibe);
+  // MINDFUCK WIRING 2026-12-04 (kick 8 item 1): its own fixed-deck vibe like Extreme — deck chips
+  // disabled, and selecting it lifts the ceiling to 8 (every card is heat 8-10; default ceiling 6
+  // would open the tile to zero cards).
+  const mindfuckVibe = $derived(mode === 'mindfuck');
+  const fixedVibe = $derived(infernoVibe || extremeVibe || mindfuckVibe);
 
   // Why the button is disabled, said RIGHT THERE instead of leaving a mystery disabled button.
   const startReason = $derived(
@@ -200,14 +204,15 @@
           <button
             class="mode"
             class:on={mode === m.id}
-            class:deep={m.id === 'extreme'}
+            class:deep={m.id === 'extreme' || m.id === 'mindfuck'}
             data-mode={m.id}
             data-testid="mode-{m.id}"
             aria-pressed={mode === m.id}
             onclick={() => {
               setMode(m.id);
-              warn = m.id === 'inferno' || m.id === 'extreme';
+              warn = m.id === 'inferno' || m.id === 'extreme' || m.id === 'mindfuck';
               if (m.id === 'extreme' && heatCeiling < 7) heatCeiling = 7;
+              if (m.id === 'mindfuck' && heatCeiling < 8) heatCeiling = 8;
             }}
           >
             <span class="m-top">
@@ -282,7 +287,7 @@
   {#if warn}
     <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
       <Icon name="warning" size={18} />
-      <div><strong>{extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong></div>
+      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong></div>
     </div>
   {/if}
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the

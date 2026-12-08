@@ -60,6 +60,7 @@ check('the event is on screen', ((await page.getByTestId('cascade-event').textCo
 // ---- a resolution shows a BEAT with both choices ------------------------------------------
 {
   const wasBold = (await page.locator('[data-testid="cascade-bold-a-0"]').count()) === 1;
+  const chainBefore = await chainNum();
   await page.getByTestId('cascade-a-0').click();
   await page.getByTestId('cascade-b-0').click();
   const inBeat = await page.waitForFunction(
@@ -76,7 +77,25 @@ check('the event is on screen', ((await page.getByTestId('cascade-event').textCo
     { timeout: 6000 },
   );
   const expected = wasBold ? 2 : 1;
-  check(`the chain grew by the stake (${expected})`, (await chainNum()) === expected, await chainText());
+  // The phase flips to `run` a tick before the chain text repaints, so reading immediately raced the render and once
+  // produced "chain 0 / 8" (2026-12-01, HEAD 2befd30). Wait for the number to leave its pre-click value, then assert
+  // the exact growth — the assertion is unchanged, only the moment it is taken.
+  await page
+    .waitForFunction(
+      (prev) => {
+        const el = document.querySelector('[data-testid="cascade-chain"]');
+        const n = Number(((el?.textContent || '').match(/chain\s*(\d+)/i) || [])[1] ?? NaN);
+        return n > prev;
+      },
+      chainBefore,
+      { timeout: 4000 },
+    )
+    .catch(() => {});
+  check(
+    `the chain grew by the stake (${expected})`,
+    (await chainNum()) === chainBefore + expected,
+    `${await chainText()} (was ${chainBefore})`,
+  );
 }
 
 // ---- three splits end the run -------------------------------------------------------------

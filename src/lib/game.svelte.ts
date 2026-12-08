@@ -4,7 +4,7 @@ import { clampLevel, type HeatLevel } from './schema';
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
 
-export type Mode = 'chill' | 'heat' | 'mixup' | 'inferno' | 'extreme';
+export type Mode = 'chill' | 'heat' | 'mixup' | 'inferno' | 'extreme' | 'mindfuck';
 export type Love = 'words' | 'time' | 'touch' | 'service' | 'gifts';
 
 export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] = [
@@ -17,9 +17,13 @@ export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] 
   // it is the deck's honest description, and Setup lifts the ceiling to 7 when this is selected so the
   // tile never opens to zero cards at the default ceiling of 6.
   { id: 'extreme', name: 'Extreme', blurb: 'levels 7-10 only', bomb: true },
+  // MINDFUCK WIRING 2026-12-04 (kick 8 item 1, Fred's 5678 ruling "its own 260-char cap" + 5725's
+  // correction: the 400 are their OWN deck, not an inferno expansion). Mirrors the extreme pattern:
+  // own vibe, bomb flag, honest blurb (every card is heat 8-10, so Setup lifts the ceiling to 8).
+  { id: 'mindfuck', name: 'Mindfuck', blurb: 'levels 8-10 only', bomb: true },
 ];
 
-export const ALL_DECKS: DeckId[] = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'inferno', 'extreme'];
+export const ALL_DECKS: DeckId[] = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'inferno', 'extreme', 'mindfuck'];
 
 /**
  * The decks that belong to a vibe. ONE place, because the setup screen's vibe pills
@@ -40,9 +44,10 @@ import afterdark from '../../content/decks/afterdark.json';
 import curious from '../../content/decks/curious.json';
 import inferno from '../../content/decks/inferno.json';
   import extreme from '../../content/decks/extreme.json';
+  import mindfuck from '../../content/decks/mindfuck.json';
 
 export const DECKS: Record<DeckId, Deck> = Object.fromEntries(
-  [spark, closer, slowburn, afterdark, curious, inferno, extreme].map((d) => [d.id, d as unknown as Deck]),
+  [spark, closer, slowburn, afterdark, curious, inferno, extreme, mindfuck].map((d) => [d.id, d as unknown as Deck]),
 ) as Record<DeckId, Deck>;
 
 /** One authority for adult-content gating in setup, wheel, and reducer paths. */
@@ -55,6 +60,7 @@ export function decksFor(mode: Mode): DeckId[] {
   if (mode === 'mixup') return ['spark', 'closer', 'slowburn', 'afterdark', 'curious'];
   if (mode === 'inferno') return ['inferno'];
   if (mode === 'extreme') return ['extreme'];
+  if (mode === 'mindfuck') return ['mindfuck'];
   return ['slowburn', 'afterdark', 'curious'];
 }
 

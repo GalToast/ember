@@ -162,7 +162,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if (names.a || names.b) save({ ...persisted, names });
   });
   let mode = $state<Mode>('mixup');
-  let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme')]);
+  // mindfuck is excluded from the default night alongside inferno and extreme: it is 400 cards at
+  // heat 8-10, so letting it ride in ALL_DECKS silently preselects an 18+ deck on first load.
+  let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme' && d !== 'mindfuck')]);
   let safeword = $state('');
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
   let adultConsent = $state(false);
@@ -753,7 +755,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function toggleDeck(id: DeckId) {
     decks = decks.includes(id) ? decks.filter((d) => d !== id) : [...decks, id];
-    if (decks.length === 0) decks = [...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme')];
+    if (decks.length === 0) decks = [...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme' && d !== 'mindfuck')];
     adultConsent = false;
     resumeConsentPending = false;
   }

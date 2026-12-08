@@ -13,7 +13,7 @@
  * never carried the value): "0 suites ran" must never print as "ALL ... PASS". Exit 2 says so explicitly.
  */
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const onlyArg = args.find((a) => a.startsWith('--only='));
@@ -23,6 +23,48 @@ const listOnly = args.includes('--list');
 const all = readdirSync('tests')
   .filter((f) => f.endsWith('.journey.mjs'))
   .sort();
+
+/**
+ * A suite that cannot run here may say so with exit code 3 ("precondition missing") instead of pretending to fail or
+ * pretending to pass. That is the only way a suite may leave the pass/fail accounting: it is reported by name, it does
+ * not silently disappear, and a suite that exits anything else is still a failure.
+ */
+const SKIP_CODE = 3;
+
+/**
+ * If the build on disk is bound to a room store and that store is not answering, every room journey will fail on a
+ * 30-second element timeout — which reads exactly like a product bug. It is not: the suite cannot reach the wire.
+ * Measured on 2026-12-01 while a sweep reported "creating a room opens it — timeout" against a store that was simply
+ * not running. Say so once, up front, and exit 3 instead of letting four suites each spend their timeout finding out.
+ */
+const ROOMS_URL = process.env.ROOMS_URL || 'http://127.0.0.1:8891';
+
+function buildIsRoomBound() {
+  try {
+    const files = readdirSync('dist/assets').filter((f) => f.endsWith('.js'));
+    const host = new URL(ROOMS_URL).host;
+    return files.some((f) => readFileSync(`dist/assets/${f}`, 'utf8').includes(host));
+  } catch {
+    return false;
+  }
+}
+
+async function storeAnswers(url) {
+  try {
+    const r = await fetch(`${url}/room/AAAA?seat=a`, { signal: AbortSignal.timeout(3000) });
+    return r.status === 404 || r.status === 400; // a live store says "no such room"
+  } catch {
+    return false;
+  }
+}
+
+if (!listOnly && buildIsRoomBound() && !(await storeAnswers(ROOMS_URL))) {
+  console.error(`room store at ${ROOMS_URL} is not answering, and this build is bound to it.`);
+  console.error('  the room journeys cannot test the wire, so they would fail on element timeouts, not on the product');
+  console.error(`  start one:  node scripts/rooms-qa.mjs --spawn-store    (or run against a live store with ROOMS_URL=…)`);
+  console.error('  or rebuild the preview without VITE_ROOMS_URL if you only need the single-device suites');
+  process.exit(SKIP_CODE);
+}
 const files = only ? all.filter((f) => f.includes(only)) : all;
 
 if (only && files.length === 0) {
@@ -31,24 +73,113 @@ if (only && files.length === 0) {
   process.exit(2);
 }
 
+// A green suite is a claim about a commit. Print the anchor with the result, so the next lane does not have to
+// work out which tree "ALL ... PASS" referred to — three times on 2026-11-30 a claim was read against a head it
+// had already left behind.
+const repoHead = (() => {
+  const sha = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' });
+  return sha.status === 0 ? String(sha.stdout).trim() : null;
+})();
+
+/**
+ * The suites run against `dist/`, not against the working tree. A green that names the repo HEAD while the preview serves a
+ * bundle built from some other commit is a claim about code nobody ran — the same class of error as quoting a HEAD that has
+ * already moved. So print the bundle's own provenance beside the repo's, and say plainly when they disagree.
+ */
+const dist = (() => {
+  try {
+    return JSON.parse(readFileSync('dist/.build-info.json', 'utf8'));
+  } catch {
+    return null;
+  }
+})();
+
+/**
+ * The provenance anchor had a hole a worker found on 2026-12-01: it reads THIS worktree's dist, but the suites hit a SHARED
+ * preview on :4173, which may be serving somebody else's bundle. A run can therefore claim "dist from <this tree>" while the
+ * browser loaded a different build — the exact false-green the anchor exists to prevent. So ask the server what it is
+ * actually serving and compare that with what we built.
+ */
+const BASE_URL = process.env.BASE || 'http://127.0.0.1:4173';
+const servedBundle = listOnly
+  ? null
+  : await (async () => {
+      try {
+        const r = await fetch(BASE_URL, { signal: AbortSignal.timeout(3000) });
+        const html = await r.text();
+        const m = html.match(/index-[A-Za-z0-9_-]+\.js/);
+        return m ? m[0] : null;
+      } catch {
+        return null;
+      }
+    })();
+
+const anchor = (() => {
+  const dirty = spawnSync('git', ['status', '--short'], { encoding: 'utf8' });
+  const n = dirty.status === 0 ? (dirty.stdout || '').split('\n').filter(Boolean).length : -1;
+  const repo = repoHead ? `HEAD ${repoHead}${n >= 0 ? ` (${n} dirty file${n === 1 ? '' : 's'})` : ''}` : 'HEAD unknown';
+  if (!dist) return `${repo} · dist provenance unknown (no dist/.build-info.json)`;
+  const built = `dist from ${dist.head ?? '?'}${dist.dirty != null ? `+${dist.dirty}dirty` : ''} js=${dist.js ?? '?'}`;
+  const headMismatch = repoHead && dist.head && dist.head !== repoHead ? '  !! DIST IS NOT THIS HEAD' : '';
+  const serving = listOnly
+    ? ''
+    : servedBundle && dist.js && servedBundle !== dist.js
+      ? `  !! ${BASE_URL} IS SERVING ${servedBundle}, NOT ${dist.js}`
+      : servedBundle
+        ? ''
+        : `  (could not read ${BASE_URL} — serving bundle unknown)`;
+  return `${repo} · ${built}${headMismatch}${serving}`;
+})();
+
 if (listOnly) {
+  console.log(anchor);
   for (const f of files) console.log(f);
   console.log(`${files.length} of ${all.length} suite(s) selected${only ? ` (--only=${only})` : ''}`);
   process.exit(0);
 }
 
 let failed = 0;
+const skipped = [];
 for (const f of files) {
   const r = spawnSync('node', [`tests/${f}`], { stdio: 'inherit', timeout: 300000 });
+  if (r.status === SKIP_CODE) {
+    skipped.push(f);
+    continue;
+  }
   if (r.status !== 0) {
     console.error(`JOURNEY FAILED: ${f}`);
     failed++;
     break;
   }
 }
+const ran = files.length - skipped.length;
+for (const f of skipped) console.log(`skipped (precondition missing): ${f}`);
+
+// A sweep is only evidence about a bundle if it tested the SAME bundle throughout. Another lane rebuilding dist mid-run
+// swaps every subsequent suite onto code nobody declared — measured 2026-12-01: a 30-suite run started on
+// index-BN5hOJLN.js and the tree was rebuilt underneath it (its one failure passed on the next bundle).
+const servedAtEnd = listOnly
+  ? null
+  : await (async () => {
+      try {
+        const r = await fetch(BASE_URL, { signal: AbortSignal.timeout(3000) });
+        const m = (await r.text()).match(/index-[A-Za-z0-9_-]+\.js/);
+        return m ? m[0] : null;
+      } catch {
+        return null;
+      }
+    })();
+const bundleSwapped = servedBundle && servedAtEnd && servedBundle !== servedAtEnd;
+if (bundleSwapped) {
+  console.error(`
+!! THE SERVED BUNDLE CHANGED DURING THIS RUN: ${servedBundle} -> ${servedAtEnd}`);
+  console.error('   Suites did not all test the same build, so this result cannot be read as one verdict.');
+}
 console.log(
   failed
-    ? `\n${failed} of ${files.length} selected journey suite(s) FAILED`
-    : `\nALL ${files.length}${only ? ` SELECTED (--only=${only})` : ''} JOURNEY SUITES PASS`,
+    ? `\n${failed} of ${files.length} selected journey suite(s) FAILED  [${anchor}]`
+    : `\nALL ${ran}${only ? ` SELECTED (--only=${only})` : ''} JOURNEY SUITES PASS${
+        skipped.length ? ` (${skipped.length} skipped: precondition missing)` : ''
+      }  [${anchor}]`,
 );
-process.exit(failed ? 1 : 0);
+process.exit(failed || bundleSwapped ? 1 : 0);

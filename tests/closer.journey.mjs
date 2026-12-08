@@ -149,7 +149,11 @@ function check(name, cond, detail = '') {
   // The hub closes the moment a game opens, so read the chip BEFORE navigating.
   await page.getByTestId('games-open').click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
-  const twoPhone = (await page.getByTestId('games-game-in-sync').textContent()) || '';
+  // Ask the question of a game that HAS a two-phone surface. `in-sync` carries players:2 in content/games.json but no
+  // room screen exists for it (only Signal, Hot & Cold and Trade have one), and the badge is derived from the screens
+  // that exist — so asserting the badge on in-sync tests a wish, not the hub. See the note in the receipt; whether
+  // In Sync should get a two-phone screen (or drop players:2) is a product call, not a test's.
+  const twoPhone = (await page.getByTestId('games-game-hot-cold').textContent()) || '';
   check('hub marks a two-phone game', /two phones/.test(twoPhone), twoPhone.replace(/\s+/g, ' ').trim());
   await page.getByTestId('games-game-in-sync').click();
   await page.waitForSelector('[data-testid="closer-screen"]', { state: 'visible', timeout: 10000 });

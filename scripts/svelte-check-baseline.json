@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "counts": {
+    "src/lib/game.svelte.ts": {
+      "errors": 8,
+      "warnings": 0
+    },
+    "src/components/Setup.svelte": {
+      "errors": 6,
+      "warnings": 0
+    },
+    "src/components/Card.svelte": {
+      "errors": 2,
+      "warnings": 0
+    },
+    "src/components/Browse.svelte": {
+      "errors": 2,
+      "warnings": 0
+    },
+    "src/components/CustomDeck.svelte": {
+      "errors": 2,
+      "warnings": 0
+    },
+    "src/components/Celebration.svelte": {
+      "errors": 2,
+      "warnings": 0
+    },
+    "src/components/Shoot.svelte": {
+      "errors": 1,
+      "warnings": 0
+    },
+    "src/components/Wheel.svelte": {
+      "errors": 2,
+      "warnings": 0
+    },
+    "src/lib/reducer.ts": {
+      "errors": 2,
+      "warnings": 0
+    },
+    "src/App.svelte": {
+      "errors": 7,
+      "warnings": 0
+    }
+  },
+  "totals": {
+    "errors": 34,
+    "warnings": 0
+  }
+}
