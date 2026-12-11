@@ -4,6 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -26,6 +27,7 @@ function check(name, cond, detail) {
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);
+  await stepThroughSplash(page); // splash-first boot
   check('loads without console/page errors', errors.length === 0, errors[0] || '');
 
   // 1. setup: names + mode
@@ -83,6 +85,7 @@ function check(name, cond, detail) {
 
   // 5. reload -> quick-continue prompt, then continue and assert NO repeats
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(600);
   const resumeVisible = await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).count();
   check('offer to resume after reload', resumeVisible > 0, `${resumeVisible} visible button(s)`);

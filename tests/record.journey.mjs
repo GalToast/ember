@@ -11,6 +11,7 @@
  * (5) is the rail. If a future change adds a compatibility index here, this journey fails.
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch();
@@ -27,6 +28,7 @@ const check = (name, ok, detail) => {
 };
 
 await page.goto(BASE, { waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot/reload (sweep)
 
 // ---- seed a real record: counters from two sessions, one kept entry ----
 await page.evaluate(() => {
@@ -40,6 +42,7 @@ await page.evaluate(() => {
 });
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(400);
+await stepThroughSplash(page); // splash-first: seeded storage has no completed night
 
 await page.getByTestId('record-open').click();
 await page.getByTestId('record').waitFor({ timeout: 8000 });
@@ -61,6 +64,7 @@ await page.getByTestId('record-note-save').click();
 await page.waitForTimeout(300);
 check('the note is acknowledged', /Noted/.test((await page.getByTestId('record').textContent()) || ''));
 await page.reload({ waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot/reload (sweep)
 await page.waitForTimeout(300);
 await page.getByTestId('record-open').click();
 await page.getByTestId('record').waitFor({ timeout: 8000 });

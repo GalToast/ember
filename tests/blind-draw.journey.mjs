@@ -6,6 +6,7 @@
  * scores, the retry exists once, and the exit works at every stage.
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch();
@@ -34,6 +35,7 @@ const draw = async (sel, dy = 0) => {
 };
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists Blind Draw', (await page.getByTestId('games-game-blind-draw').count()) === 1);

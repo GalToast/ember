@@ -4,6 +4,7 @@
  * one of you is ranking in private.
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch();
@@ -42,6 +43,7 @@ const rankTurn = async (moveFirstDown) => {
 };
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists Trade', (await page.getByTestId('games-game-trade').count()) === 1);

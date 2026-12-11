@@ -30,6 +30,7 @@ function check(name, cond, detail = '') {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot
   await page.waitForTimeout(400);
 
   await page.locator('input').nth(0).fill('Fred');

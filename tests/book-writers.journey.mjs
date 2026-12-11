@@ -31,6 +31,8 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(300);
+await stepThroughSplash(page); // splash-first boot: cleared storage lands on the splash
+await page.waitForTimeout(300);
 
 await page.getByTestId('name-a').fill('Fred');
 await page.getByTestId('name-b').fill('Christen');
@@ -58,6 +60,8 @@ check('the entry is a night with a card count', book[0]?.kind === 'night' && (bo
 // (with the resume chip), which is where the record link lives.
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(400);
+await stepThroughSplash(page); // reload before the night is booked lands on splash-first
+await page.waitForTimeout(300);
 await page.getByTestId('record-open').click({ timeout: 8000 });
 await page.getByTestId('record').waitFor({ timeout: 8000 });
 const kept = (await page.getByTestId('record-book').textContent()) || '';

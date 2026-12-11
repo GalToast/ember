@@ -4,6 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -27,6 +28,8 @@ function check(name, cond, detail = '') {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+  await stepThroughSplash(page); // splash-first boot
+  await page.waitForTimeout(300);
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
@@ -117,6 +120,8 @@ function check(name, cond, detail = '') {
   await page.evaluate(() => { localStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+  await stepThroughSplash(page);
+  await page.waitForTimeout(300);
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
@@ -128,6 +133,7 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(500);
   // reload while the handoff is pending
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(500);
   await page.locator('button', { hasText: /Resume/i }).click();
   await page.waitForTimeout(500);

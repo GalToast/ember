@@ -6,6 +6,7 @@
  * record with its exposures and the objectives revealed. The rules themselves live in tests/life.test.mjs.
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch();
@@ -21,6 +22,7 @@ const check = (name, ok, detail) => {
 };
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot
 
 // SEED THE CARRY. This journey used to pass only because earlier runs had left enough splits in localStorage
 // for a category to reach the carry threshold; on a clean profile the line never appeared. A test that depends

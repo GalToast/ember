@@ -33,11 +33,13 @@ const seedNights = [
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate((nights) => {
     localStorage.clear();
     localStorage.setItem('ember.v1', JSON.stringify({ names: { a: 'Fred', b: 'Christen' }, nights, retired: [] }));
   }, seedNights);
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
 
   await page.locator('input').nth(0).fill('Fred');
@@ -68,8 +70,10 @@ const seedNights = [
   // sanity: insights hidden for a fresh install (0 nights)
   const page2 = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await page2.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page2); // splash-first boot/reload (sweep)
   await page2.evaluate(() => localStorage.clear());
   await page2.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page2); // splash-first boot/reload (sweep)
   await page2.waitForTimeout(300);
   await page2.locator('input').nth(0).fill('A');
   await page2.locator('input').nth(1).fill('B');

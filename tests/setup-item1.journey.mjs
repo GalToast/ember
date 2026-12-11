@@ -16,6 +16,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -65,6 +66,8 @@ async function threadGeometry(page) {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+  await stepThroughSplash(page); // splash-first boot: cleared storage lands on the splash
+  await page.waitForTimeout(300);
 
   // ---- 1. one plain teaching line -------------------------------------------
   const teach = page.getByTestId('teach-line');

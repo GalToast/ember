@@ -44,6 +44,7 @@ function check(name, cond, detail = '') {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+  await stepThroughSplash(page); // splash-first boot
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');

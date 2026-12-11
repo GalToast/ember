@@ -3,6 +3,7 @@
  * win or a loss. The rules live in tests/cascade.test.mjs (47 assertions).
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch();
@@ -40,6 +41,7 @@ async function tapPair(a, b) {
 }
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists Cascade as a real entry', (await page.getByTestId('games-game-cascade').count()) === 1);

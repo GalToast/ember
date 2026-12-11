@@ -3,6 +3,7 @@
  * this proves the surface carries them, above all that the hidden point is NOT in the DOM while searching.
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch();
@@ -24,6 +25,7 @@ const tapField = async (fx, fy) => {
 };
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists Hot & Cold', (await page.getByTestId('games-game-hot-cold').count()) === 1);

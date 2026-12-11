@@ -41,6 +41,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
   // ITEM 1 (2026-11-20): the setup name fields are now labelled as players, so their
   // placeholders changed from the ambiguous "First name" to "Your name"/"Their name".
@@ -109,6 +110,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
 
   // ---- resume: the seed card must survive a reload, not be skipped ----
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(500);
   const resume = page.getByText(/Resume your night/i).first();
   check('resume offered after the seed card', (await resume.count()) > 0);

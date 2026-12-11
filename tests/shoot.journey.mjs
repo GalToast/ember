@@ -53,8 +53,10 @@ function check(name, cond, detail = '') {
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
 
   await page.locator('input').nth(0).fill('Fred');
@@ -142,8 +144,10 @@ function check(name, cond, detail = '') {
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page2 = await ctx2.newPage();
   await page2.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page2); // splash-first boot/reload (sweep)
   await page2.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page2.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page2); // splash-first boot/reload (sweep)
   await page2.waitForTimeout(400);
   await page2.locator('input').nth(0).fill('Fred');
   await page2.locator('input').nth(1).fill('Christen');

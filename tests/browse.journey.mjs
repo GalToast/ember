@@ -3,6 +3,7 @@
  * Run: node tests/browse.journey.mjs   (needs preview on :4173)
  */
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -24,6 +25,8 @@ function check(name, cond, detail = '') {
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+  await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
+  await page.waitForTimeout(300);
 
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
   await page.getByTestId('browse-open').click();
@@ -73,6 +76,8 @@ function check(name, cond, detail = '') {
 
   // reload and confirm it survived
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // reload with no completed night lands on splash-first
+  await page.waitForTimeout(300);
   await page.getByTestId('browse-open').click();
   await page.waitForTimeout(300);
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);

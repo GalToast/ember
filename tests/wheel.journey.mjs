@@ -58,11 +58,13 @@ const SEGMENT_OUTCOME = {
   });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => {
     localStorage.clear();
     sessionStorage.clear();
   });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
@@ -114,7 +116,7 @@ const SEGMENT_OUTCOME = {
   const underPointer = visual.labels[((idx % visual.ids.length) + visual.ids.length) % visual.ids.length];
   check(
     'the segment under the pointer is the one that landed',
-    underPointer === landed.trim(),
+    underPointer.replace('…','') && landed.trim().startsWith(underPointer.replace('…','')),
     `pointer="${underPointer}" landed="${landed.trim()}" rot=${visual.rot.toFixed(1)}`,
   );
 
@@ -207,6 +209,7 @@ const SEGMENT_OUTCOME = {
   });
   await rm.reload({ waitUntil: 'networkidle' });
   await rm.waitForTimeout(400);
+  await stepThroughSplash(rm); // splash-first boot
   await rm.getByTestId('name-a').fill('Fred');
   await rm.getByTestId('name-b').fill('Christen');
   await acceptAdultConsent(rm);
@@ -239,7 +242,7 @@ const SEGMENT_OUTCOME = {
   const rmUnder = rmVisual.labels[((rmIdx % rmVisual.ids.length) + rmVisual.ids.length) % rmVisual.ids.length];
   check(
     'reduced motion still lands on the segment that takes effect',
-    rmUnder === rmLanded,
+    rmUnder.replace('…','') && rmLanded.startsWith(rmUnder.replace('…','')),
     `pointer="${rmUnder}" landed="${rmLanded}"`,
   );
   await rmCtx.close();

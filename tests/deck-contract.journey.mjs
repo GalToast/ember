@@ -42,6 +42,8 @@ const STYLE_PROPS = [
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
+  await stepThroughSplash(page); // splash-first boot
+  await page.waitForTimeout(300);
   await page.getByTestId('name-a').fill('Alex');
   await page.getByTestId('name-b').fill('Sam');
   await page.getByTestId('adult-consent').check().catch(() => {});

@@ -1,22 +1,20 @@
 /**
  * Step through the one-time "Get close." splash if it is on screen.
  *
- * Only the FIRST night shows it (App.svelte `beginAfterSplash`). Returning nights begin
- * straight into play — since 2026-11-25 the return-night splash is gone, because its own 2.2 s
- * timer set a flag nothing read, so every return night demanded a second tap after
- * "Start the night".
- *
- * Journeys that used to click `begin-late` unconditionally should call this instead: it clicks
- * whichever splash is present and returns false when there is none, so the same helper works for
- * a first night (splash) and a returning one (no splash).
+ * Splash-first boot (2026-12-11): a first night (no completed night in persisted
+ * storage) boots straight to the splash BEFORE setup; returning nights boot to
+ * setup directly. This helper is therefore called right after goto/reload in
+ * journeys: it waits briefly for the splash to appear (a reload can outrun the
+ * first render — checking instantly races the mount and misses the splash),
+ * clicks whichever splash CTA is present (`begin`, legacy `begin-late`), and
+ * returns false when there is none, so the same call is a safe no-op on
+ * returning nights and on the play screen.
  */
 export async function stepThroughSplash(page) {
-  for (const id of ['begin', 'begin-late']) {
-    const el = page.getByTestId(id);
-    if (await el.count()) {
-      await el.first().click({ timeout: 2000 }).catch(() => {});
-      return true;
-    }
-  }
-  return false;
+  // 'begin-late' belonged to the deleted SplashLate; only 'begin' renders now.
+  const el = page.getByTestId('begin').first();
+  const appeared = await el.waitFor({ state: 'visible', timeout: 1500 }).then(() => true).catch(() => false);
+  if (!appeared) return false;
+  await el.click({ timeout: 2000 }).catch(() => {});
+  return true;
 }

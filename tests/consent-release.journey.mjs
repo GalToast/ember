@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -22,6 +23,7 @@ const check = (name, ok, detail = '') => {
 
 async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = null } = {}) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(({ custom, nights }) => {
     localStorage.clear();
     if (custom) {
@@ -31,6 +33,7 @@ async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = n
     if (nights) localStorage.setItem('ember.v1', JSON.stringify({ names: { a: '', b: '' }, nights, retired: [] }));
   }, { custom, nights });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first: fresh boots land on the splash first
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   if (mode !== 'mixup') await page.getByTestId(`mode-${mode}`).click();
@@ -122,6 +125,7 @@ const timedCard = [{
     localStorage.setItem('ember.night', JSON.stringify(n));
   });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
   await page.getByRole('button', { name: /resume/i }).click();
   check('legacy adult night requires renewed consent', await page.getByTestId('adult-consent').count() === 1 && await page.getByTestId('start').isDisabled());
   await page.getByTestId('games-open').click();
@@ -146,6 +150,7 @@ const timedCard = [{
   const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('timer resumes after pause', resumed < pausedAt, `${pausedAt} -> ${resumed}`);
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
   await page.getByRole('button', { name: /resume/i }).click();
   await page.waitForSelector('[data-testid="card"]');
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
@@ -229,6 +234,7 @@ const timedCard = [{
   await page.evaluate(() => { localStorage.clear(); });
   await start(page, { mode: 'inferno', custom: timedCard });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first: reload with no completed night
   await page.getByRole('button', { name: /resume/i }).click();
   await page.waitForSelector('[data-testid="dock"]');
   await page.evaluate(() => { Math.random = () => 0.70; });

@@ -5,6 +5,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -22,9 +23,14 @@ function check(name, cond, detail = '') {
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
+  // splash-first boot (2026-12-11): a cleared-storage first night lands on the
+  // splash; step through it so the setup checks below run on the setup screen.
+  await stepThroughSplash(page);
+  await page.waitForTimeout(300);
 
   // 1. every button on setup has an accessible name
   const setupUnnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
@@ -35,7 +41,7 @@ function check(name, cond, detail = '') {
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
-  await page.locator('button', { hasText: /ready/i }).click();
+  await stepThroughSplash(page); // no-op on play since splash-first; kept for helper symmetry
   await page.waitForTimeout(700);
 
   // 2. play screen: zero unnamed buttons

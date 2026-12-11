@@ -26,8 +26,10 @@ function check(name, cond, detail = '') {
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
 
   await page.locator('input').nth(0).fill('Fred');
@@ -62,6 +64,7 @@ function check(name, cond, detail = '') {
 
   // 4. persistence: reload + resume keeps the gifted state
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(500);
   await page.locator('button', { hasText: /Resume/i }).click();
   await page.waitForTimeout(500);

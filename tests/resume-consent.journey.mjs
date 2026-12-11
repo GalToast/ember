@@ -6,6 +6,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -26,6 +27,7 @@ function check(name, cond, detail) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(500);
 
   // ─── STEP 1: write a saved night with an adult deck AND no adultConsent ────
@@ -48,6 +50,7 @@ function check(name, cond, detail) {
     localStorage.setItem('ember.night', JSON.stringify(night));
   });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
   await page.waitForTimeout(600);
 
   // ─── STEP 2: verify the resume button is visible with the expected label ────
@@ -104,6 +107,7 @@ check('no card rendered while consent is pending', cardCount === 0, `${cardCount
     const errs = [];
     page2.on('pageerror', (e) => errs.push(e.message));
     await page2.goto(BASE, { waitUntil: 'networkidle' });
+    await stepThroughSplash(page2); // splash-first boot/reload (sweep)
     await page2.evaluate(() => {
       localStorage.setItem('ember.night', JSON.stringify({
         mode: 'inferno', decks: ['inferno'], cardId: 1, count: 3, safeword: '',
@@ -111,6 +115,7 @@ check('no card rendered while consent is pending', cardCount === 0, `${cardCount
       }));
     });
     await page2.reload({ waitUntil: 'networkidle' });
+    await stepThroughSplash(page2); // splash-first boot/reload (sweep)
     await page2.waitForTimeout(600);
     const resume2 = await page2.getByTestId('resume-row').count();
     check('a corrupt night is discarded, not resumed', resume2 === 0, `${resume2} resume control(s)`);

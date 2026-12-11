@@ -27,6 +27,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
   // Seed both global and live night state so the night is never empty
   await page.evaluate(() => {
@@ -54,6 +55,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
     }));
   });
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(500);
   // Resume the night (proven pattern from verify-ember-p1p2.mjs): target the VISIBLE BUTTON,
   // not a text node — the setup copy also contains the word 'tonight'.

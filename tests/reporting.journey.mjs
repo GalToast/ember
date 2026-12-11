@@ -27,6 +27,7 @@ function check(name, cond, detail) {
 
 async function beginNight(page) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(400);
   // ITEM 1 (2026-11-20): the setup name fields are now labelled as players, so their
   // placeholders changed from the ambiguous "First name" to "Your name"/"Their name".
@@ -67,6 +68,7 @@ async function beginNight(page) {
 
   // ---- 4. reload mid-night: the night must survive (CRITIQUES #1) ----
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(600);
   const resumeOffered = await page.getByText(/Resume your night/i).count();
   check('reload mid-night offers "Resume your night"', resumeOffered > 0, `${resumeOffered} matches`);

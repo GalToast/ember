@@ -4,6 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -24,12 +25,13 @@ function check(name, cond, detail = '') {
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(300);
-  await page.getByText(/We'?re ready/i).click();
+  await stepThroughSplash(page); // no-op on play since splash-first
   await page.waitForTimeout(400);
 
   // 1. token display exists: both players at 3
@@ -61,6 +63,7 @@ function check(name, cond, detail = '') {
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
   check('token state persisted', stored.tokens && typeof stored.tokens.a === 'number' && typeof stored.turn === 'string', JSON.stringify(stored.tokens) + ' turn=' + stored.turn);
   await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(500);
   await page.locator('button', { hasText: /Resume/i }).click();
   await page.waitForTimeout(500);

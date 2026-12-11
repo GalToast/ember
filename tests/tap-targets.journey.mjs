@@ -19,6 +19,7 @@
  *      element-level check, excluding elements inside a deliberate horizontal scroller.
  */
 import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -122,6 +123,7 @@ try {
 for (const [name, testid] of SCREENS) {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.waitForTimeout(800);
+    await stepThroughSplash(page);
     if (testid) {
       const btn = page.getByTestId(testid);
       if ((await btn.count()) === 0) {

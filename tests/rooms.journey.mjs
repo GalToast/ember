@@ -5,6 +5,7 @@
  * still knows whose move it is. That is the behaviour a couple actually notices, so it is the behaviour under test.
  */
 import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
@@ -32,8 +33,8 @@ await page.addInitScript(() => {
 });
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 // a first run shows the splash; step past it
-const cta = page.getByTestId('splash-cta');
-if (await cta.count()) await cta.click().catch(() => {});
+await stepThroughSplash(page);
+
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 
@@ -99,6 +100,7 @@ check('the room is still there after leaving', (await page.locator('[data-testid
 
 // and survives a reload — the identity is persisted, not in memory
 await page.reload({ waitUntil: 'networkidle' });
+await stepThroughSplash(page); // splash-first boot/reload (sweep)
 const cta2 = page.getByTestId('splash-cta');
 if (await cta2.count()) await cta2.click().catch(() => {});
 await page.getByTestId('games-open').click();
