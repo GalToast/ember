@@ -114,6 +114,7 @@
   function layoutTargets(width: number, height: number) {
     if (targets.length === 0) {
       targets = makeTargets(mode, shotsToRoundEnd(mode), { width, height });
+      clampIntoView(width, height);
       lastViewport = { width, height };
       return;
     }
@@ -127,7 +128,27 @@
     const sy = lastViewport.height > 0 ? height / lastViewport.height : 1;
     if (sx === 1 && sy === 1) return;
     targets = targets.map((t) => ({ ...t, x: t.x * sx, y: t.y * sy }));
+    clampIntoView(width, height);
     lastViewport = { width, height };
+  }
+
+  // Row 3 (round 2): a target must stay fully on screen after ANY layout pass. The resize path
+  // scales centers but never radii, so a shrink can slide a circle past an edge (m12-r2-shoot:
+  // a heart half off the left edge = an unreachable target). Clamp after every pass; write only
+  // when something actually moved (the idempotence note above applies to this too).
+  function clampIntoView(width: number, height: number): boolean {
+    let moved = false;
+    const next = targets.map((t) => {
+      const x = Math.min(Math.max(t.x, t.r + 10), width - t.r - 10);
+      const y = Math.min(Math.max(t.y, t.r + 64), height - t.r - 10);
+      if (x !== t.x || y !== t.y) {
+        moved = true;
+        return { ...t, x, y };
+      }
+      return t;
+    });
+    if (moved) targets = next;
+    return moved;
   }
 
   // ---- Pointer handling ----

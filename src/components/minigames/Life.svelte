@@ -20,7 +20,7 @@
   } from '../../lib/minigames/life';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
   // BETWEEN LIVES (D1): a COUNTS table in localStorage — never which way either of you went. The intro shows
   // what carries over and offers to wipe it; the record says when it was used.
@@ -118,7 +118,7 @@
 
   {#if life.phase === 'intro' || veil !== 'open'}
     <div class="veil" data-testid="life-veil-{veil}">
-      <p class="who">{veil === 'a' ? 'Player one' : veil === 'b' ? 'Player two' : ''}</p>
+      <p class="who">{veil === 'a' ? (names.a || 'Player one') : veil === 'b' ? (names.b || 'Player two') : ''}</p>
       <p class="label">your objective for this life — read it, then hide it</p>
       <p class="obj" data-testid="life-obj-{veil}">{veil === 'b' ? life.objectives.b.text : life.objectives.a.text}</p>
       <p class="hint">Your partner never sees this. Neither of you is told the other's.</p>
@@ -137,7 +137,7 @@
             life = { ...life, phase: 'decide' };
           }
         }}
-      >{veil === 'a' ? 'Hide it, pass to player two' : 'Begin the life'}</button>
+      >{veil === 'a' ? `Hide it, pass to ${names.b || 'player two'}` : 'Begin the life'}</button>
     </div>
   {:else if life.phase === 'decide' && life.current}
     <p class="chapter-eye">{life.chapter + 1} of 14</p>
@@ -148,7 +148,7 @@
 
     <div class="hands">
       {#each ['a', 'b'] as const as who}
-        <section class="hand" data-testid="life-hand-{who}" aria-label={who === 'a' ? 'player one' : 'player two'}>
+        <section class="hand" data-testid="life-hand-{who}" aria-label={who === 'a' ? (names.a || 'player one') : (names.b || 'player two')}>
           <span class="who">{who === 'a' ? 'You' : 'Them'}</span>
           {#each [0, 1] as opt}
             <button

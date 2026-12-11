@@ -334,3 +334,18 @@ export function chime() {
     o.stop(ctx.currentTime + 1);
   } catch { /* silence is fine */ }
 }
+
+/** #4 (round-2 reviewer finding, 2026-12-10): is there still a card to deal for a night that
+ *  is in its warm landing? One source of truth for "keep playing is true" — the reducer's
+ *  endNight probe AND App's resume path both ask this, so a resumed landing keeps the escape
+ *  button the fresh landing has. Except = the landing card itself. */
+export function probeKeepPlaying(
+  mode: Mode,
+  decks: DeckId[],
+  retired: string[],
+  night: NightState,
+  except: Card,
+  custom: Card[],
+): boolean {
+  return Boolean(draw(mode, decks, retired, night, except, custom));
+}

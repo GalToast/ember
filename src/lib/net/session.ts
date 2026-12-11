@@ -72,6 +72,17 @@ export function setTransport(next: Transport): void {
   transport = next;
 }
 
+/* UI audit 2026-12-10 #2: the deployed PWA ships without VITE_ROOMS_URL, so its Two-phones hub
+   silently fell back to loopback — rooms that can never meet a second phone while the UI kept
+   saying "read the four letters to them". The hub needs to KNOW it is in that state to say so.
+   Read from the build-time constant, NOT from a flag set inside getTransport(): a first-version
+   of this used such a flag and the hub rendered before any transport existed, so the banner
+   silently never showed (caught by m22 hub shot, 2026-12-10). */
+export function isLoopback(): boolean {
+  const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+  return !base;
+}
+
 export function getIdentity(): Promise<Identity> {
   if (!identityPromise) identityPromise = loadIdentity(store);
   return identityPromise;

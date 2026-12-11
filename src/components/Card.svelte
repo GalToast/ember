@@ -7,6 +7,9 @@
   import { haptics } from '../lib/haptics';
 
   let cardEl = $state<HTMLElement | null>(null);
+  /* UI audit 2026-12-10 #11: the only gesture guidance said "swipe" on every device, including
+     desktop where swipe does not exist. Pointer capability picks the honest sentence. */
+  const coarsePointer = typeof matchMedia === 'undefined' ? true : matchMedia('(pointer: coarse)').matches;
 
   let {
     card,
@@ -33,6 +36,7 @@
     safeword?: string;
     landing?: boolean;
     command?: boolean;
+    hideBadge?: boolean;
     paused?: boolean;
     remainingSeconds?: number;
     onRemaining?: (seconds: number) => void;
@@ -347,7 +351,7 @@
   {#if !landing && !isSoft}
     <!-- UX-11 (audit 2026-11-10): the ONLY affordance for the core gesture was 10-12px at
          dim contrast — below WCAG 1.4.3 in a dark room. 12px floor + full-strength color. -->
-    <div class="swipe-tip">swipe for next · swipe back to skip</div>
+    <div class="swipe-tip">{coarsePointer ? 'swipe for next · swipe back to skip' : 'tap Next to deal the next card'}</div>
   {/if}
 </div>
 
@@ -641,6 +645,10 @@
   }
 
   .swipe-tip { font-size: clamp(12px, 1.5vmin, 13px); letter-spacing: 0.06em; color: var(--ink-dim); }
+  /* UI audit 2026-12-10 #19: the app sets user-select:none globally (game feel), which also locked
+     the card text, the speak line and the safeword — a couple who wants the safeword in their own
+     notes cannot select it, and selection-based AT cannot read it. Card content opts back in. */
+  .text, .speak, .safeword { user-select: text; -webkit-user-select: text; }
 
   /* ---- deal-in stagger: badge leads, then meta → text → speak → timer ---- */
   @keyframes deal-reveal {

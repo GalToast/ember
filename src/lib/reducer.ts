@@ -12,7 +12,7 @@
 
 import type { Card, DeckId } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
 import { makeRound } from './closer';
@@ -21,8 +21,8 @@ import type { WheelSegment } from './wheel';
 
 // ---- Transition helpers ----
 
-function playScreen(card: Card, soft: boolean, landing: boolean): Screen {
-  return { type: 'play', card, soft, landing };
+function playScreen(card: Card, soft: boolean, landing: boolean, keepPlaying = false): Screen {
+  return { type: 'play', card, soft, landing, keepPlaying };
 }
 
 /**
@@ -48,7 +48,7 @@ function wheelDrawOpts(
     minLevel: seg.id === 'H13' ? state.night.heatCeiling ?? 6 : seg.minLevel,
     // After Dark draws only from adult decks the couple explicitly selected.
     decks: seg.decks
-      ? (seg.decks.filter((d) => state.night.decks.includes(d)) as DeckId[])
+      ? (seg.decks.filter((d) => state.night.decks.includes(d as DeckId)) as DeckId[])
       : undefined,
   };
 }
@@ -131,7 +131,21 @@ function endNight(state: State): State {
   if (!state.night.landing) {
     const w = drawWarmLanding(state.night.decks, state.persisted.retired);
     if (w) {
-      return { ...state, screen: playScreen(w, false, true), night: { ...state.night, landing: true } };
+      // UI audit 2026-12-10 #4: the landing state's dock offered ONLY "End the night warm", while
+      // swipe/NEXT silently kept the night going — an escape the UI hid and a dock that understated
+      // the available actions. The escape is now a labeled button, and it exists only when it is
+      // true: the probe runs the SAME draw path advanceNight uses (except the landing card), so a
+      // couple is never offered "Keep playing" on an exhausted deck — in that case NEXT would fall
+      // through to the celebration and the label would be a lie.
+      const probe = probeKeepPlaying(
+        state.night.mode,
+        state.night.decks,
+        state.persisted.retired,
+        state.night,
+        w,
+        state.persisted.custom ?? [],
+      );
+      return { ...state, screen: playScreen(w, false, true, Boolean(probe)), night: { ...state.night, landing: true } };
     }
   }
 
@@ -210,6 +224,14 @@ export function reducer(state: State, event: Event): State {
       if (state.screen.type !== 'play') return state;
       const except = state.screen.card;
       return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips } }, except);
+    }
+
+    /* #4 (UI audit 2026-12-10): the landing's visible "Keep playing" door. Same advance path as
+       NEXT (the landing card counts as played, the night continues), restricted to the landing
+       state so the vocabulary says what the button says. */
+    case 'KEEP_PLAYING': {
+      if (state.screen.type !== 'play' || !state.screen.landing) return state;
+      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } }, state.screen.card);
     }
 
     case 'COMMAND': {
@@ -446,7 +468,8 @@ export function reducer(state: State, event: Event): State {
 
     case 'WHEEL_ACCEPT': {
       if (state.screen.type !== 'wheel') return state;
-      const seg = WHEEL_SEGMENTS.find((s) => s.id === state.screen.landedId);
+      const landedId = state.screen.landedId;
+      const seg = WHEEL_SEGMENTS.find((s) => s.id === landedId);
       if (!seg) return { ...state, screen: state.screen.returnTo };
       const softened = event.softenNext
         ? { ...state, night: { ...state.night, softenNext: true } }

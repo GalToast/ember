@@ -68,7 +68,7 @@
 
 <div class="wrap enter" data-testid="browse">
   <header class="head">
-    <button class="icon-btn" onclick={onClose} title="back to setup" data-testid="browse-close" aria-label="Back to setup"><Icon name="skip" /> Back</button>
+    <button class="icon-btn" onclick={onClose} title="back to setup" data-testid="browse-close" aria-label="Back to setup"><Icon name="back" /> Back</button>
     <div class="brand"><Icon name="heart" size={18} /> Browse the decks</div>
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
@@ -113,12 +113,12 @@
   {/if}
 
   <nav class="controls" data-testid="browse-controls">
-    <button class="btn" onclick={prev}><Icon name="skip" /> Prev</button>
+    <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
       <Icon name="soften" /> {isSoft ? 'Back up' : 'Soften'}
     </button>
     <button class="btn retire" class:on={isRetired} onclick={toggleRetire}>
-      <Icon name="skip" /> {isRetired ? 'Restore' : 'Never again'}
+      <Icon name="ban" /> {isRetired ? 'Restore' : 'Never again'}
     </button>
     <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>

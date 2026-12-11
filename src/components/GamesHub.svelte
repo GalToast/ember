@@ -18,6 +18,7 @@
 
   import Icon from './Icon.svelte';
   import Rooms from './Rooms.svelte';
+  import { isLoopback } from '../lib/net/session';
   import SignalRoom from './SignalRoom.svelte';
   import HotColdRoom from './HotColdRoom.svelte';
   import TradeRoom from './TradeRoom.svelte';
@@ -175,6 +176,17 @@
            async list is where a partner's move is waiting, and burying it under the camera would make a couple
            scroll past the one thing that has a person on the other end of it. -->
       <section data-testid="hub-rooms">
+        {#if isLoopback()}
+          <!-- UI audit 2026-12-10 #2: the deployed PWA builds without VITE_ROOMS_URL, so its rooms
+               fall back to loopback and "read the four letters to them" was a lie on the live site.
+               The hub now says what this build can and cannot do instead of selling a room that
+               can never meet a second phone. -->
+          <p class="room-note" role="status" data-testid="hub-room-note">
+            No room store is configured in this build — rooms would stay on this phone alone.
+            Every single-device game below needs nothing; for two phones, self-host the store and
+            rebuild (docs/deploy-store.md).
+          </p>
+        {/if}
         <Rooms onopen={(code) => void openRoom(code)} />
       </section>
 
@@ -406,6 +418,12 @@
     overscroll-behavior: contain;
   }
   .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: #ff8a7a; }
+  .room-note {
+    margin: 0 0 10px; padding: 10px 14px;
+    font-size: 12.5px; line-height: 1.45; color: var(--ink-dim);
+    background: var(--glass); border: 1px solid var(--edge); border-left: 3px solid var(--ember);
+    border-radius: var(--r-sm);
+  }
   .room-pending { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; min-height: 60vh; padding: 24px; text-align: center; }
   .rp-code { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.18em; }
   .rp-line { margin: 0; font-size: 16px; max-width: 34ch; }

@@ -28,7 +28,7 @@
   } from '../../lib/minigames/cascade';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
   const RECORD_KEY = 'ember:cascade:record';
 
@@ -135,7 +135,7 @@
 
     <div class="hands">
       {#each ['a', 'b'] as const as who}
-        <section class="hand" data-testid="cascade-hand-{who}" aria-label={who === 'a' ? 'player one' : 'player two'}>
+        <section class="hand" data-testid="cascade-hand-{who}" aria-label={who === 'a' ? (names.a || 'player one') : (names.b || 'player two')}>
           <span class="who">{who === 'a' ? 'You' : 'Them'}</span>
           {#each [0, 1] as opt}
             <button

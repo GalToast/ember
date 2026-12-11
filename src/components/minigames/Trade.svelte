@@ -26,7 +26,7 @@
   } from '../../lib/minigames/trade';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(3);
   let g: TradeState = $state(initTrade());
@@ -74,7 +74,7 @@
       <button class="primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'rank'}
-    <p class="who" data-testid="trade-who">{g.ranker === 0 ? 'Player one' : 'Player two'} ranks</p>
+    <p class="who" data-testid="trade-who">{g.ranker === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} ranks</p>
     <p class="hint">Most wanted first. Reorder until it is honest.</p>
 
     <ol class="order" data-testid="trade-order">

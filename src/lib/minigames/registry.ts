@@ -20,7 +20,7 @@ import Trade from '../../components/minigames/Trade.svelte';
 
 export interface MinigameEntry {
   /** the component owns its own stages (intro / run / result) and reports its own exit */
-  component: Component<{ onclose: () => void }>;
+  component: Component<{ onclose: () => void; names?: { a: string; b: string } }>;
   /** the pure reducer module, for docs and for tests that want to name it */
   reducer: string;
 }

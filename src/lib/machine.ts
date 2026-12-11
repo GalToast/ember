@@ -19,7 +19,7 @@ import type { WheelSegmentId } from './wheel';
 export type Screen =
   | { type: 'setup' }
   | { type: 'splash'; firstNight: boolean }
-  | { type: 'play'; card: Card; soft: boolean; landing: boolean }
+  | { type: 'play'; card: Card; soft: boolean; landing: boolean; keepPlaying?: boolean }
   | { type: 'record' }
   | { type: 'browse' }
   | { type: 'handoff'; turn: 'a' | 'b'; ptp: boolean }
@@ -50,6 +50,7 @@ export type Event =
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
   | { type: 'RESTART' }
   | { type: 'NEXT' }
+  | { type: 'KEEP_PLAYING' }
   | { type: 'SKIP' }
   | { type: 'SOFTEN' }
   | { type: 'RETIRE' }

@@ -18,7 +18,7 @@
     type KeyValueStore,
   } from '../lib/net/identity';
   import type { Transport } from '../lib/net/transport';
-  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore } from '../lib/net/session';
+  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback } from '../lib/net/session';
   import { roomUrl } from '../lib/net/deeplink';
 
   let {
@@ -223,7 +223,7 @@
           <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
             <span class="code">{s.code}</span>
             <span class="game">{s.game === 'unknown' ? 'a game' : s.game}</span>
-            <span class="line" data-testid="room-line-{s.code}">{label(s)}</span>
+            <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
           </button>
           <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
           <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
@@ -244,7 +244,7 @@
         inputmode="text"
         autocapitalize="characters"
         maxlength="4"
-        placeholder="CODE"
+        placeholder="room code"
         value={joining}
         data-testid="rooms-code"
         oninput={(e) => (joining = (e.currentTarget as HTMLInputElement).value)}
@@ -254,6 +254,11 @@
       Join
     </button>
   </div>
+  {#if trimmed.length !== 4}
+    <!-- UI audit 2026-12-10 #14: the letter-spaced "C O D E" placeholder read as a section label,
+         and the disabled Join read as a broken button rather than a waiting one. -->
+    <p class="code-hint" role="status">type the four letters your partner reads out</p>
+  {/if}
 
   {#if !choosing}
     <div class="newrow">
@@ -317,6 +322,10 @@
   .code { grid-area: code; font-size: 18px; font-weight: 800; letter-spacing: 0.12em; }
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
+  /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
+     phone — "your move" on a loopback room is the same lie the hub banner tells about, one row down.
+     The tag is the honest footer; the banner is the headline. */
+  .loopback-tag { font-style: normal; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); }
   .room.mine .line { color: var(--ember); font-weight: 600; }
   .room-share {
     min-width: 44px;
@@ -339,6 +348,7 @@
 
   .joinrow { display: flex; gap: 8px; }
   .codebox { flex: 1; }
+  .code-hint { margin: 4px 2px 0; font-size: 11.5px; color: var(--ink-dim); }
   .codebox input {
     width: 100%;
     min-height: 52px;
@@ -353,6 +363,15 @@
     letter-spacing: 0.3em;
     text-transform: uppercase;
     text-align: center;
+  }
+  /* Row 8 (round 2): the typed code WANTS the spaced uppercase (it is read aloud letter by
+     letter), but the placeholder inherited it and rendered as a letter-spaced LABEL ("R O O M
+     C O D E"). The placeholder is a prompt, not a code: normal case, normal tracking. */
+  .codebox input::placeholder {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: 15px;
+    color: var(--ink-dim);
   }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 

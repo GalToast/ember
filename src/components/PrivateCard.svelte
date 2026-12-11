@@ -35,6 +35,19 @@
   }
   function up() { holding = false; }
   function leave() { holding = false; }
+  // Keyboard parity for the hold: the pad is tabbable (tabindex=0), so Enter/Space must drive the
+  // same down/up lifecycle as the pointer — otherwise keyboard and switch users can focus a control
+  // that does nothing. Space scroll is prevented; key-repeat is ignored so a held key counts once.
+  function keyDown(e: KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    e.preventDefault();
+    if (!e.repeat) down();
+  }
+  function keyUp(e: KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    e.preventDefault();
+    up();
+  }
 </script>
 
 <div class="pcwrap" data-testid="private-card">
@@ -51,9 +64,14 @@
       onpointerup={up}
       onpointerleave={leave}
       onpointercancel={up}
+      onkeydown={keyDown}
+      onkeyup={keyUp}
+      onblur={up}
       role="button"
       tabindex="0"
-      aria-hidden={!visible}
+      aria-label={visible
+        ? `Private card revealed`
+        : `Private card for ${holderName}, sealed. Press and hold to read.`}
     >
       {#if visible}
         <header class="pc-top">
@@ -79,7 +97,7 @@
     <div class="pcard sealed"><div class="seal"><p class="seal-word dim">no private card drawn</p></div></div>
   {/if}
 
-  <button class="btn done" onclick={onDone} data-testid="pc-done">
+  <button class="btn done" class:sealed={!revealed} onclick={onDone} data-testid="pc-done">
     {revealed ? 'Read it — pass the phone' : 'Pass without reading'} <Icon name="pass" />
   </button>
 </div>
@@ -104,6 +122,7 @@
   }
   .pcard.sealed { background: var(--glass-strong); backdrop-filter: blur(28px); }
   .pcard.open.a { background: linear-gradient(160deg, rgba(90,167,255,0.14), rgba(255,255,255,0.02)), var(--glass-strong); border-color: color-mix(in srgb, var(--p1) 60%, transparent); }
+  .pcard:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 3px; }
   .pcard.open.b { background: linear-gradient(160deg, rgba(255,82,115,0.14), rgba(255,255,255,0.02)), var(--glass-strong); border-color: color-mix(in srgb, var(--p2) 60%, transparent); }
   /* smooth reveal: sealed -> open is a gentle unfurl, not a snap */
   .pcard { transition: filter 0.3s ease, transform 0.3s var(--spring), background 0.4s ease, border-color 0.4s ease; }
@@ -141,5 +160,12 @@
     background: linear-gradient(135deg, #ff7a3d, #ff5273); color: #fff;
     font-size: clamp(14px, 2vmin, 17px); font-weight: 700;
     box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3);
+  }
+  /* UI audit 2026-12-10: sealed, the ONLY button was "Pass without reading" in full primary
+     gradient — the glowing affordance was the skip, while the real action (press and hold the
+     sealed card) had none. Revealed, the gradient is right: that button IS the move. */
+  .btn.done.sealed {
+    background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
+    box-shadow: none; font-weight: 600;
   }
 </style>

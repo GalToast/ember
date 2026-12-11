@@ -6,7 +6,7 @@
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], onAgain, onHome }: {
     cards: number; nights: number; history?: { date: string; cards: number; mode: string }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
-    release?: { holder: 'a' | 'b'; state: 'spent' | 'gifted' } | null;
+    release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */
     seeds?: Seed[];
     onAgain: () => void; onHome: () => void;
@@ -82,7 +82,14 @@
   ];
   const totalCards = $derived(history.reduce((s, n) => s + n.cards, 0));
   const recent = $derived(history.slice(-3).reverse());
-  const firstNight = $derived(history.length ? history[0].date.slice(5) : new Date().toISOString().slice(5));
+  // Row 16 (round 2): the night log printed "12-10" — US-style, no year, ambiguous after twelve
+  // months. Month name, day, two-digit year: readable aloud, fits the chip.
+  const fmtNight = (iso: string) => {
+    const d = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return iso.slice(5);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+  };
+  const firstNight = $derived(history.length ? fmtNight(history[0].date) : fmtNight(new Date().toISOString().slice(0, 10)));
   const longestNight = $derived(history.length ? Math.max(...history.map((n) => n.cards)) : cards);
   const avgCards = $derived(history.length ? Math.round(history.reduce((s, n) => s + n.cards, 0) / nights) : cards);
   const LOVE_NAMES: Record<string, string> = { words: 'words', time: 'time together', touch: 'touch', service: 'care', gifts: 'surprises' };
@@ -125,7 +132,7 @@
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if tokens.a + tokens.b > 0}
       <div class="finale" data-testid="token-finale">
-        <Icon name="bomb" size={16} />
+        <Icon name="request" size={16} />
         <span>
           <!-- Request tokens are invitations, not orders. The finale keeps that same
                consent-first register at the peak-end moment. -->
@@ -143,7 +150,7 @@
     {#if nights >= 2}
       <p class="streak dim">{nights} nights · <span data-testid="total-cards">{totalCards}</span> cards all time</p>
     {/if}
-    {#if release}
+    {#if release && release.state !== 'held'}
       <p class="rel-line dim" data-testid="release-line">
         {#if release.state === 'spent'}You chose your last move together tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
       </p>
@@ -192,7 +199,7 @@
       <div class="history">
         <div class="h-label dim">your nights</div>
         {#each recent as n (n.date + n.mode)}
-          <span class="h-chip">{n.date.slice(5)} · {n.cards} · {n.mode}</span>
+          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
         {/each}
       </div>
     {/if}

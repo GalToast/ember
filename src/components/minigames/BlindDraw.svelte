@@ -29,7 +29,7 @@
   } from '../../lib/minigames/blind-draw';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
   let round: Round = $state(initRound(Math.floor(Math.random() * 1000)));
   let draft: Stroke = $state([]);

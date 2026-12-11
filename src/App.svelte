@@ -16,7 +16,7 @@
   import Kept from './components/Kept.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
-  import { draw, drawWarmLanding, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
+  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -40,7 +40,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // Build the Screen discriminated union from the live screen string + payloads
     let screenState: Screen;
     if (screen === 'play' && card) {
-      screenState = { type: 'play', card, soft, landing };
+      screenState = { type: 'play', card, soft, landing, keepPlaying };
     } else if (screen === 'shoot' && shootState) {
       screenState = { type: 'shoot', ...shootState };
     } else if (screen === 'closer' && closerState) {
@@ -64,6 +64,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       card = next.screen.card;
       soft = next.screen.soft;
       landing = next.screen.landing;
+      keepPlaying = next.screen.keepPlaying ?? false;
     }
     // Write back: the games screens carry their own payload, the same way the play
     // screen's card/soft/landing are written back - the UI renders the reducer's truth,
@@ -255,9 +256,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let skips = $state(6);
   let count = $state(0);
   let landing = $state(false);
+  /* #4: whether the landing's "Keep playing" escape is true — the reducer probes the same draw
+     path advanceNight uses, so the button never promises a card that does not exist. */
+  let keepPlaying = $state(false);
   let commanding = $state<'a' | 'b' | null>(null); // who made the current card's request
-  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
-  let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'spent' | 'gifted' } | null>(null); // celebration line
+  let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null>(null); // celebration line
   let relOpen = $state(false); // release popover
   let relStar = $state<HTMLButtonElement | null>(null);
 
@@ -324,6 +327,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Behavior is unchanged — resume still overwrites from loadNight() below.
   const initial = createInitialState();
   const night = $state(initial.night);
+  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
 
   function persistNight() {
     night.decks = [...decks];
@@ -491,7 +495,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // custom cards draw (deterministic custom-deck verification; harmless in normal play)
     try {
       if (localStorage.getItem('ember.focusCustom') === '1') {
-        const baseIds = ALL_DECKS.flatMap((d) => DECKS_MAP[d]?.cards.map((c) => c.id) ?? []);
+        const baseIds = ALL_DECKS.flatMap((d) => DECKS_MAP[d]?.cards.map((c: { id: string }) => c.id) ?? []);
         night.seen = baseIds;
         seedSeen(baseIds);
       }
@@ -603,6 +607,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // A dealt seed is not in any deck — rebuild it from the night's own seeds,
     // or a resumed night would silently step over the card the couple was on.
     card = seedCardById(n.cardId ?? '', n.seeds) ?? lookupCard(n.cardId ?? '');
+    // #4 (round-2 reviewer finding): a resumed LANDING must keep its escape button. keepPlaying
+    // is mirrored from dispatch results only, and RESUME rebuilds the play screen outside the
+    // reducer's endNight probe — without this line a resumed night's landing is the one-way
+    // door again. Same single-source probe the reducer uses.
+    keepPlaying = landing && card
+      ? probeKeepPlaying(mode, decks, persisted.retired, night, card, persisted.custom ?? [])
+      : false;
     if (card) {
       night.seen = n.seen || [];
       night.loveCounts = n.loveCounts || {};
@@ -625,7 +636,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const lookupCardFn = (id: string): Card | null => {
     const deckId = id.split('-')[0] as DeckId;
     return DECKS_MAP[deckId]?.cards.find((c) => c.id === id)
-      ?? loadCustom().find((c) => c.id === id)
+      ?? loadCustom().find((c: { id: string }) => c.id === id)
       ?? null;
   };
 
@@ -773,7 +784,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     bind:adultConsent
     {setMode}
     {toggleDeck}
-    resumeLabel={resumeAvailable ? `Resume your night — ${resumeAvailable.count} cards in` : ''}
+    /* B2 (UI audit 6375): `${count} cards` had no singular, so a night with one card left read
+       "1 cards". The label is also shortened here rather than in CSS: Setup.svelte:393 deliberately
+       truncates the pill (measured — wrapping cost 107px and clipped the button), so the string has
+       to fit instead. "Resume your night" is kept verbatim because tests/reporting.journey.mjs:71
+       asserts on it. */
+    resumeLabel={resumeAvailable
+      ? `Resume your night · ${resumeAvailable.count} ${resumeAvailable.count === 1 ? 'card' : 'cards'}`
+      : ''}
     resumeConsentPending={resumeConsentPending}
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
@@ -842,24 +860,30 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   <main class="stage" class:stage-mode={stageMode} data-testid="stage">
-    <div class="topbar">
+    <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
-        {#each ['a', 'b'] as who (who)}
+        {#each (['a', 'b'] as const) as who (who)}
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦</button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
         {/if}
       </span>
+      <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
         <span class="skips-lbl">skips</span>
         {#each Array(skips) as _}<i></i>{/each}
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
-      <button class="icon-btn" onclick={goFullscreen} title="fullscreen for the TV" aria-label="Fullscreen"><Icon name="expand" /><span class="ib-lbl">TV</span></button>
-      <button class="icon-btn" onclick={togglePause} title={paused ? 'resume the night' : 'pause the night'} data-testid="pause" aria-label={paused ? 'Resume' : 'Pause'}><Icon name={paused ? 'pass' : 'soften'} size={17} /><span class="ib-lbl">{paused ? 'play' : 'pause'}</span></button>
-      <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound off' : 'sound on'} data-testid="mute" aria-label={isMuted() ? 'Sound on' : 'Sound off'}><Icon name={isMuted() ? 'skip' : 'heart'} size={17} /><span class="ib-lbl">{isMuted() ? 'off' : 'on'}</span></button>
+      <span class="icon-cluster">
+        <button class="icon-btn" onclick={goFullscreen} title="fullscreen for the TV" aria-label="Fullscreen"><Icon name="expand" /><span class="ib-lbl">TV</span></button>
+        <button class="icon-btn" onclick={togglePause} title={paused ? 'resume the night' : 'pause the night'} data-testid="pause" aria-label={paused ? 'Resume' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={17} /><span class="ib-lbl">{paused ? 'play' : 'pause'}</span></button>
+        <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound off' : 'sound on'} data-testid="mute" aria-label={isMuted() ? 'Sound on' : 'Sound off'}><Icon name={isMuted() ? 'volume-x' : 'volume'} size={17} /><span class="ib-lbl">{isMuted() ? 'unmute' : 'mute'}</span></button>
+        {#if !landing && !commanding && !retiredUndo}
+          <button class="icon-btn" onclick={() => { gamesFrom = 'play'; screen = 'games'; }} data-testid="games-open" title="play a game instead of a card" aria-label="Play a game"><Icon name="challenge" size={17} /><span class="ib-lbl">games</span></button>
+        {/if}
+      </span>
     </div>
 
     <div class="cardzone">
@@ -878,24 +902,24 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       </div>
     {/if}
 
-    <!-- the games door: a floating button, NOT a seventh dock button. The dock row is
-         already at capacity on a 390px screen (four ghost buttons + Next + end), so a
-         seventh button there would clip. Floating above the dock costs no layout. -->
-    {#if !landing && !commanding && !retiredUndo}
-      <button class="gamefab" onclick={() => { gamesFrom = 'play'; screen = 'games'; }} data-testid="games-open" title="play a game instead of a card" aria-label="Play a game">
-        <Icon name="challenge" size={22} />
-      </button>
-    {/if}
+    <!-- The floating games fab is gone (UI audit 2026-12-10 #15): it sat ON the card's right edge,
+         inside the swipe-back swipe surface, with a cryptic glyph. The labeled entry now rides the
+         dock, where a label costs no swipe area. -->
 
     <nav class="dock glass" data-testid="dock">
       {#if landing}
-        <button class="btn btn-primary" onclick={end} data-testid="finish">
-          End the night warm <Icon name="heart" />
-        </button>
+        <span class="landing-dock">
+          {#if keepPlaying}
+            <button class="btn btn-ghost" onclick={() => dispatch({ type: 'KEEP_PLAYING' })} data-testid="keep-playing" title="the night is not over — deal the next card">Keep playing</button>
+          {/if}
+          <button class="btn btn-primary" onclick={end} data-testid="finish">
+            End the night warm <Icon name="heart" />
+          </button>
+        </span>
       {:else}
         {#if commanding}
           <div class="commandbanner" data-testid="command-banner">
-            <Icon name="bomb" size={15} />
+            <Icon name="request" size={15} />
             {commanding === 'a' ? (names.a || 'You') : (names.b || 'They')} made a request — skip or soften anytime.
           </div>
         {/if}
@@ -909,7 +933,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <Icon name="ban" /> <span class="lbl">Never again</span>
         </button>
         <button class="btn btn-ghost token" onclick={spendToken} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
-          <Icon name="bomb" /> <span class="lbl">Request</span>
+          <Icon name="request" /> <span class="lbl">Request</span>
         </button>
         {#if relOpen && night.release && night.release.state === 'held'}
           <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus>
@@ -932,7 +956,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
-            <button class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕</button>
+            <button class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
           </div>
         {/if}
         <button class="icon-btn end" class:armed={endArmed} onclick={requestEnd} title="end the night warm" aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="ib-lbl">end</span></button>
@@ -943,6 +967,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <div class="pause-card glass">
           <h2 class="display">Take your time.</h2>
           <p class="dim">The cards and timers are paused. Nothing moves until you’re ready.</p>
+          <!-- UI audit 2026-12-10 #9: the night's economy (request tokens, the release) had no
+               on-device explanation — only title tooltips, which do not exist on touch. The pause
+               screen is the night's manual: the dock legend lives here, at zero play-screen cost. -->
+          <p class="pause-legend dim">your dock — soften · skip · never again · request · games · next · end</p>
           <button class="btn primary" onclick={togglePause} data-testid="pause-resume">Resume the night</button>
         </div>
       </div>
@@ -987,7 +1015,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   <Closer
     game={closerState.game}
     stage={closerState.stage}
-    round={closerState.round}    onbegin={() => dispatch({ type: 'CLOSER_BEGIN' })}
+    round={closerState.round}
+    {names}
+    onbegin={() => dispatch({ type: 'CLOSER_BEGIN' })}
     ontick={() => dispatch({ type: 'CLOSER_TICK' })}
     onpickcomfort={(value) => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
@@ -1064,6 +1094,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }
+  .pause-legend { font-size: 11.5px; letter-spacing: 0.04em; }
+  /* #4: the landing's two doors sit side by side; display:contents keeps the dock's flex row
+     unchanged so the primary button keeps its stretch. */
+  .landing-dock { display: contents; }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
   .stage.stage-mode .topbar:hover,
@@ -1079,7 +1113,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .stage.stage-mode .cardzone :global(.text.sm) { font-size: clamp(24px, 3.4vmin, 56px); }
     .stage.stage-mode .cardzone :global(.text.xs) { font-size: clamp(21px, 2.8vmin, 44px); }
   }
-  .topbar { display: flex; align-items: center; gap: 14px; }
+  /* B3 (UI audit 6375, reproduced on the S23 at 1.3): the bar overflowed and clipped the PAUSE
+     button to "PAUS" with the mute button fully off-screen — an unreachable control, not just a
+     cosmetic ellipsis. Wrapping is the only fix that cannot clip at any font scale: shrinking a
+     label would still fail at the next scale up. Nothing is hidden; the bar grows instead. */
+  .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
   .modetag {
     font-size: 12px;
     font-weight: 800;
@@ -1088,8 +1126,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
+  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); flex: none; }
+  .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
   .skips-lbl {
-    font-size: 0.6rem;
+    font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--dim);
@@ -1134,9 +1174,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .rel {
     position: relative; /* anchor for the 44px hit area below */
-    min-width: 22px; height: 22px;
-    display: grid; place-items: center;
-    border-radius: 50%;
+    min-width: 22px; height: 22px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    border-radius: var(--r-pill);
     color: var(--ember-soft);
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
@@ -1197,14 +1237,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     backdrop-filter: blur(18px);
     font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink);
     white-space: nowrap;
+    flex: 1 1 100%;
+    justify-content: center;
   }
   .end-confirm .end-yes {
     min-width: 48px; min-height: 40px; padding: 8px 14px;
     border-radius: var(--r-pill); background: var(--ember); color: #fff; font-weight: 600;
   }
   .end-confirm .end-no {
-    width: 40px; height: 40px; border-radius: 50%; color: var(--ink-dim);
-    display: grid; place-items: center;
+    min-width: 44px; height: 40px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-dim);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px;
   }
   /* S23 play-test defect 5 (2026-11-10): same class as defect 1, in GRID form. With
      place-items:center a grid item TALLER than its row is centred and overflows BOTH ends, so a
@@ -1237,23 +1279,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ember-soft); font-weight: 700; font-size: inherit;
   }
   .undobtn:active { transform: scale(0.96); }
-  /* the games door: floating above the dock so it never competes with the dock row */
-  .gamefab {
-    position: fixed;
-    right: clamp(12px, 3vmin, 24px);
-    bottom: calc(96px + env(safe-area-inset-bottom));
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--glass);
-    border: 1px solid var(--edge-strong);
-    color: var(--ember-soft);
-    z-index: 35;
-    cursor: pointer;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  }
+  /* UI audit 2026-12-10 #10: the three icon buttons each carried margin-left:auto, so on wide
+     screens they split the free space three ways and scattered across the top edge like a broken
+     toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
+  .icon-cluster { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .topbar .icon-btn { margin-left: 0; }
+  /* #9 shipped as the pause-screen legend (.pause-legend) plus the existing aria/title: a visible
+     caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
+  /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).
+     The warm ending is quiet: the economy steps out, pause/mute stay. */
+  .topbar.landing-econ .tokens,
+  .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
   .dock {
     position: relative;
@@ -1270,6 +1306,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     flex-wrap: nowrap;
     max-width: calc(100vw - 16px);
   }
+  /* B4 (UI audit 6375): the confirm pill used to expand the nowrap row and push
+     controls off the LEFT edge at 1.3 scale. Armed = wrap, pill on its own line. */
+  .dock:has(.end-confirm) { flex-wrap: wrap; }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
      The undo bar makes that recoverable; this makes it LESS LIKELY in the first place.

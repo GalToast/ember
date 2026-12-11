@@ -27,6 +27,7 @@
     onskip,
     onleave,
     backlabel = 'Back to the night',
+    names = { a: '', b: '' },
   }: {
     game: GameId;
     stage: CloserStage;
@@ -37,6 +38,7 @@
     ontap: () => void;
     onclose: () => void;
     onskip: () => void;
+    names?: { a: string; b: string };
     /** minigames leave directly: their own result screen is the peak-end line */
     onleave?: () => void;
     /** where the exit button says it goes — the night, or the games hub */
@@ -80,7 +82,7 @@
     <!-- A minigame owns its own stages, timer and result screen. The prompt runner below would box a
          mechanic into a card layout, so it is bypassed entirely. Dispatch is data (minigames/registry),
          not an if-chain: two lanes adding two games must not edit the same line. -->
-    <MiniGame onclose={() => (onleave ?? onskip)()} />
+    <MiniGame onclose={() => (onleave ?? onskip)()} {names} />
 {:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
   <!-- the ember thread, here as the connector the round hangs from: p1 on the left,

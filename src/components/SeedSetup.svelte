@@ -52,13 +52,22 @@
     // one seed is still a night-maker; never block a couple on the second phone pass
     onDone([...seeds]);
   }
+
+  // Focus follows the step: mount, the partner handoff, and step-b all swap the panel content,
+  // which drops focus to <body> — a keyboard/SR user (and the partner receiving the phone) starts
+  // lost. Land focus on the step heading instead. preventScroll: the panel is already in view.
+  let headingEl: HTMLElement | undefined = $state();
+  $effect(() => {
+    void step;
+    headingEl?.focus({ preventScroll: true });
+  });
 </script>
 
 <div class="wrap enter">
   <div class="glass panel" data-testid="seed-setup">
     {#if step === 'handoff'}
       <div class="crown"><Icon name="pass" size={26} /></div>
-      <h2 class="display">Pass the phone.</h2>
+      <h2 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Pass the phone.</h2>
       <p class="dim">
         {sealedBy === 'a' ? (names.a || 'They') : (names.b || 'They')} sealed one thing.
         {(sealedBy === 'a' ? names.b : names.a) || 'They'} get the phone next — whatever was just
@@ -69,7 +78,7 @@
     {:else}
       <div class="crown"><Icon name="heart" size={26} /></div>
       <p class="who dim">{holderName}'s turn — {otherName} can't see this screen.</p>
-      <h2 class="display">Plant one thing.</h2>
+      <h2 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Plant one thing.</h2>
       <p class="dim small">
         One thing you want more of. It arrives tonight as a card {otherName} reads out loud —
         without your name on it. They find out it was you at the end.
@@ -123,7 +132,7 @@
   textarea, input {
     width: 100%; padding: 12px 14px; border-radius: var(--r-sm);
     background: rgba(255, 255, 255, 0.04); border: 1px solid var(--edge);
-    color: var(--ink); font: inherit; font-size: clamp(15px, 2vmin, 17px); line-height: 1.45;
+    color: var(--ink); font: inherit; font-size: clamp(16px, 2.4vmin, 19px); line-height: 1.45;
     resize: vertical;
   }
   textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }

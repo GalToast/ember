@@ -173,7 +173,7 @@
       onpointercancel={onPointerUp}
       onkeydown={onKey}
     >
-      <div class="mx-rail-inner" bind:this={innerTrack}>
+      <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
         {#if compact}
           <div class="mx-hist" aria-hidden="true">
             {#each model.perLevel as count, i}
@@ -357,6 +357,7 @@
   .mx-handle {
     position: absolute;
     top: 4px;
+    z-index: 2;
     transform: translateX(-50%);
     width: 26px;
     height: 26px;
@@ -487,6 +488,22 @@
     height: 100%;
     width: 100%;
   }
+  /* UI audit 2026-12-10 #5: the compact control rendered as detached histogram blocks plus a
+     floating knob — no continuous rail, so "slide to set the edge" was invisible and the dotted
+     dead-zone read as a render bug. A 2px rail spans the track; the lit portion runs to the
+     handle so the value is a position on a line, not a ball parked over bars. */
+  .mx-rail-inner::before,
+  .mx-rail-inner::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 15px;
+    height: 2px;
+    border-radius: 2px;
+    z-index: 0;
+  }
+  .mx-rail-inner::before { right: 8px; background: var(--edge-strong); }
+  .mx-rail-inner::after { width: calc(var(--edge-pct, 50%) - 8px); background: var(--ember); opacity: 0.85; }
   .mx-ticks {
     position: absolute;
     left: 0;
@@ -570,6 +587,9 @@
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     padding-bottom: 2px;
+    /* UI audit 2026-12-10 #7: the chip row clips at the right edge with no affordance — a couple
+       cannot see that more decks live behind the clip. Same mask grammar as Setup's rail row. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
   }
   .mx-chips::-webkit-scrollbar { display: none; }
   .mx-chip {

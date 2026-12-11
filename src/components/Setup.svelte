@@ -152,6 +152,7 @@
       <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh</button>
     {/if}
     </div>
+    <p class="resume-or dim">Resuming keeps tonight as-is — starting below begins a new night.</p>
   {/if}
 
   <section class="names" data-testid="names">
@@ -257,7 +258,7 @@
   <!-- ONE THUMB, ONE LINE (2026-11-28). This block measured 166px stacked: chip, reason paragraph, button.
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
-  <div class="go-row">
+  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason)}>
     {#if adultSelected}
       <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
         <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
@@ -279,6 +280,11 @@
           <li><strong>Soften</strong> — under the card, shows the easier version.</li>
           <li><strong>Never again</strong> — under the card, retires it for good.</li>
           <li><strong>Safe word</strong> — optional; it appears on cards at level 7 or higher.</li>
+          <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
+               first-night splash, at the worst possible moment, and never restated. It lives here
+               too — behind the tap, not on the first screen, because 320x568 spends its whole
+               zero-scroll budget on the names and the vibe. -->
+          <li><strong>The contract</strong> — skipping is always free, and ending warm is the only rule.</li>
         </ul>
       </details>
     </section>
@@ -295,23 +301,23 @@
        handler and testid but sit in a two-column grid, so the fold ends after Start. -->
   <div class="more" data-testid="more">
     <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
-      <Icon name="challenge" size={15} /> Play a game
+      <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
     <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
-      <Icon name="truth" size={15} /> Browse decks
+      <Icon name="truth" size={15} /> <span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
     <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
-      <Icon name="skip" size={15} /> Pass the phone
+      <Icon name="skip" size={15} /> <span class="blbl">Pass the phone</span><span class="bsm">Pass</span>
     </button>
     <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
-      <Icon name="heart" size={15} /> Write a card
+      <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
     </button>
-    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored">the record</button>
+    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><span class="blbl">the record</span><span class="bsm">Record</span></button>
     <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
-      <Icon name="heart" size={15} /> Privacy & data
+      <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
-    <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
-      <Icon name="bomb" size={15} /> {seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}
+    <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" aria-label={seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+      <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
     </button>
   </div>
 </div>
@@ -422,7 +428,7 @@
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); }
+  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); max-width: 100%; }
   .ember-thread {
     position: absolute; left: 0; top: 0; width: 100%; height: 24px;
     overflow: visible; pointer-events: none; z-index: 0;
@@ -440,7 +446,7 @@
   }
   .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   .plabel {
-    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
     /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
@@ -617,6 +623,8 @@
     /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
        fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
     grid-template-columns: auto 1fr;
+    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
+    grid-template-rows: auto auto auto;
     /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
        label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
        then takes everything the chip does not need. */
@@ -663,6 +671,8 @@
     /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
        fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
     grid-template-columns: auto 1fr;
+    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
+    grid-template-rows: auto auto auto;
     /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
        label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
        then takes everything the chip does not need. */
@@ -737,10 +747,20 @@
        2.5.5 (44x44) and Android (48dp) guidance. Accessibility outranks the last few pixels of
        fold budget — the primary CTA stays above the fold either way. */
     min-height: 44px;
+    min-width: 44px;
     padding: 11px 14px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
     transition: all 0.2s var(--spring);
+  }
+  /* Row 18 (round 2): at phone widths the full labels clipped mid-word in the first viewport
+     ("Write a car…") and read as an overflow bug rather than a scroll affordance. Short labels
+     keep every visible button whole at <=430px; the scroller and its mask carry the remainder. */
+  .bsm { display: none; }
+  @media (max-width: 430px) {
+    .browse-btn .blbl { display: none; }
+    .browse-btn .bsm { display: inline; }
+    .browse-btn { padding: 11px 10px; }
   }
   /* ONE swipeable row (2026-11-25). As a 2-column grid these five entries cost three rows and the
      first page still scrolled ~35px with a resumed night — the exact "unnecessary scroll" the owner
@@ -755,6 +775,17 @@
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    /* UI audit 2026-12-10 #6: at the owner's real font_scale 1.3 the column outgrows the fold and
+       this rail — the only door to games/browse/privacy — was pushed half off-screen. Sticky to
+       the bottom of the scroll column keeps every entry reachable at any text scale; at scale 1.0
+       there is no scroll and nothing changes. */
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    /* Row 17 (round 2): the band was a flat --bg rectangle against the page's warm gradient — a
+       hard seam at the fold on every scrolled view. The top edge now fades out so scrolled content
+       dissolves under the rail instead of being cut by a colour change. */
+    background: linear-gradient(to bottom, rgba(10, 6, 9, 0) 0%, var(--bg) 46%);
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
   }
   .more::-webkit-scrollbar { display: none; }
@@ -783,6 +814,8 @@
     /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
        fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
     grid-template-columns: auto 1fr;
+    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
+    grid-template-rows: auto auto auto;
     /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
        label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
        then takes everything the chip does not need. */
@@ -860,6 +893,9 @@
        redundant vertically, so they give up their second line rather than pushing the optional
        entries (and the page scroll) past the fold. Nothing is removed from the DOM. */
     .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
+    /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
+       Fade it out once typing starts on small screens instead of crossing the inputs. */
+    .names:has(input:not(:placeholder-shown)) .ember-thread { opacity: 0; }
     /* The deck list under the tiles repeats what the selected vibe already says and what the
        Advanced panel lists in full, and it is the longest single line on the screen. On a phone
        it yields entirely so that a RESUMED night still fits one screen; the information stays one
@@ -961,4 +997,25 @@
     gap: 6px;
   }
   .more > .browse-btn:hover { color: var(--ink); }
+
+  /* MEASURED 2026-12-09 (desktop 1424x800): .more stayed a 560px horizontal scroller even with
+     ~1300px of free width, so 'the record' was half-clipped and Privacy & data + Plant a wish sat
+     behind the mask with no scrollbar - the same unreachable-control class the topbar fix addressed,
+     but in the footer. On pointer-sized viewports the row wraps instead: every entry visible, no
+     hidden content. The phone layout (<=699px) is untouched - the scroller is a thumb gesture there
+     and its snap behaviour is deliberate. */
+  @media (min-width: 700px) {
+    .more {
+      flex-wrap: wrap; justify-content: center; row-gap: 6px;
+      width: min(92vw, 700px); overflow-x: visible;
+      mask-image: none; -webkit-mask-image: none;
+    }
+  }
+  /* B8 reservation, sized to the real line (UI audit 2026-12-10): B8 reserved minmax(40px) so the
+     reason row could not shift the layout, but a fresh setup ALWAYS has a reason ("Add both names
+     to start."), so the 40px was charged on every visit and cost the 320x568 setup its whole
+     zero-scroll budget (tap-targets: 14px over). 26px = the one-line reason at every scale; a
+     two-line reason (1.3 scale, resume consent) can still shift by one line — that trade is on
+     the board for the B8 lane. */
+  .go-row.reserve { grid-template-rows: minmax(26px, auto) auto auto; }
 </style>

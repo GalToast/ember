@@ -95,7 +95,7 @@
     </nav>
 
     {#if cards.length === 0}
-      <div class="empty dim">No cards yet. The first one is the hardest — write something you want and haven't said.</div>
+      <div class="empty dim">No cards yet. Pick what the card is above — the editor opens with that kind. The first one is the hardest; write something you want and haven't said.</div>
     {:else}
       <div class="list" data-testid="custom-list">
         {#each cards as c (c.id)}

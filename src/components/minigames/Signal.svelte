@@ -31,7 +31,7 @@
   } from '../../lib/minigames/signal';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(4);
   let g: SignalState = $state(initSignal(4));
@@ -41,7 +41,7 @@
     g = beginSignal(initSignal(seed), seed);
   };
 
-  const nameOf = (who: 'a' | 'b') => (who === 'a' ? 'Player one' : 'Player two');
+  const nameOf = (who: 'a' | 'b') => (who === 'a' ? (names.a || 'Player one') : (names.b || 'Player two'));
   const psychic = $derived(g.rounds[g.roundIndex]?.psychic ?? 'a');
   const guesser = $derived(psychic === 'a' ? 'b' : 'a');
   const hints = $derived(hintsForRound(g.roundIndex));

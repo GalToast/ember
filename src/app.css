@@ -247,7 +247,7 @@ input[type='text']:focus {
 /* Every screen's top edge starts below the cutout. This is deliberately on #app rather than on each
    screen: the setup page had its own floor, but the play screen's topbar (mode tag / tokens /
    skips) sat at ~8px and ran straight under the punch-hole. One authority, no screen can drift. */
-#app { padding-top: var(--safe-top); box-sizing: border-box; }
+#app { padding-top: max(var(--safe-top), env(safe-area-inset-top)); box-sizing: border-box; }
 /* ---- ember thread (the games-frame signature) -----------------------------
    ONE element carries the boldness of this layer: a thread that ties p1 blue on the
    left to p2 pink on the right and passes through ember light in the middle. It is

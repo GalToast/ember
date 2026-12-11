@@ -3,7 +3,8 @@
   // Each icon has a slightly organic, "ink on paper" feel — not geometric-perfect.
   export type IconName =
     | 'truth' | 'dare' | 'challenge' | 'ice' | 'topic'
-    | 'bomb' | 'flame' | 'timer' | 'pass' | 'skip' | 'soften' | 'end' | 'expand' | 'heart' | 'warning' | 'ban';
+    | 'bomb' | 'flame' | 'timer' | 'pass' | 'skip' | 'soften' | 'end' | 'expand' | 'heart' | 'warning' | 'ban'
+    | 'pause' | 'play' | 'volume' | 'volume-x' | 'back' | 'request';
   let { name, size = 20 }: { name: IconName; size?: number } = $props();
 
   // One consistent set (2026-11-25). The previous paths were deliberately "organic" — hand-wobbled
@@ -28,7 +29,11 @@
     topic: 'M12 4a7.5 7.5 0 0 1 0 15 7.6 7.6 0 0 1-3-.6L4.5 20l1.1-3.6A7.5 7.5 0 0 1 12 4Z M9 11.5h.01M12 11.5h.01M15 11.5h.01',
 
     // BOMB — round body, fuse, spark
-    bomb: 'M11 8.6a6.4 6.4 0 1 1 0 12.8 6.4 6.4 0 0 1 0-12.8Z M14 7.2l2.4-2.4 M17.6 2.6l-.9 2 1.9.9.9-2-1.9-.9Z',
+    bomb: 'M10.5 8.6a6.1 6.1 0 1 1 0 12.2 6.1 6.1 0 0 1 0-12.2Z M10.6 8.4c-.2-1.4.6-2.6 2-3 M12.4 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z M8 12.4a3.4 3.4 0 0 1 2.5-1.9',
+    // REQUEST / invitation / sealed wish — an envelope, stroke-native and unmistakable at 17px.
+    // (The bomb glyph read as a male symbol at dock size; the spice badge keeps 'bomb' because its
+    // text label disambiguates it, and the token surfaces now carry this instead.)
+    request: 'M4.5 6.5h15v11h-15Z M4.8 7.6l7.2 5.3 7.2-5.3',
 
     // FLAME — flame with an inner curl
     flame: 'M12 2.6c.8 3.1-2.6 4.7-2.6 7.9a2.6 2.6 0 0 0 5.2 0c0-.9.6-1.3 1.1-.7 1.4 1.4 1.8 2.9 1.8 4.4A5.5 5.5 0 0 1 6.5 14c0-4.6 4-6.7 5.5-11.4Z',
@@ -56,6 +61,21 @@
 
     // WARNING — equilateral triangle + exclamation
     warning: 'M12 3.6 2.9 19.6a1.4 1.4 0 0 0 1.2 2.1h15.8a1.4 1.4 0 0 0 1.2-2.1L12 3.6Z M12 9.2v4.4 M12 17.6h.01',
+
+    // PAUSE — two bars
+    pause: 'M9 5v14M15 5v14',
+
+    // PLAY — triangle
+    play: 'M8 5.5v13l11-6.5Z',
+
+    // VOLUME — speaker with waves
+    volume: 'M4 10v4h3.5L12 18V6l-4.5 4H4Z M15.5 9.5a3.8 3.8 0 0 1 0 5',
+
+    // VOLUME-X — speaker with cross
+    'volume-x': 'M4 10v4h3.5L12 18V6l-4.5 4H4Z M16 9.5l5 5M21 9.5l-5 5',
+
+    // BACK — arrow left
+    back: 'M20 12H5.5M10 7l-5 5 5 5',
 
     // BAN — circle with a true diagonal
     ban: 'M12 20.6a8.6 8.6 0 1 0 0-17.2 8.6 8.6 0 0 0 0 17.2Z M5.9 5.9l12.2 12.2',

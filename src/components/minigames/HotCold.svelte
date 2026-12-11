@@ -29,7 +29,7 @@
   } from '../../lib/minigames/hot-cold';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
   let g: GameState = $state(initGame());
 
@@ -49,8 +49,8 @@
     else if (g.phase === 'seek') g = seek(g, p);
   };
 
-  const hiderName = $derived(g.hider === 0 ? 'player one' : 'player two');
-  const seekerName = $derived(g.hider === 0 ? 'player two' : 'player one');
+  const hiderName = $derived(g.hider === 0 ? (names.a || 'player one') : (names.b || 'player two'));
+  const seekerName = $derived(g.hider === 0 ? (names.b || 'player two') : (names.a || 'player one'));
 </script>
 
 <div class="hc" data-testid="hot-cold" data-phase={g.phase}>
