@@ -2,7 +2,6 @@
   "version": 1,
   "signature": "relative-file | ERROR | code | normalized-message",
   "diagnostics": {
-    "src/App.svelte | ERROR | 7006 | Parameter 'c' implicitly has an 'any' type.": 1,
     "src/components/Browse.svelte | ERROR | 2367 | This comparison appears to be unintentional because the types 'false' and 'true' have no overlap.": 1,
     "src/components/Browse.svelte | ERROR | 7006 | Parameter 'c' implicitly has an 'any' type.": 1,
     "src/components/Card.svelte | ERROR | 2741 | Property 'align' is missing in type 'HTMLElement' but required in type 'HTMLDivElement'.": 1,

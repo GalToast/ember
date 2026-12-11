@@ -3,19 +3,35 @@
   import Setup from './components/Setup.svelte';
   import Splash from './components/Splash.svelte';
   import CardView from './components/Card.svelte';
-  import Browse from './components/Browse.svelte';
-  import CustomDeck from './components/CustomDeck.svelte';
-  import PrivateCard from './components/PrivateCard.svelte';
-  import Celebration from './components/Celebration.svelte';
-  import SeedSetup from './components/SeedSetup.svelte';
-  import GamesHub from './components/GamesHub.svelte';
-  import Shoot from './components/Shoot.svelte';
-  import Closer from './components/Closer.svelte';
-  import Wheel from './components/Wheel.svelte';
-  import Privacy from './components/Privacy.svelte';
-  import Kept from './components/Kept.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
+  import type { Component } from 'svelte';
+
+  // Bundle A-slice (round-4 #14): secondary screens load on first visit instead of
+  // riding the first-paint chunk. Eager path stays: Mesh/Setup/Splash/Card/Icon.
+  // The $effect below starts the load the moment the reducer lands on a lazy
+  // screen; branches render a quiet Loading line until the chunk resolves.
+  type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record';
+  const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<any> }>> = {
+    browse: () => import('./components/Browse.svelte'),
+    custom: () => import('./components/CustomDeck.svelte'),
+    private: () => import('./components/PrivateCard.svelte'),
+    celebrate: () => import('./components/Celebration.svelte'),
+    seed: () => import('./components/SeedSetup.svelte'),
+    games: () => import('./components/GamesHub.svelte'),
+    shoot: () => import('./components/Shoot.svelte'),
+    closer: () => import('./components/Closer.svelte'),
+    wheel: () => import('./components/Wheel.svelte'),
+    privacy: () => import('./components/Privacy.svelte'),
+    record: () => import('./components/Kept.svelte'),
+  };
+  let lazyComp = $state<Partial<Record<LazyKey, Component<any>>>>({});
+  let lazyLoading = $state<Partial<Record<LazyKey, boolean>>>({});
+  async function loadLazy(key: LazyKey) {
+    if (lazyComp[key] || lazyLoading[key]) return;
+    lazyLoading[key] = true;
+    try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
+  }
   import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
@@ -177,6 +193,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      */
     const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
     let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
+  $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); });
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -642,7 +659,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   import { DECKS as DECKS_MAP } from './lib/game.svelte';
   const lookupCardFn = (id: string): Card | null => {
     const deckId = id.split('-')[0] as DeckId;
-    return DECKS_MAP[deckId]?.cards.find((c) => c.id === id)
+    return DECKS_MAP[deckId]?.cards.find((c: { id: string }) => c.id === id)
       ?? loadCustom().find((c: { id: string }) => c.id === id)
       ?? null;
   };
@@ -816,25 +833,25 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     }}
   />
 {:else if screen === 'record'}
-  <Kept onClose={() => { screen = 'setup'; }} />
+  {#if lazyComp.record}{@const KeptLazy = lazyComp.record}<KeptLazy onClose={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'privacy'}
-  <Privacy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />
+  {#if lazyComp.privacy}{@const PrivacyLazy = lazyComp.privacy}<PrivacyLazy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'seed'}
-  <SeedSetup
+  {#if lazyComp.seed}{@const SeedSetupLazy = lazyComp.seed}  <SeedSetupLazy
     names={names}
     existing={pendingSeeds}
-    onDone={(s) => { pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
+    onDone={(s: Seed[]) => { pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
     onClose={() => { screen = 'setup'; }}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'browse'}
-  <Browse
+  {#if lazyComp.browse}{@const BrowseLazy = lazyComp.browse}  <BrowseLazy
     retired={persisted.retired}
-    onRetire={(id) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
-    onUnretire={(id) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
+    onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
+    onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
     onClose={() => { screen = 'setup'; }}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'custom'}
-  <CustomDeck names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />
+  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'handoff'}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
@@ -849,12 +866,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   </div>
 {:else if screen === 'private' && privateCard}
-  <PrivateCard
+  {#if lazyComp.private}{@const PrivateCardLazy = lazyComp.private}  <PrivateCardLazy
     card={privateCard}
     holder={night.turn}
     {names}
     onDone={privateDone}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'splash'}
   <!-- Splash-first (reorder landed 2026-12-11, was round-1 #1 / task #375): on the FIRST
        night the contract lands before setup, with a sample-card flip inside the splash, so
@@ -987,9 +1004,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     {/if}
   </main>
 {:else if screen === 'games'}
-  <GamesHub
+  {#if lazyComp.games}{@const GamesHubLazy = lazyComp.games}  <GamesHubLazy
     initialRoom={bootRoom}
-    onplay={(g) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
+    onplay={(g: { id: string; seconds: number; needsReveal: boolean; players: 1 | 2 }) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={() => {
       // A saved legacy night may be live without the new consent field. The guard
       // must run before the live-night shortcut or Shoot can deal an adult card.
@@ -1010,9 +1027,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'shoot' && shootState}
-  <Shoot
+  {#if lazyComp.shoot}{@const ShootLazy = lazyComp.shoot}  <ShootLazy
     mode={shootState.mode}
     stage={shootState.stage}
     shotCount={shootState.shotCount}
@@ -1020,24 +1037,24 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onfallback={() => dispatch({ type: 'SHOOT_FALLBACK' })}
     onroundend={() => dispatch({ type: 'SHOOT_ROUND_END' })}
     onexit={() => { dispatch({ type: 'SHOOT_EXIT' }); keep('game', 'Shoot', { rounds: shootState?.shotCount ?? 0 }); }}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'closer' && closerState}
-  <Closer
+  {#if lazyComp.closer}{@const CloserLazy = lazyComp.closer}  <CloserLazy
     game={closerState.game}
     stage={closerState.stage}
     round={closerState.round}
     {names}
     onbegin={() => dispatch({ type: 'CLOSER_BEGIN' })}
     ontick={() => dispatch({ type: 'CLOSER_TICK' })}
-    onpickcomfort={(value) => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
+    onpickcomfort={(value: 'hands' | 'shoulder' | 'close') => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
     onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
     onleave={() => { dispatch({ type: 'CLOSER_LEAVE' }); keep('game', (GAMES as unknown as { [k: string]: { name?: string } | undefined })[closerState?.game ?? '']?.name ?? closerState?.game ?? '', { rounds: closerState?.round?.rally ?? 0 }); }}
     backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {:else if screen === 'wheel' && wheelState}
-  <Wheel
+  {#if lazyComp.wheel}{@const WheelLazy = lazyComp.wheel}  <WheelLazy
     segments={wheelPool()}
     targetId={wheelState.targetId}
     spinning={wheelState.stage === 'spin'}
@@ -1049,7 +1066,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
     onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
-  />
+  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
   {#if wheelPick}
     <div class="wheel-pick" data-testid="wheel-pick">
       <p>{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
@@ -1070,7 +1087,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  <Celebration cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} onAgain={() => begin()} onHome={home} />
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
 {/if}
 
 <style>
@@ -1115,6 +1132,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode .topbar:focus-within,
   .stage.stage-mode .dock:focus-within { opacity: 1; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; }
+  .lazy-load { flex: 1; display: grid; place-items: center; color: var(--ink-dim); font-size: 14px; }
   .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
   .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }

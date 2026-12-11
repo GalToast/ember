@@ -30,6 +30,7 @@ function check(name, cond, detail = '') {
 
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
   await page.getByTestId('browse-open').click();
+  await page.getByTestId('browse').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
 

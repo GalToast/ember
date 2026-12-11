@@ -32,14 +32,10 @@
     "src/components/Wheel.svelte": {
       "errors": 2,
       "warnings": 0
-    },
-    "src/App.svelte": {
-      "errors": 1,
-      "warnings": 0
     }
   },
   "totals": {
-    "errors": 25,
+    "errors": 24,
     "warnings": 0
   }
 }

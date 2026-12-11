@@ -213,6 +213,7 @@ const timedCard = [{
   await page.getByTestId('mode-chill').click();
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-wheel').click();
+  await page.getByTestId('wheel-screen').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('delete-all also clears the in-memory live night', await page.getByTestId('wheel-screen').count() === 1 && await page.locator('[data-segment="H11"]').count() === 0 && await page.locator('[data-segment="H14"]').count() === 0);
   await page.getByTestId('wheel-exit').click();
   const manifest = readFileSync(ROOT + 'android/app/src/main/AndroidManifest.xml', 'utf8');
