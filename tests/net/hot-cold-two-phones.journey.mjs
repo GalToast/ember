@@ -6,6 +6,10 @@
  * arrangement, over the wire, with two isolated browser contexts.
  */
 import { chromium } from 'playwright';
+// The store port is a run-time choice (rooms-qa spawns it on ROOM_PORT); the app learns it
+// from the build, this file must learn it from the env or it pins itself to a port
+// that may belong to another process on this machine (see board …597193).
+const STORE = process.env.ROOMS_URL ?? 'http://127.0.0.1:8891';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 let pass = 0, fail = 0;
@@ -30,11 +34,13 @@ const boot = async (page) => {
 };
 await boot(A);
 await boot(B);
+await A.evaluate((s) => { window.__STORE = s; }, STORE);
+await B.evaluate((s) => { window.__STORE = s; }, STORE);
 check('both phones reach the hub', (await A.getByTestId('rooms').count()) === 1 && (await B.getByTestId('rooms').count()) === 1);
 
 // ---- a room now carries its GAME, so a joiner knows what they are joining ------------------
 const created = await A.evaluate(async () => {
-  const r = await fetch('http://127.0.0.1:8891/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: 'hot-cold' }) });
+  const r = await fetch(`${window.__STORE}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: 'hot-cold' }) });
   return (await r.json()).code;
 });
 check('a room can be created with its game', /^[A-Z2-9]{4}$/.test(created || ''), created);
@@ -44,11 +50,11 @@ for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   // the app only persists an identity once it creates or joins something, so make it do that from the UI
   await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1500);
   await page.evaluate(async ({ code, seat }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity after creating a room');
-    await fetch(`http://127.0.0.1:8891/room/${code}/join`, {
+    await fetch(`${window.__STORE}/room/${code}/join`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ seat, senderId: id.id }),

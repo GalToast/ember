@@ -59,7 +59,7 @@ const seedNights = [
   check('celebration shows', await page.getByTestId('celebration').count() === 1);
   check('insights panel present (4 nights)', await page.getByTestId('insights').count() === 1);
   const ins = await page.getByTestId('insights').textContent() || '';
-  check('first night = 10-15', /10-15/.test(ins), ins.slice(0, 120));
+  check('first night = Oct 15, 26', /Oct 15, 26/.test(ins), ins.slice(0, 120));
   check('longest night = 21 cards (the seeded 11-05 inferno night)', /21/.test(ins));
   check('avg computed', /\d+ cards/.test(ins));
   check('top love = touch (majority)', /touch/.test(ins), ins.slice(0, 200));

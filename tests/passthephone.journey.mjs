@@ -50,6 +50,25 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(200);
   check('release re-hides', await page.locator('.pcard.sealed').count() === 1);
 
+  // 2b. keyboard parity: the tabbable pad must reveal on Enter/Space hold (not pointer-only),
+  //     carry an accessible name, and never be aria-hidden while focusable.
+  const padLabelSealed = await pcard.getAttribute('aria-label') || '';
+  check('pad has sealed accessible name', /sealed/i.test(padLabelSealed) && /Fred/.test(padLabelSealed), padLabelSealed.slice(0, 70));
+  check('pad not aria-hidden while sealed+focusable', (await pcard.getAttribute('aria-hidden')) !== 'true');
+  await pcard.focus();
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(200);
+  check('Space hold reveals text', await page.locator('.pc-text').count() === 1 && await page.locator('.pcard.open').count() === 1);
+  check('pad announces revealed state', /revealed/i.test(await pcard.getAttribute('aria-label') || ''));
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(200);
+  check('Space release re-hides', await page.locator('.pcard.sealed').count() === 1);
+  await page.keyboard.down('Enter');
+  await page.waitForTimeout(200);
+  check('Enter hold reveals text', await page.locator('.pc-text').count() === 1);
+  await page.keyboard.up('Enter');
+  await page.waitForTimeout(150);
+
   // 3. three presses latch the reveal
   for (let i = 0; i < 3; i++) { await pcard.dispatchEvent('pointerdown'); await pcard.dispatchEvent('pointerup'); await page.waitForTimeout(80); }
   await page.waitForTimeout(150);

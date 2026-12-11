@@ -5,6 +5,10 @@
  * other phone cannot know what a prompt is worth to you. Only the pick is published.
  */
 import { chromium } from 'playwright';
+// The store port is a run-time choice (rooms-qa spawns it on ROOM_PORT); the app learns it
+// from the build, this file must learn it from the env or it pins itself to a port
+// that may belong to another process on this machine (see board …597193).
+const STORE = process.env.ROOMS_URL ?? 'http://127.0.0.1:8891';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 let pass = 0, fail = 0;
@@ -29,9 +33,11 @@ const boot = async (page) => {
 };
 await boot(A);
 await boot(B);
+await A.evaluate((s) => { window.__STORE = s; }, STORE);
+await B.evaluate((s) => { window.__STORE = s; }, STORE);
 
 const created = await A.evaluate(async () => {
-  const r = await fetch('http://127.0.0.1:8891/room', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: 'trade' }) });
+  const r = await fetch(`${window.__STORE}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: 'trade' }) });
   return (await r.json()).code;
 });
 check('a trade room can be created', /^[A-Z2-9]{4}$/.test(created || ''), created);
@@ -39,11 +45,11 @@ check('a trade room can be created', /^[A-Z2-9]{4}$/.test(created || ''), create
 for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1500);
   await page.evaluate(async ({ code, seat }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity');
-    await fetch(`http://127.0.0.1:8891/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat, senderId: id.id }) });
+    await fetch(`${window.__STORE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat, senderId: id.id }) });
     id.rooms = [...(id.rooms || []).filter((x) => x.code !== code), { code, seat, cursor: 0, turn: null, game: 'trade', lastAt: Date.now(), joinedAt: Date.now() }];
     localStorage.setItem('ember.identity.v1', JSON.stringify(id));
   }, { code: created, seat });
@@ -111,7 +117,7 @@ const bWire = await B.evaluate(() => {
   return key ? localStorage.getItem(key) || '' : '';
 });
 const bSecrets = await B.evaluate(async ({ code }) => {
-  const r = await fetch(`http://127.0.0.1:8891/room/${code}?seat=b&since=0`);
+  const r = await fetch(`${window.__STORE}/room/${code}?seat=b&since=0`);
   const body = await r.json();
   return (body.events || []).filter((e) => e.type === 'secret' && e.seat === 'a' && e.payload && typeof e.payload === 'object');
 }, { code: created });

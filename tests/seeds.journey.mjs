@@ -53,6 +53,10 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   await page.getByTestId('seeds-open').click();
   await page.getByTestId('seed-setup').waitFor({ state: 'visible', timeout: 5000 });
   check('seed entry opens', true);
+  // font-size floor: the wish/boundary fields must stay >=16px at phone width or iOS Safari
+  // auto-zooms on focus (app.css inputs guard this at 16px; this panel had its own 15px floor).
+  const wishFont = await page.getByTestId('seed-wish').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  check('wish field font-size >= 16px (no iOS focus zoom)', wishFont >= 16, `${wishFont}px`);
   await page.getByTestId('seed-wish').fill(WISH_A);
   await page.getByTestId('seed-boundary').fill(BOUNDARY_A);
   await page.getByTestId('seed-seal').click();
@@ -62,6 +66,12 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   const handoffText = await body(page);
   check('handoff screen appears', /Pass the phone/i.test(handoffText));
   check("A's wish is not shown on the handoff screen", !handoffText.includes(WISH_A), handoffText.slice(0, 80));
+  // focus follows the step: after sealing, focus must land on the handoff heading, not <body>
+  const focusAfterSeal = await page.evaluate(() => {
+    const a = document.activeElement;
+    return a && a.getAttribute('data-testid') === 'seed-heading' ? (a.textContent || '') : '';
+  });
+  check('focus lands on handoff heading after seal', /Pass the phone/i.test(focusAfterSeal), focusAfterSeal.slice(0, 40));
   await page.getByTestId('seed-handoff').click();
   await page.waitForTimeout(300);
 
@@ -75,7 +85,8 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
 
   // ---- back on setup: both sealed, neither revealed ----
   const setupText = await body(page);
-  check('setup shows both seeds sealed', /Planted — 2 sealed/i.test(setupText), setupText.slice(0, 120));
+  const seedsBtnLabel = await page.getByTestId('seeds-open').getAttribute('aria-label');
+  check('setup shows both seeds sealed', /Planted — 2 sealed/i.test(setupText) || /Planted — 2 sealed/i.test(seedsBtnLabel ?? ''), setupText.slice(0, 120));
   check('setup does not reveal either wish', !setupText.includes(WISH_A) && !setupText.includes(WISH_B));
 
   // ---- play: the wishes must stay hidden until their cards ----

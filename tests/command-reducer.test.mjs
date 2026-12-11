@@ -94,6 +94,18 @@ async function main() {
     ok('command outside play is a no-op', reducer(s, { type: 'COMMAND' }) === s);
   }
   {
+    // #4 (UI audit 2026-12-10): the landing's escape must be visible AND honest — the button
+    // exists only when the draw path says a card remains, and NEXT from landing clears it.
+    const s = makeState();
+    const ended = reducer(s, { type: 'END' });
+    ok('END produces the warm landing', ended.screen.type === 'play' && ended.screen.landing === true);
+    ok('landing reports whether keeping playing is possible', ended.screen.keepPlaying === true);
+    const kept = reducer(ended, { type: 'KEEP_PLAYING' });
+    ok('KEEP_PLAYING from the landing clears it and deals a different card',
+      kept.screen.type === 'play' && kept.screen.landing === false && kept.screen.card.id !== ended.screen.card.id);
+    ok('KEEP_PLAYING outside the landing is a no-op', reducer(s, { type: 'KEEP_PLAYING' }) === s);
+  }
+  {
     const app = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
     const fn = /function spendToken\(\)\s*\{([\s\S]*?)\n  \}/.exec(app)?.[1] ?? '';
     ok('spendToken dispatches COMMAND', fn.includes("dispatch({ type: 'COMMAND' })"), fn.slice(0, 200));
