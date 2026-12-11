@@ -1350,8 +1350,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        'Soften' at left:-22 and 'End' at right:382. Labels already drop here; the remaining cost was
        the 10px gaps, 12px ghost padding and the retire separator's 14px margin. */
     .dock { gap: 5px; padding: 6px; }
-    .dock .btn-ghost .lbl { display: none; }
-    .dock .btn-ghost { padding: 10px 11px; min-width: 44px; }
+    /* round-4 #4 attempt: micro-labels stacked under dock icons instead of hidden.
+       Two prior labeled-dock builds were withdrawn on card-fit (speak budget); this
+       gate decides — if card-fit/tap-targets go red, the hidden-label status quo
+       stands with a third measurement behind it. */
+    .dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
+    .dock .btn-ghost .lbl { font-size: 9px; line-height: 1.1; letter-spacing: 0.01em; }
+    .dock .retire .lbl { font-size: 8px; }
     .dock .btn-primary { padding: 10px 14px; }
     /* the separation survives as a divider, not as 14px of dead space */
     .dock .retire { margin-left: 6px; }
