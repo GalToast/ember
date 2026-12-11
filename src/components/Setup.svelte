@@ -131,6 +131,7 @@
       <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
     {/if}
   </header>
+  <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
 
   {#if resumeLabel}
     <!-- ONE ROW (2026-11-28): the resume pill stacked above a separate 'start fresh' link measured ~110px
@@ -372,6 +373,7 @@
   header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
   /* ITEM 1: the one plain teaching line. */
   .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
+  .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
 
   /* the one-line edge summary: a real 44px target, no border chrome, reads as a sentence */
   .edge-line { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap;
@@ -877,7 +879,7 @@
     .brand { display: none; }
     h1 { font-size: clamp(17px, 3.4vmin, 24px); }
     header, .teach { gap: 2px; }
-    .teach { display: none; }
+    .teach, .contract-strip { display: none; }
     .resume, .fresh { min-height: 40px; }
 
     .m-blurb { display: none; }
@@ -903,6 +905,9 @@
        it yields entirely so that a RESUMED night still fits one screen; the information stays one
        tap away in Advanced. */
     .picker .deckline { display: none; }
+    /* round-4 #18 strip yields at phone heights (38px over at 320x568, tap-targets gate);
+       the rails list still carries the contract here, and the strip shows on taller screens. */
+    .contract-strip { display: none; }
     .deckline { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .rails-d > summary { font-size: 12px; }
     .wrap { gap: 6px; padding-block: 9px; }

@@ -313,6 +313,7 @@
 
   <header class="meta">
     <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>
+    <span class="lvl">Heat {shown.level} of 10</span>
     <span class="dots" title="heat level {shown.level} of 10">
       {#each heatDots(shown.level) as state, i (i)}
         <i class:on={state === 'on'} class:half={state === 'half'}></i>
@@ -423,6 +424,7 @@
      The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
      its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
      kind of card; rim + hairline = which deck. */
+  .lvl { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
   .meta {
     display: flex; align-items: center; gap: 12px; color: var(--ink-dim);
     border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);

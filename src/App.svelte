@@ -176,7 +176,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
      */
     const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
-    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : persisted.nights.length === 0 ? 'splash' : 'setup');
+    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -892,6 +892,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {/if}
       </span>
     </div>
+    {#if persisted.nights.length === 0 && count <= 1}
+      <p class="econ-hint" role="status">3 request tokens each · ✦ release is a one-time pass · skips refill every night</p>
+    {/if}
 
     <div class="cardzone">
       {#key card.id}
@@ -1112,6 +1115,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode .topbar:focus-within,
   .stage.stage-mode .dock:focus-within { opacity: 1; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; }
+  .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
   .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {

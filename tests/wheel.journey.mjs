@@ -106,17 +106,18 @@ const SEGMENT_OUTCOME = {
       p.getAttribute('data-segment'),
     );
     const labels = [...document.querySelectorAll('.wheel-disc text')].map((t) => t.textContent.trim());
-    return { rot, ids, labels };
+    const legend = [...document.querySelectorAll('.wheel-legend li')].map((li) => li.textContent.trim().replace(/^\d+ · /, ''));
+    return { rot, ids, labels, legend };
   });
   const step = 360 / visual.ids.length;
   // the pointer is at the top (0 degrees clockwise); a wedge whose UNROTATED bisector
   // is at B sits under it once the disc has turned R, when B + R = 0 (mod 360).
   const bisector = (((-visual.rot % 360) + 360) % 360);
   const idx = Math.round((bisector - step / 2) / step);
-  const underPointer = visual.labels[((idx % visual.ids.length) + visual.ids.length) % visual.ids.length];
+  const underPointer = visual.legend[((idx % visual.ids.length) + visual.ids.length) % visual.ids.length];
   check(
     'the segment under the pointer is the one that landed',
-    underPointer.replace('…','') && landed.trim().startsWith(underPointer.replace('…','')),
+    underPointer === landed.trim(),
     `pointer="${underPointer}" landed="${landed.trim()}" rot=${visual.rot.toFixed(1)}`,
   );
 
@@ -234,15 +235,16 @@ const SEGMENT_OUTCOME = {
       p.getAttribute('data-segment'),
     );
     const labels = [...document.querySelectorAll('.wheel-disc text')].map((t) => t.textContent.trim());
-    return { rot, ids, labels };
+    const legend = [...document.querySelectorAll('.wheel-legend li')].map((li) => li.textContent.trim().replace(/^\d+ · /, ''));
+    return { rot, ids, labels, legend };
   });
   const rmStep = 360 / rmVisual.ids.length;
   const rmBisector = (((-rmVisual.rot % 360) + 360) % 360);
   const rmIdx = Math.round((rmBisector - rmStep / 2) / rmStep);
-  const rmUnder = rmVisual.labels[((rmIdx % rmVisual.ids.length) + rmVisual.ids.length) % rmVisual.ids.length];
+  const rmUnder = rmVisual.legend[((rmIdx % rmVisual.ids.length) + rmVisual.ids.length) % rmVisual.ids.length];
   check(
     'reduced motion still lands on the segment that takes effect',
-    rmUnder.replace('…','') && rmLanded.startsWith(rmUnder.replace('…','')),
+    rmUnder === rmLanded,
     `pointer="${rmUnder}" landed="${rmLanded}"`,
   );
   await rmCtx.close();

@@ -177,7 +177,7 @@
         {#if compact}
           <div class="mx-hist" aria-hidden="true">
             {#each model.perLevel as count, i}
-              <span class="mx-bar" class:past={i + 1 > heatCeiling} style="height:{Math.max(2, Math.round((count / maxLevel) * 34))}px"></span>
+              <span class="mx-bar" class:past={i + 1 > heatCeiling} style="height:{Math.max(2, Math.round((count / maxLevel) * 16))}px"></span>
             {/each}
           </div>
         {/if}
@@ -538,13 +538,13 @@
     left: 0;
     right: 0;
     bottom: 6px;
-    height: 40px;
+    height: 22px;
     display: grid;
     grid-template-columns: repeat(10, 1fr);
     align-items: end;
     gap: 2px;
     pointer-events: none;
-    opacity: 0.55;
+    opacity: 0.3;
   }
   .mx-bar {
     display: block;

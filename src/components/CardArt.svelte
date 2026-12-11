@@ -89,7 +89,7 @@
 {:else if adult}
   <AdultMotion {deck} {cardId} />
 {:else}
-  <div class="band" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
+  <div class="band motif" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d={d} />
@@ -124,6 +124,9 @@
     opacity: 0.9;
   }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
+  /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
+  .band.motif { height: clamp(56px, 14%, 120px); }
+  .band.motif svg { width: min(34%, 120px); opacity: 0.55; }
   .band.art {
     background: #0a0609;
   }

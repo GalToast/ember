@@ -163,22 +163,18 @@
           data-segment={segment.id}
         />
         {@const mid = point(i * step + step / 2, LABEL_R)}
-        {@const ang = i * step + step / 2}
-        {@const rot0 = ((ang - 90) % 360 + 360) % 360}
-        {@const rot = rot0 > 90 && rot0 < 270 ? ang + 90 : ang - 90}
-        {@const maxChars = Math.max(4, Math.floor((((step * Math.PI) / 180) * LABEL_R) / 6.2))}
-        {@const labelText = segment.label.length > maxChars ? segment.label.slice(0, maxChars - 1) + '…' : segment.label}
         <text
           x={mid.x.toFixed(2)}
           y={mid.y.toFixed(2)}
-          transform={`rotate(${rot.toFixed(1)} ${mid.x.toFixed(2)} ${mid.y.toFixed(2)})`}
           text-anchor="middle"
           dominant-baseline="middle"
-          font-size="11"
+          font-size="16"
+          font-weight="700"
           fill="var(--ink)"
           style="pointer-events: none;"
+          aria-hidden="true"
         >
-          {labelText}
+          {i + 1}
         </text>
       {/each}
     </g>
@@ -196,6 +192,12 @@
       <p class="wheel-promise" data-testid="wheel-promise">{promise}</p>
     {/if}
   {/if}
+
+  <ol class="wheel-legend" data-testid="wheel-legend">
+    {#each segments as segment, i (segment.id)}
+      <li>{i + 1} · {segment.label}</li>
+    {/each}
+  </ol>
 
   {#if landed && controls}
     <div class="wheel-actions">
@@ -261,6 +263,13 @@
     font-size: 0.95rem;
     max-width: 34ch;
   }
+  .wheel-legend {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
+    margin: 0; padding: 0 8px; list-style: none;
+    font-size: 12.5px; color: var(--ink-dim); text-align: left;
+    max-width: 430px; width: min(92vw, 430px);
+  }
+  .wheel-legend li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wheel-actions {
     display: flex;
     flex-wrap: wrap;

@@ -78,7 +78,7 @@
 <div class="wrap enter" data-testid="browse">
   <header class="head">
     <button class="icon-btn" onclick={onClose} title="back to setup" data-testid="browse-close" aria-label="Back to setup"><Icon name="back" /> Back</button>
-    <div class="brand"><Icon name="heart" size={18} /> Browse the decks</div>
+    <div class="brand"><Icon name="heart" size={18} /> Browse</div>
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
@@ -176,7 +176,9 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 700;
   }
-  .deckrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
+  .deckrow::-webkit-scrollbar { display: none; }
+  .deckrow .dchip { flex: none; }
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */

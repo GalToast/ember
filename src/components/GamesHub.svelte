@@ -133,7 +133,7 @@
   });
 </script>
 
-<div class="hub" data-testid="games-hub">
+<div class="hub" class:loopback={isLoopback()} data-testid="games-hub">
   <header class="hub-head">
     <div class="hub-title">
       <h2>Play a game.</h2>
@@ -182,9 +182,7 @@
                The hub now says what this build can and cannot do instead of selling a room that
                can never meet a second phone. -->
           <p class="room-note" role="status" data-testid="hub-room-note">
-            No room store is configured in this build — rooms would stay on this phone alone.
-            Every single-device game below needs nothing; for two phones, self-host the store and
-            rebuild (docs/deploy-store.md).
+            Two phones need a room store this build doesn't have — the games below need nothing.
           </p>
         {/if}
         <Rooms onopen={(code) => void openRoom(code)} />
@@ -280,6 +278,9 @@
 </div>
 
 <style>
+  /* loopback builds: games first; the two-phones block (banner + rooms) sinks below them
+     instead of eating the first screen (round-4 #1/#20). */
+  .hub.loopback section[data-testid='hub-rooms'] { order: 10; }
   .hub {
     flex: 1;
     min-height: 0;
