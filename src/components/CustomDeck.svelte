@@ -113,6 +113,7 @@
 
     <div class="io">
       <button class="mini" onclick={exportDeck} disabled={cards.length === 0}>Export deck</button>
+      {#if cards.length === 0}<span class="dim">Write a card first — then it can travel.</span>{/if}
       <button class="mini" onclick={() => fileInput.click()}>Import deck</button>
       <input type="file" accept="application/json" bind:this={fileInput} onchange={importDeck} style="display:none" />
       {#if importMsg}<span class="dim">{importMsg}</span>{/if}

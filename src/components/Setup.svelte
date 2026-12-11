@@ -51,6 +51,7 @@
   } = $props();
 
   let warn = $state(false);
+  let ceilingRaised = $state(false);
   // 'start fresh instead' sits one thumb-width under 'Resume your night' and throws away a night
   // in progress. It now asks first (2026-11-25); the confirm is inline so it never leaves setup.
   let freshArmed = $state(false);
@@ -212,8 +213,9 @@
             onclick={() => {
               setMode(m.id);
               warn = m.id === 'inferno' || m.id === 'extreme' || m.id === 'mindfuck';
-              if (m.id === 'extreme' && heatCeiling < 7) heatCeiling = 7;
-              if (m.id === 'mindfuck' && heatCeiling < 8) heatCeiling = 8;
+              ceilingRaised = false;
+              if (m.id === 'extreme' && heatCeiling < 7) { heatCeiling = 7; ceilingRaised = true; }
+              if (m.id === 'mindfuck' && heatCeiling < 8) { heatCeiling = 8; ceilingRaised = true; }
             }}
           >
             <span class="m-top">
@@ -239,7 +241,7 @@
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => toggleDeck(id)} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
@@ -293,7 +295,7 @@
   {#if warn}
     <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
       <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong></div>
+      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
     </div>
   {/if}
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the

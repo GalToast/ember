@@ -1,5 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import { onMount } from 'svelte';
+  let buildInfo = $state<string | null>(null);
+  onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* no provenance in dev */ } });
 
   let { onClose, onRestore }: { onClose: () => void; onRestore: () => void } = $props();
 
@@ -100,6 +103,7 @@
       {/if}
     </div>
   </div>
+  {#if buildInfo}<p class="buildline dim" data-testid="build-info">Build {buildInfo}</p>{/if}
 </div>
 
 <style>
@@ -110,6 +114,7 @@
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); }
   .panel { width: min(100%, 720px); margin-inline: auto; padding: clamp(20px, 4vmin, 36px); display: flex; flex-direction: column; gap: 18px; }
   .panel p { margin: 0; line-height: 1.5; }
+  .buildline { text-align: center; font-size: 12px; margin: 0; }
   .actions, .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .import { position: relative; cursor: pointer; }
   .import input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

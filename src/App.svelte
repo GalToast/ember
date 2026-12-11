@@ -176,7 +176,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
      */
     const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
-    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : 'setup');
+    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : persisted.nights.length === 0 ? 'splash' : 'setup');
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -253,6 +253,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // chrome to whispers and lets the card become the screen. Tap any control to restore it
   // (hover on desktop, tap on touch); the card itself never fades.
   let stageMode = $state(false);
+  let chromePeek = $state(false);
+  let stageHint = $state(false);
+  let peekTimer: ReturnType<typeof setTimeout> | null = null;
+  let hintTimer: ReturnType<typeof setTimeout> | null = null;
+  function peekChrome() {
+    if (!stageMode) return;
+    chromePeek = true;
+    if (peekTimer) clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => (chromePeek = false), 2500);
+  }
   let skips = $state(6);
   let count = $state(0);
   let landing = $state(false);
@@ -376,6 +386,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (!stageMode) {
         if (!document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: true });
+        stageHint = true;
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => (stageHint = false), 6000);
       } else {
         if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: false });
@@ -436,7 +449,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Whether the one-time 'Get close.' ritual precedes this night. Only the FIRST night gets it:
   // a returning couple already knows the game, and SplashLate was costing them a mandatory tap
   // (its 2.2 s timer set a flag nothing read). See the splash block's comment.
-  let beginAfterSplash = $state(false);
+  
 
   // --- session counters: local only, no network, no PII -------------------------------------
   // Three questions this answers that the product could not answer before: did a night finish, at which
@@ -452,13 +465,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function onStartNight() {
     countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
     clearNight();
-    if (persisted.nights.length === 0) {
-      beginAfterSplash = true;
-      screen = 'splash';
-    } else {
-      beginAfterSplash = false;
-      begin();
-    }
+    begin();
   }
 
   function begin(silent = false) {
@@ -849,17 +856,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onDone={privateDone}
   />
 {:else if screen === 'splash'}
-  <!-- UX-8 (audit 2026-11-10): 'Get close.' is a fact (the phone is the only thing between
-       you), not a choice — it earns its modal moment on the FIRST night, then gets out of
-       the way. Later nights start straight into play.
-       2026-11-25: 'straight into play' was a lie — returning nights rendered SplashLate, whose
-       2.2 s timer set a `ready` flag nothing ever read, so every return night demanded a second
-       tap after 'Start the night'. That component is no longer in the flow (deleted): a night in
-       the books means begin() immediately, so 'Start the night' is the only tap. -->
-  <Splash onBegin={() => { beginAfterSplash = false; begin(); }} />
+  <!-- Splash-first (reorder landed 2026-12-11, was round-1 #1 / task #375): on the FIRST
+       night the contract lands before setup, with a sample-card flip inside the splash, so
+       the rules are felt before names/consent are invested. Boot routing sends a first-night
+       couple here first ('splash' initial state when persisted.nights is empty); returning
+       couples skip straight to setup, and setup's Start is the only tap into play. A room
+       link never shows the splash (bootRoom lands on the hub). -->
+  <Splash onBegin={() => { screen = 'setup'; }} />
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
-  <main class="stage" class:stage-mode={stageMode} data-testid="stage">
+  <main class="stage" class:stage-mode={stageMode} class:chrome-peek={chromePeek} data-testid="stage" onpointerdown={peekChrome}>
+    {#if stageMode && stageHint}<p class="stage-hint" role="status">Controls fade while you watch — press and hold the stage to peek at them.</p>{/if}
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
@@ -1104,6 +1111,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode .dock:hover,
   .stage.stage-mode .topbar:focus-within,
   .stage.stage-mode .dock:focus-within { opacity: 1; }
+  .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; }
+  .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
     .stage.stage-mode .cardzone :global(.card) { width: min(90vw, 1120px); }

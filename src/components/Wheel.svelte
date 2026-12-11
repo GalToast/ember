@@ -163,16 +163,22 @@
           data-segment={segment.id}
         />
         {@const mid = point(i * step + step / 2, LABEL_R)}
+        {@const ang = i * step + step / 2}
+        {@const rot0 = ((ang - 90) % 360 + 360) % 360}
+        {@const rot = rot0 > 90 && rot0 < 270 ? ang + 90 : ang - 90}
+        {@const maxChars = Math.max(4, Math.floor((((step * Math.PI) / 180) * LABEL_R) / 6.2))}
+        {@const labelText = segment.label.length > maxChars ? segment.label.slice(0, maxChars - 1) + '…' : segment.label}
         <text
           x={mid.x.toFixed(2)}
           y={mid.y.toFixed(2)}
+          transform={`rotate(${rot.toFixed(1)} ${mid.x.toFixed(2)} ${mid.y.toFixed(2)})`}
           text-anchor="middle"
           dominant-baseline="middle"
           font-size="11"
           fill="var(--ink)"
           style="pointer-events: none;"
         >
-          {segment.label}
+          {labelText}
         </text>
       {/each}
     </g>

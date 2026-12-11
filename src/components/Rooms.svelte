@@ -72,6 +72,7 @@
   });
 
   const rooms = $derived(summarise(identity));
+  let showAllRooms = $state(false);
   const trimmed = $derived(joining.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4));
 
   /**
@@ -218,7 +219,7 @@
 
   {#if rooms.length}
     <ul class="rlist" data-testid="rooms-list">
-      {#each rooms as s (s.code)}
+      {#each (showAllRooms ? rooms : rooms.slice(0, 2)) as s (s.code)}
         <li class="room" class:mine={mine(s)} data-testid="room-{s.code}">
           <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
             <span class="code">{s.code}</span>
@@ -230,6 +231,7 @@
         </li>
       {/each}
     </ul>
+    {#if rooms.length > 2}<button class="ghost small" type="button" data-testid="rooms-show-all" onclick={() => (showAllRooms = !showAllRooms)}>{showAllRooms ? 'Show fewer rooms' : `Show all ${rooms.length} rooms`}</button>{/if}
   {:else}
     <p class="empty" data-testid="rooms-empty">
       Nothing on the go. Open a room and read the four letters to them, or type theirs.
@@ -270,6 +272,7 @@
     <!-- WHICH GAME, before the room exists. The room carries its game to both phones, so this is the only moment the
          choice can be made — and the previous single button silently made every room a Signal room. -->
     <div class="gamepick" data-testid="rooms-gamepick">
+      <p class="dim" style="margin: 0 0 10px">Which game?</p>
       {#each TWO_PHONE_GAMES as g (g.id)}
         <button
           class="gamebtn"

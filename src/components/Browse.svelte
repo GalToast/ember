@@ -19,6 +19,8 @@
   let deck = $state<DeckId>('spark');
   let index = $state(0);
   let soft = $state(false);
+  let undoRetireId = $state<string | null>(null);
+  let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   // one-time on mount: if cards have been retired, open on the most recent one
   // (review-your-retires: restore or confirm, without hunting for it)
@@ -49,10 +51,17 @@
   }
   function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } }
   function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } }
+  function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
+  function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
     if (!card) return;
-    if (isRetired) onUnretire?.(card.id);
-    else onRetire?.(card.id);
+    if (isRetired) { onUnretire?.(card.id); clearUndo(); }
+    else {
+      onRetire?.(card.id);
+      undoRetireId = card.id;
+      if (undoTimer) clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => (undoRetireId = null), 6000);
+    }
   }
 
   const typeIcon = $derived(shown?.type as 'truth' | 'dare' | 'challenge' | 'ice' | 'topic');
@@ -122,6 +131,9 @@
     </button>
     <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
+  {#if undoRetireId}
+    <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
+  {/if}
 </div>
 
 <style>
@@ -143,11 +155,13 @@
   .pos { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; font-size: clamp(12px, 1.6vmin, 14px); white-space: nowrap; }
   /* UX-7: deck progress bar — position at a glance, deck-colored */
   .prog {
-    margin-left: auto; width: 56px; flex: none; height: 3px; border-radius: 2px;
+    margin-left: auto; width: 72px; flex: none; height: 6px; border-radius: 3px;
     background: var(--glass); overflow: hidden;
   }
   .prog + .pos { margin-left: 10px; }
-  .prog-fill { height: 100%; border-radius: 2px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
+  .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
+  .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
+  .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }
   /* deck-colored progress: each deck's watermark color */
   .prog-fill[data-deck="spark"] { background: rgba(255, 179, 92, 0.8); }
   .prog-fill[data-deck="closer"] { background: rgba(74, 158, 255, 0.7); }
