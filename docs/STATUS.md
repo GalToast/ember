@@ -15,6 +15,52 @@ git status --porcelain | wc -l      # 0 = clean
 git log --oneline -5                # what the last five commits actually were
 ```
 
+## Working tree, 2026-12-10 (UNCOMMITTED — UI audit pass, owner-directed)
+
+- `docs/ui-ux-critique-top20.md` — the ranked top-20 with evidence (26 Playwright shots + S23 @font_scale 1.3
+  device pass + code lines); 16 fixed in-tree, 3 deferred with reasons (splash reorder, landing escape, bundle
+  split), 1 withdrawn (#17, pinned contract strings).
+- Fixes stacked on the uncommitted B-list lane's hunks (no revert): dock/pause legend, heat-matrix rail,
+  sticky setup rail, chip fade, names clip cap, topbar icon cluster, games door out of the swipe surface,
+  pointer-aware swipe copy, 11px micro-type floor, room-code hint + placeholder, landing chrome quiet, safe-top
+  max(env), card-text selection, loopback banner in the hub, contract line in the rails, B8 reserve resized
+  40→26px and made conditional (tap-targets 320×568 budget).
+- Gates at time of writing: build green · check new=0 · lint green · **all 29 journey suites PASS**.
+- Unrelated fleet note: the recurring freeinference 429 `concurrency_limit_exceeded` (limit 1) is upstream
+  single-slot contention across this box's live pi lanes, not a repo defect — measured 2026-12-10, see the
+  board receipt.
+- Slice 2 (same day): #4 landing one-way door FIXED (`KEEP_PLAYING` reducer case + labeled dock escape,
+  availability probed at landing creation); `request` envelope glyph replaces ♂-reading bomb on the four
+  token surfaces; private-card sealed state de-primaried (the glowing button was the skip). Celebration
+  audited clean. Full journey battery re-run green.
+- Round-2 audit (same day): `docs/ui-ux-critique-round2.md` — the next 20, all OPEN, led by wheel label
+  collisions at 390px, the undiscoverable custom-deck write action, shoot fallback targets off-viewport,
+  A Life dropping the couple's names at the secret moment. Ledger correction recorded: round 1 = 17 fixed /
+  1 withdrawn / 2 owner-gated open (#375, #376).
+- Round-2 progress (same day, later): rows 17+18 FIXED (gradient rail band; short rail labels at ≤430px with
+  the 44px tap floor restored after tap-targets caught the first attempt at 35/36/41px); row 19 CLOSED on
+  device (S23 @1.3 re-shot: topbar two clean rows, banner live). Rows 21-22 added from that device pass:
+  stale loopback rooms listed as "your move", and the rooms section eating the first hub screen at 1.3.
+  qa:rooms: first attempt failed 6/6 on an env collision (workbuddy proxy on the store's default port);
+  clean rerun on ROOM_PORT=8991 in flight. Peer review (read-only, logfare/deepseek-v4.1-flash) running;
+  board …597193 carries a retraction: the 16:28 dist rebuild was MY rooms-qa job, not another lane's.
+- qa:rooms clean-port result: 4 of 6 green; two harness bugs fixed in tests/net (hardcoded store port inside
+  page.evaluate, then a Node-scope const dying in browser scope). The fix unmasked a rooms-lane question
+  (UI room-create writes no identity in this build; blind-draw masks it by synthesizing one) — handed over
+  with a probe bundle; hot-cold/trade stay red until that lands. Board …597194.
+
+- Round-2 rows closed this pass: 6 (names drilled App → Closer → all six minigames with Player-one/two
+  fallback; life deal reads "Fred" / "Hide it, pass to Christen"; seven game journeys fails=0) and 21
+  (loopback room tag). Rows 1/2/22 remain open and unclaimed.
+- Peer gate: REVIEW.md written at C:/tmp/ember-peer-review/REVIEW.md, SELF-LABELED rung-3 after four
+  dispatch attempts (two stale lanes, one 429 death mid-review, one followup that ended unwritten);
+  claims 1-5 CONFIRMED with falsifications; m26-private-sealed.png closes the sealed-card visual gap.
+
+- Round-2 batch 2 (same day): rows 2 (custom-deck entry sentence), 8 (::placeholder override),
+  16 (fmtNight with year) FIXED and 3 PARTIAL (clampIntoView; gold-ring legend still open).
+  Round-2 ledger: 9 of 22 closed; design-call rows 1/4/22/13/14 await a deliberate slice.
+  Gates: build green; custom/shoot/rooms/tokens/reporting journeys fails=0 on the private build.
+
 ## As of 2026-12-01, branch `ci/journey-gate`
 
 **Two phones (this session).** Three games now play across two devices, and the app no longer holds their secrets.
