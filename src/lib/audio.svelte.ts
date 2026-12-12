@@ -20,6 +20,12 @@ export function loadMuted() {
   return muted;
 }
 
+/** Haptic ticks (round-4 #13): the hand gets the feedback sound can't give in a
+ * quiet room. Honors the same mute switch as audio; no-op where unsupported. */
+export function haptic(ms = 12) {
+  try { if (!muted && 'vibrate' in navigator) navigator.vibrate(ms); } catch { /* unsupported */ }
+}
+
 export function unlockAudio() {
   try {
     if (!ctx) ctx = new AudioContext();

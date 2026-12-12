@@ -40,7 +40,7 @@ import { GAMES } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
-import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
+import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
@@ -413,7 +413,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* best effort */ }
   }
 
-  function next() { dispatch({ type: 'NEXT' }); }
+  function next() { haptic(10); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -425,6 +425,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function skip() {
     if (skips <= 0) return;
+    haptic(14);
     dispatch({ type: 'SKIP' });
   }
 
@@ -1067,7 +1068,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     landedId={wheelState.landedId}
     promise={wheelPromise()}
     controls={!wheelPick && !wheelEndArmed}
-    onlanded={(id: WheelSegmentId) => dispatch({ type: 'WHEEL_LANDED', id })}
+    onlanded={(id: WheelSegmentId) => { haptic(18); dispatch({ type: 'WHEEL_LANDED', id }); }}
     onaccept={() => wheelAccept()}
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
     onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
