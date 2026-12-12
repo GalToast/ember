@@ -89,6 +89,19 @@ function check(name, cond, detail) {
   await page.waitForTimeout(600);
   const resumeVisible = await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).count();
   check('offer to resume after reload', resumeVisible > 0, `${resumeVisible} visible button(s)`);
+  // ROUND-4 #8 (2026-12-12): with a resumable night present, the new-night form must be
+  // collapsed behind a disclosure so Resume is the single primary path on setup.
+  const freshToggle = page.getByTestId('fresh-form-toggle');
+  check('fresh-form toggle shown when resume exists', (await freshToggle.count()) > 0 && (await freshToggle.isVisible()));
+  check('new-night names collapsed by default', !(await page.getByTestId('names').isVisible()));
+  if ((await freshToggle.count()) > 0) {
+    await freshToggle.click();
+    await page.waitForTimeout(300);
+    check('toggle reveals new-night form', await page.getByTestId('names').isVisible());
+    await freshToggle.click();
+    await page.waitForTimeout(300);
+    check('toggle re-collapses new-night form', !(await page.getByTestId('names').isVisible()));
+  }
   if (resumeVisible > 0) {
     await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().click();
     await page.waitForTimeout(600);

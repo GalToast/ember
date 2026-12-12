@@ -59,6 +59,12 @@
   // 'start fresh instead' sits one thumb-width under 'Resume your night' and throws away a night
   // in progress. It now asks first (2026-11-25); the confirm is inline so it never leaves setup.
   let freshArmed = $state(false);
+  // ROUND-4 #8 (2026-12-12): with a resumable night present, the whole new-night form
+  // (names/vibe/matrix) sat co-equal under the Resume pill, and its gradient-disabled
+  // Start read tappable — two competing starts. Collapse the form behind a disclosure;
+  // Resume is the single primary path. The go-row (consent chip + Start) stays mounted:
+  // legacy resumed nights need the consent renewal there, and journeys drive it.
+  let showFreshForm = $state(false);
   // Land at the top (2026-11-25). The setup column is a scroll container, and the S23 play-test
   // showed it opening mid-page (the resume button cut off at the top) — a restored scroll
   // position from a previous visit, not a layout fault. A returning user should see the brand
@@ -158,9 +164,11 @@
       <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh</button>
     {/if}
     </div>
-    <p class="resume-or dim">Resuming keeps tonight as-is — starting below begins a new night.</p>
+    <p class="resume-or dim">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is.'}</p>
+    <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
   {/if}
 
+  {#if !resumeLabel || showFreshForm}
   <section class="names" data-testid="names">
     <!-- ONE signature: a continuous thread from p1 blue through ember to p2 pink, anchored to
          the two player dots. Numeric viewBox + preserveAspectRatio=none keeps the endpoints on
@@ -248,6 +256,7 @@
   <div class="matrix-inline" data-testid="matrix-inline">
     <HeatMatrix bind:heatCeiling {decks} version={decksLoaded} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
+  {/if}
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
        the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
@@ -426,6 +435,7 @@
   .fc-q { font-size: 13px; color: var(--ink); }
   .fresh-confirm .fresh { margin: 0; min-height: 44px; }
   .fc-yes { color: var(--ember-soft); font-weight: 700; }
+  .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;
