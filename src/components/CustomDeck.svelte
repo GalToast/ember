@@ -160,7 +160,7 @@
 </div>
 
 <style>
-  .wrap { flex: 1; display: flex; flex-direction: column; gap: clamp(10px, 1.8vmin, 18px); z-index: 1; padding: clamp(12px, 2.4vmin, 28px); min-height: 0; overflow-y: auto; }
+  .wrap { flex: 1; display: flex; flex-direction: column; justify-content: safe center; gap: clamp(10px, 1.8vmin, 18px); z-index: 1; padding: clamp(12px, 2.4vmin, 28px); min-height: 0; overflow-y: auto; }
   .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .brand { font-weight: 800; font-size: clamp(14px, 2vmin, 18px); display: inline-flex; align-items: center; gap: 8px; }
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-size: 13px; font-weight: 700; }
