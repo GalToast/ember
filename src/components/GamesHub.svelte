@@ -188,27 +188,8 @@
         <Rooms onopen={(code) => void openRoom(code)} />
       </section>
 
-      <section>
-        <h3>Camera</h3>
-        <button class="tile" onclick={onshoot} data-testid="games-shoot">
-          <span class="tile-row">
-            <span class="tile-name">Shoot</span>
-            <Icon name="challenge" size={18} />
-          </span>
-          <span class="tile-sub">Tap what you see. The camera is optional.</span>
-        </button>
-      </section>
-
-      <section>
-        <h3>Let chance choose</h3>
-        <button class="tile" onclick={onwheel} data-testid="games-wheel">
-          <span class="tile-row">
-            <span class="tile-name">Spin the wheel</span>
-            <Icon name="challenge" size={18} />
-          </span>
-          <span class="tile-sub">It picks. It tells you what it picked. You decide.</span>
-        </button>
-      </section>
+      <!-- One grammar (round-5 #13): Shoot + Wheel are rack tiles like every other
+           game — single-tile sections spending a header each are gone. -->
 
         <!-- TWO TIERS, not one list (D3, answered by muse 2026-11-30). A real game has its own mechanic, its
              own surface and a result it computes; a prompt is a timed instruction. Presenting them identically
@@ -216,6 +197,16 @@
         <section>
           <h3>Games</h3>
           <div class="rack">
+            <button class="game" onclick={onshoot} data-testid="games-shoot">
+              <span class="chip-name">Shoot</span>
+              <span class="chip-meta">camera optional</span>
+              <span class="chip-intro">Tap what you see. The camera is optional.</span>
+            </button>
+            <button class="game" onclick={onwheel} data-testid="games-wheel">
+              <span class="chip-name">Spin the wheel</span>
+              <span class="chip-meta">you decide</span>
+              <span class="chip-intro">It picks. It tells you what it picked. You decide.</span>
+            </button>
             {#each realGames as g (g.id)}
               <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
                 <span class="chip-name">{g.name}</span>
@@ -366,25 +357,6 @@
     text-transform: uppercase;
     color: var(--ink-dim);
   }
-  .tile {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 16px 18px;
-    border-radius: var(--r-lg);
-    background: var(--glass);
-    border: 1px solid var(--edge);
-    color: var(--ink);
-    cursor: pointer;
-    text-align: left;
-    transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
-  }
-  .tile:active { transform: scale(0.98); }
-  .tile:hover, .tile:focus-visible { border-color: var(--edge-strong); }
-  .tile-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .tile-name { font-size: clamp(16px, 2.4vmin, 20px); font-weight: 700; }
-  .tile-sub { font-size: 13px; color: var(--ink-dim); }
   /* the roster reads as a rack, not a wall: two comfortable columns on a phone,
      more only when the width is really there */
   .rack {
