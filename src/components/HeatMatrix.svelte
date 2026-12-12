@@ -175,14 +175,7 @@
       onkeydown={onKey}
     >
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
-        {#if compact}
-          <div class="mx-hist" aria-hidden="true">
-            {#each model.perLevel as count, i}
-              <span class="mx-bar" class:past={i + 1 > heatCeiling} style="height:{Math.max(2, Math.round((count / maxLevel) * 16))}px"></span>
-            {/each}
-          </div>
-        {/if}
-        <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
+            <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
       </div>
     </div>
   </div>
@@ -474,11 +467,6 @@
     height: 44px;
   }
   .mx.compact .mx-legend { display: none; }
-  .mx.compact .mx-hist {
-    bottom: 8px;
-    height: 44px;
-    opacity: 0.75;
-  }
   .mx.compact .mx-handle {
     top: 2px;
   }
@@ -532,28 +520,6 @@
     font-size: 9.5px;
     color: rgba(255, 255, 255, 0.42);
     letter-spacing: 0.04em;
-  }
-  /* the distribution behind the rail: ten bars, the ones past your edge hatched */
-  .mx-hist {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 6px;
-    height: 22px;
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    align-items: end;
-    gap: 2px;
-    pointer-events: none;
-    opacity: 0.3;
-  }
-  .mx-bar {
-    display: block;
-    border-radius: 2px 2px 0 0;
-    background: rgba(255, 255, 255, 0.16);
-  }
-  .mx-bar.past {
-    background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0 2px, rgba(255, 255, 255, 0.02) 2px 4px);
   }
 
   /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
