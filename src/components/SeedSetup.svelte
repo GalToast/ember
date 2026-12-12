@@ -79,7 +79,7 @@
       <div class="crown"><Icon name="heart" size={26} /></div>
       <p class="who dim">{holderName}'s turn — {otherName} can't see this screen.</p>
       <h2 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Plant one thing.</h2>
-      <p class="dim small">
+      <p class="dim small" id="seed-wish-hint">
         One thing you want more of. It arrives tonight as a card {otherName} reads out loud —
         without your name on it. They find out it was you at the end.
       </p>
@@ -87,6 +87,7 @@
       <label class="field">
         <span>What you want more of</span>
         <textarea
+          aria-describedby="seed-wish-hint"
           bind:value={wish}
           maxlength="180"
           rows="3"
