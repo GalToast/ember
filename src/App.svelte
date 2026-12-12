@@ -841,25 +841,25 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     }}
   />
 {:else if screen === 'record'}
-  {#if lazyComp.record}{@const KeptLazy = lazyComp.record}<KeptLazy onClose={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  {#if lazyComp.record}{@const KeptLazy = lazyComp.record}<KeptLazy onClose={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'privacy'}
-  {#if lazyComp.privacy}{@const PrivacyLazy = lazyComp.privacy}<PrivacyLazy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  {#if lazyComp.privacy}{@const PrivacyLazy = lazyComp.privacy}<PrivacyLazy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'seed'}
   {#if lazyComp.seed}{@const SeedSetupLazy = lazyComp.seed}  <SeedSetupLazy
     names={names}
     existing={pendingSeeds}
     onDone={(s: Seed[]) => { pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
     onClose={() => { screen = 'setup'; }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'browse'}
   {#if lazyComp.browse}{@const BrowseLazy = lazyComp.browse}  <BrowseLazy
     retired={persisted.retired}
     onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
     onClose={() => { screen = 'setup'; }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'custom'}
-  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'handoff'}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
@@ -879,7 +879,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     holder={night.turn}
     {names}
     onDone={privateDone}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'splash'}
   <!-- Splash-first (reorder landed 2026-12-11, was round-1 #1 / task #375): on the FIRST
        night the contract lands before setup, with a sample-card flip inside the splash, so
@@ -1035,7 +1035,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'shoot' && shootState}
   {#if lazyComp.shoot}{@const ShootLazy = lazyComp.shoot}  <ShootLazy
     mode={shootState.mode}
@@ -1045,7 +1045,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onfallback={() => dispatch({ type: 'SHOOT_FALLBACK' })}
     onroundend={() => dispatch({ type: 'SHOOT_ROUND_END' })}
     onexit={() => { dispatch({ type: 'SHOOT_EXIT' }); keep('game', 'Shoot', { rounds: shootState?.shotCount ?? 0 }); }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'closer' && closerState}
   {#if lazyComp.closer}{@const CloserLazy = lazyComp.closer}  <CloserLazy
     game={closerState.game}
@@ -1060,7 +1060,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
     onleave={() => { dispatch({ type: 'CLOSER_LEAVE' }); keep('game', (GAMES as unknown as { [k: string]: { name?: string } | undefined })[closerState?.game ?? '']?.name ?? closerState?.game ?? '', { rounds: closerState?.round?.rally ?? 0 }); }}
     backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'wheel' && wheelState}
   {#if lazyComp.wheel}{@const WheelLazy = lazyComp.wheel}  <WheelLazy
     segments={wheelPool()}
@@ -1074,7 +1074,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
     onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
   {#if wheelPick}
     <div class="wheel-pick" data-testid="wheel-pick">
       <p>{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
@@ -1095,7 +1095,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading">Loading…</div>{/if}
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {/if}
 
 <style>
@@ -1140,7 +1140,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode .topbar:focus-within,
   .stage.stage-mode .dock:focus-within { opacity: 1; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; }
-  .lazy-load { flex: 1; display: grid; place-items: center; color: var(--ink-dim); font-size: 14px; }
+  .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
+  .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
+  @keyframes lazy-spin { to { transform: rotate(360deg); } }
   .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
   .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
