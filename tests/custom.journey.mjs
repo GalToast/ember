@@ -66,12 +66,27 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(250);
   let errs = await page.locator('.err').allTextContents();
   check('soften required for dares', errs.some(e => /softer/.test(e)), errs.join(';'));
+  check('validation errors announced (role=status)', (await page.locator('.err[role="status"]').count()) >= 1, String(await page.locator('.err[role="status"]').count()));
 
   // 2. fill soften — still missing nothing else
   await page.getByTestId('custom-soften').fill('Kiss their shoulder blade slowly, no words needed.');
   await page.waitForTimeout(250);
   errs = await page.locator('.err').allTextContents();
   check('validation passes with soften', !(await page.getByTestId('custom-save').isDisabled()), errs.join(';'));
+
+  // next-50 A1+A2 (support lane, composed per ef1b 7698): editor fields carry visible
+  // labels + accessible names (not placeholder-only)
+  check('card text has an accessible label', (await page.getByLabel(/the card/i).count()) >= 1);
+  check('soften has an accessible label', (await page.getByLabel(/softer variant/i).count()) >= 1);
+  check('speak line has an accessible label', (await page.getByLabel(/say-while-it-happens/i).count()) >= 1);
+  const fieldLabels = page.locator('.editor label');
+  check('editor shows 3 visible field labels', (await fieldLabels.count()) === 3, String(await fieldLabels.count()));
+  check('field labels are visible (non-empty boxes)', await fieldLabels.evaluateAll(els => els.every(el => el.getBoundingClientRect().height > 0 && el.textContent.trim().length > 0)));
+  check('labelled card field is the testid field', await page.evaluate(() => {
+    const ta = document.querySelector('[data-testid="custom-text"]');
+    const lab = ta && document.querySelector(`label[for="${ta.id}"]`);
+    return !!ta?.id && !!lab;
+  }));
 
   // 3. save and see it listed
   await page.getByTestId('custom-save').click();

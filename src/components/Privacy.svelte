@@ -113,7 +113,7 @@
     <div class="danger">
       {#if armed}
         <div role="group" aria-labelledby="privacy-delete-q">
-          <p id="privacy-delete-q">Delete every Ember night, card, wish, name, and setting on this device?</p>
+          <p id="privacy-delete-q">Delete every Ember night, custom card, kept note, wish, name, and setting on this device? This cannot be undone — export first if you might want any of it back.</p>
           <div class="row">
             <button class="btn ghost" bind:this={keepBtn} onclick={cancelDelete} data-testid="privacy-delete-cancel">Keep it</button>
             <button class="btn danger-btn" onclick={deleteAll} data-testid="privacy-delete-confirm">Delete everything</button>

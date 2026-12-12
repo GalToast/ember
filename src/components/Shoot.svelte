@@ -264,25 +264,36 @@
   }
 
   // ---- Pointer handling ----
+  // ---- Pointer + keyboard handling (composed merge: arena origin + keyboard path) ----
+  function shootAt(target: Target, px: number, py: number) {
+    if (!hitTest(px, py, target)) return;
+    chime();
+    haptics.next();
+    targets = targets.filter((t) => t.id !== target.id);
+    hitFlash = 0.3;
+    setTimeout(() => { hitFlash = 0; }, 420);
+    onhit();
+  }
+
   function handlePointerDown(e: PointerEvent, target: Target) {
     e.preventDefault(); // Suppress pinch-zoom on target
     // The hit test works in AREA space (the same space the targets' x/y live in), so
-    // the point must be measured from the game area's origin — NOT from the target's
+    // the point must be measured from the ARENA's origin — NOT from the target's
     // own box. Measuring from the box put the point in a different space than the
     // one hitTest() expects, and no real click could ever land on a target.
     const area = arenaEl?.getBoundingClientRect();
     const px = e.clientX - (area?.left ?? 0);
     const py = e.clientY - (area?.top ?? 0);
+    shootAt(target, px, py);
+  }
 
-    if (hitTest(px, py, target)) {
-      // Hit!
-      chime();
-      haptics.next();
-      targets = targets.filter((t) => t.id !== target.id);
-      hitFlash = 0.3;
-      setTimeout(() => { hitFlash = 0; }, 420);
-      onhit();
-    }
+  // Targets are real buttons (Tab-reachable, prompt-labelled) — but a button fires
+  // click on Enter/Space, never pointerdown, so keyboard/SR activation used to do
+  // nothing at all. Keyboard intent is unambiguous: the shot lands at the centre.
+  function handleKeyDown(e: KeyboardEvent, target: Target) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    shootAt(target, target.x, target.y);
   }
 
   // ---- Lifecycle ----
@@ -394,6 +405,7 @@
         data-testid="shoot-target"
         aria-label={target.prompt}
         onpointerdown={(e) => handlePointerDown(e, target)}
+        onkeydown={(e) => handleKeyDown(e, target)}
       >
         {#if target.kind === 'heart'}
           <Icon name="heart" size={target.r * 0.7} />

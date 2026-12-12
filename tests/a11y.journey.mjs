@@ -75,7 +75,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('write-truth').click();
   await page.getByTestId('custom-editor').waitFor({ state: 'visible', timeout: 5000 });
   check('custom: card-text field has a real label (not placeholder)', await page.getByTestId('custom-text').evaluate((el) => !!((el.labels && el.labels.length && el.labels[0].textContent.trim()) || el.getAttribute('aria-label'))));
-  check('custom: validation errors sit in a polite live region', await page.evaluate(() => !!document.querySelector('.err')?.closest('[aria-live="polite"]')));
+  check('custom: validation errors are announced (live region/status)', await page.evaluate(() => { const e = document.querySelector('.err'); return !!e && (!!e.closest('[aria-live="polite"]') || e.getAttribute('role') === 'status'); }));
   await page.getByTestId('custom-text').fill('Tell them the favorite thing about their hands — then prove it with one touch.');
   await page.waitForTimeout(300);
   check('custom: ready line is announced (status)', await page.evaluate(() => {

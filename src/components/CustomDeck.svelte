@@ -127,43 +127,49 @@
   {:else}
     <div class="editor" data-testid="custom-editor">
       <div class="etype">{draft.type.toUpperCase()} — {authorName}'s card</div>
-      <label class="sr-only" for="custom-card-text">Your card</label>
-      <textarea
-        id="custom-card-text"
-        rows="3"
-        maxlength="160"
-        placeholder="the card — say the act, direct ('Tell them…', 'Kiss…', 'Ask for…')"
-        bind:value={draft.text}
-        oninput={revalidate}
-        data-testid="custom-text"
-      ></textarea>
-      {#if draft.type === 'dare' || draft.type === 'challenge'}
-        <label class="sr-only" for="custom-card-soften">Softer variant (required)</label>
-        <input
-          id="custom-card-soften"
-          type="text"
+      <!-- Visible field labels (support lane A1/A2, composed per ef1b 7698):
+           placeholders are hints, never the accessible name. -->
+      <label class="field" for="custom-text-input">
+        <span>The card</span>
+        <textarea
+          id="custom-text-input"
+          rows="3"
           maxlength="160"
-          placeholder="softer variant (required) — same act, gentler"
-          bind:value={draft.soften}
+          placeholder="say the act, direct ('Tell them…', 'Kiss…', 'Ask for…')"
+          bind:value={draft.text}
           oninput={revalidate}
-          data-testid="custom-soften"
-        />
+          data-testid="custom-text"
+        ></textarea>
+      </label>
+      {#if draft.type === 'dare' || draft.type === 'challenge'}
+        <label class="field" for="custom-soften-input">
+          <span>Softer variant (required)</span>
+          <input
+            id="custom-soften-input"
+            type="text"
+            maxlength="160"
+            placeholder="same act, gentler"
+            bind:value={draft.soften}
+            oninput={revalidate}
+            data-testid="custom-soften"
+          />
+        </label>
       {/if}
-      <label class="sr-only" for="custom-card-speak">Say-while-it-happens line (optional)</label>
-      <input
-        id="custom-card-speak"
-        type="text"
-        maxlength="120"
-        placeholder="say-while-it-happens line (optional)"
-        bind:value={draft.speak}
-        oninput={revalidate}
-        data-testid="custom-speak"
-      />
-      <div aria-live="polite">
-        {#each validation.errors as e (e)}
-          <div class="err">· {e}</div>
-        {/each}
-      </div>
+      <label class="field" for="custom-speak-input">
+        <span>Say-while-it-happens line (optional)</span>
+        <input
+          id="custom-speak-input"
+          type="text"
+          maxlength="120"
+          placeholder="what you say as it happens"
+          bind:value={draft.speak}
+          oninput={revalidate}
+          data-testid="custom-speak"
+        />
+      </label>
+      {#each validation.errors as e (e)}
+        <div class="err" role="status">· {e}</div>
+      {/each}
       {#if validation.ok}<div class="okline" role="status">ready — dealt into every mode from tonight</div>{/if}
       <div class="erow">
         <button class="mini" onclick={() => (draft = null)}>Discard</button>
@@ -201,6 +207,8 @@
     font-size: clamp(14px, 2vmin, 17px); line-height: 1.4; resize: vertical;
     font-family: var(--font-ui);
   }
+  .field { display: flex; flex-direction: column; gap: 5px; text-align: left; }
+  .field > span { font-size: clamp(12px, 1.6vmin, 13px); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--ink-dim); }
   .err { color: var(--p2); font-size: 13px; }
   .okline { color: var(--good); font-size: 14px; font-weight: 700; }
   .erow { display: flex; gap: 10px; justify-content: flex-end; }
