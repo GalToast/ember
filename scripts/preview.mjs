@@ -49,9 +49,18 @@ const BUILD_INFO = 'dist/.build-info.json';
 const distAssets = () => {
   if (!existsSync('dist/assets')) return null;
   const files = readdirSync('dist/assets');
+  // Entry chunk = the one dist/index.html actually loads. (Was: alphabetically-last
+  // .js — silently wrong since per-deck chunks landed: it recorded spark-*.js.)
+  let entryJs = null;
+  let entryCss = null;
+  try {
+    const html = readFileSync('dist/index.html', 'utf8');
+    entryJs = (html.match(/assets\/(index-[A-Za-z0-9_-]+\.js)/) ?? [])[1] ?? null;
+    entryCss = (html.match(/assets\/(index-[A-Za-z0-9_-]+\.css)/) ?? [])[1] ?? null;
+  } catch { /* fall through to alphabetic fallback */ }
   return {
-    js: files.filter((f) => f.endsWith('.js')).sort().pop() ?? null,
-    css: files.filter((f) => f.endsWith('.css')).sort().pop() ?? null,
+    js: entryJs ?? files.filter((f) => f.startsWith('index-') && f.endsWith('.js')).sort().pop() ?? null,
+    css: entryCss ?? files.filter((f) => f.endsWith('.css')).sort().pop() ?? null,
   };
 };
 
