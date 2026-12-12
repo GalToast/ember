@@ -2,11 +2,11 @@
   "version": 1,
   "counts": {
     "src/lib/game.svelte.ts": {
-      "errors": 8,
+      "errors": 6,
       "warnings": 0
     },
     "src/components/Setup.svelte": {
-      "errors": 6,
+      "errors": 2,
       "warnings": 0
     },
     "src/components/Card.svelte": {
@@ -35,7 +35,7 @@
     }
   },
   "totals": {
-    "errors": 24,
+    "errors": 18,
     "warnings": 0
   }
 }

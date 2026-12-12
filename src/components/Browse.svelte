@@ -1,7 +1,10 @@
 <script lang="ts">
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
-  import { DECKS, ALL_DECKS } from '../lib/game.svelte';
+  import { DECKS, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
+  import { onMount } from 'svelte';
+  let decksReady = $state(false);
+  onMount(async () => { await loadAllDecks(); decksReady = true; });
   import Icon from './Icon.svelte';
 
   let {
@@ -26,7 +29,7 @@
   // (review-your-retires: restore or confirm, without hunting for it)
   let initialized = false;
   $effect(() => {
-    if (initialized) return;
+    if (initialized || !decksReady) return;
     initialized = true;
     const rid = retired[retired.length - 1];
     if (!rid) return;
@@ -89,8 +92,8 @@
 
   <nav class="deckrow" data-testid="browse-decks">
     {#each ALL_DECKS as id (id)}
-      <button class="dchip" class:on={deck === id} class:adult={DECKS[id]?.adult} onclick={() => pickDeck(id)}>
-        {DECKS[id]?.name}<span class="count dim">{DECKS[id]?.cards.length}</span>
+      <button class="dchip" class:on={deck === id} class:adult={DECK_META[id as Exclude<DeckId, 'custom'>].adult} onclick={() => pickDeck(id)}>
+        {DECK_META[id as Exclude<DeckId, 'custom'>].name}<span class="count dim">{DECKS[id]?.cards.length ?? '…'}</span>
       </button>
     {/each}
   </nav>

@@ -62,6 +62,7 @@ async function main() {
     loader: { '.json': 'json' },
   });
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
+  await g.loadAllDecks(); // slice B: lazy decks
 
   ok('DEFAULT_HEAT_CEILING is 6 (documented pre-migration feel)', g.DEFAULT_HEAT_CEILING === 6, String(g.DEFAULT_HEAT_CEILING));
 

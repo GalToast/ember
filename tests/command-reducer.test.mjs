@@ -66,7 +66,8 @@ async function main() {
     loader: { '.json': 'json' },
   });
   ok('reducer bundle emitted', existsSync(ENTRY), ENTRY);
-  const { reducer } = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
+  const { reducer, loadAllDecks } = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
+await loadAllDecks(); // slice B: lazy decks
 
   {
     const s = makeState();

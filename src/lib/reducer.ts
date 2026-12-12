@@ -13,6 +13,7 @@
 import type { Card, DeckId } from './schema';
 import type { NightState, Mode } from './game.svelte';
 import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
+export { loadAllDecks } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
 import { makeRound } from './closer';

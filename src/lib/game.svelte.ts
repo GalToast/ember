@@ -1,4 +1,5 @@
 import type { Card, Deck, DeckId } from './schema';
+export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
 
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
@@ -37,22 +38,55 @@ export function decksForMode(m: Mode): DeckId[] {
   return decksFor(m);
 }
 
-import spark from '../../content/decks/spark.json';
-import closer from '../../content/decks/closer.json';
-import slowburn from '../../content/decks/slowburn.json';
-import afterdark from '../../content/decks/afterdark.json';
-import curious from '../../content/decks/curious.json';
-import inferno from '../../content/decks/inferno.json';
-  import extreme from '../../content/decks/extreme.json';
-  import mindfuck from '../../content/decks/mindfuck.json';
+// Lazy deck registry (bundle slice B, 2026-12-11): deck JSON is ~1.08MB raw and
+// dominated the first-paint chunk. Decks now load on demand (one Vite chunk per
+// deck); draw() stays synchronous over LOADED decks — every night-opening entry
+// preloads its mode's decks first (see loadDecksForMode call sites in App).
+// DECK_META carries the two facts consumers need pre-load (name, adult gating);
+// keep in sync with content/decks/*.json (lint-decks validates ids).
+export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult: boolean }> = {
+  spark: { name: 'Spark', adult: false },
+  closer: { name: 'Closer', adult: false },
+  slowburn: { name: 'Slow Burn', adult: false },
+  afterdark: { name: 'After Dark', adult: true },
+  curious: { name: 'Curious', adult: true },
+  inferno: { name: 'Inferno', adult: true },
+  extreme: { name: 'Extreme', adult: true },
+  mindfuck: { name: 'Mindfuck', adult: true },
+};
 
-export const DECKS: Record<DeckId, Deck> = Object.fromEntries(
-  [spark, closer, slowburn, afterdark, curious, inferno, extreme, mindfuck].map((d) => [d.id, d as unknown as Deck]),
-) as Record<DeckId, Deck>;
+export const DECKS: Partial<Record<DeckId, Deck>> = {};
+
+const DECK_LOADERS: Record<Exclude<DeckId, 'custom'>, () => Promise<{ default: Deck }>> = {
+  spark: () => import('../../content/decks/spark.json') as Promise<{ default: Deck }>,
+  closer: () => import('../../content/decks/closer.json') as Promise<{ default: Deck }>,
+  slowburn: () => import('../../content/decks/slowburn.json') as Promise<{ default: Deck }>,
+  afterdark: () => import('../../content/decks/afterdark.json') as Promise<{ default: Deck }>,
+  curious: () => import('../../content/decks/curious.json') as Promise<{ default: Deck }>,
+  inferno: () => import('../../content/decks/inferno.json') as Promise<{ default: Deck }>,
+  extreme: () => import('../../content/decks/extreme.json') as Promise<{ default: Deck }>,
+  mindfuck: () => import('../../content/decks/mindfuck.json') as Promise<{ default: Deck }>,
+};
+
+const deckLoading = new Map<DeckId, Promise<void>>();
+export function loadDeck(id: DeckId): Promise<void> {
+  if (id === 'custom' || DECKS[id]) return Promise.resolve();
+  let pending = deckLoading.get(id);
+  if (!pending) {
+    pending = DECK_LOADERS[id]().then((m) => { DECKS[id] = m.default as unknown as Deck; deckLoading.delete(id); });
+    deckLoading.set(id, pending);
+  }
+  return pending;
+}
+export async function loadDecks(ids: Iterable<DeckId>): Promise<void> {
+  await Promise.all([...ids].map((id) => loadDeck(id)));
+}
+export async function loadAllDecks(): Promise<void> { await loadDecks(ALL_DECKS); }
+export function loadDecksForMode(m: Mode): Promise<void> { return loadDecks(decksForMode(m)); }
 
 /** One authority for adult-content gating in setup, wheel, and reducer paths. */
 export function hasAdultDeck(decks: DeckId[]): boolean {
-  return decks.some((id) => Boolean(DECKS[id]?.adult));
+  return decks.some((id) => id !== 'custom' && Boolean(DECK_META[id]?.adult));
 }
 
 export function decksFor(mode: Mode): DeckId[] {
@@ -229,7 +263,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   if (pool.length === 0) {
     // deck exhausted: reset seen, retry once (custom cards stay in the pool)
     seen.clear();
-    pool = decks.flatMap((id) => DECKS[id].cards).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) return null;
   }
   // love-language balancing: half the time, prefer the least-served love language
@@ -256,7 +290,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
 
 export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null {
   const retiredSet = new Set(retired);
-  const base = ['spark', 'closer'].flatMap((id) => (DECKS[id] ? DECKS[id].cards : []));
+  const base = (['spark', 'closer'] as DeckId[]).flatMap((id) => (DECKS[id] ? DECKS[id].cards : []));
   const pool = base
     .filter((c) => !retiredSet.has(c.id) && !seen.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
   if (pool.length > 0) {

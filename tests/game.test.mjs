@@ -41,6 +41,7 @@ async function main() {
   ok('bundle emitted', existsSync(ENTRY), ENTRY);
 
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
+  await g.loadAllDecks(); // slice B: decks are lazy-loaded now
 
   // F1 updated 2026-11-28: the extreme deck landed under owner ruling A (board 1794520594375), so the
   // library is seven decks / 1400 cards. The old 6/800 was true until tonight.

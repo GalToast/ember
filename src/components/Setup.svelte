@@ -1,7 +1,11 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, hasAdultDeck, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, hasAdultDeck, loadAllDecks, type DeckId } from '../lib/game.svelte';
+  import { onMount } from 'svelte';
+  // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
+  let decksLoaded = $state(0);
+  onMount(async () => { await loadAllDecks(); decksLoaded++; });
   import type { HeatLevel } from '../lib/schema';
 
   let {
@@ -69,11 +73,11 @@
     node.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   const adultSelected = $derived(hasAdultDeck(decks));
-  const eligibleCount = $derived(decks.reduce((sum, id) =>
-    sum + (DECKS[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
+  const eligibleCount = $derived.by(() => { void decksLoaded; return decks.reduce((sum, id) =>
+    sum + (DECKS[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0); });
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent));
-    const deckCards = (id: DeckId) => DECKS[id]?.cards.length ?? 0;
+    const deckCards = (id: DeckId) => { void decksLoaded; return DECKS[id]?.cards.length ?? 0; };
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
        cards in the SELECTED decks are under the ceiling — but 'X / Y cards in reach' reads as 'the app
@@ -92,7 +96,7 @@
   const vibeDecks = $derived(decksFor(mode));
   const customDecks = $derived(decks.length !== vibeDecks.length || vibeDecks.some((d) => !decks.includes(d)));
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
-  const deckSummary = $derived(decks.map((d) => DECKS[d]?.name ?? d).join(' · '));
+  const deckSummary = $derived.by(() => { void decksLoaded; return decks.map((d) => DECKS[d]?.name ?? d).join(' · '); });
   const infernoVibe = $derived(mode === 'inferno');
   // OWNER RULING 2026-11-28: Extreme is its own vibe (board 1794520594375). Like Inferno it is one
   // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
@@ -242,7 +246,7 @@
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} version={decksLoaded} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under

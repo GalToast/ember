@@ -10,9 +10,7 @@
     "src/components/CustomDeck.svelte | ERROR | 2322 | Type '{ id: string; deck: string; type: CardType; level: HeatLevel; text: string; speak?: string | undefined; timebox?: number | undefined; soften?: string | undefined; together?: boolean | undefined; bomb?: boolean | undefined; love?: \"words\" | ... 4 more ... | undefined; }[]' is not assignable to type 'Card[]'. Type '{ id: string; deck: string; type: CardType; level: HeatLevel; text: string; speak?: string; timebox?: number; soften?: string; together?: boolean; bomb?: boolean; love?: \"words\" | \"time\" | \"touch\" | \"service\" | \"gifts\"; }' is not assignable to type 'Card'. Types of property 'deck' are incompatible. Type 'string' is not assignable to type 'DeckId'.": 1,
     "src/components/CustomDeck.svelte | ERROR | 2339 | Property 'author' does not exist on type 'Card'.": 1,
     "src/components/Setup.svelte | ERROR | 2353 | Object literal may only specify known properties, and '\"use\"' does not exist in type 'HTMLProps<\"div\", HTMLAttributes<any>>'.": 1,
-    "src/components/Setup.svelte | ERROR | 2459 | Module '\"../lib/game.svelte\"' declares 'DeckId' locally, but it is not exported.": 1,
     "src/components/Setup.svelte | ERROR | 7006 | Parameter 'card' implicitly has an 'any' type.": 1,
-    "src/components/Setup.svelte | ERROR | 7053 | Element implicitly has an 'any' type because expression of type 'DeckId' can't be used to index type 'Record<DeckId, Deck>'.": 3,
     "src/components/Shoot.svelte | ERROR | 2322 | Type '\"target\"' is not assignable to type 'IconName'.": 1,
     "src/components/Wheel.svelte | ERROR | 7006 | Parameter 's' implicitly has an 'any' type.": 2,
     "src/lib/game.svelte.ts | ERROR | 2305 | Module '\"./schema\"' has no exported member 'Deck'.": 1,
@@ -20,7 +18,6 @@
     "src/lib/game.svelte.ts | ERROR | 2783 | 'loveCounts' is specified more than once, so this usage will be overwritten.": 1,
     "src/lib/game.svelte.ts | ERROR | 2783 | 'safeword' is specified more than once, so this usage will be overwritten.": 1,
     "src/lib/game.svelte.ts | ERROR | 2783 | 'tokens' is specified more than once, so this usage will be overwritten.": 1,
-    "src/lib/game.svelte.ts | ERROR | 2783 | 'turn' is specified more than once, so this usage will be overwritten.": 1,
-    "src/lib/game.svelte.ts | ERROR | 7053 | Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Record<DeckId, Deck>'. No index signature with a parameter of type 'string' was found on type 'Record<DeckId, Deck>'.": 2
+    "src/lib/game.svelte.ts | ERROR | 2783 | 'turn' is specified more than once, so this usage will be overwritten.": 1
   }
 }

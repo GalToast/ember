@@ -32,7 +32,7 @@
     lazyLoading[key] = true;
     try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
   }
-  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
+  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -479,7 +479,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* counters are a nicety; a night still plays */ }
   }
 
-  function onStartNight() {
+  async function onStartNight() {
+    // Deck preload (bundle slice B): draw() is sync over LOADED decks only.
+    await loadDecksForMode(mode);
+    await loadDecks(decks);
+    if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks();
     countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
     clearNight();
     begin();
@@ -568,7 +572,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     end();
   }
 
-  function resume() {
+  async function resume() {
     const n = loadNight();
     if (!n) return;
     const savedDecks = n.decks?.length ? [...n.decks] : decks;
@@ -590,6 +594,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } else {
       resumeConsentPending = false;
     }
+    await loadDecks(savedDecks);
     unlockAudio();
     lockScreen();
     mode = n.mode;
@@ -827,8 +832,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onRecord={() => { screen = 'record'; }}
     seedsPlanted={pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
-    onPtp={() => {
+    onPtp={async () => {
       if (!canBeginNight()) return;
+      await loadDecksForMode(mode); await loadDecks(decks);
       clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp();
     }}
   />
@@ -1007,23 +1013,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   {#if lazyComp.games}{@const GamesHubLazy = lazyComp.games}  <GamesHubLazy
     initialRoom={bootRoom}
     onplay={(g: { id: string; seconds: number; needsReveal: boolean; players: 1 | 2 }) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
-    onshoot={() => {
+    onshoot={async () => {
       // A saved legacy night may be live without the new consent field. The guard
       // must run before the live-night shortcut or Shoot can deal an adult card.
       if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the shoot round OPENS one: it begins silently (no card
       // yet) and the round's payoff card becomes the night's first card. That keeps the
       // night tally honest - the card is dealt by the reducer's own draw path.
-      if (!nightLive()) { clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
       dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
     }}
     onclose={() => { screen = gamesFrom === 'play' ? 'play' : 'setup'; }}
-    onwheel={() => {
+    onwheel={async () => {
       // Same legacy-consent rule as Shoot: a live saved night is not proof of opt-in.
       if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the wheel OPENS one: it begins silently (no card yet)
       // so a card segment has a night to land in. Same rule as the shoot round.
-      if (!nightLive()) { clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}

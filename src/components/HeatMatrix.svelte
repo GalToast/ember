@@ -27,6 +27,7 @@
     locked = false,
     compact = false,
     decksCollapsed = false,
+    version = 0,
   }: {
     heatCeiling: HeatLevel;
     decks: DeckId[];
@@ -43,11 +44,11 @@
      *  behind a link (which is what pi-0037's falsifier asked for) — but nothing on the bare screen
      *  competes with the vibes for the "you can select things here" shape. */
     decksCollapsed?: boolean;
+    /** bumped by Setup when lazy decks finish loading (bundle slice B) */
+    version?: number;
   } = $props();
 
-  const model = $derived(
-    buildMatrix(Object.values(DECKS) as never[], decks as string[], heatCeiling),
-  );
+  const model = $derived.by(() => { void version; return buildMatrix(Object.values(DECKS) as never[], decks as string[], heatCeiling); });
 
   /** Layout order: gentlest first, so the grid reads as a descent. */
   const ORDER = ['spark', 'closer', 'slowburn', 'curious', 'afterdark', 'inferno', 'extreme'];

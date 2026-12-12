@@ -70,19 +70,19 @@ const game = existsSync(GAME) ? readFileSync(GAME, 'utf8') : '';
   ? ok("1/6 schema.ts: DeckId union includes 'extreme'")
   : bad("1/6 schema.ts: DeckId union is missing 'extreme' — the deck type-checks out of existence");
 
-/import\s+extreme\s+from\s+['"][^'"]*content\/decks\/extreme\.json['"]/.test(game)
-  ? ok('2/11 game.svelte.ts: extreme.json is imported')
-  : bad("2/6 game.svelte.ts: no import of content/decks/extreme.json — the file on disk is invisible");
+/extreme:\s*\(\)\s*=>\s*import\(['\"][^'\"]*content\/decks\/extreme\.json['\"]\)/.test(game)
+  ? ok('2/11 game.svelte.ts: extreme.json is lazily imported (slice B)')
+  : bad("2/6 game.svelte.ts: no lazy loader for content/decks/extreme.json — the file on disk is invisible");
 
 /export const ALL_DECKS[^=]*=\s*\[[^\]]*'extreme'/.test(game)
   ? ok("3/6 game.svelte.ts: ALL_DECKS includes 'extreme'")
   : bad("3/6 game.svelte.ts: ALL_DECKS is missing 'extreme' — pickers and counts skip it");
 
-// The DECKS map: the deck spread appears in the array that is Object.fromEntries'd.
-const mapBlock = (game.match(/export const DECKS[\s\S]{0,600}?\n\)\s*as\s*Record/) ?? [])[0] ?? '';
+// The lazy registry (slice B replaced the static DECKS map): the loader block carries the deck.
+const mapBlock = (game.match(/const DECK_LOADERS[\s\S]{0,1600}?\n\};/) ?? [])[0] ?? '';
 /\bextreme\b/.test(mapBlock)
-  ? ok('4/11 game.svelte.ts: the DECKS map entry is present')
-  : bad('4/11 game.svelte.ts: extreme is not in the DECKS map — every DECKS[id] lookup returns undefined');
+  ? ok('4/11 game.svelte.ts: the DECK_LOADERS entry is present')
+  : bad('4/11 game.svelte.ts: extreme is not in DECK_LOADERS — loadDeck can never resolve it');
 
 // 5a — Setup's display mapping (which vibe is Fred's decision; that SOME vibe reaches it is not)
 const decksForBody = (game.match(/export function decksFor\(mode[^{]*\{([\s\S]*?)\n\}/) ?? [])[1] ?? '';
