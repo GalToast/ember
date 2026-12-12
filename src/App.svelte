@@ -272,13 +272,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let stageMode = $state(false);
   let chromePeek = $state(false);
   let stageHint = $state(false);
-  let peekTimer: ReturnType<typeof setTimeout> | null = null;
   let hintTimer: ReturnType<typeof setTimeout> | null = null;
+  // Round-4 #17: tap toggles the peek (tap on -> controls stay; tap again -> fade).
+  // The old behavior peeked for a fixed 2.5s then expired mid-read, and a second
+  // tap just re-peeked — guarded by tests/stage-peek.journey.mjs.
   function peekChrome() {
     if (!stageMode) return;
-    chromePeek = true;
-    if (peekTimer) clearTimeout(peekTimer);
-    peekTimer = setTimeout(() => (chromePeek = false), 2500);
+    chromePeek = !chromePeek;
   }
   let skips = $state(6);
   let count = $state(0);
@@ -409,6 +409,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       } else {
         if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: false });
+        chromePeek = false; // never leak a peek across stage exit (measured: stale peek=true after exit)
       }
     } catch { /* best effort */ }
   }
@@ -890,7 +891,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   <main class="stage" class:stage-mode={stageMode} class:chrome-peek={chromePeek} data-testid="stage" onpointerdown={peekChrome}>
-    {#if stageMode && stageHint}<p class="stage-hint" role="status">Controls fade while you watch — press and hold the stage to peek at them.</p>{/if}
+    {#if stageMode && stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
