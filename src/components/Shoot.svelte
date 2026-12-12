@@ -35,7 +35,11 @@
   let videoEl = $state<HTMLVideoElement | null>(null);
   let stream = $state<MediaStream | null>(null);
   let wakeLock: WakeLockSentinel | null = null;
-  let containerEl = $state<HTMLDivElement | null>(null);
+  // The ARENA is the play field. Targets' x/y live in ITS coordinate space and hit
+  // testing measures from its origin. The screen root is only the backdrop (camera /
+  // fallback wash, thread, HUD, exit): targeting the whole overlay let the field bleed
+  // out to the screen edges, so the middle read empty and targets sat in the corners.
+  let arenaEl = $state<HTMLDivElement | null>(null);
   let isMounted = $state(false);
 
   // Derived: the round is done when the reducer's shot count reaches the limit. The
@@ -106,15 +110,24 @@
   }
 
   // ---- Target management ----
+  // Arena geometry, in arena pixels. PAD keeps a circle fully inside the field; GAP is
+  // the clear space required between two TAP AREAS (their bounding boxes); the radius
+  // floor is the 70px finger-size minimum the journey asserts.
+  const PAD = 10;
+  const GAP = 6;
+  const MIN_R = 35;
+  const MAX_R = 55;
   // makeTargets is imported from ../lib/shoot — the tested module. The previous build
   // inlined a second copy of it here, so the layout logic that shipped was the copy
   // no test ever ran.
   let lastViewport = $state({ width: 0, height: 0 });
 
   function layoutTargets(width: number, height: number) {
+    // A zero-sized arena means layout has not settled (or the screen is not painted yet).
+    // Spawning there would pin every target to the origin.
+    if (width < 80 || height < 80) return;
     if (targets.length === 0) {
-      targets = makeTargets(mode, shotsToRoundEnd(mode), { width, height });
-      clampIntoView(width, height);
+      targets = fitToArena(makeTargets(mode, shotsToRoundEnd(mode), { width, height }), width, height);
       lastViewport = { width, height };
       return;
     }
@@ -132,21 +145,120 @@
     lastViewport = { width, height };
   }
 
+  // ---- Placement inside the arena ----
+  // makeTargets sizes itself for a full screen (margins of max(40, 8%) / max(60, 12%) and
+  // a span that subtracts r twice, lib/shoot.ts:96), so its output has to be fitted to the
+  // arena rather than used raw: recentre it, cap the radii when the field is tight, then
+  // separate the sets that land on top of each other.
+  //
+  // SEPARATION IS NOT COSMETIC. A target whose box overlaps a neighbour's swallows that
+  // neighbour's tap (the top box wins the hit), so the round stalls on a target that can
+  // never be shot. makeTargets' rejection loop gives up silently after 50 attempts
+  // (lib/shoot.ts:98), which on a bounded field happens most of the time.
+  function recenter(ts: Target[], width: number, height: number): Target[] {
+    if (ts.length < 2) return ts;
+    const n = ts.length;
+    const cx = ts.reduce((sum, t) => sum + t.x, 0) / n;
+    const cy = ts.reduce((sum, t) => sum + t.y, 0) / n;
+    const dx = Math.round(width / 2 - cx);
+    const dy = Math.round(height / 2 - cy);
+    return ts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy }));
+  }
+
+  function clamped(ts: Target[], width: number, height: number): Target[] {
+    return ts.map((t) => ({
+      ...t,
+      x: Math.min(Math.max(t.x, t.r + PAD), width - t.r - PAD),
+      y: Math.min(Math.max(t.y, t.r + PAD), height - t.r - PAD),
+    }));
+  }
+
+  function capRadii(ts: Target[], width: number, height: number): Target[] {
+    if (ts.length === 0) return ts;
+    const cap = Math.max(MIN_R, Math.min(MAX_R, Math.sqrt((width * height * 0.4) / ts.length) / 2));
+    return ts.map((t) => (t.r > cap ? { ...t, r: cap } : t));
+  }
+
+  function conflictsIn(ts: Target[]): number {
+    let conflicts = 0;
+    for (let i = 0; i < ts.length; i++) {
+      for (let j = i + 1; j < ts.length; j++) {
+        const a = ts[i];
+        const b = ts[j];
+        const need = a.r + b.r + GAP;
+        if (Math.abs(a.x - b.x) < need && Math.abs(a.y - b.y) < need) conflicts++;
+      }
+    }
+    return conflicts;
+  }
+
+  // Push every overlapping pair apart along its shallower axis, keeping both inside the
+  // arena. Pure: returns a new set.
+  function relax(ts: Target[], width: number, height: number): Target[] {
+    const next = ts.map((t) => ({ ...t }));
+    for (let pass = 0; pass < 40; pass++) {
+      let moved = false;
+      for (let i = 0; i < next.length; i++) {
+        for (let j = i + 1; j < next.length; j++) {
+          const a = next[i];
+          const b = next[j];
+          const need = a.r + b.r + GAP;
+          const overlapX = need - Math.abs(b.x - a.x);
+          const overlapY = need - Math.abs(b.y - a.y);
+          if (overlapX <= 0 || overlapY <= 0) continue; // already clear on an axis
+          if (overlapX < overlapY) {
+            const dir = b.x >= a.x ? 1 : -1;
+            a.x -= (dir * overlapX) / 2;
+            b.x += (dir * overlapX) / 2;
+          } else {
+            const dir = b.y >= a.y ? 1 : -1;
+            a.y -= (dir * overlapY) / 2;
+            b.y += (dir * overlapY) / 2;
+          }
+          moved = true;
+        }
+      }
+      next.splice(0, next.length, ...clamped(next, width, height));
+      if (!moved) break;
+    }
+    return next;
+  }
+
+  // A push that runs into an arena edge needs a new direction, so nudge and relax again.
+  function nudge(ts: Target[], width: number, height: number): Target[] {
+    const step = Math.max(12, Math.min(width, height) * 0.06);
+    return ts.map((t) => ({
+      ...t,
+      x: t.x + (Math.random() - 0.5) * 2 * step,
+      y: t.y + (Math.random() - 0.5) * 2 * step,
+    }));
+  }
+
+  function fitToArena(seed: Target[], width: number, height: number): Target[] {
+    let current = clamped(capRadii(recenter(seed, width, height), width, height), width, height);
+    let best = current;
+    let bestConflicts = conflictsIn(current);
+    for (let round = 0; round < 24 && bestConflicts > 0; round++) {
+      current = clamped(relax(current, width, height), width, height);
+      const conflicts = conflictsIn(current);
+      if (conflicts < bestConflicts) {
+        best = current;
+        bestConflicts = conflicts;
+      }
+      current = clamped(nudge(current, width, height), width, height);
+    }
+    return best;
+  }
+
   // Row 3 (round 2): a target must stay fully on screen after ANY layout pass. The resize path
   // scales centers but never radii, so a shrink can slide a circle past an edge (m12-r2-shoot:
   // a heart half off the left edge = an unreachable target). Clamp after every pass; write only
   // when something actually moved (the idempotence note above applies to this too).
+  // The bounds are the ARENA's, not the screen's, and the pad is uniform: the exit button
+  // and the HUD now live outside the arena, so no extra top inset is needed.
   function clampIntoView(width: number, height: number): boolean {
-    let moved = false;
-    const next = targets.map((t) => {
-      const x = Math.min(Math.max(t.x, t.r + 10), width - t.r - 10);
-      const y = Math.min(Math.max(t.y, t.r + 64), height - t.r - 10);
-      if (x !== t.x || y !== t.y) {
-        moved = true;
-        return { ...t, x, y };
-      }
-      return t;
-    });
+    const next = clamped(targets, width, height);
+    const moved = next.some((t, i) => t.x !== targets[i].x || t.y !== targets[i].y);
     if (moved) targets = next;
     return moved;
   }
@@ -158,7 +270,7 @@
     // the point must be measured from the game area's origin — NOT from the target's
     // own box. Measuring from the box put the point in a different space than the
     // one hitTest() expects, and no real click could ever land on a target.
-    const area = containerEl?.getBoundingClientRect();
+    const area = arenaEl?.getBoundingClientRect();
     const px = e.clientX - (area?.left ?? 0);
     const py = e.clientY - (area?.top ?? 0);
 
@@ -186,19 +298,19 @@
   });
 
   $effect(() => {
-    if (!isMounted || !containerEl) return;
+    if (!isMounted || !arenaEl) return;
     if (stage !== 'camera' && stage !== 'fallback') return;
     // The round is over: do NOT spawn a fresh set of targets. An empty target list
     // mid-round means "not laid out yet", but after the last shot it means "done" —
     // and regenerating there quietly rebuilt the board behind the round-end overlay.
     if (roundDone) return;
-    layoutTargets(containerEl.clientWidth, containerEl.clientHeight);
+    layoutTargets(arenaEl.clientWidth, arenaEl.clientHeight);
   });
 
   onMount(() => {
     isMounted = true;
-    if (containerEl && (stage === 'camera' || stage === 'fallback')) {
-      layoutTargets(containerEl.clientWidth, containerEl.clientHeight);
+    if (arenaEl && (stage === 'camera' || stage === 'fallback')) {
+      layoutTargets(arenaEl.clientWidth, arenaEl.clientHeight);
     }
     if (stage === 'camera') {
       startCamera();
@@ -214,20 +326,19 @@
 
   // Handle viewport resize (reposition targets)
   $effect(() => {
-    if (!isMounted || !containerEl) return;
+    if (!isMounted || !arenaEl) return;
     const ro = new ResizeObserver(() => {
       if (stage === 'camera' || stage === 'fallback') {
-        layoutTargets(containerEl!.clientWidth, containerEl!.clientHeight);
+        layoutTargets(arenaEl!.clientWidth, arenaEl!.clientHeight);
       }
     });
-    ro.observe(containerEl);
+    ro.observe(arenaEl);
     return () => ro.disconnect();
   });
 </script>
 
 <div
   class="shoot-screen"
-  bind:this={containerEl}
   style="touch-action: none;"
   data-testid="shoot-screen"
   data-mode={mode}
@@ -265,6 +376,9 @@
     <span class="ethread-cap to" aria-hidden="true"></span>
   </div>
 
+  <!-- THE ARENA: a centred, bounded field. Targets spawn inside it, so the board reads
+       as a board with a middle instead of dots scattered over the whole screen. -->
+  <div class="shoot-arena" bind:this={arenaEl} data-testid="shoot-arena">
   <div class="shoot-overlay" role="group" aria-label="Shoot game">
     {#each targets as target (target.id)}
       <!-- a real button, not a div: the target is the one thing in this game a user
@@ -290,6 +404,7 @@
         {/if}
       </button>
     {/each}
+  </div>
   </div>
 
   {#if !roundDone}
@@ -347,6 +462,28 @@
       radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--p1) 9%, transparent), transparent 60%),
       radial-gradient(ellipse at 80% 70%, color-mix(in srgb, var(--p2) 7%, transparent), transparent 60%),
       color-mix(in srgb, var(--bg) 88%, var(--bg-2));
+  }
+
+  /* The play field: centred, capped at min(92vw, 560px), square (1:1) and capped by
+     the height left after the exit button above and the HUD below. SQUARE is not
+     cosmetic: 5 targets of up to 110px need the area, and a 4:3 box on a 390px phone
+     is 359x269 — too small to place them without two tap areas colliding. Every target
+     is positioned relative to THIS box, and the hit test measures from it. */
+  .shoot-arena {
+    position: absolute;
+    inset-inline: 0; /* full-width track, so `margin: 0 auto` is what centres the field */
+    top: 50%;
+    width: min(92vw, 560px, 100dvh - 220px);
+    margin: 0 auto;
+    aspect-ratio: 1 / 1;
+    transform: translateY(-50%);
+    z-index: 1;
+    border-radius: 32px;
+    border: 1px solid color-mix(in srgb, var(--ink-dim) 14%, transparent);
+    background:
+      radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--p1) 6%, transparent), transparent 72%),
+      radial-gradient(circle at 50% 45%, transparent 55%, color-mix(in srgb, var(--bg) 34%, transparent) 100%);
+    box-shadow: inset 0 0 48px color-mix(in srgb, var(--p2) 7%, transparent);
   }
 
   .shoot-overlay {
