@@ -105,7 +105,7 @@
 
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{model.awake}</b> awake tonight · {model.total} in the box
+    <b>{model.awake}</b> cards in tonight's decks · {model.total} total
   </p>
 
   <div class="mx-gridwrap">
@@ -195,7 +195,7 @@
     <p class="mx-locked" data-testid="decks-locked">deck fixed by this vibe</p>
   {:else if compact && decksCollapsed}
     <details class="mx-decks" data-testid="decks-disclosure">
-      <summary><span>decks · {model.decksOn} of {model.decksTotal} on</span></summary>
+      <summary><span>Decks</span></summary>
       <div class="mx-chips" role="group" aria-label="Decks in play">
         {#each rows as row (row.id)}
           <button

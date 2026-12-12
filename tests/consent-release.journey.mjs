@@ -87,8 +87,9 @@ const timedCard = [{
   await fresh(page);
   check('edge defaults to 6', (await page.getByTestId('heat-matrix-track').getAttribute('aria-valuenow')) === '6');
   const counter = async () => (await page.getByTestId('eligible-count').textContent() || '').replace(/\s+/g, ' ');
-  check('eligible count is visible', /600 awake/.test(await counter()));
-  check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} in the box`).test(await counter()));
+  check('eligible count is visible', /600 cards in tonight's decks/.test(await counter()));
+  await page.waitForFunction((n) => new RegExp(`${n} total`).test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), LIBRARY_TOTAL, { timeout: 10000 }); // lazy decks settle (slice B)
+  check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} total`).test(await counter()));
   check('adult decks require consent', await page.getByTestId('start').isDisabled());
   check('disabled reason explains consent', /consent|18\+/i.test(await page.getByTestId('start-reason').textContent() || ''));
   await page.getByTestId('adult-consent').check();
@@ -97,7 +98,7 @@ const timedCard = [{
   check('mode change resets consent', await page.getByTestId('start').isDisabled());
   // Was "67 / 200": the 67 is what the ceiling exposes, the 200 was that deck's size, and together they
   // read like a library count. Deck sizes are still listed per deck, so the counter keeps the moving number.
-  check('Inferno ceiling 6 exposes 67 reachable', /67 awake/.test(await counter()));
+  check('Inferno ceiling 6 exposes 67 reachable', /67 cards in tonight's decks/.test(await counter()));
   {
     const rail2 = page.getByTestId('heat-matrix-track');
     await rail2.waitFor({ timeout: 8000 });
@@ -105,7 +106,7 @@ const timedCard = [{
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowLeft');
   }
-  check('Inferno ceiling 9 exposes all 200', /200 awake/.test(await counter()));
+  check('Inferno ceiling 9 exposes all 200', /200 cards in tonight's decks/.test(await counter()));
   await page.getByTestId('adult-consent').check();
   await page.getByTestId('start').click();
   await page.waitForTimeout(350);

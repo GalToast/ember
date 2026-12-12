@@ -274,6 +274,7 @@
   <!-- ONE THUMB, ONE LINE (2026-11-28). This block measured 166px stacked: chip, reason paragraph, button.
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
+  {#if !resumeLabel || showFreshForm || resumeConsentPending}
   <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason)}>
     {#if adultSelected}
       <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
@@ -306,6 +307,7 @@
     </section>
     {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
   </div>
+  {/if}
   {#if warn}
     <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
       <Icon name="warning" size={18} />
@@ -792,7 +794,7 @@
     flex: 0 0 auto; min-height: 44px;
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
     scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
     /* UI audit 2026-12-10 #6: at the owner's real font_scale 1.3 the column outgrows the fold and
        this rail — the only door to games/browse/privacy — was pushed half off-screen. Sticky to
        the bottom of the scroll column keeps every entry reachable at any text scale; at scale 1.0
@@ -804,7 +806,7 @@
        hard seam at the fold on every scrolled view. The top edge now fades out so scrolled content
        dissolves under the rail instead of being cut by a colour change. */
     background: linear-gradient(to bottom, rgba(10, 6, 9, 0) 0%, var(--bg) 46%);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
   }
   .more::-webkit-scrollbar { display: none; }
   .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }

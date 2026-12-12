@@ -135,13 +135,13 @@ const anchor = (() => {
 // unreadable preview means every suite would test the wrong bundle — the false-green
 // class measured twice on 2026-12-11. Refuse to run; the remedy is printed. An explicit
 // BASE (device/rooms targets) keeps the warn-only behavior: that bundle is intent.
-if (!listOnly && !process.env.BASE) {
+if (!listOnly && !args.includes('--allow-stale')) {
   if (!servedBundle) {
     console.error(`JOURNEY REFUSED: no preview answering at ${BASE_URL} — start one (npm run build && npm run preview) or set BASE.`);
     process.exit(2);
   }
   if (dist?.js && servedBundle !== dist.js) {
-    console.error(`JOURNEY REFUSED: ${BASE_URL} is serving ${servedBundle}, dist was built as ${dist.js} — stale preview would test the wrong bundle. Rebuild + restart the preview (node scripts/preview.mjs), or set BASE explicitly.`);
+    console.error(`JOURNEY REFUSED: ${BASE_URL} is serving ${servedBundle}, dist was built as ${dist.js} — stale preview would test the wrong bundle. Rebuild + restart the preview (node scripts/preview.mjs); pass --allow-stale only when testing a foreign bundle on purpose.`);
     process.exit(2);
   }
 }
