@@ -15,6 +15,10 @@ git status --porcelain | wc -l      # 0 = clean
 git log --oneline -5                # what the last five commits actually were
 ```
 
+## Composed merge, 2026-12-12 (branch `uiux-composed-merge` — awaiting ef1b verify/push-sequence)
+
+- `0f17afd`+`b9eba41`+`44e702a` off `77e138a`: sig20 #11 zero-aria surfaces composed with support-lane hunks (visible CustomDeck labels, Privacy copy, consent-release waits/A3 — ported verbatim, main-tree duplicates diff empty at landing) + Shoot keyboard on arena. Full battery ALL 32 PASS at `44e702a`. Detail: `docs/uiux-merge-receipt-2026-12-12.md`.
+
 ## Working tree, 2026-12-10 (UNCOMMITTED — UI audit pass, owner-directed)
 
 - `docs/ui-ux-critique-top20.md` — the ranked top-20 with evidence (26 Playwright shots + S23 @font_scale 1.3
