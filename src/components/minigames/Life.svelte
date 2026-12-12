@@ -140,6 +140,7 @@
       >{veil === 'a' ? `Hide it, pass to ${names.b || 'player two'}` : 'Begin the life'}</button>
     </div>
   {:else if life.phase === 'decide' && life.current}
+    <div class="decide">
     <p class="chapter-eye">{life.chapter + 1} of 14</p>
     <p class="event" data-testid="life-event">{life.current.text}</p>
     {#if life.forcedNext}
@@ -166,6 +167,7 @@
     <button class="primary wide" type="button" data-testid="life-close-chapter" disabled={!bothIn} onclick={closeChapter}>
       {bothIn ? 'Close the chapter' : 'Both of you choose'}
     </button>
+    </div>
   {:else if life.phase === 'chapter'}
     <div class="outcome" data-testid="life-outcome">
       <p class="line">{life.lastOutcome}</p>
@@ -221,6 +223,8 @@
   .age { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 
   .veil { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; justify-content: center; flex: 1; }
+  .decide { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; width: 100%; }
+  .outcome { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; }
   .veil .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .label { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .obj { margin: 4px 0; font-size: clamp(20px, 4.6vmin, 28px); line-height: 1.3; max-width: 24ch; }
