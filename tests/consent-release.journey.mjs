@@ -87,6 +87,7 @@ const timedCard = [{
   await fresh(page);
   check('edge defaults to 6', (await page.getByTestId('heat-matrix-track').getAttribute('aria-valuenow')) === '6');
   const counter = async () => (await page.getByTestId('eligible-count').textContent() || '').replace(/\s+/g, ' ');
+  await page.waitForFunction(() => /600 cards in tonight's decks/.test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), null, { timeout: 10000 }); // lazy decks settle (slice B) — same race e31ca27 fixed for the next check down
   check('eligible count is visible', /600 cards in tonight's decks/.test(await counter()));
   await page.waitForFunction((n) => new RegExp(`${n} total`).test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), LIBRARY_TOTAL, { timeout: 10000 }); // lazy decks settle (slice B)
   check(`library total matches the decks on disk (${LIBRARY_TOTAL})`, new RegExp(`${LIBRARY_TOTAL} total`).test(await counter()));
@@ -205,6 +206,12 @@ const timedCard = [{
   check('import restores private data', restoredNames.a === 'Fred' && restoredNames.b === 'Christen', JSON.stringify(restoredNames));
   check('import preserves raw scalar stores', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === '1'));
   await page.getByTestId('privacy-delete').click();
+  // next-50 A3 (support lane, composed per ef1b 7698): the armed state names the full
+  // scope, its irreversibility, and the export-first way back
+  const armedText = await page.locator('.danger').textContent() || '';
+  check('delete arm names custom cards', /custom cards?/i.test(armedText), armedText.trim().slice(0, 120));
+  check('delete arm says it cannot be undone', /can('t|not) be undone|cannot be undone/i.test(armedText), armedText.trim().slice(0, 120));
+  check('delete arm points at Export first', /export/i.test(armedText), armedText.trim().slice(0, 120));
   await page.getByTestId('privacy-delete-confirm').click();
   await page.waitForTimeout(300);
   check('delete-all clears every Ember store', await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ember.')).length === 0));
