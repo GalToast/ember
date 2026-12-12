@@ -940,9 +940,13 @@
   }
 
   /* P0 (6308): on phone widths the third vibe card was the one clipped mid-word. Three equal
-     cards fit the strip; the fourth begins under the edge fade, which is the swipe cue. */
+     cards fit the strip; the fourth begins under the edge fade, which is the swipe cue.
+     Round-4 #10 (measured): calc((100% - 14px)/3) makes 3 tiles + 2 gaps = exactly 100%, so
+     tile 4 started 3px PAST the strip edge — peek measured -3px at 360px (no affordance).
+     Subtracting a further 24px (38 total) puts tile 4's leading edge ~24px inside the strip,
+     under the fade: the peek is the cue. Guarded by tests/vibe-strip.journey.mjs. */
   @media (max-width: 480px) {
-    .modes > .mode { width: calc((100% - 14px) / 3); min-width: 0; }
+    .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; }
   }
 
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
@@ -956,7 +960,7 @@
     .brand { font-size: 10.5px; }
     .names { margin-top: 8px; }
     .plabel { display: none; }
-    .modes > .mode { width: 108px; padding: 6px 9px; }
+    .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; padding: 3px 9px; } /* #10: same 24px tile-4 peek arithmetic as the max-width:480 rule above (was fixed 108px: peek4 measured -51px at 320px). Vertical padding 6px->3px reclaims the +5px tile height the narrower width costs (blurb wraps one more line) — tap-targets @320x568 has zero slack (measured fail by exactly 5px before this shave). */
     .matrix-inline { margin-top: 4px; }
     .go-row { gap: 2px 8px; }
     .go-row .start-reason { font-size: 10.5px; }
