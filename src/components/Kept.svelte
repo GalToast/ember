@@ -100,7 +100,7 @@
   <div class="note-row">
     <label for="record-note">Add a dated note to the last thing kept</label>
     <input id="record-note" data-testid="record-note" bind:value={note} placeholder="we have changed on this" />
-    <button type="button" onclick={addNote} data-testid="record-note-save">Keep it</button>
+    <button type="button" onclick={addNote} data-testid="record-note-save">Save note</button>
     {#if saved}<span class="saved" role="status">{saved}</span>{/if}
   </div>
 

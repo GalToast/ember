@@ -59,6 +59,9 @@ check('kept entries render', /A night of cards/.test(bookText) && /Cascade/.test
 check('kept count matches the entries', (await page.getByTestId('record-entries').textContent())?.includes('2'), await page.getByTestId('record-entries').textContent());
 
 // ---- 4. a note is added and survives a reload ----
+// next-50 A4: the save control says what it does ('Save note'), not the page verb ('Keep it')
+check('note save button is named Save note', (await page.getByRole('button', { name: 'Save note' }).count()) >= 1);
+check('note save button text is Save note', ((await page.getByTestId('record-note-save').textContent()) || '').trim() === 'Save note', (await page.getByTestId('record-note-save').textContent()) || '');
 await page.getByTestId('record-note').fill('we have changed on money');
 await page.getByTestId('record-note-save').click();
 await page.waitForTimeout(300);
