@@ -13,7 +13,7 @@
  * outside the working tree and is copied in only for the build that is allowed to carry it.
  *
  * USAGE
- *   node scripts/seed-art.mjs                       # source: C:/tmp/ember-art
+ *   node scripts/seed-art.mjs                       # source: C:/tmp/ember-art-full-recovery (full 193-card corpus — see SRC note below)
  *   EMBER_ART_SRC=/path/to/frames node scripts/seed-art.mjs
  *   node scripts/seed-art.mjs --quality 82 --width 640
  *
@@ -40,7 +40,12 @@ const arg = (name, dflt) => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
 };
 
-const SRC = process.env.EMBER_ART_SRC || 'C:/tmp/ember-art';
+// DEFAULT MUST NAME THE FULL 193-CARD CORPUS. This script rmSync()s art-local/ before
+// seeding, so a partial source silently shrinks the set (2026-12-13 incident: a 7-file
+// staging src wiped 193→7; recovered from ember-art(112) + staging-wave1 receipt(81)).
+// C:/tmp/ember-art holds only the original 112 — do not point EMBER_ART_SRC at a partial
+// keeper subset unless you intend to replace the whole art set.
+const SRC = process.env.EMBER_ART_SRC || 'C:/tmp/ember-art-full-recovery';
 const OUT = 'art-local';
 const WIDTH = Number(arg('width', 512));
 const QUALITY = Number(arg('quality', 80));
