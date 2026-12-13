@@ -300,7 +300,7 @@
           <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
           <li><strong>Soften</strong> — under the card, shows the easier version.</li>
           <li><strong>Never again</strong> — under the card, retires it for good.</li>
-          <li><strong>Safe word</strong> — required before any level 7+ card can deal; it appears on those cards while you play.
+          <li><strong>Safe word</strong> — required before any level 7 or higher card can deal; it appears on those cards while you play.
             <label class="sw-field">Safeword
               <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
             </label>

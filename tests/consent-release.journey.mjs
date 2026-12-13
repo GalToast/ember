@@ -51,8 +51,18 @@ async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = n
   }
 }
 
+// Safeword gate (P0): nights that can deal level>=7 cards hold the first such
+// deal until a safeword is set — journeys starting hot nights set one up front,
+// exactly like a couple would in the safety rails.
+async function setSafeword(page) {
+  await page.locator('.rails-d summary').click();
+  await page.getByTestId('safeword-input').fill('amber');
+  await page.locator('.rails-d summary').click();
+}
+
 async function start(page, opts = {}) {
   await fresh(page, opts);
+  await setSafeword(page);
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(350);
@@ -109,6 +119,7 @@ const timedCard = [{
   }
   check('Inferno ceiling 9 exposes all 200', /200 cards in tonight's decks/.test(await counter()));
   await page.getByTestId('adult-consent').check();
+  await setSafeword(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(350);
   if (await page.getByTestId('begin').count()) await page.getByTestId('begin').click();
