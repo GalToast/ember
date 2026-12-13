@@ -57,7 +57,8 @@ doesn't:
 
 The app used to hold all three of those things itself, which meant a couple was co-playing a machine. Now a player
 holds them, and **the other phone is never sent them** — secrets are redacted at the wire, not hidden in the UI, so
-reading your partner's answer out of a devtools panel is not possible.
+reading your partner's answer out of a devtools panel is not possible. Asking for your partner's seat by name
+gets a 401: each seat's view needs the token issued when it joined, so the four-letter code alone reads nothing.
 
 Rooms come in two flavours from the same protocol: **realtime** (both on, events arrive as they happen) and **async**
 (take your move when you can; the home screen says "your move" or "waiting on Wren"). A room is a four-letter code

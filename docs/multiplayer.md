@@ -35,12 +35,22 @@ The envelope survives redaction (`type: 'secret'`, `seat: 'a'`), so the other ph
 chosen"* — presence without content. A `reveal` event publishes a seat's secrets for good; that is the payoff
 moment and it is a deliberate, logged act.
 
+**A seat is a credential, not a query parameter.** Joining issues a per-seat token; the store keeps only its
+sha256 hash and strips it from every view. Poll, stream, and event append all require it (`x-room-token`
+header; the SSE stream takes it as a query param because `EventSource` cannot set headers) — knowing the
+four-letter code and asking for `?seat=<partner>` returns 401, and reclaiming a seat requires its current
+token (which rotates on reclaim). The tradeoff is deliberate: a phone that loses its local record has lost
+the token too, so the seat stays held until the room expires — the recovery flow remains the open decision
+in `docs/seat-recovery.md`, now with the token as its obvious carrier.
+
 ## What is built and proven (`src/lib/net/room.ts`, `tests/net/room.test.mjs`, 38 assertions)
 
 - seat claim, refusal to steal a seat, refusal for one device to hold both, reconnect reclaim
 - **authorisation**: a connection cannot move for the other seat, cannot move out of turn, cannot jump the order
 - **privacy**: the author sees their own secret, the other seat receives `[hidden]`, the real log is untouched,
   reveal publishes it, revealing a seat with no secret is refused
+- **seat auth**: join issues a per-seat token (hash-only at rest, stripped from every view); poll/stream/events
+  401 without it — code + `?seat=` alone reads nothing; reclaim rotates; pre-token persisted seats release on load (`tests/net/seat-auth.test.mjs`)
 - **async**: `since(cursor)` catch-up after days away, `watch()` answers "is it on me or on them", unread counts
   never leak a payload, `staleness()` flags two days of silence without ever costing a player a turn
 - **convergence**: two devices adopt each other's events and agree on `digest()`; replay is idempotent per seq
@@ -159,9 +169,10 @@ then asking for seat `a` first — held by the creator — and reporting *"that 
 by device id, so a cleared cache/reinstall orphans the old seat and the room answers *"seat a is taken"*. For a couple
 who keeps one room for weeks this matters. Options: a reclaim token in the room link, or letting a seat whose sender is
 absent be taken over after a timeout. **Not decided — it is a product call about how much history a stranger with the
-code could inherit.**
+code could inherit.** Seat tokens (above) sharpen this by design: loss of the local record also loses the credential,
+so any recovery flow must carry a reclaim path that does not reopen code-only access.
 
-Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the four two-phone journeys; it
+Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the six two-phone journeys; it
 refuses to run unless a store answers *and* the build carries `VITE_ROOMS_URL` — without both the app silently falls
 back to loopback and the journeys test nothing about the wire).
 
