@@ -23,6 +23,10 @@ git log --oneline -5                # what the last five commits actually were
 
 - `7a5d35f` off `2eb60fe`: Privacy Install section — real deferred PWA prompt (boot capture in main.ts, one-shot button), manual install steps, honest sideload APK copy. Full battery ALL 34 PASS. Detail: `docs/uiux-install-receipt-2026-12-13.md`.
 
+## Room seat auth, 2026-12-13 (branch `uiux-roomseat-auth` — awaiting ef1b/support sequencing)
+
+- `519c979`+`6c390a9`+`91bbdf2`+session-carry fix off `743270c`: per-seat tokens (hash-only at rest) required on poll/stream/events — code+`?seat=` alone reads/impersonates nothing; pre-token seats release on load. seat-auth 27 + test:rooms + six two-phones journeys + battery ALL 34 PASS. Detail: `docs/uiux-roomseat-receipt-2026-12-13.md`.
+
 ## Safeword gate P0, 2026-12-13 (branch `uiux-safeword-gate` — awaiting support/ef1b sequencing)
 
 - `0f384fd`+`5b33e14`+`1a318d0`+`c1fc268`+`c26cd17` off `b10fac6`: level>=7 cards cannot deal until a safeword is set (reducer hold + prompt, Setup field, private-path gate). Journey + 30-assert unit green; full battery ALL 33 PASS at `c26cd17`. Detail: `docs/uiux-safeword-receipt-2026-12-13.md`.
