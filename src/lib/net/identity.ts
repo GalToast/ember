@@ -26,6 +26,8 @@ export interface StoredRoom {
   joinedAt: number;
   /** the partner's display name, once known */
   partner?: string;
+  /** server-issued seat token for this room (http transport only; loopback ignores it). This IS a credential — it lives only in this device's store, never in room state or views. */
+  token?: string;
 }
 
 export interface Identity {
@@ -107,6 +109,7 @@ function sanitizeRoom(r: StoredRoom): StoredRoom {
     lastAt: Number.isFinite(r.lastAt) ? Math.max(0, Math.floor(r.lastAt)) : 0,
     joinedAt: Number.isFinite(r.joinedAt) ? Math.max(0, Math.floor(r.joinedAt)) : 0,
     partner: typeof r.partner === 'string' ? r.partner.slice(0, 40) : undefined,
+    token: typeof r.token === 'string' && r.token ? r.token.slice(0, 80) : undefined,
   };
 }
 
@@ -141,6 +144,8 @@ export function upsertRoom(identity: Identity, room: StoredRoom): Identity {
     cursor: Math.max(existing.cursor, next.cursor),
     joinedAt: existing.joinedAt || next.joinedAt,
     partner: next.partner ?? existing.partner,
+    // A patch that does not carry a token must not erase the stored credential.
+    token: next.token ?? existing.token,
   };
   const rooms = identity.rooms.map((r) => (r.code === next.code ? merged : r));
   // keep the most recently touched first

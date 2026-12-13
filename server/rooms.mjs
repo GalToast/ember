@@ -15,7 +15,7 @@ import { createServer } from 'node:http';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // The protocol is shared with the app — imported from the SAME file, so there is no second implementation to
 // drift. Node 24 strips TypeScript types natively, so this needs no build step and no loader flag.
@@ -52,6 +52,16 @@ async function loadAll() {
       const room = JSON.parse(await readFile(join(STORE, f), 'utf8'));
       const last = room.log?.length ? room.log[room.log.length - 1].at : 0;
       if (last && now - last > TTL_MS) continue; // too old to be a live game
+      // Pre-token rooms (persisted before seat auth): release held seats, keep the
+      // log. Partners rejoin and get tokens; a senderId-only reclaim path would
+      // keep the old impersonation hole open for exactly those rooms.
+      if (!room.seatTokenHashes?.a && !room.seatTokenHashes?.b && (room.seats?.a || room.seats?.b)) {
+        room.seats = {};
+        room.seatTokenHashes = {};
+        await persist(room);
+      } else {
+        room.seatTokenHashes = room.seatTokenHashes ?? {};
+      }
       rooms.set(room.code, room);
     } catch {
       /* a corrupt file must not stop the store booting */
@@ -114,6 +124,24 @@ const readBody = (req, limit = 64 * 1024) =>
     req.on('error', reject);
   });
 
+const tokenHash = (t) => createHash('sha256').update(String(t)).digest('hex');
+
+/** Issue a fresh seat token; only its sha256 hash is kept (persisted with the room, never sent in any view). */
+function issueSeatToken(room, seat) {
+  const token = randomBytes(24).toString('base64url');
+  room.seatTokenHashes = { ...(room.seatTokenHashes ?? {}), [seat]: tokenHash(token) };
+  return token;
+}
+
+function seatTokenOk(room, seat, presented) {
+  const want = room.seatTokenHashes?.[seat];
+  if (!want || !presented) return false;
+  return codeMatches(tokenHash(presented), want);
+}
+
+/** Header first; query param only as fallback (the SSE stream cannot set headers). */
+const presentedToken = (req, url) => req.headers['x-room-token'] ?? url.searchParams.get('token') ?? null;
+
 /** Constant-time compare, because a room code is a weak secret and timing leaks make weak secrets weaker. */
 function codeMatches(a, b) {
   const A = Buffer.from(String(a));
@@ -130,7 +158,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(204, {
       'access-control-allow-origin': '*',
       'access-control-allow-methods': 'GET,POST,OPTIONS',
-      'access-control-allow-headers': 'content-type',
+      'access-control-allow-headers': 'content-type,x-room-token',
       'access-control-max-age': '86400',
     });
     return res.end();
@@ -154,23 +182,38 @@ const server = createServer(async (req, res) => {
     const room = rooms.get(code);
     if (!room) return json(res, 404, { error: 'no such room' });
 
-    // POST /room/:code/join { seat, senderId }
+    // POST /room/:code/join { seat, senderId, token? } — free seat: issue a token.
+    // Held by you: reclaim ROTATES the token, but only with the current one presented.
+    // Held by another sender: 409 (unchanged). The token is the credential; the
+    // senderId alone never is (it is self-asserted and appears in views).
     if (req.method === 'POST' && parts[2] === 'join') {
-      const { seat, senderId } = await readBody(req);
+      const { seat, senderId, token } = await readBody(req);
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!senderId) return json(res, 400, { error: 'senderId required' });
+      const heldBy = room.seats[seat];
+      if (heldBy && heldBy !== senderId) return json(res, 409, { error: `seat ${seat} is taken` });
+      if (heldBy === senderId) {
+        if (!seatTokenOk(room, seat, token)) return json(res, 401, { error: 'seat token required' });
+        const fresh = issueSeatToken(room, seat);
+        rooms.set(code, room);
+        await persist(room);
+        broadcast(code);
+        return json(res, 200, { seat, token: fresh, room: redactFor(room, seat) });
+      }
       const out = joinSeat(room, seat, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason });
+      const fresh = issueSeatToken(out.room, seat);
       rooms.set(code, out.room);
       await persist(out.room);
       broadcast(code);
-      return json(res, 200, { seat, room: redactFor(out.room, seat) });
+      return json(res, 200, { seat, token: fresh, room: redactFor(out.room, seat) });
     }
 
     // POST /room/:code/events { senderId, event }
     if (req.method === 'POST' && parts[2] === 'events') {
       const { senderId, event } = await readBody(req);
       if (!senderId || !event) return json(res, 400, { error: 'senderId and event required' });
+      if (!seatTokenOk(room, event.seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       // the store assigns the position; a phone that has been away cannot know the true head
       const out = appendAt(room, event.seat, event.type, event.payload, event.at ?? Date.now(), senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
@@ -185,6 +228,7 @@ const server = createServer(async (req, res) => {
       const seat = url.searchParams.get('seat');
       const cursor = Number(url.searchParams.get('since') ?? 0);
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       const view = redactFor(room, seat);
       return json(res, 200, {
         code: view.code,
@@ -203,6 +247,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && parts[2] === 'stream') {
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       res.writeHead(200, {
         'content-type': 'text/event-stream',
         'cache-control': 'no-store',
@@ -234,7 +279,9 @@ const server = createServer(async (req, res) => {
 
 function redactFor(room, seat) {
   // viewFor is the single redaction implementation; the server must never hand out the raw log.
-  return viewFor(room, seat);
+  // Token hashes are server-held credentials — strip them from every view/persist echo.
+  const { seatTokenHashes, ...safe } = viewFor(room, seat);
+  return safe;
 }
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

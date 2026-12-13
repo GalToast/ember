@@ -19,20 +19,29 @@ const check = (n, ok, d) => {
   ok ? pass++ : fail++;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`);
 };
-const post = async (p, body) => {
+// Seat tokens (seat-auth): join issues one per seat; every later call carries
+// it as x-room-token (stream via query — EventSource cannot set headers).
+const tokens = {};
+const post = async (p, body, headers = {}) => {
   const r = await fetch(BASE + p, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
-  return { status: r.status, body: await r.json() };
+  const data = await r.json();
+  if (p.endsWith('/join') && data?.token && body?.seat) tokens[body.seat] = data.token;
+  return { status: r.status, body: data };
 };
-const get = async (p) => (await fetch(BASE + p)).json();
+const authFor = (seat) => (tokens[seat] ? { 'x-room-token': tokens[seat] } : {});
+const get = async (p) => {
+  const seat = /[?&]seat=([ab])/.exec(p)?.[1];
+  return (await fetch(BASE + p, { headers: authFor(seat) })).json();
+};
 
 const A = 'dev-a';
 const B = 'dev-b';
 const send = (senderId, seat, type, payload) =>
-  post(`/room/${code}/events`, { senderId, event: { seq: -1, seat, type, payload, at: Date.now() } });
+  post(`/room/${code}/events`, { senderId, event: { seq: -1, seat, type, payload, at: Date.now() } }, authFor(seat));
 
 // ---- create + join two devices ----------------------------------------------------------
 const created = await post('/room', {});
@@ -84,7 +93,7 @@ check('after the reveal the partner finally sees the answer', revealed.events[0]
 
 // ---- realtime: SSE fires on change ------------------------------------------------------
 const ctrl = new AbortController();
-const sse = await fetch(`${BASE}/room/${code}/stream?seat=b`, { signal: ctrl.signal });
+const sse = await fetch(`${BASE}/room/${code}/stream?seat=b&token=${encodeURIComponent(tokens.b)}`, { signal: ctrl.signal });
 check('the stream opens', sse.ok && (sse.headers.get('content-type') || '').includes('text/event-stream'), sse.status);
 const reader = sse.body.getReader();
 const first = await Promise.race([reader.read(), new Promise((res) => setTimeout(() => res({ timeout: true }), 2000))]);

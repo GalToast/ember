@@ -35,10 +35,14 @@ export const webStore: KeyValueStore = {
 let store: KeyValueStore = webStore;
 let transport: Transport | null = null;
 let identityPromise: Promise<Identity> | null = null;
+/** Seat tokens keyed `${code}:${seat}` — the http transport's credential jar, mirrored into the identity store via rememberRoomToken. */
+const seatTokens = new Map<string, string>();
+const seatTokenKey = (code: string, seat: 'a' | 'b') => `${code}:${seat}`;
 
 export function setStore(next: KeyValueStore): void {
   store = next;
   identityPromise = null;
+  seatTokens.clear();
 }
 
 /** Resolve the transport once. Injected transports win, so tests and the loopback demo stay deterministic. */
@@ -52,6 +56,11 @@ export function getTransport(): Transport {
     const hasEventSource = typeof EventSource !== 'undefined';
     transport = httpTransport({
       baseUrl: base,
+      tokenFor: (code, seat) => seatTokens.get(seatTokenKey(code, seat)),
+      onToken: (code, seat, token) => {
+        seatTokens.set(seatTokenKey(code, seat), token);
+        void rememberRoomToken(code, seat, token);
+      },
       ...(hasEventSource
         ? {
             eventSource: (url: string) => new EventSource(url) as unknown as {
@@ -108,6 +117,15 @@ export function rememberRoom(_identity: Identity, patch: Parameters<typeof upser
   return mutateIdentity((current) => upsertRoom(current, patch));
 }
 
+/** Persist a freshly issued/rotated seat token against its stored room (no-op if the room is not stored yet — joinRoomFromLink's rememberRoom carries it). */
+async function rememberRoomToken(code: string, seat: 'a' | 'b', token: string): Promise<void> {
+  await mutateIdentity((current) => {
+    const stored = current.rooms.find((r) => r.code === code);
+    if (!stored || stored.seat !== seat || stored.token === token) return current;
+    return upsertRoom(current, { ...stored, token, lastAt: Date.now() });
+  });
+}
+
 /** Leave a room. Same one-cache rule as rememberRoom, or the list and the router disagree about what exists. */
 export function forgetRoomEverywhere(_identity: Identity, code: string): Promise<Identity> {
   return mutateIdentity((current) => forgetRoom(current, code));
@@ -135,6 +153,7 @@ export async function clientFor(code: string): Promise<{ client: RoomClient; sea
   const identity = await getIdentity();
   const stored = roomFor(identity, code);
   if (!stored) return null;
+  if (stored.token) seatTokens.set(seatTokenKey(code, stored.seat), stored.token);
   return {
     client: new RoomClient(getTransport(), code, stored.seat, identity.id, stored.cursor),
     seat: stored.seat,
@@ -186,6 +205,7 @@ export async function joinRoomFromLink(code: string): Promise<{ client: RoomClie
     game: room.game,
     lastAt: Date.now(),
     joinedAt: Date.now(),
+    token: seatTokens.get(seatTokenKey(code, taken)),
   });
   return { client: new RoomClient(transport, code, taken, identity.id, 0), seat: taken };
 }

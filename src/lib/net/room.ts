@@ -54,6 +54,9 @@ export interface Room {
   version: number;
   /** seats whose secrets are no longer secret */
   revealedSeats: Seat[];
+  /** sha256 hashes of per-seat auth tokens (server-issued at join). Hashes only:
+   *  the plaintext token never enters room state transitions or any view. */
+  seatTokenHashes?: Partial<Record<Seat, string>>;
 }
 
 export const REDACTED = '[hidden]' as const;
@@ -73,7 +76,7 @@ export function roomCode(seed = Math.random()): string {
 }
 
 export function createRoom(code = roomCode(), game = 'unknown'): Room {
-  return { code, game, seats: {}, turn: null, log: [], version: 0, revealedSeats: [] };
+  return { code, game, seats: {}, turn: null, log: [], version: 0, revealedSeats: [], seatTokenHashes: {} };
 }
 
 /** A seat is taken once; the same connection may reclaim its own seat (reconnect). */

@@ -143,6 +143,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
 
 export interface HttpTransportOptions {
   baseUrl: string;
+  /** Stored credential lookup for a room/seat (identity store). Consulted when this transport instance has not just joined. */
+  tokenFor?: (code: string, seat: Seat) => string | undefined;
+  /** Called with the freshly issued token on every successful join (issue or rotation) so the caller can persist it. */
+  onToken?: (code: string, seat: Seat, token: string) => void;
   /** injectable for tests; defaults to global fetch */
   fetch?: typeof fetch;
   /** injectable for tests; defaults to EventSource when present */
@@ -153,10 +157,22 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   const base = opts.baseUrl.replace(/\/$/, '');
   const doFetch = opts.fetch ?? fetch;
 
-  const post = async (path: string, body: unknown) => {
+  // Seat tokens: issued by the store at join, kept here in memory and mirrored
+  // to the caller's store via onToken. Poll/send carry it as a header; the SSE
+  // stream cannot set headers (EventSource), so subscribe falls back to the
+  // query param — the one place a token rides in a URL.
+  const tokens = new Map<string, string>();
+  const tokenKey = (code: string, seat: Seat) => `${code}:${seat}`;
+  const tokenForSeat = (code: string, seat: Seat) => tokens.get(tokenKey(code, seat)) ?? opts.tokenFor?.(code, seat);
+  const authHeaders = (code: string, seat: Seat) => {
+    const t = tokenForSeat(code, seat);
+    return t ? { 'x-room-token': t } : {};
+  };
+
+  const post = async (path: string, body: unknown, code?: string, seat?: Seat) => {
     const r = await doFetch(base + path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(code && seat ? authHeaders(code, seat) : {}) },
       body: JSON.stringify(body),
     });
     const data = await r.json().catch(() => ({}));
@@ -170,15 +186,20 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       return data.code as string;
     },
     async join(code, seat, senderId) {
-      const data = await post(`/room/${code}/join`, { seat, senderId });
+      const held = tokenForSeat(code, seat);
+      const data = await post(`/room/${code}/join`, { seat, senderId, ...(held ? { token: held } : {}) });
+      if (typeof data.token === 'string') {
+        tokens.set(tokenKey(code, seat), data.token);
+        opts.onToken?.(code, seat, data.token);
+      }
       return data.room as Room;
     },
     async send(code, senderId, event) {
-      const data = await post(`/room/${code}/events`, { senderId, event });
+      const data = await post(`/room/${code}/events`, { senderId, event }, code, event.seat);
       return { seq: data.seq as number, head: data.head as number };
     },
     async pull(code, seat, cursor) {
-      const r = await doFetch(`${base}/room/${code}?seat=${seat}&since=${cursor}`);
+      const r = await doFetch(`${base}/room/${code}?seat=${seat}&since=${cursor}`, { headers: authHeaders(code, seat) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
       return data as Pull;
@@ -187,7 +208,8 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       if (!opts.eventSource) return () => {};
       let es: ReturnType<NonNullable<HttpTransportOptions['eventSource']>> | null = null;
       try {
-        es = opts.eventSource(`${base}/room/${code}/stream?seat=${seat}`);
+        const tok = tokenForSeat(code, seat);
+        es = opts.eventSource(`${base}/room/${code}/stream?seat=${seat}${tok ? `&token=${encodeURIComponent(tok)}` : ''}`);
         es.addEventListener('change', onNews);
         es.addEventListener('ready', onNews);
       } catch {
