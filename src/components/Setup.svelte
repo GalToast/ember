@@ -638,7 +638,7 @@
   @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
   .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
   .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .sw-input { padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
+  .sw-input { min-height: 44px; padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
   .rail-list strong { color: var(--ink); font-weight: 700; }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start

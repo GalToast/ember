@@ -1217,7 +1217,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .safeword-gate h2 { margin: 0; font-size: clamp(22px, 4vmin, 34px); }
   .safeword-gate p { margin: 0; color: var(--ink-dim); line-height: 1.5; }
   .sg-field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; color: var(--ink-dim); }
-  .sg-field input { padding: 12px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; text-align: center; }
+  .sg-field input { min-height: 44px; padding: 12px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; text-align: center; }
   .safeword-gate-fixed { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
   .safeword-gate-fixed .safeword-gate { width: min(92vw, 520px); }
   .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
