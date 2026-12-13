@@ -114,7 +114,13 @@ const mutateIdentity = createIdentityWriteQueue({
  * current when it runs, so a caller holding a stale snapshot cannot resurrect the fields someone else just changed.
  */
 export function rememberRoom(_identity: Identity, patch: Parameters<typeof upsertRoom>[1]): Promise<Identity> {
-  return mutateIdentity((current) => upsertRoom(current, patch));
+  return mutateIdentity((current) => {
+    // The hub often remembers the room AFTER transport.join captured its token
+    // (rememberRoomToken no-ops until the room is stored) — carry the jar's token
+    // here so the credential lands with the room record, not lost between the two.
+    const token = patch.token ?? seatTokens.get(seatTokenKey(patch.code, patch.seat));
+    return upsertRoom(current, token ? { ...patch, token } : patch);
+  });
 }
 
 /** Persist a freshly issued/rotated seat token against its stored room (no-op if the room is not stored yet — joinRoomFromLink's rememberRoom carries it). */
