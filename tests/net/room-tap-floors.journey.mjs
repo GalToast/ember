@@ -11,6 +11,7 @@
  * Draw's judging bands, Trade's publish) are exercised by the two-phone journeys but not measured here. Known mutation
  * control: shrinking Blind Draw's Back button to 30px makes this fail on all three sizes.
  */
+import { stepThroughSplash } from '../lib/splash.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -44,8 +45,7 @@ const boot = async (w, h) => {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
-  const cta = page.getByTestId('splash-cta');
-  if (await cta.count()) await cta.click().catch(() => {});
+  await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
   return page;

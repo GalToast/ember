@@ -5,6 +5,7 @@
  * of a secret, so either the app holds it (one device) or the other player does (two) — this proves the second
  * arrangement, over the wire, with two isolated browser contexts.
  */
+import { stepThroughSplash } from '../lib/splash.mjs';
 import { chromium } from 'playwright';
 // The store port is a run-time choice (rooms-qa spawns it on ROOM_PORT); the app learns it
 // from the build, this file must learn it from the env or it pins itself to a port
@@ -27,8 +28,7 @@ for (const [n, p] of [['A', A], ['B', B]]) {
 }
 const boot = async (page) => {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
-  const cta = page.getByTestId('splash-cta');
-  if (await cta.count()) await cta.click().catch(() => {});
+  await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 };
@@ -54,12 +54,12 @@ for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   await page.evaluate(async ({ code, seat }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity after creating a room');
-    await fetch(`${window.__STORE}/room/${code}/join`, {
+    const joined = await (await fetch(`${window.__STORE}/room/${code}/join`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ seat, senderId: id.id }),
-    });
-    id.rooms = [...(id.rooms || []).filter((x) => x.code !== code), { code, seat, cursor: 0, turn: null, game: 'hot-cold', lastAt: Date.now(), joinedAt: Date.now() }];
+    })).json();
+    id.rooms = [...(id.rooms || []).filter((x) => x.code !== code), { code, seat, cursor: 0, turn: null, game: 'hot-cold', lastAt: Date.now(), joinedAt: Date.now(), token: joined.token }];
     localStorage.setItem('ember.identity.v1', JSON.stringify(id));
   }, { code: created, seat });
 }

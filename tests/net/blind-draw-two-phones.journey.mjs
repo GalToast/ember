@@ -4,6 +4,7 @@
  * The assertion this game exists for: the drawer's stroke reaches the copier as a TOMBSTONE — B draws from the word
  * alone — and the verdict that follows is the DRAWER's band, with no machine score anywhere in the history.
  */
+import { stepThroughSplash } from '../lib/splash.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -16,8 +17,7 @@ const mk = async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
-  const cta = page.getByTestId('splash-cta');
-  if (await cta.count()) await cta.click().catch(() => {});
+  await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
   return page;
@@ -40,8 +40,8 @@ for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   await page.evaluate(async ({ code, seat, store }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity');
-    await fetch(`${store}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat, senderId: id.id }) });
-    id.rooms = [{ code, seat, cursor: 0, turn: null, game: 'blind-draw', lastAt: Date.now(), joinedAt: Date.now() }];
+    const joined = await (await fetch(`${store}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat, senderId: id.id }) })).json();
+    id.rooms = [{ code, seat, cursor: 0, turn: null, game: 'blind-draw', lastAt: Date.now(), joinedAt: Date.now(), token: joined.token }];
     localStorage.setItem('ember.identity.v1', JSON.stringify(id));
   }, { code, seat, store: STORE });
   // a page holding a room stream is never network-idle

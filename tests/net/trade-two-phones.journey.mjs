@@ -4,6 +4,7 @@
  * The property under test is the one the one-phone game could not have: your RANKING never crosses the wire, so the
  * other phone cannot know what a prompt is worth to you. Only the pick is published.
  */
+import { stepThroughSplash } from '../lib/splash.mjs';
 import { chromium } from 'playwright';
 // The store port is a run-time choice (rooms-qa spawns it on ROOM_PORT); the app learns it
 // from the build, this file must learn it from the env or it pins itself to a port
@@ -26,8 +27,7 @@ for (const [n, p] of [['A', A], ['B', B]]) {
 }
 const boot = async (page) => {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
-  const cta = page.getByTestId('splash-cta');
-  if (await cta.count()) await cta.click().catch(() => {});
+  await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 };
@@ -49,8 +49,8 @@ for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   await page.evaluate(async ({ code, seat }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity');
-    await fetch(`${window.__STORE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat, senderId: id.id }) });
-    id.rooms = [...(id.rooms || []).filter((x) => x.code !== code), { code, seat, cursor: 0, turn: null, game: 'trade', lastAt: Date.now(), joinedAt: Date.now() }];
+    const joined = await (await fetch(`${window.__STORE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat, senderId: id.id }) })).json();
+    id.rooms = [...(id.rooms || []).filter((x) => x.code !== code), { code, seat, cursor: 0, turn: null, game: 'trade', lastAt: Date.now(), joinedAt: Date.now(), token: joined.token }];
     localStorage.setItem('ember.identity.v1', JSON.stringify(id));
   }, { code: created, seat });
 }
@@ -116,11 +116,14 @@ const bWire = await B.evaluate(() => {
   const key = Object.keys(localStorage).find((k) => k.startsWith('ember.loopback'));
   return key ? localStorage.getItem(key) || '' : '';
 });
-const bSecrets = await B.evaluate(async ({ code }) => {
-  const r = await fetch(`${window.__STORE}/room/${code}?seat=b&since=0`);
+const bSecrets = await B.evaluate(async ({ code, store }) => {
+  // __STORE was set pre-navigation; a goto since wiped it — take the store as an arg (and the seat token with it).
+  const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
+  const token = id?.rooms?.find((r) => r.code === code)?.token;
+  const r = await fetch(`${store}/room/${code}?seat=b&since=0`, { headers: token ? { 'x-room-token': token } : {} });
   const body = await r.json();
   return (body.events || []).filter((e) => e.type === 'secret' && e.seat === 'a' && e.payload && typeof e.payload === 'object');
-}, { code: created });
+}, { code: created, store: STORE });
 check("THE OTHER SEAT'S SECRETS ARRIVE AS TOMBSTONES", bSecrets.length === 0, bSecrets.slice(0, 1));
 void bWire;
 

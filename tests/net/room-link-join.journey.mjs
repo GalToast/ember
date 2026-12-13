@@ -9,6 +9,7 @@
  *   1. the router refused instead of joining;
  *   2. the join asked for seat 'a' first (held by the creator) and reported "that room is full".
  */
+import { stepThroughSplash } from '../lib/splash.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -22,8 +23,7 @@ const boot = async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
-  const cta = page.getByTestId('splash-cta');
-  if (await cta.count()) await cta.click().catch(() => {});
+  await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
   return page;
@@ -49,14 +49,18 @@ check('and the phone that never joined is the HUNTER, not the hider',
   (await B.getByTestId('hot-cold-room-who').textContent())?.trim());
 
 const seats = await A.evaluate(async ({ store, code }) => {
-  const j = await (await fetch(`${store}/room/${code}?seat=a&since=0`)).json();
+  const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
+  const token = id?.rooms?.find((r) => r.code === code)?.token;
+  const j = await (await fetch(`${store}/room/${code}?seat=a&since=0`, { headers: token ? { 'x-room-token': token } : {} })).json();
   return Object.keys(j.seats ?? {});
 }, { store: STORE, code });
 check('the link consumed the FREE seat, not the creator\'s', seats.length === 2 && seats.includes('a') && seats.includes('b'), seats);
 
 // and the store did not hand the newcomer the creator's seat
 const held = await A.evaluate(async ({ store, code }) => {
-  const j = await (await fetch(`${store}/room/${code}?seat=a&since=0`)).json();
+  const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
+  const token = id?.rooms?.find((r) => r.code === code)?.token;
+  const j = await (await fetch(`${store}/room/${code}?seat=a&since=0`, { headers: token ? { 'x-room-token': token } : {} })).json();
   return { a: j.seats?.a?.slice(0, 6), b: j.seats?.b?.slice(0, 6) };
 }, { store: STORE, code });
 check('seat a stayed with the creator', held.a !== held.b && !!held.a && !!held.b, held);
