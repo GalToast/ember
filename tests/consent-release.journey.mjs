@@ -206,8 +206,7 @@ const timedCard = [{
   check('import restores private data', restoredNames.a === 'Fred' && restoredNames.b === 'Christen', JSON.stringify(restoredNames));
   check('import preserves raw scalar stores', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === '1'));
   await page.getByTestId('privacy-delete').click();
-  // next-50 A3 (support lane, composed per ef1b 7698): the armed state names the full
-  // scope, its irreversibility, and the export-first way back
+  // next-50 A3: the armed state names the full scope, its irreversibility, and the export-first way back
   const armedText = await page.locator('.danger').textContent() || '';
   check('delete arm names custom cards', /custom cards?/i.test(armedText), armedText.trim().slice(0, 120));
   check('delete arm says it cannot be undone', /can('t|not) be undone|cannot be undone/i.test(armedText), armedText.trim().slice(0, 120));

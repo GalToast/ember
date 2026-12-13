@@ -74,8 +74,7 @@ function check(name, cond, detail = '') {
   errs = await page.locator('.err').allTextContents();
   check('validation passes with soften', !(await page.getByTestId('custom-save').isDisabled()), errs.join(';'));
 
-  // next-50 A1+A2 (support lane, composed per ef1b 7698): editor fields carry visible
-  // labels + accessible names (not placeholder-only)
+  // next-50 A1+A2: editor fields carry visible labels + accessible names (not placeholder-only)
   check('card text has an accessible label', (await page.getByLabel(/the card/i).count()) >= 1);
   check('soften has an accessible label', (await page.getByLabel(/softer variant/i).count()) >= 1);
   check('speak line has an accessible label', (await page.getByLabel(/say-while-it-happens/i).count()) >= 1);
