@@ -195,7 +195,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let gatePrivate = $state<Card | null>(null);
   let gateWord = $state('');
   let gateEndArmed = $state(false);
-  const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
   let adultConsent = $state(false);
   let paused = $state(false);
@@ -367,6 +366,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Behavior is unchanged — resume still overwrites from loadNight() below.
   const initial = createInitialState();
   const night = $state(initial.night);
+  // Declared after `night` (the gate block above must not reference it first).
+  const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
 
   function persistNight() {

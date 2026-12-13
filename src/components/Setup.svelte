@@ -6,7 +6,7 @@
   // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
   let decksLoaded = $state(0);
   onMount(async () => { await loadAllDecks(); decksLoaded++; });
-  import { NEGOTIATION_GATE, type HeatLevel } from '../lib/schema';
+  import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
 
   let {
     names = $bindable(),
@@ -86,7 +86,7 @@
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
-  const safewordRequired = $derived.by(() => { void decksLoaded; return heatCeiling >= NEGOTIATION_GATE && decks.some((id) => DECKS[id]?.cards.some((c) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)); });
+  const safewordRequired = $derived.by(() => { void decksLoaded; return heatCeiling >= NEGOTIATION_GATE && decks.some((id) => DECKS[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)); });
     const deckCards = (id: DeckId) => { void decksLoaded; return DECKS[id]?.cards.length ?? 0; };
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
