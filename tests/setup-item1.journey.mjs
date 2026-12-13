@@ -378,6 +378,32 @@ async function threadGeometry(page) {
   await page.getByTestId('name-b').fill('Christen');
   await page.setViewportSize({ width: 390, height: 844 });
 
+  // ---- next-50 A10: bottom rail affordance at 360px (round-5 #6) ----
+  // e31ca27 widened the fade to 44px; measured peek was a 17px sliver deep in the fade
+  // ('Wishes' effectively invisible). Pin: fade present + a real peek slice of the last item.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.waitForTimeout(300);
+  const rail = await page.evaluate(() => {
+    const el = document.querySelector('.more');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    const items = [...el.querySelectorAll('.browse-btn')].map((b) => b.getBoundingClientRect());
+    const rr = el.getBoundingClientRect();
+    return {
+      mask: cs.maskImage || cs.webkitMaskImage || '',
+      railRight: rr.right, railLeft: rr.left,
+      first: items[0] ? { left: items[0].left, right: items[0].right } : null,
+      last: items[items.length - 1] ? { left: items[items.length - 1].left, right: items[items.length - 1].right } : null,
+      count: items.length,
+    };
+  });
+  check('rail fade mask present', !!rail && /linear-gradient/.test(rail.mask), rail ? rail.mask.slice(0, 60) : 'no rail');
+  check('rail last item peeks >= 28px at 360px', !!rail && !!rail.last && rail.railRight - rail.last.left >= 28, rail && rail.last ? `peek=${Math.round(rail.railRight - rail.last.left)}px of ${rail.count} items` : 'no rail');
+  check('rail first item fully visible', !!rail && !!rail.first && rail.first.right <= rail.railRight + 1 && rail.first.left >= rail.railLeft - 1, rail && rail.first ? `first=${Math.round(rail.first.left)}-${Math.round(rail.first.right)} rail=${Math.round(rail.railLeft)}-${Math.round(rail.railRight)}` : 'no rail');
+  check('rail itself inside 360px viewport', !!rail && rail.railRight <= 360, rail ? `railRight=${Math.round(rail.railRight)}` : 'no rail');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+
   // ---- global sanity ---------------------------------------------------------
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
   check('every button still has an accessible name', unnamed === 0, `${unnamed} unnamed`);
