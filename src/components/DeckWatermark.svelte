@@ -44,11 +44,17 @@
 <style>
   .deck-watermark {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: clamp(96px, 22%, 124px);
     /* 2026-11-30: raised from 0.04 so the motif can carry the card's mass. At 0.04 it was invisible
-       on a phone and the lower half read as empty paper; the band above is the focal gesture. */
+       on a phone and the lower half read as empty paper; the band above is the focal gesture.
+       2026-12-13 (round-5 #16 / next-50 A13): confined to the top band — full-card inset put the
+       glyph ring behind body text on art-less cards (measured wm bottom 428px below prompt top;
+       a 38% band still ended 77px below the prompt top at 138px, because the elements above the
+       prompt have px minimums — hence the px-capped clamp). The motif now textures header + art
+       zone only; prompt text sits on clean ground. Measured by card-fit journey. */
     opacity: 0.09;
     pointer-events: none;
     z-index: 0;
