@@ -8,6 +8,35 @@
 
   let armed = $state(false);
   let message = $state('');
+  // Install path: the deferred prompt is captured in main.ts at boot (it fires
+  // once, possibly before this screen mounts). The button is enabled ONLY by
+  // that real event — never fake-enabled for a nicer-looking screen.
+  let installReady = $state(!!window.__emberInstallPrompt);
+  let installed = $state(!!window.__emberInstalled);
+  let installMsg = $state('');
+  onMount(() => {
+    const onPromptEvent = () => { installReady = true; };
+    const onInstalled = () => { installed = true; installReady = false; window.__emberInstallPrompt = null; };
+    window.addEventListener('beforeinstallprompt', onPromptEvent);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPromptEvent);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  });
+  async function promptInstall() {
+    const p = window.__emberInstallPrompt;
+    if (!p || installed) return;
+    await p.prompt();
+    const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
+    window.__emberInstallPrompt = null;
+    installReady = false;
+    installMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from your browser menu.';
+  }
+  function copyInstallLink() {
+    const url = location.href;
+    navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
+  }
   let secure = $state(localStorage.getItem('ember.secure') === '1');
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
@@ -110,6 +139,26 @@
       </label>
     </div>
     {#if message}<p class="message" role="status">{message}</p>{/if}
+    <div class="install" data-testid="install-section">
+      <p class="install-h"><strong>Install Ember on this phone</strong></p>
+      {#if installed}
+        <p class="dim install-hint" data-testid="install-pwa-hint" role="status">Ember is installed on this phone. It opens like an app and plays offline.</p>
+      {:else}
+        <div class="actions">
+          <button class="btn primary" data-testid="install-pwa" disabled={!installReady} onclick={promptInstall}>Add to home screen</button>
+          {#if location.protocol.startsWith('http')}
+            <button class="btn ghost" data-testid="install-copy-link" onclick={copyInstallLink}>Copy link</button>
+          {/if}
+        </div>
+        <p class="dim install-hint" data-testid="install-pwa-hint" role="status">{installMsg || (installReady ? 'Your browser is ready to install Ember.' : 'If the button stays greyed out, install from your browser menu instead — see below.')}</p>
+      {/if}
+      <ul class="install-guide dim" data-testid="install-guide">
+        <li><strong>Android (Chrome):</strong> menu ⋮ → “Install app”.</li>
+        <li><strong>iPhone / iPad (Safari):</strong> Share → “Add to Home Screen”.</li>
+        <li><strong>Computer:</strong> the install icon in the address bar.</li>
+        <li><strong>Android APK:</strong> sideloaded by the makers only — it carries the full explicit art set and is not in any store. The web install above plays the same nights offline, without the keeper art.</li>
+      </ul>
+    </div>
     <div class="danger">
       {#if armed}
         <div role="group" aria-labelledby="privacy-delete-q">
@@ -145,6 +194,10 @@
   .secure-toggle input { margin-top: 4px; accent-color: var(--ember); }
   .secure-toggle span { display: flex; flex-direction: column; gap: 4px; }
   .secure-toggle small { color: var(--ink-dim); }
+  .install { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .install-h { margin: 0; }
+  .install-hint { font-size: 13px; margin: 0; }
+  .install-guide { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; }
   .danger { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
   .danger-btn { background: var(--p2); color: #fff; }
 </style>

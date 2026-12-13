@@ -2,6 +2,28 @@ import { mount } from 'svelte';
 import './app.css';
 import App from './App.svelte';
 
+// Install path: capture the deferred install prompt at boot — the browser fires
+// it once, early, and Privacy may not be mounted yet. The Install section
+// consumes (and clears) it; nothing fake-enables an install button.
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+declare global {
+  interface Window {
+    __emberInstallPrompt?: BeforeInstallPromptEvent | null;
+    __emberInstalled?: boolean;
+  }
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__emberInstallPrompt = e as BeforeInstallPromptEvent;
+});
+window.addEventListener('appinstalled', () => {
+  window.__emberInstalled = true;
+  window.__emberInstallPrompt = null;
+});
+
 const app = mount(App, { target: document.getElementById('app')! });
 
 // Hand the screen over from the first-paint skeleton (index.html #boot) once Svelte has mounted.
