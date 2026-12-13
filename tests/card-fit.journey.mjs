@@ -69,6 +69,16 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   const card = page.locator('[data-testid="card"]');
   check('card rendered after night seed', await card.count() > 0);
 
+  // Round-4 #16: heat level word+number is the visual primary in the header —
+  // present, matches the 1-10 scale, and larger than the 12px floor-era size.
+  const heatLvl = page.locator('[data-testid="heat-level"]').first();
+  const heatText = heatLvl.count() ? (await heatLvl.innerText()).trim() : '';
+  check('heat level word+number visible', /^Heat \d{1,2} of 10$/.test(heatText), heatText);
+  const heatSize = heatLvl.count()
+    ? await heatLvl.evaluate((el) => parseFloat(window.getComputedStyle(el).fontSize))
+    : 0;
+  check('heat level >= 12px (readable in the dark)', heatSize >= 12, heatSize + 'px');
+
   // Check prompt text is fully rendered (not clipped) using scrollHeight check
   const textscrollHeight = await page.evaluate(() => {
     const w = document.querySelector('.textscroll');
@@ -109,6 +119,19 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
     return window.getComputedStyle(el).position;
   });
   check('.speak has position: relative', speakPos === 'relative', speakPos);
+
+  // next-50 A13 (round-5 #16): watermark confined to the header/edge band — never behind prompt text
+  const wmCount = await page.locator('.deck-watermark').count();
+  check('deck watermark rendered', wmCount === 1, String(wmCount));
+  const wmBoxes = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+    const wm = document.querySelector('.deck-watermark')?.getBoundingClientRect();
+    const ts = document.querySelector('.textscroll')?.getBoundingClientRect();
+    return card && wm && ts ? { cardTop: card.top, cardH: card.height, wmTop: wm.top, wmH: wm.height, wmBottom: wm.bottom, tsTop: ts.top } : null;
+  });
+  check('watermark anchored to card top edge', !!wmBoxes && Math.abs(wmBoxes.wmTop - wmBoxes.cardTop) <= 2, wmBoxes ? `wmTop-cardTop=${Math.round(wmBoxes.wmTop - wmBoxes.cardTop)}` : 'missing boxes');
+  check('watermark confined to top band (<=42% of card height)', !!wmBoxes && wmBoxes.wmH <= wmBoxes.cardH * 0.42, wmBoxes ? `wmH=${Math.round(wmBoxes.wmH)} cardH=${Math.round(wmBoxes.cardH)}` : 'missing boxes');
+  check('watermark never behind prompt text', !!wmBoxes && wmBoxes.wmBottom <= wmBoxes.tsTop + 2, wmBoxes ? `wmBottom-tsTop=${Math.round(wmBoxes.wmBottom - wmBoxes.tsTop)}` : 'missing boxes');
 
   check('no console/page errors', errors.length === 0, errors[0] || '');
 

@@ -18,6 +18,8 @@
     names = { a: '', b: '' },
     safeword = '',
     landing = false,
+    /** first-night teaching (round-5 #2): the swipe tip shows only while the gesture is still novel */
+    firstNight = false,
     /** command card: the night's request token is being spent — golden flash */
     command = false,
     paused = false,
@@ -35,6 +37,7 @@
     names?: { a: string; b: string };
     safeword?: string;
     landing?: boolean;
+    firstNight?: boolean;
     command?: boolean;
     hideBadge?: boolean;
     paused?: boolean;
@@ -313,8 +316,8 @@
 
   <header class="meta">
     <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>
-    <span class="lvl">Heat {shown.level} of 10</span>
-    <span class="dots" title="heat level {shown.level} of 10">
+    <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+    <span class="dots" aria-hidden="true" title="heat level {shown.level} of 10">
       {#each heatDots(shown.level) as state, i (i)}
         <i class:on={state === 'on'} class:half={state === 'half'}></i>
       {/each}
@@ -349,10 +352,10 @@
     </div>
   {/if}
 
-  {#if !landing && !isSoft}
+  {#if !landing && !isSoft && firstNight}
     <!-- UX-11 (audit 2026-11-10): the ONLY affordance for the core gesture was 10-12px at
          dim contrast — below WCAG 1.4.3 in a dark room. 12px floor + full-strength color. -->
-    <div class="swipe-tip">{coarsePointer ? 'swipe for next · swipe back to skip' : 'tap Next to deal the next card'}</div>
+    <div class="swipe-tip">{coarsePointer ? 'swipe back to skip' : 'tap Next to deal the next card'}</div>
   {/if}
 </div>
 
@@ -424,7 +427,7 @@
      The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
      its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
      kind of card; rim + hairline = which deck. */
-  .lvl { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
   .meta {
     display: flex; align-items: center; gap: 12px; color: var(--ink-dim);
     border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
