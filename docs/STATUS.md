@@ -19,6 +19,10 @@ git log --oneline -5                # what the last five commits actually were
 
 - `0f17afd`+`b9eba41`+`44e702a` off `77e138a`: sig20 #11 zero-aria surfaces composed with support-lane hunks (visible CustomDeck labels, Privacy copy, consent-release waits/A3 — ported verbatim, main-tree duplicates diff empty at landing) + Shoot keyboard on arena. Full battery ALL 32 PASS at `44e702a`. Detail: `docs/uiux-merge-receipt-2026-12-12.md`.
 
+## Safeword gate P0, 2026-12-13 (branch `uiux-safeword-gate` — awaiting support/ef1b sequencing)
+
+- `0f384fd`+`5b33e14`+`1a318d0`+`c1fc268`+`c26cd17` off `b10fac6`: level>=7 cards cannot deal until a safeword is set (reducer hold + prompt, Setup field, private-path gate). Journey + 30-assert unit green; full battery ALL 33 PASS at `c26cd17`. Detail: `docs/uiux-safeword-receipt-2026-12-13.md`.
+
 ## Working tree, 2026-12-10 (UNCOMMITTED — UI audit pass, owner-directed)
 
 - `docs/ui-ux-critique-top20.md` — the ranked top-20 with evidence (26 Playwright shots + S23 @font_scale 1.3
