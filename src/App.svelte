@@ -519,6 +519,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.decks = [...decks];
     night.heatCeiling = heatCeiling;
     night.adultConsent = adultConsent;
+    // The reducer gate reads night.safeword — the Setup field writes the App
+    // local, so begin() must copy it in before START_NIGHT draws.
+    night.safeword = safeword;
     night.timeRemaining = undefined;
     night.softenNext = false;
     night.tokens = { a: 3, b: 3 };
@@ -677,6 +680,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.heatCeiling = heatCeiling;
     night.adultConsent = adultConsent;
     night.timeRemaining = n.timeRemaining;
+    night.safeword = n.safeword || '';
     night.gatedCard = n.gatedCard ?? null;
     night.softenNext = n.softenNext;
     skips = n.skips;
