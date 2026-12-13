@@ -798,7 +798,9 @@
      reported. A single horizontal row keeps every entry reachable with one thumb swipe and pulls the
      whole page inside the fold. The mask is the affordance that says "there is more to the right". */
   .more {
-    display: flex; gap: 8px; width: min(92vw, 560px);
+    /* gap 8→5 (next-50 A10): harmonized with the phone-height block below, which is where
+       the measured 360px peek fix actually lives (setup-item1 journey asserts >=28px). */
+    display: flex; gap: 5px; width: min(92vw, 560px);
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
        basis, the flex column shrinks the horizontal scroller to 0px and its 44px buttons
        overflow the scroll container, leaving games-open unclickable below the fold. */
@@ -1031,7 +1033,11 @@
     background: transparent;
     box-shadow: none;
     color: var(--ink-dim);
-    padding: 0 10px 0 2px;
+    /* padding-inline-end 10→4 (next-50 A10): THIS rule wins the cascade at phone widths
+       (specificity + appended last) — measured at 360px the row overflowed by 33px leaving
+       a 17px peek sliver deep in the 44px fade. −4px × 7 items buys a >=28px peek
+       (setup-item1 journey). min-width/min-height 44px floors from the base rule stand. */
+    padding: 0 4px 0 2px;
     gap: 6px;
   }
   .more > .browse-btn:hover { color: var(--ink); }

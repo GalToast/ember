@@ -624,11 +624,14 @@
   .card.texty .timer svg { display: none; }
 
   .timer {
-    width: clamp(78px, 13vmin, 120px);
+    /* next-50 A12 (round-5 #17): the ring was the largest saturated element on the card,
+       outweighing the prompt it times. Smaller + desaturated (ember mixed toward ink-dim);
+       the conic ring uses currentColor so it follows. Measured by card-fit phase 2. */
+    width: clamp(56px, 10vmin, 72px);
     aspect-ratio: 1;
     border-radius: 50%;
     display: grid; place-items: center;
-    color: var(--ember-soft);
+    color: color-mix(in oklab, var(--ember-soft) 45%, var(--ink-dim));
     padding: 4px;
     /* S23 play-test defect 6 (2026-11-10): flex:none made the ring an unshrinkable 112px on a card
        that also had a 224px speak block, leaving the PROMPT 85px (~3 lines) and clipping both text

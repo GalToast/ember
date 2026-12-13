@@ -133,6 +133,44 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   check('watermark confined to top band (<=42% of card height)', !!wmBoxes && wmBoxes.wmH <= wmBoxes.cardH * 0.42, wmBoxes ? `wmH=${Math.round(wmBoxes.wmH)} cardH=${Math.round(wmBoxes.cardH)}` : 'missing boxes');
   check('watermark never behind prompt text', !!wmBoxes && wmBoxes.wmBottom <= wmBoxes.tsTop + 2, wmBoxes ? `wmBottom-tsTop=${Math.round(wmBoxes.wmBottom - wmBoxes.tsTop)}` : 'missing boxes');
 
+  // ---- phase 2 (next-50 A12 / round-5 #17): ring-form timer stays secondary to the prompt ----
+  await page.evaluate(() => {
+    const n = JSON.parse(localStorage.getItem('ember.night'));
+    n.cardId = 'spark-002'; n.decks = ['spark']; n.seen = []; n.count = 1;
+    localStorage.setItem('ember.night', JSON.stringify(n));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
+  await page.waitForTimeout(500);
+  const resume2 = page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
+  if (await resume2.count()) await resume2.click();
+  await page.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
+  await page.waitForTimeout(400);
+  const ringCardClass = (await page.locator('[data-testid="card"]').first().getAttribute('class')) || '';
+  check('ring-form card is not texty', !ringCardClass.includes('texty'), ringCardClass);
+  const ringMetrics = await page.evaluate(() => {
+    const t = document.querySelector('.timer'); const inner = document.querySelector('.timer-inner'); const txt = document.querySelector('.text');
+    if (!t || !inner || !txt) return null;
+    const r = t.getBoundingClientRect(); const cs = getComputedStyle(t);
+    // saturation proxy (max-min)/max over sRGB channels — convert oklab computed colors
+    // properly (CSS Color 4) so the metric means the same thing pre/post color-mix fix
+    const toRgb = (c) => {
+      const rgb = c.match(/rgba?\(([^)]+)\)/); if (rgb) return rgb[1].split(',').slice(0, 3).map(Number);
+      const ok = c.match(/oklab\(([^)]+)\)/); if (!ok) return [0, 0, 0];
+      const p = ok[1].trim().split(/\s+/).map((v) => v.endsWith('%') ? parseFloat(v) / 100 : parseFloat(v));
+      const [L, a, b] = p; const l = L + 0.3963377774 * a + 0.2158037573 * b, mm = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b;
+      const l3 = l ** 3, m3 = mm ** 3, s3 = s ** 3;
+      const lin = [4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3, -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3, -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3];
+      return lin.map((v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)));
+    };
+    const m = toRgb(cs.color); const max = Math.max(m[0], m[1], m[2]), min = Math.min(m[0], m[1], m[2]);
+    return { h: r.height, w: r.width, sat: max ? (max - min) / max : 0, timerFont: parseFloat(getComputedStyle(inner).fontSize), promptFont: parseFloat(getComputedStyle(txt).fontSize) };
+  });
+  check('ring timer present', !!ringMetrics);
+  check('ring diameter <= 72px at phone size', !!ringMetrics && ringMetrics.h <= 72 && ringMetrics.w <= 72, ringMetrics ? `ring=${Math.round(ringMetrics.w)}x${Math.round(ringMetrics.h)}` : '');
+  check('ring color desaturated (sat <= 0.45)', !!ringMetrics && ringMetrics.sat <= 0.45, ringMetrics ? 'sat=' + ringMetrics.sat.toFixed(2) : '');
+  check('prompt type dominates timer type (>=1.4x)', !!ringMetrics && ringMetrics.promptFont >= ringMetrics.timerFont * 1.4, ringMetrics ? `prompt=${ringMetrics.promptFont}px timer=${ringMetrics.timerFont}px` : '');
+
   check('no console/page errors', errors.length === 0, errors[0] || '');
 
   await browser.close();
