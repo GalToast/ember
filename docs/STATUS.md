@@ -23,6 +23,10 @@ git log --oneline -5                # what the last five commits actually were
 
 - `7a5d35f` off `2eb60fe`: Privacy Install section — real deferred PWA prompt (boot capture in main.ts, one-shot button), manual install steps, honest sideload APK copy. Full battery ALL 34 PASS. Detail: `docs/uiux-install-receipt-2026-12-13.md`.
 
+## Install first-run card, 2026-12-13 (branch `uiux-install-card` — awaiting ef1b/support sequencing)
+
+- `fbe8d7a`+`170e22a` off `7fafe23`: dismissible install reminder inside Setup safety rails (zero closed-state height; flow placement proved fold-breaking, rails placement verified) — genuine deferred-prompt button only, dismiss persists, appinstalled hides permanently. install-card journey green; battery ALL 35 PASS at `170e22a`. Detail: `docs/uiux-install-card-receipt-2026-12-13.md`.
+
 ## Room seat auth, 2026-12-13 (branch `uiux-roomseat-auth` — awaiting ef1b/support sequencing)
 
 - `519c979`+`6c390a9`+`91bbdf2`+session-carry fix off `743270c`: per-seat tokens (hash-only at rest) required on poll/stream/events — code+`?seat=` alone reads/impersonates nothing; pre-token seats release on load. seat-auth 27 + test:rooms + six two-phones journeys + battery ALL 34 PASS. Detail: `docs/uiux-roomseat-receipt-2026-12-13.md`.
