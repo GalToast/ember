@@ -69,6 +69,16 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   const card = page.locator('[data-testid="card"]');
   check('card rendered after night seed', await card.count() > 0);
 
+  // Round-4 #16: heat level word+number is the visual primary in the header —
+  // present, matches the 1-10 scale, and larger than the 12px floor-era size.
+  const heatLvl = page.locator('[data-testid="heat-level"]').first();
+  const heatText = heatLvl.count() ? (await heatLvl.innerText()).trim() : '';
+  check('heat level word+number visible', /^Heat \d{1,2} of 10$/.test(heatText), heatText);
+  const heatSize = heatLvl.count()
+    ? await heatLvl.evaluate((el) => parseFloat(window.getComputedStyle(el).fontSize))
+    : 0;
+  check('heat level >= 12px (readable in the dark)', heatSize >= 12, heatSize + 'px');
+
   // Check prompt text is fully rendered (not clipped) using scrollHeight check
   const textscrollHeight = await page.evaluate(() => {
     const w = document.querySelector('.textscroll');

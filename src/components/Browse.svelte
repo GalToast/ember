@@ -109,7 +109,8 @@
       {/if}
       <header class="meta">
         <span class="type"><Icon name={typeIcon} size={15} /> {shown.type.toUpperCase()}</span>
-        <span class="dots">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
+        <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+        <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
       </header>
       <p class="text {sizeClass}">{shown.text}</p>
       {#if shown.speak && !isSoft}
@@ -234,6 +235,7 @@
   }
   .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
   .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.4vmin, 12px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
   .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
