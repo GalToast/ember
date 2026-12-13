@@ -45,7 +45,13 @@
     saveCustom(cards);
     draft = null;
   }
+  // Two-tap delete arm (sig20 #11 a11y pass): the delete control was a 40px icon-only
+  // button whose only name was a title-tooltip — invisible to touch and to screen
+  // readers — and ONE tap permanently removed the card. First tap arms it and names
+  // the card; the button then asks Sure? like Privacy's delete and the end-night arm.
+  let armedDelete = $state<string | null>(null);
   function remove(id: string) {
+    if (armedDelete === id) armedDelete = null;
     cards = cards.filter((c) => c.id !== id);
     saveCustom(cards);
   }
@@ -80,8 +86,8 @@
     <button class="back" onclick={onClose} data-testid="custom-close"><Icon name="skip" /> Back</button>
     <div class="brand"><Icon name="heart" size={18} /> Our deck <span class="dim">({cards.length})</span></div>
     <div class="who">
-      <button class="who-btn" class:on={author === 'a'} onclick={() => { author = 'a'; }} data-testid="who-a">{names.a || 'P1'}</button>
-      <button class="who-btn" class:on={author === 'b'} onclick={() => { author = 'b'; }} data-testid="who-b">{names.b || 'P2'}</button>
+      <button class="who-btn" class:on={author === 'a'} aria-pressed={author === 'a'} onclick={() => { author = 'a'; }} data-testid="who-a">{names.a || 'P1'}</button>
+      <button class="who-btn" class:on={author === 'b'} aria-pressed={author === 'b'} onclick={() => { author = 'b'; }} data-testid="who-b">{names.b || 'P2'}</button>
     </div>
   </header>
   <p class="dim hint">Cards you write get dealt into nights like any other deck — and each card remembers who wrote it. Write wants you haven't said out loud yet; the draw does the saying for you.</p>
@@ -105,7 +111,7 @@
               <span class="txt">{c.text}</span>
               <span class="by dim">— {c.author === 'a' ? (names.a || 'P1') : (names.b || 'P2')}</span>
             </button>
-            <button class="del" onclick={() => remove(c.id)} title="delete"><Icon name="skip" size={13} /></button>
+            <button class="del" class:armed={armedDelete === c.id} aria-label={armedDelete === c.id ? `Tap again to delete this card: ${c.text}` : `Delete card: ${c.text}`} onclick={() => { if (armedDelete === c.id) { remove(c.id); } else { armedDelete = c.id; } }}>{#if armedDelete === c.id}Sure?{:else}<Icon name="skip" size={13} />{/if}</button>
           </div>
         {/each}
       </div>
@@ -116,41 +122,55 @@
       {#if cards.length === 0}<span class="dim">Write a card first — then it can travel.</span>{/if}
       <button class="mini" onclick={() => fileInput.click()}>Import deck</button>
       <input type="file" accept="application/json" bind:this={fileInput} onchange={importDeck} style="display:none" />
-      {#if importMsg}<span class="dim">{importMsg}</span>{/if}
+      {#if importMsg}<span class="dim" role="status">{importMsg}</span>{/if}
     </div>
   {:else}
     <div class="editor" data-testid="custom-editor">
       <div class="etype">{draft.type.toUpperCase()} — {authorName}'s card</div>
-      <textarea
-        rows="3"
-        maxlength="160"
-        placeholder="the card — say the act, direct ('Tell them…', 'Kiss…', 'Ask for…')"
-        bind:value={draft.text}
-        oninput={revalidate}
-        data-testid="custom-text"
-      ></textarea>
-      {#if draft.type === 'dare' || draft.type === 'challenge'}
-        <input
-          type="text"
+      <!-- Visible field labels (support lane A1/A2, composed per ef1b 7698):
+           placeholders are hints, never the accessible name. -->
+      <label class="field" for="custom-text-input">
+        <span>The card</span>
+        <textarea
+          id="custom-text-input"
+          rows="3"
           maxlength="160"
-          placeholder="softer variant (required) — same act, gentler"
-          bind:value={draft.soften}
+          placeholder="say the act, direct ('Tell them…', 'Kiss…', 'Ask for…')"
+          bind:value={draft.text}
           oninput={revalidate}
-          data-testid="custom-soften"
-        />
+          data-testid="custom-text"
+        ></textarea>
+      </label>
+      {#if draft.type === 'dare' || draft.type === 'challenge'}
+        <label class="field" for="custom-soften-input">
+          <span>Softer variant (required)</span>
+          <input
+            id="custom-soften-input"
+            type="text"
+            maxlength="160"
+            placeholder="same act, gentler"
+            bind:value={draft.soften}
+            oninput={revalidate}
+            data-testid="custom-soften"
+          />
+        </label>
       {/if}
-      <input
-        type="text"
-        maxlength="120"
-        placeholder="say-while-it-happens line (optional)"
-        bind:value={draft.speak}
-        oninput={revalidate}
-        data-testid="custom-speak"
-      />
+      <label class="field" for="custom-speak-input">
+        <span>Say-while-it-happens line (optional)</span>
+        <input
+          id="custom-speak-input"
+          type="text"
+          maxlength="120"
+          placeholder="what you say as it happens"
+          bind:value={draft.speak}
+          oninput={revalidate}
+          data-testid="custom-speak"
+        />
+      </label>
       {#each validation.errors as e (e)}
-        <div class="err">· {e}</div>
+        <div class="err" role="status">· {e}</div>
       {/each}
-      {#if validation.ok}<div class="okline">ready — dealt into every mode from tonight</div>{/if}
+      {#if validation.ok}<div class="okline" role="status">ready — dealt into every mode from tonight</div>{/if}
       <div class="erow">
         <button class="mini" onclick={() => (draft = null)}>Discard</button>
         <button class="mini save" onclick={save} disabled={!validation.ok} data-testid="custom-save">Add to Our Deck</button>
@@ -177,7 +197,8 @@
   .cardlink .type { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
   .cardlink .txt { font-size: clamp(13px, 1.8vmin, 15px); line-height: 1.35; }
   .cardlink .by { font-size: 12px; font-style: italic; }
-  .del { width: 40px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); display: grid; place-items: center; }
+  .del { min-width: 44px; min-height: 44px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); display: grid; place-items: center; }
+  .del.armed { background: var(--p2); color: #fff; border-color: transparent; border-radius: var(--r-pill); padding: 0 12px; font-weight: 700; font-size: 12px; }
   .editor { display: flex; flex-direction: column; gap: 10px; max-width: 640px; width: 100%; margin: 0 auto; }
   .etype { font-weight: 800; letter-spacing: 0.1em; font-size: 13px; color: var(--ember-soft); text-transform: uppercase; }
   textarea, .editor input[type='text'] {
@@ -186,6 +207,8 @@
     font-size: clamp(14px, 2vmin, 17px); line-height: 1.4; resize: vertical;
     font-family: var(--font-ui);
   }
+  .field { display: flex; flex-direction: column; gap: 5px; text-align: left; }
+  .field > span { font-size: clamp(12px, 1.6vmin, 13px); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--ink-dim); }
   .err { color: var(--p2); font-size: 13px; }
   .okline { color: var(--good); font-size: 14px; font-weight: 700; }
   .erow { display: flex; gap: 10px; justify-content: flex-end; }

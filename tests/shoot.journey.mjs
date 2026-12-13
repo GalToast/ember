@@ -110,6 +110,15 @@ function check(name, cond, detail = '') {
   check('shot count increments after a hit', ((await counter.textContent()) || '').includes('1'), (await counter.textContent()) || '');
   check('the hit target is gone', (await page.getByTestId('shoot-target').count()) === targetCount - 1);
 
+  // Keyboard path (sig20 #11 a11y pass, 2026-12-12): targets are real buttons, so a
+  // keyboard/SR user reaches one by Tab — Enter/Space must shoot it, not just click
+  // into the void. Buttons fire click on Enter/Space, never pointerdown.
+  await page.getByTestId('shoot-target').first().focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(250);
+  check('keyboard Enter shoots the focused target', ((await counter.textContent()) || '').includes('2'), (await counter.textContent()) || '');
+  check('the keyboard-hit target is gone', (await page.getByTestId('shoot-target').count()) === targetCount - 2);
+
   // Bound the loop: if a hit never lands, fail loudly instead of spinning forever.
   let shots = 0;
   while ((await page.getByTestId('shoot-target').count()) > 0 && shots < 12) {

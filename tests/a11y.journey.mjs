@@ -36,6 +36,100 @@ function check(name, cond, detail = '') {
   const setupUnnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
   check('setup: zero unnamed buttons', setupUnnamed === 0);
 
+  // 1b. SURFACE TOURS (sig20 #11, 2026-12-12): Privacy / CustomDeck / SeedSetup / Kept
+  // carried zero aria attributes. These tours prove the names, states, live regions and
+  // focus moves a screen-reader couple actually gets on each surface. Every tour exits
+  // back to setup with no night started and no data changed.
+  const unnamedButtons = () => page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
+
+  // --- Privacy tour ---
+  await page.getByTestId('privacy-open').click();
+  await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 5000 });
+  check('privacy: zero unnamed buttons', (await unnamedButtons()) === 0);
+  check('privacy: import input carries an accessible name', await page.getByTestId('privacy-import').evaluate((el) => /import/i.test(el.getAttribute('aria-label') || '')));
+  check('privacy: secure toggle checkbox is labelled', await page.getByTestId('privacy-secure').evaluate((el) => !!(el.labels && el.labels.length && el.labels[0].textContent.trim())));
+  await page.getByTestId('privacy-delete').click();
+  await page.waitForTimeout(300);
+  check('privacy: armed delete is a labelled group', await page.evaluate(() => {
+    const g = document.querySelector('[data-testid="privacy-screen"] [role="group"][aria-labelledby]');
+    return !!g && /delete/i.test(document.getElementById(g.getAttribute('aria-labelledby'))?.textContent || '');
+  }));
+  check('privacy: arming delete moves focus to Keep it (the safe choice)', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete-cancel'));
+  await page.getByTestId('privacy-delete-cancel').click();
+  await page.waitForTimeout(300);
+  check('privacy: cancelling returns focus to Delete all data', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete'));
+  await page.getByTestId('privacy-close').click();
+  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 5000 });
+
+  // --- CustomDeck tour ---
+  await page.getByTestId('custom-open').click();
+  await page.getByTestId('custom-deck').waitFor({ state: 'visible', timeout: 5000 });
+  check('custom: zero unnamed buttons', (await unnamedButtons()) === 0);
+  check('custom: author toggle exposes pressed state (a on, b off)',
+    (await page.getByTestId('who-a').getAttribute('aria-pressed')) === 'true' &&
+    (await page.getByTestId('who-b').getAttribute('aria-pressed')) !== 'true');
+  await page.getByTestId('who-b').click();
+  check('custom: pressing b flips the pressed states',
+    (await page.getByTestId('who-b').getAttribute('aria-pressed')) === 'true' &&
+    (await page.getByTestId('who-a').getAttribute('aria-pressed')) !== 'true');
+  await page.getByTestId('write-truth').click();
+  await page.getByTestId('custom-editor').waitFor({ state: 'visible', timeout: 5000 });
+  check('custom: card-text field has a real label (not placeholder)', await page.getByTestId('custom-text').evaluate((el) => !!((el.labels && el.labels.length && el.labels[0].textContent.trim()) || el.getAttribute('aria-label'))));
+  check('custom: validation errors are announced (live region/status)', await page.evaluate(() => { const e = document.querySelector('.err'); return !!e && (!!e.closest('[aria-live="polite"]') || e.getAttribute('role') === 'status'); }));
+  await page.getByTestId('custom-text').fill('Tell them the favorite thing about their hands — then prove it with one touch.');
+  await page.waitForTimeout(300);
+  check('custom: ready line is announced (status)', await page.evaluate(() => {
+    const ok = document.querySelector('.okline');
+    return !!ok && (ok.getAttribute('role') === 'status' || !!ok.closest('[aria-live]'));
+  }));
+  await page.getByTestId('custom-save').click();
+  await page.waitForTimeout(300);
+  check('custom: saved card listed', (await page.locator('.row').count()) === 1);
+  const delBtn = page.locator('.del').first();
+  check('custom: delete button names the card it deletes', /favorite thing/i.test((await delBtn.getAttribute('aria-label')) || ''));
+  await delBtn.click();
+  await page.waitForTimeout(300);
+  check('custom: first delete tap arms (card survives, button asks Sure?)', (await page.locator('.row').count()) === 1 && /sure/i.test((await delBtn.textContent()) || ''));
+  await delBtn.click();
+  await page.waitForTimeout(300);
+  check('custom: second delete tap deletes', (await page.locator('.row').count()) === 0);
+  await page.getByTestId('custom-close').click();
+  await page.getByTestId('custom-open').waitFor({ state: 'visible', timeout: 5000 });
+
+  // --- SeedSetup tour ---
+  await page.getByTestId('seeds-open').click();
+  await page.getByTestId('seed-setup').waitFor({ state: 'visible', timeout: 5000 });
+  check('seeds: wish field is described by the hint paragraph', await page.getByTestId('seed-wish').evaluate((el) => {
+    const id = el.getAttribute('aria-describedby');
+    return !!id && /without your name/i.test(document.getElementById(id)?.textContent || '');
+  }));
+  check('seeds: focus lands on the step heading on open', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading'));
+  await page.getByTestId('seed-wish').fill('slow mornings together, phones down');
+  await page.getByTestId('seed-seal').click();
+  await page.waitForTimeout(300);
+  check('seeds: focus follows to the handoff heading', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading' && /pass the phone/i.test(document.activeElement?.textContent || '')));
+  await page.getByTestId('seed-handoff').click();
+  await page.waitForTimeout(300);
+  check('seeds: focus follows to the step-b heading', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading'));
+  await page.getByTestId('seed-back').click();
+  await page.getByTestId('seeds-open').waitFor({ state: 'visible', timeout: 5000 });
+
+  // --- Kept (record) tour ---
+  await page.getByTestId('record-open').click();
+  await page.getByTestId('record').waitFor({ state: 'visible', timeout: 5000 });
+  check('kept: zero unnamed buttons', (await unnamedButtons()) === 0);
+  check('kept: note input has a label', await page.getByTestId('record-note').evaluate((el) => !!(el.labels && el.labels.length && el.labels[0].textContent.trim())));
+  check('kept: close control is a 44px target', await page.getByTestId('record-close').evaluate((el) => el.getBoundingClientRect().height >= 44));
+  await page.getByTestId('record-note-save').click();
+  await page.waitForTimeout(300);
+  check('kept: empty-note save announces instead of silently no-opping', await page.evaluate(() => /write a note first/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || '')));
+  await page.getByTestId('record-note').fill('a note with nothing kept yet');
+  await page.getByTestId('record-note-save').click();
+  await page.waitForTimeout(300);
+  check('kept: empty-book save announces through the status region', await page.evaluate(() => /nothing kept/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || '')));
+  await page.getByTestId('record-close').click();
+  await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 5000 });
+
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);

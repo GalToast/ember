@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   let buildInfo = $state<string | null>(null);
   onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* no provenance in dev */ } });
 
@@ -57,7 +57,24 @@
     (event.target as HTMLInputElement).value = '';
   }
 
-  function deleteAll() {
+  // Focus management for the destructive arm (sig20 #11): arming re-renders the danger
+  // block — the focused Delete button unmounts and focus falls to <body>, so a keyboard/
+  // SR couple tabs from nowhere inside a delete confirmation. Arm -> land on Keep it
+  // (the safe choice); cancel -> return to the Delete button that opened it.
+  let keepBtn: HTMLButtonElement | undefined;
+  let deleteBtn: HTMLButtonElement | undefined;
+  async function armDelete() {
+    armed = true;
+    await tick();
+    keepBtn?.focus();
+  }
+  async function cancelDelete() {
+    armed = false;
+    await tick();
+    deleteBtn?.focus();
+  }
+
+  async function deleteAll() {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('ember.')) localStorage.removeItem(key);
     }
@@ -65,6 +82,8 @@
     secure = false;
     message = 'All Ember data was deleted from this device.';
     onRestore();
+    await tick();
+    deleteBtn?.focus();
   }
 </script>
 
@@ -87,19 +106,21 @@
       <button class="btn primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
       <label class="btn ghost import">
         Import everything
-        <input type="file" accept="application/json" data-testid="privacy-import" onchange={importAll} />
+        <input type="file" accept="application/json" aria-label="Import everything from a JSON file" data-testid="privacy-import" onchange={importAll} />
       </label>
     </div>
     {#if message}<p class="message" role="status">{message}</p>{/if}
     <div class="danger">
       {#if armed}
-        <p>Delete every Ember night, card, wish, name, and setting on this device?</p>
-        <div class="row">
-          <button class="btn ghost" onclick={() => (armed = false)} data-testid="privacy-delete-cancel">Keep it</button>
-          <button class="btn danger-btn" onclick={deleteAll} data-testid="privacy-delete-confirm">Delete everything</button>
+        <div role="group" aria-labelledby="privacy-delete-q">
+          <p id="privacy-delete-q">Delete every Ember night, custom card, kept note, wish, name, and setting on this device? This cannot be undone — export first if you might want any of it back.</p>
+          <div class="row">
+            <button class="btn ghost" bind:this={keepBtn} onclick={cancelDelete} data-testid="privacy-delete-cancel">Keep it</button>
+            <button class="btn danger-btn" onclick={deleteAll} data-testid="privacy-delete-confirm">Delete everything</button>
+          </div>
         </div>
       {:else}
-        <button class="btn ghost" onclick={() => (armed = true)} data-testid="privacy-delete">Delete all data</button>
+        <button class="btn ghost" bind:this={deleteBtn} onclick={armDelete} data-testid="privacy-delete">Delete all data</button>
       {/if}
     </div>
   </div>
@@ -117,6 +138,7 @@
   .buildline { text-align: center; font-size: 12px; margin: 0; }
   .actions, .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .import { position: relative; cursor: pointer; }
+  .import:focus-within { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .import input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .message { color: var(--good); font-size: 14px; }
   .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); cursor: pointer; }

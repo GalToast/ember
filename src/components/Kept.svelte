@@ -39,7 +39,9 @@
 
   function addNote() {
     const text = note.trim();
-    if (!text) return;
+    // Every press acknowledges (sig20 #11): an empty note used to return silently,
+    // before the status region ever rendered — a screen-reader couple got no signal.
+    if (!text) { saved = 'Write a note first.'; return; }
     if (book.length === 0) { saved = 'Nothing kept yet to note.'; return; }
     const index = book.length - 1; // amend() takes a POSITION, not a timestamp
     const next = amendBook(book, index, text);
@@ -108,7 +110,7 @@
 <style>
   .record { display: flex; flex-direction: column; gap: 16px; padding: 20px 18px 32px; height: 100%; overflow-y: auto; }
   .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { background: none; border: 1px solid var(--edge, rgba(255,255,255,0.16)); border-radius: 12px; color: inherit; padding: 8px 14px; font: inherit; cursor: pointer; }
+  .exit { background: none; border: 1px solid var(--edge, rgba(255,255,255,0.16)); border-radius: 12px; color: inherit; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 44px; }
   .meta { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim, rgba(255,255,255,0.6)); }
   h1 { margin: 4px 0 0; font-size: 30px; line-height: 1.1; }
   .lede { margin: 0; color: var(--ink-dim, rgba(255,255,255,0.65)); font-size: 13.5px; }
@@ -125,7 +127,7 @@
   .note-row { display: flex; flex-direction: column; gap: 6px; }
   .note-row label { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.6)); }
   .note-row input { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge, rgba(255,255,255,0.14)); background: var(--glass, rgba(255,255,255,0.05)); color: inherit; font: inherit; }
-  .note-row button { align-self: flex-start; padding: 9px 16px; border-radius: 12px; border: 0; background: var(--ember, #ff6b3d); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
+  .note-row button { align-self: flex-start; padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 0; background: var(--ember, #ff6b3d); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
   .saved { font-size: 12px; color: var(--good, #7ec98a); }
   .foot { font-size: 11.5px; color: var(--ink-dim, rgba(255,255,255,0.5)); margin: 4px 0 0; }
 </style>
