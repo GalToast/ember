@@ -11,6 +11,7 @@
  */
 
 import type { Card, DeckId } from './schema';
+import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
 import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
 export { loadAllDecks } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
@@ -107,6 +108,20 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   }
   if (!c) return endNight(state);
 
+  // SAFEWORD GATE (P0): a level>=7 card cannot deal until the couple has set a
+  // safeword. The drawn card is HELD in night.gatedCard — seen/drawIndex/turn/
+  // lastType untouched, cardId still the previous card — and SET_SAFEWORD
+  // releases it with full bookkeeping. App renders the prompt INSTEAD of the
+  // card while gatedCard is present, so the text never reaches the DOM.
+  // (Seed cards are level 2 by construction, so this path needs no gate.)
+  if (c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
+    return {
+      ...state,
+      screen: playScreen(c, state.night.softenNext ?? false, false),
+      night: { ...state.night, gatedCard: c },
+    };
+  }
+
   const night: NightState = {
     ...state.night,
     drawIndex: state.night.drawIndex + 1,
@@ -185,6 +200,16 @@ function endNight(state: State): State {
 // ---- The reducer ----
 
 export function reducer(state: State, event: Event): State {
+  // While a card is held at the safeword gate, deal-shaped events are no-ops:
+  // the dock stays visible under the prompt, and NEXT/SKIP must not be able to
+  // spend count/skips or deal past the gate. SET_SAFEWORD and END pass through.
+  if (
+    state.night.gatedCard &&
+    (event.type === 'NEXT' || event.type === 'SKIP' || event.type === 'KEEP_PLAYING' ||
+      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN')
+  ) {
+    return state;
+  }
   switch (event.type) {
     case 'START':
       return {
@@ -296,6 +321,32 @@ export function reducer(state: State, event: Event): State {
         night: { ...state.night, count: state.night.count + 1 },
       });
 
+    case 'SET_SAFEWORD': {
+      const word = event.word.trim();
+      if (!word) return state;
+      const gated = state.night.gatedCard;
+      if (!gated) return { ...state, night: { ...state.night, safeword: word } };
+      // Release the held card with the same bookkeeping advanceNight would have
+      // done. Count is NOT incremented again: the caller that drew it (NEXT /
+      // START_NIGHT / …) already counted it at hold time.
+      const wasSoft = state.night.softenNext ?? false;
+      const night: NightState = {
+        ...state.night,
+        safeword: word,
+        gatedCard: null,
+        drawIndex: state.night.drawIndex + 1,
+        seen: [...state.night.seen, gated.id],
+        cardId: gated.id,
+        turn: state.night.turn === 'a' ? 'b' : 'a',
+        lastType: gated.type,
+        typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
+        softenNext: false,
+        timeRemaining: wasSoft ? undefined : gated.timebox,
+      };
+      trackLove(night, gated);
+      return { ...state, screen: playScreen(gated, wasSoft, false), night };
+    }
+
     case 'END':
       // Ending is legal from the private/handoff screens too: a couple can decide to
       // stop mid-pass-the-phone, and 'End the night' there is a real control, not a
@@ -308,7 +359,12 @@ export function reducer(state: State, event: Event): State {
         state.screen.type === 'shoot' ||
         state.screen.type === 'wheel'
       ) {
-        return endNight(state);
+        // Ending from the gate: the held card was counted by the caller that
+        // drew it but never dealt/shown — un-count it so the finale is honest.
+        const s = state.night.gatedCard
+          ? { ...state, night: { ...state.night, gatedCard: null, count: Math.max(0, state.night.count - 1) } }
+          : state;
+        return endNight(s);
       }
       return state;
 

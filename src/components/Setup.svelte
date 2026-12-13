@@ -6,7 +6,7 @@
   // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
   let decksLoaded = $state(0);
   onMount(async () => { await loadAllDecks(); decksLoaded++; });
-  import type { HeatLevel } from '../lib/schema';
+  import { NEGOTIATION_GATE, type HeatLevel } from '../lib/schema';
 
   let {
     names = $bindable(),
@@ -83,6 +83,10 @@
     sum + (DECKS[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0); });
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent));
+  // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
+  // some selected deck holds one at/under the ceiling. The deal itself is gated
+  // in the reducer; this only decides whether setup warns + offers the field.
+  const safewordRequired = $derived.by(() => { void decksLoaded; return heatCeiling >= NEGOTIATION_GATE && decks.some((id) => DECKS[id]?.cards.some((c) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)); });
     const deckCards = (id: DeckId) => { void decksLoaded; return DECKS[id]?.cards.length ?? 0; };
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
@@ -275,7 +279,7 @@
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   {#if !resumeLabel || showFreshForm || resumeConsentPending}
-  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason)}>
+  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())}>
     {#if adultSelected}
       <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
         <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
@@ -296,7 +300,11 @@
           <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
           <li><strong>Soften</strong> — under the card, shows the easier version.</li>
           <li><strong>Never again</strong> — under the card, retires it for good.</li>
-          <li><strong>Safe word</strong> — optional; it appears on cards at level 7 or higher.</li>
+          <li><strong>Safe word</strong> — required before any level 7+ card can deal; it appears on those cards while you play.
+            <label class="sw-field">Safeword
+              <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
+            </label>
+          </li>
           <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
                first-night splash, at the worst possible moment, and never restated. It lives here
                too — behind the tap, not on the first screen, because 320x568 spends its whole
@@ -306,6 +314,7 @@
       </details>
     </section>
     {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
+    {#if safewordRequired && !safeword.trim()}<p class="start-reason" data-testid="safeword-hint" role="status">Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</p>{/if}
   </div>
   {/if}
   {#if warn}
@@ -628,6 +637,8 @@
   .rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
   .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
+  .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .sw-input { padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
   .rail-list strong { color: var(--ink); font-weight: 700; }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start

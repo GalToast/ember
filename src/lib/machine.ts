@@ -70,6 +70,7 @@ export type Event =
   | { type: 'PTP_EXIT' }
   | { type: 'PTP_END' }
   | { type: 'SET_STAGE_MODE'; value: boolean }
+  | { type: 'SET_SAFEWORD'; word: string }
   // ---- games layer (2026-11-20) ----
   | { type: 'SHOOT_START'; mode: ShootMode; returnTo: Screen }
   | { type: 'SHOOT_HIT' }

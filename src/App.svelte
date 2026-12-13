@@ -44,6 +44,7 @@ import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte'
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
+  import { NEGOTIATION_GATE } from './lib/schema';
 
   const persisted = $state(load());
   loadMuted(); // sound preference before any sound fires
@@ -147,6 +148,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // Seeds carry `at`/`cardId` once dealt; without this write-back the persisted
       // night kept the pre-deal array and a resumed night could not rebuild the card.
       if (next.night.seeds) night.seeds = next.night.seeds;
+      // Safeword gate mirrors (P0): the reducer owns the held card + the word.
+      // App local `safeword` is set BEFORE dispatch in confirmGate so the
+      // persistNight() at the end of dispatch cannot overwrite the new word.
+      night.safeword = next.night.safeword;
+      night.gatedCard = next.night.gatedCard ?? null;
       // The reducer owns the night's numbers now; these component mirrors must
       // follow it or the dock tally and the finale drift from the real night.
       // (Phase 6 deleted advance(), which was the only thing that wrote them.)
@@ -183,6 +189,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // heat 8-10, so letting it ride in ALL_DECKS silently preselects an 18+ deck on first load.
   let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme' && d !== 'mindfuck')]);
   let safeword = $state('');
+  // Safeword gate (P0): a held PRIVATE card awaiting the word. The reducer-held
+  // night card lives in night.gatedCard; pass-the-phone draws happen here in App,
+  // so their hold lives here. gateCardNow drives the prompt in both worlds.
+  let gatePrivate = $state<Card | null>(null);
+  let gateWord = $state('');
+  let gateEndArmed = $state(false);
+  const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
   let adultConsent = $state(false);
   let paused = $state(false);
@@ -364,7 +377,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // in pass-the-phone the dealt card lives in privateCard (public `card` stays null);
     // while a handoff is pending BOTH are null — keep the last persisted cardId so the
     // night never looks dead mid-handoff (resume lands on the handoff screen)
-    const nextCardId = card?.id ?? privateCard?.id ?? null;
+    // While gated, `card` mirrors the HELD card — persisting its id would resume
+    // straight onto it. Keep the last dealt cardId until SET_SAFEWORD releases.
+    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? privateCard?.id ?? null);
     if (nextCardId !== null || !ptp) night.cardId = nextCardId;
     night.ptp = ptp;
     night.count = count;
@@ -517,6 +532,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // Carry the planted seeds into the night. They are the only part of the night
     // written by the couple rather than dealt to them, so they survive begin()
     // and are cleared from pre-night storage the moment the night owns them.
+    night.gatedCard = null;
+    gatePrivate = null;
+    gateWord = '';
+    gateEndArmed = false;
     night.seeds = pendingSeeds.map((s) => ({ ...s }));
     clearSeeds();
     pendingSeeds = [];
@@ -542,6 +561,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function nextPrivate() {
     const c = draw(mode, decks, persisted.retired, night, undefined);
     if (!c) { end(); return; }
+    // Safeword gate (P0) for the private path — same rule as the reducer-held
+    // night card: a level>=7 private card cannot deal until the word is set.
+    // Held in gatePrivate (never persisted as cardId, never rendered) until then.
+    if (c.level >= NEGOTIATION_GATE && !safeword.trim()) {
+      gatePrivate = c;
+      gateWord = '';
+      gateEndArmed = false;
+      return;
+    }
+    finishPrivate(c);
+  }
+
+  function finishPrivate(c: Card) {
     privateCard = c;
     count += 1;
     countNow((s) => recordCardSeen(count, s));
@@ -551,6 +583,43 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.cardId = c.id;
     persistNight();
     screen = 'private';
+  }
+
+  function confirmGate() {
+    const word = gateWord.trim();
+    if (!word) return;
+    gateEndArmed = false;
+    // Set the App-local word BEFORE dispatch/persist: persistNight copies it
+    // into night.safeword, and dispatch's own persist must not revert it.
+    safeword = word;
+    if (gatePrivate) {
+      const held = gatePrivate;
+      gatePrivate = null;
+      night.safeword = word;
+      persistNight();
+      finishPrivate(held);
+      gateWord = '';
+      return;
+    }
+    dispatch({ type: 'SET_SAFEWORD', word });
+    gateWord = '';
+  }
+
+  function gateEnd() {
+    if (!gateEndArmed) { gateEndArmed = true; return; }
+    gateEndArmed = false;
+    if (gatePrivate) {
+      // Private gate from setup never dealt anything: abandon back to setup
+      // (the night was cleared at ptp entry; nothing was persisted past it).
+      gatePrivate = null;
+      gateWord = '';
+      ptp = false;
+      privateCard = null;
+      clearNight();
+      screen = 'setup';
+      return;
+    }
+    end();
   }
 
   function privateDone() {
@@ -607,6 +676,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.heatCeiling = heatCeiling;
     night.adultConsent = adultConsent;
     night.timeRemaining = n.timeRemaining;
+    night.gatedCard = n.gatedCard ?? null;
     night.softenNext = n.softenNext;
     skips = n.skips;
     count = n.count;
@@ -805,6 +875,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
 <Mesh />
 
+{#snippet gatePrompt()}
+  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title">
+    <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
+    <p>Cards at level 7 and up need a safeword first — a word either of you can say to stop everything, no questions asked.</p>
+    <label class="sg-field">Your safeword
+      <input data-testid="safeword-gate-input" bind:value={gateWord} maxlength="24" placeholder="a word that stops everything" autocomplete="off" onkeydown={(e) => { if (e.key === 'Enter') confirmGate(); }} />
+    </label>
+    <button class="btn btn-primary" data-testid="safeword-gate-set" disabled={!gateWord.trim()} onclick={confirmGate}>Set safeword &amp; deal</button>
+    <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
+  </div>
+{/snippet}
 {#if screen === 'setup'}
   <Setup
     bind:names
@@ -840,6 +921,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp();
     }}
   />
+  {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
 {:else if screen === 'record'}
   {#if lazyComp.record}{@const KeptLazy = lazyComp.record}<KeptLazy onClose={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'privacy'}
@@ -921,11 +1003,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <p class="econ-hint" role="status">3 request tokens each · ✦ release is a one-time pass · skips refill every night</p>
     {/if}
 
+    {#if gateCardNow}
+      {@render gatePrompt()}
+    {:else}
     <div class="cardzone">
       {#key card.id}
         <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
       {/key}
     </div>
+    {/if}
 
     {#if retiredUndo}
       <!-- S23 play-test defect 3: mis-tap recovery for the irreversible retire action. -->
@@ -1126,6 +1212,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .wheel-pick p { margin: 0; color: var(--ink); font-size: 1rem; }
   .wheel-pick-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .safeword-gate { display: flex; flex-direction: column; gap: 14px; align-items: stretch; text-align: center; padding: clamp(20px, 4vmin, 36px); border-radius: 20px; }
+  .safeword-gate h2 { margin: 0; font-size: clamp(22px, 4vmin, 34px); }
+  .safeword-gate p { margin: 0; color: var(--ink-dim); line-height: 1.5; }
+  .sg-field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; color: var(--ink-dim); }
+  .sg-field input { padding: 12px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; text-align: center; }
+  .safeword-gate-fixed { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
+  .safeword-gate-fixed .safeword-gate { width: min(92vw, 520px); }
   .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }

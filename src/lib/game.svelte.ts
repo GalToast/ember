@@ -129,6 +129,12 @@ export interface NightState {
   drawIndex: number;
   lastBombIndex: number;
   safeword: string;
+  /**
+   * A level>=7 card drawn while no safeword was set (P0 gate): held undealt —
+   * not seen-counted, not the current cardId — until SET_SAFEWORD releases it.
+   * Persisted so a reload mid-gate resumes at the prompt, never at the card.
+   */
+  gatedCard?: Card | null;
   landing: boolean;
   /**
    * Top heat level this couple has opted into (10-level scale). Cards above it are never dealt.
@@ -170,7 +176,7 @@ export function loadNight(): NightState | null {
       // (a hand-edited or older night) used to crash the whole resume path instead of being discarded.
       // Validating the shape here means a corrupt night is treated as absent, which is the graceful
       // outcome — the couple starts fresh rather than staring at a dead button.
-      if (typeof n.cardId === 'string' && n.cardId.length > 0 && n.count > 0) {
+      if (((typeof n.cardId === 'string' && n.cardId.length > 0) || n.gatedCard) && n.count > 0) {
         return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n };
       }
     }
