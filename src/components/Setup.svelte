@@ -338,6 +338,15 @@
               <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
             </label>
           </li>
+          {#if showInstallCard}
+            <li data-testid="install-card"><strong>Take Ember with you.</strong> Installed, it opens like an app and plays offline — no account, nothing leaves this phone.
+              <span class="ic-row">
+                <button class="btn btn-primary" data-testid="install-card-btn" disabled={!cardInstallReady} onclick={promptInstallCard}>Add to home screen</button>
+                <button class="btn btn-ghost" data-testid="install-card-dismiss" onclick={dismissInstallCard} aria-label="Dismiss install reminder">Not now</button>
+              </span>
+              {#if cardInstallMsg}<span class="ic-msg" role="status">{cardInstallMsg}</span>{/if}
+            </li>
+          {/if}
           <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
                first-night splash, at the worst possible moment, and never restated. It lives here
                too — behind the tap, not on the first screen, because 320x568 spends its whole
@@ -380,16 +389,6 @@
       <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
     </button>
   </div>
-  {#if showInstallCard}
-    <div class="install-card glass" data-testid="install-card">
-      <p class="ic-text"><strong>Take Ember with you.</strong> Installed, it opens like an app and plays offline — no account, nothing leaves this phone.</p>
-      <div class="ic-row">
-        <button class="btn btn-primary" data-testid="install-card-btn" disabled={!cardInstallReady} onclick={promptInstallCard}>Add to home screen</button>
-        <button class="btn btn-ghost" data-testid="install-card-dismiss" onclick={dismissInstallCard} aria-label="Dismiss install reminder">Not now</button>
-      </div>
-      {#if cardInstallMsg}<p class="ic-msg" role="status">{cardInstallMsg}</p>{/if}
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -682,10 +681,8 @@
   .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
   .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
   .sw-input { min-height: 44px; padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
-  .install-card { width: min(92%, 520px); display: flex; flex-direction: column; gap: 10px; padding: clamp(16px, 3vmin, 22px); border-radius: 20px; }
-  .ic-text { margin: 0; font-size: 14px; line-height: 1.45; text-align: center; color: var(--ink); }
-  .ic-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .ic-msg { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
+  .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
   .rail-list strong { color: var(--ink); font-weight: 700; }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start

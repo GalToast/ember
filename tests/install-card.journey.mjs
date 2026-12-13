@@ -1,6 +1,6 @@
 /**
- * Ember install-card journey — first-run install reminder at the bottom of
- * Setup (below the fold): visible until dismissed/installed, its button only
+ * Ember install-card journey — first-run install reminder inside Setup's
+ * safety rails (collapsed by default: zero fold cost): visible until dismissed/installed, its button only
  * ever enabled by a genuine deferred prompt, dismissal persists, and an
  * `appinstalled` event hides it permanently. Completion of the muse 7756
  * sketch whose Privacy section shipped first (v1 deferred this card for
@@ -24,6 +24,10 @@ async function bootSetup(page) {
   await stepThroughSplash(page);
   await page.waitForTimeout(400);
   await page.getByTestId('names').waitFor({ state: 'visible', timeout: 10000 });
+  // the card lives inside the collapsed safety rails (zero closed-state height:
+  // the setup fold budget is spent) — open them like a couple would
+  await page.locator('.rails-d summary').click();
+  await page.waitForTimeout(250);
 }
 
 (async () => {
