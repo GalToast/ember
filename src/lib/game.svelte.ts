@@ -44,15 +44,15 @@ export function decksForMode(m: Mode): DeckId[] {
 // preloads its mode's decks first (see loadDecksForMode call sites in App).
 // DECK_META carries the two facts consumers need pre-load (name, adult gating);
 // keep in sync with content/decks/*.json (lint-decks validates ids).
-export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult: boolean }> = {
-  spark: { name: 'Spark', adult: false },
-  closer: { name: 'Closer', adult: false },
-  slowburn: { name: 'Slow Burn', adult: false },
-  afterdark: { name: 'After Dark', adult: true },
-  curious: { name: 'Curious', adult: true },
-  inferno: { name: 'Inferno', adult: true },
-  extreme: { name: 'Extreme', adult: true },
-  mindfuck: { name: 'Mindfuck', adult: true },
+export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult: boolean; cards: number }> = {
+  spark: { name: 'Spark', adult: false, cards: 100 },
+  closer: { name: 'Closer', adult: false, cards: 100 },
+  slowburn: { name: 'Slow Burn', adult: false, cards: 100 },
+  afterdark: { name: 'After Dark', adult: true, cards: 150 },
+  curious: { name: 'Curious', adult: true, cards: 150 },
+  inferno: { name: 'Inferno', adult: true, cards: 200 },
+  extreme: { name: 'Extreme', adult: true, cards: 600 },
+  mindfuck: { name: 'Mindfuck', adult: true, cards: 400 },
 };
 
 export const DECKS: Partial<Record<DeckId, Deck>> = {};

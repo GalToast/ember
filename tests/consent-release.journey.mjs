@@ -109,6 +109,7 @@ const timedCard = [{
   check('mode change resets consent', await page.getByTestId('start').isDisabled());
   // Was "67 / 200": the 67 is what the ceiling exposes, the 200 was that deck's size, and together they
   // read like a library count. Deck sizes are still listed per deck, so the counter keeps the moving number.
+  await page.waitForFunction(() => /67 cards in tonight's decks/.test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), null, { timeout: 10000 }); // lazy deck settles after intent load (offline-prefetch slice removed mount loadAllDecks)
   check('Inferno ceiling 6 exposes 67 reachable', /67 cards in tonight's decks/.test(await counter()));
   {
     const rail2 = page.getByTestId('heat-matrix-track');
@@ -117,6 +118,7 @@ const timedCard = [{
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowLeft');
   }
+  await page.waitForFunction(() => /200 cards in tonight's decks/.test(document.querySelector('[data-testid="eligible-count"]')?.textContent || ''), null, { timeout: 10000 }); // derived recompute after ceiling move settles on next flush
   check('Inferno ceiling 9 exposes all 200', /200 cards in tonight's decks/.test(await counter()));
   await page.getByTestId('adult-consent').check();
   await setSafeword(page);

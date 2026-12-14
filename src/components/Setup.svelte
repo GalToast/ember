@@ -1,11 +1,16 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksFor, hasAdultDeck, loadAllDecks, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, DECK_META, decksFor, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
+  import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle } from '../lib/pwa/prefetch.svelte';
   import { onMount } from 'svelte';
   // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
   let decksLoaded = $state(0);
-  onMount(async () => { await loadAllDecks(); decksLoaded++; });
+  // Offline prefetch (design-offline-prefetch): the old onMount loadAllDecks() warmed
+  // all 8 decks speculatively on every setup mount (~1MB, data-saver included). Speculative
+  // warming now waits for the deck selection to settle and loads only the chosen decks,
+  // under quota/saveData guards (see lib/pwa/prefetch.svelte.ts). Opening Advanced is
+  // explicit intent for the full matrix counts, so that path still loads everything.
   import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
 
   let {
@@ -120,7 +125,7 @@
     installDismissed = true;
     try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
   }
-    const deckCards = (id: DeckId) => { void decksLoaded; return DECKS[id]?.cards.length ?? 0; };
+    const deckCards = (id: DeckId) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? DECKS[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
        cards in the SELECTED decks are under the ceiling — but 'X / Y cards in reach' reads as 'the app
@@ -163,6 +168,35 @@
         ? 'Add the other name to start.'
         : 'Add both names to start.',
   );
+
+  // Selection INTENT loads immediately: tapping a vibe/pill is the user choosing
+  // content, and the counters must be truthful the moment they look (consent-release
+  // pins reachable counts right after a mode tap). Only the mount-default selection
+  // is speculative warming, and that stays on the guarded idle path below.
+  let lastIntentKey = '';
+  $effect(() => {
+    const ids = [...decks];
+    const key = ids.join(',');
+    if (!lastIntentKey) {
+      lastIntentKey = key;
+      return;
+    }
+    if (key === lastIntentKey) return;
+    lastIntentKey = key;
+    for (const id of ids) {
+      if (id !== 'custom' && !DECKS[id]) void loadDeck(id).then(() => decksLoaded++);
+    }
+  });
+  // Settled-selection prefetch: re-arms on every decks change; only a selection
+  // stable for 1.5s reaches the idle scheduler (research-spec condition 1).
+  $effect(() => {
+    const ids = [...decks];
+    const t = setTimeout(() => schedulePrefetchDecksIdle(ids, () => decksLoaded++), 1500);
+    return () => clearTimeout(t);
+  });
+  $effect(() => {
+    if (advancedOpen) void loadAllDecks().then(() => decksLoaded++);
+  });
 </script>
 
 <div class="wrap enter" use:landAtTop>
@@ -176,6 +210,9 @@
          steps and claims no duration. -->
     {#if !resumeLabel}
       <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+    {/if}
+    {#if prefetchState.status !== 'idle'}
+      <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
     {/if}
   </header>
   <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
@@ -291,7 +328,7 @@
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} version={decksLoaded} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} version={decksLoaded} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
   {/if}
 

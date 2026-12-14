@@ -28,6 +28,7 @@
     compact = false,
     decksCollapsed = false,
     version = 0,
+    libraryTotal,
   }: {
     heatCeiling: HeatLevel;
     decks: DeckId[];
@@ -46,6 +47,10 @@
     decksCollapsed?: boolean;
     /** bumped by Setup when lazy decks finish loading (bundle slice B) */
     version?: number;
+    /** Static whole-library card count from DECK_META (lint-pinned to disk). Overrides
+     *  the loaded-decks sum so the counter stays true before every deck is fetched;
+     *  the eligible (awake) number still comes from the loaded model. */
+    libraryTotal?: number;
   } = $props();
 
   const model = $derived.by(() => { void version; return buildMatrix(Object.values(DECKS) as never[], decks as string[], heatCeiling); });
@@ -105,7 +110,7 @@
 
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{model.awake}</b> cards in tonight's decks · {model.total} total
+    <b>{model.awake}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
   </p>
 
   <div class="mx-gridwrap">

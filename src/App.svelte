@@ -773,7 +773,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       ?? null;
   };
 
-  function end() {
+  async function end() {
+    // Warm landing draws ONLY from spark+closer (game.svelte drawWarmLanding base).
+    // Those decks used to be resident via Setup's mount loadAllDecks; since the
+    // offline-prefetch slice they load on selection intent only, so an inferno/
+    // extreme night can reach END with the landing base absent — drawWarmLanding
+    // then returns null and the night skips the landing straight to celebration.
+    // Ensure the base is resident first (no-op when already loaded).
+    await loadDecks(['spark', 'closer']);
     dispatch({ type: 'END' });
     keep('night', 'A night of cards', { cards: count });
     unlockScreen();

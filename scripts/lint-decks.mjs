@@ -142,5 +142,19 @@ for (const f of files) {
   console.log(`ok ${f}: ${deck.cards?.length ?? 0} cards, adult=${deck.adult}${deck.cards ? ', love=' + [...new Set(deck.cards.map((c) => c.love).filter(Boolean))].join('/') : ''}`);
 }
 
+// DECK_META sync (game.svelte.ts): static card counts feed the setup library total
+// without loading every deck (offline-prefetch slice). A stale count lies on the
+// counter, so lint pins meta against disk.
+{
+  const src = readFileSync('src/lib/game.svelte.ts', 'utf8');
+  const metaBlock = src.match(/DECK_META[^=]*=\s*\{([\s\S]*?)\};/)?.[1] ?? '';
+  const meta = Object.fromEntries([...metaBlock.matchAll(/(\w+):\s*\{[^}]*cards:\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  for (const f of readdirSync(DECKS_DIR).filter((x) => x.endsWith('.json')).sort()) {
+    const id = f.replace(/\.json$/, '');
+    const onDisk = JSON.parse(readFileSync(join(DECKS_DIR, f), 'utf8')).cards?.length ?? 0;
+    if (meta[id] !== onDisk) { console.error(`DECK_META ${id}: cards=${meta[id]} but disk has ${onDisk}`); errors++; }
+  }
+}
+
 if (errors > 0) { console.error(`\nLINT FAILED: ${errors} problem(s)`); process.exit(1); }
 console.log('\nLINT PASSED: all decks clean');
