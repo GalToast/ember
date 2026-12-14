@@ -196,5 +196,9 @@ for (const file of JOURNEYS) {
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${failed.length ? `ROOMS QA FAIL (${failed.length} of ${results.length})` : `ROOMS QA PASS (${results.length} journeys)`}  [HEAD ${anchor}]`);
+// The spawned store (and preview) are live child handles: the event loop never
+// drains on its own, so the cleanup wired to 'exit' would never fire and
+// --spawn-store runs hung forever after printing the verdict, leaking the store.
+// Clean up explicitly here, then set the exit code and let the process end.
+cleanup();
 process.exitCode = failed.length ? 1 : 0;
-await new Promise((r) => setTimeout(r, 200));
