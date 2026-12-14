@@ -15,6 +15,14 @@ git status --porcelain | wc -l      # 0 = clean
 git log --oneline -5                # what the last five commits actually were
 ```
 
+## Deploy live + store privacy, 2026-12-14 (master, deployed)
+
+- `00d2cf4` deploy workflow forwards `VITE_ROOMS_URL` from a repo variable (unset = loopback, byte-identical). Pages now serves the current tree: `index-CNrPRbYG.js`, deploy run 49213207378 success (was the 2026-11-19 build).
+- `e2167dd` CI deploy gates no longer depend on this box's local files: analyze-extreme-typing's file check moved inside its isMain guard (red-green proven), signing-verify prints an honest SKIP without an APK.
+- `a1cb9af` store-side privacy symmetry: `GET /room/:code/export` + `DELETE /room/:code` (seat-token auth), SIGTERM/SIGINT graceful shutdown, Privacy export/delete reach the store when configured, `tests/rooms-store-privacy.test.mjs` (15 checks, RC0 x3) in the battery.
+- `7616118` Celebration ember radius clamped: the deploy gate caught a real pageerror (arc() negative radius) before shipping it.
+- `9cae9e8` top-50 leverage ranking: `docs/ember-top50-leverage-20261213.md`.
+
 ## Composed merge, 2026-12-12 (branch `uiux-composed-merge` — awaiting ef1b verify/push-sequence)
 
 - `0f17afd`+`b9eba41`+`44e702a` off `77e138a`: sig20 #11 zero-aria surfaces composed with support-lane hunks (visible CustomDeck labels, Privacy copy, consent-release waits/A3 — ported verbatim, main-tree duplicates diff empty at landing) + Shoot keyboard on arena. Full battery ALL 32 PASS at `44e702a`. Detail: `docs/uiux-merge-receipt-2026-12-12.md`.
