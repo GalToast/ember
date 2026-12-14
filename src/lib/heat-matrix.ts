@@ -68,6 +68,7 @@ export function buildMatrix(
   selected: string[],
   ceilingRaw: number,
   levels = 10,
+  totalOverride?: number,
 ): MatrixModel {
   const ceiling = clampLevel(ceilingRaw);
   const on = new Set(selected);
@@ -122,6 +123,10 @@ export function buildMatrix(
   });
   const decksOn = rows.filter((r) => r.on).length;
   const sleepers = rows.filter((r) => r.asleep > 0);
+  // totalOverride: static whole-library count when some decks are not yet
+  // loaded (placeholder rows carry no cards); the denominator stays true
+  // while awake/asleep resolve as chunks land.
+  if (totalOverride !== undefined) total = totalOverride;
   const summary =
     `${awake} of ${total} cards are awake tonight at edge ${ceiling}. ` +
     `${asleep} sleep above your edge and ${off} are in decks not on the table. ` +

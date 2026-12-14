@@ -14,7 +14,7 @@
    *    chosen). Conflating the last two is how "nothing is hidden" becomes a lie.
    *  - prefers-reduced-motion stops the breathing on sleeping cells.
    */
-  import { DECKS } from '../lib/game.svelte';
+  import { DECKS, DECK_META, ALL_DECKS } from '../lib/game.svelte';
   import { buildMatrix, stepCeiling } from '../lib/heat-matrix';
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
@@ -53,7 +53,15 @@
     libraryTotal?: number;
   } = $props();
 
-  const model = $derived.by(() => { void version; return buildMatrix(Object.values(DECKS) as never[], decks as string[], heatCeiling); });
+  // Rows are STATIC (DECK_META order): an unloaded deck still gets its row with
+  // zero histogram until its chunk lands. Reading only resident DECKS made the
+  // matrix empty until Setup's mount load finished — a guarantee the offline-
+  // prefetch slice removed. Counts key off `version` bumps as decks arrive.
+  const model = $derived.by(() => {
+    void version;
+    const all = ALL_DECKS.map((id) => DECKS[id] ?? { id, name: DECK_META[id as Exclude<DeckId, 'custom'>].name, adult: DECK_META[id as Exclude<DeckId, 'custom'>].adult, cards: [] });
+    return buildMatrix(all as never[], decks as string[], heatCeiling, 10, libraryTotal);
+  });
 
   /** Layout order: gentlest first, so the grid reads as a descent. */
   const ORDER = ['spark', 'closer', 'slowburn', 'curious', 'afterdark', 'inferno', 'extreme'];

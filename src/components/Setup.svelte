@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, DECK_META, decksFor, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
-  import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle } from '../lib/pwa/prefetch.svelte';
+  import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { onMount } from 'svelte';
   // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
   let decksLoaded = $state(0);
@@ -169,6 +169,24 @@
         : 'Add both names to start.',
   );
 
+  // Mount-default selection loads immediately (guard permitting): the matrix
+  // counters and rows are meaningless until the chosen decks are resident, and
+  // waiting for settle+idle left them at zero for seconds (setup-item1 CI red).
+  // This is chosen-decks-only intent, not the old speculative loadAllDecks;
+  // cache warming/badge verification still waits for settle+idle below, and
+  // saveData/quota contexts skip this entirely (honest Online-only badge).
+  let mountDefaultLoaded = false;
+  $effect(() => {
+    if (mountDefaultLoaded) return;
+    mountDefaultLoaded = true;
+    const ids = [...decks];
+    void (async () => {
+      if (!(await prefetchGuardsAllow())) return;
+      for (const id of ids) {
+        if (id !== 'custom' && !DECKS[id]) void loadDeck(id).then(() => decksLoaded++);
+      }
+    })();
+  });
   // Selection INTENT loads immediately: tapping a vibe/pill is the user choosing
   // content, and the counters must be truthful the moment they look (consent-release
   // pins reachable counts right after a mode tap). Only the mount-default selection

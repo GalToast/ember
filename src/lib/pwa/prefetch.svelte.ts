@@ -29,6 +29,11 @@ function connectionBlocks(): boolean {
   return c.effectiveType === 'slow-2g' || c.effectiveType === '2g';
 }
 
+/** May speculative warming run at all? (saveData / slow connection / quota / no Cache API) */
+export async function prefetchGuardsAllow(): Promise<boolean> {
+  return !connectionBlocks() && !(await quotaBlocks()) && 'caches' in window;
+}
+
 async function quotaBlocks(): Promise<boolean> {
   try {
     if (!navigator.storage?.estimate) return false;
