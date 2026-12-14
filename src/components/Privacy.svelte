@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
   import { storageHealth } from '../lib/game.svelte';
+  import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
@@ -9,6 +10,9 @@
 
   let { onClose, onRestore }: { onClose: () => void; onRestore: () => void } = $props();
 
+  let themeRecord = $state<ThemeRecord | null>(null);
+  onMount(() => { themeRecord = loadThemes(); });
+  function clearThemeRecord() { clearThemes(); themeRecord = {}; }
   let armed = $state(false);
   let message = $state('');
   // Install path: the deferred prompt is captured in main.ts at boot (it fires
@@ -173,6 +177,14 @@
       <p class="storage-warning" role="alert" data-testid="privacy-storage-warning">
         This phone isn't saving Ember data right now (private mode or storage full) — tonight won't be here after a reload. Export everything below and keep the file somewhere private.
       </p>
+    {/if}
+    {#if themeRecord && themeLines(themeRecord).length}
+      <!-- D1 themes: counted sentences only — counts, never answers, never a verdict. -->
+      <div data-testid="privacy-themes">
+        <p class="dim">Tonight's themes, counted from your games — just numbers, never what you picked:</p>
+        {#each themeLines(themeRecord) as line}<p class="dim">{line}</p>{/each}
+        <button class="btn btn-ghost" data-testid="privacy-themes-clear" onclick={clearThemeRecord}>Clear themes</button>
+      </div>
     {/if}
     <p class="dim">Names, nights, custom cards, wishes, boundaries, and the current night stay in this browser’s local storage. Ember has no account and no cloud sync. Local storage is not encrypted at rest.</p>
     <label class="secure-toggle">

@@ -27,6 +27,7 @@
     type Category,
   } from '../../lib/minigames/cascade';
   import EmberThread from '../EmberThread.svelte';
+  import { recordFinishedRun } from '../../lib/themes';
 
   let { onclose, oncomplete, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; names?: { a: string; b: string } } = $props();
 
@@ -74,6 +75,7 @@
     if (run.phase !== 'result') return;
     if (savedRun === seed) return;
     savedRun = seed;
+    recordFinishedRun(run); // D1: counts-only theme record (never answer text)
     const merged = mergeRecord(loadRecord(), run);
     try {
       localStorage.setItem(RECORD_KEY, JSON.stringify(merged.record));

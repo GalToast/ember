@@ -57,6 +57,8 @@ export interface CascadeState {
   taps: { a: 0 | 1 | null; b: 0 | 1 | null };
   /** divergences by category, this run — the fragments */
   split: Record<Category, number>;
+  /** matched picks by category, this run (D1 theme record input) */
+  agreed: Record<Category, number>;
   /** category:choice keys, this run */
   divergences: string[];
   /** events resolved so far */
@@ -164,6 +166,7 @@ export function initRun(): CascadeState {
     current: null,
     taps: { a: null, b: null },
     split: { money: 0, family: 0, time: 0, mess: 0, play: 0, work: 0 },
+    agreed: { money: 0, family: 0, time: 0, mess: 0, play: 0, work: 0 },
     divergences: [],
     played: 0,
     beatMs: 0,
@@ -212,7 +215,9 @@ export function advance(
   let split = state.split;
   let divergences = state.divergences;
 
+  let agreed = state.agreed;
   if (a !== null && b !== null && a === b) {
+    agreed = { ...agreed, [state.current.category]: agreed[state.current.category] + 1 };
     // the stake decides what agreement is WORTH: safe keeps the chain moving, bold doubles it and buys back a
     // thread. A pair that always plays safe can never regain a thread, which is what makes bold the right call
     // when you believe you are both going to take it.
@@ -245,6 +250,7 @@ export function advance(
     best,
     thread,
     split,
+    agreed,
     divergences,
     played,
     // taps are KEPT through the beat so the surface can show what each of them pressed
