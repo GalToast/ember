@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
+  import { storageHealth } from '../lib/game.svelte';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
@@ -166,6 +167,13 @@
   </header>
 
   <div class="panel glass">
+    {#if storageHealth.failed}
+      <!-- next-50 B5: say it where it can be acted on. A silent quota/private-mode
+           failure used to leave a resume chip promising a night that was never saved. -->
+      <p class="storage-warning" role="alert" data-testid="privacy-storage-warning">
+        This phone isn't saving Ember data right now (private mode or storage full) — tonight won't be here after a reload. Export everything below and keep the file somewhere private.
+      </p>
+    {/if}
     <p class="dim">Names, nights, custom cards, wishes, boundaries, and the current night stay in this browser’s local storage. Ember has no account and no cloud sync. Local storage is not encrypted at rest.</p>
     <label class="secure-toggle">
       <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
@@ -230,6 +238,7 @@
   .import:focus-within { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .import input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .message { color: var(--good); font-size: 14px; }
+  .storage-warning { color: var(--p2); font-size: 14px; font-weight: 700; margin: 0; line-height: 1.45; }
   .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); cursor: pointer; }
   .secure-toggle input { margin-top: 4px; accent-color: var(--ember); }
   .secure-toggle span { display: flex; flex-direction: column; gap: 4px; }

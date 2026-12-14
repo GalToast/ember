@@ -102,6 +102,15 @@ export function decksFor(mode: Mode): DeckId[] {
 const KEY = 'ember.v1';
 const NIGHT_KEY = 'ember.night';
 
+/**
+ * Storage health (next-50 B5). A write that throws (private mode, quota, a hostile
+ * webview) must not vanish into a bare catch: the couple gets told on Privacy, because
+ * a night that "saves" silently and is gone on reload is the worst kind of lie.
+ * Reactive object so the warning can clear the moment a write succeeds again.
+ */
+export const storageHealth = $state({ failed: false });
+function noteWrite(ok: boolean) { storageHealth.failed = !ok; }
+
 export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
 
@@ -114,7 +123,7 @@ export function load(): Persisted {
 }
 
 export function save(p: Persisted) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode */ }
+  try { localStorage.setItem(KEY, JSON.stringify(p)); noteWrite(true); } catch { noteWrite(false); }
 }
 
 // ---- live night state (persisted every mutation so interruptions never lose a night) ----
@@ -192,7 +201,7 @@ export function loadNight(): NightState | null {
 }
 
 export function saveNight(n: NightState) {
-  try { localStorage.setItem(NIGHT_KEY, JSON.stringify(n)); } catch { /* ignore */ }
+  try { localStorage.setItem(NIGHT_KEY, JSON.stringify(n)); noteWrite(true); } catch { noteWrite(false); }
 }
 
 export function clearNight() {
