@@ -52,7 +52,14 @@ async function cachedAssetUrls(page) {
   await bootToSetup(page);
 
   const badge = page.getByTestId('night-ready-badge');
-  // badge renders once the settled trigger leaves 'idle' — poll for it
+  // Attribution confound (research-spec #8086, named not hidden): App boot
+  // preload + intent loads can populate Cache Storage before the idle
+  // prefetch fires, so cache presence alone does not prove prefetch ran.
+  // The discriminating evidence is the mutation proof in the slice receipt:
+  // disabling the idle trigger reds the badge-ready assert below while
+  // cache presence stays green. A timing-based assert was considered and
+  // rejected — the settle clock starts at Setup mount, so it would race
+  // legitimately-fast warming and flake.
   let badgeSeen = false;
   for (let i = 0; i < 20 && !badgeSeen; i++) {
     badgeSeen = (await badge.count()) === 1;
