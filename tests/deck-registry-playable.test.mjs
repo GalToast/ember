@@ -11,6 +11,7 @@
  * Run with esbuild bundling so the svelte-module imports resolve the same way the app does.
  */
 import { execFileSync } from 'node:child_process';
+import { build } from 'esbuild';
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -56,9 +57,18 @@ const ok = (name, cond, detail = '') => {
 };
 
 try {
-  // esbuild must be present in the repo (the reducer unit tests use it)
-  const esbuild = path.join(ROOT, 'node_modules', 'esbuild', 'bin', 'esbuild');
-  execFileSync(process.execPath, [esbuild, probeFile, '--bundle', '--platform=node', '--format=cjs', `--outfile=${outFile}`], { cwd: ROOT, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
+  // esbuild JS API (not the bin file): on Linux node_modules/esbuild/bin/esbuild
+  // is the native ELF binary — running it through `node` dies with SyntaxError
+  // in CI (this test was Windows-only while orphaned; deploy gates caught it).
+  await build({
+    entryPoints: [probeFile],
+    bundle: true,
+    format: 'cjs',
+    platform: 'node',
+    outfile: outFile,
+    logLevel: 'silent',
+    loader: { '.json': 'json' },
+  });
   const run = execFileSync(process.execPath, [outFile], { cwd: ROOT, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
   const mi = run.indexOf('MARKER');
   if (mi < 0) throw new Error('probe produced no MARKER: ' + run.slice(0, 200));
