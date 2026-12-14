@@ -389,11 +389,11 @@
     position: absolute;
     inset: 0;
     z-index: 40;
-    background: var(--bg, #120e0c);
+    background: var(--bg);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: #ff8a7a; }
+  .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: var(--bad); }
   .room-note {
     margin: 0 0 10px; padding: 10px 14px;
     font-size: 12.5px; line-height: 1.45; color: var(--ink-dim);

@@ -18,21 +18,28 @@ import os from 'node:os';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const dir = mkdtempSync(path.join(os.tmpdir(), 'deck-registry-'));
 
+// Deck JSON is lazy since bundle slice B (2026-12-11): DECKS is EMPTY until
+// loadAllDecks() resolves. This probe predated lazy loading and read DECKS
+// immediately — which is why it sat orphaned and failing. Await the real
+// loader first (async IIFE: the esbuild CJS bundle has no top-level await).
 const probe = `
-import { DECKS, ALL_DECKS, decksForMode, hasAdultDeck } from '../src/lib/game.svelte.ts';
-const total = Object.values(DECKS).reduce((n, d) => n + d.cards.length, 0);
-const mf = DECKS['mindfuck'];
-const mfIds = mf.cards.map(c => c.id);
-const seqOk = mfIds.length === 400 && mfIds.every((id, i) => id === 'mindfuck-' + String(i + 1).padStart(3, '0'));
-console.log('MARKER' + JSON.stringify({
-  decks: ALL_DECKS,
-  total,
-  mindfuckCards: mf.cards.length,
-  adult: mf.adult,
-  seqOk,
-  modeDeals: decksForMode('mindfuck'),
-  adultGate: hasAdultDeck(['mindfuck']),
-}));
+import { DECKS, ALL_DECKS, decksForMode, hasAdultDeck, loadAllDecks } from '../src/lib/game.svelte.ts';
+(async () => {
+  await loadAllDecks();
+  const total = Object.values(DECKS).reduce((n, d) => n + d.cards.length, 0);
+  const mf = DECKS['mindfuck'];
+  const mfIds = mf.cards.map(c => c.id);
+  const seqOk = mfIds.length === 400 && mfIds.every((id, i) => id === 'mindfuck-' + String(i + 1).padStart(3, '0'));
+  console.log('MARKER' + JSON.stringify({
+    decks: ALL_DECKS,
+    total,
+    mindfuckCards: mf.cards.length,
+    adult: mf.adult,
+    seqOk,
+    modeDeals: decksForMode('mindfuck'),
+    adultGate: hasAdultDeck(['mindfuck']),
+  }));
+})().catch((e) => { console.error(e); process.exit(1); });
 `;
 
 const probeFile = path.join(ROOT, 'tests', '.probe-deck-registry.ts');

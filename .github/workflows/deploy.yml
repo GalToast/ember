@@ -52,6 +52,7 @@ jobs:
       - name: gates (type check + deck lint + fit + engine tests)
         run: |
           npm run check
+          npm run check:svelte
           npm run lint
           npm test
       # Room store wiring: set the repository variable VITE_ROOMS_URL (Settings >

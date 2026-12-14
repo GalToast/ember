@@ -379,7 +379,7 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
-  .err { margin: 0; font-size: 13px; color: #ff8a7a; }
+  .err { margin: 0; font-size: 13px; color: var(--bad); }
   .shared { margin: 0; font-size: 12.5px; color: var(--ember); word-break: break-all; }
 
   .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

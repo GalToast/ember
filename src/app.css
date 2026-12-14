@@ -26,6 +26,7 @@
   --deck-extreme: #ff7a3d;
   --ember-soft: #ffc46b;
   --good: #7ec98a;
+  --bad: #ff8a7a; /* room/game error text (was a raw hex in five components) */
   --gold: #d4a574;
 
   /* deeper, warmer dark — candlelight in a dark room */

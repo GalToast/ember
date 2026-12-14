@@ -123,7 +123,10 @@ check('no raw accent colour was introduced in the slice (tokens only)', () => {
     const rgb = src.match(/\brgba?\((?![^)]*255,\s*255,\s*255)[^)]*\)/g) || [];
     assert.deepEqual(rgb, [], `${name} introduces ${rgb.join(', ')}`);
   }
-  const addedHex = (appCss.match(/#[0-9a-fA-F]{3,8}\b/g) || []).filter((h) => !['#4a9eff', '#1b4d99', '#ff3d6e', '#8f1d3a', '#ff6b35', '#ffc46b', '#7ec98a', '#d4a574', '#0a0609', '#120c18', '#f3f0fa', '#a49bb8', '#fff', '#000'].includes(h.toLowerCase()));
+  // Allowlist = the app.css TOKEN PALETTE (each is a --custom-property
+  // definition, not a stray colour in a rule). Deck swatches, the deck-spark
+  // family, and --bad (room/game error text, audit 2026-12-14) are tokens too.
+  const addedHex = (appCss.match(/#[0-9a-fA-F]{3,8}\b/g) || []).filter((h) => !['#4a9eff', '#1b4d99', '#ff3d6e', '#8f1d3a', '#ff6b35', '#ffc46b', '#7ec98a', '#d4a574', '#0a0609', '#120c18', '#f3f0fa', '#a49bb8', '#fff', '#000', '#8ad7c7', '#9db8ff', '#c9a0ff', '#ffb26b', '#7b6cff', '#ff5273', '#ff7a3d', '#ff8a7a'].includes(h.toLowerCase()));
   assert.deepEqual(addedHex, [], `app.css adds ${addedHex.join(', ')}`);
 });
 

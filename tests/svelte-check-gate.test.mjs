@@ -21,7 +21,11 @@ check('svelte config exists', !!readFileSync(path.join(root, 'svelte.config.js')
 const advisory = spawnSync(process.execPath, [checker], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 const advisoryOut = `${advisory.stdout || ''}${advisory.stderr || ''}`;
 check('advisory gate exits 0 on inherited baseline', advisory.status === 0, advisoryOut.slice(-500));
-check('advisory gate names the inherited error count', advisoryOut.includes('34 errors'), advisoryOut.slice(-500));
+// Expected count comes from the baseline itself — the old hardcoded '34' drifted
+// to 18 and sat orphaned; a baseline-derived number cannot go stale.
+const baselineCounts = JSON.parse(readFileSync(path.join(root, 'scripts', 'svelte-check-baseline.json'), 'utf8')).counts || {};
+const inheritedErrors = Object.values(baselineCounts).reduce((n, c) => n + (c.errors || 0), 0);
+check('advisory gate names the inherited error count', advisoryOut.includes(`${inheritedErrors} errors`), advisoryOut.slice(-500));
 
 // Prove the gate bites without mutating src: an empty baseline makes every
 // current diagnostic new, and --strict must fail.
