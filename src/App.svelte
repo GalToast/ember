@@ -141,6 +141,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // itself for a game move. The chosen heat ceiling and adult opt-in travel with
       // the night; setup is the only place either is changed.
       if (next.night.mode !== night.mode) mode = next.night.mode;
+      // GATE_STAY_UNDER lowers the ceiling in the reducer; mirror it to the local
+      // or persistNight would restore the old ceiling on the next write.
+      if (next.night.heatCeiling && next.night.heatCeiling !== heatCeiling) heatCeiling = next.night.heatCeiling;
       if (next.night.decks?.length && next.night.decks.join() !== decks.join()) {
         decks = [...next.night.decks];
       }
@@ -609,6 +612,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     gateWord = '';
   }
 
+  function stayUnderGate() {
+    gateEndArmed = false;
+    if (gatePrivate) {
+      // Private path equivalent: lower the ceiling locally + on the night,
+      // persist, then re-draw — draw() filters by ceiling, so the held
+      // level>=7 card cannot reappear; an empty pool ends via nextPrivate's own path.
+      gatePrivate = null;
+      gateWord = '';
+      heatCeiling = 6;
+      night.heatCeiling = 6;
+      persistNight();
+      nextPrivate();
+      return;
+    }
+    dispatch({ type: 'GATE_STAY_UNDER' });
+  }
+
   function gateEnd() {
     if (!gateEndArmed) { gateEndArmed = true; return; }
     gateEndArmed = false;
@@ -888,6 +908,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <input data-testid="safeword-gate-input" bind:value={gateWord} maxlength="24" placeholder="a word that stops everything" autocomplete="off" onkeydown={(e) => { if (e.key === 'Enter') confirmGate(); }} />
     </label>
     <button class="btn btn-primary" data-testid="safeword-gate-set" disabled={!gateWord.trim()} onclick={confirmGate}>Set safeword &amp; deal</button>
+    <button class="btn btn-ghost" data-testid="safeword-gate-under" onclick={stayUnderGate}>Keep tonight under level 7</button>
     <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
   </div>
 {/snippet}

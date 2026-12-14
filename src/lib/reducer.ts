@@ -321,6 +321,30 @@ export function reducer(state: State, event: Event): State {
         night: { ...state.night, count: state.night.count + 1 },
       });
 
+    case 'GATE_STAY_UNDER': {
+      // The gate's second door: keep tonight under level 7 without setting a
+      // safeword. Lower the ceiling below the gate, clear the hold, and deal
+      // the next card from the shallower pool. The held card was already
+      // counted by its caller, so the replacement inherits that count slot
+      // exactly — unless the pool is empty at ceiling 6 (Extreme-only), where
+      // endNight's finale would over-count by the held card: un-count there.
+      if (!state.night.gatedCard) return state;
+      const lowered: State = {
+        ...state,
+        night: { ...state.night, gatedCard: null, heatCeiling: 6 },
+      };
+      const except = state.screen.type === 'play' ? state.screen.card : undefined;
+      const next = advanceNight(lowered, except);
+      if (next.screen.type === 'celebrate') {
+        return {
+          ...next,
+          screen: { ...next.screen, cards: Math.max(0, next.screen.cards - 1) },
+          night: { ...next.night, count: Math.max(0, next.night.count - 1) },
+        };
+      }
+      return next;
+    }
+
     case 'SET_SAFEWORD': {
       const word = event.word.trim();
       if (!word) return state;

@@ -121,6 +121,43 @@ async function main() {
   eq('END from gate un-counts the held card', ended.night.count, 1);
   eq('END from gate clears the hold', ended.night.gatedCard, null);
 
+  // Stay-under escape: from a held card, ceiling drops to 6 and the next deal is <=6.
+  // (Loop to a held state first — the first draw may land <=6 and not gate.)
+  {
+    let st = makeState({ decks: ['extreme', 'spark'], mode: 'mixup' });
+    let heldState = null;
+    for (let i = 0; i < 12 && !heldState?.night.gatedCard; i++) {
+      st = reducer(st, { type: 'NEXT' });
+      if (st.night.gatedCard) heldState = st;
+    }
+    ok('stay-under setup reaches a held card', !!heldState?.night.gatedCard);
+    if (heldState) {
+      const heldCount = heldState.night.count;
+      const under = reducer(heldState, { type: 'GATE_STAY_UNDER' });
+      eq('stay-under lowers ceiling to 6', under.night.heatCeiling, 6);
+      eq('stay-under clears the gate', under.night.gatedCard ?? null, null);
+      ok('stay-under deals a level<=6 card', under.screen.type === 'play' && under.screen.card.level <= 6, `${under.screen.type} lvl=${under.screen.card?.level}`);
+      eq('stay-under count transfers the held slot (no double count)', under.night.count, heldCount);
+    }
+  }
+  // Extreme-only stay-under: pool empty at ceiling 6, so the warm landing card
+  // deals instead (drawWarmLanding ignores the ceiling) and inherits the held
+  // card's count slot — no phantom count, no celebration needed.
+  {
+    const s = makeState();
+    const held = reducer(s, { type: 'NEXT' });
+    const under = reducer(held, { type: 'GATE_STAY_UNDER' });
+    eq('extreme-only stay-under clears gate + lowers ceiling', under.night.heatCeiling, 6);
+    eq('extreme-only stay-under clears gatedCard', under.night.gatedCard ?? null, null);
+    ok('extreme-only stay-under lands warm (play+landing)', under.screen.type === 'play' && under.screen.landing === true, JSON.stringify(under.screen));
+    eq('extreme-only stay-under count slot transfers to landing card', under.night.count, 2);
+  }
+  // Stay-under without a gate is a no-op.
+  {
+    const s = makeState({ safeword: 'amber' });
+    ok('GATE_STAY_UNDER without gate is a no-op', reducer(s, { type: 'GATE_STAY_UNDER' }) === s);
+  }
+
   // Source-level: the gate is wired where the UI can reach it.
   const app = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
   ok('App dispatches SET_SAFEWORD', app.includes("dispatch({ type: 'SET_SAFEWORD', word })"));
