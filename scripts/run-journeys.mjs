@@ -155,18 +155,39 @@ if (listOnly) {
 
 let failed = 0;
 const skipped = [];
+const timings = [];
+const timeouts = [];
+/** Per-suite budget (B8, next-50): a hung suite used to burn the hardcoded 5 minutes
+ *  with no verdict of its own. Overridable for slow machines and quick probes; a
+ *  timeout is reported DISTINCTLY from an assertion failure because the remedy is
+ *  different (flake/hang vs product bug). */
+const SUITE_TIMEOUT_MS = Number(process.env.JOURNEY_TIMEOUT_MS || 300000);
 for (const f of files) {
-  const r = spawnSync('node', [`tests/${f}`], { stdio: 'inherit', timeout: 300000 });
+  const t0 = Date.now();
+  const r = spawnSync('node', [`tests/${f}`], { stdio: 'inherit', timeout: SUITE_TIMEOUT_MS });
+  const wall = (Date.now() - t0) / 1000;
+  timings.push({ f, wall });
   if (r.status === SKIP_CODE) {
     skipped.push(f);
     continue;
+  }
+  const timedOut = Boolean(r.error && r.error.code === 'ETIMEDOUT') || r.signal === 'SIGTERM';
+  if (timedOut) {
+    console.error(`JOURNEY TIMEOUT after ${wall.toFixed(1)}s (budget ${SUITE_TIMEOUT_MS}ms): ${f}`);
+    timeouts.push(f);
+    failed++;
+    break;
   }
   if (r.status !== 0) {
     console.error(`JOURNEY FAILED: ${f}`);
     failed++;
     break;
   }
+  console.log(`  ✓ ${f} ${wall.toFixed(1)}s`);
 }
+// Flake ledger input: the slowest suites are the ones that will flake first under load.
+const slowest = [...timings].sort((a, b) => b.wall - a.wall).slice(0, 5);
+if (slowest.length) console.log(`\nslowest suites: ${slowest.map((t) => `${t.f} ${t.wall.toFixed(0)}s`).join(' · ')}`);
 const ran = files.length - skipped.length;
 for (const f of skipped) console.log(`skipped (precondition missing): ${f}`);
 
@@ -192,7 +213,7 @@ if (bundleSwapped) {
 }
 console.log(
   failed
-    ? `\n${failed} of ${files.length} selected journey suite(s) FAILED  [${anchor}]`
+    ? `\n${failed} of ${files.length} selected journey suite(s) FAILED${timeouts.length ? ' (TIMEOUT — not an assertion verdict)' : ''}  [${anchor}]`
     : `\nALL ${ran}${only ? ` SELECTED (--only=${only})` : ''} JOURNEY SUITES PASS${
         skipped.length ? ` (${skipped.length} skipped: precondition missing)` : ''
       }  [${anchor}]`,
