@@ -18,10 +18,6 @@ const argOf = (flag, dflt) => {
   return i === -1 ? dflt : process.argv[i + 1];
 };
 const file = argOf('--file', 'C:/tmp/ember-extreme-600.md');
-if (!existsSync(file)) {
-  console.error(`analyze-extreme-typing: no such file ${file}`);
-  process.exit(1);
-}
 
 const IMPERATIVE_VERBS = new Set(
   `take kiss tell touch lick suck tease use ask whisper hold kneel bend lie sit stand rub stroke press slide
@@ -66,6 +62,10 @@ function parseCards(src) {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
+  if (!existsSync(file)) {
+    console.error(`analyze-extreme-typing: no such file ${file}`);
+    process.exit(1);
+  }
   const cards = parseCards(readFileSync(file, 'utf8'));
   const counts = { imperative: 0, question: 0, ambiguous: 0 };
   const firsts = new Map();
