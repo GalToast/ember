@@ -71,6 +71,7 @@ export type Event =
   | { type: 'PTP_END' }
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
+  | { type: 'GATE_STAY_UNDER' }
   // ---- games layer (2026-11-20) ----
   | { type: 'SHOOT_START'; mode: ShootMode; returnTo: Screen }
   | { type: 'SHOOT_HIT' }

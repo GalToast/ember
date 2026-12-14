@@ -90,6 +90,19 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   check('resumed night does not re-gate (safeword persisted)', (await page.getByTestId('safeword-gate').count()) === 0);
   check('resumed card still names the safeword', /amber/i.test((await page.getByTestId('card').textContent()) || ''));
 
+  // ---- C2: stay-under escape — Extreme pool empties at ceiling 6 -> warm celebration ----
+  await fresh(page, { mode: 'extreme', heat: 7 });
+  await acceptAdultConsent(page);
+  await page.getByTestId('start').click();
+  await page.waitForTimeout(400);
+  const beginU = page.getByTestId('begin');
+  if (await beginU.count()) await beginU.click();
+  await page.getByTestId('safeword-gate').waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByTestId('safeword-gate-under').click();
+  await page.waitForTimeout(800);
+  check('stay-under clears the gate without a safeword', (await page.getByTestId('safeword-gate').count()) === 0);
+  check('stay-under on extreme-only ends warm (celebration) or deals a low card', (await page.getByTestId('celebration').count()) === 1 || (await page.getByTestId('card').count()) === 1);
+
   // ---- C: chill control — no level-7 pool, no gate ----
   await fresh(page, { mode: 'chill' });
   await page.getByTestId('start').click();
