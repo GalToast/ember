@@ -164,7 +164,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   const tokens = new Map<string, string>();
   const tokenKey = (code: string, seat: Seat) => `${code}:${seat}`;
   const tokenForSeat = (code: string, seat: Seat) => tokens.get(tokenKey(code, seat)) ?? opts.tokenFor?.(code, seat);
-  const authHeaders = (code: string, seat: Seat) => {
+  const authHeaders = (code: string, seat: Seat): Record<string, string> => {
     const t = tokenForSeat(code, seat);
     return t ? { 'x-room-token': t } : {};
   };
