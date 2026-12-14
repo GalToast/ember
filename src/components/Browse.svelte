@@ -41,7 +41,17 @@
     }
   });
 
-  const cards = $derived(DECKS[deck]?.cards ?? []);
+  // DECKS is a plain-object registry: mutating it is NOT tracked, so deriveds
+  // reading it must key off decksReady or they cache the empty state forever
+  // (the offline-prefetch slice removed Setup's mount loadAllDecks that used
+  // to mask this by populating DECKS before Browse ever mounted).
+  const cards = $derived.by(() => { void decksReady; return DECKS[deck]?.cards ?? []; });
+  const counts = $derived.by(() => {
+    void decksReady;
+    const o: Record<string, number | string> = {};
+    for (const id of ALL_DECKS) o[id] = DECKS[id]?.cards.length ?? '…';
+    return o;
+  });
   const card = $derived(cards[index] as Card | undefined);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
@@ -93,7 +103,7 @@
   <nav class="deckrow" data-testid="browse-decks">
     {#each ALL_DECKS as id (id)}
       <button class="dchip" class:on={deck === id} class:adult={DECK_META[id as Exclude<DeckId, 'custom'>].adult} onclick={() => pickDeck(id)}>
-        {DECK_META[id as Exclude<DeckId, 'custom'>].name}<span class="count dim">{DECKS[id]?.cards.length ?? '…'}</span>
+        {DECK_META[id as Exclude<DeckId, 'custom'>].name}<span class="count dim">{counts[id]}</span>
       </button>
     {/each}
   </nav>
