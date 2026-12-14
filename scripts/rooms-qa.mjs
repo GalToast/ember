@@ -30,7 +30,7 @@ const gitHead = () => {
     return 'unknown (not a git checkout?)';
   }
 };
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -61,21 +61,25 @@ let storeProcess = null;
 let storeDir = null;
 let previewProcess = null;
 
+// On Windows the preview is spawned through a shell (`npx ...`, shell:true), so
+// child.kill() only kills the shell and leaves the vite node process listening.
+// /T on OUR OWN spawned child pid takes its tree down — nothing else.
+const killTree = (child) => {
+  if (!child || child.killed) return;
+  try {
+    if (process.platform === 'win32' && child.pid) {
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      child.kill();
+    }
+  } catch {
+    /* already gone */
+  }
+};
+
 const cleanup = () => {
-  if (previewProcess && !previewProcess.killed) {
-    try {
-      previewProcess.kill();
-    } catch {
-      /* already gone */
-    }
-  }
-  if (storeProcess && !storeProcess.killed) {
-    try {
-      storeProcess.kill();
-    } catch {
-      /* already gone */
-    }
-  }
+  killTree(previewProcess);
+  killTree(storeProcess);
   if (storeDir) {
     try {
       rmSync(storeDir, { recursive: true, force: true });
@@ -111,6 +115,42 @@ if (!(await alive(STORE_URL))) {
   process.exit(1);
 }
 console.log(`store ok at ${STORE_URL}`);
+
+/**
+ * Served-vs-dist provenance (2026-12-14 audit #13/#48: the foreign-preview trap).
+ * Fetching BASE and finding *some* answer is not enough: a stale preview from
+ * another worktree claiming the port grades every journey against the wrong
+ * build (cost three lanes a day of false reds). Compare the bundle name in the
+ * served HTML against dist/assets/index-*.js and refuse to run if they differ.
+ */
+const indexIn = (dir) => {
+  try {
+    return readdirSync(dir).find((f) => /^index-[A-Za-z0-9_-]+\.js$/.test(f)) ?? null;
+  } catch {
+    return null;
+  }
+};
+const servedIndex = async () => {
+  try {
+    const html = await (await fetch(BASE)).text();
+    return (html.match(/assets\/(index-[A-Za-z0-9_-]+\.js)/) || [])[1] ?? null;
+  } catch {
+    return null;
+  }
+};
+const assertServedIsDist = async () => {
+  const dist = indexIn('dist/assets');
+  if (!dist) return; // no local dist (testing a foreign bundle on purpose) — nothing to compare
+  const served = await servedIndex();
+  if (served !== dist) {
+    console.error(`
+  FAIL: ${BASE} serves ${served ?? 'no index bundle'} but dist/assets is ${dist}.
+  A foreign or stale preview is answering that port — every journey would grade the wrong build.
+  Stop it, or point BASE at a free port:  BASE=http://127.0.0.1:<port> node scripts/rooms-qa.mjs ...`);
+    cleanup();
+    process.exit(1);
+  }
+};
 
 // ---- 2. the build (optional) ---------------------------------------------------------------
 if (args.has('--build')) {
@@ -149,12 +189,21 @@ if (args.has('--build')) {
     process.exit(1);
   }
   console.log(`build is wired to ${host}`);
+}
 
-  // nothing serving? start a preview ourselves rather than telling the operator to open another shell
+// nothing serving? start a preview ourselves rather than telling the operator to open another shell.
+// Runs for --build AND non-build: after a fresh build nothing is serving yet, and
+// the old placement (inside the no-build branch only) left --build grading a
+// dead port — or worse, whichever stale preview happened to hold it.
+{
   const serving = await fetch(BASE).then((r) => r.ok).catch(() => false);
   if (!serving) {
+    // --strictPort: without it vite silently SHIFTS to the next free port when
+    // the requested one is taken, leaving BASE occupied by whatever else was
+    // there — the foreign-preview trap, and vite's own default hides it.
+    const baseUrl = new URL(BASE);
     console.log(`starting a preview on ${BASE}`);
-    previewProcess = spawn('npx', ['vite', 'preview', '--host', '127.0.0.1', '--port', '4173'], {
+    previewProcess = spawn('npx', ['vite', 'preview', '--host', baseUrl.hostname, '--port', baseUrl.port || '4173', '--strictPort'], {
       stdio: 'ignore',
       shell: true,
       detached: false,
@@ -174,6 +223,10 @@ if (args.has('--build')) {
     }
   }
 }
+
+// Refuse to grade a foreign bundle on the shared port (works for --build and
+// already-running previews alike).
+await assertServedIsDist();
 
 // ---- 3. the journeys -----------------------------------------------------------------------
 const results = [];

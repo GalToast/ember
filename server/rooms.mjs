@@ -29,7 +29,10 @@ import {
   bothSeated,
 } from '../src/lib/net/room.ts';
 
-const PORT = Number(process.env.ROOM_PORT ?? 8791);
+// 8891: the port every doc, Dockerfile, README and test expects (npm run rooms
+// used to default to 8791 here while docs said 8891 — the quickstart failed
+// on its first command; 2026-12-14 audit #23).
+const PORT = Number(process.env.ROOM_PORT ?? 8891);
 const HOST = process.env.ROOM_HOST ?? '0.0.0.0';
 const STORE = process.env.ROOM_STORE ?? join(process.cwd(), '.rooms');
 /** Rooms older than this are dropped on boot; async needs durability, not immortality. */
