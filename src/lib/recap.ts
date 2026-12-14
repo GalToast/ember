@@ -46,6 +46,13 @@ export interface RecapStats {
   skips: number;
   tokens: { a: number; b: number };
   turn: 'a' | 'b';
+  /**
+   * Per-seat split when the night records seat attribution. Null until then:
+   * the UI shows the combined counts rather than a fabricated split
+   * (review condition 1, design-night-recap slice 2). The night record keeps
+   * only the CURRENT turn, not a history, so null is the honest value today.
+   */
+  split: { a: number; b: number } | null;
 }
 
 /** Counters for the recap line. Every field is clamped to a sane number: a
@@ -63,6 +70,7 @@ export function recapStats(night: {
     skips: num(night.skips),
     tokens: { a: num(night.tokens?.a), b: num(night.tokens?.b) },
     turn: night.turn === 'b' ? 'b' : 'a',
+    split: null,
   };
 }
 

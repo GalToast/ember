@@ -50,7 +50,10 @@ check('old persisted night never yields NaN', Number.isFinite(junk.cards) && jun
 check('negative skips clamp to zero', junk.skips === 0, junk.skips);
 check('missing tokens default to zero', junk.tokens.a === 0 && junk.tokens.b === 0, junk.tokens);
 check('unknown turn falls back to a', junk.turn === 'a', junk.turn);
-check('empty night is the zero recap', JSON.stringify(recapStats({})) === JSON.stringify({ cards: 0, skips: 0, tokens: { a: 0, b: 0 }, turn: 'a' }), recapStats({}));
+// review condition 1: no seat history exists on the night record, so the split is
+// honestly null (the UI prints combined counts) rather than fabricated.
+check('per-seat split is null until the night records seat history', s.split === null, String(s.split));
+check('empty night is the zero recap', JSON.stringify(recapStats({})) === JSON.stringify({ cards: 0, skips: 0, tokens: { a: 0, b: 0 }, turn: 'a', split: null }), recapStats({}));
 
 // ── keptRow ─────────────────────────────────────────────────────
 const labels = { 'a-1': 'first card', 'a-2': 'second card', 'a-3': 'third card' };
