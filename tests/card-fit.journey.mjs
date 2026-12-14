@@ -171,6 +171,18 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   check('ring color desaturated (sat <= 0.45)', !!ringMetrics && ringMetrics.sat <= 0.45, ringMetrics ? 'sat=' + ringMetrics.sat.toFixed(2) : '');
   check('prompt type dominates timer type (>=1.4x)', !!ringMetrics && ringMetrics.promptFont >= ringMetrics.timerFont * 1.4, ringMetrics ? `prompt=${ringMetrics.promptFont}px timer=${ringMetrics.timerFont}px` : '');
 
+  // ---- next-50 A16 (round-5 #3 remainder): art-less stage — compact band, prompt not stranded low ----
+  // PWA build has no raster art anywhere, so the pinned card exercises the motif fallback.
+  const stageMetrics = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+    const band = document.querySelector('.band.motif')?.getBoundingClientRect();
+    const txt = document.querySelector('.text')?.getBoundingClientRect();
+    if (!card || !band || !txt) return null;
+    return { cardTop: card.top, cardH: card.height, bandH: band.height, promptCenterPct: ((txt.top + txt.height / 2) - card.top) / card.height };
+  });
+  check('art-less motif band is compact (<=124px)', !!stageMetrics && stageMetrics.bandH <= 124, stageMetrics ? `bandH=${Math.round(stageMetrics.bandH)}` : 'no motif band');
+  check('prompt sits in card middle band (38%-68% of card height)', !!stageMetrics && stageMetrics.promptCenterPct >= 0.38 && stageMetrics.promptCenterPct <= 0.68, stageMetrics ? `promptCenter=${Math.round(stageMetrics.promptCenterPct * 100)}%` : 'missing boxes');
+
   check('no console/page errors', errors.length === 0, errors[0] || '');
 
   await browser.close();
