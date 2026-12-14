@@ -1,4 +1,3 @@
-import { writable } from 'svelte/store';
 import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
@@ -112,8 +111,11 @@ const NIGHT_KEY = 'ember.night';
 // A writable store, NOT $state: this module is bundled by esbuild for the
 // strip-types unit tests (tests/game.test.mjs), where $state is undefined at
 // runtime. svelte/store is plain ESM and auto-subscribes in .svelte consumers.
-export const storageHealth = writable<{ failed: boolean }>({ failed: false });
-function noteWrite(ok: boolean) { storageHealth.set({ failed: !ok }); }
+// storageHealth + noteStorageWrite live in ./storage-health (own module so
+// strip-types tests can import consumers without this file's import graph).
+// Re-exported here: existing importers (Privacy) keep their path.
+export { storageHealth, noteStorageWrite } from './storage-health';
+import { noteStorageWrite as noteWrite } from './storage-health';
 
 export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
@@ -224,7 +226,7 @@ export function loadCustom(): Card[] {
 }
 
 export function saveCustom(cards: Card[]) {
-  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(cards)); } catch { /* private mode */ }
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(cards)); noteWrite(true); } catch { noteWrite(false); }
 }
 
 export interface CustomValidation { ok: boolean; errors: string[] }

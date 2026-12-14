@@ -28,6 +28,7 @@
   } from '../../lib/minigames/cascade';
   import EmberThread from '../EmberThread.svelte';
   import { recordFinishedRun } from '../../lib/themes';
+  import { noteStorageWrite } from '../../lib/game.svelte';
 
   let { onclose, oncomplete, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; names?: { a: string; b: string } } = $props();
 
@@ -79,8 +80,9 @@
     const merged = mergeRecord(loadRecord(), run);
     try {
       localStorage.setItem(RECORD_KEY, JSON.stringify(merged.record));
+      noteStorageWrite(true);
     } catch {
-      /* storage is a nicety; the run still counts */
+      noteStorageWrite(false);
     }
   });
 

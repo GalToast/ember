@@ -173,6 +173,16 @@ async function main() {
   let threw = false;
   try { g.save({ names, nights, retired: [] }); g.saveNight(live); g.clearNight(); } catch { threw = true; }
   ok('quota/private-mode writes never throw', !threw);
+  // #19 follow-through: those swallowed failures now flag storageHealth so
+  // Privacy can warn; the next successful write clears it.
+  const { get } = await import('svelte/store');
+  ok('failed write flags storageHealth', get(g.storageHealth).failed === true);
+  globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  g.save({ names, nights, retired: [] });
+  ok('successful write clears storageHealth', get(g.storageHealth).failed === false);
+  g.noteStorageWrite(false);
+  ok('noteStorageWrite(false) flags failed', get(g.storageHealth).failed === true);
+  g.noteStorageWrite(true);
 
   console.log(`\n${pass} passed, ${fails.length} failed`);
   if (fails.length) {

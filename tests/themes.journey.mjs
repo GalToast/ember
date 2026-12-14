@@ -97,6 +97,39 @@ async function driveToResult(page) {
   const cleared = !afterClear || Object.values(JSON.parse(afterClear || '{}')).every((v) => v.split === 0 && v.agreed === 0);
   check('clear zeroes the theme record', cleared, String(afterClear).slice(0, 120));
 
+  // #19 follow-through: a FAILING cascades-record/themes write at finish must
+  // surface the shared storage warning (previously both catches were silent).
+  // Fresh page (no live night — phase 1's award path would unmount Cascade
+  // before the exit click), stub applied AFTER load, then SPA-only navigation
+  // (storageHealth is in-memory and resets on reload): cascade exit -> hub
+  // -> close -> setup -> privacy.
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
+  await page.evaluate(() => localStorage.clear()); // phase 1's night must not leak in
+  await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
+  await page.evaluate(() => {
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'ember.themes' || k === 'ember:cascade:record') throw new Error('stubbed quota');
+      return orig.call(this, k, v);
+    };
+  });
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-game-cascade').click();
+  await page.getByTestId('cascade').waitFor({ timeout: 15000 });
+  await page.getByTestId('cascade-begin').click();
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="cascade"]')?.getAttribute('data-phase') === 'run',
+    null, { timeout: 6000 });
+  await driveToResult(page);
+  await page.getByTestId('cascade-exit').click();
+  await page.getByTestId('games-close').click();
+  await page.getByTestId('privacy-open').waitFor({ timeout: 10000 });
+  await page.getByTestId('privacy-open').click();
+  await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 5000 });
+  check('failing cascade/themes writes surface storage warning', (await page.getByTestId('privacy-storage-warning').count()) === 1);
+
   check('zero page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
   await ctx.close();
   await browser.close();

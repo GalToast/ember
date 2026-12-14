@@ -14,6 +14,7 @@
   // Sources: localStorage['ember.counters'] (session counters) and localStorage['ember.book'] (the
   // shared record). Both are read defensively — a corrupt value shows an empty record, never an error.
   import { parse as parseCounters, summarize as summarizeCounters } from '../lib/instrument/session-counters';
+  import { noteStorageWrite } from '../lib/game.svelte';
   import { parse as parseBook, summarize as summarizeBook, amend as amendBook, serialize as serializeBook, type Book } from '../lib/record/book';
 
   let { onClose }: { onClose: () => void } = $props();
@@ -46,7 +47,7 @@
     const index = book.length - 1; // amend() takes a POSITION, not a timestamp
     const next = amendBook(book, index, text);
     book = next;
-    try { localStorage.setItem(BOOK_KEY, serializeBook(next)); } catch { /* private mode */ }
+    try { localStorage.setItem(BOOK_KEY, serializeBook(next)); noteStorageWrite(true); } catch { noteStorageWrite(false); }
     note = '';
     saved = 'Noted.';
   }

@@ -19,6 +19,7 @@
     type Resource,
   } from '../../lib/minigames/life';
   import EmberThread from '../EmberThread.svelte';
+  import { noteStorageWrite } from '../../lib/game.svelte';
 
   let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
 
@@ -62,8 +63,9 @@
     carry = next;
     try {
       localStorage.setItem(CARRY_KEY, JSON.stringify(next));
+      noteStorageWrite(true);
     } catch {
-      /* storage is a nicety */
+      noteStorageWrite(false);
     }
   });
 

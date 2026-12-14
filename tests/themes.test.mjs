@@ -48,5 +48,8 @@ ok('persisted record loads back', loaded.family?.split === 2, JSON.stringify(loa
 clearThemes();
 ok('clear removes the record', localStorage.getItem(THEMES_KEY) === null);
 
+// next-50 #19: saveThemes failure wiring is covered in game.test.mjs
+// (storageHealth lives in game.svelte.ts, which strip-types cannot load
+// extensionless — the esbuild-bundled harness owns that assertion).
 console.log(fails.length === 0 ? `\nTHEMES PASS (${pass} checks)` : `\nTHEMES FAIL (${fails.length})`);
 process.exit(fails.length === 0 ? 0 : 1);

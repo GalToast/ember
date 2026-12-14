@@ -13,6 +13,7 @@
  * room store has no copy (store parity waits on the host decision).
  */
 import { CATEGORIES, type CascadeState, type Category } from './minigames/cascade.ts';
+import { noteStorageWrite } from './storage-health.ts';
 
 export const THEMES_KEY = 'ember.themes';
 
@@ -49,8 +50,9 @@ export function loadThemes(): ThemeRecord {
 export function saveThemes(record: ThemeRecord): void {
   try {
     localStorage.setItem(THEMES_KEY, JSON.stringify(sanitizeNames(record)));
+    noteStorageWrite(true);
   } catch {
-    /* storage is a nicety; the counts are never load-bearing */
+    noteStorageWrite(false);
   }
 }
 
