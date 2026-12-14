@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+/**
+ * stamp-sw.mjs — give this build's service worker its own cache name.
+ *
+ * public/sw.js ships a placeholder (`const CACHE = 'ember-build'`). This postbuild
+ * step hashes every file name in dist/ (except sw.js itself and .build-info.json,
+ * which changes per build even when assets don't) and rewrites dist/sw.js:
+ *
+ *   const CACHE = 'ember-<10-hex>'
+ *
+ * Why: the SW asset branch is cache-first and `activate` purges only caches whose
+ * name differs from CACHE. Any deploy that reuses a name keeps serving old entries.
+ * Hashing the built filenames means ANY change to ANY emitted asset changes the
+ * name, so every deploy purges exactly once on activation. (next-50 B6)
+ *
+ * Contract with tests/sw-cache.test.mjs: the source must keep the placeholder,
+ * and the built sw.js must equal the recomputed hash.
+ */
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative } from 'node:path';
+
+const DIST = 'dist';
+const SW = join(DIST, 'sw.js');
+const PLACEHOLDER = "const CACHE = 'ember-build'";
+
+const files = [];
+(function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p);
+    else files.push(relative(DIST, p).replaceAll('\\', '/'));
+  }
+})(DIST);
+
+const hashable = files.filter((f) => f !== 'sw.js' && f !== '.build-info.json').sort();
+const h = createHash('sha1').update(hashable.join('\n')).digest('hex').slice(0, 10);
+
+const src = readFileSync(SW, 'utf8');
+if (!src.includes(PLACEHOLDER)) {
+  console.error(`stamp-sw: FAIL — placeholder (${PLACEHOLDER}) not found in ${SW}.`);
+  console.error('           If the CACHE line was hand-edited, restore the placeholder: the');
+  console.error('           stamp is the only place the real cache name is decided.');
+  process.exit(1);
+}
+writeFileSync(SW, src.replace(PLACEHOLDER, `const CACHE = 'ember-${h}'`));
+console.log(`stamp-sw: CACHE = ember-${h} (${hashable.length} asset names hashed)`);

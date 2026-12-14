@@ -1,13 +1,15 @@
 // Ember service worker — offline after first load. No network calls needed to play.
 // v2: network-first for navigations (so app updates land immediately — APK assets are
 // local and instant), cache-first only for content-hashed assets that never change.
-// The cache name TRACKS THE APP VERSION (enforced by tests/sw-cache.test.mjs). It used to be a
-// hand-bumped 'ember-v2' that nobody bumped: v2 survived many releases, so `activate` never fired
-// its purge and every deploy's content-hashed filenames accumulated in the cache forever, because
-// the asset branch below is cache-first. Tying the name to package.json version makes the purge
-// automatic on every release, and the test makes forgetting it a red gate instead of a checklist
-// line. (2026-11-25)
-const CACHE = 'ember-2.8.0';
+// The cache name carries A HASH OF THIS BUILD'S ASSET NAMES, stamped into dist/sw.js by
+// scripts/stamp-sw.mjs at build time (enforced by tests/sw-cache.test.mjs). History: it began
+// as a hand-bumped 'ember-v2' that nobody bumped, so `activate` never fired its purge and every
+// deploy's content-hashed assets accumulated forever (cache-first asset branch). Tying it to
+// package.json version (2026-11-25) made the purge automatic per RELEASE, but content-only
+// deploys without a version bump still shared one cache (B6, 2026-12-13). Hashing the actual
+// built filenames makes every deploy its own cache, so activate purges on every deploy.
+// The placeholder below is what the SOURCE carries; only dist/sw.js is stamped.
+const CACHE = 'ember-build';
 // Hashed assets are immutable per build, so a stale entry is harmless — but an UNBOUNDED set is
 // not. Keep the most recent assets and drop the rest; shell entries are exempt.
 const MAX_ASSETS = 60;

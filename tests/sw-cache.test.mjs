@@ -9,7 +9,10 @@
  *  2. The version bump lived on a release checklist. A checklist item that no gate checks gets
  *     skipped; this makes it a red test instead.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 let failed = 0;
 const ok = (name, cond, detail = '') => {
@@ -20,17 +23,34 @@ const ok = (name, cond, detail = '') => {
   }
 };
 
-const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
 
 const cacheName = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
 ok('service worker declares a CACHE name', Boolean(cacheName), String(cacheName));
 
-ok(
-  `CACHE tracks the app version (expected ember-${pkg.version})`,
-  cacheName === `ember-${pkg.version}`,
-  `sw.js says '${cacheName}', package.json says '${pkg.version}' — bump both together`,
-);
+// B6 (2026-12-13): the name used to track package.json version, which only bumped on
+// releases — content-only deploys accumulated assets under one cache forever. The source
+// now carries a PLACEHOLDER that the build stamps with a hash of every built asset name.
+const PLACEHOLDER = 'ember-build';
+ok('CACHE is the build placeholder, not a hand-kept version', cacheName === PLACEHOLDER, `sw.js says '${cacheName}'`);
+
+const distDir = new URL('../dist', import.meta.url);
+if (existsSync(distDir)) {
+  const files = [];
+  (function walk(d) {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) walk(p);
+      else files.push(relative(distDir.pathname.replace(/^\/([A-Za-z]):/, '$1:'), p).replaceAll('\\', '/'));
+    }
+  })(distDir.pathname.replace(/^\/([A-Za-z]):/, '$1:'));
+  const h = createHash('sha1').update(files.filter((f) => f !== 'sw.js' && f !== '.build-info.json').sort().join('\n')).digest('hex').slice(0, 10);
+  const distSw = readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8');
+  const distCache = (distSw.match(/const CACHE = '([^']+)'/) || [])[1];
+  ok(`built sw.js is stamped with this build's asset hash (ember-${h})`, distCache === `ember-${h}`, `dist sw.js says '${distCache}'`);
+} else {
+  console.log('ok   dist absent — stamp consistency skipped (run npm run build for the stamped check)');
+}
 
 ok(
   'activate purges caches whose name does not match CACHE',
