@@ -167,7 +167,7 @@
   </header>
 
   <div class="panel glass">
-    {#if storageHealth.failed}
+    {#if $storageHealth.failed}
       <!-- next-50 B5: say it where it can be acted on. A silent quota/private-mode
            failure used to leave a resume chip promising a night that was never saved. -->
       <p class="storage-warning" role="alert" data-testid="privacy-storage-warning">

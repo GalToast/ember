@@ -1,3 +1,4 @@
+import { writable } from 'svelte/store';
 import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
@@ -106,10 +107,13 @@ const NIGHT_KEY = 'ember.night';
  * Storage health (next-50 B5). A write that throws (private mode, quota, a hostile
  * webview) must not vanish into a bare catch: the couple gets told on Privacy, because
  * a night that "saves" silently and is gone on reload is the worst kind of lie.
- * Reactive object so the warning can clear the moment a write succeeds again.
+ * Reactive store so the warning can clear the moment a write succeeds again.
  */
-export const storageHealth = $state({ failed: false });
-function noteWrite(ok: boolean) { storageHealth.failed = !ok; }
+// A writable store, NOT $state: this module is bundled by esbuild for the
+// strip-types unit tests (tests/game.test.mjs), where $state is undefined at
+// runtime. svelte/store is plain ESM and auto-subscribes in .svelte consumers.
+export const storageHealth = writable<{ failed: boolean }>({ failed: false });
+function noteWrite(ok: boolean) { storageHealth.set({ failed: !ok }); }
 
 export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
