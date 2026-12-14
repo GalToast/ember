@@ -12,7 +12,7 @@
  * couple can pick a game back up after either of them restarts anything.
  */
 import { createServer } from 'node:http';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -157,7 +157,7 @@ const server = createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'GET,POST,OPTIONS',
+      'access-control-allow-methods': 'GET,POST,DELETE,OPTIONS',
       'access-control-allow-headers': 'content-type,x-room-token',
       'access-control-max-age': '86400',
     });
@@ -181,6 +181,28 @@ const server = createServer(async (req, res) => {
     const code = parts[1].toUpperCase();
     const room = rooms.get(code);
     if (!room) return json(res, 404, { error: 'no such room' });
+
+    // DELETE /room/:code?seat=a with the seat token -> the couple's own delete.
+    // The privacy promise covers server-held room data too, not just the phone.
+    if (req.method === 'DELETE' && parts.length === 2) {
+      const seat = url.searchParams.get('seat');
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      rooms.delete(code);
+      await unlink(fileFor(code)).catch(() => {});
+      broadcast(code);
+      return json(res, 200, { deleted: true, code });
+    }
+
+    // GET /room/:code/export?seat=a with the seat token -> everything the store holds
+    // for this room, unredacted (it is the couple's own record), token hashes excluded.
+    if (req.method === 'GET' && parts[2] === 'export') {
+      const seat = url.searchParams.get('seat');
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      const { seatTokenHashes, ...mine } = room;
+      return json(res, 200, { exportedAt: new Date().toISOString(), room: mine });
+    }
 
     // POST /room/:code/join { seat, senderId, token? } — free seat: issue a token.
     // Held by you: reclaim ROTATES the token, but only with the current one presented.
@@ -288,6 +310,15 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function randomCode() {
   const b = randomBytes(4);
   return [...b].map((x) => ALPHABET[x % ALPHABET.length]).join('');
+}
+
+// Graceful shutdown: containers and test harnesses stop us with a signal.
+// Closing the listener first avoids the libuv teardown assertion on Windows.
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 300).unref();
+  });
 }
 
 await loadAll();

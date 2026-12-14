@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
+  import { isLoopback } from '../lib/net/session';
+  import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
   onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* no provenance in dev */ } });
 
@@ -48,20 +50,43 @@
     try { localStorage.setItem('ember.secure', secure ? '1' : '0'); } catch { /* private mode */ }
   }
 
-  function exportAll() {
+  /* The privacy promise covers the room store too, not just this phone. When a store is
+     configured, export/delete reach it with the seat tokens this device already holds. */
+  const roomsBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+
+  async function storeRooms() {
+    if (isLoopback() || !roomsBase) return [];
+    const localStore = { get: (k: string) => localStorage.getItem(k), set: (k: string, v: string) => localStorage.setItem(k, v) };
+    const identity = await loadIdentity(localStore);
+    return identity.rooms.filter((r: StoredRoom) => r.token);
+  }
+
+  async function exportAll() {
     const data = Object.fromEntries(
       Object.keys(localStorage)
         .filter((key) => key.startsWith('ember.'))
         .map((key) => [key, localStorage.getItem(key)]),
     );
-    const blob = new Blob([JSON.stringify({ version: 1, data }, null, 2)], { type: 'application/json' });
+    const serverRooms = [];
+    for (const r of await storeRooms()) {
+      try {
+        const res = await fetch(`${roomsBase}/room/${r.code}/export?seat=${r.seat}`, { headers: { 'x-room-token': r.token as string } });
+        serverRooms.push(res.ok ? (await res.json()).room : { code: r.code, error: `http ${res.status}` });
+      } catch {
+        serverRooms.push({ code: r.code, error: 'unreachable' });
+      }
+    }
+    const payload = serverRooms.length ? { version: 1, data, serverRooms } : { version: 1, data };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'ember-private-data.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    message = 'Export ready. Keep the file somewhere private.';
+    message = serverRooms.length
+      ? 'Export ready, including what the room server holds. Keep the file somewhere private.'
+      : 'Export ready. Keep the file somewhere private.';
   }
 
   async function importAll(event: Event) {
@@ -104,12 +129,27 @@
   }
 
   async function deleteAll() {
+    let storeDeleted = 0;
+    let storeFailed = 0;
+    for (const r of await storeRooms()) {
+      try {
+        const res = await fetch(`${roomsBase}/room/${r.code}?seat=${r.seat}`, { method: 'DELETE', headers: { 'x-room-token': r.token as string } });
+        if (res.ok || res.status === 404) storeDeleted++;
+        else storeFailed++;
+      } catch {
+        storeFailed++;
+      }
+    }
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('ember.')) localStorage.removeItem(key);
     }
     armed = false;
     secure = false;
-    message = 'All Ember data was deleted from this device.';
+    message = storeFailed
+      ? `All Ember data was deleted from this device; ${storeFailed} room(s) could not be reached on the server and may still exist there.`
+      : storeDeleted
+        ? `All Ember data was deleted from this device and from ${storeDeleted} room(s) on the server.`
+        : 'All Ember data was deleted from this device.';
     onRestore();
     await tick();
     deleteBtn?.focus();
