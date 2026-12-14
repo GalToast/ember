@@ -52,9 +52,12 @@
       p.life++;
       p.x += p.vx + Math.sin(p.life * 0.02) * 0.3;
       p.y += p.vy;
-      const alpha = 1 - p.life / p.maxLife;
+      // clamp: a float maxLife can leave life past it, and arc() throws on a negative radius
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      const radius = Math.max(0, p.size * alpha);
+      if (radius === 0) continue;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
       ctx.fillStyle = `hsla(${p.hue}, 80%, 60%, ${alpha * 0.6})`;
       ctx.fill();
     }
