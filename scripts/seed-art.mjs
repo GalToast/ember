@@ -14,6 +14,7 @@
  *
  * USAGE
  *   node scripts/seed-art.mjs                       # source: C:/tmp/ember-art-full-recovery (full 193-card corpus — see SRC note below)
+ *   node scripts/seed-art.mjs --allow-shrink        # permit writing FEWER cards than art-local holds
  *   EMBER_ART_SRC=/path/to/frames node scripts/seed-art.mjs
  *   node scripts/seed-art.mjs --quality 82 --width 640
  *
@@ -107,6 +108,24 @@ if (dupes.length) {
   console.error('      A keeper must be a single picked frame; this script will not choose.');
   for (const [card, v] of dupes.slice(0, 10)) console.error(`  - ${card}: ${v.join(', ')}`);
   if (dupes.length > 10) console.error(`  ... and ${dupes.length - 10} more`);
+  process.exit(1);
+}
+
+/**
+ * SHRINK GUARD (2026-12-13 incident): this script rmSyncs OUT before seeding, so a
+ * partial source silently shrinks the staged set (193 -> 7 happened with a
+ * 7-file EMBER_ART_SRC). Refuse to write fewer cards than OUT already holds
+ * unless --allow-shrink says the shrink is intended.
+ */
+const allowShrink = argv.includes('--allow-shrink');
+let existing = 0;
+try {
+  existing = readdirSync(OUT).filter((f) => f.endsWith('.webp')).length;
+} catch { /* first run: no art-local yet */ }
+if (!allowShrink && byCard.size < existing) {
+  console.error(`FAIL: source ${SRC} has ${byCard.size} card(s) but ${OUT}/ already holds ${existing}.`);
+  console.error('      Seeding would DESTROY staged art. Point EMBER_ART_SRC at the full keeper corpus,');
+  console.error('      or pass --allow-shrink if the shrink is intended. Nothing was written.');
   process.exit(1);
 }
 
