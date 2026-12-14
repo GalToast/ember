@@ -9,10 +9,12 @@ type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
+type NativePrivacy = { setSecure: (enabled: boolean) => void };
 declare global {
   interface Window {
     __emberInstallPrompt?: BeforeInstallPromptEvent | null;
     __emberInstalled?: boolean;
+    EmberPrivacy?: NativePrivacy;
   }
 }
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -23,6 +25,13 @@ window.addEventListener('appinstalled', () => {
   window.__emberInstalled = true;
   window.__emberInstallPrompt = null;
 });
+
+// Apply the saved Android privacy preference at cold start, before Privacy can mount.
+try {
+  if (window.localStorage.getItem('ember.secure') === '1') {
+    window.EmberPrivacy?.setSecure(true);
+  }
+} catch { /* private mode or unavailable native bridge */ }
 
 const app = mount(App, { target: document.getElementById('app')! });
 
