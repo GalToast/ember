@@ -144,8 +144,9 @@ for (const f of files) {
 
 // DECK_META sync (game.svelte.ts): static card counts feed the setup library total
 // without loading every deck (offline-prefetch slice). A stale count lies on the
-// counter, so lint pins meta against disk.
-{
+// counter, so lint pins meta against disk. Full-corpus only: per-deck/fixture
+// runs (EMBER_DECK / EMBER_DECKS_DIR) lint synthetic decks meta cannot match.
+if (!onlyDeck && !process.env.EMBER_DECKS_DIR) {
   const src = readFileSync('src/lib/game.svelte.ts', 'utf8');
   const metaBlock = src.match(/DECK_META[^=]*=\s*\{([\s\S]*?)\};/)?.[1] ?? '';
   const meta = Object.fromEntries([...metaBlock.matchAll(/(\w+):\s*\{[^}]*cards:\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
