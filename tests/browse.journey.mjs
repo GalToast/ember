@@ -34,6 +34,32 @@ function check(name, cond, detail = '') {
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
 
+  // next-50 A14 (round-4 #7 remainder): deck chips are ONE scroller row with a real peek,
+  // not a wrapped multi-row block eating first-card space. Measured at 360px.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.waitForTimeout(300);
+  const chipRow = await page.evaluate(() => {
+    const row = document.querySelector('.deckrow');
+    if (!row) return null;
+    const cs = getComputedStyle(row);
+    const chips = [...row.querySelectorAll('.dchip')].map((c) => c.getBoundingClientRect());
+    const rr = row.getBoundingClientRect();
+    return {
+      h: rr.height, mask: cs.maskImage || cs.webkitMaskImage || '', flexWrap: cs.flexWrap,
+      scrollW: row.scrollWidth, clientW: row.clientWidth, rowRight: rr.right,
+      first: chips[0] ? { left: chips[0].left, right: chips[0].right } : null,
+      // affordance slice = visible part of the first chip straddling the row's right edge
+      edge: (() => { const c = chips.find((x) => x.right > rr.right); return c ? { left: c.left, right: c.right } : null; })(),
+      count: chips.length,
+    };
+  });
+  check('deck chips are a single row (height <= 54px at 360px)', !!chipRow && chipRow.h <= 54, chipRow ? `rowH=${Math.round(chipRow.h)} wrap=${chipRow.flexWrap}` : 'no row');
+  check('deck row fade mask present', !!chipRow && /linear-gradient/.test(chipRow.mask), chipRow ? chipRow.mask.slice(0, 60) : 'no row');
+  check('deck row edge peek >= 20px or fully fits', !!chipRow && (chipRow.scrollW <= chipRow.clientW || (!!chipRow.edge && chipRow.rowRight - chipRow.edge.left >= 20)), chipRow ? `edgeSlice=${chipRow.edge ? Math.round(chipRow.rowRight - chipRow.edge.left) : 'none'}px scrollW=${chipRow.scrollW} clientW=${chipRow.clientW}` : 'no row');
+  check('first deck chip fully visible', !!chipRow && !!chipRow.first && chipRow.first.right <= chipRow.rowRight + 1, chipRow && chipRow.first ? `firstRight=${Math.round(chipRow.first.right)} rowRight=${Math.round(chipRow.rowRight)}` : 'no row');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(200);
+
   // 2. Default deck renders a card
   const cardText = await page.getByTestId('browse-card').textContent();
   check('card renders', !!cardText && cardText.length > 10, (cardText || '').slice(0, 40));
