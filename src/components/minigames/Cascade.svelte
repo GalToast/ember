@@ -28,7 +28,7 @@
   } from '../../lib/minigames/cascade';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; names?: { a: string; b: string } } = $props();
 
   const RECORD_KEY = 'ember:cascade:record';
 
@@ -80,6 +80,15 @@
     } catch {
       /* storage is a nicety; the run still counts */
     }
+  });
+
+  // D2: completion (result phase, win or lose) hands back ONE card through the
+  // night's normal draw. Fires once per run; the exit button never calls this.
+  let awardedRun = -1;
+  $effect(() => {
+    if (run.phase !== 'result' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
   });
 
   const start = () => {

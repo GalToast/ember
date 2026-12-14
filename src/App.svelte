@@ -1222,6 +1222,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
     onleave={() => { dispatch({ type: 'CLOSER_LEAVE' }); keep('game', (GAMES as unknown as { [k: string]: { name?: string } | undefined })[closerState?.game ?? '']?.name ?? closerState?.game ?? '', { rounds: closerState?.round?.rally ?? 0 }); }}
+    oncomplete={() => dispatch({ type: 'GAME_AWARD' })}
     backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'wheel' && wheelState}

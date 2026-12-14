@@ -19,8 +19,9 @@ import HotCold from '../../components/minigames/HotCold.svelte';
 import Trade from '../../components/minigames/Trade.svelte';
 
 export interface MinigameEntry {
-  /** the component owns its own stages (intro / run / result) and reports its own exit */
-  component: Component<{ onclose: () => void; names?: { a: string; b: string } }>;
+  /** the component owns its own stages (intro / run / result) and reports its own exit;
+   *  oncomplete (D2) fires once when a run reaches its natural end — never on exit */
+  component: Component<{ onclose: () => void; oncomplete?: () => void; names?: { a: string; b: string } }>;
   /** the pure reducer module, for docs and for tests that want to name it */
   reducer: string;
 }

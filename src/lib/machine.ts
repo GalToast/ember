@@ -75,6 +75,9 @@ export type Event =
   // recap slice 2: tonight's keeper = staging signal, one card, clearable
   | { type: 'KEEPER_PICK'; cardId: string }
   | { type: 'KEEPER_CLEAR' }
+  // D2 coherence: a minigame reached its natural end (win/lose/none) — the
+  // deck answers with ONE card via advanceNight, inside the night ceiling.
+  | { type: 'GAME_AWARD' }
   // ---- games layer (2026-11-20) ----
   | { type: 'SHOOT_START'; mode: ShootMode; returnTo: Screen }
   | { type: 'SHOOT_HIT' }

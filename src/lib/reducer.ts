@@ -349,6 +349,18 @@ export function reducer(state: State, event: Event): State {
        signal. Restricted to cards actually seen tonight, so a stale id from a previous
        night (or a typo'd testid) can never become a staging input. Clearable on purpose:
        the couple can take the pick back at any time (consent scope line in the UI). */
+    case 'GAME_AWARD': {
+      // D2: completion (not exit) deals one card through the SAME advanceNight
+      // path as the play screen — ceiling/decks/seen filtering lives in draw(),
+      // so there is no parallel draw logic to bypass. Guarded to a live night
+      // on the closer screen: a stray award from setup or after the night
+      // ended is a no-op, never a free deal. Cadence cap = Fred line (spec
+      // open item 2); until ruled, one award per completion is the only gate.
+      if (state.screen.type !== 'closer' || state.night.drawIndex <= 0) return state;
+      // count increments at the CALLER (NEXT does the same wrap) — advanceNight
+      // itself only moves drawIndex/seen, so the finale tally needs this.
+      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
+    }
     case 'KEEPER_PICK': {
       if (!state.night.seen.includes(event.cardId)) return state;
       return { ...state, night: { ...state.night, keeper: event.cardId } };
