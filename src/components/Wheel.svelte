@@ -8,6 +8,7 @@
   // EXACTLY under the pointer. The couple sees the segment that takes effect, and
   // onlanded() reports that same segment - the reducer still owns the truth.
   import type { WheelSegment, WheelSegmentId } from '../lib/wheel';
+  import { onDestroy } from 'svelte';
 
   let {
     segments,
@@ -33,6 +34,9 @@
   let finalRotation = $state(0);
   let wheelGroup = $state<SVGGElement | null>(null);
   let frame: number | null = null;
+  // B11 (audit 2026-12-13): unmount mid-spin used to leave the rAF chain running on a
+  // detached element until the 3s spin finished. Cancel on destroy.
+  onDestroy(() => { if (frame !== null) cancelAnimationFrame(frame); });
   /** plain (untracked) so the spin effect never re-enters itself */
   let wasSpinning = false;
 

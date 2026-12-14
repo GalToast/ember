@@ -1,11 +1,19 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   // animated aurora mesh — the 2030 floor. Blue + red orbs drifting, meeting in ember light.
   let hue1 = Math.random() * 360;
   let hue2 = Math.random() * 360;
-  setInterval(() => {
-    hue1 = (hue1 + 137) % 360;
-    hue2 = (hue2 + 89) % 360;
-  }, 9000);
+  // B11 (audit 2026-12-13): this interval used to start at module scope and never
+  // stop — it outlived the component for the app's lifetime. Start on mount, clear on
+  // destroy; and hold still for reduced motion (the hue drift is decoration).
+  onMount(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(() => {
+      hue1 = (hue1 + 137) % 360;
+      hue2 = (hue2 + 89) % 360;
+    }, 9000);
+    return () => clearInterval(id);
+  });
 </script>
 
 <div class="mesh" aria-hidden="true">
