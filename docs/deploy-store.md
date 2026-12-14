@@ -44,6 +44,11 @@ docker build -t ember-rooms .
 docker run -p 8891:8891 -v ember-rooms:/data -e ROOM_STORE=/data ember-rooms
 ```
 
+The Pages deploy workflow already forwards the repository variable
+`VITE_ROOMS_URL` (Settings > Secrets and variables > Actions > Variables), so
+once a store is hosted, setting that variable and re-deploying is the whole
+wiring. Unset, the build is loopback exactly as today.
+
 Then build the app against it:
 
 ```bash

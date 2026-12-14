@@ -57,7 +57,12 @@ jobs:
           npm run check
           npm run lint
           npm test
+      # Room store wiring: set the repository variable VITE_ROOMS_URL (Settings >
+      # Variables) once a store is hosted. Unset = empty env = loopback, exactly
+      # today's behaviour. See docs/deploy-store.md for the three host options.
       - run: npm run build
+        env:
+          VITE_ROOMS_URL: ${{ vars.VITE_ROOMS_URL }}
       # SIDELOAD-ONLY RULING (board 5864, Fred 2026-12-05): explicit heat-10 keeper art ships in
       # the sideloaded APK only. `public/` is a TRACKED dir, so art there would be COMMITTED to
       # this public repo and survive in history — hence a hard gate before the artifact is
