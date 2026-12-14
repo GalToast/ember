@@ -89,6 +89,45 @@ async function fresh(page) {
   check('kept row grew to three', (await page.locator('[data-testid="pause-kept"] .kept-chip').count()) === 3);
   check('arc is labelled for a screen reader', /heat across 3 cards/i.test(await page.getByTestId('pause-heat-arc').getAttribute('aria-label') || ''));
 
+  // ---- slice 2: keeper-pick (design-night-recap §1-4 + review conditions) ----
+  // The couple picks ONE seen card as tonight's keeper; it persists on the night
+  // record (it is the staging signal) and the consent scope is stated in one line.
+  const chips = page.locator('[data-testid="pause-kept"] .kept-chip');
+  check('kept chips are pickable buttons', (await chips.first().evaluate((el) => el.tagName)) === 'BUTTON');
+  const firstChipText = (await chips.first().textContent() || '').trim();
+  await chips.first().click();
+  await page.waitForTimeout(200);
+  check('picked chip is pressed', (await chips.first().getAttribute('aria-pressed')) === 'true');
+  const keeperLine = page.getByTestId('pause-keeper-line');
+  check('keeper line appears after pick', (await keeperLine.count()) === 1);
+  check('keeper line states the consent scope', /art staging only|staging only/i.test(await keeperLine.textContent() || ''), (await keeperLine.textContent() || '').slice(0, 80));
+  check('keeper line is clearable by the couple', (await page.getByTestId('pause-keeper-clear').count()) === 1);
+  const persistedKeeper = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper);
+  check('keeper id persisted on the night record', typeof persistedKeeper === 'string' && persistedKeeper.length > 0, String(persistedKeeper));
+  await page.getByTestId('pause-keeper-clear').click();
+  await page.waitForTimeout(200);
+  check('clear removes the keeper', (await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper ?? null)) === null);
+  check('cleared chip is unpressed', (await chips.first().getAttribute('aria-pressed')) === 'false');
+  await chips.first().click();
+  await page.waitForTimeout(200);
+  check('keeper re-picked before finale', typeof (await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper)) === 'string');
+  check('pause exit is still one tap (primary resume present)', (await page.getByTestId('pause-resume').count()) === 1);
+  await page.getByTestId('pause-resume').click();
+  await page.getByTestId('pause-overlay').waitFor({ state: 'detached', timeout: 5000 });
+
+  // ---- finale recap card: same counted sentences, reconciling with the reducer ----
+  await page.locator('.icon-btn.end').click();
+  await page.getByTestId('end-confirm-yes').click();
+  // warm landing comes first (peak-end): finish it to reach the celebration
+  const finishBtn = page.getByTestId('finish');
+  if (await finishBtn.count()) await finishBtn.click();
+  await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 10000 });
+  const finStats = (await page.getByTestId('finale-recap-stats').textContent()) || '';
+  check('finale shows the recap stats', /3 cards\b/.test(finStats), finStats.slice(0, 60));
+  check('finale stats never say NaN', !/NaN/.test(finStats));
+  check('finale shows the chosen keeper', (await page.getByTestId('finale-keeper').count()) === 1, firstChipText.slice(0, 30));
+  check('finale keeper names a card, not a raw id', /[a-z]/i.test((await page.getByTestId('finale-keeper').textContent()) || ''));
+
   check('zero page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();

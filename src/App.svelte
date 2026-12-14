@@ -156,6 +156,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // persistNight() at the end of dispatch cannot overwrite the new word.
       night.safeword = next.night.safeword;
       night.gatedCard = next.night.gatedCard ?? null;
+      // Recap slice 2: the reducer owns the keeper pick; mirror it or persistNight
+      // would write the night back without it (and the recap UI would never flip).
+      night.keeper = next.night.keeper ?? null;
       // The reducer owns the night's numbers now; these component mirrors must
       // follow it or the dock tally and the finale drift from the real night.
       // (Phase 6 deleted advance(), which was the only thing that wrote them.)
@@ -1146,8 +1149,24 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left · {recapLine.skips} skip{recapLine.skips === 1 ? '' : 's'} left</p>
             {#if recapKept.length}
               <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
-                {#each recapKept as k (k.id)}<span class="kept-chip">{k.label}</span>{/each}
+                {#each recapKept as k (k.id)}
+                  <button
+                    type="button"
+                    class="kept-chip"
+                    class:picked={night.keeper === k.id}
+                    aria-pressed={night.keeper === k.id}
+                    onclick={() => (night.keeper === k.id ? dispatch({ type: 'KEEPER_CLEAR' }) : dispatch({ type: 'KEEPER_PICK', cardId: k.id }))}
+                  >{k.label}</button>
+                {/each}
               </div>
+              <p class="dim keeper-line" data-testid="pause-keeper-line">
+                {#if night.keeper}
+                  Tonight's keeper: {recapKept.find((k) => k.id === night.keeper)?.label ?? 'one card'} · used for art staging only — tap it again or
+                  <button type="button" class="linklike" data-testid="pause-keeper-clear" onclick={() => dispatch({ type: 'KEEPER_CLEAR' })}>clear it</button>.
+                {:else}
+                  Tap one card above to keep it tonight · used for art staging only.
+                {/if}
+              </p>
             {/if}
           </div>
           <button class="btn primary" onclick={togglePause} data-testid="pause-resume">Resume the night</button>
@@ -1239,7 +1258,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null }} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {/if}
 
 <style>
@@ -1284,7 +1303,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .pause-recap { display: flex; flex-direction: column; gap: 10px; }
   .heat-arc { width: 100%; height: 44px; overflow: visible; }
   .kept-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .kept-chip { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); }
+  .kept-chip { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); color: var(--ink); border: 1px solid transparent; min-height: 32px; }
+  .kept-chip.picked { border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember-soft) 28%, transparent); font-weight: 700; }
+  .keeper-line { font-size: 11.5px; margin: 2px 0 0; }
+  .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
   /* #4: the landing's two doors sit side by side; display:contents keeps the dock's flex row
      unchanged so the primary button keeps its stretch. */
   .landing-dock { display: contents; }

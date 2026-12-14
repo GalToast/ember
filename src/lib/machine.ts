@@ -72,6 +72,9 @@ export type Event =
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }
+  // recap slice 2: tonight's keeper = staging signal, one card, clearable
+  | { type: 'KEEPER_PICK'; cardId: string }
+  | { type: 'KEEPER_CLEAR' }
   // ---- games layer (2026-11-20) ----
   | { type: 'SHOOT_START'; mode: ShootMode; returnTo: Screen }
   | { type: 'SHOOT_HIT' }

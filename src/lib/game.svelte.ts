@@ -135,6 +135,13 @@ export interface NightState {
    * Persisted so a reload mid-gate resumes at the prompt, never at the card.
    */
   gatedCard?: Card | null;
+  /**
+   * Tonight's keeper (recap slice 2): the ONE seen card a couple picked in the recap.
+   * It is the staging signal for the art pipeline (keeper art preload / stage-keeper wave)
+   * and nothing else: used for art staging only, inspectable and clearable by the couple.
+   * Optional so existing persisted nights keep working.
+   */
+  keeper?: string | null;
   landing: boolean;
   /**
    * Top heat level this couple has opted into (10-level scale). Cards above it are never dealt.

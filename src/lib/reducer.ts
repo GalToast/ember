@@ -345,6 +345,18 @@ export function reducer(state: State, event: Event): State {
       return next;
     }
 
+    /* recap slice 2: the keeper is tonight's ONE picked card, and it is the art-staging
+       signal. Restricted to cards actually seen tonight, so a stale id from a previous
+       night (or a typo'd testid) can never become a staging input. Clearable on purpose:
+       the couple can take the pick back at any time (consent scope line in the UI). */
+    case 'KEEPER_PICK': {
+      if (!state.night.seen.includes(event.cardId)) return state;
+      return { ...state, night: { ...state.night, keeper: event.cardId } };
+    }
+    case 'KEEPER_CLEAR': {
+      return { ...state, night: { ...state.night, keeper: null } };
+    }
+
     case 'SET_SAFEWORD': {
       const word = event.word.trim();
       if (!word) return state;
