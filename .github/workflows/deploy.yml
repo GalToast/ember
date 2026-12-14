@@ -42,9 +42,6 @@ jobs:
   deploy:
     needs: journeys
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,8 +67,20 @@ jobs:
       - name: assert no explicit art in the Pages artifact
         run: node scripts/assert-no-art.mjs dist
       - uses: actions/configure-pages@v5
+      # ARTIFACT UPLOAD AND DEPLOY MUST BE DIFFERENT JOBS (Fred, 2026-12-14):
+      # with both in one job, deploy-pages@v4 raced the artifact registration and
+      # failed with 'No artifacts named github-pages were found' (run 49336383973,
+      # recap deploy attempt 1). Cross-job needs makes the artifact visible first.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  publish:
+    needs: deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
