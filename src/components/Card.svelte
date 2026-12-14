@@ -5,6 +5,7 @@
   import DeckWatermark from './DeckWatermark.svelte';
   import CardArt from './CardArt.svelte';
   import { haptics } from '../lib/haptics';
+  import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
 
   let cardEl = $state<HTMLElement | null>(null);
   /* UI audit 2026-12-10 #11: the only gesture guidance said "swipe" on every device, including
@@ -71,18 +72,16 @@
     const over = (node: Element | null) => (node ? node.scrollHeight - node.clientHeight : 0);
     const run = () => {
       if (dead || !cardEl) return;
-      let k = 1;
-      cardEl.style.setProperty('--fit', '1');
-      const floor = innerHeight < 500 ? 0.54 : 0.68;
-      const step = 0.04;
-      for (let i = 0; i < 12; i++) {
-        const ts = cardEl.querySelector('.textscroll');
-        const sp = cardEl.querySelector('.speak');
-        if (over(ts) <= 2 && over(sp) <= 2) break;
-        if (k - step < floor) { k = floor; cardEl.style.setProperty('--fit', String(k)); break; }
-        k -= step;
-        cardEl.style.setProperty('--fit', String(k));
-      }
+      // Decision logic lives in lib/card-fit (unit-tested); this component
+      // only applies each scale and reads the two panels' overflow.
+      const k = computeFitScale((scale) => {
+        cardEl!.style.setProperty('--fit', String(scale));
+        return {
+          textOver: over(cardEl!.querySelector('.textscroll')),
+          speakOver: over(cardEl!.querySelector('.speak')),
+        };
+      }, fitFloorForHeight(innerHeight));
+      cardEl.style.setProperty('--fit', String(k));
     };
     run();
     // fonts land after first paint; re-run so the fit reflects the real metrics
