@@ -85,6 +85,10 @@ function check(name, cond, detail = '') {
     { timeout: 10000 },
   );
   check('stage is fallback without a camera', (await page.getByTestId('shoot-screen').getAttribute('data-stage')) === 'fallback');
+  // composition (top50-v2 #30): the arena is vertically centred, not top-hugging dead space
+  const arenaBox = await page.getByTestId('shoot-arena').boundingBox();
+  const vpH = page.viewportSize().height;
+  check('arena is vertically centred', !!arenaBox && Math.abs((arenaBox.y + arenaBox.height / 2) - vpH / 2) <= vpH * 0.15, arenaBox && `${Math.round(arenaBox.y + arenaBox.height / 2)} vs ${vpH / 2}`);
 
   // ---- Test 3: the targets are real, finger-sized buttons ------------------
   console.log('\n--- Test 3: the targets are finger-sized ---');

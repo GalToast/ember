@@ -156,6 +156,26 @@ function check(name, cond, detail = '') {
   }
   await page.waitForTimeout(600);
   check('keyboard reaches Next and Enter advances', reached === 1);
+  // focus-visible ring is actually painted (computed style, not just CSS presence):
+  // re-focus Next by keyboard so :focus-visible applies, then read the outline.
+  await page.evaluate(() => document.querySelector('[data-testid="next"]')?.focus());
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  const ring = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el) return { why: 'no active element' };
+    const cs = getComputedStyle(el);
+    return { testid: el.getAttribute('data-testid'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth };
+  });
+  check('focused control shows a visible focus ring', ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 1, JSON.stringify(ring));
+  // stage first-entry hint appears (top50-v2 #29): entering stage mode shows the
+  // one-time hint naming how fading chrome returns.
+  await page.getByLabel('Fullscreen').click();
+  await page.waitForTimeout(600);
+  const hintCount = await page.locator('.stage-hint').count();
+  check('stage first-entry hint shows', hintCount === 1 && /tap the stage/i.test((await page.locator('.stage-hint').textContent()) || ''));
+  await page.getByLabel('Fullscreen').click(); // exit stage
+  await page.waitForTimeout(400);
 
   // 5. export button appears on celebration and has a name
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
