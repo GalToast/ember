@@ -75,13 +75,27 @@ Two rules that matter more than the list:
 - **Who writes the 1,100 tag decisions?** That is Fred or muse, not a lane: it is a content judgement about his
   own cards.
 
-## Status
+## Status (2026-12-15)
 
-**Not started.** No schema change, no tags on any card. The prototype that motivated it is
-`C:/tmp/ember-setup-v3.html` (variant E), and its honest caveat is printed on the prototype itself.
+**Landed — schema + data:**
+- `Card.tags?: string[]` in `src/lib/schema.ts`; `scripts/lint-deck-tags.mjs` validates tags;
+  `tests/deck-tags.test.mjs` covers both the deck-level legacy array and per-card tags.
+- **extreme: 600/600 cards tagged** with the 16-token vocabulary (commit f7aedc5, union EXK in 4caf6dd;
+  live in `assets/extreme-BFBHCGAY.js`). Distribution: penetration 204 · power-play 175 · teasing-denial 171 ·
+  oral 154 · dirty-talk 141 · hands-mouth-only 131 · toys 91 · anal 86 · outside-bedroom 52 · restraint 48 ·
+  watching 38 · role-play 19 · blindfold 19 · watched 16 · underwear-on 10 · photos-video 2.
+- **draw consumer (in flight, wave1-tags-wt):** `TAG_VOCAB` + `sanitizeExcludedTags` + `NightState.excludedTags`
+  + `draw()` exclusion filter (a card carrying any excluded tag is off tonight; persisted like the ceiling).
 
-The only honest cheap version: tag the **four adult decks** (1,100 cards, 6–9 hours) and give the three
-non-adult decks a single rule-derived `gentle` tag. There is no version that skips `curious` or `afterdark`,
-tempting as it is — they are `adult: true`, so an exclusion has to be able to reach them. My first draft
-proposed tagging only inferno + extreme, which would have shipped 300 adult cards with no category tags at
-all: a consent hole, in the one direction that matters.
+**Still owed:**
+- tag the remaining adult decks: curious 150 · afterdark 150 · inferno 200 · mindfuck 400 (900 cards);
+  the 3 non-adult decks can take a rule-derived `gentle` tag.
+- Setup tag-chip controls (strike-out UI) + journey pin.
+- `soften` rule extension (a soften variant must not carry a tag its parent does not).
+
+**Lint (this branch):** per-card validation — array shape, kebab token, dup-free, membership in the 16-tag
+vocabulary, and partial-coverage FAIL (a half-tagged deck cannot ship). Decks with zero tagged cards are
+advisory only. Deck-level `tags` behaviour unchanged.
+
+The prototype that motivated it is `C:/tmp/ember-setup-v3.html` (variant E), and its honest caveat is
+printed on the prototype itself.
