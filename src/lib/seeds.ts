@@ -13,6 +13,7 @@
  * - Seeds are device-local, like the rest of Ember (no backend, nothing leaves).
  */
 
+import { noteStorageWrite } from './storage-health';
 import type { Card } from './schema';
 
 export interface Seed {
@@ -50,8 +51,11 @@ export function saveSeeds(seeds: Seed[]) {
   try {
     if (seeds.length === 0) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify(seeds));
+    noteStorageWrite(true);
   } catch {
-    /* private mode — seeds are a nicety, never a blocker */
+    // private mode — seeds are a nicety, never a blocker, but the failure
+    // still belongs on the storage-health surface (top50-v2 #13 slice)
+    noteStorageWrite(false);
   }
 }
 

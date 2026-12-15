@@ -78,8 +78,10 @@ export function recordFinishedRun(run: Pick<CascadeState, 'split' | 'agreed'>): 
 export function clearThemes(): void {
   try {
     localStorage.removeItem(THEMES_KEY);
+    noteStorageWrite(true);
   } catch {
-    /* nothing to clear */
+    /* nothing to clear — but a failed clear is still a failed write */
+    noteStorageWrite(false);
   }
 }
 

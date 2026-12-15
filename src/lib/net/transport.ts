@@ -9,6 +9,7 @@
  *   - `loopback` — rooms live in this process. Pass-the-phone, and the harness the seat-privacy tests use.
  *   - `http`     — the store in server/rooms.mjs. Async is a GET with ?since=N; realtime adds an SSE nudge.
  */
+import { noteStorageWrite } from '../storage-health';
 import {
   createRoom,
   join as joinSeat,
@@ -67,8 +68,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
     if (!opts.persistKey) return;
     try {
       localStorage.setItem(opts.persistKey, JSON.stringify([...rooms.values()]));
+      noteStorageWrite(true);
     } catch {
       /* private mode or quota: the session still works, it just will not survive a reload */
+      noteStorageWrite(false);
     }
   };
 

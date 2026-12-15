@@ -13,6 +13,7 @@
 import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport';
 import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
 import { createIdentityWriteQueue } from './identity-write-queue';
+import { noteStorageWrite } from '../storage-health';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
@@ -26,8 +27,10 @@ export const webStore: KeyValueStore = {
   set: (k, v) => {
     try {
       localStorage.setItem(k, v);
+      noteStorageWrite(true);
     } catch {
-      /* private mode: rooms live for the session only */
+      /* private mode: rooms live for the session only — but say so on Privacy */
+      noteStorageWrite(false);
     }
   },
 };
