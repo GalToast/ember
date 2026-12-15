@@ -6,6 +6,8 @@ function vibrate(ms: number) {
 }
 
 export const haptics = {
+  /** fired when a fresh card is dealt in (card-art treatment: the draw lands) */
+  deal: () => vibrate(10),
   /** fired when a card flies out toward "next" */
   next: () => vibrate(12),
   /** fired when a card flies out toward "skip" */
