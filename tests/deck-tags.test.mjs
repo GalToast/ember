@@ -111,5 +111,93 @@ const r5 = runLint();
 assert(r5.exitCode === 1, 'mixed invalid should exit 1. exitCode: ' + r5.exitCode + '. stdout: ' + r5.stdout.substring(0, 200));
 console.log('  PASS');
 
+// ---- test 6: per-card tags valid (vocab tokens) ----
+console.log('--- Test 6: per-card tags valid ---');
+setup();
+writeDeck('card-tagged.json', {
+  name: 'Card Tagged',
+  adult: true,
+  cards: [
+    { id: 'c1', type: 'dare', level: 8, text: 'a', tags: ['oral', 'toys'] },
+    { id: 'c2', type: 'dare', level: 8, text: 'b', tags: ['penetration'] },
+  ],
+});
+const r6 = runLint();
+assert(r6.exitCode === 0, 'per-card valid tags should exit 0. exitCode: ' + r6.exitCode + '. stdout: ' + r6.stdout.substring(0, 300) + ' stderr: ' + r6.stderr.substring(0, 300));
+assert(r6.stdout.includes('2/2 cards tagged'), 'should report 2/2 cards tagged. stdout: ' + r6.stdout.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 7: per-card unknown vocab token ----
+console.log('--- Test 7: per-card unknown vocab ---');
+setup();
+writeDeck('card-unknown.json', {
+  name: 'Card Unknown',
+  adult: true,
+  cards: [{ id: 'c1', type: 'dare', level: 8, text: 'a', tags: ['oral', 'hugging'] }],
+});
+const r7 = runLint();
+const o7 = r7.stdout + r7.stderr;
+assert(r7.exitCode === 1, 'unknown per-card tag should exit 1. exitCode: ' + r7.exitCode + '. out: ' + o7.substring(0, 300));
+assert(o7.includes('not in the 16-tag vocabulary'), 'should name the vocab rule. out: ' + o7.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 8: per-card duplicate tag ----
+console.log('--- Test 8: per-card duplicate ---');
+setup();
+writeDeck('card-dup.json', {
+  name: 'Card Dup',
+  adult: true,
+  cards: [{ id: 'c1', type: 'dare', level: 8, text: 'a', tags: ['oral', 'oral'] }],
+});
+const r8 = runLint();
+const o8 = r8.stdout + r8.stderr;
+assert(r8.exitCode === 1, 'duplicate per-card tag should exit 1. exitCode: ' + r8.exitCode + '. out: ' + o8.substring(0, 300));
+assert(o8.includes('duplicate tag'), 'should say duplicate tag. out: ' + o8.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 9: partial per-card coverage FAIL ----
+console.log('--- Test 9: partial per-card coverage ---');
+setup();
+writeDeck('card-partial.json', {
+  name: 'Card Partial',
+  adult: true,
+  cards: [
+    { id: 'c1', type: 'dare', level: 8, text: 'a', tags: ['oral'] },
+    { id: 'c2', type: 'dare', level: 8, text: 'b' },
+  ],
+});
+const r9 = runLint();
+const o9 = r9.stdout + r9.stderr;
+assert(r9.exitCode === 1, 'partial per-card coverage should exit 1. exitCode: ' + r9.exitCode + '. out: ' + o9.substring(0, 300));
+assert(o9.includes('partial per-card tag coverage'), 'should say partial coverage. out: ' + o9.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 10: per-card empty tags array ----
+console.log('--- Test 10: per-card empty array ---');
+setup();
+writeDeck('card-empty.json', {
+  name: 'Card Empty',
+  adult: true,
+  cards: [{ id: 'c1', type: 'dare', level: 8, text: 'a', tags: [] }],
+});
+const r10 = runLint();
+const o10 = r10.stdout + r10.stderr;
+assert(r10.exitCode === 1, 'empty per-card tags array should exit 1. exitCode: ' + r10.exitCode + '. out: ' + o10.substring(0, 300));
+assert(o10.includes('empty array'), 'should say empty array. out: ' + o10.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 11: untagged cards advisory (no error) ----
+console.log('--- Test 11: per-card untagged advisory ---');
+setup();
+writeDeck('card-untagged.json', {
+  name: 'Card Untagged',
+  adult: true,
+  cards: [{ id: 'c1', type: 'dare', level: 8, text: 'a' }],
+});
+const r11 = runLint();
+assert(r11.exitCode === 0, 'untagged cards should exit 0. exitCode: ' + r11.exitCode + '. out: ' + (r11.stdout + r11.stderr).substring(0, 300));
+assert(r11.stdout.includes('per-card tags absent'), 'should say per-card tags absent. out: ' + r11.stdout.substring(0, 300));
+console.log('  PASS');
+
 console.log(`\n===== Results: ${passed} passed, ${failed} failed =====`);
 if (failed > 0) process.exit(1);

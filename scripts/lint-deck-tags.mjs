@@ -1,7 +1,19 @@
 // Ember lint-deck-tags — validate and report tag coverage for deck JSON files.
-// Validates format when present: array of unique /^[a-z0-9-]+$/ tokens.
-// Prints per-deck tag coverage count.
-// Exit 1 only on malformed/duplicate tags (advisory coverage, not required-yet).
+//
+// Two tag surfaces, both checked here:
+//   1. DECK-LEVEL `deck.tags` (optional): array of unique /^[a-z0-9-]+$/ tokens — the
+//      original shape; kept exactly as before (kebab check + duplicate check).
+//   2. PER-CARD `card.tags` (optional per card, D5 strike-out data): each must be an
+//      array of unique tokens drawn from the 16-tag vocabulary (docs/content-tags.md,
+//      mirrored as TAG_VOCAB in src/lib/game.svelte.ts). Partial coverage is a FAIL:
+//      a deck where some cards carry tags and others do not cannot ship (a ranked
+//      consent feature must not silently treat an untagged card as "no tags").
+//      A deck with zero tagged cards is advisory only (not every adult deck is tagged
+//      yet — only extreme is, 600/600 on 2026-12-15).
+//
+// Exit 1 on: malformed/duplicate deck-level tags, malformed/duplicate/unknown-vocab
+// per-card tags, or partial per-card coverage. Advisory lines (0 tagged / no tags)
+// never fail the run.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,6 +21,14 @@ const DECKS_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
 
 // /^[a-z0-9-]+$/ — lowercase kebab tokens
 const TAG_RE = /^[a-z0-9-]+$/;
+
+// The 16 content-tag vocabulary (docs/content-tags.md §"Proposed taxonomy").
+// Mirrors TAG_VOCAB in src/lib/game.svelte.ts (D5 draw consumer).
+const TAG_VOCAB = new Set([
+  'anal', 'blindfold', 'dirty-talk', 'hands-mouth-only', 'oral', 'outside-bedroom',
+  'penetration', 'photos-video', 'power-play', 'restraint', 'role-play',
+  'teasing-denial', 'toys', 'underwear-on', 'watched', 'watching',
+]);
 
 /**
  * Normalise a tag: trim, lower-case.
@@ -20,7 +40,7 @@ function normalizeTag(raw) {
 }
 
 /**
- * Validate a single deck's tags array.
+ * Validate a single deck's tags array (DECK-LEVEL, unchanged behaviour).
  * Returns an array of [errorMessages, validTagCount].
  */
 function validateDeckTags(tags) {
@@ -62,6 +82,66 @@ function validateDeckTags(tags) {
   return [errors, validCount];
 }
 
+/**
+ * Validate PER-CARD tags arrays (D5 strike-out data).
+ * A card either omits `tags` or carries a non-empty array of unique vocab tokens.
+ * Returns { errors, tagged, total }: tagged = cards with a valid non-empty tags array.
+ * A card with a tags array that has an error is NOT counted as tagged (so a malformed
+ * partial set is also reported as partial coverage).
+ */
+function validateCardTags(cards) {
+  const errors = [];
+  let tagged = 0;
+  if (!Array.isArray(cards)) return { errors, tagged, total: 0 };
+
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i];
+    if (!c || typeof c !== 'object') continue;
+    if (!Object.prototype.hasOwnProperty.call(c, 'tags')) continue;
+    const id = typeof c.id === 'string' && c.id ? c.id : `cards[${i}]`;
+    const t = c.tags;
+
+    if (!Array.isArray(t)) {
+      errors.push(`${id}: tags must be an array`);
+      continue;
+    }
+    if (t.length === 0) {
+      errors.push(`${id}: tags is an empty array (omit the field or add a tag)`);
+      continue;
+    }
+
+    const seen = new Set();
+    let ok = true;
+    for (let j = 0; j < t.length; j++) {
+      const tag = normalizeTag(t[j]);
+      if (tag === null) {
+        errors.push(`${id}: tags[${j}] expected a non-empty string, got ${typeof t[j]}`);
+        ok = false;
+        continue;
+      }
+      if (!TAG_RE.test(tag)) {
+        errors.push(`${id}: tag "${tag}" does not match /^[a-z0-9-]+$/`);
+        ok = false;
+        continue;
+      }
+      if (!TAG_VOCAB.has(tag)) {
+        errors.push(`${id}: tag "${tag}" is not in the 16-tag vocabulary`);
+        ok = false;
+        continue;
+      }
+      if (seen.has(tag)) {
+        errors.push(`${id}: duplicate tag "${tag}"`);
+        ok = false;
+        continue;
+      }
+      seen.add(tag);
+    }
+    if (ok) tagged++;
+  }
+
+  return { errors, tagged, total: cards.length };
+}
+
 const DECK_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
 const files = existsSync(DECK_DIR) ? readdirSync(DECK_DIR).filter((f) => f.endsWith('.json')) : [];
 
@@ -82,27 +162,42 @@ for (const f of files.sort()) {
     continue;
   }
 
+  // ---- deck-level tags (original shape, unchanged semantics) ----
   if (!deck.tags || !Array.isArray(deck.tags)) {
     console.log(`ok ${f}(${deckId}): no tags array present (coverage: 0)`);
-    continue;
+  } else {
+    const [errors, validCount] = validateDeckTags(deck.tags);
+    if (errors.length > 0) {
+      console.error(`FAIL ${f}(${deckId}): tag errors:`);
+      for (const e of errors) console.error(`  - ${e}`);
+      anyError = true;
+    } else {
+      console.log(`ok ${f}(${deckId}): ${validCount} valid unique tag(s)`);
+    }
   }
 
-  const [errors, validCount] = validateDeckTags(deck.tags);
-
-  if (errors.length > 0) {
-    console.error(`FAIL ${f}(${deckId}): tag errors:`);
-    for (const e of errors) {
-      console.error(`  - ${e}`);
-    }
+  // ---- per-card tags (D5 strike-out data) ----
+  const ct = validateCardTags(deck.cards);
+  if (ct.errors.length > 0) {
+    console.error(`FAIL ${f}(${deckId}): per-card tag errors:`);
+    for (const e of ct.errors) console.error(`  - ${e}`);
     anyError = true;
-  } else {
-    console.log(`ok ${f}(${deckId}): ${validCount} valid unique tag(s)`);
+  }
+  if (ct.total > 0) {
+    if (ct.tagged === 0) {
+      // advisory: deck not tagged yet (only extreme is, as of 2026-12-15)
+      console.log(`ok ${f}(${deckId}): per-card tags absent (0/${ct.total} cards tagged)`);
+    } else if (ct.tagged < ct.total) {
+      console.error(`FAIL ${f}(${deckId}): partial per-card tag coverage — ${ct.tagged}/${ct.total} cards tagged`);
+      anyError = true;
+    } else {
+      console.log(`ok ${f}(${deckId}): per-card tags ${ct.tagged}/${ct.total} cards tagged`);
+    }
   }
 }
 
 if (anyError) {
-  console.error('\nLINT FAILED: tag malformed or duplicate');
+  console.error('\nLINT FAILED: tag malformed, duplicate, unknown-vocab or partial coverage');
   process.exit(1);
 }
 console.log('\nLINT PASSED: all deck tags valid');
-process.exit(0);
