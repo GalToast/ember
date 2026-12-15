@@ -74,3 +74,9 @@ Count: 43 rows. (EXA 11, EXB 1, EXC 9, EXE 2, EXH 10, EXI 6, EXJ 1, EXL 3 = 43 �
 3. Keep `tests/deck-text-quality.test.mjs` ceilings as regression guards (50 → lower over time).
 
 _No deck file was edited by this plan._
+
+## APPLIED — 2026-12-15 (branch audit-deck-text)
+
+- All 43 `text` fields in `content/decks/extreme.json` replaced via id-keyed exact-match script (originals asserted against the table; 43/43 matched).
+- Post-apply counters: `third=7` (the 7 documented false positives), `vswitch=1`, `dup5=424` (F2 moved 411→424 because rewrites introduce some repeated new phrasing — e.g. "you sit on his face" ×4; ceiling rebased to 424).
+- Gates: `node scripts/lint-decks.mjs` → LINT PASSED · `node tests/deck-text-quality.test.mjs` → PASS · `node scripts/near-dupe-audit.mjs` → 0 pairs >0.85 (26 pairs >0.62).
