@@ -119,7 +119,37 @@ const isMain = (() => {
 if (isMain) {
   const registry = buildRegistry();
   const json = `${JSON.stringify(registry, null, 2)}\n`;
-  if (process.argv.includes('--write')) {
+  if (process.argv.includes('--check')) {
+    // Drift gate (top50-v2 #12): regenerated registry must equal the committed
+    // file. CI checkouts lack gitignored art-local, so when local art is absent
+    // the committed artStaged section (generated on a dev box) is excluded
+    // rather than failing every CI run.
+    const committedPath = path.join(ROOT, 'docs/counts-registry.json');
+    let committed;
+    try { committed = JSON.parse(readFileSync(committedPath, 'utf8')); }
+    catch { console.error('counts-check: cannot read committed docs/counts-registry.json'); process.exit(1); }
+    const local = JSON.parse(json);
+    // artStaged derives from gitignored dev-box files (art-local/, the regen
+    // source in the main tree): its inputs legitimately differ per checkout,
+    // so it is excluded from drift comparison. decks + tests are the gate.
+    local.artStaged = {};
+    committed.artStaged = {};
+    if (JSON.stringify(local) === JSON.stringify(committed)) {
+      console.log('counts-check: registry matches committed file');
+    } else {
+      const diffs = [];
+      const walk = (x, y, at) => {
+        if (JSON.stringify(x) === JSON.stringify(y)) return;
+        if (x && y && typeof x === 'object' && typeof y === 'object') {
+          for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], at ? `${at}.${k}` : k);
+        } else diffs.push(`${at}: committed=${JSON.stringify(y)} local=${JSON.stringify(x)}`);
+      };
+      walk(local, committed, '');
+      console.error(`counts-check: DRIFT (${diffs.length} paths) — regenerate with: npm run counts`);
+      for (const d of diffs.slice(0, 20)) console.error(`  ${d}`);
+      process.exit(1);
+    }
+  } else if (process.argv.includes('--write')) {
     writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), json);
     console.log(`wrote docs/counts-registry.json — decks ${registry.decks.total} cards · art ${registry.artStaged.present ? registry.artStaged.webp : 'absent (gitignored)'} · journeys ${registry.tests.journey} · unit ${registry.tests.unit} (+net ${registry.tests.net})`);
   } else {

@@ -54,6 +54,7 @@ jobs:
           npm run check
           npm run check:svelte
           npm run lint
+          npm run counts:check
           npm test
       # Room store wiring: set the repository variable VITE_ROOMS_URL (Settings >
       # Variables) once a store is hosted. Unset = empty env = loopback, exactly
