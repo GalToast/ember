@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
-  import { storageHealth } from '../lib/game.svelte';
+  import { storageHealth, noteStorageWrite } from '../lib/game.svelte';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
@@ -52,7 +52,9 @@
 
   function toggleSecure() {
     secure = !secure;
-    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); } catch { /* private mode */ }
+    // B4 follow-through: a failed secure-flag write is a storage failure like any
+    // other — surface it via storageHealth instead of swallowing it here.
+    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); } catch { noteStorageWrite(false); }
   }
 
   /* The privacy promise covers the room store too, not just this phone. When a store is
