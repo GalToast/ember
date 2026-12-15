@@ -14,7 +14,7 @@
    *    chosen). Conflating the last two is how "nothing is hidden" becomes a lie.
    *  - prefers-reduced-motion stops the breathing on sleeping cells.
    */
-  import { DECKS, DECK_META, ALL_DECKS } from '../lib/game.svelte';
+  import { decksStore, DECK_META, ALL_DECKS } from '../lib/game.svelte';
   import { buildMatrix, stepCeiling } from '../lib/heat-matrix';
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
@@ -27,7 +27,6 @@
     locked = false,
     compact = false,
     decksCollapsed = false,
-    version = 0,
     libraryTotal,
   }: {
     heatCeiling: HeatLevel;
@@ -45,8 +44,6 @@
      *  behind a link (which is what pi-0037's falsifier asked for) — but nothing on the bare screen
      *  competes with the vibes for the "you can select things here" shape. */
     decksCollapsed?: boolean;
-    /** bumped by Setup when lazy decks finish loading (bundle slice B) */
-    version?: number;
     /** Static whole-library card count from DECK_META (lint-pinned to disk). Overrides
      *  the loaded-decks sum so the counter stays true before every deck is fetched;
      *  the eligible (awake) number still comes from the loaded model. */
@@ -54,12 +51,13 @@
   } = $props();
 
   // Rows are STATIC (DECK_META order): an unloaded deck still gets its row with
-  // zero histogram until its chunk lands. Reading only resident DECKS made the
+  // zero histogram until its chunk lands. Reading only resident decks made the
   // matrix empty until Setup's mount load finished — a guarantee the offline-
-  // prefetch slice removed. Counts key off `version` bumps as decks arrive.
+  // prefetch slice removed. $decksStore (reactive registry #24) publishes each
+  // deck as its lazy chunk lands, so counts update natively.
   const model = $derived.by(() => {
-    void version;
-    const all = ALL_DECKS.map((id) => DECKS[id] ?? { id, name: DECK_META[id as Exclude<DeckId, 'custom'>].name, adult: DECK_META[id as Exclude<DeckId, 'custom'>].adult, cards: [] });
+    const loaded = $decksStore;
+    const all = ALL_DECKS.map((id) => loaded[id] ?? { id, name: DECK_META[id as Exclude<DeckId, 'custom'>].name, adult: DECK_META[id as Exclude<DeckId, 'custom'>].adult, cards: [] });
     return buildMatrix(all as never[], decks as string[], heatCeiling, 10, libraryTotal);
   });
 

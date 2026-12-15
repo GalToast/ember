@@ -1,10 +1,9 @@
 <script lang="ts">
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
-  import { DECKS, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
+  import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
   import { onMount } from 'svelte';
-  let decksReady = $state(false);
-  onMount(async () => { await loadAllDecks(); decksReady = true; });
+  onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
 
   let {
@@ -29,27 +28,24 @@
   // (review-your-retires: restore or confirm, without hunting for it)
   let initialized = false;
   $effect(() => {
-    if (initialized || !decksReady) return;
-    initialized = true;
+    if (initialized) return;
     const rid = retired[retired.length - 1];
-    if (!rid) return;
+    if (!rid) { initialized = true; return; }
     const d = rid.split('-')[0] as DeckId;
-    const i = DECKS[d]?.cards.findIndex((c) => c.id === rid) ?? -1;
-    if (d && DECKS[d] && i >= 0) {
-      deck = d;
-      index = i;
-    }
+    // Reactive registry (#24): reading $decksStore re-runs this effect when the
+    // deck chunk lands; until then the findIndex misses and we simply wait.
+    const i = $decksStore[d]?.cards.findIndex((c) => c.id === rid) ?? -1;
+    if (i < 0) return;
+    initialized = true;
+    deck = d;
+    index = i;
   });
 
-  // DECKS is a plain-object registry: mutating it is NOT tracked, so deriveds
-  // reading it must key off decksReady or they cache the empty state forever
-  // (the offline-prefetch slice removed Setup's mount loadAllDecks that used
-  // to mask this by populating DECKS before Browse ever mounted).
-  const cards = $derived.by(() => { void decksReady; return DECKS[deck]?.cards ?? []; });
+  const cards = $derived.by(() => $decksStore[deck]?.cards ?? []);
   const counts = $derived.by(() => {
-    void decksReady;
+    const loaded = $decksStore;
     const o: Record<string, number | string> = {};
-    for (const id of ALL_DECKS) o[id] = DECKS[id]?.cards.length ?? '…';
+    for (const id of ALL_DECKS) o[id] = loaded[id]?.cards.length ?? '…';
     return o;
   });
   const card = $derived(cards[index] as Card | undefined);

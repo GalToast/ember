@@ -1,6 +1,7 @@
 import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
+import { writable } from 'svelte/store';
 
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
@@ -57,6 +58,15 @@ export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult:
 
 export const DECKS: Partial<Record<DeckId, Deck>> = {};
 
+// Reactive registry (#24, 2026-12-15): DECKS above is the plain mirror draw()
+// reads synchronously; decksStore is the reactive source components subscribe
+// to ($decksStore). loadDeck publishes to BOTH, so deriveds key off the store
+// natively — replacing the hand-bumped decksLoaded/version/decksReady proxy
+// counters Setup/HeatMatrix/Browse used to maintain. A svelte/store (not
+// $state) because game.test.mjs bundles this module with esbuild and $state
+// has no runtime there (same lesson as storageHealth).
+export const decksStore = writable<Partial<Record<DeckId, Deck>>>({});
+
 const DECK_LOADERS: Record<Exclude<DeckId, 'custom'>, () => Promise<{ default: Deck }>> = {
   spark: () => import('../../content/decks/spark.json') as Promise<{ default: Deck }>,
   closer: () => import('../../content/decks/closer.json') as Promise<{ default: Deck }>,
@@ -73,7 +83,7 @@ export function loadDeck(id: DeckId): Promise<void> {
   if (id === 'custom' || DECKS[id]) return Promise.resolve();
   let pending = deckLoading.get(id);
   if (!pending) {
-    pending = DECK_LOADERS[id]().then((m) => { DECKS[id] = m.default as unknown as Deck; deckLoading.delete(id); });
+    pending = DECK_LOADERS[id]().then((m) => { DECKS[id] = m.default as unknown as Deck; decksStore.update((cur) => ({ ...cur, [id]: DECKS[id] })); deckLoading.delete(id); });
     deckLoading.set(id, pending);
   }
   return pending;

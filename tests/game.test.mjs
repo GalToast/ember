@@ -41,6 +41,23 @@ async function main() {
   ok('bundle emitted', existsSync(ENTRY), ENTRY);
 
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
+
+  // Reactive registry (#24): loadDeck must publish to decksStore (the reactive
+  // source components subscribe to) AND keep the plain DECKS mirror identical
+  // for synchronous draw() reads. Before this, components keyed deriveds off
+  // hand-bumped counters (decksLoaded / version / decksReady proxies).
+  ok('decksStore exported with subscribe', typeof g.decksStore?.subscribe === 'function');
+  if (typeof g.decksStore?.subscribe === 'function') {
+    const seen = [];
+    const unsub = g.decksStore.subscribe((v) => seen.push(v));
+    await g.loadDeck('spark');
+    const snap = seen[seen.length - 1];
+    ok('decksStore publishes spark on loadDeck', !!snap?.spark && snap.spark.cards.length > 0);
+    ok('decksStore subscriber was notified', seen.length >= 2, `notifications=${seen.length}`);
+    ok('DECKS mirror identical to store snapshot', g.DECKS.spark === snap?.spark);
+    unsub();
+  }
+
   await g.loadAllDecks(); // slice B: decks are lazy-loaded now
 
   // F1 updated 2026-11-28: the extreme deck landed under owner ruling A (board 1794520594375), so the

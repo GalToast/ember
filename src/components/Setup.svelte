@@ -1,11 +1,12 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { onMount } from 'svelte';
-  // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
-  let decksLoaded = $state(0);
+  // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
+  // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
+  // still load lazily after first paint (bundle slice B).
   // Offline prefetch (design-offline-prefetch): the old onMount loadAllDecks() warmed
   // all 8 decks speculatively on every setup mount (~1MB, data-saver included). Speculative
   // warming now waits for the deck selection to settle and loads only the chosen decks,
@@ -84,14 +85,14 @@
     node.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   const adultSelected = $derived(hasAdultDeck(decks));
-  const eligibleCount = $derived.by(() => { void decksLoaded; return decks.reduce((sum, id) =>
-    sum + (DECKS[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0); });
+  const eligibleCount = $derived.by(() => decks.reduce((sum, id) =>
+    sum + ($decksStore[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent));
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
-  const safewordRequired = $derived.by(() => { void decksLoaded; return heatCeiling >= NEGOTIATION_GATE && decks.some((id) => DECKS[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)); });
+  const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
   // Install first-run card (below the fold, after the rail): shows until dismissed
   // or installed. Button mirrors Privacy's rule — enabled only by a genuine
   // deferred prompt captured in main.ts, one-shot.
@@ -125,7 +126,7 @@
     installDismissed = true;
     try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
   }
-    const deckCards = (id: DeckId) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? DECKS[id]?.cards.length ?? 0;
+    const deckCards = (id: DeckId, loaded: Partial<Record<DeckId, { cards: unknown[] }>>) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? loaded[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
        cards in the SELECTED decks are under the ceiling — but 'X / Y cards in reach' reads as 'the app
@@ -133,7 +134,7 @@
        deck lands. Both facts are worth keeping: the reachable count is what tonight draws from, the
        library total is what the app actually holds. Computed from DECKS, never hardcoded, because the
        next deck to land changes it. */
-    const libraryTotal = $derived(ALL_DECKS.reduce((sum, id) => sum + deckCards(id), 0));
+    const libraryTotal = $derived.by(() => { const loaded = $decksStore; return ALL_DECKS.reduce((sum, id) => sum + deckCards(id, loaded), 0); });
 
   // --- ITEM 1 (owner task 1794520593112, 2026-11-20) -------------------------------
   // ONE primary selector: the 4 vibe tiles. The 6 deck pills are DEMOTED to an "Advanced"
@@ -148,7 +149,7 @@
   const sameDecks = (a: DeckId[], b: DeckId[]) => a.length === b.length && b.every((d) => a.includes(d));
   const customDecks = $derived(!sameDecks(decks, vibeDecks) && !sameDecks(decks, defaultDecksForMode(mode)));
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
-  const deckSummary = $derived.by(() => { void decksLoaded; return decks.map((d) => DECKS[d]?.name ?? d).join(' · '); });
+  const deckSummary = $derived.by(() => decks.map((d) => $decksStore[d]?.name ?? d).join(' · '));
   const infernoVibe = $derived(mode === 'inferno');
   // OWNER RULING 2026-11-28: Extreme is its own vibe (board 1794520594375). Like Inferno it is one
   // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
@@ -187,7 +188,7 @@
     void (async () => {
       if (!(await prefetchGuardsAllow())) return;
       for (const id of ids) {
-        if (id !== 'custom' && !DECKS[id]) void loadDeck(id).then(() => decksLoaded++);
+        if (id !== 'custom' && !DECKS[id]) void loadDeck(id);
       }
     })();
   });
@@ -206,18 +207,18 @@
     if (key === lastIntentKey) return;
     lastIntentKey = key;
     for (const id of ids) {
-      if (id !== 'custom' && !DECKS[id]) void loadDeck(id).then(() => decksLoaded++);
+      if (id !== 'custom' && !DECKS[id]) void loadDeck(id);
     }
   });
   // Settled-selection prefetch: re-arms on every decks change; only a selection
   // stable for 1.5s reaches the idle scheduler (research-spec condition 1).
   $effect(() => {
     const ids = [...decks];
-    const t = setTimeout(() => schedulePrefetchDecksIdle(ids, () => decksLoaded++), 1500);
+    const t = setTimeout(() => schedulePrefetchDecksIdle(ids), 1500);
     return () => clearTimeout(t);
   });
   $effect(() => {
-    if (advancedOpen) void loadAllDecks().then(() => decksLoaded++);
+    if (advancedOpen) void loadAllDecks();
   });
 </script>
 
@@ -351,7 +352,7 @@
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} version={decksLoaded} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
   {/if}
 
