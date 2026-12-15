@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Card, CardType } from '../lib/schema';
+  import type { Card, CardType, DeckId } from '../lib/schema';
   import Icon from './Icon.svelte';
   import { loadCustom, saveCustom, validateCustom, newCustomCard, type CustomValidation } from '../lib/game.svelte';
 
@@ -71,7 +71,10 @@
       const incoming: Card[] = Array.isArray(data) ? data : data.cards ?? [];
       const existing = new Set(cards.map((c) => c.text.toLowerCase().replace(/\s+/g, ' ').trim()));
       const fresh = incoming.filter((c) => c.text && !existing.has(c.text.toLowerCase().replace(/\s+/g, ' ').trim()));
-      cards = [...cards, ...fresh.map((c) => ({ ...c, id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`, deck: 'custom' }))];
+      // Typed as Card so deck:'custom' narrows to DeckId at the literal — the untyped
+      // spread widened it to string and tripped TS2322 (deploy gate 49635486601; baseline
+      // chore 61e5a20 masked it, this fixes it at source).
+      cards = [...cards, ...fresh.map((c): Card => ({ ...c, id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`, deck: 'custom' as DeckId }))];
       saveCustom(cards);
       importMsg = `imported ${fresh.length} (${incoming.length - fresh.length} skipped as duplicates)`;
     } catch { importMsg = 'that file did not parse'; }
