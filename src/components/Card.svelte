@@ -300,6 +300,8 @@
   data-type={shown.type}
   style="{dragStyle} {flyStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
   data-testid="card"
+  role="group"
+  aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
@@ -312,7 +314,7 @@
   <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} />
 
   {#if hint}
-    <div class="swipe-hint {hint} pop">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
+    <div class="swipe-hint {hint} pop" aria-hidden="true">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
   {#if shown.bomb && !isSoft && !hideBadge}
@@ -331,13 +333,13 @@
     </span>
   </header>
 
-  <div class="textscroll" class:more={overflowing} bind:this={textWrap}
+  <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
        onscroll={() => updateOverflow()}>
     <p class="text {sizeClass}" bind:this={textEl}>{shown.text}</p>
   </div>
 
   {#if shown.speak && !isSoft}
-    <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} onscroll={() => updateSpeakOverflow()}>
+    <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" aria-label="Say this while it happens" onscroll={() => updateSpeakOverflow()}>
       <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
       <p>{shown.speak}</p>
     </aside>

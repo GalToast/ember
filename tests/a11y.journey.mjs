@@ -177,6 +177,29 @@ function check(name, cond, detail = '') {
   await page.getByLabel('Fullscreen').click(); // exit stage
   await page.waitForTimeout(400);
 
+  // 4b. card surface itself (audit 2026-12-15: Card.svelte aria inventory was 2 hits —
+  // the play surface was a bare pointer-only div; dock buttons carry the actions).
+  const cardA11y = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]');
+    const ts = document.querySelector('.textscroll');
+    const hints = [...document.querySelectorAll('.swipe-hint')];
+    return {
+      role: card?.getAttribute('role'),
+      label: card?.getAttribute('aria-label') || '',
+      tsTab: ts?.getAttribute('tabindex'),
+      tsLabel: ts?.getAttribute('aria-label') || '',
+      hintsHidden: hints.every((h) => h.getAttribute('aria-hidden') === 'true'),
+      hints: hints.length,
+      heatText: document.querySelector('[data-testid="heat-level"]')?.textContent?.trim() || '',
+    };
+  });
+  check('card region is a labelled group (type + heat)', cardA11y.role === 'group' && /heat level \d+ of 10/.test(cardA11y.label), JSON.stringify(cardA11y));
+  check('swipe hint is AT-hidden (dock buttons carry the action)', cardA11y.hintsHidden, `${cardA11y.hints} hint(s)`);
+  check('prompt scroll region is keyboard-focusable + labelled', cardA11y.tsTab === '0' && /prompt/i.test(cardA11y.tsLabel), JSON.stringify(cardA11y));
+  const tsFocused = await page.evaluate(() => { document.querySelector('.textscroll')?.focus(); return document.activeElement?.classList.contains('textscroll') === true; });
+  check('prompt region actually takes focus', tsFocused);
+  check('heat level is real readable text', /Heat \d+ of 10/.test(cardA11y.heatText), cardA11y.heatText);
+
   // 5. export button appears on celebration and has a name
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
   await page.getByTestId('dock-more').click();
