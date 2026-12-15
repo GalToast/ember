@@ -3,6 +3,7 @@
   import Setup from './components/Setup.svelte';
   import Splash from './components/Splash.svelte';
   import CardView from './components/Card.svelte';
+  import PauseRecap from './components/PauseRecap.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import type { Component } from 'svelte';
@@ -1190,40 +1191,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
                on-device explanation — only title tooltips, which do not exist on touch. The pause
                screen is the night's manual: the dock legend lives here, at zero play-screen cost. -->
           <p class="pause-legend dim">your dock — soften · skip · never again · request · games · next · end</p>
-          <div class="pause-recap" data-testid="pause-recap">
-            {#if recapArc}
-              <svg class="heat-arc" viewBox="0 0 280 44" preserveAspectRatio="none" role="img" aria-label={`heat across ${recapArc.points.length} card${recapArc.points.length === 1 ? '' : 's'} tonight`} data-testid="pause-heat-arc" data-points={recapArc.points.length}>
-                {#if recapArc.points.length > 1}
-                  <path d={recapArc.path} fill="none" stroke="var(--ember-soft)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-                {/if}
-                <circle cx={recapArc.points[recapArc.points.length - 1].x} cy={recapArc.points[recapArc.points.length - 1].y} r="3" fill="var(--ember-soft)" />
-              </svg>
-            {:else}
-              <p class="dim" data-testid="pause-empty">No cards yet.</p>
-            {/if}
-            <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left · {recapLine.skips} skip{recapLine.skips === 1 ? '' : 's'} left</p>
-            {#if recapKept.length}
-              <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
-                {#each recapKept as k (k.id)}
-                  <button
-                    type="button"
-                    class="kept-chip"
-                    class:picked={night.keeper === k.id}
-                    aria-pressed={night.keeper === k.id}
-                    onclick={() => (night.keeper === k.id ? dispatch({ type: 'KEEPER_CLEAR' }) : dispatch({ type: 'KEEPER_PICK', cardId: k.id }))}
-                  >{k.label}</button>
-                {/each}
-              </div>
-              <p class="dim keeper-line" data-testid="pause-keeper-line">
-                {#if night.keeper}
-                  Tonight's keeper: {recapKept.find((k) => k.id === night.keeper)?.label ?? 'one card'} · used for art staging only — tap it again or
-                  <button type="button" class="linklike" data-testid="pause-keeper-clear" onclick={() => dispatch({ type: 'KEEPER_CLEAR' })}>clear it</button>.
-                {:else}
-                  Tap one card above to keep it tonight · used for art staging only.
-                {/if}
-              </p>
-            {/if}
-          </div>
+          <PauseRecap
+            arc={recapArc}
+            stats={recapLine}
+            kept={recapKept}
+            keeperId={night.keeper}
+            onToggleKeeper={(id) => (night.keeper === id ? dispatch({ type: 'KEEPER_CLEAR' }) : dispatch({ type: 'KEEPER_PICK', cardId: id }))}
+            onClearKeeper={() => dispatch({ type: 'KEEPER_CLEAR' })}
+          />
           <button class="btn primary" onclick={togglePause} data-testid="pause-resume">Resume the night</button>
         </div>
       </div>
@@ -1356,13 +1331,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }
   .pause-legend { font-size: 11.5px; letter-spacing: 0.04em; }
-  .pause-recap { display: flex; flex-direction: column; gap: 10px; }
-  .heat-arc { width: 100%; height: 44px; overflow: visible; }
-  .kept-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .kept-chip { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); color: var(--ink); border: 1px solid transparent; min-height: 32px; }
-  .kept-chip.picked { border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember-soft) 28%, transparent); font-weight: 700; }
-  .keeper-line { font-size: 11.5px; margin: 2px 0 0; }
-  .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
   /* #4: the landing's two doors sit side by side; display:contents keeps the dock's flex row
      unchanged so the primary button keeps its stretch. */
   .landing-dock { display: contents; }
