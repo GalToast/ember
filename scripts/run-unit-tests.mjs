@@ -50,6 +50,7 @@ export const UNIT_TESTS = [
   ['tests/strip-quoted-speech.test.mjs'],
   ['tests/lint-decks-text-cap.test.mjs'],
   ['tests/lint-decks-quote-sense.test.mjs'],
+  ['tests/deck-text-quality.test.mjs'],
   ['tests/preflight-extreme-import.test.mjs'],
   ['tests/frame-stats.test.mjs'],
   ['tests/art-recipe.test.mjs'],
