@@ -5,6 +5,7 @@
  *   node scripts/run-journeys.mjs --only=matrix      suites whose filename contains "matrix"
  *   node scripts/run-journeys.mjs --list             print the selection and exit (no browser)
  *   node scripts/run-journeys.mjs --list --only=a11y
+ *   node scripts/run-journeys.mjs --check            orphan guard: journey suites on disk == docs/counts-registry.json tests.journey (no browser)
  *
  * `--only` exists because a full pass is ~4 minutes and debugging one suite meant paying for all 19.
  *
@@ -23,6 +24,30 @@ const listOnly = args.includes('--list');
 const all = readdirSync('tests')
   .filter((f) => f.endsWith('.journey.mjs'))
   .sort();
+
+// --check: journey suites are auto-discovered, so a deleted suite vanishes silently from the count.
+// Compare what's on disk against the canonical registry (regenerate: node scripts/count-registry.mjs).
+// Exit 1 on drift; EMBER_COUNTS_REGISTRY lets a test point this at a fixture.
+if (args.includes('--check')) {
+  let registry;
+  try {
+    registry = JSON.parse(readFileSync(process.env.EMBER_COUNTS_REGISTRY || 'docs/counts-registry.json', 'utf8'));
+  } catch (e) {
+    console.error(`--check: cannot read counts registry: ${e.message}`);
+    process.exit(1);
+  }
+  const registered = registry?.tests?.journey;
+  if (typeof registered !== 'number') {
+    console.error('--check: docs/counts-registry.json has no tests.journey number');
+    process.exit(1);
+  }
+  if (registered !== all.length) {
+    console.error(`FAIL journey suite drift: ${all.length} on disk vs ${registered} in docs/counts-registry.json — regenerate with \`node scripts/count-registry.mjs\``);
+    process.exit(1);
+  }
+  console.log(`ok   journey suites match registry (${all.length})`);
+  process.exit(0);
+}
 
 /**
  * A suite that cannot run here may say so with exit code 3 ("precondition missing") instead of pretending to fail or

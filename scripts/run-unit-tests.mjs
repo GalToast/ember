@@ -42,6 +42,7 @@ export const UNIT_TESTS = [
   ['tests/resume-reducer.test.mjs'],
   ['tests/apk-path.test.mjs'],
   ['tests/journey-runner-filter.test.mjs'],
+  ['tests/journey-orphan-guard.test.mjs'],
   ['tests/sw-cache.test.mjs'],
   ['tests/heat-ceiling.test.mjs'],
   ['tests/lint-art.test.mjs'],
