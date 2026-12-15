@@ -7,18 +7,27 @@ they were read. A message decays; this file is meant to be updated.
 Update it at the end of any session that changes behaviour. One line per change, newest first, with the
 commit sha — that is all it needs to be.
 
-## State now — 2026-12-15 (measured, ef1b)
+## State now — 2026-12-15 (measured, pi-main 01a261b3)
 
-- Gate + master both at `1b5ecf3` (0 commits apart). Live site serves the current tree (deploy run for
-  `1b5ecf3` completed; hash read at the time: see board #8364).
+- Gate at `3a3c8ea` / master at `a47a269` (master FF pending at this read; the a47a269 deploy was in
+  flight). Last confirmed live read: `index-DdPUdXzj.js` (f7aedc5 build — funnel rooms URL + 600
+  extreme tags baked).
 - Cards: **1,800 across 8 decks** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150,
   inferno 200, extreme 600, mindfuck 400). Extreme art_spec coverage 600/600.
-- Staged art: **195 webp** (registry union of seed report + disk, `b093883`).
-- Suites: **44 journey files, 54 unit suites, 12 net suites** (`npm run counts`; unit runner lists 56
-  suites incl. net). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
-- Landed since the 2026-11-30 snapshot below: deploy master live + split publish job, store privacy
-  export/delete, SW cache-hash + new-version prompt, offline prefetch, night recap slices 1+2, D1/D2,
-  card-art treatment, B5/B6/B8/B11/B12, CI rooms-probe fix (1b5ecf3), deck-text audit.
+- Per-card content tags (16-token vocab, gate 3a3c8ea): extreme 600 + afterdark 150 + curious 150 +
+  inferno 200 = **1,100 of 1,500 adult cards**. Non-adult decks (spark/closer/slowburn) deliberately
+  untagged — the vocab is sexual-content; a `gentle` token would be a vocabulary release. Per-card
+  lint fails partial coverage; 0-tagged decks are advisory.
+- Staged art: **195 webp** (docs/counts-registry.json `artStaged`; byPrefix EXA 10 · EXB 17 · EXC 8 ·
+  EXD 13 · EXE 1 · EXH 13 · EXI 33 · EXJ 47 · EXK 25 · EXL 28).
+- Suites: **47 journey files, 63 unit suites, 13 net suites** (docs/counts-registry.json; `npm run
+  counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
+- Landed 2026-12-15 (newest last unless noted): rooms store hosted via Tailscale funnel + VITE_ROOMS_URL
+  baked live · ceiling auto-8 d16b369 · card-art layout fix 04b177e · strike-out draw filter 08ca83d +
+  Setup chips 5644312 · per-card tag lint 43f8ecc · afterdark/curious/inferno tags
+  110a8cd/853305b/3a3c8ea · type baseline 9→0 a255a47 · privacy diagnostics 14d3b40 · font-scale 1.3
+  contracts a47a269 · seen-memory e490dc0 · reactive registry dda0f35 · timer hairline 017c769 ·
+  card a11y 96d9012 · safeword fuzz + C2b cfac366 · extreme tags 847c2ce/4caf6dd/f7aedc5.
 - The dated snapshots below are kept as history; where they disagree with this section, this section wins.
 - `fitfloor` (this commit): art cards fit to the 0.54 floor at any height + `touch-action: pan-y` on `.textscroll` + no-wrap heat meta (S23 frame defects, card-fit + consent PASS).
 
