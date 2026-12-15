@@ -45,6 +45,15 @@ export function clampLevel(n: number | undefined | null): HeatLevel {
   return r as HeatLevel;
 }
 
+/** Full deck structure as stored in content/decks/*.json (measured shape:
+ *  id/name/adult/cards — decks carry NO blurb field; cards may carry art_spec. */
+export interface Deck {
+  id: DeckId;
+  name: string;
+  adult: boolean;
+  cards: Card[];
+}
+
 export interface Card {
   id: string;
   deck: DeckId;

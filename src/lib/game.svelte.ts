@@ -212,6 +212,19 @@ export interface NightState {
   seeds?: import('./seeds').Seed[];
 }
 
+/** Default night values — used by loadNight() as the base before spreading the persisted night.
+ *  Order matters: defaults first, then persisted night overrides — this is semantically correct
+ *  (the stored night wins), but TypeScript warns about duplicate keys. A named constant
+ *  avoids the warning while preserving the exact same runtime behavior. */
+const DEFAULT_NIGHT_BASE: Omit<NightState, 'mode' | 'decks' | 'cardId' | 'count' | 'skips' | 'seen' | 'drawIndex' | 'lastBombIndex' | 'heatCeiling' | 'lastType' | 'typeRun' | 'seeds' | 'ptp'> = {
+  loveCounts: {},
+  safeword: '',
+  landing: false,
+  tokens: { a: 3, b: 3 },
+  turn: 'a',
+  release: { holder: 'a', state: 'held' },
+};
+
 export function loadNight(): NightState | null {
   try {
     const raw = localStorage.getItem(NIGHT_KEY);
@@ -225,7 +238,7 @@ export function loadNight(): NightState | null {
         // Fuzz-verified (tests/safeword-fuzz.test.mjs C2b, ENGINE-SEV4-HOLDS): a numeric/object cardId
         // rides through on the `|| n.gatedCard` branch and crashes App resume's cardId.split.
         // Sanitize AFTER the spread so a corrupt id can never reach resume(), gated path included.
-        return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n, cardId: typeof n.cardId === 'string' && n.cardId.length > 0 ? n.cardId : null };
+        return { ...DEFAULT_NIGHT_BASE, ...n, cardId: typeof n.cardId === 'string' && n.cardId.length > 0 ? n.cardId : null };
       }
     }
   } catch { /* ignore */ }

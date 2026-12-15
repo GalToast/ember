@@ -1,12 +1,8 @@
 {
   "version": 1,
   "counts": {
-    "src/lib/game.svelte.ts": {
-      "errors": 6,
-      "warnings": 0
-    },
     "src/components/Setup.svelte": {
-      "errors": 2,
+      "errors": 1,
       "warnings": 0
     },
     "src/components/Card.svelte": {
@@ -14,11 +10,11 @@
       "warnings": 0
     },
     "src/components/Browse.svelte": {
-      "errors": 2,
+      "errors": 1,
       "warnings": 0
     },
     "src/components/CustomDeck.svelte": {
-      "errors": 2,
+      "errors": 1,
       "warnings": 0
     },
     "src/components/Celebration.svelte": {
@@ -35,7 +31,7 @@
     }
   },
   "totals": {
-    "errors": 18,
+    "errors": 9,
     "warnings": 0
   }
 }
