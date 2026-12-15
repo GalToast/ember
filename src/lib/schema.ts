@@ -64,4 +64,12 @@ export interface Card {
   bomb?: boolean;
   /** love language this card primarily hits: words of affirmation | quality time | physical touch | acts of service | receiving gifts */
   love?: 'words' | 'time' | 'touch' | 'service' | 'gifts';
+  /**
+   * Optional lowercase kebab-format tag tokens for content discovery and strike-out filtering.
+   * One tag per card; duplicates are an error at lint time.
+   * Strikethrough filtering: tags listed here are excluded from card text during setup when
+   * the strike-out rule is active. This keeps the card's visible text clean of repeated or
+   * thematically redundant terms.
+   */
+  tags?: string[];
 }
