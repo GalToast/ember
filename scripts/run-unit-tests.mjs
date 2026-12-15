@@ -56,6 +56,7 @@ export const UNIT_TESTS = [
   ['tests/lint-decks-quote-sense.test.mjs'],
   ['tests/deck-text-quality.test.mjs'],
   ['tests/deck-tags.test.mjs'],
+  ['tests/disk-floor.test.mjs'],
   ['tests/preflight-extreme-import.test.mjs'],
   ['tests/frame-stats.test.mjs'],
   ['tests/art-recipe.test.mjs'],
