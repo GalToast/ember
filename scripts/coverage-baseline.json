@@ -1,0 +1,4 @@
+{
+  "floorPct": 83.1,
+  "note": "Raise only, never lower. BLOCK coverage of src/** seen blocks, measured by scripts/coverage-report.mjs --run (unit suites). Line % is context only (V8 function ranges inflate it)."
+}
