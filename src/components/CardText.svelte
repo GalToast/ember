@@ -85,7 +85,11 @@
        even though .card sets touch-action:none for swipe capture (S23 clip frame) */
     touch-action: pan-y;
     flex: 1 1 auto;
-    min-height: 5.5em;
+    /* min-height:0 (fontscale13 pin, support lane #8634): at font_scale 1.3
+       the old 5.5em floor + flex min-content sizing let this panel outgrow
+       the card (+129px measured); 0 lets it shrink and scroll internally.
+       Wide layout was already 0 via the landscape rule below. */
+    min-height: 0;
     width: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -140,6 +144,7 @@
        prompt 203px + timer 112px + badges, the speak block had 138px for 88 chars and clipped
        mid-word with no cue. Cap tighter and let it scroll; the fade below applies when more content remains. */
     flex: 0 1 auto;
+    min-height: 0; /* shrink+scroll at font_scale 1.3 instead of pushing out (see .textscroll) */
     /* 34% not 30% (2026-11-25): #app now reserves the S23's cutout (32.7dp), which cost the card
        34px of height and pushed the speak panel to a 14px clip on the pinned slowburn-006 card.
        The panel is the part that should grow — it is bounded by the 260-char fit envelope anyway —
