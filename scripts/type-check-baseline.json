@@ -1,14 +1,5 @@
 {
   "version": 1,
   "signature": "relative-file | ERROR | code | normalized-message",
-  "diagnostics": {
-    "src/components/Browse.svelte | ERROR | 2367 | This comparison appears to be unintentional because the types 'false' and 'true' have no overlap.": 1,
-    "src/components/Card.svelte | ERROR | 2741 | Property 'align' is missing in type 'HTMLElement' but required in type 'HTMLDivElement'.": 1,
-    "src/components/Celebration.svelte | ERROR | 18046 | 'v' is of type 'unknown'.": 1,
-    "src/components/Celebration.svelte | ERROR | 2339 | Property 'loves' does not exist on type '{ date: string; cards: number; mode: string; }'.": 1,
-    "src/components/CustomDeck.svelte | ERROR | 2339 | Property 'author' does not exist on type 'Card'.": 1,
-    "src/components/Setup.svelte | ERROR | 2353 | Object literal may only specify known properties, and '\"use\"' does not exist in type 'HTMLProps<\"div\", HTMLAttributes<any>>'.": 1,
-    "src/components/Shoot.svelte | ERROR | 2322 | Type '\"target\"' is not assignable to type 'IconName'.": 1,
-    "src/components/Wheel.svelte | ERROR | 7006 | Parameter 's' implicitly has an 'any' type.": 2
-  }
+  "diagnostics": {}
 }

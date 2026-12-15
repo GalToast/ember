@@ -22,6 +22,18 @@
     onskip,
     onsoften,
     onexit,
+  }: {
+    segments: WheelSegment[];
+    targetId: WheelSegmentId;
+    spinning: boolean;
+    landedId?: WheelSegmentId | null;
+    promise?: string;
+    controls?: boolean;
+    onlanded?: (id: WheelSegmentId) => void;
+    onaccept?: () => void;
+    onskip?: () => void;
+    onsoften?: () => void;
+    onexit?: () => void;
   } = $props();
 
   const CX = 175;

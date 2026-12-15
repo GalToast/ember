@@ -423,7 +423,7 @@
   </div>
   {/if}
   {#if warn}
-    <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
+    <div class="warning pop" data-testid="inferno-warning" use:warnReveal>
       <Icon name="warning" size={18} />
       <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
     </div>

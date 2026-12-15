@@ -73,6 +73,8 @@ export interface Card {
   bomb?: boolean;
   /** love language this card primarily hits: words of affirmation | quality time | physical touch | acts of service | receiving gifts */
   love?: 'words' | 'time' | 'touch' | 'service' | 'gifts';
+  /** custom-deck author seat ('a' | 'b'); absent on base decks */
+  author?: string;
   /**
    * Optional lowercase kebab-format tag tokens for content discovery and strike-out filtering.
    * One tag per card; duplicates are an error at lint time.

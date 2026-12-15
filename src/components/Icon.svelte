@@ -4,7 +4,7 @@
   export type IconName =
     | 'truth' | 'dare' | 'challenge' | 'ice' | 'topic'
     | 'bomb' | 'flame' | 'timer' | 'pass' | 'skip' | 'soften' | 'end' | 'expand' | 'heart' | 'warning' | 'ban'
-    | 'pause' | 'play' | 'volume' | 'volume-x' | 'back' | 'request';
+    | 'pause' | 'play' | 'volume' | 'volume-x' | 'back' | 'request' | 'target';
   let { name, size = 20 }: { name: IconName; size?: number } = $props();
 
   // One consistent set (2026-11-25). The previous paths were deliberately "organic" — hand-wobbled
@@ -15,6 +15,9 @@
   const paths: Record<IconName, string> = {
     // TRUTH — speech bubble with two lines (a statement being made)
     truth: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9.2L5 19.4V16a2.5 2.5 0 0 1-1-2V6.5A2.5 2.5 0 0 1 6.5 4Z M9 9h6 M9 12h4',
+
+    // TARGET — concentric rings + centre dot (Shoot fallback target)
+    target: 'M12 21a9 9 0 1 1 9-9M12 18a6 6 0 1 1 6-6M12 15a3 3 0 1 1 3-3M12 12h.01',
 
     // DARE — lightning bolt, symmetric about the vertical axis
     dare: 'M13.2 2.5 5.5 13.2h5.1L10.8 21.5l7.7-10.7h-5.1l-.2-8.3Z',

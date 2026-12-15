@@ -124,7 +124,7 @@
   });
 
   /* Speak overflow tracking - mirrors textscroll pattern */
-  let speakWrap = $state<HTMLDivElement | null>(null);
+  let speakWrap = $state<HTMLElement | null>(null);
   let speakOverflowing = $state(false);
   function updateSpeakOverflow() {
     const w = speakWrap;
