@@ -68,6 +68,12 @@ async function main() {
 
   // Start from edge=6 (default) — boolean asserts (string conds are vacuous-truthy)
   check('edge starts at 6', (await getAriaNow()) === 6, String(await getAriaNow()));
+  // CI flake (2026-12-15): right after `begin` the matrix can render 0 awake while the lazy deck
+  // chunks load, so the first sample read 0 and "edge1 < edge6" failed (90 < 0). Wait for settle.
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
+    return !!b && Number(b.textContent) > 0;
+  }, { timeout: 15000 });
   const awakeAt6 = Number(await getAwakeNow());
 
   // Home -> edge 1 (settled-state assert: count must DROP below the edge-6 value)
