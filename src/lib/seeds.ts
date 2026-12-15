@@ -14,6 +14,7 @@
  */
 
 import type { Card } from './schema';
+import { noteStorageWrite } from './storage-health.ts';
 
 export interface Seed {
   /** who wrote it */
@@ -42,21 +43,26 @@ export function loadSeeds(): Seed[] {
       .filter((s) => s && (s.who === 'a' || s.who === 'b') && typeof s.wish === 'string' && s.wish.trim())
       .map((s) => ({ who: s.who, wish: String(s.wish).trim().slice(0, 180), boundary: String(s.boundary ?? '').trim().slice(0, 180) }));
   } catch {
+    // private mode or corrupt — no seeds this session, no state change
     return [];
   }
 }
 
 export function saveSeeds(seeds: Seed[]) {
+  // Seeds are user-written text: a failed save loses words, so surface it
+  // via storageHealth like every other storage write (B5) instead of
+  // swallowing it as a nicety. Still never blocks the night flow.
   try {
     if (seeds.length === 0) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify(seeds));
+    noteStorageWrite(true);
   } catch {
-    /* private mode — seeds are a nicety, never a blocker */
+    noteStorageWrite(false);
   }
 }
 
 export function clearSeeds() {
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(KEY); noteStorageWrite(true); } catch { noteStorageWrite(false); }
 }
 
 /** Card numbers where a seed arrives: early enough to shape the night, late enough

@@ -43,6 +43,7 @@ export function loadThemes(): ThemeRecord {
     const raw = localStorage.getItem(THEMES_KEY);
     return raw ? sanitizeNames(JSON.parse(raw)) : {};
   } catch {
+    // private mode or corrupt record — empty record, no state change
     return {};
   }
 }
@@ -76,10 +77,13 @@ export function recordFinishedRun(run: Pick<CascadeState, 'split' | 'agreed'>): 
 }
 
 export function clearThemes(): void {
+  // State-changing remove: surface failure like saveThemes does (B5) —
+  // a swallowed failure leaves the cleared record alive next session.
   try {
     localStorage.removeItem(THEMES_KEY);
+    noteStorageWrite(true);
   } catch {
-    /* nothing to clear */
+    noteStorageWrite(false);
   }
 }
 
