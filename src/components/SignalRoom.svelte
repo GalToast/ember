@@ -38,6 +38,8 @@
       error = String((e as Error).message ?? e);
       return;
     }
+    // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
+    error = client.lastError ?? '';
     view = project(client.events, seat);
     /**
      * ONE WRITE for cursor and turn.

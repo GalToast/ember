@@ -244,6 +244,12 @@ export class RoomClient {
   private last: Pull | null = null;
   /** events this client has actually seen, oldest first — the local view for status and staleness */
   private seen: RoomEvent[] = [];
+  /**
+   * Net health (B4 slice 2): the last transport failure's message, or null when the
+   * last pull/send succeeded. A failed pull used to throw into each room screen's
+   * bare catch, so a dead store looked exactly like "partner hasn't moved".
+   */
+  lastError: string | null = null;
   private unsubscribe: (() => void) | null = null;
 
   constructor(transport: Transport, code: string, seat: Seat, senderId: SeatId, cursor: Cursor = 0) {
@@ -256,7 +262,14 @@ export class RoomClient {
 
   /** Pull anything new and advance the cursor. Idempotent: a pull with no news changes nothing. */
   async catchUp(): Promise<RoomEvent[]> {
-    const pull = await this.transport.pull(this.code, this.seat, this.cursor);
+    let pull: Pull;
+    try {
+      pull = await this.transport.pull(this.code, this.seat, this.cursor);
+      this.lastError = null;
+    } catch (e) {
+      this.lastError = String((e as Error).message ?? e);
+      return [];
+    }
     this.last = pull;
     // dedupe by seq: our own event may already be in `seen` because send() records it optimistically
     const known = new Set(this.seen.map((e) => e.seq));
@@ -291,9 +304,11 @@ export class RoomClient {
        * only moves in catchUp(), and our own event is recorded in `seen` so the UI shows it immediately.
        */
       this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at: now });
+      this.lastError = null;
       return { ok: true };
     } catch (e) {
-      return { ok: false, reason: String((e as Error).message ?? e) };
+      this.lastError = String((e as Error).message ?? e);
+      return { ok: false, reason: this.lastError };
     }
   }
 
