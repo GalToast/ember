@@ -154,6 +154,43 @@ export async function syncRoomTurn(code: string, yourMove: boolean, seat: 'a' | 
   });
 }
 
+let refreshInflight: Promise<number> | null = null;
+
+/**
+ * Foreground recheck (top50-v2 #5): pull every room this device knows once and
+ * bring the stored turns current, returning how many are waiting on this seat.
+ * Async play means the partner moved while this app was backgrounded or closed;
+ * without a regain hook the stored turn (and the icon badge) stay stale until
+ * the hub happens to mount. Null-turn rooms are left untouched: `turn: null`
+ * means "either of you may move", and syncRoomTurn's boolean would corrupt it.
+ * One dead room never blocks the rest. Concurrent calls share one run.
+ */
+export function refreshWaitingRooms(): Promise<number> {
+  if (refreshInflight) return refreshInflight;
+  refreshInflight = (async () => {
+    try {
+      const identity = await getIdentity();
+      const transport = getTransport();
+      let waiting = 0;
+      for (const room of identity.rooms) {
+        try {
+          const pull = await transport.pull(room.code, room.seat, room.cursor);
+          if (pull.turn === null) continue;
+          const mine = pull.turn === room.seat;
+          if (mine) waiting++;
+          await syncRoomTurn(room.code, mine, room.seat);
+        } catch {
+          /* one unreachable room must not block the rest */
+        }
+      }
+      return waiting;
+    } finally {
+      refreshInflight = null;
+    }
+  })();
+  return refreshInflight;
+}
+
 /** A client for a room this device is already in. Returns null if the room is not one of ours. */
 export async function clientFor(code: string): Promise<{ client: RoomClient; seat: 'a' | 'b' } | null> {
   const identity = await getIdentity();
