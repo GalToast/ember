@@ -136,6 +136,13 @@ const report = { source: SRC, width: WIDTH, quality: QUALITY, written: [], unrec
 for (const [card, [file]] of [...byCard.entries()].sort()) {
   const src = join(SRC, file);
   const dest = join(OUT, `${card}.webp`);
+  // Builder path guard (top50-v2 #43): no single repo-resident per-batch builder
+  // exists (OUT_CARDS lived outside the repo); seed-art.mjs is the closest script.
+  // The output filename must contain the card id being written; fail loudly before write.
+  if (!basename(dest).includes(card)) {
+    console.error(`FAIL: output basename '${basename(dest)}' lacks card id '${card}'. Nothing written.`);
+    process.exit(1);
+  }
   const info = await sharp(src)
     .resize({ width: WIDTH, withoutEnlargement: true })
     .webp({ quality: QUALITY })
