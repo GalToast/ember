@@ -45,6 +45,7 @@ import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte'
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { NEGOTIATION_GATE } from './lib/schema';
+  import { refreshWaitingRooms } from './lib/net/session';
 
   const persisted = $state(load());
   loadMuted(); // sound preference before any sound fires
@@ -208,6 +209,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
   let adultConsent = $state(false);
   let paused = $state(false);
+  // Rooms waiting on this seat (async your-move). Refreshed on foreground regain
+  // and mount; the icon badge is applied from App so it works on every screen,
+  // not only while the hub is mounted (top50-v2 #5).
+  let waitingRooms = $state(0);
+  $effect(() => {
+    const n = waitingRooms;
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    try {
+      if (n > 0 && typeof nav.setAppBadge === 'function') void nav.setAppBadge(n).catch(() => {});
+      else if (n === 0 && typeof nav.clearAppBadge === 'function') void nav.clearAppBadge().catch(() => {});
+    } catch { /* a badge is a nicety, never a failure path */ }
+  });
   let wheelEndArmed = $state(false);
     /**
      * A room link (?room=ABCD) has to land on the hub with that room open — read once, before the first render, so
@@ -454,9 +470,22 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function togglePause() { paused = !paused; }
 
   $effect(() => {
-    const onVisibility = () => { if (document.hidden && screen === 'play' && nightLive()) paused = true; };
+    const recheckRooms = () => {
+      void refreshWaitingRooms()
+        .then((n) => { waitingRooms = n; })
+        .catch(() => { /* regain recheck is best-effort */ });
+    };
+    const onVisibility = () => {
+      if (document.hidden && screen === 'play' && nightLive()) paused = true;
+      if (!document.hidden) recheckRooms();
+    };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', recheckRooms);
+    recheckRooms();
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', recheckRooms);
+    };
   });
 
   function skip() {

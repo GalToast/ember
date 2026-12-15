@@ -40,6 +40,8 @@
       error = String((e as Error).message ?? e);
       return;
     }
+    // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
+    error = client.lastError ?? '';
     view = project(client.events, seat);
     void syncRoomTurn(code, view.mine, seat);
     if (!order.length) order = view.round.promptSet.map((p) => p.id);
