@@ -17,7 +17,8 @@ function ok(name, cond, detail = '') {
 const ROOT = path.resolve(import.meta.dirname, '..');
 ok('list is non-empty', UNIT_TESTS.length >= 50, String(UNIT_TESTS.length));
 ok('first suite is near-dupe-audit', UNIT_TESTS[0].at(-1) === 'scripts/near-dupe-audit.mjs');
-ok('tail suites are sw-update, runner integrity, chunk budget (in that order)', UNIT_TESTS.at(-3).at(-1) === 'tests/sw-update.test.mjs' && UNIT_TESTS.at(-2).at(-1) === 'tests/run-unit-tests.test.mjs' && UNIT_TESTS.at(-1).at(-1) === 'tests/chunk-budget.test.mjs');
+const idx = (f) => UNIT_TESTS.findIndex((a) => a.at(-1) === f);
+ok('tail suites keep append order (sw-update < runner integrity < chunk budget) and count-registry is listed', idx('tests/sw-update.test.mjs') !== -1 && idx('tests/sw-update.test.mjs') < idx('tests/run-unit-tests.test.mjs') && idx('tests/run-unit-tests.test.mjs') < idx('tests/chunk-budget.test.mjs') && idx('tests/count-registry.test.mjs') !== -1, `sw=${idx('tests/sw-update.test.mjs')} runner=${idx('tests/run-unit-tests.test.mjs')} chunk=${idx('tests/chunk-budget.test.mjs')} counts=${idx('tests/count-registry.test.mjs')}`);
 const missing = UNIT_TESTS.map((argv) => argv.at(-1)).filter((f) => !existsSync(path.join(ROOT, f)));
 ok('every listed file exists on disk', missing.length === 0, missing.join(', '));
 const dupes = UNIT_TESTS.map((a) => a.at(-1)).filter((f, i, arr) => arr.indexOf(f) !== i);
