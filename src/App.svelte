@@ -208,6 +208,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let gateWord = $state('');
   let gateEndArmed = $state(false);
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
+  // Strike-out tag set (top50-v2 #6 consumer): setup chips land in the next slice;
+  // the state + night copy + draw filter are live now (empty = strike nothing).
+  let strikeOut = $state<string[]>([]);
   let adultConsent = $state(false);
   let paused = $state(false);
   // Rooms waiting on this seat (async your-move). Refreshed on foreground regain
@@ -418,6 +421,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.decks = [...decks];
     night.mode = mode;
     night.heatCeiling = heatCeiling;
+    night.strikeOut = [...strikeOut];
     night.adultConsent = adultConsent;
     // in pass-the-phone the dealt card lives in privateCard (public `card` stays null);
     // while a handoff is pending BOTH are null — keep the last persisted cardId so the

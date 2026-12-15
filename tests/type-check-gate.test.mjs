@@ -28,9 +28,11 @@ function check(name, condition, detail) {
 }
 
 const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+// Zero-diagnostic baseline is the goal state (burned to 0, 2026-12-15): the
+// metadata shape matters, entry count does not. Non-empty is asserted nowhere.
 check('baseline exists with stable signature metadata', baseline?.version === 1
   && typeof baseline?.signature === 'string'
-  && Object.keys(baseline?.diagnostics || {}).length > 0);
+  && typeof baseline?.diagnostics === 'object' && baseline.diagnostics !== null);
 
 const clean = runChecker();
 check('clean tree passes the baseline gate', clean.status === 0,

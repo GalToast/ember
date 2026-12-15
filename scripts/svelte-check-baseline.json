@@ -1,37 +1,8 @@
 {
   "version": 1,
-  "counts": {
-    "src/components/Setup.svelte": {
-      "errors": 1,
-      "warnings": 0
-    },
-    "src/components/Card.svelte": {
-      "errors": 1,
-      "warnings": 0
-    },
-    "src/components/Browse.svelte": {
-      "errors": 1,
-      "warnings": 0
-    },
-    "src/components/CustomDeck.svelte": {
-      "errors": 1,
-      "warnings": 0
-    },
-    "src/components/Celebration.svelte": {
-      "errors": 2,
-      "warnings": 0
-    },
-    "src/components/Shoot.svelte": {
-      "errors": 1,
-      "warnings": 0
-    },
-    "src/components/Wheel.svelte": {
-      "errors": 2,
-      "warnings": 0
-    }
-  },
+  "counts": {},
   "totals": {
-    "errors": 9,
+    "errors": 0,
     "warnings": 0
   }
 }

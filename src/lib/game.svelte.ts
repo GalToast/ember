@@ -186,6 +186,14 @@ export interface NightState {
    * Optional so existing persisted nights keep working; draw() falls back to DEFAULT_HEAT_CEILING.
    */
   heatCeiling?: HeatLevel;
+  /**
+   * Tonight's strike-out set (content tags, top50-v2 #6 consumer): cards carrying
+   * any of these tags are never dealt. HARD boundary like heatCeiling — the
+   * exhaustion retries shed seen/recent but never struck cards; an all-struck
+   * pool returns null and the warm landing (untagged base decks) takes over.
+   * Optional so existing persisted nights keep working (absent = strike nothing).
+   */
+  strikeOut?: string[];
   /** explicit mutual opt-in for adult decks; required whenever adult content is selected */
   adultConsent?: boolean;
   /** remaining seconds on the current timed card; restored on resume */
@@ -369,6 +377,8 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   // Default 6 preserves the pre-migration feel (everything used to be level 4) while leaving the
   // negotiable tiers opt-in only.
   const ceiling = ns.heatCeiling ?? DEFAULT_HEAT_CEILING;
+  const struck = new Set(ns.strikeOut ?? []);
+  const notStruck = (c: Card) => !c.tags?.some((tg) => struck.has(tg));
   // The wheel asks for a KIND of card (a truth or a dare, the hottest one left).
   // The filter lives INSIDE the draw so the pool rules - ceiling, seen, retired,
   // bomb pacing - stay in one place and a wheel draw can never slip past them.
@@ -381,7 +391,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
     .concat(customCards ?? [])
-    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
   if (bombGap < 3) {
@@ -392,9 +402,9 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     // deck exhausted: reset tonight's seen and retry still honouring the rolling
     // window; only if THAT is empty too do we shed recent (small pools must not starve)
     seen.clear();
-    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) {
-      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
       if (pool.length === 0) return null;
     }
   }
