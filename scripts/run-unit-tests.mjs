@@ -82,6 +82,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/sw-update.test.mjs'],
   ['tests/run-unit-tests.test.mjs'],
   [...STRIP, 'tests/chunk-budget.test.mjs'],
+  [...STRIP, 'tests/count-registry.test.mjs'],
 ];
 
 /**

@@ -1,0 +1,77 @@
+{
+  "generatedFrom": "scripts/count-registry.mjs",
+  "decks": {
+    "total": 1800,
+    "byDeck": {
+      "afterdark": {
+        "cards": 150,
+        "adult": true
+      },
+      "closer": {
+        "cards": 100,
+        "adult": false
+      },
+      "curious": {
+        "cards": 150,
+        "adult": true
+      },
+      "extreme": {
+        "cards": 600,
+        "adult": true
+      },
+      "inferno": {
+        "cards": 200,
+        "adult": true
+      },
+      "mindfuck": {
+        "cards": 400,
+        "adult": true
+      },
+      "slowburn": {
+        "cards": 100,
+        "adult": false
+      },
+      "spark": {
+        "cards": 100,
+        "adult": false
+      }
+    },
+    "extremeArtSpec": 600
+  },
+  "artStaged": {
+    "present": true,
+    "webp": 195,
+    "byPrefix": {
+      "EXA": 10,
+      "EXB": 17,
+      "EXC": 8,
+      "EXD": 13,
+      "EXE": 1,
+      "EXH": 13,
+      "EXI": 33,
+      "EXJ": 47,
+      "EXK": 25,
+      "EXL": 28
+    },
+    "registry": {
+      "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",
+      "generatedFrom": {
+        "commit": "8962ae5",
+        "corpusSrc": "C:/tmp/ember-art-full-recovery"
+      },
+      "totals": {
+        "cards": 1800,
+        "staged": 194,
+        "corpus": 194,
+        "stagedNotInDecks": [],
+        "corpusNotInDecks": []
+      },
+      "stagedCards": 194
+    }
+  },
+  "tests": {
+    "journey": 43,
+    "unit": 53,
+    "net": 12
+  }
+}
