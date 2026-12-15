@@ -6,8 +6,10 @@
  *
  * Run against an APK-mode build (the only build that may carry staged art):
  *   npm run build:apk
- *   npx vite preview --host 127.0.0.1 --port <free> --strictPort
- *   BASE=http://127.0.0.1:<port> node tests/card-art-treatment.journey.mjs
+ *   npx vite preview --host 127.0.0.1 --port 4403 --strictPort
+ *   BASE=http://127.0.0.1:4403 node tests/card-art-treatment.journey.mjs
+ * On any other port this suite SKIPS (exit 3, precondition missing) — the
+ * full battery previews the PWA build, which is art-free by construction.
  * (PW_ROOT defaults to cwd.)
  */
 import { createRequire } from 'node:module';
@@ -15,6 +17,29 @@ const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+
+// Precondition gate (adult-art precedent): staged art exists ONLY in an
+// APK-mode build (public/ is tracked; the Pages build is art-free by
+// construction). This suite is written for its own APK preview on :4403;
+// against the ordinary PWA battery preview it would fail its art asserts
+// for a build property, not a regression — so skip with exit 3 instead.
+const CARD_ART_PORT = 4403;
+const ALLOW_ANY_BASE = process.env.CARD_ART_BASE_ALLOW_OVERRIDE === '1';
+{
+  let port = 0;
+  try {
+    port = Number(new URL(BASE).port || (new URL(BASE).protocol === 'https:' ? 443 : 80));
+  } catch {
+    port = 0;
+  }
+  if (port !== CARD_ART_PORT && !ALLOW_ANY_BASE) {
+    console.log(`SKIP card-art-treatment journey — BASE ${BASE} is not the APK-mode build (port ${CARD_ART_PORT})`);
+    console.log('  staged art exists only in an APK build; the PWA battery preview would fail its precondition');
+    console.log('  run it with: npm run build:apk && npx vite preview --host 127.0.0.1 --port 4403 --strictPort');
+    console.log('  BASE=http://127.0.0.1:4403 node tests/card-art-treatment.journey.mjs');
+    process.exit(3);
+  }
+}
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
