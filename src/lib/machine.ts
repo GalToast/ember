@@ -48,7 +48,6 @@ export type Event =
   | { type: 'START' }
   | { type: 'START_NIGHT' }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
-  | { type: 'RESTART' }
   | { type: 'NEXT' }
   | { type: 'KEEP_PLAYING' }
   | { type: 'SKIP' }
@@ -59,16 +58,7 @@ export type Event =
   | { type: 'RELEASE_SPEND' }
   | { type: 'END' }
   | { type: 'HOME' }
-  | { type: 'BROWSE' }
-  | { type: 'BROWSE_CLOSE' }
-  | { type: 'CUSTOM' }
-  | { type: 'CUSTOM_CLOSE' }
-  | { type: 'PTP_START' }
-  | { type: 'PTP_NEXT' }
-  | { type: 'PTP_DONE' }
-  | { type: 'PTP_HANDOFF_DONE' }
   | { type: 'PTP_EXIT' }
-  | { type: 'PTP_END' }
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }
