@@ -2,7 +2,8 @@
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
-  import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
+  import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
+  import SetupHeader from './SetupHeader.svelte';
   import SetupInstallCard from './SetupInstallCard.svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
@@ -191,22 +192,7 @@
 
 <div class="wrap enter" use:landAtTop>
 
-  <header>
-    <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
-    <h1 class="display">Played best <em>tangled up</em> together.</h1>
-    <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
-         teach-line below already says what the screen is for; one line per idea. -->
-    <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
-         length and no timer (no duration anywhere in src), so this line states the four real
-         steps and claims no duration. -->
-    {#if !resumeLabel}
-      <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
-    {/if}
-    {#if prefetchState.status !== 'idle'}
-      <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
-    {/if}
-  </header>
-  <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
+  <SetupHeader {resumeLabel} />
 
   {#if resumeLabel}
     <!-- ONE ROW (2026-11-28): the resume pill stacked above a separate 'start fresh' link measured ~110px
@@ -439,29 +425,6 @@
     padding: clamp(16px, 3vmin, 40px); /* top clearance now owned by #app (--safe-top) */
     z-index: 1; overflow-y: auto;
   }
-  header { text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
-  .brand {
-    display: inline-flex; align-items: center; gap: 9px; justify-content: center;
-    font-family: var(--font-ui);
-    font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; font-size: 12px; color: var(--ember-soft);
-  }
-  /* eccentric touch: the brand heart breathes with ember light */
-  .brand :global(svg) { animation: emberBreathe 3s ease-in-out infinite; }
-  @keyframes emberBreathe {
-    0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.4)); }
-    50% { filter: drop-shadow(0 0 14px rgba(255, 122, 61, 0.7)); }
-  }
-  h1 { font-size: clamp(30px, 6vmin, 58px); }
-  h1 em {
-    font-style: italic;
-    font-variation-settings: 'SOFT' 80, 'WONK' 1;
-    background: linear-gradient(120deg, var(--p1) 10%, var(--p2) 90%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
-  /* ITEM 1: the one plain teaching line. */
-  .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
-  .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
 
   /* the one-line edge summary: a real 44px target, no border chrome, reads as a sentence */
   .edge-line { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap;
@@ -960,10 +923,6 @@
      lands inside the fold; the secondary entries stay below it. */
   @media (max-height: 460px) {
     .wrap { gap: 5px; padding-block: 6px; }
-    .brand { display: none; }
-    h1 { font-size: clamp(17px, 3.4vmin, 24px); }
-    header, .teach { gap: 2px; }
-    .teach, .contract-strip { display: none; }
     .resume, .fresh { min-height: 40px; }
 
     .m-blurb { display: none; }
@@ -1025,9 +984,6 @@
      their aria-labels) and the vertical air. Appended last on purpose — a media block placed before the
      rules it overrides loses to source order, which is how the first attempt "did nothing". */
   @media (max-height: 660px) {
-    .teach { display: none; }
-    .hero h1, h1 { font-size: 19px; margin: 4px 0 0; }
-    .brand { font-size: 10.5px; }
     .names { margin-top: 8px; }
     .plabel { display: none; }
     .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; padding: 3px 9px; } /* #10: same 24px tile-4 peek arithmetic as the max-width:480 rule above (was fixed 108px: peek4 measured -51px at 320px). Vertical padding 6px->3px reclaims the +5px tile height the narrower width costs (blurb wraps one more line) — tap-targets @320x568 has zero slack (measured fail by exactly 5px before this shave). */
@@ -1076,7 +1032,6 @@
     .matrix-inline { grid-area: matrix; }
     .go-row { grid-area: cta; }
     .more { grid-area: more; margin-top: 4px; }
-    .teach { display: none; }
     .deckline { font-size: 11px; }
   }
 
