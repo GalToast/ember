@@ -79,6 +79,7 @@ export const UNIT_TESTS = [
   ['tests/seen-memory.test.mjs'],
   ['tests/waiting-refresh.test.mjs'],
   ['tests/strikeout.test.mjs'],
+  [...STRIP, 'tests/d1-weight.test.mjs'],
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
   [...STRIP, 'tests/card-fit-unit.test.mjs'],

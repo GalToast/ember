@@ -2,6 +2,26 @@ import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';
+import { loadThemes } from './themes.ts';
+
+/**
+ * D1 theme weighting (top50-v2 #35): cards whose category the couple has
+ * mostly AGREED on in Cascade runs draw more often. Weight = 1 + up to 2×
+ * agree-share (agreed/(split+agreed)), so a fully-agreed category deals at
+ * 3× base rate, a split-heavy one at ~1×. NEVER below 1 — weighting nudges,
+ * it never excludes (exclusion is strike-out's job). Pure function of the
+ * counts-only theme record; categories are the six Cascade middle-six, so
+ * decks whose cards carry no category are unweighted by construction.
+ */
+export function themeWeight(c: Card, record: ReturnType<typeof loadThemes>): number {
+  const cat = (c as { category?: string }).category;
+  if (!cat) return 1;
+  const counts = record[cat as keyof typeof record];
+  if (!counts) return 1;
+  const total = counts.split + counts.agreed;
+  if (total <= 0) return 1;
+  return 1 + 2 * (counts.agreed / total);
+}
 
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
@@ -424,7 +444,25 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   }
   const bombs = pool.filter((c) => c.bomb);
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
-  else card = pool[Math.floor(Math.random() * pool.length)];
+  else {
+    // D1 theme weighting: weighted pick over the pool (weights ≥1, see
+    // themeWeight). Empty/absent record => all weights 1 => uniform draw,
+    // bit-identical to the pre-weighting behavior. Bomb branch above is
+    // deliberately unweighted — pacing owns bombs, themes own the rest.
+    const record = loadThemes();
+    let total = 0;
+    const weights = pool.map((c) => { const w = themeWeight(c, record); total += w; return w; });
+    if (total <= pool.length) {
+      card = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      let r = Math.random() * total;
+      card = pool[pool.length - 1];
+      for (let i = 0; i < pool.length; i++) {
+        r -= weights[i];
+        if (r < 0) { card = pool[i]; break; }
+      }
+    }
+  }
   if (!card) return null;
   noteSeen(card.id);
   return card;
