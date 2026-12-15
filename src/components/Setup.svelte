@@ -3,7 +3,7 @@
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
-  import { onMount } from 'svelte';
+  import SetupInstallCard from './SetupInstallCard.svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -93,39 +93,6 @@
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
   const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
-  // Install first-run card (below the fold, after the rail): shows until dismissed
-  // or installed. Button mirrors Privacy's rule — enabled only by a genuine
-  // deferred prompt captured in main.ts, one-shot.
-  let installDismissed = $state(localStorage.getItem('ember.install-card-dismissed') === '1');
-  let cardInstalled = $state(!!window.__emberInstalled || window.matchMedia?.('(display-mode: standalone)').matches === true);
-  let cardInstallReady = $state(!!window.__emberInstallPrompt);
-  let cardInstallMsg = $state('');
-  const showInstallCard = $derived(!installDismissed && !cardInstalled);
-  onMount(() => {
-    const onPrompt = () => { cardInstallReady = true; };
-    const onInstalled = () => {
-      cardInstalled = true;
-      cardInstallReady = false;
-      window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
-  });
-  async function promptInstallCard() {
-    const p = window.__emberInstallPrompt;
-    if (!p || cardInstalled) return;
-    await p.prompt();
-    const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
-    window.__emberInstallPrompt = null;
-    cardInstallReady = false;
-    cardInstallMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from Privacy & data.';
-  }
-  function dismissInstallCard() {
-    installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
-  }
     const deckCards = (id: DeckId, loaded: Partial<Record<DeckId, { cards: unknown[] }>>) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? loaded[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
@@ -401,15 +368,7 @@
               <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
             </label>
           </li>
-          {#if showInstallCard}
-            <li data-testid="install-card"><strong>Take Ember with you.</strong> Installed, it opens like an app and plays offline — no account, nothing leaves this phone.
-              <span class="ic-row">
-                <button class="btn btn-primary" data-testid="install-card-btn" disabled={!cardInstallReady} onclick={promptInstallCard}>Add to home screen</button>
-                <button class="btn btn-ghost" data-testid="install-card-dismiss" onclick={dismissInstallCard} aria-label="Dismiss install reminder">Not now</button>
-              </span>
-              {#if cardInstallMsg}<span class="ic-msg" role="status">{cardInstallMsg}</span>{/if}
-            </li>
-          {/if}
+          <SetupInstallCard />
           <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
                first-night splash, at the worst possible moment, and never restated. It lives here
                too — behind the tap, not on the first screen, because 320x568 spends its whole
@@ -744,8 +703,6 @@
   .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
   .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
   .sw-input { min-height: 44px; padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
-  .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-  .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
   .rail-list strong { color: var(--ink); font-weight: 700; }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
