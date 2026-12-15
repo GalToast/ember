@@ -78,24 +78,28 @@ Two rules that matter more than the list:
 ## Status (2026-12-15)
 
 **Landed — schema + data:**
-- `Card.tags?: string[]` in `src/lib/schema.ts`; `scripts/lint-deck-tags.mjs` validates tags;
-  `tests/deck-tags.test.mjs` covers both the deck-level legacy array and per-card tags.
-- **extreme: 600/600 cards tagged** with the 16-token vocabulary (commit f7aedc5, union EXK in 4caf6dd;
-  live in `assets/extreme-BFBHCGAY.js`). Distribution: penetration 204 · power-play 175 · teasing-denial 171 ·
-  oral 154 · dirty-talk 141 · hands-mouth-only 131 · toys 91 · anal 86 · outside-bedroom 52 · restraint 48 ·
-  watching 38 · role-play 19 · blindfold 19 · watched 16 · underwear-on 10 · photos-video 2.
-- **draw consumer (in flight, wave1-tags-wt):** `TAG_VOCAB` + `sanitizeExcludedTags` + `NightState.excludedTags`
-  + `draw()` exclusion filter (a card carrying any excluded tag is off tonight; persisted like the ceiling).
+- `Card.tags?: string[]` in `src/lib/schema.ts`; `scripts/lint-deck-tags.mjs` validates both the legacy
+  deck-level array and per-card tags (array shape, kebab token, dup-free, membership in the 16-tag
+  vocabulary, and partial-coverage FAIL); `tests/deck-tags.test.mjs` = 20 checks.
+- **All 1,500 adult cards across the 5 adult decks are tagged** with the 16-token vocabulary:
+  extreme 600 (847c2ce / 4caf6dd / f7aedc5) · afterdark 150 (110a8cd) · curious 150 (853305b) ·
+  inferno 200 (3a3c8ea) · mindfuck 400 (e4ffda4; the 16 trigger-conditioning cards are power-play
+  [+ dirty-talk on the spoken-word ones]). The 3 non-adult decks (spark/closer/slowburn, 300 cards)
+  are deliberately untagged: the vocabulary is sexual-content, so a rule-derived `gentle` token would
+  be a vocabulary release (team call).
+- **draw consumer (landed)**: `TAG_VOCAB` + `sanitizeExcludedTags` + `NightState.strikeOut` in
+  `src/lib/game.svelte.ts` — draw() hard-excludes a card carrying any excluded tag (08ca83d);
+  Setup strike-out chips (16 tag chips, shown only when the pool is tagged) 5644312; strike-out
+  journey pin (hide-on-untagged, toggle persists through ember.night + resume).
+- `docs/content-tags-draft-merged-20261215.json` is the review draft only — **not** authoritative for
+  extreme (gate's extreme deck holds the filled + unioned set; the draft's extreme section is stale).
 
 **Still owed:**
-- tag the remaining adult decks: curious 150 · afterdark 150 · inferno 200 · mindfuck 400 (900 cards);
-  the 3 non-adult decks can take a rule-derived `gentle` tag.
-- Setup tag-chip controls (strike-out UI) + journey pin.
 - `soften` rule extension (a soften variant must not carry a tag its parent does not).
+- Optional: a `gentle` / `non-sexual` token for the non-adult decks (vocabulary release, team call).
 
-**Lint (this branch):** per-card validation — array shape, kebab token, dup-free, membership in the 16-tag
-vocabulary, and partial-coverage FAIL (a half-tagged deck cannot ship). Decks with zero tagged cards are
-advisory only. Deck-level `tags` behaviour unchanged.
+**Lint:** per-card validation as above. Decks with zero tagged cards are advisory only; partial
+coverage (some cards tagged, some not) fails. Deck-level `tags` behaviour unchanged.
 
 The prototype that motivated it is `C:/tmp/ember-setup-v3.html` (variant E), and its honest caveat is
 printed on the prototype itself.
