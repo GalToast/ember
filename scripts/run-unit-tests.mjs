@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/**
+ * Unit-test runner (top-25 #11): the list-driven replacement for the 2,672-char
+ * `&&` chain that used to live in package.json's `test` script.
+ *
+ * Why: adding a suite to the chain was a JSON string edit — which is exactly
+ * how six suites sat orphaned (never executed by anything) until Dec-14.
+ * Here the suite list is DATA: one entry per line, discovered against tests/
+ * so a test file that exists but is unlisted FAILS the run (orphan guard)
+ * instead of silently never running again.
+ *
+ * Semantics preserved from the chain: sequential, fail-fast (first non-zero
+ * exit stops the run with that exit code), same node flags/env per suite.
+ * Additions over the chain: per-suite timing, wall-clock total, and the final
+ * line names every suite that ran.
+ *
+ *   node scripts/run-unit-tests.mjs            run UNIT_TESTS in order
+ *   node scripts/run-unit-tests.mjs --list     print the list (no execution)
+ *   node scripts/run-unit-tests.mjs --check    orphan guard only (exit 1 if unlisted tests exist)
+ */
+import { spawnSync } from 'node:child_process';
+import { readdirSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const STRIP = ['--experimental-strip-types', '--no-warnings'];
+
+/** Each entry: argv after `node`. Order matches the old && chain exactly. */
+export const UNIT_TESTS = [
+  ['scripts/near-dupe-audit.mjs'],
+  ['scripts/lint-decks.mjs'],
+  [...STRIP, 'tests/heat-matrix.test.mjs'],
+  [...STRIP, 'tests/game.test.mjs'],
+  [...STRIP, 'tests/shoot.test.mjs'],
+  [...STRIP, 'tests/closer.test.mjs'],
+  [...STRIP, 'tests/wheel.test.mjs'],
+  ['tests/command-reducer.test.mjs'],
+  ['tests/reducer-safeword.test.mjs'],
+  ['tests/release-reducer.test.mjs'],
+  ['tests/resume-reducer.test.mjs'],
+  ['tests/apk-path.test.mjs'],
+  ['tests/journey-runner-filter.test.mjs'],
+  ['tests/sw-cache.test.mjs'],
+  ['tests/heat-ceiling.test.mjs'],
+  ['tests/lint-art.test.mjs'],
+  ['tests/lint-recipes.test.mjs'],
+  ['tests/lint-decks-anatomy.test.mjs'],
+  ['tests/lint-decks-banned.test.mjs'],
+  ['tests/strip-quoted-speech.test.mjs'],
+  ['tests/lint-decks-text-cap.test.mjs'],
+  ['tests/lint-decks-quote-sense.test.mjs'],
+  ['tests/preflight-extreme-import.test.mjs'],
+  ['tests/frame-stats.test.mjs'],
+  ['tests/art-recipe.test.mjs'],
+  ['tests/analyze-extreme-typing.test.mjs'],
+  [...STRIP, 'tests/identity-write-queue.test.mjs'],
+  [...STRIP, 'tests/cascade.test.mjs'],
+  [...STRIP, 'tests/life.test.mjs'],
+  [...STRIP, 'tests/blind-draw.test.mjs'],
+  [...STRIP, 'tests/signal.test.mjs'],
+  [...STRIP, 'tests/hot-cold.test.mjs'],
+  [...STRIP, 'tests/trade.test.mjs'],
+  ['tests/near-dupe-gate.test.mjs'],
+  ['tests/extreme-ingest-wiring.test.mjs'],
+  ['tests/type-check-gate.test.mjs'],
+  ['tests/cardart-alt.test.mjs'],
+  ['tests/seed-art-guard.test.mjs'],
+  ['tests/loop-cleanup.test.mjs'],
+  ['tests/signing-verify.test.mjs'],
+  ['tests/rooms-store-privacy.test.mjs'],
+  [...STRIP, 'tests/recap.test.mjs'],
+  [...STRIP, 'tests/themes.test.mjs'],
+  [...STRIP, 'tests/card-fit-unit.test.mjs'],
+  ['tests/book.test.mjs'],
+  ['tests/instrument.test.mjs'],
+  ['tests/pulse.test.mjs'],
+  ['tests/deck-registry-playable.test.mjs'],
+  [...STRIP, 'tests/games-frame-contract.test.mjs'],
+  ['tests/svelte-check-gate.test.mjs'],
+  [...STRIP, 'tests/sw-update.test.mjs'],
+  ['tests/run-unit-tests.test.mjs'],
+  [...STRIP, 'tests/chunk-budget.test.mjs'],
+];
+
+/**
+ * tests/*.test.mjs on disk but not listed here. tests/net/* is excluded on
+ * purpose: those suites run under `npm run test:rooms` (room/transport unit
+ * tests need the store harness), not this chain — they are covered, not orphaned.
+ */
+export function findOrphans(listed = UNIT_TESTS) {
+  const listedFiles = new Set(
+    listed.map((argv) => argv.find((a) => a.endsWith('.test.mjs'))).filter(Boolean),
+  );
+  const onDisk = [];
+  for (const dir of ['tests']) {
+    if (!existsSync(path.join(ROOT, dir))) continue;
+    for (const f of readdirSync(path.join(ROOT, dir))) {
+      if (f.endsWith('.test.mjs')) onDisk.push(`${dir}/${f}`);
+    }
+  }
+  return onDisk.filter((f) => !listedFiles.has(f)).sort();
+}
+
+const isMain = (() => {
+  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
+})();
+if (!isMain) {
+  // imported by tests/run-unit-tests.test.mjs — export the list/helpers only
+} else {
+const args = process.argv.slice(2);
+const orphans = findOrphans();
+if (args.includes('--list')) {
+  for (const argv of UNIT_TESTS) console.log(`node ${argv.join(' ')}`);
+  console.log(`# ${UNIT_TESTS.length} suites; orphans: ${orphans.length ? orphans.join(', ') : 'none'}`);
+  process.exit(0);
+}
+if (args.includes('--check')) {
+  if (orphans.length) {
+    console.error(`FAIL orphan unit tests not in UNIT_TESTS: ${orphans.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`ok   no orphan unit tests (${UNIT_TESTS.length} listed)`);
+  process.exit(0);
+}
+
+const started = Date.now();
+let ran = 0;
+for (const argv of UNIT_TESTS) {
+  const label = argv[argv.length - 1];
+  const t0 = Date.now();
+  const run = spawnSync(process.execPath, argv, { cwd: ROOT, stdio: 'inherit', encoding: 'utf8' });
+  const secs = ((Date.now() - t0) / 1000).toFixed(1);
+  ran++;
+  if (run.status !== 0) {
+    console.error(`\nUNIT RUN FAIL at ${label} (${secs}s, exit ${run.status}) — ${ran - 1}/${UNIT_TESTS.length} suites passed before it`);
+    process.exit(run.status ?? 1);
+  }
+  console.log(`  ✓ ${label} ${secs}s`);
+}
+console.log(`\nALL ${UNIT_TESTS.length} UNIT SUITES PASS in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+if (orphans.length) {
+  console.error(`WARN orphan unit tests (not run): ${orphans.join(', ')} — add them to UNIT_TESTS`);
+  process.exit(1);
+}
+}

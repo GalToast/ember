@@ -1,0 +1,46 @@
+/**
+ * Chunk-budget gate unit checks (top-25 #13) — pure measurement/budget logic.
+ * Run: node --experimental-strip-types --no-warnings tests/chunk-budget.test.mjs
+ */
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { measureChunks, checkBudgets, BUDGETS } from '../scripts/check-chunks.mjs';
+
+let pass = 0;
+const fails = [];
+function ok(name, cond, detail = '') {
+  if (cond) { pass++; console.log('ok   ' + name); }
+  else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
+}
+
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 200_000 && BUDGETS.totalJsBytesMax === 2_100_000 && BUDGETS.singleChunkBytesMax === 700_000, JSON.stringify(BUDGETS));
+
+const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
+try {
+  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(150_000));
+  writeFileSync(path.join(dir, 'extreme-def456.js'), 'y'.repeat(590_000));
+  writeFileSync(path.join(dir, 'spark-ghi789.js'), 'z'.repeat(10_000));
+  writeFileSync(path.join(dir, 'notes.txt'), 'not js');
+  const m = measureChunks(dir);
+  ok('measures index bytes', m.indexBytes === 150_000, String(m.indexBytes));
+  ok('measures total JS', m.totalJsBytes === 750_000, String(m.totalJsBytes));
+  ok('largest chunk identified', m.largest?.file === 'extreme-def456.js' && m.largest.bytes === 590_000);
+  ok('within budgets passes', checkBudgets(m).length === 0, checkBudgets(m).join('; '));
+
+  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(250_000));
+  const over = measureChunks(dir);
+  const ff = checkBudgets(over);
+  ok('oversized index trips the first-paint budget', ff.some((f) => f.includes('index chunk')), ff.join('; '));
+
+  writeFileSync(path.join(dir, 'huge.js'), 'q'.repeat(800_000));
+  const over2 = measureChunks(dir);
+  ok('oversized single chunk trips', checkBudgets(over2).some((f) => f.includes('largest chunk')), checkBudgets(over2).join('; '));
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+ok('missing dist is a clear failure, not a pass', checkBudgets(null).length === 1 && /missing/.test(checkBudgets(null)[0]));
+
+console.log(fails.length === 0 ? `\nCHUNK BUDGET PASS (${pass} checks)` : `\nCHUNK BUDGET FAIL (${fails.length})`);
+process.exit(fails.length === 0 ? 0 : 1);
