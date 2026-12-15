@@ -212,7 +212,12 @@
      widget mockup; the underlying layout box keeps the true aspect. */
   .art-treatment {
     width: 100%;
-    flex: 0 1 auto;
+    /* flex 0 0 auto (S23 #8451): shrinking this box below the image's natural
+       height pushed the eyebrow out of the treatment box and INTO the header
+       meta (~78px overlap on device; 22-40px reproduced headlessly), because
+       the overflowing content still paints where the next sibling lands.
+       The prompt scroll area yields instead — it is built to scroll. */
+    flex: 0 0 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;

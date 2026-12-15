@@ -136,6 +136,18 @@ async function enterCard(page, night) {
     check('heat pips on art match the card level (9 of 10)', !!m && m.pipsTotal === 10 && m.pipsOn === 9 && m.pipLevel === '9', m ? `${m.pipsOn}/${m.pipsTotal} data-level=${m.pipLevel}` : '');
     check('deck eyebrow names the deck', !!m && m.eyebrow === 'EXTREME', m?.eyebrow);
     check('prompt sits below the art', !!m && m.textTop >= m.artBottom - 4 && /Stroke his cock/.test(m.prompt), m ? `art bottom ${Math.round(m.artBottom)} text top ${Math.round(m.textTop)}` : '');
+    // S23 finding #8451: on device the deck eyebrow overlapped the header meta (~78px)
+    // and the prompt was scroll-clipped. Pin both geometries headlessly.
+    const layout = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+      const eye = document.querySelector('[data-testid="card-art-eyebrow"]')?.getBoundingClientRect();
+      const meta = document.querySelector('[data-testid="card"] .meta')?.getBoundingClientRect();
+      const text = document.querySelector('[data-testid="card"] .text')?.getBoundingClientRect();
+      if (!card || !eye || !meta || !text) return null;
+      return { eyeBottom: eye.bottom, eyeTop: eye.top, metaTop: meta.top, metaBottom: meta.bottom, textBottom: text.bottom, cardBottom: card.bottom };
+    });
+    check('eyebrow does not overlap header meta', !!layout && layout.eyeBottom <= layout.metaTop + 2, layout ? `eyebrow ${Math.round(layout.eyeTop)}-${Math.round(layout.eyeBottom)} meta top ${Math.round(layout.metaTop)}` : 'missing rects');
+    check('prompt is not clipped by the card bottom', !!layout && layout.textBottom <= layout.cardBottom + 2, layout ? `text bottom ${Math.round(layout.textBottom)} card bottom ${Math.round(layout.cardBottom)}` : 'missing rects');
     check('deal-in flip + Ken Burns + shine + embers present', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.embers >= 1, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} embers=${m.embers}` : '');
 
     // 3D tilt follows the pointer over the art.
