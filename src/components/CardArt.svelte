@@ -210,16 +210,26 @@
      (object-fit: contain, never the old cover-crop letterbox). The Ken Burns
      drift is a slow scale/translate inside the frame, as in the approved
      widget mockup; the underlying layout box keeps the true aspect. */
+  /* S23 layout bug (#8451, rootcause C:/tmp/cardart-layout-rootcause.md):
+     the treatment's natural height (full-aspect portrait image + eyebrow)
+     exceeded its flex share — .art-flip's min-height:auto refused to shrink
+     below content, so the eyebrow painted ~78px over the meta below and the
+     prompt clipped. Fix is a definite-height chain: cap the treatment at
+     28% of the card (the .band letterbox budget is 26%), let .art-flip
+     shrink (min-height:0), and size frame/img to 100% so object-fit:
+     contain letterboxes instead of overflowing. */
   .art-treatment {
     width: 100%;
     flex: 0 1 auto;
     min-height: 0;
+    max-height: 28%;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   .art-flip {
     width: 100%;
+    min-height: 0;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -229,6 +239,7 @@
   .art-frame {
     position: relative;
     display: block;
+    height: 100%;
     width: 100%;
     margin: 0;
     padding: 0;
@@ -244,8 +255,16 @@
     transform-style: preserve-3d;
   }
   .art-img {
-    width: 100%;
+    /* max constraints (not height:100%): a replaced element with both
+       max-width and max-height scales DOWN preserving natural aspect —
+       the journey's real-aspect assert (card-art-treatment) measures the
+       img box, and height:100% letterboxed it (box 1.63 vs natural 1.33,
+       FAIL 2026-12-15). Frame height is definite via the cap chain above. */
+    width: auto;
     height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    margin-inline: auto;
     display: block;
     object-fit: contain;
     animation: art-kenburns 12s ease-in-out infinite alternate;
