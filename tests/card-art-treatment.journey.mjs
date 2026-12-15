@@ -1,0 +1,171 @@
+/**
+ * Ember card-art treatment journey (board #8280, Fred GO) — staged art on the
+ * card itself: flip/deal-in reveal, full-width real aspect (no cover-crop),
+ * gold double frame, heat pips on the art, deck eyebrow, prompt below, tap-art
+ * fullscreen stage, thumb-height dock controls; no-art cards keep the text card.
+ *
+ * Run against an APK-mode build (the only build that may carry staged art):
+ *   npm run build:apk
+ *   npx vite preview --host 127.0.0.1 --port <free> --strictPort
+ *   BASE=http://127.0.0.1:<port> node tests/card-art-treatment.journey.mjs
+ * (PW_ROOT defaults to cwd.)
+ */
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+let fail = 0;
+function check(name, cond, detail = '') {
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
+  if (!cond) fail++;
+}
+
+const artNight = {
+  mode: 'extreme',
+  decks: ['extreme'],
+  cardId: 'extreme-EXA-001', // staged (art-local/EXA-001.webp), level 9
+  count: 1,
+  skips: 6,
+  seen: [],
+  loveCounts: {},
+  drawIndex: 0,
+  lastBombIndex: -1,
+  safeword: 'ember',
+  landing: false,
+  adultConsent: true,
+  heatCeiling: 10,
+  tokens: { a: 3, b: 3 },
+  turn: 'a',
+  release: { holder: 'a', state: 'held' },
+};
+
+const noArtNight = { ...artNight, mode: 'chill', decks: ['spark'], cardId: 'spark-001', heatCeiling: 6 };
+
+async function enterCard(page, night) {
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate((n) => {
+    localStorage.setItem('ember.v1', JSON.stringify({
+      names: { a: 'Fred', b: 'Christen' },
+      nights: [{ date: '2026-12-14', cards: 1, mode: n.mode }],
+      retired: [],
+    }));
+    localStorage.setItem('ember.night', JSON.stringify(n));
+  }, night);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(350);
+  const resume = page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
+  if (await resume.count()) await resume.click();
+  await page.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
+  await page.waitForTimeout(400);
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+  await enterCard(page, artNight);
+
+  const treatment = page.getByTestId('card-art-treatment');
+  check('staged-art treatment renders (APK build precondition)', await treatment.count() === 1);
+  if (await treatment.count()) {
+    const m = await page.evaluate(() => {
+      const img = document.querySelector('[data-testid="card-art-open"] img');
+      const frame = document.querySelector('[data-testid="card-art-open"]');
+      const flip = document.querySelector('.art-flip');
+      const text = document.querySelector('[data-testid="card"] .text');
+      const pips = document.querySelector('[data-testid="card-art-pips"]');
+      if (!img || !frame || !text || !pips) return null;
+      const ir = img.getBoundingClientRect();
+      const tr = text.getBoundingClientRect();
+      const fs = getComputedStyle(frame);
+      return {
+        naturalW: img.naturalWidth,
+        naturalH: img.naturalHeight,
+        boxRatio: ir.width / Math.max(1, ir.height),
+        fit: getComputedStyle(img).objectFit,
+        borderW: fs.borderTopWidth,
+        borderC: fs.borderTopColor,
+        outlineW: fs.outlineWidth,
+        outlineStyle: fs.outlineStyle,
+        flipAnim: flip ? getComputedStyle(flip).animationName : '',
+        kbAnim: getComputedStyle(img).animationName,
+        pipsOn: pips.querySelectorAll('i.on').length,
+        pipsTotal: pips.querySelectorAll('i').length,
+        pipLevel: pips.getAttribute('data-level'),
+        embers: frame.querySelectorAll('.art-ember').length,
+        shine: !!frame.querySelector('.art-shine'),
+        eyebrow: document.querySelector('[data-testid="card-art-eyebrow"]')?.textContent?.trim() ?? '',
+        artBottom: ir.bottom,
+        textTop: tr.top,
+        prompt: text.textContent?.trim().slice(0, 30) ?? '',
+      };
+    });
+    check('art image loaded', !!m && m.naturalW > 0, m ? `${m.naturalW}x${m.naturalH}` : 'no metrics');
+    check('art keeps its real aspect (no cover-crop)', !!m && Math.abs(m.boxRatio - m.naturalW / m.naturalH) < 0.05 && m.fit === 'contain', m ? `box ${m.boxRatio.toFixed(2)} vs natural ${(m.naturalW / m.naturalH).toFixed(2)}, fit=${m.fit}` : '');
+    check('gold double frame (border + offset outline)', !!m && m.borderW === '2px' && m.outlineStyle === 'solid' && m.outlineW !== '0px', m ? `border ${m.borderW} ${m.borderC}, outline ${m.outlineW} ${m.outlineStyle}` : '');
+    check('heat pips on art match the card level (9 of 10)', !!m && m.pipsTotal === 10 && m.pipsOn === 9 && m.pipLevel === '9', m ? `${m.pipsOn}/${m.pipsTotal} data-level=${m.pipLevel}` : '');
+    check('deck eyebrow names the deck', !!m && m.eyebrow === 'EXTREME', m?.eyebrow);
+    check('prompt sits below the art', !!m && m.textTop >= m.artBottom - 4 && /Stroke his cock/.test(m.prompt), m ? `art bottom ${Math.round(m.artBottom)} text top ${Math.round(m.textTop)}` : '');
+    check('deal-in flip + Ken Burns + shine + embers present', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.embers >= 1, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} embers=${m.embers}` : '');
+
+    // 3D tilt follows the pointer over the art.
+    const box = await page.getByTestId('card-art-open').boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+      await page.waitForTimeout(120);
+      await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.5);
+      await page.waitForTimeout(250);
+    }
+    const tiltY = await page.locator('[data-testid="card-art-open"]').evaluate((el) => el.style.getPropertyValue('--tilt-y'));
+    check('pointer tilt rotates the frame (rotateY follows pointer)', parseFloat(tiltY) > 3, `--tilt-y=${tiltY}`);
+
+    // Tap art -> fullscreen stage; close returns.
+    await page.getByTestId('card-art-open').click();
+    await page.waitForTimeout(400);
+    const stage = page.getByTestId('card-art-stage');
+    check('tap art opens the fullscreen stage', (await stage.evaluate((el) => el.open)) === true);
+    const stageImgOk = await page.locator('[data-testid="card-art-stage"] img').evaluate((img) => img.naturalWidth > 0).catch(() => false);
+    check('stage shows the same art loaded', stageImgOk === true);
+    const closeBox = await page.getByTestId('card-art-close').boundingBox();
+    check('stage close is thumb-height (>=44px)', !!closeBox && closeBox.height >= 44, closeBox ? `${Math.round(closeBox.height)}px` : 'no box');
+    await page.getByTestId('card-art-close').click();
+    await page.waitForTimeout(250);
+    check('stage closes', (await stage.evaluate((el) => el.open)) === false);
+
+    // Dock Done/Next + Skip stay thumb-height beside the treated card.
+    const nextBox = await page.getByTestId('next').boundingBox();
+    const skipBox = await page.getByTestId('skip').boundingBox();
+    check('dock Next/Done is thumb-height (>=44px)', !!nextBox && nextBox.height >= 44, nextBox ? `${Math.round(nextBox.height)}px` : 'no box');
+    check('dock Skip is thumb-height (>=44px)', !!skipBox && skipBox.height >= 44, skipBox ? `${Math.round(skipBox.height)}px` : 'no box');
+
+    await page.screenshot({ path: 'C:/tmp/card-art-treatment.png' });
+  }
+
+  // No staged art -> current text card, untouched.
+  await enterCard(page, noArtNight);
+  check('card without staged art keeps the text card (no treatment)', (await page.getByTestId('card-art-treatment').count()) === 0);
+  check('no-art card still renders prompt text', /./.test((await page.locator('[data-testid="card"] .text').first().textContent()) || ''));
+
+  // Reduced motion: loops off, art still rendered.
+  const reduced = await browser.newContext({ viewport: { width: 360, height: 780 }, reducedMotion: 'reduce' });
+  const rp = await reduced.newPage();
+  rp.on('pageerror', (e) => errors.push('reduced pageerror: ' + e.message));
+  await enterCard(rp, artNight);
+  const rm = await rp.evaluate(() => {
+    const img = document.querySelector('[data-testid="card-art-open"] img');
+    const ember = document.querySelector('.art-ember');
+    return img ? { anim: getComputedStyle(img).animationName, emberDisplay: ember ? getComputedStyle(ember).display : 'none' } : null;
+  });
+  check('reduced motion: art renders, Ken Burns/emembers off', !!rm && rm.anim === 'none' && rm.emberDisplay === 'none', rm ? JSON.stringify(rm) : 'no img');
+
+  check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+
+  await browser.close();
+  console.log(fail ? `\nCARD-ART TREATMENT JOURNEY FAIL (${fail})` : '\nCARD-ART TREATMENT JOURNEY PASS');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('journey error: ' + e.stack); process.exit(1); });

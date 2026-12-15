@@ -36,12 +36,19 @@ for (const [path, load] of Object.entries(ART)) {
   if (m) BY_CARD[m[1]] = load;
 }
 
+/**
+ * Deck records prefix the short art id (`extreme-EXA-001` vs file `EXA-001.webp`;
+ * same normalisation scripts/build-art-registry.mjs documents). Without it every
+ * staged lookup misses and cards fall back to the procedural band.
+ */
+const keyFor = (cardId: string) => (BY_CARD[cardId] ? cardId : cardId.replace(/^extreme-/, ''));
+
 /** True when this build is allowed to carry keeper art at all. */
 export const artEnabled: boolean = Object.keys(BY_CARD).length > 0;
 
 /** Does this card have a keeper frame in this build? */
 export function hasArt(cardId: string): boolean {
-  return Object.prototype.hasOwnProperty.call(BY_CARD, cardId);
+  return Object.prototype.hasOwnProperty.call(BY_CARD, keyFor(cardId));
 }
 
 /**
@@ -50,7 +57,7 @@ export function hasArt(cardId: string): boolean {
  * 600 cards does not pull 80 images at boot.
  */
 export async function artUrl(cardId: string): Promise<string | null> {
-  const load = BY_CARD[cardId];
+  const load = BY_CARD[keyFor(cardId)];
   if (!load) return null;
   try {
     const mod = await load();

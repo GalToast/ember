@@ -5,6 +5,7 @@
   import DeckWatermark from './DeckWatermark.svelte';
   import CardArt from './CardArt.svelte';
   import { haptics } from '../lib/haptics';
+  import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
 
   let cardEl = $state<HTMLElement | null>(null);
@@ -169,6 +170,10 @@
 
   function down(e: PointerEvent) {
     if (fly !== 'none') return;
+    // Card-art treatment: a press that starts on the art (or its stage dialog) is
+    // for tilt/tap, not a swipe — capturing it here would retarget the click away
+    // from the art button and kill tap-to-stage. Swiping from the text still works.
+    if ((e.target as HTMLElement).closest?.('[data-testid="card-art-open"], .art-stage')) return;
     dragging = true;
     startX = e.clientX;
     startY = e.clientY;
@@ -252,6 +257,7 @@
     const id = shown.id + (isSoft ? ':soft' : '');
     if (soundedFor === id) return;
     soundedFor = id;
+    haptics.deal();
     if (shown.bomb && !isSoft) bombSound();
     else dealSound();
   });
@@ -301,7 +307,7 @@
   <DeckWatermark deck={shown.deck} />
   <!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
        gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
-  <CardArt deck={shown.deck} cardId={shown.id ?? ''} />
+  <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} />
 
   {#if hint}
     <div class="swipe-hint {hint} pop">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
