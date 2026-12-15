@@ -19,9 +19,12 @@ export const FIT_STEP = 0.04;
 export const FIT_TOLERANCE_PX = 2;
 export const FIT_MAX_STEPS = 12;
 
-/** Small-height phones get a lower floor: the card is shorter, so type must give more. */
-export function fitFloorForHeight(innerHeightPx: number): number {
-  return innerHeightPx < 500 ? 0.54 : 0.68;
+/** Small-height phones get a lower floor: the card is shorter, so type must give more.
+ *  Staged-art cards get the low floor at any height (S23 frame 2026-12-15): the art
+ *  band takes ~26% of the card before text starts, and at font_scale 1.3 the 0.68
+ *  floor still left long extreme prompts clipped above the safeword strip. */
+export function fitFloorForHeight(innerHeightPx: number, hasArt = false): number {
+  return hasArt || innerHeightPx < 500 ? 0.54 : 0.68;
 }
 
 /**

@@ -81,7 +81,7 @@
           textOver: over(cardEl!.querySelector('.textscroll')),
           speakOver: over(cardEl!.querySelector('.speak')),
         };
-      }, fitFloorForHeight(innerHeight));
+      }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
       cardEl.style.setProperty('--fit', String(k));
     };
     run();
@@ -431,7 +431,8 @@
      kind of card; rim + hairline = which deck. */
   .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
   .meta {
-    display: flex; align-items: center; gap: 12px; color: var(--ink-dim);
+    display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
+    white-space: nowrap;
     border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
     padding-bottom: 8px;
   }
@@ -511,6 +512,9 @@
   }
   .textscroll {
     position: relative;
+    /* explicit: residual overflow (below the fit floor) must stay touch-scrollable
+       even though .card sets touch-action:none for swipe capture (S23 clip frame) */
+    touch-action: pan-y;
     flex: 1 1 auto;
     min-height: 5.5em;
     width: 100%;
