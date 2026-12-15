@@ -359,11 +359,6 @@
     </div>
   {/if}
 
-  {#if !landing && !isSoft && firstNight}
-    <!-- UX-11 (audit 2026-11-10): the ONLY affordance for the core gesture was 10-12px at
-         dim contrast — below WCAG 1.4.3 in a dark room. 12px floor + full-strength color. -->
-    <div class="swipe-tip">{coarsePointer ? 'swipe back to skip' : 'tap Next to deal the next card'}</div>
-  {/if}
 </div>
 
 <style>
