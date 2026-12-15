@@ -7,11 +7,15 @@
 //   bomb   : 10+10ms — spice bomb dealt
 //   landed : 18ms  — wheel lands on its segment
 //
-// Rule: vibrate() has NO mute check — callers needing mute must use audio's haptic().
+// Rule: vibrate() honors the same mute switch as audio (ember.muted), read
+// directly so this module stays rune-free for esbuild-bundled tests.
 
 function vibrate(ms: number) {
   if (typeof navigator === 'undefined' || !navigator.vibrate) return;
-  try { navigator.vibrate(ms); } catch { /* best effort — haptics are never critical */ }
+  try {
+    if (localStorage.getItem('ember.muted') === '1') return;
+    navigator.vibrate(ms);
+  } catch { /* best effort — haptics are never critical */ }
 }
 
 export const haptics = {
