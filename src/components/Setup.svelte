@@ -404,7 +404,7 @@
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   {#if !resumeLabel || showFreshForm || resumeConsentPending}
-  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())}>
+  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())} class:safeword-needed={safewordRequired}>
     {#if adultSelected}
       <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
         <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
@@ -1007,6 +1007,15 @@
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
   .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  /* Safeword-required exception (UX50 #5, device #8449): below 661px the rails are
+     display:none as reference text -- but the safeword INPUT is a required decision,
+     not reference. .safeword-needed keys on safewordRequired ALONE (latched: typing
+     the first character must not hide the field mid-entry, and the broader .reserve
+     would force the rails into states that do not need them). Specificity (0,3,0)
+     beats the (0,2,0) hide rules above at every breakpoint. */
+  .go-row.safeword-needed .rails { display: block; }
+  /* compact: only the safeword row shows — the full list would force scroll at small heights */
+  .go-row.safeword-needed .rail-list li:not(:has(.sw-input)) { display: none; }
   @media (min-height: 661px) {
     .go-row .rails { display: block; }
   }
