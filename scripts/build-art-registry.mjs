@@ -50,6 +50,14 @@ if (existsSync(SEED_REPORT)) {
   const report = JSON.parse(readFileSync(SEED_REPORT, 'utf8'));
   staged = (report.written || []).map((w) => w.card).filter(Boolean);
 }
+// Disk is truth when it disagrees with the report: EXK-042 was staged without a
+// report entry (194 reported vs 195 on disk, caught 2026-12-15). Union both.
+const ART_DIR = 'art-local';
+if (existsSync(ART_DIR)) {
+  for (const f of readdirSync(ART_DIR)) {
+    if (f.endsWith('.webp')) staged.push(f.replace(/\.webp$/, ''));
+  }
+}
 staged = [...new Set(staged)].sort();
 
 const corpusCards = new Set();
