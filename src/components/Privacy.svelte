@@ -6,6 +6,19 @@
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
+  // Diagnostics (top50-v2 #13 slice): live storage probe so the panel can say
+  // "saving: ok" out loud instead of only warning when it fails.
+  let storageProbe = $state<'checking' | 'ok' | 'blocked'>('checking');
+  onMount(() => {
+    try {
+      const k = 'ember.diag.probe';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      storageProbe = 'ok';
+    } catch {
+      storageProbe = 'blocked';
+    }
+  });
   onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* no provenance in dev */ } });
 
   let { onClose, onRestore }: { onClose: () => void; onRestore: () => void } = $props();
@@ -180,6 +193,10 @@
         This phone isn't saving Ember data right now (private mode or storage full) — tonight won't be here after a reload. Export everything below and keep the file somewhere private.
       </p>
     {/if}
+    <div class="diag" data-testid="privacy-diagnostics">
+      <p class="dim" data-testid="diag-saving">Saving on this phone: {$storageHealth.failed ? 'failing right now — export below' : 'ok'}</p>
+      <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
+    </div>
     {#if themeRecord && themeLines(themeRecord).length}
       <!-- D1 themes: counted sentences only — counts, never answers, never a verdict. -->
       <div data-testid="privacy-themes">

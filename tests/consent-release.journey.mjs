@@ -208,6 +208,10 @@ const timedCard = [{
     localStorage.setItem('ember.night', JSON.stringify({ mode: 'chill', decks: ['spark'], cardId: 'spark-001', count: 1, skips: 6, seen: ['spark-001'], loveCounts: {}, drawIndex: 1, lastBombIndex: -99, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a' }));
   }, timedCard);
   await page.getByTestId('privacy-open').click();
+  await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
+  check('privacy diagnostics block present', (await page.getByTestId('privacy-diagnostics').count()) >= 1);
+  check('diagnostics says saving ok on a healthy store', /Saving on this phone: ok/.test((await page.getByTestId('diag-saving').textContent()) || ''));
+  check('diagnostics says storage available', /Storage available: yes/.test((await page.getByTestId('diag-storage').textContent()) || ''));
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('privacy-export').click()]);
   const exportPath = await download.path();
   const exported = JSON.parse(readFileSync(exportPath, 'utf8'));
