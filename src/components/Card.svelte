@@ -201,7 +201,9 @@
   }
   function flyCard(dir: 'right' | 'left') {
     fly = dir;
-    dir === 'right' ? haptics.next() : haptics.skip();
+    // No haptic here (B4/haptics census 2026-12-15): App's next()/skip() already
+    // buzzes once via haptic() on the onSwipe dispatch, with the mute guard.
+    // Firing here too double-buzzed every swipe (12/8ms + 10/14ms) and bypassed mute.
     setTimeout(() => {
       fly = 'none';
       if (!landing) onSwipe?.(dir === 'right' ? 'next' : 'skip');
