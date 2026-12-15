@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Card } from '../lib/schema';
-  import { heatDots, heatBand } from '../lib/heat';
+  import { heatBand } from '../lib/heat';
+  import CardMeta from './CardMeta.svelte';
   import Icon from './Icon.svelte';
   import DeckWatermark from './DeckWatermark.svelte';
   import CardArt from './CardArt.svelte';
@@ -124,7 +125,7 @@
   });
 
   /* Speak overflow tracking - mirrors textscroll pattern */
-  let speakWrap = $state<HTMLDivElement | null>(null);
+  let speakWrap = $state<HTMLElement | null>(null);
   let speakOverflowing = $state(false);
   function updateSpeakOverflow() {
     const w = speakWrap;
@@ -317,21 +318,7 @@
     <div class="swipe-hint {hint} pop" aria-hidden="true">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
-  {#if shown.bomb && !isSoft && !hideBadge}
-    <div class="badge-badge pop"><Icon name="bomb" size={15} /> SPICE BOMB</div>
-  {:else if landing}
-    <div class="badge-badge landing pop"><Icon name="heart" size={14} /> THE LANDING</div>
-  {/if}
-
-  <header class="meta">
-    <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>
-    <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
-    <span class="dots" aria-hidden="true" title="heat level {shown.level} of 10">
-      {#each heatDots(shown.level) as state, i (i)}
-        <i class:on={state === 'on'} class:half={state === 'half'}></i>
-      {/each}
-    </span>
-  </header>
+  <CardMeta bomb={shown.bomb ?? false} {isSoft} {hideBadge} {landing} {typeIcon} {typeName} cardType={shown.type} level={shown.level} />
 
   <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
        onscroll={() => updateOverflow()}>
@@ -416,28 +403,6 @@
   .swipe-hint.next { right: 16px; color: var(--good); border: 1.5px solid var(--good); background: rgba(126, 201, 138, 0.12); }
   .swipe-hint.skip { left: 16px; color: var(--p2); border: 1.5px solid var(--p2); background: rgba(255, 82, 115, 0.12); }
 
-  .badge-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 13px;
-    border-radius: var(--r-pill);
-    font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
-  }
-  .badge-badge { color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a); box-shadow: 0 8px 24px rgba(179, 69, 31, 0.45); }
-  .badge-badge.landing { background: linear-gradient(135deg, #5a4a7a, #8f1d3a); color: #efe6ff; }
-
-  /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
-     The tint runs the label, the hairline under the meta row, and the card's own rim — structural,
-     not a colour dot. Deck is public data, so this can never betray a seeded card (Tier-1).
-     The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
-     its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
-     kind of card; rim + hairline = which deck. */
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
-  .meta {
-    display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
-    white-space: nowrap;
-    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
-    padding-bottom: 8px;
-  }
   /* The deck rim is an inset shadow on a pseudo-element, NOT an `outline`: an outline follows the
      border box and gives SQUARE corners on a rounded card — invisible at 16 %, obvious the moment the
      strength is raised (captured at 30 %, 2026-11-30). box-shadow inherits the radius; a pseudo-element
@@ -450,21 +415,6 @@
     pointer-events: none;
     z-index: 1;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
-  }
-  .type {
-    display: inline-flex; align-items: center; gap: 7px;
-    font-size: clamp(11px, 1.5vmin, 13px); font-weight: 700;
-    letter-spacing: 0.18em; text-transform: uppercase;
-  }
-  .card.bomb .type { color: var(--ember-soft); }
-  .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
-  /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
-     (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
-  .dots i.half {
-    background: linear-gradient(90deg, currentColor 50%, rgba(255, 255, 255, 0.18) 50%);
-    box-shadow: 0 0 4px currentColor;
   }
 
   .text {
@@ -490,7 +440,7 @@
        a speak panel and a timer. But landscape has 780px of WIDTH doing nothing, so the fix is
        two columns, not smaller type: prompt left, speak right, meta and timer spanning both.
        Decoration (hairline, badge) goes entirely. */
-    .hairline, .badge-badge { display: none; }
+    .hairline { display: none; }
     .card {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -504,7 +454,6 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    header.meta { grid-column: 1 / -1; grid-row: 1; }
     .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
     aside.speak { grid-column: 2; grid-row: 2; max-height: none; }
     .timer, .swipe-tip, .safeword { grid-column: 1 / -1; }
@@ -669,14 +618,12 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
-  .deal .meta,
   .deal .text,
   .deal .speak,
   .deal .timer,
   .deal .safeword {
     animation: deal-reveal 260ms var(--spring) both;
   }
-  .deal .meta { animation-delay: 40ms; }
   .deal .text { animation-delay: 80ms; }
   .deal .speak { animation-delay: 120ms; }
   .deal .timer { animation-delay: 160ms; }
@@ -698,7 +645,6 @@
     pointer-events: none;
   }
   .card.bomb .hairline { opacity: 1; }
-  .card.bomb .dots { color: var(--ember-soft); }
   .card.l4 {
     border-color: rgba(255, 122, 61, 0.3);
     box-shadow: var(--shadow-card), 0 0 24px rgba(255, 122, 61, 0.06);
@@ -725,23 +671,18 @@
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
   .card[data-type="truth"] { border-left: 3px solid rgba(74, 158, 255, 0.35); }
-  .card[data-type="truth"] .type { color: rgba(74, 158, 255, 0.7); }
 
   /* DARE: bold, energetic — ember gradient left border */
   .card[data-type="dare"] { border-left: 3px solid rgba(255, 107, 53, 0.4); }
-  .card[data-type="dare"] .type { color: var(--ember-soft); }
 
   /* CHALLENGE: balanced, two-sided — split p1→p2 gradient */
   .card[data-type="challenge"] { border-left: 3px solid transparent; border-image: linear-gradient(to bottom, var(--p1), var(--p2)) 1; }
-  .card[data-type="challenge"] .type { color: var(--ink); }
 
   /* ICE: light, airy — gold tint */
   .card[data-type="ice"] { border-left: 3px solid rgba(212, 165, 116, 0.3); }
-  .card[data-type="ice"] .type { color: var(--gold); }
 
   /* TOPIC: conversational, flowing — warm violet */
   .card[data-type="topic"] { border-left: 3px solid rgba(160, 130, 200, 0.3); }
-  .card[data-type="topic"] .type { color: rgba(180, 150, 220, 0.7); }
 
   /* ---- soften cooling sweep: blue tint when switching to the softer variant ---- */
   .card.soft { animation: coolSweep 0.6s ease-out both; }
