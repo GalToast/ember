@@ -15,6 +15,10 @@ git status --porcelain | wc -l      # 0 = clean
 git log --oneline -5                # what the last five commits actually were
 ```
 
+## Card-art treatment, 2026-12-14 (branch `uiux-card-art` — awaiting sequencing)
+
+- `2a24d82` off `f07523e`: staged-art cards get the approved treatment — full-width uncropped art, gold double frame, heat pips on art, deck eyebrow, deal-in flip/Ken Burns/shine/embers/3D tilt, deal haptic, tap-art fullscreen stage; no-art cards unchanged. Also fixes staged-art resolution (short-id filenames vs `extreme-` prefixed card ids — all 195 frames silently missed before). Card-art-treatment journey PASS (19 checks, APK build), adult-art/card-fit/consent PASS, npm test RC0, PWA re-verified art-free. Detail: `docs/uiux-cardart-receipt-2026-12-14.md`.
+
 ## Deploy live + store privacy, 2026-12-14 (master, deployed)
 
 - `00d2cf4` deploy workflow forwards `VITE_ROOMS_URL` from a repo variable (unset = loopback, byte-identical). Pages now serves the current tree: `index-CNrPRbYG.js`, deploy run 49213207378 success (was the 2026-11-19 build).
