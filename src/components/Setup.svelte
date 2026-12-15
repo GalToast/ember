@@ -325,7 +325,9 @@
               setMode(m.id);
               warn = m.id === 'inferno' || m.id === 'extreme' || m.id === 'mindfuck';
               ceilingRaised = false;
-              if (m.id === 'extreme' && heatCeiling < 7) { heatCeiling = 7; ceilingRaised = true; }
+              // Fred GO 2026-12-15 (#8499): lift to 8, not deck-min 7 — staged art is levels 8-10 only,
+              // so 7 opened zero-art Extreme nights. Level-7 cards stay in pool (<=8). Audit: /c/tmp/extreme-ceiling-audit.md
+              if (m.id === 'extreme' && heatCeiling < 8) { heatCeiling = 8; ceilingRaised = true; }
               if (m.id === 'mindfuck' && heatCeiling < 8) { heatCeiling = 8; ceilingRaised = true; }
             }}
           >

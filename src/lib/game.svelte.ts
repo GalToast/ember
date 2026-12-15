@@ -16,8 +16,9 @@ export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] 
   { id: 'inferno', name: 'Inferno', blurb: 'all spice bombs', bomb: true },
   // OWNER RULING 2026-11-27 (board 1794520594375): the 600-card extreme deck gets its own vibe, not a
   // fold into Inferno or Mixup. The blurb states the real constraint, because every card is level 7-10:
-  // it is the deck's honest description, and Setup lifts the ceiling to 7 when this is selected so the
-  // tile never opens to zero cards at the default ceiling of 6.
+  // it is the deck's honest description, and Setup lifts the ceiling to 8 when this is selected so the
+  // tile never opens to zero cards at the default ceiling of 6. (Fred GO 2026-12-15 #8499 superseded the
+  // original 7-lift: staged art exists only at levels 8-10, so ceiling 7 dealt zero-art Extreme nights.)
   { id: 'extreme', name: 'Extreme', blurb: 'levels 7-10 only', bomb: true },
   // MINDFUCK WIRING 2026-12-04 (kick 8 item 1, Fred's 5678 ruling "its own 260-char cap" + 5725's
   // correction: the 400 are their OWN deck, not an inferno expansion). Mirrors the extreme pattern:

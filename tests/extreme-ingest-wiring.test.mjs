@@ -129,8 +129,9 @@ const cardart = existsSync(CARDART) ? readFileSync(CARDART, 'utf8') : '';
   : bad("8/11 game.svelte.ts: MODES has no 'extreme' entry — the picker renders nothing for it");
 
 // The ceiling lift is the owner's ruling: the tile must never open to zero cards at ceiling 6.
-/(?:m\.id|mode) === 'extreme'[\s\S]{0,200}heatCeiling < 7[\s\S]{0,80}heatCeiling = 7/.test(setup)
-  ? ok('9/11 Setup.svelte: selecting Extreme lifts the ceiling to the deck minimum (7)')
+// Fred GO 2026-12-15 (#8499): lift is to 8, not deck-min 7 — staged art is levels 8-10 only.
+/(?:m\.id|mode) === 'extreme'[\s\S]{0,200}heatCeiling < 8[\s\S]{0,80}heatCeiling = 8/.test(setup)
+  ? ok('9/11 Setup.svelte: selecting Extreme lifts the ceiling to 8 (Fred GO #8499, board 1794520598499)')
   : bad("9/11 Setup.svelte: no ceiling lift for the extreme tile — at ceiling 6 the tile opens to ZERO cards and looks broken");
 
 // The default night must not silently include an 18+ deck.
