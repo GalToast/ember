@@ -86,6 +86,7 @@ export const UNIT_TESTS = [
   ['tests/run-unit-tests.test.mjs'],
   [...STRIP, 'tests/chunk-budget.test.mjs'],
   [...STRIP, 'tests/count-registry.test.mjs'],
+  [...STRIP, 'tests/coverage-report.test.mjs'],
 ];
 
 /**

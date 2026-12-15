@@ -37,7 +37,8 @@
     "rooms": "node --experimental-strip-types --no-warnings server/rooms.mjs",
     "test:rooms": "node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs && node --experimental-strip-types --no-warnings tests/net/hot-cold-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/trade-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/blind-draw-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/beat.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-recovery.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-auth.test.mjs",
     "qa:rooms": "node scripts/rooms-qa.mjs",
-    "counts": "node scripts/count-registry.mjs --write"
+    "counts": "node scripts/count-registry.mjs --write",
+    "coverage": "node scripts/coverage-report.mjs --run"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
