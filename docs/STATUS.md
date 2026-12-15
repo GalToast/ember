@@ -20,6 +20,7 @@ commit sha — that is all it needs to be.
   export/delete, SW cache-hash + new-version prompt, offline prefetch, night recap slices 1+2, D1/D2,
   card-art treatment, B5/B6/B8/B11/B12, CI rooms-probe fix (1b5ecf3), deck-text audit.
 - The dated snapshots below are kept as history; where they disagree with this section, this section wins.
+- `fitfloor` (this commit): art cards fit to the 0.54 floor at any height + `touch-action: pan-y` on `.textscroll` + no-wrap heat meta (S23 frame defects, card-fit + consent PASS).
 
 ## Verify the state yourself (10 seconds)
 
