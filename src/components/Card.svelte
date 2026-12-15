@@ -274,7 +274,7 @@
 
   const ringStyle = $derived(
     total > 0
-      ? `background: conic-gradient(currentColor ${(remaining / Math.max(total, 1)) * 360}deg, rgba(255,255,255,0.07) 0deg);`
+      ? `background: linear-gradient(to right, currentColor ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
       : '',
   );
   /**
@@ -626,19 +626,16 @@
   .card.texty .timer svg { display: none; }
 
   .timer {
-    /* next-50 A12 (round-5 #17): the ring was the largest saturated element on the card,
-       outweighing the prompt it times. Smaller + desaturated (ember mixed toward ink-dim);
-       the conic ring uses currentColor so it follows. Measured by card-fit phase 2. */
-    width: clamp(56px, 10vmin, 72px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    display: grid; place-items: center;
+    /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept
+       reading as a clock object competing with the prompt. It is now a slim full-width
+       hairline progress bar: the fill drains left→right, the number sits at the right
+       end. Height stays in the layout budget the old 112px ring blew (S23 defect 6).
+       The texty pill form (.card.texty .timer) is unchanged. Measured by card-fit phase 2. */
+    width: 100%;
+    border-radius: 999px;
+    display: flex; align-items: center; justify-content: flex-end;
     color: color-mix(in oklab, var(--ember-soft) 45%, var(--ink-dim));
-    padding: 4px;
-    /* S23 play-test defect 6 (2026-11-10): flex:none made the ring an unshrinkable 112px on a card
-       that also had a 224px speak block, leaving the PROMPT 85px (~3 lines) and clipping both text
-       blocks mid-word. The ring is decorative relative to the words, so it yields first: it may
-       shrink, and it is removed from the flow entirely when the card is short. */
+    padding: 3px 12px;
     flex: 0 1 auto;
     min-height: 0;
   }
@@ -646,12 +643,13 @@
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { filter: brightness(1.5); } }
   .timer-inner {
-    width: 100%; height: 100%; border-radius: 50%;
-    background: rgba(14, 10, 18, 0.94);
-    display: grid; place-items: center;
+    width: auto; height: auto; border-radius: 999px;
+    background: transparent;
+    display: flex; align-items: center;
     font-variant-numeric: tabular-nums; font-weight: 600;
-    font-size: clamp(14px, 2.5vmin, 23px);
-    padding: 6px; text-align: center;
+    font-size: clamp(11px, 1.8vmin, 13px);
+    padding: 0; text-align: right;
+    color: var(--ink);
   }
 
   .swipe-tip { font-size: clamp(12px, 1.5vmin, 13px); letter-spacing: 0.06em; color: var(--ink-dim); }

@@ -164,11 +164,15 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
       return lin.map((v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)));
     };
     const m = toRgb(cs.color); const max = Math.max(m[0], m[1], m[2]), min = Math.min(m[0], m[1], m[2]);
-    return { h: r.height, w: r.width, sat: max ? (max - min) / max : 0, timerFont: parseFloat(getComputedStyle(inner).fontSize), promptFont: parseFloat(getComputedStyle(txt).fontSize) };
+    const card = document.querySelector('[data-testid="card"]');
+    return { h: r.height, w: r.width, cardW: card ? card.clientWidth : 0, sat: max ? (max - min) / max : 0, timerFont: parseFloat(getComputedStyle(inner).fontSize), promptFont: parseFloat(getComputedStyle(txt).fontSize) };
   });
   check('ring timer present', !!ringMetrics);
-  check('ring diameter <= 72px at phone size', !!ringMetrics && ringMetrics.h <= 72 && ringMetrics.w <= 72, ringMetrics ? `ring=${Math.round(ringMetrics.w)}x${Math.round(ringMetrics.h)}` : '');
-  check('ring color desaturated (sat <= 0.45)', !!ringMetrics && ringMetrics.sat <= 0.45, ringMetrics ? 'sat=' + ringMetrics.sat.toFixed(2) : '');
+  // UI-upgrade pass: the ring becomes a hairline progress bar (full-width, slim);
+  // the number stays, the circle goes. Width is card-relative: the card itself is
+  // 68vmin wide (245px at 360px viewport), so an absolute threshold would lie.
+  check('timer is a slim hairline (height <= 30px, width >= 72% of card)', !!ringMetrics && ringMetrics.h <= 30 && ringMetrics.w >= ringMetrics.cardW * 0.72, ringMetrics ? `timer=${Math.round(ringMetrics.w)}x${Math.round(ringMetrics.h)} cardW=${Math.round(ringMetrics.cardW)}` : '');
+  check('timer color desaturated (sat <= 0.45)', !!ringMetrics && ringMetrics.sat <= 0.45, ringMetrics ? 'sat=' + ringMetrics.sat.toFixed(2) : '');
   check('prompt type dominates timer type (>=1.4x)', !!ringMetrics && ringMetrics.promptFont >= ringMetrics.timerFont * 1.4, ringMetrics ? `prompt=${ringMetrics.promptFont}px timer=${ringMetrics.timerFont}px` : '');
 
   // ---- next-50 A16 (round-5 #3 remainder): art-less stage — compact band, prompt not stranded low ----
