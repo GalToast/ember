@@ -3,10 +3,16 @@
 // ESM module using import assertions
 
 import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const DECKS_DIR = resolve('c:/tmp/ember-deck-test-fixtures');
+// Portable paths (2026-12-15): hardcoded '/c/Program Files/nodejs/node' +
+// main-tree cwd + 'c:/tmp/...' only worked on one Windows box and ENOENT'd
+// everywhere else (local + CI). Use process.execPath, repo root from this
+// file, and the OS temp dir.
+const ROOT = resolve(import.meta.dirname, '..');
+const DECKS_DIR = resolve(tmpdir(), 'ember-deck-test-fixtures');
 
 let passed = 0;
 let failed = 0;
@@ -22,8 +28,8 @@ function writeDeck(filename, deck) {
 
 function runLint() {
   try {
-    const result = execFileSync('/c/Program Files/nodejs/node', ['scripts/lint-deck-tags.mjs'], {
-      cwd: '/c/Users/HP/repos/ember',
+    const result = execFileSync(process.execPath, [resolve(ROOT, 'scripts/lint-deck-tags.mjs')], {
+      cwd: ROOT,
       env: { ...process.env, EMBER_DECKS_DIR: DECKS_DIR },
       encoding: 'utf8',
       timeout: 30000,
