@@ -36,7 +36,10 @@ async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = n
   await stepThroughSplash(page); // splash-first: fresh boots land on the splash first
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
-  if (mode !== 'mixup') await page.getByTestId(`mode-${mode}`).click();
+  // Always tap the vibe: first load now preselects only NON-ADULT decks (audit
+  // 2026-12-14 #4), so the vibe tap is what brings the adult decks + consent gate in.
+  await page.getByTestId(`mode-${mode}`).click();
+  await page.waitForTimeout(120);
   // The <select> is gone (2026-11-28): the matrix rail is the ONE edge control, so the test drives the real
   // slider. Keyboard is the deterministic way in — pointer drags are covered by setup-item1.
   const rail = page.getByTestId('heat-matrix-track');

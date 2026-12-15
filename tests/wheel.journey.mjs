@@ -68,6 +68,10 @@ const SEGMENT_OUTCOME = {
   await page.waitForTimeout(400);
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
+  // Explicit Mixup tap: first load now preselected the non-adult subset only
+  // (audit 2026-12-14 #4); the wheel's full segment set needs adult consent.
+  await page.getByTestId('mode-mixup').click();
+  await page.waitForTimeout(120);
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForTimeout(500);

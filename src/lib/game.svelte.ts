@@ -98,6 +98,18 @@ export function decksFor(mode: Mode): DeckId[] {
   return ['slowburn', 'afterdark', 'curious'];
 }
 
+/**
+ * Decks preselected on a fresh setup: the vibe's NON-ADULT decks only.
+ *
+ * Audit 2026-12-14 (Tier-1 #4): first load preselected Mixup's full set —
+ * afterdark + curious are 18+ decks — so consent was one checkbox sitting on
+ * top of already-selected adult content. Adult decks now enter the selection
+ * only by explicit choice: tapping the vibe itself (setMode uses decksForMode)
+ * or toggling a chip, both of which surface the consent checkbox. */
+export function defaultDecksForMode(mode: Mode): DeckId[] {
+  return decksForMode(mode).filter((id) => !hasAdultDeck([id]));
+}
+
 // ---- persistent state (localStorage) ----
 const KEY = 'ember.v1';
 const NIGHT_KEY = 'ember.night';

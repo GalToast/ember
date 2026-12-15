@@ -134,10 +134,15 @@ const cardart = existsSync(CARDART) ? readFileSync(CARDART, 'utf8') : '';
   : bad("9/11 Setup.svelte: no ceiling lift for the extreme tile — at ceiling 6 the tile opens to ZERO cards and looks broken");
 
 // The default night must not silently include an 18+ deck.
+// Audit 2026-12-14 Tier-1 #4: the default list is no longer an inline ALL_DECKS.filter
+// — it is defaultDecksForMode('mixup'), which strips EVERY adult deck (afterdark +
+// curious were the old first-load leak). Accept either mechanism when safe; fail if
+// an inline filter could let extreme through or neither safe mechanism is present.
 const defaults = app.match(/ALL_DECKS\.filter\(\(d\) =>[^)]*\)/g) ?? [];
 const leaking = defaults.filter((d) => !/extreme/.test(d));
-leaking.length === 0 && defaults.length > 0
-  ? ok(`10/11 App.svelte: all ${defaults.length} default deck filters exclude extreme (no silent 18+ deck on first load)`)
+const safeHelper = /defaultDecksForMode\('mixup'\)/.test(app) && /export function defaultDecksForMode[\s\S]*?hasAdultDeck/.test(game);
+leaking.length === 0 && (defaults.length > 0 || safeHelper)
+  ? ok(`10/11 App.svelte: default decks exclude adult decks (no silent 18+ deck on first load${safeHelper ? ' — defaultDecksForMode' : ''})`)
   : bad(`10/11 App.svelte: ${leaking.length} of ${defaults.length} default deck filters would include extreme — an 18+ deck arrives preselected`);
 
 /ADULT_DECKS[^=]*=\s*new Set[^;]*'extreme'/.test(cardart)

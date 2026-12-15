@@ -98,6 +98,15 @@ async function threadGeometry(page) {
   check('reason asks for the other name', /other name/i.test(reason1), reason1);
   await page.getByTestId('name-b').fill('Christen');
   await page.waitForTimeout(120);
+  // Audit 2026-12-14 Tier-1 #4: first load must NOT preselect adult decks — the
+  // default selection is the non-adult subset of Mixup, so no consent gate is
+  // shown until an adult vibe/deck is explicitly chosen.
+  const firstSummary = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
+  check('first load preselects no adult deck', !/After Dark|Curious/i.test(firstSummary), firstSummary);
+  check('first load needs no adult consent', await startBtn.isEnabled());
+  // Explicit vibe tap brings the full Mixup set in — adult decks now require consent.
+  await page.getByTestId('mode-mixup').click();
+  await page.waitForTimeout(120);
   check('start waits for explicit adult consent', await startBtn.isDisabled());
   const adultReason = ((await page.getByTestId('start-reason').textContent()) || '').trim();
   check('reason asks both adults to choose together', /18\+|choose together/i.test(adultReason), adultReason);

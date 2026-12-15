@@ -32,7 +32,7 @@
     lazyLoading[key] = true;
     try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
   }
-  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode } from './lib/game.svelte';
+  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -191,9 +191,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if (names.a || names.b) save({ ...persisted, names });
   });
   let mode = $state<Mode>('mixup');
-  // mindfuck is excluded from the default night alongside inferno and extreme: it is 400 cards at
-  // heat 8-10, so letting it ride in ALL_DECKS silently preselects an 18+ deck on first load.
-  let decks = $state<DeckId[]>([...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme' && d !== 'mindfuck')]);
+  // FIRST LOAD preselects the Mixup vibe's NON-ADULT decks only (spark/closer/slowburn).
+  // Audit 2026-12-14 Tier-1 #4: the old default (`ALL_DECKS` minus inferno/extreme/mindfuck)
+  // included afterdark + curious — 18+ decks preselected on first load, so consent was
+  // one checkbox on top of default adult content. Adult decks now come in only via an
+  // explicit vibe tap (setMode → decksForMode) or a chip toggle, both of which surface
+  // the consent gate (hasAdultDeck → start disabled until the box is checked).
+  let decks = $state<DeckId[]>(defaultDecksForMode('mixup'));
   let safeword = $state('');
   // Safeword gate (P0): a held PRIVATE card awaiting the word. The reducer-held
   // night card lives in night.gatedCard; pass-the-phone draws happen here in App,
@@ -909,7 +913,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function toggleDeck(id: DeckId) {
     decks = decks.includes(id) ? decks.filter((d) => d !== id) : [...decks, id];
-    if (decks.length === 0) decks = [...ALL_DECKS.filter((d) => d !== 'inferno' && d !== 'extreme' && d !== 'mindfuck')];
+    if (decks.length === 0) decks = defaultDecksForMode('mixup');
     adultConsent = false;
     resumeConsentPending = false;
   }

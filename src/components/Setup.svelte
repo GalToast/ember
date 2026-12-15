@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, DECK_META, decksFor, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { onMount } from 'svelte';
   // counts/matrix read DECKS; load lazily after first paint (bundle slice B)
@@ -142,7 +142,11 @@
   // state, no stated order. The vibe tiles now own that order and say so.
   let advancedOpen = $state(false);
   const vibeDecks = $derived(decksFor(mode));
-  const customDecks = $derived(decks.length !== vibeDecks.length || vibeDecks.some((d) => !decks.includes(d)));
+  // A first-load selection is the vibe's NON-ADULT default (audit 2026-12-14 #4):
+  // that is still "Tonight:", not "Your decks" — overrides differ from BOTH the
+  // full vibe set and the consent-filtered default.
+  const sameDecks = (a: DeckId[], b: DeckId[]) => a.length === b.length && b.every((d) => a.includes(d));
+  const customDecks = $derived(!sameDecks(decks, vibeDecks) && !sameDecks(decks, defaultDecksForMode(mode)));
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
   const deckSummary = $derived.by(() => { void decksLoaded; return decks.map((d) => DECKS[d]?.name ?? d).join(' · '); });
   const infernoVibe = $derived(mode === 'inferno');
