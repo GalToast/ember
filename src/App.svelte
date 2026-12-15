@@ -986,6 +986,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     bind:safeword
     bind:heatCeiling
     bind:adultConsent
+    bind:strikeOut
     {setMode}
     {toggleDeck}
     /* B2 (UI audit 6375): `${count} cards` had no singular, so a night with one card left read

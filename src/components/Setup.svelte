@@ -22,6 +22,7 @@
     heatCeiling = $bindable(),
     adultConsent = $bindable(),
     resumeConsentPending = $bindable(),
+    strikeOut = $bindable<string[]>([]),
     setMode,
     toggleDeck,
     resumeLabel = '',
@@ -44,6 +45,7 @@
     heatCeiling: HeatLevel;
     adultConsent: boolean;
     resumeConsentPending?: boolean;
+    strikeOut?: string[];
     setMode: (m: Mode) => void;
     toggleDeck: (id: DeckId) => void;
     resumeLabel?: string;
@@ -93,6 +95,19 @@
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
   const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
+  // Strike-out tags (top50-v2 #6 consumer): the 16-tag limits taxonomy from
+  // docs/content-tags.md, grouped so a person can scan them in one screen.
+  // Shown only when tonight's pool actually carries tags (extreme, today).
+  const TAG_GROUPS = [
+    { label: 'Bodies', tags: ['toys', 'hands-mouth-only', 'penetration', 'oral', 'anal'] },
+    { label: 'Dynamics', tags: ['power-play', 'watched', 'watching', 'blindfold', 'restraint'] },
+    { label: 'Exposure', tags: ['underwear-on', 'photos-video', 'outside-bedroom'] },
+    { label: 'Talk', tags: ['dirty-talk', 'role-play', 'teasing-denial'] },
+  ];
+  const poolHasTags = $derived(decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.tags?.length)));
+  function toggleTag(tag: string) {
+    strikeOut = strikeOut.includes(tag) ? strikeOut.filter((x) => x !== tag) : [...strikeOut, tag];
+  }
   // Install first-run card (below the fold, after the rail): shows until dismissed
   // or installed. Button mirrors Privacy's rule — enabled only by a genuine
   // deferred prompt captured in main.ts, one-shot.
@@ -356,6 +371,20 @@
   <div class="matrix-inline" data-testid="matrix-inline">
     <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
+  {/if}
+
+  {#if poolHasTags}
+    <div class="strikeout" data-testid="strikeout">
+      <p class="strikeout-head dim">Off tonight — anything struck out stays out of the pool</p>
+      {#each TAG_GROUPS as group (group.label)}
+        <div class="tag-group">
+          <span class="tag-group-label dim">{group.label}</span>
+          {#each group.tags as tag (tag)}
+            <button type="button" class="tag-chip" class:on={strikeOut.includes(tag)} aria-pressed={strikeOut.includes(tag)} data-testid={`tag-${tag}`} onclick={() => toggleTag(tag)}>{tag}</button>
+          {/each}
+        </div>
+      {/each}
+    </div>
   {/if}
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
@@ -755,6 +784,13 @@
      item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
+  /* Strike-out chips (top50-v2 #6): 44px targets, grouped scan; struck = ember fill. */
+  .strikeout { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 2px; }
+  .strikeout-head { margin: 0; font-size: 12px; letter-spacing: 0.04em; }
+  .tag-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tag-group-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; min-width: 64px; }
+  .tag-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+  .tag-chip.on { background: color-mix(in srgb, var(--ember) 45%, transparent); border-color: var(--ember); text-decoration: line-through; }
 
   .go-row {
     display: grid;
