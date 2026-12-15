@@ -83,11 +83,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Start the room store
         run: |
-          node --experimental-strip-types --no-warnings server/rooms.mjs &
+          node --experimental-strip-types --no-warnings server/rooms.mjs > /tmp/rooms-store.log 2>&1 &
           for i in $(seq 1 30); do
             curl -sf "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room" && break
             sleep 1
           done
+          # Fail LOUDLY at the store step if it never came up (the silent 30s burn:
+          # store listened on 8791 while CI probed 8891 — see fan-out receipt).
+          if ! curl -sf "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room"; then
+            echo "::error::room store never answered on :8891 — its log follows"
+            cat /tmp/rooms-store.log
+            exit 1
+          fi
+          echo "room store answering on :8891"
       - name: Start the preview
         run: |
           VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build
