@@ -274,6 +274,66 @@ export function newCustomCard(type: Card['type'], author: 'a' | 'b'): Card {
 
 const seen = new Set<string>();
 
+// Cross-night seen memory (top50-v2 #4): the per-night `seen` above resets every
+// night, so couples re-met the same warm cards constantly. `recent` is a bounded
+// rolling window of the last RECENT_CAP card ids drawn, persisted across nights.
+// Draw excludes it like `seen`; on pool exhaustion the retries shed it (night
+// memory first, then recent) so a small pool can never starve to null.
+const RECENT_KEY = 'ember.seen.v1';
+const RECENT_CAP = 800;
+const recent = new Set<string>();
+const recentOrder: string[] = [];
+let recentLoaded = false;
+
+function loadRecent(): void {
+  if (recentLoaded) return;
+  recentLoaded = true;
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (!raw) return;
+    const ids = JSON.parse(raw);
+    if (!Array.isArray(ids)) return;
+    for (const id of ids) {
+      if (typeof id !== 'string' || !id || recent.has(id)) continue;
+      recent.add(id);
+      recentOrder.push(id);
+    }
+    while (recentOrder.length > RECENT_CAP) {
+      const old = recentOrder.shift();
+      if (old) recent.delete(old);
+    }
+  } catch { /* private mode / corrupt: memory simply starts empty this session */ }
+}
+
+function persistRecent(): void {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrder)); noteWrite(true); } catch { noteWrite(false); }
+}
+
+/** The one path into `seen`: every dealt card joins tonight AND the rolling window. */
+function noteSeen(id: string): void {
+  loadRecent();
+  seen.add(id);
+  if (!recent.has(id)) {
+    recent.add(id);
+    recentOrder.push(id);
+    while (recentOrder.length > RECENT_CAP) {
+      const old = recentOrder.shift();
+      if (old) recent.delete(old);
+    }
+    persistRecent();
+  }
+}
+
+/** Test/shutdown hook and Privacy's forget-me: drop the rolling window entirely. */
+// (Privacy delete clears all ember.* keys via localStorage scan; this export keeps
+// the in-memory half honest if a caller clears storage underneath us.)
+export function forgetRecent(): void {
+  loadRecent();
+  recent.clear();
+  recentOrder.length = 0;
+  persistRecent();
+}
+
 export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
@@ -290,10 +350,11 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   const fits = (c: Card) =>
     (!typeFilter || typeFilter.includes(c.type)) &&
     (minLevel === undefined || clampLevel(c.level) >= minLevel);
+  loadRecent();
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
     .concat(customCards ?? [])
-    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
   if (bombGap < 3) {
@@ -301,10 +362,14 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     if (calm.length > 0) pool = calm;
   }
   if (pool.length === 0) {
-    // deck exhausted: reset seen, retry once (custom cards stay in the pool)
+    // deck exhausted: reset tonight's seen and retry still honouring the rolling
+    // window; only if THAT is empty too do we shed recent (small pools must not starve)
     seen.clear();
-    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
-    if (pool.length === 0) return null;
+    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+    if (pool.length === 0) {
+      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
+      if (pool.length === 0) return null;
+    }
   }
   // love-language balancing: half the time, prefer the least-served love language
   let card: Card | undefined;
@@ -324,18 +389,19 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
   else card = pool[Math.floor(Math.random() * pool.length)];
   if (!card) return null;
-  seen.add(card.id);
+  noteSeen(card.id);
   return card;
 }
 
 export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null {
   const retiredSet = new Set(retired);
   const base = (['spark', 'closer'] as DeckId[]).flatMap((id) => (DECKS[id] ? DECKS[id].cards : []));
+  loadRecent();
   const pool = base
-    .filter((c) => !retiredSet.has(c.id) && !seen.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
+    .filter((c) => !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
   if (pool.length > 0) {
     const card = pool[Math.floor(Math.random() * pool.length)];
-    seen.add(card.id);
+    noteSeen(card.id);
     return card;
   }
   // fallback: everything gentle is already seen tonight. Prefer the OLDEST-seen card
@@ -350,12 +416,12 @@ export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null
     .sort((a, b) => a.at - b.at);
   const candidates = (oldestFirst.length > 0 ? oldestFirst.slice(0, Math.max(3, Math.ceil(oldestFirst.length / 3))).map((x) => x.c) : gentle);
   const card = candidates[Math.floor(Math.random() * candidates.length)];
-  seen.add(card.id);
+  noteSeen(card.id);
   return card;
 }
 
 export function markSeen(id: string) {
-  seen.add(id);
+  noteSeen(id);
 }
 
 /** Persisted truth for the seen set. The engine's `seen` is module-scoped, so
@@ -365,8 +431,9 @@ export function seenIds(): string[] {
 }
 
 export function seedSeen(ids: string[]): void {
+  loadRecent();
   seen.clear();
-  for (const id of ids) if (typeof id === 'string' && id) seen.add(id);
+  for (const id of ids) if (typeof id === 'string' && id) noteSeen(id);
 }
 
 export function trackLove(ns: NightState, card: Card) {

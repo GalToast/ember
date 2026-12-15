@@ -73,6 +73,7 @@ export const UNIT_TESTS = [
   ['tests/loop-cleanup.test.mjs'],
   ['tests/signing-verify.test.mjs'],
   ['tests/rooms-store-privacy.test.mjs'],
+  ['tests/seen-memory.test.mjs'],
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
   [...STRIP, 'tests/card-fit-unit.test.mjs'],

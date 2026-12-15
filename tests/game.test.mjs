@@ -88,6 +88,7 @@ async function main() {
   // ---- F3: draw excludes retired cards, never returns null while pool remains ----
   const allIds = [...seenIds];
   g.seedSeen([]);
+  if (g.forgetRecent) g.forgetRecent(); // cross-night window (seen-memory): within-night suites start clean
   const retiredTwo = allIds.slice(0, 2);
   const drawn = new Set();
   for (let i = 0; i < 120; i++) {
@@ -102,6 +103,7 @@ async function main() {
 
   // ---- F4: bomb pacing — never two bombs within 3 draws ----
   g.seedSeen([]);
+  if (g.forgetRecent) g.forgetRecent();
   let paced = true;
   for (let i = 0; i < 400; i++) {
     const ns = { mode: 'mixup', decks: g.decksFor('mixup'), cardId: null, count: 0, skips: 6, seen: [], loveCounts: {}, drawIndex: i, lastBombIndex: -99, safeword: '', landing: false };
@@ -115,6 +117,8 @@ async function main() {
   ok('bomb gap >= 3 draws across 400 draws', paced);
 
   // ---- F5: THE REGRESSION — seedSeen(seen) must make those cards non-drawable ----
+  g.seedSeen([]);
+  if (g.forgetRecent) g.forgetRecent();
   g.seedSeen(['spark-001', 'spark-002', 'spark-003']);
   const sparkIds = new Set(g.DECKS.spark.cards.map((c) => c.id));
   const eliminated = ['spark-001', 'spark-002', 'spark-003'];
