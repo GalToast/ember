@@ -174,6 +174,10 @@ export function refreshWaitingRooms(): Promise<number> {
       let waiting = 0;
       for (const room of identity.rooms) {
         try {
+          // Seat tokens survive a reload only in the identity store; the transport's token
+          // jar is in-memory. Hydrate it before pulling (clientFor does the same) or the
+          // pull goes out unauthenticated -> 401 -> console error on every foreground check.
+          if (room.token) seatTokens.set(seatTokenKey(room.code, room.seat), room.token);
           const pull = await transport.pull(room.code, room.seat, room.cursor);
           if (pull.turn === null) continue;
           const mine = pull.turn === room.seat;
