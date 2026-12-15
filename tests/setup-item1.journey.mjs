@@ -98,13 +98,13 @@ async function threadGeometry(page) {
   check('reason asks for the other name', /other name/i.test(reason1), reason1);
   await page.getByTestId('name-b').fill('Christen');
   await page.waitForTimeout(120);
-  // Audit 2026-12-14 Tier-1 #4: first load must NOT preselect adult decks — the
+  // Audit 2026-12-14 Tier-1 #4: first load must NOT preselect adult decks ï¿½ the
   // default selection is the non-adult subset of Mixup, so no consent gate is
   // shown until an adult vibe/deck is explicitly chosen.
   const firstSummary = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('first load preselects no adult deck', !/After Dark|Curious/i.test(firstSummary), firstSummary);
   check('first load needs no adult consent', await startBtn.isEnabled());
-  // Explicit vibe tap brings the full Mixup set in — adult decks now require consent.
+  // Explicit vibe tap brings the full Mixup set in ï¿½ adult decks now require consent.
   await page.getByTestId('mode-mixup').click();
   await page.waitForTimeout(120);
   check('start waits for explicit adult consent', await startBtn.isDisabled());
@@ -387,29 +387,30 @@ async function threadGeometry(page) {
   await page.getByTestId('name-b').fill('Christen');
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // ---- next-50 A10: bottom rail affordance at 360px (round-5 #6) ----
-  // e31ca27 widened the fade to 44px; measured peek was a 17px sliver deep in the fade
-  // ('Wishes' effectively invisible). Pin: fade present + a real peek slice of the last item.
+  // ---- UX pass 2026-12-15: bottom rail un-clipped ----
+  // The old horizontal scroller cut the last entries mid-word ('Privaâ€¦') behind a fade. The
+  // rail now wraps: every entry is fully visible at 360px, no fade mask, no horizontal scroll.
   await page.setViewportSize({ width: 360, height: 780 });
   await page.waitForTimeout(300);
   const rail = await page.evaluate(() => {
     const el = document.querySelector('.more');
     if (!el) return null;
     const cs = getComputedStyle(el);
-    const items = [...el.querySelectorAll('.browse-btn')].map((b) => b.getBoundingClientRect());
-    const rr = el.getBoundingClientRect();
+    const items = [...el.querySelectorAll('.browse-btn')].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top };
+    });
     return {
       mask: cs.maskImage || cs.webkitMaskImage || '',
-      railRight: rr.right, railLeft: rr.left,
-      first: items[0] ? { left: items[0].left, right: items[0].right } : null,
-      last: items[items.length - 1] ? { left: items[items.length - 1].left, right: items[items.length - 1].right } : null,
+      scrollW: el.scrollWidth, clientW: el.clientWidth,
+      items,
       count: items.length,
+      vw: window.innerWidth,
     };
   });
-  check('rail fade mask present', !!rail && /linear-gradient/.test(rail.mask), rail ? rail.mask.slice(0, 60) : 'no rail');
-  check('rail last item peeks >= 28px at 360px', !!rail && !!rail.last && rail.railRight - rail.last.left >= 28, rail && rail.last ? `peek=${Math.round(rail.railRight - rail.last.left)}px of ${rail.count} items` : 'no rail');
-  check('rail first item fully visible', !!rail && !!rail.first && rail.first.right <= rail.railRight + 1 && rail.first.left >= rail.railLeft - 1, rail && rail.first ? `first=${Math.round(rail.first.left)}-${Math.round(rail.first.right)} rail=${Math.round(rail.railLeft)}-${Math.round(rail.railRight)}` : 'no rail');
-  check('rail itself inside 360px viewport', !!rail && rail.railRight <= 360, rail ? `railRight=${Math.round(rail.railRight)}` : 'no rail');
+  check('rail has no fade mask (nothing is faded/clipped)', !!rail && (rail.mask === '' || rail.mask === 'none'), rail ? rail.mask.slice(0, 60) : 'no rail');
+  check('rail has no horizontal scroll', !!rail && rail.scrollW <= rail.clientW + 1, rail ? `${rail.scrollW} vs ${rail.clientW}` : 'no rail');
+  check('all 7 rail entries are fully visible at 360px', !!rail && rail.count === 7 && rail.items.every((i) => i.left >= -1 && i.right <= rail.vw + 1), rail ? rail.items.map((i) => `${Math.round(i.left)}-${Math.round(i.right)}`).join(' ') : 'no rail');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);
 

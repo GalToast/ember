@@ -1047,7 +1047,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       </span>
     </div>
     {#if persisted.nights.length === 0 && count <= 1}
-      <p class="econ-hint" role="status">3 request tokens each · ✦ release is a one-time pass · skips refill every night</p>
+      <!-- UX pass 2026-12-15: the three-clause economy explainer sat as a third chrome row under the
+           topbar on the first card. The pause screen is the night's manual (pause-legend); the
+           tokens carry a title. Removed from the play surface. -->
     {/if}
 
     {#if gateCardNow}

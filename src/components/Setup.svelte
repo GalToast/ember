@@ -226,7 +226,8 @@
   <header>
     <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
     <h1 class="display">Played best <em>tangled up</em> together.</h1>
-    <p class="dim">Cuddle in, get comfortable — the phone is the only thing allowed between you tonight.</p>
+    <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
+         teach-line below already says what the screen is for; one line per idea. -->
     <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
          length and no timer (no duration anywhere in src), so this line states the four real
          steps and claims no duration. -->
@@ -900,33 +901,24 @@
      first page still scrolled ~35px with a resumed night — the exact "unnecessary scroll" the owner
      reported. A single horizontal row keeps every entry reachable with one thumb swipe and pulls the
      whole page inside the fold. The mask is the affordance that says "there is more to the right". */
+  /* UX pass 2026-12-15: un-clipped. The single horizontal scroller cut the last entries mid-word
+     (measured: 'Priva…' at 390px) behind a fade. A small wrap keeps every entry whole and visible
+     at phone widths — no mask, no horizontal scroll. */
   .more {
-    /* gap 8→5 (next-50 A10): harmonized with the phone-height block below, which is where
-       the measured 360px peek fix actually lives (setup-item1 journey asserts >=28px). */
-    display: flex; gap: 5px; width: min(92vw, 560px);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; width: min(92vw, 560px);
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
        basis, the flex column shrinks the horizontal scroller to 0px and its 44px buttons
        overflow the scroll container, leaving games-open unclickable below the fold. */
     flex: 0 0 auto; min-height: 44px;
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-    scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
-    /* UI audit 2026-12-10 #6: at the owner's real font_scale 1.3 the column outgrows the fold and
-       this rail — the only door to games/browse/privacy — was pushed half off-screen. Sticky to
-       the bottom of the scroll column keeps every entry reachable at any text scale; at scale 1.0
-       there is no scroll and nothing changes. */
+    /* UI audit 2026-12-10 #6: sticky to the bottom of the scroll column keeps every entry
+       reachable at any text scale; at scale 1.0 there is no scroll and nothing changes. */
     position: sticky;
     bottom: 0;
     z-index: 3;
-    /* Row 17 (round 2): the band was a flat --bg rectangle against the page's warm gradient — a
-       hard seam at the fold on every scrolled view. The top edge now fades out so scrolled content
-       dissolves under the rail instead of being cut by a colour change. */
     background: linear-gradient(to bottom, rgba(10, 6, 9, 0) 0%, var(--bg) 46%);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
   }
   .more::-webkit-scrollbar { display: none; }
-  .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
-  .more > .browse-btn:last-child { grid-column: auto; }
+  .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
      four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no
@@ -1165,4 +1157,14 @@
      two-line reason (1.3 scale, resume consent) can still shift by one line — that trade is on
      the board for the B8 lane. */
   .go-row.reserve { grid-template-rows: minmax(26px, auto) auto auto; }
+  /* UX pass 2026-12-15: un-clipped wrap is the phone default (all 7 entries visible); on short
+     screens (<=600px tall) the zero-scroll budget cannot take a second row, so fall back to the
+     single-row scroller with the fade there. */
+  @media (max-height: 600px) {
+    .more { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
+    .more > .browse-btn { scroll-snap-align: start; }
+  }
 </style>

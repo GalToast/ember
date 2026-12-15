@@ -263,7 +263,7 @@
     color: var(--ink-dim, #a49bb8);
   }
   .mx-line b {
-    font: 600 19px/1 var(--serif, Georgia, serif);
+    font: 600 15px/1 var(--serif, Georgia, serif);
     color: var(--ink, #f2efff);
     margin-right: 3px;
   }
