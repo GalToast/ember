@@ -49,6 +49,18 @@ check('a game without a two-phone surface is NOT marked as one', !/two phones/.t
 await page.getByTestId('rooms-new').click();
 check('creating a room asks WHICH GAME first', (await page.getByTestId('rooms-gamepick').count()) === 1);
 check('all three two-phone games are offered', (await page.locator('[data-testid^="rooms-new-"]').count()) >= 4, await page.locator('[data-testid^="rooms-new-"]').count());
+// W1 (top50-v2 #37): the picker is a one-grid grammar — every game button has the same width, Cancel is its own row below them.
+const gameIds = ['signal', 'hot-cold', 'trade', 'blind-draw'];
+const gameBoxes = [];
+for (const id of gameIds) {
+  const b = await page.getByTestId(`rooms-new-${id}`).boundingBox();
+  if (b) gameBoxes.push(b);
+}
+const widths = gameBoxes.map((b) => b.width);
+check('all game buttons in the picker have equal width (±2px)', gameBoxes.length === gameIds.length && widths.every((w) => Math.abs(w - widths[0]) <= 2), widths);
+const cancelBox = await page.getByTestId('rooms-new-cancel').boundingBox();
+const firstRowTop = Math.min(...gameBoxes.map((b) => b.y));
+check('Cancel is below the game buttons top row', Boolean(cancelBox) && cancelBox !== null && cancelBox.y > firstRowTop, { cancelTop: cancelBox && cancelBox.y, firstRowTop });
 await page.getByTestId('rooms-new-cancel').click();
 check('the picker can be dismissed without making a room', (await page.getByTestId('rooms-gamepick').count()) === 0);
 check('an empty list says what to do, without shaming anyone', /open a room|read the four letters/i.test((await page.getByTestId('rooms-empty').textContent()) || ''));

@@ -282,7 +282,7 @@
           onclick={() => create(g.id)}
         >{g.name}</button>
       {/each}
-      <button class="ghost small" type="button" data-testid="rooms-new-cancel" onclick={() => (choosing = false)}>Cancel</button>
+      <button class="ghost small" style="grid-column: 1 / -1;" type="button" data-testid="rooms-new-cancel" onclick={() => (choosing = false)}>Cancel</button>
     </div>
   {/if}
 
@@ -385,7 +385,8 @@
   .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-  .gamepick { display: flex; flex-wrap: wrap; gap: 8px; }
-  .gamebtn { flex: 1 1 30%; min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .gamepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gamepick .dim { grid-column: 1 / -1; }
+  .gamebtn { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
   .ghost.small { min-height: 44px; flex: 1 1 100%; }
 </style>
