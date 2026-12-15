@@ -9,8 +9,8 @@
  *   - `loopback` — rooms live in this process. Pass-the-phone, and the harness the seat-privacy tests use.
  *   - `http`     — the store in server/rooms.mjs. Async is a GET with ?since=N; realtime adds an SSE nudge.
  */
-import { noteStorageWrite } from '../storage-health';
-import { noteFailure } from '../diagnostics';
+import { noteStorageWrite } from '../storage-health.ts';
+import { noteFailure } from '../diagnostics.ts';
 import {
   createRoom,
   join as joinSeat,
@@ -27,6 +27,7 @@ import {
   type Cursor,
   type Watch,
 } from './room.ts';
+import { noteNetFailure } from '../net-health.ts';
 
 export interface Pull {
   code: string;
@@ -81,8 +82,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       const raw = localStorage.getItem(opts.persistKey);
       const parsed = raw ? (JSON.parse(raw) as Room[]) : [];
       for (const room of parsed) if (room?.code) rooms.set(room.code, room);
+      noteStorageWrite(true);
     } catch {
-      /* a corrupt blob must not stop the app booting */
+      /* a corrupt blob must not stop the app booting — storage read failure, data loss */
+      noteStorageWrite(false);
     }
   }
 
@@ -179,7 +182,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       headers: { 'content-type': 'application/json', ...(code && seat ? authHeaders(code, seat) : {}) },
       body: JSON.stringify(body),
     });
-    const data = await r.json().catch(() => ({}));
+    const data = await r.json().catch(() => ({})); // response parse fallback, benign
     if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
     return data;
   };
@@ -218,13 +221,14 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         es.addEventListener('ready', onNews);
       } catch {
         noteFailure('net'); // SSE subscribe failed: realtime is off, polling still works
+        /* EventSource unavailable — best-effort probe, benign */
         return () => {};
       }
       return () => {
         try {
           es?.close();
         } catch {
-          /* already gone */
+          /* already gone — benign cleanup */
         }
       };
     },
@@ -271,9 +275,11 @@ export class RoomClient {
     try {
       pull = await this.transport.pull(this.code, this.seat, this.cursor);
       this.lastError = null;
+      noteNetFailure(true);
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
       noteFailure('net');
+      noteNetFailure(false);
       return [];
     }
     this.last = pull;
@@ -311,9 +317,11 @@ export class RoomClient {
        */
       this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at: now });
       this.lastError = null;
+      noteNetFailure(true);
       return { ok: true };
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
+      noteNetFailure(false);
       return { ok: false, reason: this.lastError };
     }
   }

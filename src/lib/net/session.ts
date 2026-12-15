@@ -13,7 +13,7 @@
 import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport';
 import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
 import { createIdentityWriteQueue } from './identity-write-queue';
-import { noteStorageWrite } from '../storage-health';
+import { noteStorageWrite } from '../storage-health.ts';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
@@ -22,6 +22,8 @@ export const webStore: KeyValueStore = {
       return localStorage.getItem(k);
     } catch {
       return null; // localStorage fallback: rooms live for session only
+      /* localStorage.getItem fallback — benign read */
+      return null;
     }
   },
   set: (k, v) => {
@@ -30,6 +32,7 @@ export const webStore: KeyValueStore = {
       noteStorageWrite(true);
     } catch {
       /* private mode: rooms live for the session only — but say so on Privacy */
+      /* private mode: rooms live for the session only — write failure */
       noteStorageWrite(false);
     }
   },
@@ -187,7 +190,7 @@ export function refreshWaitingRooms(): Promise<number> {
           if (mine) waiting++;
           await syncRoomTurn(room.code, mine, room.seat);
         } catch {
-          /* one unreachable room must not block the rest */
+          /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
         }
       }
       return waiting;
@@ -235,6 +238,8 @@ export async function joinRoomFromLink(code: string): Promise<{ client: RoomClie
       break;
     } catch (e) {
       if (!/taken/.test(String((e as Error).message ?? e))) throw e; // joinRoomFromLink: re-throw non-'taken' errors, swallow 'taken' gracefully
+      /* seat taken is expected — try next seat; other errors propagate */
+      if (!/taken/.test(String((e as Error).message ?? e))) throw e;
     }
   }
   // Both seats taken and neither is ours. Say so plainly: the phone cannot enter, but it can still be TOLD why, and

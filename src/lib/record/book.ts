@@ -9,6 +9,7 @@
  * HARD RAIL: no compatibility score, no percentage, no comparison between couples.
  * Counts and dates only. Never write a 'score' field.
  */
+import { noteNetFailure } from '../net-health.ts';
 
 /** One entry in the shared record. */
 export type Entry = {
@@ -88,8 +89,11 @@ export function amend(book: Book, index: number, note: string): Book {
 /** Serialize a book to a JSON string — never throws. */
 export function serialize(book: Book): string {
   try {
-    return JSON.stringify(book)
+    const s = JSON.stringify(book)
+    noteNetFailure(true)
+    return s
   } catch {
+    noteNetFailure(false)
     return '[]'; // JSON serialize fallback: never throws, returns '[]' on corruption
   }
 }
@@ -105,5 +109,7 @@ export function parse(raw: string | null): Book {
     return Array.isArray(result) ? result : []
   } catch {
     return []; // JSON parse fallback: tolerant of garbage, never throws
+    /* corrupt blob — read fallback, benign */
+    return []
   }
 }

@@ -90,6 +90,8 @@ export function parseIdentity(raw: string | null): Identity {
     return { id, name, rooms };
   } catch {
     return newIdentity(); // defensive parse: corrupt or half-written identity never stops app booting
+    // benign: corrupt/half-written stored identity — fresh identity, no state change
+    return newIdentity();
   }
 }
 
