@@ -328,6 +328,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null>(null); // celebration line
   let relOpen = $state(false); // release popover
   let relStar = $state<HTMLButtonElement | null>(null);
+  // W4 (top50-v2 #7): first-deal economy coach - one dim line under the topbar on the
+  // first night ever; the dismissal flag persists in localStorage (ember.coach.economy.v1).
+  let coachShown = $state(false);
+  try { coachShown = localStorage.getItem('ember.coach.economy.v1') === '1'; } catch { /* private mode */ }
+  function dismissCoach() {
+    coachShown = true;
+    try { localStorage.setItem('ember.coach.economy.v1', '1'); } catch { /* private mode */ }
+  }
 
   /**
    * The release popover is a DECISION panel (gift it / keep it), but it was a bare div: no role, no
@@ -1063,6 +1071,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
         {/if}
       </span>
+      {#if !coachShown && persisted.nights.length === 0}
+        <p class="econ-hint" data-testid="economy-coach">3 request tokens each · release is a one-time pass · skips refill every night <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+      {/if}
       <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
         <span class="skips-lbl">skips</span>
