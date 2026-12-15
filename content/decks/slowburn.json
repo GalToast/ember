@@ -10,7 +10,10 @@
       "type": "truth",
       "level": 3,
       "text": "Describe our best kiss in detail. The other person is not allowed to interrupt until you're finished.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-002",
@@ -20,7 +23,10 @@
       "timebox": 60,
       "text": "Kiss them like you mean it, then pull away first. That's the whole dare.",
       "soften": "Three short kisses with eye contact between each.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-003",
@@ -31,7 +37,10 @@
       "text": "Trace their collarbone with one fingertip, unhurried.",
       "speak": "While you do, say what you were thinking the first time you saw them tonight.",
       "soften": "Trace their forearm instead.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-004",
@@ -39,7 +48,10 @@
       "type": "truth",
       "level": 3,
       "text": "What do you think about when we're apart? Be specific — moments, not summaries.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-005",
@@ -50,7 +62,10 @@
       "timebox": 60,
       "text": "Mutual gaze, one minute, zero words. Whoever speaks first pays a kiss toll.",
       "soften": "Thirty seconds, eyes allowed to close.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-006",
@@ -61,7 +76,10 @@
       "text": "Slow dance with no music. Pick the tempo with your bodies, not your words.",
       "speak": "Halfway through, whisper what you want tonight — the feeling, not the plan.",
       "soften": "Just sway, no dare beyond that.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-007",
@@ -69,7 +87,10 @@
       "type": "truth",
       "level": 3,
       "text": "When was the last time you felt genuinely wanted by me? What was I doing right?",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-008",
@@ -80,7 +101,10 @@
       "text": "Kiss their neck for thirty seconds — slow enough that they close their eyes. Breathe them in at the curve.",
       "speak": "While you do, tell them the moment this week you were proudest of them.",
       "soften": "Forehead kiss plus the compliment.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-009",
@@ -89,7 +113,10 @@
       "level": 3,
       "together": true,
       "text": "Trade answers: what makes you feel wanted — the chase, the being-taken-care-of, or something you have never named?",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-010",
@@ -100,7 +127,10 @@
       "timebox": 120,
       "text": "Silence and skin: two minutes of touch with no talking. Describe nothing, ask nothing, just pay attention.",
       "soften": "One minute, hands only above the shoulder.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-011",
@@ -111,7 +141,10 @@
       "text": "Describe out loud what you feel happening in your own body while they rest a hand on your heart. Full sentences. They just listen.",
       "speak": "They repeat back the last sentence you said before you stop.",
       "soften": "Describe one sensation, one sentence.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-012",
@@ -119,7 +152,10 @@
       "type": "truth",
       "level": 3,
       "text": "Finish this: 'the moment I knew I was done for was…' Fill in every detail you remember.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-013",
@@ -130,7 +166,10 @@
       "text": "Kiss a slow line down their neck, unhurried, whispering at every pause what that spot does to you.",
       "timebox": 180,
       "soften": "Three slow kisses, three true things.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-014",
@@ -139,7 +178,10 @@
       "level": 4,
       "bomb": true,
       "text": "Name the curiosity you have never brought up — the one that sneaks in when you watch their mouth. Say it out loud.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-015",
@@ -151,7 +193,10 @@
       "timebox": 120,
       "text": "For sixty seconds, describe their body out loud using only words you would want whispered back to you.",
       "soften": "One sentence each, whispered.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-016",
@@ -163,7 +208,10 @@
       "speak": "Describe what you want to do next — starting every sentence with 'I want'. You don't have to do it yet.",
       "timebox": 120,
       "soften": "Trace their hand instead. Same rule.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-017",
@@ -171,7 +219,10 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about the last time a simple look from them made the air feel heavier.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-018",
@@ -179,7 +230,10 @@
       "type": "truth",
       "level": 3,
       "text": "What is one quiet way they pull you in that still catches you off guard?",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-019",
@@ -187,7 +241,10 @@
       "type": "truth",
       "level": 3,
       "text": "Share a memory of a kiss that lingered longer than it needed to and why it stayed with you.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-020",
@@ -195,7 +252,10 @@
       "type": "truth",
       "level": 3,
       "text": "Describe the kind of tension you most want to build between you tonight.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-021",
@@ -203,7 +263,10 @@
       "type": "truth",
       "level": 3,
       "text": "When did you most recently feel that slow pull of wanting them closer without rushing?",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-022",
@@ -211,7 +274,10 @@
       "type": "truth",
       "level": 3,
       "text": "What small detail about the way they kiss or lean in makes you want to stay right there?",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-023",
@@ -221,7 +287,10 @@
       "text": "Sixty-second gaze hold: sit close, eyes open, no words — just the quiet pull between you.",
       "soften": "Hold soft eye contact for twenty seconds while smiling.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-024",
@@ -231,7 +300,10 @@
       "text": "Sync your breathing with theirs for one full minute while your foreheads rest together.",
       "soften": "Share a few slow breaths while sitting close.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-025",
@@ -241,7 +313,10 @@
       "text": "Invite silence-with-touch: no words for ninety seconds while you keep continuous light contact — hands, arms, or resting close.",
       "soften": "Stay quietly connected with a hand hold for thirty seconds.",
       "timebox": 90,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-026",
@@ -251,7 +326,10 @@
       "text": "Lean in and offer a slow kiss that lasts at least ten seconds, then stay close enough to share breath afterward.",
       "speak": "I could stay right here with you all night.",
       "soften": "Give a soft, unhurried kiss and linger nearby.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-027",
@@ -262,7 +340,10 @@
       "speak": "I've been thinking about this exact moment.",
       "soften": "Pause close for a few breaths before a gentle kiss.",
       "timebox": 30,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-028",
@@ -272,7 +353,10 @@
       "text": "Offer a trail of three unhurried kisses along their jaw or neck while keeping your hands soft and still.",
       "speak": "Every time I get this close I want to linger longer.",
       "soften": "Place one slow kiss on their cheek and stay near.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-029",
@@ -282,7 +366,10 @@
       "text": "Pull them into a quiet embrace and stay there long enough for the rest of the room to fade, breathing together.",
       "speak": "This is my favorite place to be.",
       "soften": "Share a warm, unhurried hug.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-030",
@@ -291,7 +378,10 @@
       "level": 3,
       "text": "Kissing game: trade slow kisses, each one lasting longer than the last, up to five total.",
       "soften": "Share three soft kisses with a short pause between each.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-031",
@@ -301,7 +391,10 @@
       "text": "Hold their face gently while you kiss them like you have all the time in the world.",
       "speak": "I never get tired of the way you feel this close.",
       "soften": "Cup their face for a single soft kiss.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-032",
@@ -313,7 +406,10 @@
       "speak": "I want you to feel how much I've been holding back.",
       "soften": "Share a long, close kiss while holding them firmly.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-033",
@@ -324,7 +420,10 @@
       "soften": "Hold hands and soft eye contact for twenty seconds.",
       "together": true,
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-034",
@@ -335,7 +434,10 @@
       "soften": "Share ten slow breaths together while close.",
       "together": true,
       "timebox": 90,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-035",
@@ -346,7 +448,10 @@
       "soften": "Hold the almost-kiss distance for thirty seconds.",
       "together": true,
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-036",
@@ -356,7 +461,10 @@
       "text": "Trade five slow kisses, alternating who leads, and after the last one stay pressed close in silence for thirty seconds.",
       "soften": "Share three soft kisses and a short quiet hold.",
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-037",
@@ -364,7 +472,10 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the kind of kiss that makes time feel slower for both of you.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-038",
@@ -372,7 +483,10 @@
       "type": "topic",
       "level": 3,
       "text": "Share what builds the best tension between you — distance, nearness, or the almost-touch.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-039",
@@ -380,7 +494,10 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss a quiet moment of attraction from the past week that neither of you mentioned at the time.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-040",
@@ -388,7 +505,10 @@
       "type": "topic",
       "level": 3,
       "text": "What small, specific thing do you both want more of when the night turns slow and close?",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-041",
@@ -396,7 +516,10 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about a shower or bath fantasy you've had that involves both of you and plenty of warm water.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-042",
@@ -404,7 +527,10 @@
       "type": "truth",
       "level": 3,
       "text": "What is one scent of theirs that immediately pulls up a close memory?",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-043",
@@ -412,7 +538,10 @@
       "type": "truth",
       "level": 3,
       "text": "Describe how you would undress them with your eyes first if you had a full minute to just look.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-044",
@@ -420,7 +549,10 @@
       "type": "truth",
       "level": 3,
       "text": "Share a waking-up-together fantasy — the light, the temperature, the first touch.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-045",
@@ -428,7 +560,10 @@
       "type": "truth",
       "level": 3,
       "text": "What kind of thunderstorm-and-candles atmosphere makes you want to stay in and get closer?",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-046",
@@ -436,7 +571,10 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them one place on your body that always softens when their hands spend time there.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-047",
@@ -444,7 +582,10 @@
       "type": "truth",
       "level": 3,
       "text": "What slow kitchen moment between you still feels quietly charged when you remember it?",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-048",
@@ -452,7 +593,10 @@
       "type": "truth",
       "level": 4,
       "text": "Describe the most lingering way you want to be touched right after a shared shower while skin is still warm.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-049",
@@ -463,7 +607,10 @@
       "speak": "Stay right here. I like the weight of you.",
       "soften": "Invite a side-by-side lean with an arm around them.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-050",
@@ -473,7 +620,10 @@
       "text": "Offer a slow kitchen dance to whatever music is already playing, or to silence, keeping continuous light contact.",
       "speak": "Move with me for a little while. Nothing else matters right now.",
       "soften": "Sway together for twenty seconds in the kitchen.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-051",
@@ -484,7 +634,10 @@
       "speak": "I've been wanting to do this without rushing.",
       "soften": "Offer a short, gentle hair touch or shoulder stroke.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-052",
@@ -494,7 +647,10 @@
       "text": "Whisper one private secret or desire into the space just beside their ear while your hand rests lightly on them.",
       "speak": "I keep thinking about this when you're close.",
       "soften": "Share the same thought at a soft normal volume.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-053",
@@ -503,7 +659,10 @@
       "level": 3,
       "text": "Dry them off or help with post-shower skin care using slow, deliberate hands if the setting allows.",
       "soften": "Offer a soft towel-handed shoulder rub or lotion on their arms.",
-      "love": "service"
+      "love": "service",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-054",
@@ -513,7 +672,10 @@
       "text": "Feed them a grape or berry from your fingers. Wait for them to take it.",
       "speak": "Taste this. I want to watch.",
       "soften": "Hand them a small bite in a regular way.",
-      "love": "gifts"
+      "love": "gifts",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-055",
@@ -523,7 +685,10 @@
       "text": "Midnight-kitchen-encounter frame: you both just ended up here, the house is quiet, and neither of you is ready to say goodnight yet.",
       "speak": "I was hoping I'd find you still awake.",
       "soften": "Share a quiet 'I'm glad you're still up' moment in the kitchen.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-056",
@@ -535,7 +700,10 @@
       "speak": "If we stayed in this feeling long enough I'd start undressing you with my hands next.",
       "soften": "Spend a minute close and heated without changing anything about clothing.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "underwear-on"
+      ]
     },
     {
       "id": "slowburn-057",
@@ -546,7 +714,10 @@
       "speak": "Let me take the day off you for a minute.",
       "soften": "Give a short shoulder squeeze or neck rub.",
       "timebox": 90,
-      "love": "service"
+      "love": "service",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-058",
@@ -555,7 +726,10 @@
       "level": 3,
       "text": "Dance to nothing — no music, just the rhythm you invent together while staying in contact.",
       "soften": "Sway in place for a few breaths while holding on.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-059",
@@ -566,7 +740,12 @@
       "text": "Shower-and-steam fantasy, out loud: describe the water, the heat, and exactly how you'd pull them under with you.",
       "speak": "I'd get in first and wait for you like this.",
       "soften": "Describe a warm shared bath in softer detail.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial",
+        "dirty-talk",
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-060",
@@ -577,7 +756,10 @@
       "speak": "You fit here better than anywhere else.",
       "soften": "Give a short standing hug from the side.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-061",
@@ -587,7 +769,11 @@
       "text": "Trace slow shapes on their palm or wrist while telling them one thing you love about their hands.",
       "speak": "These hands do more to me than you know.",
       "soften": "Hold their hand and mention one thing you like about it.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk",
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-062",
@@ -597,7 +783,10 @@
       "text": "Candles-and-low-light reset: dim what you can, sit close, and spend one minute only noticing each other's presence.",
       "soften": "Turn down one light and sit quietly near each other.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-063",
@@ -608,7 +797,10 @@
       "soften": "Trade one-minute gentle shoulder rubs.",
       "together": true,
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-064",
@@ -618,7 +810,10 @@
       "text": "Create a shared shower-or-bath fantasy in three sentences each, then decide which details you both want to keep.",
       "soften": "Each share one cozy water-related image involving both of you.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-065",
@@ -629,7 +824,10 @@
       "soften": "Sway together for thirty seconds.",
       "together": true,
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-066",
@@ -640,7 +838,10 @@
       "soften": "Share a side-by-side lean and one quiet wish.",
       "together": true,
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-067",
@@ -652,7 +853,10 @@
       "soften": "Spend two minutes close and phone-free with softer contact.",
       "together": true,
       "timebox": 300,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "photos-video"
+      ]
     },
     {
       "id": "slowburn-068",
@@ -660,7 +864,10 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the kind of post-shower or late-night skin-to-skin energy that feels most comforting to both of you.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-069",
@@ -668,7 +875,10 @@
       "type": "topic",
       "level": 3,
       "text": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-070",
@@ -676,7 +886,10 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss the difference between a quick kiss and the kind that rearranges the rest of the evening.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-071",
@@ -684,7 +897,10 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about scent, skin, and the small physical details that make you feel most at home with each other.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-072",
@@ -695,7 +911,10 @@
       "speak": "I want to learn this part of you again.",
       "soften": "Trace a short gentle line on their arm while they watch.",
       "timebox": 45,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "watched"
+      ]
     },
     {
       "id": "slowburn-073",
@@ -705,7 +924,10 @@
       "text": "Offer a shared blanket or throw and pull them in so you are both under it for a quiet minute.",
       "soften": "Drape a blanket around both of you for a short moment.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-074",
@@ -715,7 +937,11 @@
       "text": "Whisper the first thing you would do if you woke up before them and wanted to start the day close.",
       "speak": "I'd stay right here and wait for you to notice.",
       "soften": "Share a soft morning-together wish out loud.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "power-play",
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-075",
@@ -725,7 +951,10 @@
       "text": "One-minute 'look at me like we're already alone' pause — wherever you are, whatever the distance.",
       "soften": "Share a longer-than-usual look with a smile.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "watching"
+      ]
     },
     {
       "id": "slowburn-076",
@@ -733,7 +962,10 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about a time a simple cheek touch with their thumb stayed with you longer than expected.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-077",
@@ -741,7 +973,10 @@
       "type": "truth",
       "level": 3,
       "text": "What is one physical feature of theirs you could appreciate out loud for a full minute?",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-078",
@@ -749,7 +984,10 @@
       "type": "truth",
       "level": 3,
       "text": "Describe the lazy-Sunday-morning energy you most want to wake up inside together.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-079",
@@ -757,7 +995,11 @@
       "type": "truth",
       "level": 3,
       "text": "What does it feel like when they watch you get ready and you notice?",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "watching",
+        "watched"
+      ]
     },
     {
       "id": "slowburn-080",
@@ -765,7 +1007,10 @@
       "type": "truth",
       "level": 3,
       "text": "Share a late-night whisper you've held back that still wants to be said.",
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-081",
@@ -773,7 +1018,10 @@
       "type": "truth",
       "level": 3,
       "text": "Where along your collarbone or neck do fingertips feel the most electric?",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-082",
@@ -783,7 +1031,11 @@
       "text": "Drape a coat over their shoulders and walk the room or hallway together, your arm steadying them.",
       "speak": "I've got you. Stay close.",
       "soften": "Drape a blanket or sweater around their shoulders for a moment.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play",
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-083",
@@ -794,7 +1046,11 @@
       "speak": "Tell me if you want me to keep going.",
       "soften": "Give a short, gentle back stroke instead.",
       "timebox": 45,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk",
+        "underwear-on"
+      ]
     },
     {
       "id": "slowburn-084",
@@ -804,7 +1060,10 @@
       "text": "Kiss game with ice: hold a cube between lips or fingers, trace a cool path, warm it with a kiss.",
       "speak": "Cold first… then me.",
       "soften": "Skip the ice and offer a single warm kiss.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-085",
@@ -815,7 +1074,10 @@
       "speak": "Let me take my time with you.",
       "soften": "Give a short shoulder rub without lotion.",
       "timebox": 120,
-      "love": "service"
+      "love": "service",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-086",
@@ -825,7 +1087,10 @@
       "text": "Stand behind them while they pretend to cook or stand at a counter and leave three slow shoulder kisses.",
       "speak": "You look good even when you're not trying.",
       "soften": "Give one soft kiss on the shoulder from the side.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-087",
@@ -836,7 +1101,10 @@
       "speak": "Just breathe with me.",
       "soften": "Share a shorter forehead-to-forehead moment.",
       "timebox": 30,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-088",
@@ -846,7 +1114,10 @@
       "text": "Dress them for the next part of the evening — choose one item and help them into it slowly.",
       "speak": "I want to be the one who puts this on you.",
       "soften": "Hand them one item and help with a sleeve or button.",
-      "love": "service"
+      "love": "service",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-089",
@@ -857,7 +1128,10 @@
       "speak": "I've been wanting to do this without rushing.",
       "soften": "Offer a short, gentle hair touch.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-090",
@@ -867,7 +1141,10 @@
       "text": "Goodnight-kiss ritual right now: the kind that says the day is done and you're still choosing each other.",
       "speak": "This is the kiss I want ending our nights.",
       "soften": "Share a soft, unhurried goodnight-style kiss.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-091",
@@ -878,7 +1155,10 @@
       "text": "Shower-steam-kiss-adjacent moment: describe or enact the heat of kissing just outside a steamy bathroom door, close enough to feel the warmth.",
       "speak": "I'd pull you in before the steam even clears.",
       "soften": "Share a warm, close kiss with a softer steam fantasy.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-092",
@@ -890,7 +1170,11 @@
       "speak": "We've been waiting for this room all day.",
       "soften": "Create a shorter 'just us' pause with lower heat.",
       "timebox": 180,
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "role-play",
+        "outside-bedroom"
+      ]
     },
     {
       "id": "slowburn-093",
@@ -900,7 +1184,10 @@
       "text": "Hold their hand and stroke your thumb slowly across their skin for a full minute without speaking.",
       "soften": "Hold hands with a few gentle thumb strokes.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-094",
@@ -911,7 +1198,10 @@
       "soften": "Trade one-minute gentle massages.",
       "together": true,
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-095",
@@ -922,7 +1212,10 @@
       "soften": "Share a shorter blanket cocoon.",
       "together": true,
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-096",
@@ -933,7 +1226,10 @@
       "soften": "Each share one appreciative sentence with a soft touch.",
       "together": true,
       "timebox": 180,
-      "love": "words"
+      "love": "words",
+      "tags": [
+        "hands-mouth-only"
+      ]
     },
     {
       "id": "slowburn-097",
@@ -943,7 +1239,10 @@
       "text": "Create a shared slow-hug contest: hold a hug for at least ten full seconds, then see if you both want to double it.",
       "soften": "Share one lingering hug of any length.",
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "teasing-denial"
+      ]
     },
     {
       "id": "slowburn-098",
@@ -951,7 +1250,10 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     },
     {
       "id": "slowburn-099",
@@ -959,7 +1261,10 @@
       "type": "topic",
       "level": 3,
       "text": "Share what lazy-Sunday-morning energy needs in order to stay unbroken.",
-      "love": "time"
+      "love": "time",
+      "tags": [
+        "power-play"
+      ]
     },
     {
       "id": "slowburn-100",
@@ -967,7 +1272,10 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen.",
-      "love": "touch"
+      "love": "touch",
+      "tags": [
+        "dirty-talk"
+      ]
     }
   ]
 }
