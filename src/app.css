@@ -349,3 +349,49 @@ input[type='text']:focus {
   /* still lit, still connected, nothing moving: a spark resting at the middle */
   .ethread-spark { animation: none !important; stroke-dashoffset: 50px; }
 }
+
+/* Service-worker update prompt (50-shittiest 2026-12-14 Tier-1 #6): shown when a new
+   build activates on a page that already had a controller — reload adopts it. */
+.sw-update {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border-radius: var(--r-pill, 999px);
+  background: var(--bg-2);
+  color: var(--ink);
+  border: 1px solid var(--edge-strong);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.25;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  white-space: nowrap;
+}
+.sw-update span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sw-update button {
+  border: 0;
+  background: var(--ember);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--r-pill, 999px);
+  padding: 6px 14px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.sw-update [data-testid="sw-update-dismiss"] {
+  background: transparent;
+  color: var(--ink-dim);
+  padding: 6px 8px;
+  min-width: 32px;
+}

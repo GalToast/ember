@@ -1,6 +1,7 @@
 import { mount } from 'svelte';
 import './app.css';
 import App from './App.svelte';
+import { watchServiceWorkerUpdate, type SwRegistrationLike } from './lib/sw-update';
 
 // Install path: capture the deferred install prompt at boot — the browser fires
 // it once, early, and Privacy may not be mounted yet. The Install section
@@ -48,6 +49,44 @@ export default app;
 
 // offline after first load — register whenever the browser supports it (secure contexts only, which
 // includes http://localhost and the phone-served http://localhost:8080 route)
+//
+// Update prompt (50-shittiest 2026-12-14 Tier-1 #6): sw.js skipWaiting+claim means a
+// new deploy takes over silently while this page keeps the OLD bundle. When a new
+// worker activates on a page that already had a controller, offer a one-tap reload.
+function showUpdatePrompt(): void {
+  if (document.querySelector('[data-testid="sw-update"]')) return;
+  const el = document.createElement('div');
+  el.className = 'sw-update';
+  el.setAttribute('data-testid', 'sw-update');
+  el.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = 'A new version of Ember is ready.';
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.setAttribute('data-testid', 'sw-update-reload');
+  reload.textContent = 'Reload';
+  reload.addEventListener('click', () => location.reload());
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.setAttribute('data-testid', 'sw-update-dismiss');
+  dismiss.setAttribute('aria-label', 'Dismiss update notice');
+  dismiss.textContent = '✕';
+  dismiss.addEventListener('click', () => el.remove());
+  el.append(text, reload, dismiss);
+  document.body.appendChild(el);
+}
+
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then((reg) => {
+      watchServiceWorkerUpdate(reg as unknown as SwRegistrationLike, hadController, showUpdatePrompt);
+      // Check for a newer build whenever the app returns to the foreground — a couple
+      // keeps the app open across a deploy window and never hard-reloads.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
 }
