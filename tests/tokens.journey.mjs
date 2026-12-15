@@ -41,6 +41,7 @@ function check(name, cond, detail = '') {
   check('current turn highlighted', !!cur, cur || '');
 
   // 2. spend a token: request banner appears, skip/soften remain available
+  await page.getByTestId('dock-more').click();
   await page.getByTestId('token').click();
   await page.waitForTimeout(400);
   check('request banner shows', await page.getByTestId('command-banner').count() === 1);
@@ -72,6 +73,7 @@ function check(name, cond, detail = '') {
 
   // 6. end the night with an unspent token -> finale banner (two-step: landing, then finish)
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
+  await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.waitForTimeout(400);

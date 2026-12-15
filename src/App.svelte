@@ -341,6 +341,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // first tap asks, second tap (or the confirm pill) ends. No modal — a dialog in bed
   // interrupts the moment; a quiet inline question doesn't.
   let endArmed = $state(false);
+  // UX pass v2 (2026-12-15): the dock was six co-equal buttons; primary = Soften / Skip / Next,
+  // everything else (Request, Never again, End night) lives behind this overflow sheet.
+  let dockMoreOpen = $state(false);
   let endArmTimer: ReturnType<typeof setTimeout> | null = null;
   function requestEnd() {
     if (endArmed) { cancelEndArm(); end(); return; }
@@ -1099,12 +1102,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-ghost" onclick={skip} disabled={skips <= 0} data-testid="skip" aria-label="Skip">
           <Icon name="skip" /> <span class="lbl">Skip</span>
         </button>
-        <button class="btn btn-ghost retire" onclick={retire} title="never show this card again" aria-label="Never again">
-          <Icon name="ban" /> <span class="lbl">Never again</span>
-        </button>
-        <button class="btn btn-ghost token" onclick={spendToken} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
-          <Icon name="request" /> <span class="lbl">Request</span>
-        </button>
         {#if relOpen && night.release && night.release.state === 'held'}
           <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus>
             <p class="rel-h dim">{(night.release.holder === 'a' ? names.a : names.b) || 'They'} hold{names.a || names.b ? 's' : ''} the release</p>
@@ -1120,6 +1117,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-primary" onclick={next} data-testid="next">
           {commanding ? 'Done' : 'Next'} <Icon name="pass" />
         </button>
+        <button class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
+        {#if dockMoreOpen}
+          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-label="More actions">
+            <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+              <Icon name="request" /> <span class="lbl">Request</span>
+            </button>
+            <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
+              <Icon name="ban" /> <span class="lbl">Never again</span>
+            </button>
+            <button class="icon-btn end" class:armed={endArmed} onclick={() => { dockMoreOpen = false; requestEnd(); }} title="end the night warm" aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="ib-lbl">end</span></button>
+          </div>
+        {/if}
         <!-- UX-2: two-step end. Tap 1 arms (pill shows), tap 2 or 'End it' confirms.
              Larger target (44px btn), moved visually apart by the armed pill itself. -->
         {#if endArmed}
@@ -1129,7 +1138,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             <button class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
           </div>
         {/if}
-        <button class="icon-btn end" class:armed={endArmed} onclick={requestEnd} title="end the night warm" aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="ib-lbl">end</span></button>
       {/if}
     </nav>
     {#if paused}
@@ -1534,6 +1542,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* B4 (UI audit 6375): the confirm pill used to expand the nowrap row and push
      controls off the LEFT edge at 1.3 scale. Armed = wrap, pill on its own line. */
   .dock:has(.end-confirm) { flex-wrap: wrap; }
+  /* UX pass v2: the overflow sheet — Request, Never again, End night behind the dock's ⋯. */
+  .more-sheet {
+    position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 8px; align-items: stretch;
+    padding: 12px 14px; border-radius: 22px;
+    background: rgba(20, 16, 14, 0.96); border: 1px solid var(--edge-strong);
+    backdrop-filter: blur(18px);
+    z-index: 31; min-width: 210px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  }
+  .more-sheet .btn { white-space: nowrap; width: 100%; }
+  .more-sheet .icon-btn.end { margin: 0 auto; }
+  .dock .icon-btn.more { font-size: 20px; line-height: 1; }
+  .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
      The undo bar makes that recoverable; this makes it LESS LIKELY in the first place.

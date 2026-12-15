@@ -347,7 +347,7 @@ async function threadGeometry(page) {
   check('code: the softer version comes from the card itself', /card\.soften/.test(cardSrc));
   check('copy: the Soften rail says it lives under the card', /Soften\s+—\s+under the card/.test(railText), railText);
 
-  check('code: Never again is a control in the dock', /aria-label="Never again"/.test(appSrc) && /onclick=\{retire\}/.test(appSrc));
+  check('code: Never again is a control in the dock (in the More sheet since UX v2)', /aria-label="Never again"/.test(appSrc) && /dockMoreOpen = false; retire\(\)/.test(appSrc));
   check('code: retiring removes the card from the pool', /retiredSet\.has\(c\.id\)/.test(gameSrc));
   check('copy: the Never again rail says it lives under the card', /Never again\s+—\s+under the card/.test(railText), railText);
 
@@ -357,7 +357,8 @@ async function threadGeometry(page) {
 
   // the teaching line's "stop whenever you want" must be backed by a real control: the
   // two-step end-the-night button in the top bar (src/App.svelte:552, UX-2)
-  check('code: an end-the-night control is always available', /onclick=\{requestEnd\}/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
+  check('code: an end-the-night control is always available', /dockMoreOpen = false; requestEnd\(\)/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
+  check('code: the dock has a More sheet (UX v2: Soften/Skip/Next + dock-more)', /data-testid="dock-more"/.test(appSrc) && /data-testid="dock-sheet"/.test(appSrc));
   check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(appSrc));
   check('copy: the teaching line says you can stop', /stop whenever you want/.test(teachText), teachText);
 

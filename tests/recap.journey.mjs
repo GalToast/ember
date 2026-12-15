@@ -116,6 +116,7 @@ async function fresh(page) {
   await page.getByTestId('pause-overlay').waitFor({ state: 'detached', timeout: 5000 });
 
   // ---- finale recap card: same counted sentences, reconciling with the reducer ----
+  await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   // warm landing comes first (peak-end): finish it to reach the celebration

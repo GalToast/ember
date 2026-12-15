@@ -52,6 +52,7 @@ const seedNights = [
   await page.waitForTimeout(400);
   // end immediately (landing → finish)
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
+  await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.waitForTimeout(300);
@@ -83,6 +84,7 @@ const seedNights = [
   await stepThroughSplash(page2);
   await page2.waitForTimeout(400);
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
+  await page2.getByTestId('dock-more').click();
   await page2.locator('.icon-btn.end').click();
   await page2.getByTestId('end-confirm-yes').click();
   await page2.waitForTimeout(300);

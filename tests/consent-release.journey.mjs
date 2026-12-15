@@ -75,6 +75,7 @@ async function start(page, opts = {}) {
 }
 
 async function endNight(page) {
+  await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.getByTestId('finish').click();
@@ -182,6 +183,7 @@ const timedCard = [{
   // Consent-first power-ups.
   await page.evaluate(() => { localStorage.clear(); localStorage.removeItem('ember.focusCustom'); });
   await start(page, { mode: 'inferno' });
+  await page.getByTestId('dock-more').click();
   await page.getByTestId('token').click();
   const banner = await page.getByTestId('command-banner').textContent() || '';
   check('request banner preserves skip/soften', /skip|soften/i.test(banner), banner);

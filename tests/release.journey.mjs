@@ -95,6 +95,7 @@ function check(name, cond, detail = '') {
 
   // 6. end the night → celebration names it
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
+  await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.waitForTimeout(300);

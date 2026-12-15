@@ -45,6 +45,7 @@ const beforeEnd = await page.evaluate(() => localStorage.getItem('ember.book'));
 check('no night entry while the night is still running', beforeEnd === null, beforeEnd);
 
 // end the night: arm, then confirm
+await page.getByTestId('dock-more').click();
 await page.locator('.icon-btn.end').first().click({ timeout: 5000 });
 await page.waitForTimeout(250);
 await page.getByTestId('end-confirm-yes').click({ timeout: 5000 });

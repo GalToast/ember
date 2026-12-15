@@ -79,6 +79,7 @@ async function beginNight(page) {
     await page.getByText(/Resume your night/i).first().click();
     await page.waitForTimeout(600);
   }
+  { const dm = page.getByTestId('dock-more'); if (await dm.count()) { await dm.click(); await page.waitForTimeout(150); } }
   const endBtn = page.locator('button[aria-label="End the night"]');
   if (await endBtn.count()) {
     await endBtn.click();

@@ -159,6 +159,7 @@ function check(name, cond, detail = '') {
 
   // 5. export button appears on celebration and has a name
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
+  await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.waitForTimeout(400);

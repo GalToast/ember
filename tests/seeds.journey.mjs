@@ -125,6 +125,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   check("B's wish arrives as card 7", card7.includes(WISH_B), card7.slice(0, 90));
 
   // ---- finale: attribution ----
+  { const dm = page.getByTestId('dock-more'); if (await dm.count()) { await dm.click(); await page.waitForTimeout(150); } }
   const endBtn = page.locator('button[aria-label="End the night"]');
   if (await endBtn.count()) {
     await endBtn.click(); await page.waitForTimeout(250);
