@@ -253,6 +253,17 @@
   ];
   const share = async (code: string) => {
     const link = roomUrl(code, `${location.origin}${location.pathname}`);
+    // Native share sheet first (mobile couples live in Messages): a deliberate
+    // cancel (AbortError) is final — never overwrite their clipboard after it.
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Ember room', text: `Join our Ember room ${code}:`, url: link });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        // any other failure falls through to clipboard copy
+      }
+    }
     try {
       await navigator.clipboard.writeText(link);
       shared = code;
