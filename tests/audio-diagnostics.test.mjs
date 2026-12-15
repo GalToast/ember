@@ -1,6 +1,6 @@
 /**
  * audioHealth diagnostics unit tests (B4 follow-through for audio.svelte.ts).
- * Bundles src/lib/audio.svelte.ts with esbuild (like game.test.mjs) then asserts.
+ * Bundles src/lib/audio-health.ts (plain module, no runes) with esbuild then asserts.
  * Run: node tests/audio-diagnostics.test.mjs
  */
 import { build } from 'esbuild';
@@ -25,7 +25,7 @@ function ok(name, cond, detail = '') {
 async function main() {
   await mkdir(OUT, { recursive: true });
   await build({
-    entryPoints: [path.join(ROOT, 'src/lib/audio.svelte.ts')],
+    entryPoints: [path.join(ROOT, 'src/lib/audio-health.ts')],
     bundle: true,
     format: 'esm',
     platform: 'neutral',

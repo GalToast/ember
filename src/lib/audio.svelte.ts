@@ -5,22 +5,17 @@ import { noteFailure } from './diagnostics';
  * The context is created/resumed inside user gestures (unlockAudio) so Android WebView
  * autoplay policy never eats a sound. Reduced-motion users get silent deals by default.
  */
-import { writable, get } from 'svelte/store';
 import { noteStorageWrite } from './storage-health.ts';
+import { noteAudioStateChange } from './audio-health.ts';
+
+export { audioHealth, noteAudioStateChange } from './audio-health.ts';
 
 let ctx: AudioContext | null = null;
-const muted = writable(false);
+let muted = $state(false);
 
-/** Audio context state-change diagnostics (B4 follow-through). Mirrors storageHealth pattern. */
-export const audioHealth = writable<{ failed: boolean }>({ failed: false });
-
-export function noteAudioStateChange(ok: boolean): void {
-  audioHealth.set({ failed: !ok });
-}
-
-export function isMuted() { return get(muted); }
+export function isMuted() { return muted; }
 export function setMuted(m: boolean) {
-  muted.set(m);
+  muted = m;
   // B4 follow-through: persisted mute preference is a storage write — surface via storageHealth
   try { localStorage.setItem('ember.muted', m ? '1' : '0'); } catch { noteStorageWrite(false); }
   // B4 follow-through: context suspend/resume are state changes — surface via audioHealth
@@ -29,15 +24,15 @@ export function setMuted(m: boolean) {
 }
 export function loadMuted() {
   // Benign: read failure on fresh install / private mode — no state change
-  try { muted.set(localStorage.getItem('ember.muted') === '1'); } catch { /* fresh */ }
-  return get(muted);
+  try { muted = localStorage.getItem('ember.muted') === '1'; } catch { /* fresh */ }
+  return muted;
 }
 
 /** Haptic ticks (round-4 #13): the hand gets the feedback sound can't give in a
  * quiet room. Honors the same mute switch as audio; no-op where unsupported. */
 export function haptic(ms = 12) {
   // Benign: vibrate unsupported / permission denied — best-effort only
-  try { if (!get(muted) && 'vibrate' in navigator) navigator.vibrate(ms); } catch { /* unsupported */ }
+  try { if (!muted && 'vibrate' in navigator) navigator.vibrate(ms); } catch { /* unsupported */ }
 }
 
 export function unlockAudio() {
@@ -96,7 +91,7 @@ function tone(c: AudioContext, freq: number, dur: number, gainV: number, when = 
 
 /** card deal: a soft whoosh + warm landing tone. Quiet — it happens many times a night. */
 export function deal() {
-  if (get(muted)) return;
+  if (muted) return;
   const c = ac(); if (!c) return;
   // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
@@ -107,7 +102,7 @@ export function deal() {
 
 /** spice bomb: a low thrum + rising heat. Noticeable, not alarming. */
 export function bomb() {
-  if (get(muted)) return;
+  if (muted) return;
   const c = ac(); if (!c) return;
   // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
@@ -119,7 +114,7 @@ export function bomb() {
 
 /** timer chime: two soft glasses. The old single-sine version, warmed up. */
 export function chime() {
-  if (get(muted)) return;
+  if (muted) return;
   const c = ac(); if (!c) return;
   // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
@@ -131,7 +126,7 @@ export function chime() {
 
 /** timer urgent tick (last 10s): tiny wooden tick per second — wired from the Card timer */
 export function tick() {
-  if (get(muted)) return;
+  if (muted) return;
   const c = ac(); if (!c) return;
   // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
@@ -141,7 +136,7 @@ export function tick() {
 
 /** celebration swell: a warm major chord blooming. The night's last sound. */
 export function swell() {
-  if (get(muted)) return;
+  if (muted) return;
   const c = ac(); if (!c) return;
   // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
