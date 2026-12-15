@@ -1,5 +1,14 @@
 // Ember haptics — thin guard around navigator.vibrate.
 // No-op when the Vibration API is missing (desktop, restricted WebViews).
+// Vocabulary (pattern ms -> meaning):
+//   deal   : 10ms  — card dealt in
+//   next   : 12ms  — card flies toward next
+//   skip   :  8ms  — card flies toward skip
+//   bomb   : 10+10ms — spice bomb dealt
+//   landed : 18ms  — wheel lands on its segment
+//
+// Rule: vibrate() has NO mute check — callers needing mute must use audio's haptic().
+
 function vibrate(ms: number) {
   if (typeof navigator === 'undefined' || !navigator.vibrate) return;
   try { navigator.vibrate(ms); } catch { /* best effort — haptics are never critical */ }
@@ -17,4 +26,6 @@ export const haptics = {
     vibrate(10);
     setTimeout(() => vibrate(10), 18);
   },
+  /** fired when the wheel lands on its segment (fired when the wheel lands on its segment) */
+  landed: () => vibrate(18),
 };

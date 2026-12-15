@@ -41,6 +41,7 @@ import { GAMES } from './lib/closer';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
+import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
@@ -1287,7 +1288,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     landedId={wheelState.landedId}
     promise={wheelPromise()}
     controls={!wheelPick && !wheelEndArmed}
-    onlanded={(id: WheelSegmentId) => { haptic(18); dispatch({ type: 'WHEEL_LANDED', id }); }}
+    onlanded={(id: WheelSegmentId) => { haptics.landed(); dispatch({ type: 'WHEEL_LANDED', id }); }}
     onaccept={() => wheelAccept()}
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
     onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
