@@ -222,7 +222,10 @@ export function loadNight(): NightState | null {
       // Validating the shape here means a corrupt night is treated as absent, which is the graceful
       // outcome — the couple starts fresh rather than staring at a dead button.
       if (((typeof n.cardId === 'string' && n.cardId.length > 0) || n.gatedCard) && n.count > 0) {
-        return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n };
+        // Fuzz-verified (tests/safeword-fuzz.test.mjs C2b, ENGINE-SEV4-HOLDS): a numeric/object cardId
+        // rides through on the `|| n.gatedCard` branch and crashes App resume's cardId.split.
+        // Sanitize AFTER the spread so a corrupt id can never reach resume(), gated path included.
+        return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n, cardId: typeof n.cardId === 'string' && n.cardId.length > 0 ? n.cardId : null };
       }
     }
   } catch { /* ignore */ }
