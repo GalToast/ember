@@ -3,7 +3,7 @@
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -63,6 +63,15 @@
   } = $props();
 
   let warn = $state(false);
+  let railsOpen = $state(false);
+  /** Safeword hint (#8449 sev4): the hint used to be inert text pointing into
+   *  the collapsed safety rails — the input was unreachable as presented.
+   *  Clicking the hint now opens the rails and focuses the field. */
+  async function focusSafeword() {
+    railsOpen = true;
+    await tick();
+    document.querySelector<HTMLInputElement>('[data-testid="safeword-input"]')?.focus();
+  }
   let ceilingRaised = $state(false);
   // 'start fresh instead' sits one thumb-width under 'Resume your night' and throws away a night
   // in progress. It now asks first (2026-11-25); the confirm is inline so it never leaves setup.
@@ -419,7 +428,7 @@
       Start the night
     </button>
     <section class="rails" data-testid="rails">
-      <details class="rails-d">
+      <details class="rails-d" bind:open={railsOpen}>
         <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
         <ul class="rail-list">
           <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
@@ -448,7 +457,7 @@
       </details>
     </section>
     {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-    {#if safewordRequired && !safeword.trim()}<p class="start-reason" data-testid="safeword-hint" role="status">Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</p>{/if}
+    {#if safewordRequired && !safeword.trim()}<button type="button" class="start-reason sw-hint" data-testid="safeword-hint" role="status" onclick={focusSafeword}>Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</button>{/if}
   </div>
   {/if}
   {#if warn}
@@ -896,6 +905,9 @@
 
   /* ITEM 1: why the start button is disabled, said right there. */
   .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
+  /* safeword hint is a button (opens rails + focuses input, #8449): reset chrome, keep the
+     reason-line look, underline so the affordance reads as tappable. */
+  .sw-hint { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: 100%; }
   /* inside the Inferno warning the reason is a full-width row directly above the button */
   .warning .start-reason { flex: 1 0 100%; text-align: left; margin-bottom: 2px; }
 
