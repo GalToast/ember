@@ -108,6 +108,68 @@
     }
   });
 
+  // Web Push (top50-v2 #49): notify on my turn. Needs a hosted store
+  // (VITE_ROOMS_URL), a VAPID public key (VITE_VAPID_PUBLIC), and the
+  // couple's permission. Absent any of those the toggle simply doesn't render.
+  const vapidPublic = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_VAPID_PUBLIC;
+  const pushSupported = Boolean(vapidPublic) && !isLoopback() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let pushOn = $state(false);
+  let pushBusy = $state(false);
+  $effect(() => {
+    if (!pushSupported) return;
+    void navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((s) => { pushOn = Boolean(s); })
+      .catch(() => {});
+  });
+  function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
+    const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+    const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(new ArrayBuffer(raw.length));
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  async function togglePush() {
+    if (pushBusy || !pushSupported) return;
+    pushBusy = true;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+      if (!pushOn) {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidPublic as string) });
+        for (const r of identity.rooms) {
+          if (!r.token) continue;
+          await fetch(`${base}/room/${r.code}/subscribe`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-room-token': r.token },
+            body: JSON.stringify({ seat: r.seat, senderId: identity.id, subscription: sub.toJSON() }),
+          }).catch(() => {});
+        }
+        pushOn = true;
+      } else {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          for (const r of identity.rooms) {
+            if (!r.token) continue;
+            await fetch(`${base}/room/${r.code}/unsubscribe`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'x-room-token': r.token },
+              body: JSON.stringify({ seat: r.seat, senderId: identity.id, endpoint: sub.endpoint }),
+            }).catch(() => {});
+          }
+          await sub.unsubscribe();
+        }
+        pushOn = false;
+      }
+    } catch {
+      // permission denied / no SW: the toggle just stays off
+    } finally {
+      pushBusy = false;
+    }
+  }
+
   const create = async (game: string) => {
     if (working) return;
     working = true;
@@ -267,6 +329,11 @@
       <button class="ghost" type="button" disabled={working} data-testid="rooms-new" onclick={() => (choosing = true)}>
         New room
       </button>
+      {#if pushSupported}
+        <button class="ghost" type="button" disabled={pushBusy} data-testid="rooms-push-toggle" aria-pressed={pushOn} onclick={togglePush}>
+          {pushOn ? 'Move alerts on' : 'Notify me on my turn'}
+        </button>
+      {/if}
     </div>
   {:else}
     <!-- WHICH GAME, before the room exists. The room carries its game to both phones, so this is the only moment the

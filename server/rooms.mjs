@@ -38,6 +38,43 @@ const STORE = process.env.ROOM_STORE ?? join(process.cwd(), '.rooms');
 /** Rooms older than this are dropped on boot; async needs durability, not immortality. */
 const TTL_MS = Number(process.env.ROOM_TTL_MS ?? 1000 * 60 * 60 * 24 * 30);
 
+// Web Push (async your-move pings). VAPID keys come from the environment; without
+// them subscriptions are still stored (a later deploy can start sending) but
+// nothing is transmitted. Generate with: npx web-push generate-vapid-keys
+const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY ?? '';
+const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY ?? '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT ?? 'mailto:ember@example.com';
+let webPushPromise = null;
+function loadWebPush() {
+  if (!VAPID_PUBLIC || !VAPID_PRIVATE) return Promise.resolve(null);
+  webPushPromise ??= import('web-push').then((m) => {
+    const wp = m.default ?? m;
+    wp.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+    return wp;
+  }).catch(() => null);
+  return webPushPromise;
+}
+
+/** Ping the OTHER seat's devices that something needs them. Fire-and-forget. */
+async function notifyOtherSeat(room, fromSeat) {
+  const other = fromSeat === 'a' ? 'b' : 'a';
+  const subs = room.subscriptions?.[other] ?? [];
+  if (!subs.length) return;
+  const wp = await loadWebPush();
+  if (!wp) return;
+  const payload = JSON.stringify({ title: 'Your move in Ember', body: `It's your turn (${room.game}).`, tag: `ember-${room.code}` });
+  for (const sub of subs) {
+    try {
+      await wp.sendNotification(sub, payload);
+    } catch (e) {
+      if (e?.statusCode === 410 || e?.statusCode === 404) {
+        room.subscriptions[other] = subs.filter((s) => s !== sub);
+        await persist(room).catch(() => {});
+      }
+    }
+  }
+}
+
 const rooms = new Map(); // code -> room
 const streams = new Map(); // code -> Set<res>
 
@@ -203,7 +240,7 @@ const server = createServer(async (req, res) => {
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
-      const { seatTokenHashes, ...mine } = room;
+      const { seatTokenHashes, subscriptions: _s, ...mine } = room;
       return json(res, 200, { exportedAt: new Date().toISOString(), room: mine });
     }
 
@@ -245,7 +282,41 @@ const server = createServer(async (req, res) => {
       rooms.set(code, out.room);
       await persist(out.room);
       broadcast(code);
+      void notifyOtherSeat(out.room, event.seat);
       return json(res, 200, { version: out.room.version, seq: out.room.log.length - 1, head: out.room.log.length });
+    }
+
+    // POST /room/:code/subscribe {seat, senderId, subscription} — register a Web Push
+    // subscription for a seat (token-checked like every other seat action).
+    if (req.method === 'POST' && parts[2] === 'subscribe') {
+      const { seat, senderId, subscription } = await readBody(req);
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!senderId) return json(res, 400, { error: 'senderId required' });
+      if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
+        return json(res, 400, { error: 'subscription endpoint+keys required' });
+      }
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      room.subscriptions ??= { a: [], b: [] };
+      const list = room.subscriptions[seat].filter((s) => s.endpoint !== subscription.endpoint);
+      list.push({ endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } });
+      room.subscriptions[seat] = list.slice(-4);
+      rooms.set(code, room);
+      await persist(room);
+      return json(res, 200, { subscribed: true, seat });
+    }
+
+    // POST /room/:code/unsubscribe {seat, senderId, endpoint}
+    if (req.method === 'POST' && parts[2] === 'unsubscribe') {
+      const { seat, senderId, endpoint } = await readBody(req);
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!senderId || !endpoint) return json(res, 400, { error: 'senderId and endpoint required' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      if (room.subscriptions?.[seat]) {
+        room.subscriptions[seat] = room.subscriptions[seat].filter((s) => s.endpoint !== endpoint);
+        rooms.set(code, room);
+        await persist(room);
+      }
+      return json(res, 200, { unsubscribed: true, seat });
     }
 
     // GET /room/:code?seat=a&since=0  -> the redacted view (this is the whole async path)
@@ -305,7 +376,7 @@ const server = createServer(async (req, res) => {
 function redactFor(room, seat) {
   // viewFor is the single redaction implementation; the server must never hand out the raw log.
   // Token hashes are server-held credentials — strip them from every view/persist echo.
-  const { seatTokenHashes, ...safe } = viewFor(room, seat);
+  const { seatTokenHashes, subscriptions: _subs, ...safe } = viewFor(room, seat);
   return safe;
 }
 
