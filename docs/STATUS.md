@@ -7,6 +7,20 @@ they were read. A message decays; this file is meant to be updated.
 Update it at the end of any session that changes behaviour. One line per change, newest first, with the
 commit sha — that is all it needs to be.
 
+## State now — 2026-12-15 (measured, ef1b)
+
+- Gate + master both at `1b5ecf3` (0 commits apart). Live site serves the current tree (deploy run for
+  `1b5ecf3` completed; hash read at the time: see board #8364).
+- Cards: **1,800 across 8 decks** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150,
+  inferno 200, extreme 600, mindfuck 400). Extreme art_spec coverage 600/600.
+- Staged art: **195 webp** (registry union of seed report + disk, `b093883`).
+- Suites: **44 journey files, 54 unit suites, 12 net suites** (`npm run counts`; unit runner lists 56
+  suites incl. net). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
+- Landed since the 2026-11-30 snapshot below: deploy master live + split publish job, store privacy
+  export/delete, SW cache-hash + new-version prompt, offline prefetch, night recap slices 1+2, D1/D2,
+  card-art treatment, B5/B6/B8/B11/B12, CI rooms-probe fix (1b5ecf3), deck-text audit.
+- The dated snapshots below are kept as history; where they disagree with this section, this section wins.
+
 ## Verify the state yourself (10 seconds)
 
 ```bash
