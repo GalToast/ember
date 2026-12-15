@@ -44,8 +44,11 @@ Per-deck type / level profile:
 
 ## Findings
 
-### F1 — third-person narration inside the `extreme` deck (50 cards) — the one real defect class
-50 extreme cards are written as **third-person narration** — subject `he`/`she` doing the action, no `you` — while the rest of the deck is second-person instruction.
+### F1 — third-person narration inside the `extreme` deck — the one real defect class
+
+> **Correction (2026-12-15, fix-plan pass): 43, not 50.** A close read of all 50 flagged cards shows **7 are false positives** of the regex (imperative second-person cards whose subordinate clause matched `(he|she)\s+<verb>` — e.g. EXA-005 "make her say exactly what **she wants**"): `extreme-EXA-005`, `extreme-EXA-018`, `extreme-EXC-014`, `extreme-EXC-023`, `extreme-EXH-002`, `extreme-EXH-012`, `extreme-EXH-018`. The real defect class is **43 extreme cards**. Per-card second-person rewrites: `docs/deck-text-voice-fix-plan-20261215.md`. The lint detector is a review prompt (ceiling ≤50), not a verdict.
+
+50 extreme cards are flagged by the third-person heuristic (subject `he`/`she` + no `you`, 43 of them genuinely third-person) while the rest of the deck is second-person instruction.
 
 - `extreme-EXA-029`: "Every position change tonight needs her permission first. **He asks, she approves** or doesn't. Change without asking and she climbs off…"
 - `extreme-EXA-030`: "There's a cum tax and **she collects** at the edge: every time **he gets** close, he names one thing he'll do for her tomorrow…"
