@@ -618,7 +618,9 @@
   }
   .plabel.p1 { color: var(--p1); }
   .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
-  .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* font-scale 1.3: player names must never silently truncate — wrapping to a
+     second line beats losing whose name it is. */
+  .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }

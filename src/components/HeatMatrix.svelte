@@ -403,7 +403,8 @@
     gap: 5px;
     font-size: 10px;
     color: var(--ink-dim, #a49bb8);
-    white-space: nowrap;
+    /* font-scale 1.3: deck names wrap rather than truncate (identity > tidiness) */
+    white-space: normal;
     overflow: hidden;
   }
   .mx-name i {
