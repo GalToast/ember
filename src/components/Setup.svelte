@@ -384,7 +384,7 @@
         <p class="start-reason resume-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
       {/if}
     {/if}
-    <button class="btn btn-primary start-btn" onclick={onStart} disabled={!canStart} data-testid="start">
+    <button class={resumeLabel && !resumeConsentPending ? 'btn start-btn' : 'btn btn-primary start-btn'} onclick={onStart} disabled={!canStart} data-testid="start">
       Start the night
     </button>
     <section class="rails" data-testid="rails">
