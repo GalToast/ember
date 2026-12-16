@@ -22,9 +22,15 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   window.__emberInstallPrompt = e as BeforeInstallPromptEvent;
 });
+// v3 #44: installed state persists (local-only) so Privacy/Setup keep showing
+// the installed state after a reload — previously the in-memory flag reset.
+try {
+  window.__emberInstalled = window.localStorage.getItem('ember.installed') === '1';
+} catch { /* storage unavailable: fall back to in-memory only */ }
 window.addEventListener('appinstalled', () => {
   window.__emberInstalled = true;
   window.__emberInstallPrompt = null;
+  try { window.localStorage.setItem('ember.installed', '1'); } catch { /* in-memory flag still set */ }
 });
 
 // Apply the saved Android privacy preference at cold start, before Privacy can mount.
