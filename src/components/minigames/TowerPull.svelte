@@ -7,6 +7,7 @@
   import { onDestroy } from 'svelte';
   import sparkDeck from '../../../content/decks/spark.json';
   import { haptics } from '../../lib/haptics';
+  import { bumpTowerEvent } from '../../lib/instrument/session-counters';
   import { chime, tick as tickSound } from '../../lib/audio.svelte';
   import {
     initialTower,
@@ -125,7 +126,9 @@
     if (heldMs < 250 || !id) return; // abort: no move consumed
     const r = pull(tower, id, () => Math.random(), peak);
     selectedId = null;
+    bumpTowerEvent('pull');
     if (r.ok === 'collapsed') {
+      bumpTowerEvent('collapse');
       lastFall = r.state.fallen;
       // collapse beat (§8): soft tick cascade + one gentle pulse — funny, never an alarm
       tickSound();
@@ -179,7 +182,10 @@
     const wasFallen = tower.phase === 'fallen';
     tower = resumeBuild(tower);
     lastFall = [];
-    if (wasFallen) haptics.deal(); // rebuild click (§8)
+    if (wasFallen) {
+      haptics.deal(); // rebuild click (§8)
+      bumpTowerEvent('rebuild'); // rebuild-after-collapse metric credit
+    }
   }
 
   function redeal() {
