@@ -200,7 +200,7 @@ export function summarise(identity: Identity, now = Date.now()): RoomSummary[] {
       const yourTurn = r.turn === null ? null : r.turn === r.seat;
       const quietFor = r.lastAt ? Math.max(0, now - r.lastAt) : 0;
       const partnerLastAt = r.partnerLastAt ?? 0;
-      const presence = partnerLastAt > 0 && now - partnerLastAt < PRESENCE_THRESHOLD_MS ? 'here' : 'away';
+      const presence: 'here' | 'away' = partnerLastAt > 0 && now - partnerLastAt < PRESENCE_THRESHOLD_MS ? 'here' : 'away';
       return {
         code: r.code,
         game: r.game,
@@ -208,7 +208,7 @@ export function summarise(identity: Identity, now = Date.now()): RoomSummary[] {
         yourTurn,
         partner: r.partner,
         cursor: r.cursor,
-        lastAt: r.lastAt,
+        lastAt: r.lastAt ?? 0,
         quietFor,
         waitingOnThem: yourTurn === false && quietFor > QUIET_MS,
         partnerLastAt,
