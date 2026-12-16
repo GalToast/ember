@@ -32,6 +32,7 @@ export const UNIT_TESTS = [
   ['scripts/lint-decks.mjs'],
   [...STRIP, 'tests/audio-catches.test.mjs'],
   [...STRIP, 'tests/lib-catches.test.mjs'],
+  [...STRIP, 'tests/tower-pull.test.mjs'],
   ['tests/gen-art-prompts.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
