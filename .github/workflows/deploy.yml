@@ -12,7 +12,13 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Queue behind an in-flight deploy instead of cancelling it (2026-12-16): lanes land to
+  # master every ~1-2 min, and cancel-in-progress killed six consecutive runs tonight
+  # (49689280313/49689777633/49689913896...), starving live on index-DY-FC0pH for ~90 min
+  # while master was 12+ commits ahead. With false, the in-progress run completes and
+  # publishes; the newest push then runs next (GitHub keeps one pending run per group,
+  # newer pending replaces older pending).
+  cancel-in-progress: false
 
 jobs:
   journeys:
