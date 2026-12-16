@@ -24,7 +24,7 @@
   import AdultMotion from './AdultMotion.svelte';
   import { artUrl } from '../lib/art';
 
-  let { deck, cardId = '', level = 3, deckLabel = '' }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string } = $props();
+  let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
 
   // A4 (board 5864): keeper frames exist only in the SIDELOAD build. `artUrl` returns null in a
@@ -167,7 +167,7 @@
 {:else if adult}
   <AdultMotion {deck} {cardId} />
 {:else}
-  <div class="band motif" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
+  <div class="band motif" class:compact style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d={d} />
@@ -204,7 +204,18 @@
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   .band.motif { height: clamp(56px, 14%, 120px); }
-  .band.motif svg { width: min(34%, 120px); opacity: 0.55; }
+  /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
+     cards, so it earns presence: stronger opacity + a slow breathe. Drift animates the
+     standalone `translate` property so it composes with the hash transform (scaleX/rotate)
+     instead of replacing it. Text-heavy cards (compact from Card sizeClass sm/xs) collapse
+     the band so the prompt keeps the room. */
+  .band.motif svg { width: min(34%, 120px); opacity: 0.8; animation: motif-drift 7s ease-in-out infinite alternate; }
+  @keyframes motif-drift {
+    from { translate: 0 -3px; }
+    to { translate: 0 3px; }
+  }
+  .band.motif.compact { height: clamp(40px, 9%, 72px); }
+  .band.motif.compact svg { width: min(26%, 84px); opacity: 0.65; }
   /* ── card-art treatment (staged art only) ──────────────────────────────
      Full-width at the image's real aspect: height follows the natural ratio
      (object-fit: contain, never the old cover-crop letterbox). The Ken Burns
@@ -374,6 +385,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .band path { animation: none; stroke-dashoffset: 0; }
+    .band.motif svg { animation: none; }
     .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
     .art-ember { display: none; }
     .art-frame { transition: none; transform: none !important; }

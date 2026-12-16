@@ -315,7 +315,7 @@
   <DeckWatermark deck={shown.deck} />
   <!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
        gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
-  <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} />
+  <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
 
   {#if hint}
     <div class="swipe-hint {hint} pop" aria-hidden="true">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
