@@ -18,7 +18,7 @@
     type KeyValueStore,
   } from '../lib/net/identity';
   import type { Transport } from '../lib/net/transport';
-  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback } from '../lib/net/session';
+  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback, getShowAllRooms, setShowAllRooms } from '../lib/net/session';
   import { noteFailure } from '../lib/diagnostics';
   import { noteStorageWrite } from '../lib/storage-health';
   import { roomUrl } from '../lib/net/deeplink';
@@ -78,7 +78,8 @@
   });
 
   const rooms = $derived(summarise(identity));
-  let showAllRooms = $state(false);
+  let showAllRooms = $state(getShowAllRooms());
+  $effect(() => { setShowAllRooms(showAllRooms); });
   const trimmed = $derived(joining.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4));
 
   /**

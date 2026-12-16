@@ -177,6 +177,11 @@ export async function syncPartnerLastAt(code: string, seat: 'a' | 'b', events: {
 
 let refreshInflight: Promise<number> | null = null;
 
+/** Rooms-list expansion survives hub unmount/remount (20-list #8): module-level, session-scoped. */
+let showAllRoomsState = false;
+export function getShowAllRooms(): boolean { return showAllRoomsState; }
+export function setShowAllRooms(v: boolean): void { showAllRoomsState = v; }
+
 /**
  * Foreground recheck (top50-v2 #5): pull every room this device knows once and
  * bring the stored turns current, returning how many are waiting on this seat.
