@@ -251,9 +251,13 @@
     width: min(88vw, 350px);
   }
   .wheel {
-    width: min(88vw, 350px);
+    /* Square by BOTH axes: in landscape, 88vw is huge while vh is tiny —
+       a width-only size + max-height squash letterboxed the disc and the
+       centered column pushed its top off-screen (S23 device proof
+       2026-12-16, s23-qw2-landscape.png). Cap by vh too, keep aspect. */
+    width: min(88vw, 350px, 46vh);
     height: auto;
-    max-height: 50vh;
+    aspect-ratio: 1;
     overflow: visible;
   }
   .wheel-disc {
@@ -278,6 +282,13 @@
     color: var(--ink-dim);
     font-size: 0.95rem;
     max-width: 34ch;
+  }
+  /* Short viewports (landscape phones): the column must fit without
+     clipping — tighten gaps/padding and size the wheel by height. */
+  @media (max-height: 480px) {
+    .wheel-screen { gap: 8px; padding: clamp(8px, 2vmin, 14px); justify-content: flex-start; }
+    .wheel { width: min(70vw, 300px, 42vh); }
+    .wheel-landed { font-size: clamp(1rem, 3.4vmin, 1.4rem); }
   }
   .wheel-legend {
     display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
