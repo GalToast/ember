@@ -1,0 +1,80 @@
+/**
+ * Dialog focus journey (support #46): the release dialog is a REAL modal —
+ * use:dialogFocus focuses the first action on open, traps Tab inside, and
+ * Escape closes + restores focus to the star. Pin all three behaviors.
+ * The dock more-sheet (role=dialog, non-modal) is characterized as-is:
+ * opens/closes via its toggle; focus-in/Escape gaps are documented in the
+ * 2026-12-16 audit note on the board (App owner), not asserted green here.
+ *
+ * Setup uses clicks/fills (this journey pins DIALOG behavior, not input
+ * modality — keyboard-only setup is tests/keyboard-flow.journey.mjs).
+ * Needs preview at BASE. PORT DISCIPLINE: isolation port + chunk verify.
+ */
+import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4181';
+let pass = 0, fail = 0;
+const check = (n, ok, d) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
+
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
+await stepThroughSplash(page);
+await page.waitForTimeout(600);
+await page.getByTestId('name-a').fill('Ava');
+await page.getByTestId('name-b').fill('Ben');
+// Adult consent renders only for adult vibes (mixup includes adult decks).
+await page.getByTestId('mode-mixup').click();
+await page.waitForTimeout(400);
+await page.getByTestId('adult-consent').check();
+await page.getByTestId('start').click();
+await page.waitForTimeout(1500);
+check('play reached', await page.getByTestId('card-announce').textContent().then((t) => !!t?.trim()).catch(() => false));
+
+// --- Release dialog: focus-in on open, Tab trap, Escape + restore.
+await page.getByTestId('release').click();
+await page.waitForTimeout(500);
+check('release pop opened', await page.getByTestId('release-pop').isVisible().catch(() => false));
+const inPop = () => page.evaluate(() => {
+  const pop = document.getElementById('release-pop');
+  return !!pop?.contains(document.activeElement);
+});
+check('focus moved inside release dialog on open', await inPop());
+let trapped = true;
+for (let i = 0; i < 6; i++) {
+  await page.keyboard.press('Tab');
+  if (!(await inPop())) { trapped = false; break; }
+}
+check('Tab cycles INSIDE release dialog (trap)', trapped);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+const closed = await page.getByTestId('release-pop').isVisible().catch(() => false);
+check('Escape closes release dialog', !closed);
+const restored = await page.evaluate(() =>
+  document.activeElement?.getAttribute('data-testid') === 'release');
+check('Escape restores focus to the release star', restored);
+
+// --- Dock more-sheet: opens/closes via toggle (characterization).
+await page.getByTestId('dock-more').click();
+await page.waitForTimeout(400);
+check('dock sheet opens', await page.getByTestId('dock-sheet').isVisible().catch(() => false));
+const focusInSheet = await page.evaluate(() => {
+  const sh = document.querySelector('[data-testid="dock-sheet"]');
+  return !!sh?.contains(document.activeElement);
+});
+console.log(`  NOTE dock-sheet focus-in on open: ${focusInSheet} (gap candidate — see board note)`);
+await page.getByTestId('dock-more').click();
+await page.waitForTimeout(300);
+check('dock sheet closes via toggle', !(await page.getByTestId('dock-sheet').isVisible().catch(() => false)));
+
+check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
+await browser.close();
+console.log(`dialog-focus: ${pass} ok, ${fail} FAIL`);
+process.exit(fail ? 1 : 0);
