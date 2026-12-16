@@ -1,0 +1,113 @@
+/**
+ * Tower Pull async — two phones, one room store (rooms mode).
+ *
+ * Phone A creates a 'tower-async' room from the picker, starts the tower and
+ * pulls a block. Phone B joins by deep link (?room=CODE), sees the same log,
+ * and pulls back. Store-assigned seq + catchUp pulls are the wire; the UI
+ * only ever replays. Needs a room-bound build (VITE_ROOMS_URL) + live store:
+ *   VITE_ROOMS_URL=http://127.0.0.1:8891 node node_modules/vite/bin/vite.js build
+ *   BASE=http://127.0.0.1:5223 node tests/tower-rooms.journey.mjs
+ */
+import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:5223';
+const browser = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++; else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+
+async function openPhone() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('  pageerror:', e.message));
+  return { ctx, page };
+}
+
+async function bootToHub(page) {
+  await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
+  await page.getByTestId('games-open').click();
+  await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+}
+
+async function holdPull(page) {
+  const btn = page.getByRole('button', { name: /Hold to pull|Let go to pull/ }).first();
+  await btn.scrollIntoViewIfNeeded();
+  const box = await btn.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+}
+
+const turnOf = async (page) => ((await page.locator('.tower-async .turn-line').textContent()) || '').trim();
+
+// ---- phone A: create tower-async room, start tower, pull -------------------
+const A = await openPhone();
+await bootToHub(A.page);
+await A.page.getByTestId('rooms-new').click();
+await A.page.waitForTimeout(300);
+await A.page.getByTestId('rooms-new-tower-async').click();
+await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
+check('creator seat A lands in async tower', ((await turnOf(A.page)).includes('No tower yet')));
+
+// leave to read the code from the hub list (the readable-aloud path)
+await A.page.getByRole('button', { name: /^Close$/ }).click();
+await A.page.waitForTimeout(400);
+const codeText = ((await A.page.locator('[data-testid^="room-open-"] .code').first().textContent()) || '').trim();
+check('room code readable from hub list', /^[A-Z2-9]{4}$/.test(codeText), codeText);
+const code = codeText;
+
+// reopen, start, pull
+await A.page.locator(`[data-testid="room-open-${code}"]`).click();
+await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
+await A.page.getByRole('button', { name: /Start the tower/ }).click();
+await A.page.waitForTimeout(600);
+check('A: init sent, your move', (await turnOf(A.page)).includes('Your move'), await turnOf(A.page));
+await A.page.locator('.tower-async .block.legal').first().click();
+await A.page.waitForTimeout(200);
+check('A: face panel shows prompt', ((await A.page.locator('.tower-async .face-text').textContent()) || '').trim().length > 20);
+await holdPull(A.page);
+const aAfter = await turnOf(A.page);
+check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
+
+// ---- phone B: deep-link join, sees A's log, pulls back ----------------------
+const B = await openPhone();
+await B.page.goto(`${BASE}/?room=${code}&nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
+await stepThroughSplash(B.page);
+await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+if ((await B.page.locator('.tower-async').count()) === 0) {
+  // deep link may land on hub list first; open the room from there
+  await B.page.getByTestId('games-open').click().catch(() => {});
+  await B.page.getByTestId('games-hub').waitFor({ timeout: 15000 }).catch(() => {});
+  await B.page.locator(`[data-testid="room-open-${code}"]`).click().catch(() => {});
+  await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
+}
+check('B: joins and sees the tower (54 blocks)', (await B.page.locator('.tower-async .block').count()) === 54);
+const bTurn = await turnOf(B.page);
+check('B: replay shows A already pulled — your move', bTurn.includes('Your move'), bTurn);
+await B.page.locator('.tower-async .block.legal').first().click();
+await B.page.waitForTimeout(200);
+await holdPull(B.page);
+const bAfter = await turnOf(B.page);
+check('B: pull sent back, waiting on A', bAfter.includes('Waiting for'), bAfter);
+
+// ---- phone A reopens: B's move arrived --------------------------------------
+await A.page.getByRole('button', { name: /Refresh log/ }).click();
+await A.page.waitForTimeout(800);
+const aAgain = await turnOf(A.page);
+check('A: sees B move — your move again', aAgain.includes('Your move'), aAgain);
+
+// cleanup: leave the room (best effort; store is a dev/QA instance)
+await A.page.getByRole('button', { name: /^Close$/ }).click().catch(() => {});
+await A.page.waitForTimeout(300);
+await A.page.locator(`[data-testid^="room-leave-"]`).first().click().catch(() => {});
+
+await browser.close();
+console.log(fail ? `\nTOWER ROOMS JOURNEY FAIL (${fail})` : '\nTOWER ROOMS JOURNEY PASS');
+process.exit(fail ? 1 : 0);
