@@ -40,6 +40,7 @@ import { GAMES } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
+  import { stagePeek, peekChrome, onEnterStage, onExitStage } from './lib/engine/stage-peek.svelte';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
@@ -69,7 +70,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } else {
       screenState = { type: screen } as Screen;
     }
-    const state: State = { screen: screenState, night, persisted, stageMode };
+    const state: State = { screen: screenState, night, persisted, stageMode: stagePeek.stageMode };
     const next = reducer(state, event);
     // Write back: screen string + play payloads
     screen = next.screen.type as typeof screen;
@@ -182,7 +183,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // the celebrate transition: the reducer CLEARS the night there, and re-saving
     // it would resurrect a ghost night the couple already finished.
     if (next.night !== state.night && next.screen.type !== 'celebrate') persistNight();
-    stageMode = next.stageMode;
+    stagePeek.stageMode = next.stageMode;
   }
   let names = $state(persisted.names);
   // Names are captured once and must outlive a reload the way the night does.
@@ -311,20 +312,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // always promised. Fullscreen + a .stage-mode class on the app root; CSS fades the
   // chrome to whispers and lets the card become the screen. Tap any control to restore it
   // (hover on desktop, tap on touch); the card itself never fades.
-  let stageMode = $state(false);
-  let chromePeek = $state(false);
-  let stageHint = $state(false);
-  let hintTimer: ReturnType<typeof setTimeout> | null = null;
-  // Round-4 #17: tap toggles the peek (tap on -> controls stay; tap again -> fade).
-  // The old behavior peeked for a fixed 2.5s then expired mid-read, and a second
-  // tap just re-peeked — guarded by tests/stage-peek.journey.mjs.
-  function peekChrome(e: PointerEvent) {
-    if (!stageMode) return;
-    // v3 #9: dock/topbar live INSIDE main.stage — their taps bubble here.
-    // Peek is for the stage background; control taps must not toggle it.
-    if ((e.target as HTMLElement).closest('.dock,.topbar')) return;
-    chromePeek = !chromePeek;
-  }
+  // Stage/peek state machine lives in ./lib/engine/stage-peek.svelte (#18 seam-2).
   let skips = $state(6);
   let count = $state(0);
   let landing = $state(false);
@@ -477,16 +465,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // fullscreenElement-keyed toggle then desyncs: second tap re-requests fullscreen and
     // stage mode becomes a roach motel. stageMode leads; the API is best-effort garnish.
     try {
-      if (!stageMode) {
+      if (!stagePeek.stageMode) {
         if (!document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: true });
-        stageHint = true;
-        if (hintTimer) clearTimeout(hintTimer);
-        hintTimer = setTimeout(() => (stageHint = false), 6000);
+        onEnterStage();
       } else {
         if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: false });
-        chromePeek = false; // never leak a peek across stage exit (measured: stale peek=true after exit)
+        onExitStage();
       }
     } catch { /* best effort */ }
   }
@@ -893,7 +879,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     closerState = null;
     closerNeedsReveal = false;
     paused = false;
-    stageMode = false;
+    stagePeek.stageMode = false;
     seedSeen(restoredNight.seen ?? []);
     cancelEndArm();
     clearRetiredUndo();
@@ -1078,8 +1064,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   <Splash onBegin={() => { screen = 'setup'; }} />
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
-  <main class="stage" class:stage-mode={stageMode} class:chrome-peek={chromePeek} data-testid="stage" onpointerdown={peekChrome}>
-    {#if stageMode && stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
+  <main class="stage" class:stage-mode={stagePeek.stageMode} class:chrome-peek={stagePeek.chromePeek} data-testid="stage" onpointerdown={peekChrome}>
+    {#if stagePeek.stageMode && stagePeek.stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
