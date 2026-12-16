@@ -108,6 +108,11 @@ export function buildRegistry(root = ROOT, mainTree = MAIN_TREE) {
       journey: journeyIn('tests'),
       unit: countIn('tests'),
       net: countIn('tests/net'),
+      // Net journeys run under rooms-qa (own runner + CI job), NOT the
+      // root journey runner whose orphan guard reads tests.journey —
+      // counted separately so the total journey-file count is honest
+      // without breaking that guard (next-50 milestone 6).
+      netJourney: journeyIn('tests/net'),
     },
   };
 }
@@ -151,7 +156,7 @@ if (isMain) {
     }
   } else if (process.argv.includes('--write')) {
     writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), json);
-    console.log(`wrote docs/counts-registry.json — decks ${registry.decks.total} cards · art ${registry.artStaged.present ? registry.artStaged.webp : 'absent (gitignored)'} · journeys ${registry.tests.journey} · unit ${registry.tests.unit} (+net ${registry.tests.net})`);
+    console.log(`wrote docs/counts-registry.json — decks ${registry.decks.total} cards · art ${registry.artStaged.present ? registry.artStaged.webp : 'absent (gitignored)'} · journeys ${registry.tests.journey} (+net ${registry.tests.netJourney}) · unit ${registry.tests.unit} (+net ${registry.tests.net})`);
   } else {
     process.stdout.write(json);
   }
