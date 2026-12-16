@@ -14,7 +14,7 @@
  * Exit 0: healthy (or successfully restarted). Exit 1: still down.
  */
 import { spawn } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, statSync, renameSync } from 'node:fs';
 
 const argv = process.argv.slice(2);
 const arg = (name, dflt) => {
@@ -30,10 +30,15 @@ const funnelUrl = arg('funnel-url', 'https://laptop-2qk2tqap.tail044567.ts.net')
 const LOG = process.env.STORE_WATCHDOG_LOG || 'C:/tmp/store-watchdog.log';
 
 const ts = () => new Date().toISOString();
+const LOG_ROTATE_BYTES = 1024 * 1024;
 function log(msg) {
   const line = `${ts()} ${msg}`;
   console.log(line);
-  try { appendFileSync(LOG, line + '\n'); } catch { /* log is best-effort */ }
+  try {
+    // Rotate at ~1MB: keep one previous generation (LOG.1), never grow unbounded.
+    try { if (statSync(LOG).size > LOG_ROTATE_BYTES) renameSync(LOG, LOG + '.1'); } catch { /* no log yet */ }
+    appendFileSync(LOG, line + '\n');
+  } catch { /* log is best-effort */ }
 }
 
 /** Any HTTP response = alive. Rejects only on connect/timeout errors. */
