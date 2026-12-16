@@ -21,6 +21,7 @@
     initialTower,
     pull,
     scrapeAbort,
+    admit,
     steady,
     coolBlock,
     effectiveRisk,
@@ -86,7 +87,8 @@
     savePromptsToStorage(prompts);
   }
   let steadierNext = $state(false); // solo admit toggle: next pull's tremble eases
-  let admitPrompt = $state(false); // solo: show 'That was shaky' after a resolved pull
+  let admitPrompt = $state(false); // show 'That was shaky' after a resolved pull (solo toggle / duo admit event)
+  let lastPuller = $state<'a' | 'b'>('a');
   const shelfDate = todayKey();
   function recordShelf(ev: ShelfEvent) {
     shelf = applyShelfEvent(shelf, shelfDate, ev);
@@ -198,6 +200,7 @@
   }
 
   function commitPull(id: string, peak: number) {
+    const puller = tower.turn;
     const r = pull(tower, id, () => Math.random(), peak);
     selectedId = null;
     bumpTowerEvent('pull');
@@ -222,6 +225,8 @@
       }
     }
     tower = r.state;
+    lastPuller = puller;
+    if (!solo) admitPrompt = true;
     if (solo) {
       tower = { ...tower, turn: 'a' }; // single seat: engine turn-flip is a duo concept
       admitPrompt = true;
@@ -561,12 +566,13 @@
     {:else if tower.phase === 'summit'}
       <button type="button" onclick={redeal}>Build again</button>
     {/if}
-    {#if solo && admitPrompt}
+    {#if admitPrompt}
       <button
         type="button"
         class="ghost"
         onclick={() => {
-          steadierNext = true;
+          if (solo) steadierNext = true;
+          else tower = admit(tower, lastPuller);
           admitPrompt = false;
         }}
       >

@@ -81,6 +81,8 @@
   const selected = $derived(tower.layers.flat().find((b) => b.id === selectedId) ?? null);
   const selectedFace = $derived(selected ? faceForId(selected.id) : null);
   const canAct = $derived(tower.phase !== 'summit' && myTurn && !holding);
+  const lastMove = $derived(log[log.length - 1]);
+  const canAdmit = $derived(lastMove?.by === seat && lastMove.ev.type === 'pull');
 
   function persist(next: AsyncLog) {
     log = next;
@@ -309,6 +311,9 @@
       {/if}
       {#if tower.phase === 'repair' || tower.phase === 'fallen'}
         <button type="button" onclick={() => void act({ type: 'resume' })}>Back to the tower</button>
+      {/if}
+      {#if canAdmit}
+        <button type="button" class="ghost" onclick={() => void act({ type: 'admit', by: seat })}>That was shaky</button>
       {/if}
       <button type="button" class="ghost" onclick={() => void act({ type: 'redeal', seed: Date.now() % 2147483647 })} disabled={!isDone && !myTurn}>
         Redeal

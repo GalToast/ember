@@ -74,6 +74,15 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
       if (state.phase !== 'repair' && state.phase !== 'fallen')
         return { ok: false, reason: 'wrong-phase', log };
       break;
+    case 'admit': {
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
+      const prev = log[log.length - 1];
+      if (!prev || prev.by !== by || prev.ev.type !== 'pull') {
+        return { ok: false, reason: 'wrong-seat', log }; // only the last puller may admit their own pull
+      }
+      if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
+      break;
+    }
     case 'cool':
       if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
       if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };

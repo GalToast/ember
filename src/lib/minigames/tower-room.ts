@@ -7,6 +7,7 @@ import {
   pull,
   steady,
   coolBlock,
+  admit,
   resumeBuild,
   mulberry32,
   type TowerState,
@@ -52,6 +53,12 @@ export interface RedealEvent {
   seed: number;
 }
 
+export interface AdmitEvent {
+  type: 'admit';
+  /** the puller admitting their shake (eases partner's next pull) */
+  by: 'a' | 'b';
+}
+
 export interface CoolEvent {
   type: 'cool';
   blockId: string;
@@ -67,7 +74,8 @@ export type TowerRoomEvent =
   | PauseEvent
   | ResumeEvent
   | RedealEvent
-  | CoolEvent;
+  | CoolEvent
+  | AdmitEvent;
 
 // ---------------------------------------------------------------------------
 // Reducer: applyEvent(state, ev) -> new state
@@ -104,6 +112,9 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
 
     case 'cool':
       return coolBlock(state, ev.blockId, ev.by);
+
+    case 'admit':
+      return admit(state, ev.by);
 
     default:
       // TypeScript will catch exhaustiveness, but runtime safety

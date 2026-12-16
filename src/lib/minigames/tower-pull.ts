@@ -38,6 +38,8 @@ export interface TowerState {
   placements: number;
   /** tuning version this session replays under (async log integrity) */
   constsV: number;
+  /** seat whose next pull is eased (post-pull admit landed) */
+  easedNext: 'a' | 'b' | null;
   phase: TowerPhase;
   /** blocks lost in the latest collapse (the fall-pile review beat) */
   fallen: TowerBlock[];
@@ -115,6 +117,7 @@ export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: n
     tokens: { a: 2, b: 2 },
     summitAt: summitAt ?? tp.summitAt,
     constsV,
+    easedNext: null,
     placements: 0,
     phase: 'build',
     fallen: [],
@@ -169,7 +172,9 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   });
   if (!found) return { ok: false, reason: 'no-such-block', state };
   const f = found as { layer: number; idx: number; block: TowerBlock };
-  const risk = effectiveRisk(state, f.block, f.layer, tremble);
+  const eased = state.easedNext === state.turn;
+  const effTremble = eased ? tremble * 0.85 : tremble;
+  const risk = effectiveRisk(state, f.block, f.layer, effTremble);
   const layers = state.layers.map((l) => l.filter((b) => b.id !== blockId)).filter((l) => l.length > 0);
   if (rng() < risk) {
     const fallen: TowerBlock[] = [f.block];
@@ -181,6 +186,7 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
       ok: 'collapsed',
       state: {
         ...state,
+        easedNext: eased ? null : state.easedNext,
         layers: layers.length ? layers : [[f.block]],
         fallen,
         wobble: 0.3,
@@ -198,6 +204,7 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
     ok: true,
     state: {
       ...state,
+      easedNext: eased ? null : state.easedNext,
       layers,
       wobble: Math.min(1, wobble),
       turn: state.turn === 'a' ? 'b' : 'a',
@@ -233,6 +240,13 @@ export function coolBlock(state: TowerState, blockId: string, by: 'a' | 'b'): To
 export function scrapeAbort(state: TowerState): TowerState {
   if (state.phase !== 'build') return state;
   return { ...state, wobble: Math.min(1, state.wobble + 0.05) };
+}
+
+/** Post-pull admit: the puller names their shake; the partner's next pull
+ *  runs steadier (tremble x0.85 inside pull()). Build phase only. */
+export function admit(state: TowerState, by: 'a' | 'b'): TowerState {
+  if (state.phase !== 'build') return state;
+  return { ...state, easedNext: by === 'a' ? 'b' : 'a' };
 }
 
 export function steady(state: TowerState, by: 'a' | 'b'): TowerState {

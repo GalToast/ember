@@ -3,7 +3,7 @@
  * repair beats (safeword pause / steady ask / rebuild log) pinned.
  * Run: node --experimental-strip-types --no-warnings tests/tower-pull.test.mjs
  */
-import { initialTower, pull, scrapeAbort, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, riskTuning, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, pull, scrapeAbort, admit, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, riskTuning, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
 
 let pass = 0;
 const fails = [];
@@ -152,6 +152,18 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('unknown version falls back to v1 params', riskTuning({ constsV: 99 }) === riskTuning({ constsV: 1 }));
   const pulled = pull(v2, v2.layers[0][0].id, () => 0.999);
   ok('constsV preserved through pull', pulled.state.constsV === 2);
+}
+
+// admit (duo mechanic): ease lands on partner's next pull, consumed once
+{
+  const s0 = initialTower(deck());
+  const admitted = admit(s0, 'a');
+  ok('admit sets easedNext to partner', admitted.easedNext === 'b');
+  const bPull = pull({ ...admitted, turn: 'b' }, admitted.layers[0][0].id, () => 0.999);
+  ok('eased seat pull consumes ease', bPull.state.easedNext === null);
+  const aPull = pull(admitted, admitted.layers[0][0].id, () => 0.999);
+  ok('uneased seat pull preserves easedNext', aPull.state.easedNext === 'b');
+  ok('admit blocked outside build', admit(safewordPause(s0), 'a').easedNext === null);
 }
 
 ok('TUNING summitAt within session band', TUNING.summitAt >= 16 && TUNING.summitAt <= 32, String(TUNING.summitAt));

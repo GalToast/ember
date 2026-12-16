@@ -120,6 +120,18 @@ const pull = (blockId, roll, tremble) => ({ type: 'pull', blockId, roll, tremble
   ok('known constsV=2 accepted', good.ok === true && replayAsync(good.log).constsV === 2 && replayAsync(good.log).summitAt === 20);
 }
 
+// admit validation: only the last puller, right after their pull
+{
+  const seed = 31;
+  let log = appendMove([], 'a', { type: 'init', seed }).log;
+  const id0 = buildDeckFromSeed(seed)[0].id;
+  log = appendMove(log, 'a', { type: 'pull', blockId: id0, roll: 0.999 }).log;
+  ok('admit by last puller accepted', appendMove(log, 'a', { type: 'admit', by: 'a' }).ok === true);
+  ok('admit by non-puller rejected', appendMove(log, 'b', { type: 'admit', by: 'b' }).ok === false);
+  const afterSteady = appendMove(log, 'b', { type: 'steady', by: 'b' }).log;
+  ok('admit after non-pull rejected', appendMove(afterSteady, 'a', { type: 'admit', by: 'a' }).ok === false);
+}
+
 // summit: pendingTurn done
 {
   const seed = 21;
