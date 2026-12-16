@@ -69,5 +69,33 @@ for (const gated of ['card-art-treatment', 'adult-art']) {
   check(`explicit ${gated} never claims PASS`, !/ALL \d+ SELECTED.*PASS/.test(r.out));
 }
 
+// 6. preview-trust gate (next-50 #45): with no preview answering, a real run must
+// REFUSE (exit 2) instead of grading whatever happens to be on the port — the
+// foreign-preview false-green measured 2026-12-11 and three times since. The
+// gate lives in run-journeys.mjs; this pin fails if it is ever deleted.
+// Port 49999 is reserved-unlikely; if something answered there the refusal
+// would differ, which is itself the signal this check exists to catch.
+{
+  const r = spawnSync('node', ['scripts/run-journeys.mjs', '--only=a11y'], {
+    encoding: 'utf8',
+    env: { ...process.env, BASE: 'http://127.0.0.1:49999' },
+  });
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  check('trust gate: dead BASE refuses to run (exit 2)', r.status === 2, `code=${r.status} out=${out.slice(0, 160).replace(/\n/g, ' ')}`);
+  check('trust gate: refusal names JOURNEY REFUSED', /JOURNEY REFUSED/.test(out));
+}
+
+// 7. --allow-stale is the explicit escape hatch: same dead BASE must get PAST
+// the trust gate (it then fails/succeeds on suite grounds, never on refusal).
+{
+  const r = spawnSync('node', ['scripts/run-journeys.mjs', '--only=a11y', '--allow-stale'], {
+    encoding: 'utf8',
+    env: { ...process.env, BASE: 'http://127.0.0.1:49999' },
+    timeout: 120000,
+  });
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  check('--allow-stale bypasses the trust gate', !/JOURNEY REFUSED/.test(out), out.slice(0, 160).replace(/\n/g, ' '));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
