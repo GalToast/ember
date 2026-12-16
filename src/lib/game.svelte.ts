@@ -200,6 +200,13 @@ export interface NightState {
   timeRemaining?: number;
   /** H07: soften exactly the next dealt card, then clear */
   softenNext?: boolean;
+  /**
+   * Per-card outcomes (adaptive dealing step 1, design: C:/tmp/adaptive-dealing-design.md):
+   * how often this couple skipped / softened each card. Instrumentation ONLY —
+   * draw() does not consume this yet. Optional + capped (OUTCOMES_CAP) so old
+   * persisted nights keep working unchanged.
+   */
+  outcomes?: Record<string, { skipped: number; softened: number }>;
   /** request tokens: 3 per player per night, spent on a playful invitation */
   tokens: { a: number; b: number };
   /** whose turn the night is on (alternates each draw) — token display + fair spending */
@@ -342,6 +349,30 @@ function loadRecent(): void {
 
 function persistRecent(): void {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrder)); noteWrite(true); } catch { noteWrite(false); }
+}
+
+/** Cap for per-card outcomes (adaptive step 1): oldest-inserted evicted first. */
+export const OUTCOMES_CAP = 400;
+export type CardOutcome = { skipped: number; softened: number };
+
+/**
+ * Pure outcome recorder: returns a NEW outcomes record with `kind` incremented
+ * for `cardId`, evicting oldest-inserted entries past OUTCOMES_CAP. No input
+ * mutation. draw() does not consume outcomes yet (design memo above).
+ */
+export function noteOutcome(
+  outcomes: Record<string, CardOutcome> | undefined,
+  cardId: string,
+  kind: keyof CardOutcome,
+): Record<string, CardOutcome> {
+  const next: Record<string, CardOutcome> = { ...(outcomes ?? {}) };
+  const prev = next[cardId] ?? { skipped: 0, softened: 0 };
+  next[cardId] = { ...prev, [kind]: prev[kind] + 1 };
+  const keys = Object.keys(next);
+  if (keys.length > OUTCOMES_CAP) {
+    for (const k of keys.slice(0, keys.length - OUTCOMES_CAP)) delete next[k];
+  }
+  return next;
 }
 
 /** The one path into `seen`: every dealt card joins tonight AND the rolling window. */

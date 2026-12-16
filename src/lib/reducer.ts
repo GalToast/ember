@@ -13,7 +13,7 @@
 import type { Card, DeckId } from './schema';
 import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome } from './game.svelte';
 export { loadAllDecks } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
@@ -249,7 +249,7 @@ export function reducer(state: State, event: Event): State {
     case 'SKIP': {
       if (state.screen.type !== 'play') return state;
       const except = state.screen.card;
-      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips } }, except);
+      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips, ...(event.type === 'SKIP' ? { outcomes: noteOutcome(state.night.outcomes, except.id, 'skipped') } : null) } }, except);
     }
 
     /* #4 (UI audit 2026-12-10): the landing's visible "Keep playing" door. Same advance path as
@@ -279,7 +279,12 @@ export function reducer(state: State, event: Event): State {
       return {
         ...state,
         screen: { ...state.screen, soft },
-        night: { ...state.night, timeRemaining: soft ? undefined : state.screen.card.timebox },
+        night: {
+          ...state.night,
+          timeRemaining: soft ? undefined : state.screen.card.timebox,
+          // adaptive step 1: record the activation (soft turning ON), not the toggle-off
+          ...(soft ? { outcomes: noteOutcome(state.night.outcomes, state.screen.card.id, 'softened') } : null),
+        },
       };
     }
 
