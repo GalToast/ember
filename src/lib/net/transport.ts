@@ -10,6 +10,7 @@
  *   - `http`     — the store in server/rooms.mjs. Async is a GET with ?since=N; realtime adds an SSE nudge.
  */
 import { noteStorageWrite } from '../storage-health';
+import { noteFailure } from '../diagnostics';
 import {
   createRoom,
   join as joinSeat,
@@ -216,6 +217,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         es.addEventListener('change', onNews);
         es.addEventListener('ready', onNews);
       } catch {
+        noteFailure('net'); // SSE subscribe failed: realtime is off, polling still works
         return () => {};
       }
       return () => {
@@ -271,6 +273,7 @@ export class RoomClient {
       this.lastError = null;
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
+      noteFailure('net');
       return [];
     }
     this.last = pull;
