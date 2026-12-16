@@ -94,6 +94,7 @@ jobs:
       - run: npx playwright install --with-deps chromium || (sleep 5 && npx playwright install --with-deps chromium)
       - name: Start the room store
         run: |
+          START_NS=$(date +%s%N)
           node --experimental-strip-types --no-warnings server/rooms.mjs > /tmp/rooms-store.log 2>&1 &
           # NOTE: a live store answers a missing room with HTTP 404 + {"error":"no such room"}.
           # Do NOT use curl -f here: -f fails silently on 4xx, the pipe sees nothing, and this
@@ -109,7 +110,13 @@ jobs:
             cat /tmp/rooms-store.log
             exit 1
           fi
-          echo "room store answering on :8891"
+          ELAPSED_MS=$(( ($(date +%s%N) - START_NS) / 1000000 ))
+          echo "room store answering on :8891 after ${ELAPSED_MS} ms"
+          # v3 #31: startup latency is asserted, not just burned silently in the poll loop.
+          if [ "$ELAPSED_MS" -ge 5000 ]; then
+            echo "::error::room store startup ${ELAPSED_MS} ms >= 5000 ms budget"
+            exit 1
+          fi
       - name: Start the preview
         run: |
           VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build

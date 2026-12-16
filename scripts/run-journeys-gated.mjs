@@ -11,10 +11,11 @@
  * Run: node scripts/run-journeys-gated.mjs      (exit 0 = every suite green)
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { GATED_PORT } from './ports.mjs';
 import { readdirSync, existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const PORT = Number(process.env.EMBER_JOURNEY_PORT || 4179);
+const PORT = GATED_PORT;
 const BASE = `http://127.0.0.1:${PORT}`;
 // EMBER_JOURNEY_FILTER=<substring> runs only the matching suites (fast feedback while
 // iterating on one suite). Unset = every suite.

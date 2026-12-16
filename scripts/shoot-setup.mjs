@@ -7,6 +7,7 @@
  * Out: C:/tmp/ember-item1/*.png
  */
 import { spawn } from 'node:child_process';
+import { SHOOT_PORT } from './ports.mjs';
 import { mkdirSync, existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createRequire } from 'node:module';
@@ -15,7 +16,7 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
-const PORT = Number(process.env.EMBER_JOURNEY_PORT || 4180);
+const PORT = SHOOT_PORT;
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = 'C:/tmp/ember-item1';
 mkdirSync(OUT, { recursive: true });
