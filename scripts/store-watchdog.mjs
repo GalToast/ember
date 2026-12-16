@@ -26,6 +26,7 @@ const startCmd = arg('start-cmd', 'C:/Users/HP/ember-rooms-data/start-room-store
 const timeoutMs = parseInt(arg('timeout-ms', '3000'), 10) || 3000;
 const restartWaitMs = parseInt(arg('restart-wait-ms', '5000'), 10) || 5000;
 const checkOnly = argv.includes('--check-only');
+const funnelUrl = arg('funnel-url', 'https://laptop-2qk2tqap.tail044567.ts.net');
 const LOG = process.env.STORE_WATCHDOG_LOG || 'C:/tmp/store-watchdog.log';
 
 const ts = () => new Date().toISOString();
@@ -36,20 +37,30 @@ function log(msg) {
 }
 
 /** Any HTTP response = alive. Rejects only on connect/timeout errors. */
+function probeUrl(url) {
+  return fetch(url, { signal: AbortSignal.timeout(timeoutMs) })
+    .then(async (r) => { await r.text().catch(() => ''); return r.status; })
+    .catch(() => null);
+}
 function probe() {
-  return new Promise((resolve) => {
-    const req = fetch(`http://127.0.0.1:${port}/room/PROBE?seat=a`, {
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    req.then(async (r) => { await r.text().catch(() => ''); resolve(r.status); })
-      .catch(() => resolve(null));
-  });
+  return probeUrl(`http://127.0.0.1:${port}/room/PROBE?seat=a`);
+}
+
+/** Funnel-edge probe: loopback-up + edge-down = Tailscale/funnel failure a
+ *  local restart cannot fix — warn loudly, exit stays 0 (store is healthy). */
+async function probeEdge() {
+  if (!funnelUrl) return;
+  const st = await probeUrl(`${funnelUrl.replace(/\/$/, '')}/room/PROBE?seat=a`);
+  log(st === null
+    ? `EDGE-DOWN funnel ${funnelUrl} unreachable (store loopback OK — funnel/tailscale path)`
+    : `edge ok funnel HTTP ${st}`);
 }
 
 async function main() {
   const before = await probe();
   if (before !== null) {
     log(`ok store :${port} alive (HTTP ${before})`);
+    await probeEdge();
     return;
   }
   log(`DOWN store :${port} unreachable`);
@@ -62,6 +73,7 @@ async function main() {
   const after = await probe();
   if (after !== null) {
     log(`RECOVERED store :${port} alive after restart (HTTP ${after})`);
+    await probeEdge();
     return;
   }
   log(`STILL DOWN store :${port} after restart attempt`);
