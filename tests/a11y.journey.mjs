@@ -16,6 +16,12 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
+// Condition-driven settle: wait up to `ms` for fn to hold in the page, then report
+// it like a check. Replaces blind sleeps — same assertion, no fixed delay.
+async function settled(page, fn, ms = 3000) {
+  try { await page.waitForFunction(fn, null, { timeout: ms, polling: 50 }); return true; } catch { return false; }
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -26,11 +32,11 @@ function check(name, cond, detail = '') {
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 5000 }).catch(() => {});
   // splash-first boot (2026-12-11): a cleared-storage first night lands on the
   // splash; step through it so the setup checks below run on the setup screen.
   await stepThroughSplash(page);
-  await page.waitForTimeout(300);
+  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 5000 });
 
   // 1. every button on setup has an accessible name
   const setupUnnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
@@ -49,14 +55,14 @@ function check(name, cond, detail = '') {
   check('privacy: import input carries an accessible name', await page.getByTestId('privacy-import').evaluate((el) => /import/i.test(el.getAttribute('aria-label') || '')));
   check('privacy: secure toggle checkbox is labelled', await page.getByTestId('privacy-secure').evaluate((el) => !!(el.labels && el.labels.length && el.labels[0].textContent.trim())));
   await page.getByTestId('privacy-delete').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'privacy-delete-cancel');
   check('privacy: armed delete is a labelled group', await page.evaluate(() => {
     const g = document.querySelector('[data-testid="privacy-screen"] [role="group"][aria-labelledby]');
     return !!g && /delete/i.test(document.getElementById(g.getAttribute('aria-labelledby'))?.textContent || '');
   }));
   check('privacy: arming delete moves focus to Keep it (the safe choice)', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete-cancel'));
   await page.getByTestId('privacy-delete-cancel').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'privacy-delete');
   check('privacy: cancelling returns focus to Delete all data', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete'));
   await page.getByTestId('privacy-close').click();
   await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 5000 });
@@ -77,21 +83,21 @@ function check(name, cond, detail = '') {
   check('custom: card-text field has a real label (not placeholder)', await page.getByTestId('custom-text').evaluate((el) => !!((el.labels && el.labels.length && el.labels[0].textContent.trim()) || el.getAttribute('aria-label'))));
   check('custom: validation errors are announced (live region/status)', await page.evaluate(() => { const e = document.querySelector('.err'); return !!e && (!!e.closest('[aria-live="polite"]') || e.getAttribute('role') === 'status'); }));
   await page.getByTestId('custom-text').fill('Tell them the favorite thing about their hands — then prove it with one touch.');
-  await page.waitForTimeout(300);
+  await settled(page, () => !!document.querySelector('.okline'));
   check('custom: ready line is announced (status)', await page.evaluate(() => {
     const ok = document.querySelector('.okline');
     return !!ok && (ok.getAttribute('role') === 'status' || !!ok.closest('[aria-live]'));
   }));
   await page.getByTestId('custom-save').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => document.querySelectorAll('.row').length === 1);
   check('custom: saved card listed', (await page.locator('.row').count()) === 1);
   const delBtn = page.locator('.del').first();
   check('custom: delete button names the card it deletes', /favorite thing/i.test((await delBtn.getAttribute('aria-label')) || ''));
   await delBtn.click();
-  await page.waitForTimeout(300);
+  await settled(page, () => /sure/i.test(document.querySelector('.del')?.textContent || ''));
   check('custom: first delete tap arms (card survives, button asks Sure?)', (await page.locator('.row').count()) === 1 && /sure/i.test((await delBtn.textContent()) || ''));
   await delBtn.click();
-  await page.waitForTimeout(300);
+  await settled(page, () => document.querySelectorAll('.row').length === 0);
   check('custom: second delete tap deletes', (await page.locator('.row').count()) === 0);
   await page.getByTestId('custom-close').click();
   await page.getByTestId('custom-open').waitFor({ state: 'visible', timeout: 5000 });
@@ -106,10 +112,10 @@ function check(name, cond, detail = '') {
   check('seeds: focus lands on the step heading on open', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading'));
   await page.getByTestId('seed-wish').fill('slow mornings together, phones down');
   await page.getByTestId('seed-seal').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'seed-heading' && /pass the phone/i.test(document.activeElement?.textContent || ''));
   check('seeds: focus follows to the handoff heading', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading' && /pass the phone/i.test(document.activeElement?.textContent || '')));
   await page.getByTestId('seed-handoff').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'seed-heading');
   check('seeds: focus follows to the step-b heading', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading'));
   await page.getByTestId('seed-back').click();
   await page.getByTestId('seeds-open').waitFor({ state: 'visible', timeout: 5000 });
@@ -121,11 +127,11 @@ function check(name, cond, detail = '') {
   check('kept: note input has a label', await page.getByTestId('record-note').evaluate((el) => !!(el.labels && el.labels.length && el.labels[0].textContent.trim())));
   check('kept: close control is a 44px target', await page.getByTestId('record-close').evaluate((el) => el.getBoundingClientRect().height >= 44));
   await page.getByTestId('record-note-save').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => /write a note first/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || ''));
   check('kept: empty-note save announces instead of silently no-opping', await page.evaluate(() => /write a note first/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || '')));
   await page.getByTestId('record-note').fill('a note with nothing kept yet');
   await page.getByTestId('record-note-save').click();
-  await page.waitForTimeout(300);
+  await settled(page, () => /nothing kept/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || ''));
   check('kept: empty-book save announces through the status region', await page.evaluate(() => /nothing kept/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || '')));
   await page.getByTestId('record-close').click();
   await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 5000 });
@@ -134,9 +140,8 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
   await stepThroughSplash(page); // no-op on play since splash-first; kept for helper symmetry
-  await page.waitForTimeout(700);
+  await page.locator('.cardzone').waitFor({ state: 'visible', timeout: 10000 });
 
   // 2. play screen: zero unnamed buttons
   const playUnnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
@@ -154,7 +159,7 @@ function check(name, cond, detail = '') {
     if (isNext) { await page.keyboard.press('Enter'); reached++; break; }
     await page.keyboard.press('Tab');
   }
-  await page.waitForTimeout(600);
+  await page.getByTestId('next').waitFor({ state: 'visible', timeout: 3000 });
   check('keyboard reaches Next and Enter advances', reached === 1);
   // focus-visible ring is actually painted (computed style, not just CSS presence):
   // re-focus Next by keyboard so :focus-visible applies, then read the outline.
@@ -171,11 +176,11 @@ function check(name, cond, detail = '') {
   // stage first-entry hint appears (top50-v2 #29): entering stage mode shows the
   // one-time hint naming how fading chrome returns.
   await page.getByLabel('Fullscreen').click();
-  await page.waitForTimeout(600);
+  await page.locator('.stage-hint').first().waitFor({ state: 'visible', timeout: 5000 });
   const hintCount = await page.locator('.stage-hint').count();
   check('stage first-entry hint shows', hintCount === 1 && /tap the stage/i.test((await page.locator('.stage-hint').textContent()) || ''));
   await page.getByLabel('Fullscreen').click(); // exit stage
-  await page.waitForTimeout(400);
+  await page.locator('.stage-hint').first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
 
   // 4b. card surface itself (audit 2026-12-15: Card.svelte aria inventory was 2 hits —
   // the play surface was a bare pointer-only div; dock buttons carry the actions).
@@ -205,9 +210,9 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.waitForTimeout(400);
+  await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 5000 });
   await page.getByTestId('finish').click();
-  await page.waitForTimeout(600);
+  await page.getByTestId('export-history').waitFor({ state: 'visible', timeout: 8000 });
   const expBtn = page.getByTestId('export-history');
   check('export-history present on celebration', await expBtn.count() === 1);
   check('export button labeled', ((await expBtn.textContent()) || '').includes('Write our story down'));
