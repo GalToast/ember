@@ -46,6 +46,15 @@ async function holdPull(page) {
 }
 
 const turnOf = async (page) => ((await page.locator('.tower-async .turn-line').textContent()) || '').trim();
+// CI store latency varies: poll for turn text instead of fixed sleeps (the
+// ef1b CI fail was catchUp lag, not a turn-logic regression - local passes).
+async function waitTurn(page, substr) {
+  await page.waitForFunction(
+    (t) => document.querySelector('.tower-async .turn-line')?.textContent?.includes(t),
+    substr,
+    { timeout: 10000 },
+  );
+}
 
 // ---- phone A: create tower-async room, start tower, pull -------------------
 const A = await openPhone();
@@ -73,6 +82,7 @@ await A.page.locator('.tower-async .block.legal').first().click();
 await A.page.waitForTimeout(200);
 check('A: face panel shows prompt', ((await A.page.locator('.tower-async .face-text').textContent()) || '').trim().length > 20);
 await holdPull(A.page);
+await waitTurn(A.page, 'Waiting for').catch(() => {});
 const aAfter = await turnOf(A.page);
 check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
 
@@ -89,17 +99,19 @@ if ((await B.page.locator('.tower-async').count()) === 0) {
   await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
 }
 check('B: joins and sees the tower (54 blocks)', (await B.page.locator('.tower-async .block').count()) === 54);
+await waitTurn(B.page, 'Your move').catch(() => {});
 const bTurn = await turnOf(B.page);
 check('B: replay shows A already pulled — your move', bTurn.includes('Your move'), bTurn);
 await B.page.locator('.tower-async .block.legal').first().click();
 await B.page.waitForTimeout(200);
 await holdPull(B.page);
+await waitTurn(B.page, 'Waiting for').catch(() => {});
 const bAfter = await turnOf(B.page);
 check('B: pull sent back, waiting on A', bAfter.includes('Waiting for'), bAfter);
 
 // ---- phone A reopens: B's move arrived --------------------------------------
 await A.page.getByRole('button', { name: /Refresh log/ }).click();
-await A.page.waitForTimeout(800);
+await waitTurn(A.page, 'Your move').catch(() => {});
 const aAgain = await turnOf(A.page);
 check('A: sees B move — your move again', aAgain.includes('Your move'), aAgain);
 
