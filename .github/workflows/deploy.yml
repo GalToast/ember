@@ -49,6 +49,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: disk floor (warn-only in CI; hard gate is local preflight:disk)
+        run: node scripts/disk-floor.mjs --warn-only
       - name: gates (type check + deck lint + fit + engine tests)
         run: |
           npm run check
