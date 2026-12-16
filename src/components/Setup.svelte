@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import WarnBlock from './WarnBlock.svelte';
   import GoRow from './GoRow.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
@@ -86,9 +87,6 @@
   }
   // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
   // bring it into view so the state change is visible feedback, not a silent no-op.
-  function warnReveal(node: HTMLElement) {
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
   const adultSelected = $derived(hasAdultDeck(decks));
   const poolHasTags = $derived(decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.tags?.length)));
   const eligibleCount = $derived.by(() => decks.reduce((sum, id) =>
@@ -369,12 +367,7 @@
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   <GoRow {resumeLabel} {showFreshForm} bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
-  {#if warn}
-    <div class="warning pop" data-testid="inferno-warning" use:warnReveal>
-      <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
-    </div>
-  {/if}
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} {ceilingRaised} {heatCeiling} />
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
        single biggest reason a phone user had to scroll past the primary action. They keep every
        handler and testid but sit in a two-column grid, so the fold ends after Start. -->
@@ -619,18 +612,6 @@
   /* ITEM 1: why the start button is disabled, said right there. */
   /* safeword hint is a button (opens rails + focuses input, #8449): reset chrome, keep the
      reason-line look, underline so the affordance reads as tappable. */
-  /* inside the Inferno warning the reason is a full-width row directly above the button */
-
-  .warning {
-    width: min(92vw, 560px);
-    display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--r-md);
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.24), rgba(143, 29, 58, 0.24));
-    border: 1px solid rgba(255, 122, 61, 0.55);
-    box-shadow: 0 0 30px rgba(179, 69, 31, 0.14), inset 0 1px 0 rgba(255, 122, 61, 0.3); flex-wrap: wrap;
-  }
-  .warning > :global(svg) { color: var(--ember-soft); flex: none; }
-  .warning div { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: clamp(13px, 1.7vmin, 15px); }
-  .warning strong { color: var(--ember-soft); }
   @keyframes startGlow {
     0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
     50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
