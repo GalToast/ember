@@ -93,14 +93,20 @@ export function countsAgreement(markers, measuredRegistry) {
     }
   }
   const fields = Object.keys(documented);
+  // Named-path diff (2026-12-16): recurse nested plain objects so a single drifted
+  // leaf reads 'decks.total: documented=999 measured=5' (what the status-md fixture
+  // expects), not a whole-object JSON blob.
   const diffs = [];
-  for (const f of fields) {
-    const want = documented[f];
-    const got = measured[f];
-    if (JSON.stringify(want) !== JSON.stringify(got)) {
-      diffs.push(`${f}: documented=${JSON.stringify(want)} measured=${JSON.stringify(got)}`);
+  const walk = (doc, meas, prefix) => {
+    if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+      for (const k of Object.keys(doc)) walk(doc[k], meas ? meas[k] : undefined, prefix ? `${prefix}.${k}` : k);
+      return;
     }
-  }
+    if (JSON.stringify(doc) !== JSON.stringify(meas)) {
+      diffs.push(`${prefix}: documented=${JSON.stringify(doc)} measured=${JSON.stringify(meas)}`);
+    }
+  };
+  walk(documented, measured, '');
   if (diffs.length) {
     return { ok: false, detail: `counts drift (${diffs.length} field(s)) — ${diffs.join(' · ')}` };
   }
@@ -134,4 +140,9 @@ function main() {
   process.exit(1);
 }
 
-main();
+// Import-safe (2026-12-16): tests/status-md.test.mjs imports parseMarkers/headAncestry/
+// countsAgreement from this module. Without this guard the import ran main() on load -
+// in CI's shallow checkout status:head doesn't resolve and art-local is absent, so
+// main() printed FAIL and process.exit(1) BEFORE any assertion ran (deploy gates red).
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) main();
