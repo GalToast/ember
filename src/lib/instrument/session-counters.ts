@@ -13,15 +13,19 @@ export type State = {
 	strikeToggles: number;
 	installPromptShown: number;
 	installAccepted: number;
+	// Distribution counters (support #47/#48, union-resolved FF batch 2):
+	// installDismissed + recapShares join the same aggregate-only state.
+	installDismissed: number;
+	recapShares: number;
 };
 
-export type ComprehensionKind = 'coachSeen' | 'coachDismissed' | 'strikeToggles' | 'installPromptShown' | 'installAccepted';
+export type ComprehensionKind = 'coachSeen' | 'coachDismissed' | 'strikeToggles' | 'installPromptShown' | 'installAccepted' | 'installDismissed' | 'recapShares';
 
 const COUNTERS_KEY = 'ember.counters';
 
 /** recordComprehension(kind, state) – increment one comprehension counter. Pure reducer. */
 export function recordComprehension(kind: ComprehensionKind, state: State): State {
-	return { ...state, [kind]: state[kind] + 1 };
+	return { ...state, [kind]: (state[kind] ?? 0) + 1 };
 }
 
 /**
@@ -120,6 +124,8 @@ export function parse(raw: string | null): State {
 			strikeToggles: 0,
 			installPromptShown: 0,
 			installAccepted: 0,
+			installDismissed: 0,
+			recapShares: 0,
 		};
 	}
 	try {
@@ -135,6 +141,8 @@ export function parse(raw: string | null): State {
 			strikeToggles: Number(parsed.strikeToggles) || 0,
 			installPromptShown: Number(parsed.installPromptShown) || 0,
 			installAccepted: Number(parsed.installAccepted) || 0,
+			installDismissed: Number(parsed.installDismissed) || 0,
+			recapShares: Number(parsed.recapShares) || 0,
 		};
 	} catch {
 		return {
@@ -148,6 +156,8 @@ export function parse(raw: string | null): State {
 			strikeToggles: 0,
 			installPromptShown: 0,
 			installAccepted: 0,
+			installDismissed: 0,
+			recapShares: 0,
 		};
 	}
 }
@@ -165,16 +175,20 @@ export function summarize(state: State): {
 	strikeToggles: number;
 	installPromptShown: number;
 	installAccepted: number;
+	installDismissed: number;
+	recapShares: number;
 } {
 	return {
 		nightsStarted: state.nightsStarted,
 		nightsCompleted: state.nightsCompleted,
 		lastCardReached: state.lastCardReached,
 		returningSessions: state.returningSessions,
-		coachSeen: state.coachSeen,
-		coachDismissed: state.coachDismissed,
-		strikeToggles: state.strikeToggles,
-		installPromptShown: state.installPromptShown,
-		installAccepted: state.installAccepted,
+		coachSeen: state.coachSeen ?? 0,
+		coachDismissed: state.coachDismissed ?? 0,
+		strikeToggles: state.strikeToggles ?? 0,
+		installPromptShown: state.installPromptShown ?? 0,
+		installAccepted: state.installAccepted ?? 0,
+		installDismissed: state.installDismissed ?? 0,
+		recapShares: state.recapShares ?? 0,
 	};
 }

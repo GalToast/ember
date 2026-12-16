@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { bumpComprehension } from '../lib/instrument/session-counters';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { onMount, tick } from 'svelte';
@@ -146,11 +146,13 @@
     bumpComprehension('installPromptShown');
     const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
     if (choice.outcome === 'accepted') bumpComprehension('installAccepted');
+    else bumpComprehension('installDismissed');
     window.__emberInstallPrompt = null;
     cardInstallReady = false;
     cardInstallMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from Privacy & data.';
   }
   function dismissInstallCard() {
+    bumpComprehension('installDismissed');
     installDismissed = true;
     try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
   }
