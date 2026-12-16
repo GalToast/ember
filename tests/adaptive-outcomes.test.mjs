@@ -50,7 +50,7 @@ async function main() {
     outfile: ENTRY, logLevel: 'silent', loader: { '.json': 'json' },
   });
   ok('reducer bundle emitted', existsSync(ENTRY), ENTRY);
-  const { reducer, loadAllDecks } = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
+  const { reducer, loadAllDecks, cardWeight, draw } = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
   await loadAllDecks();
 
   // SKIP records the skipped card; budget still decrements as before.
@@ -88,6 +88,21 @@ async function main() {
   ok('cap holds at 400', keys.length === 400, `keys=${keys.length}`);
   ok('oldest evicted', !('cap-0' in cap.night.outcomes) && !('cap-1' in cap.night.outcomes));
   ok('newest retained', 'cap-401' in cap.night.outcomes);
+
+  // Step 2: pure weights.
+  eq('weight: no outcomes = 1', cardWeight('spark-001', undefined), 1);
+  eq('weight: unknown card = 1', cardWeight('nope', { 'spark-001': { skipped: 3, softened: 0 } }), 1);
+  eq('weight: skipped<2 = 1', cardWeight('spark-001', { 'spark-001': { skipped: 1, softened: 0 } }), 1);
+  eq('weight: skipped>=2 = 0.25', cardWeight('spark-001', { 'spark-001': { skipped: 2, softened: 0 } }), 0.25);
+  eq('weight: softened>=1 = 0.6', cardWeight('spark-001', { 'spark-001': { skipped: 0, softened: 1 } }), 0.6);
+  eq('weight: both multiply', Math.abs(cardWeight('spark-001', { 'spark-001': { skipped: 5, softened: 2 } }) - 0.15) < 1e-9, true);
+
+  // Step 2 integration: draw with outcomes present still honours hard filters
+  // (ceiling) and returns a pool member; weighted-out cards remain dealable.
+  const ns = makeState({ outcomes: { 'spark-001': { skipped: 9, softened: 3 } }, heatCeiling: 2 }).night;
+  const picked = draw('chill', ['spark'], [], { ...ns, outcomes: ns.outcomes }, undefined, undefined);
+  ok('draw with outcomes returns a card', !!picked, String(picked?.id));
+  ok('draw honours ceiling with outcomes present', picked ? picked.level <= 2 : false, String(picked?.level));
 
   console.log(fails.length === 0 ? `\nADAPTIVE-OUTCOMES ALL PASS (${pass} ok)` : `\n${fails.length} FAILED, ${pass} ok`);
   process.exit(fails.length ? 1 : 0);

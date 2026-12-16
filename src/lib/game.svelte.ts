@@ -400,6 +400,20 @@ export function forgetRecent(): void {
   persistRecent();
 }
 
+/**
+ * Adaptive weight for one card (step 2): repeat-skipped cards deal less
+ * often, softened cards slightly less. Pure + never zero (a weighted-out
+ * card can never starve a small pool). Inert until outcomes accumulate.
+ */
+export function cardWeight(cardId: string, outcomes?: Record<string, CardOutcome>): number {
+  const o = outcomes?.[cardId];
+  if (!o) return 1;
+  let w = 1;
+  if (o.skipped >= 2) w *= 0.25;
+  if (o.softened >= 1) w *= 0.6;
+  return w;
+}
+
 export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
@@ -455,6 +469,15 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   }
   const bombs = pool.filter((c) => c.bomb);
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
+  else if (ns.outcomes) {
+    // adaptive weighted pick (step 2): weights from per-card outcomes; uniform
+    // whenever no outcomes exist. Hard filters above already decided the pool.
+    let total = 0;
+    const weights = pool.map((c) => { const w = cardWeight(c.id, ns.outcomes); total += w; return w; });
+    let r = Math.random() * total;
+    card = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { card = pool[i]; break; } }
+  }
   else card = pool[Math.floor(Math.random() * pool.length)];
   if (!card) return null;
   noteSeen(card.id);
