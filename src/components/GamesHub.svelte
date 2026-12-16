@@ -290,6 +290,11 @@
     padding: 0.5rem 1rem 0;
   }
   .tower-launch button {
+    /* tap-targets CI (2026-12-16): measured 202x40 at 780x360 - pad-only sizing
+       fell under the 44px floor once the hub line-height squeezed. */
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
     padding: 0.55em 1.1em;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 0.3);
