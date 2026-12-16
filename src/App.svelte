@@ -6,6 +6,7 @@
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import type { Component } from 'svelte';
+  import { tick } from 'svelte';
 
   // Bundle A-slice (round-4 #14): secondary screens load on first visit instead of
   // riding the first-paint chunk. Eager path stays: Mesh/Setup/Splash/Card/Icon.
@@ -425,6 +426,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
   const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
+  // Safeword gate focus (#46): a modal dialog must take focus on open and
+  // keep Tab inside itself (the release dialog at relOpen already does this;
+  // the gate did neither — keyboard focus stayed behind the modal).
+  $effect(() => {
+    if (gateCardNow) {
+      void tick().then(() =>
+        document.querySelector<HTMLInputElement>('[data-testid="safeword-gate-input"]')?.focus());
+    }
+  });
+  function gateTrap(e: KeyboardEvent) {
+    if (e.key === 'Escape') { e.preventDefault(); stayUnderGate(); return; }
+    if (e.key !== 'Tab') return;
+    const root = e.currentTarget as HTMLElement;
+    const items = [...root.querySelectorAll<HTMLElement>('input, button:not([disabled])')];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = e.shiftKey ? items[(i - 1 + items.length) % items.length] : items[(i + 1) % items.length];
+    next?.focus();
+  }
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
 
   function persistNight() {
@@ -977,7 +998,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 <Mesh />
 
 {#snippet gatePrompt()}
-  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title">
+  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" onkeydown={gateTrap}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
     <p>Cards at level 7 and up need a safeword first — a word either of you can say to stop everything, no questions asked.</p>
     <label class="sg-field">Your safeword

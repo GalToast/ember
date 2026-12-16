@@ -65,6 +65,19 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   check('first level-7+ deal is HELD at the safeword gate', await page.getByTestId('safeword-gate').count() === 1);
   check('no card is rendered while gated', (await page.getByTestId('card').count()) === 0);
 
+  // Focus management (#46): gate takes focus on open; Tab cycles INSIDE the dialog.
+  const gateFocus = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') || '');
+  check('gate input takes focus on open', gateFocus === 'safeword-gate-input', gateFocus);
+  const gateIds = new Set(['safeword-gate-input', 'safeword-gate-set', 'safeword-gate-under', 'safeword-gate-end']);
+  let escaped = false;
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(120);
+    const id = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') || '');
+    if (!gateIds.has(id)) { escaped = id; break; }
+  }
+  check('Tab cycles inside the gate (no escape)', escaped === false, String(escaped));
+
   // the dock must not be able to deal past the gate
   if (await page.getByTestId('next').count()) {
     await page.getByTestId('next').click();
@@ -98,7 +111,7 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   const beginU = page.getByTestId('begin');
   if (await beginU.count()) await beginU.click();
   await page.getByTestId('safeword-gate').waitFor({ state: 'visible', timeout: 8000 });
-  await page.getByTestId('safeword-gate-under').click();
+  await page.keyboard.press('Escape'); // #46: Escape = stay-under (safe default)
   await page.waitForTimeout(800);
   check('stay-under clears the gate without a safeword', (await page.getByTestId('safeword-gate').count()) === 0);
   check('stay-under on extreme-only ends warm (celebration) or deals a low card', (await page.getByTestId('celebration').count()) === 1 || (await page.getByTestId('card').count()) === 1);
