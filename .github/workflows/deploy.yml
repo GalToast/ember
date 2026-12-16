@@ -62,6 +62,9 @@ jobs:
       - run: npm run build
         env:
           VITE_ROOMS_URL: ${{ vars.VITE_ROOMS_URL }}
+          # Web Push activation: public key only (private lives in the store
+          # host's environment, never in the repo). Unset = push dormant.
+          VITE_VAPID_PUBLIC: ${{ vars.VITE_VAPID_PUBLIC }}
       # SIDELOAD-ONLY RULING (board 5864, Fred 2026-12-05): explicit heat-10 keeper art ships in
       # the sideloaded APK only. `public/` is a TRACKED dir, so art there would be COMMITTED to
       # this public repo and survive in history — hence a hard gate before the artifact is
