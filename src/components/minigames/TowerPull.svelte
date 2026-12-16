@@ -5,6 +5,8 @@
   // Design: docs/jenga-redesign-20261216.md §2-8. Roster promotion (games.json +
   // registry + journey) follows once the loop earns it — this mount is the test.
   import { onDestroy } from 'svelte';
+  import { haptics } from '../../lib/haptics';
+  import { chime, tick as tickSound } from '../../lib/audio.svelte';
   import {
     initialTower,
     pull,
@@ -110,9 +112,19 @@
     selectedId = null;
     if (r.ok === 'collapsed') {
       lastFall = r.state.fallen;
+      // collapse beat (§8): soft tick cascade + one gentle pulse — funny, never an alarm
+      tickSound();
+      setTimeout(() => tickSound(), 70);
+      setTimeout(() => tickSound(), 150);
+      haptics.next();
     } else if (r.ok === true) {
       lastFall = [];
-      if (r.state.phase === 'summit') oncomplete?.();
+      haptics.deal();
+      if (r.state.phase === 'summit') {
+        chime();
+        haptics.landed();
+        oncomplete?.();
+      }
     }
     tower = r.state;
   }
@@ -149,8 +161,10 @@
   }
 
   function backToTower() {
+    const wasFallen = tower.phase === 'fallen';
     tower = resumeBuild(tower);
     lastFall = [];
+    if (wasFallen) haptics.deal(); // rebuild click (§8)
   }
 
   function redeal() {
@@ -171,7 +185,7 @@
     {#if tower.phase === 'summit'}
       The tower stands. You built it together.
     {:else if tower.phase === 'fallen'}
-      It fell — that's information, not failure. Rebuild together?
+      It fell — {lastFall.length} blocks down. That's information, not failure. Rebuild together?
     {:else if tower.phase === 'repair'}
       Paused. Breathe. The tower waits.
     {:else if holding}
@@ -198,6 +212,7 @@
   <div
     class="tower-wrap"
     class:struggling={holding}
+    class:summit={tower.phase === 'summit'}
     style="--lean:{lean}deg; --shake:{shakePx}px"
   >
     <div class="tower" role="group" aria-label="Shared tower">
@@ -227,8 +242,8 @@
   {#if tower.phase === 'fallen' && lastFall.length}
     <div class="fall-pile" aria-label="Fallen blocks">
       <span>Fall pile:</span>
-      {#each lastFall as b (b.id)}
-        <span class="chip {heatClass(b.heat)}">heat {b.heat}</span>
+      {#each lastFall as b, i (b.id)}
+        <span class="chip {heatClass(b.heat)}" style="animation-delay:{i * 60}ms">heat {b.heat}</span>
       {/each}
     </div>
   {/if}
@@ -430,6 +445,33 @@
     transform: translateY(2px);
     box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5);
   }
+  .chip {
+    animation: fall-in 350ms ease-out both;
+  }
+  @keyframes fall-in {
+    from {
+      transform: translateY(-10px) rotate(7deg);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  .tower-wrap.summit .tower {
+    animation: summit-pulse 650ms ease-out;
+  }
+  @keyframes summit-pulse {
+    0% {
+      transform: scale(1);
+    }
+    35% {
+      transform: scale(1.035);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
   .block.selected {
     box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75);
   }
@@ -548,6 +590,12 @@
     }
     .bar-fill {
       transition: none;
+    }
+    .chip {
+      animation: none;
+    }
+    .tower-wrap.summit .tower {
+      animation: none;
     }
   }
 </style>
