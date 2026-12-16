@@ -1,8 +1,13 @@
 {
   "version": 1,
-  "counts": {},
+  "counts": {
+    "src/components/TowerPullRoom.svelte": {
+      "errors": 2,
+      "warnings": 0
+    }
+  },
   "totals": {
-    "errors": 0,
+    "errors": 2,
     "warnings": 0
   }
 }
