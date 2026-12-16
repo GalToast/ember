@@ -17,6 +17,14 @@
   import { noteStorageWrite } from '../lib/game.svelte';
   import { parse as parseBook, summarize as summarizeBook, amend as amendBook, serialize as serializeBook, type Book } from '../lib/record/book';
   import { buildRecapLines, shareRecapPng } from '../lib/record/recap';
+  import {
+    loadShelfFromStorage,
+    saveShelfToStorage,
+    migrateNights,
+    type Shelf,
+    type ShelfEntry,
+  } from '../lib/shelf';
+  import { todayKey } from '../lib/shelf-events';
 
   let { onClose }: { onClose: () => void } = $props();
 
@@ -29,6 +37,32 @@
 
   let counters = $state(read(COUNTERS_KEY, parseCounters, parseCounters(null)));
   let book = $state<Book>(read(BOOK_KEY, parseBook, parseBook(null)));
+
+  // The shelf (P3): per-night tower records beside the book. Seeds once from
+  // night entries already in the book (played:false — no tower ran then).
+  function initialShelf(): Shelf {
+    const loaded = loadShelfFromStorage();
+    if (loaded.entries.length > 0) return loaded;
+    const nightDates = book.filter((e) => e.kind === 'night').map((e) => todayKey(new Date(e.at)));
+    if (!nightDates.length) return loaded;
+    const migrated = migrateNights(nightDates.map((date) => ({ date })));
+    saveShelfToStorage(migrated);
+    return migrated;
+  }
+  let shelf = $state<Shelf>(initialShelf());
+  const shelfHeatClass = (heat: number) => (heat <= 3 ? 'h-low' : heat <= 7 ? 'h-mid' : 'h-high');
+  const isAnniversary = (entry: ShelfEntry) =>
+    shelf.entries.some((o) => o.date < entry.date && o.date.slice(5) === entry.date.slice(5));
+  const isFirstNight = (entry: ShelfEntry) => shelf.entries[0]?.date === entry.date;
+  function shelfCountsLine(e: ShelfEntry): string {
+    if (!e.played) return 'no tower that night';
+    const parts = [`height ${e.heightReached}`];
+    if (e.collapses) parts.push(`fell ${e.collapses}`);
+    if (e.steady.a || e.steady.b) parts.push(`steady ${e.steady.a}·${e.steady.b}`);
+    if (e.cool.a || e.cool.b) parts.push(`cooled ${e.cool.a}·${e.cool.b}`);
+    if (e.rebuilds) parts.push(`rebuilt ${e.rebuilds}`);
+    return parts.join(' · ');
+  }
   let note = $state('');
   let saved = $state('');
   let shareMsg = $state('');
@@ -120,6 +154,43 @@
     {/if}
   </div>
 
+  <div class="shelf" data-testid="record-shelf">
+    <h2>The shelf</h2>
+    {#if shelf.entries.length === 0}
+      <p class="empty">No towers kept yet. Play the tower and tonight starts the shelf.</p>
+    {:else}
+      <ul>
+        {#each [...shelf.entries].reverse() as entry (entry.date)}
+          <li class="shelf-row" data-testid="shelf-entry">
+            <div class="mini-tower" aria-hidden="true">
+              {#each Array(Math.min(entry.heightReached, 12)) as _, i (i)}
+                <span class="tile"></span>
+              {/each}
+              {#if entry.heightReached > 12}<span class="tile-more">+{entry.heightReached - 12}</span>{/if}
+            </div>
+            <div class="shelf-meta">
+              <span class="shelf-date">{entry.date}</span>
+              {#if isFirstNight(entry)}<span class="badge">first night</span>{/if}
+              {#if isAnniversary(entry)}<span class="badge">anniversary</span>{/if}
+              {#if entry.summit}<span class="badge">stood</span>{/if}
+              <span class="counts">{shelfCountsLine(entry)}</span>
+              {#if entry.collapses > 0 && entry.rebuilds > 0}
+                <span class="reframe">The night it fell and you rebuilt</span>
+              {/if}
+              {#if entry.fallPile.length}
+                <span class="scars" aria-label="fallen blocks">
+                  {#each entry.fallPile as b, i (b.id + '-' + i)}
+                    <span class="scar {shelfHeatClass(b.heat)}" title={b.id}></span>
+                  {/each}
+                </span>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+
   <div class="note-row">
     <label for="record-note">Add a dated note to the last thing kept</label>
     <input id="record-note" data-testid="record-note" bind:value={note} placeholder="we have changed on this" />
@@ -147,6 +218,21 @@
   .book .kind { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim, rgba(255,255,255,0.5)); margin-right: 6px; }
   .book .note { color: var(--ink-dim, rgba(255,255,255,0.75)); font-style: italic; }
   .empty { font-size: 13px; color: var(--ink-dim, rgba(255,255,255,0.55)); margin: 0; }
+  .shelf h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim, rgba(255,255,255,0.6)); margin: 0 0 8px; }
+  .shelf ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .shelf-row { display: flex; gap: 12px; align-items: flex-end; }
+  .mini-tower { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 22px; align-items: center; }
+  .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px; background: var(--glass, rgba(255,255,255,0.14)); border: 1px solid var(--edge, rgba(255,255,255,0.12)); }
+  .mini-tower .tile-more { font-size: 9px; color: var(--ink-dim, rgba(255,255,255,0.55)); }
+  .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+  .shelf-date { font-weight: 700; }
+  .badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--edge, rgba(255,255,255,0.2)); color: var(--ink-dim, rgba(255,255,255,0.7)); }
+  .counts { color: var(--ink-dim, rgba(255,255,255,0.75)); }
+  .reframe { font-style: italic; color: var(--ink-dim, rgba(255,255,255,0.65)); flex-basis: 100%; }
+  .scars { display: inline-flex; gap: 3px; flex-basis: 100%; }
+  .scar { width: 10px; height: 10px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.45); background: #7a5a2e; }
+  .scar.h-mid { background: #9a4d22; }
+  .scar.h-high { background: #7c2d1e; box-shadow: inset 0 0 0 1px rgba(232,135,58,0.7); }
   .note-row { display: flex; flex-direction: column; gap: 6px; }
   .note-row label { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.6)); }
   .note-row input { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge, rgba(255,255,255,0.14)); background: var(--glass, rgba(255,255,255,0.05)); color: inherit; font: inherit; }
