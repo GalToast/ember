@@ -1,15 +1,4 @@
 {
   "ceiling": 260,
-  "offenders": {
-    "curious.json/curious-040": 265,
-    "inferno.json/inferno-045": 263,
-    "inferno.json/inferno-104": 265,
-    "inferno.json/inferno-120": 261,
-    "inferno.json/inferno-151": 261,
-    "inferno.json/inferno-153": 263,
-    "inferno.json/inferno-155": 264,
-    "inferno.json/inferno-156": 260,
-    "inferno.json/inferno-158": 263,
-    "slowburn.json/slowburn-032": 261
-  }
+  "offenders": {}
 }
