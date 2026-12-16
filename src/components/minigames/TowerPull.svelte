@@ -29,10 +29,13 @@
     onclose,
     oncomplete,
     names,
+    solo = false,
   }: {
     onclose: () => void;
     oncomplete?: () => void;
     names?: { a: string; b: string };
+    /** Solo Practice Tower (Stage 1): one seat, solo copy, journal/admit drills. */
+    solo?: boolean;
   } = $props();
 
   const nameOf = (who: 'a' | 'b') => (who === 'a' ? (names?.a ?? 'Player A') : (names?.b ?? 'Player B'));
@@ -61,6 +64,9 @@
 
   let tower = $state<TowerState>(initialTower(freshDeck()));
   let shelf = $state<Shelf>(loadShelfFromStorage());
+  let journal = $state(''); // solo drill: naming the tension dampens the pull (never persisted)
+  let steadierNext = $state(false); // solo admit toggle: next pull's tremble eases
+  let admitPrompt = $state(false); // solo: show 'That was shaky' after a resolved pull
   const shelfDate = todayKey();
   function recordShelf(ev: ShelfEvent) {
     shelf = applyShelfEvent(shelf, shelfDate, ev);
@@ -109,7 +115,10 @@
     holdStart = performance.now();
     const heat = selected.heat;
     holdInt = setInterval(() => {
-      const rate = (0.1 + heat * 0.055) * (1 + tower.wobble) * (damped ? 0.5 : 1);
+      const journalScale = solo && journal.trim() ? 0.7 : 1;
+    const steadyScale = solo && steadierNext ? 0.85 : 1;
+    if (solo) steadierNext = false;
+    const rate = (0.1 + heat * 0.055) * (1 + tower.wobble) * (damped ? 0.5 : 1) * journalScale * steadyScale;
       tremble = Math.min(1, Math.max(0, tremble + rate * 0.05 + (Math.random() - 0.42) * 0.05));
       peakTremble = Math.max(peakTremble, tremble);
     }, 50);
@@ -156,6 +165,11 @@
       }
     }
     tower = r.state;
+    if (solo) {
+      tower = { ...tower, turn: 'a' }; // single seat: engine turn-flip is a duo concept
+      admitPrompt = true;
+      journal = '';
+    }
   }
 
   function cancelHold() {
@@ -176,17 +190,11 @@
   }
 
   function askSteady() {
-    if (holding) {
-      const other = tower.turn === 'a' ? 'b' : 'a';
-      if (tower.tokens[other] <= 0) return;
-      tower = steady(tower, other);
-      damped = true;
-      recordShelf({ t: 'steady', by: other });
-      return;
-    }
-    if (tower.tokens[tower.turn] <= 0) return;
-    recordShelf({ t: 'steady', by: tower.turn });
-    tower = steady(tower, tower.turn);
+    const spender = solo ? 'a' : holding ? (tower.turn === 'a' ? 'b' : 'a') : tower.turn;
+    if (tower.tokens[spender] <= 0) return;
+    tower = steady(tower, spender);
+    if (holding) damped = true;
+    recordShelf({ t: 'steady', by: spender });
   }
 
   function pauseForRepair() {
@@ -221,15 +229,15 @@
 
   <p class="turn-line" aria-live="polite">
     {#if tower.phase === 'summit'}
-      The tower stands. You built it together.
+      {solo ? 'It stands. You built it.' : 'The tower stands. You built it together.'}
     {:else if tower.phase === 'fallen'}
-      It fell — {lastFall.length} blocks down. That's information, not failure. Rebuild together?
+      It fell — {lastFall.length} blocks down. That's information, not failure. {solo ? 'Rebuild.' : 'Rebuild together?'}
     {:else if tower.phase === 'repair'}
       Paused. Breathe. The tower waits.
     {:else if holding}
       Steady… let go when you're committed.
     {:else}
-      {nameOf(tower.turn)} — choose a block, then hold to pull.
+      {solo ? 'Choose a block, then hold to pull.' : `${nameOf(tower.turn)} — choose a block, then hold to pull.`}
     {/if}
   </p>
 
@@ -299,6 +307,18 @@
     </div>
   {/if}
 
+  {#if solo && tower.phase === 'build' && selected}
+    <div class="journal-row">
+      <label for="tower-journal">Name the tension (optional — steadies this pull)</label>
+      <input
+        id="tower-journal"
+        data-testid="tower-journal"
+        bind:value={journal}
+        placeholder="what feels shaky about this one?"
+      />
+    </div>
+  {/if}
+
   {#if tower.phase === 'build' && selected}
     <div
       class="tremble"
@@ -357,7 +377,9 @@
           : tower.tokens[tower.turn] <= 0}
       >
         {#if holding}
-          Partner: steady this pull
+          {solo ? 'Steady yourself' : 'Partner: steady this pull'}
+        {:else if solo}
+          Steady yourself ({tower.tokens.a} left)
         {:else}
           Ask for a steady hand ({tower.tokens[tower.turn]} left)
         {/if}
@@ -368,16 +390,28 @@
     {:else if tower.phase === 'repair'}
       <button type="button" onclick={backToTower}>Back to the tower</button>
     {:else if tower.phase === 'fallen'}
-      <button type="button" onclick={backToTower}>Rebuild together</button>
+      <button type="button" onclick={backToTower}>{solo ? 'Rebuild' : 'Rebuild together'}</button>
     {:else if tower.phase === 'summit'}
       <button type="button" onclick={redeal}>Build again</button>
+    {/if}
+    {#if solo && admitPrompt}
+      <button
+        type="button"
+        class="ghost"
+        onclick={() => {
+          steadierNext = true;
+          admitPrompt = false;
+        }}
+      >
+        That was shaky
+      </button>
     {/if}
     <button type="button" class="ghost" onclick={redeal}>Redeal</button>
   </div>
 
   <p class="hint">
     Tap a block, then hold PULL. The hotter the block, the faster your hand shakes — stay in the green
-    zone, cool it first, or have your partner steady you while you hold. Pulling from low layers hollows
+    zone, cool it first{solo ? ', name what feels shaky, or steady yourself while you hold' : ', or have your partner steady you while you hold'}. Pulling from low layers hollows
     the tower.
   </p>
 </section>
@@ -533,6 +567,21 @@
     margin: 0;
     font-size: 1.05em;
     line-height: 1.35;
+  }
+  .journal-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85em;
+  }
+  .journal-row input {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    background: rgb(255 255 255 / 0.06);
+    color: inherit;
+    font: inherit;
+    min-height: 44px;
   }
   .face-meta {
     margin: 0.35em 0 0;

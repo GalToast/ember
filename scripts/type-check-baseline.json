@@ -3,23 +3,12 @@
   "signature": "relative-file | ERROR | code | normalized-message",
   "diagnostics": {
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'blockId'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'initialTower'.": 1,
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'lastFall'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'legalPulls'.": 1,
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'PullEvent'.": 1,
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'RedealEvent'.": 1,
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'roll'.": 1,
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'RoomClient'.": 1,
     "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'struggling'.": 5,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'TowerBlock'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2339 | Property 'seq' does not exist on type 'TowerRoomEvent'. Property 'seq' does not exist on type 'InitEvent'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2459 | Module '\"../lib/minigames/tower-room\"' declares 'TowerState' locally, but it is not exported.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2552 | Cannot find name 'InitEvent'. Did you mean 'InputEvent'?": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2552 | Cannot find name 'Seat'. Did you mean 'Set'?": 3,
-    "src/components/TowerPullRoom.svelte | ERROR | 2695 | Left side of comma operator is unused and has no side effects.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 7006 | Parameter 'e' implicitly has an 'any' type.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 7006 | Parameter 'l' implicitly has an 'any' type.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 7006 | Parameter 'peerEvents' implicitly has an 'any' type.": 1,
-    "src/lib/net/identity.ts | ERROR | 2345 | Argument of type 'number | undefined' is not assignable to parameter of type 'number'. Type 'undefined' is not assignable to type 'number'.": 1
+    "src/components/TowerPullRoom.svelte | ERROR | 2695 | Left side of comma operator is unused and has no side effects.": 1
   }
 }

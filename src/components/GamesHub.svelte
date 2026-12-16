@@ -81,6 +81,7 @@
    */
   let room = $state<{ code: string; seat: Seat; client: RoomClient; game: string } | null>(null);
   let towerOpen = $state(false);
+  let soloOpen = $state(false);
   let roomError = $state('');
 
   /** The deep link opens once, and only if this phone is actually in that room. */
@@ -247,10 +248,16 @@
        Promotion path: games.json + GAME_IDS + registry + journey once the loop earns it. -->
   <div class="tower-launch">
     <button type="button" onclick={() => (towerOpen = true)}>Tower Pull — prototype</button>
+    <button type="button" onclick={() => (soloOpen = true)}>Practice Tower — solo</button>
   </div>
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
       <TowerPull onclose={() => (towerOpen = false)} />
+    </div>
+  {/if}
+  {#if soloOpen}
+    <div class="room-veil" data-testid="tower-solo-veil">
+      <TowerPull solo onclose={() => (soloOpen = false)} />
     </div>
   {/if}
 

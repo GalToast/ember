@@ -8,11 +8,12 @@ import { onMount } from 'svelte';
 import {
   applyEvent,
   type TowerRoomEvent,
-  type TowerState,
   mulberry32,
   replay,
+  type InitEvent,
 } from '../lib/minigames/tower-room';
-import { event as roomEvent } from '../lib/net/room';
+import { event as roomEvent, type Seat } from '../lib/net/room';
+import { initialTower, legalPulls, type TowerState, type TowerBlock } from '../lib/minigames/tower-pull';
 
 // ---------------------------------------------------------------------------
 // Props: code, seat ('a'|'b'), client (transport), names
@@ -30,15 +31,7 @@ let { code, seat, client, onclose }: {
 // ---------------------------------------------------------------------------
 
 // The shared tower state, kept in sync by the event log
-let tower = $state<TowerState>({
-  phase: 'build',
-  turn: 'a',
-  tokens: { a: 3, b: 3 },
-  layers: [],
-  summitAt: 24,
-  placements: 0,
-  wobble: 0,
-});
+let tower = $state<TowerState>(initialTower([]));
 
 // Event log – each phone maintains its own, but they must converge
 // via the transport. We adopt incoming events from the peer.
@@ -54,20 +47,29 @@ let other: Seat = seat === 'a' ? 'b' : 'a';
 // onMount: subscribe to transport events, adopt peer events
 // ---------------------------------------------------------------------------
 
-onMount(() => {
-  // Listen for events from the peer via the transport
-  const unsub = client.listen((peerEvents) => {
-    // Adopt events from the peer; idempotent – already-known seq are dropped
-    for (const ev of peerEvents) {
-      // Check if we already have this event
-      const alreadyHave = localLog.find((e) => e.seq === ev.seq);
-      if (alreadyHave) continue;
+type ListenFn = (h: (evs: PeerRoomEvent[]) => void) => () => void;
 
-      // Adopt the event
-      const result = adoptRoomRoom(tower, [ev], seat === 'a' ? 'b' : 'a');
+interface PeerRoomEvent {
+  seq: number;
+  seat: Seat;
+  type: string;
+  payload: unknown;
+  at: number;
+}
+
+onMount(() => {
+  // Listen for events from the peer via the transport. NOTE: transport listen
+  // is a news-poke (SignalRoom pattern); payload delivery here is stubbed
+  // pending the refresh-pattern rewrite in the async-ui slice.
+  const unsub = (client.listen as unknown as ListenFn)((peerEvents) => {
+    if (!peerEvents) return;
+    // Adopt events from the peer (map to TowerRoomEvent first, then apply)
+    for (const ev of peerEvents) {
+      const tev = mapEvent(ev);
+      const result = adoptRoomRoom(tower, [tev], seat === 'a' ? 'b' : 'a');
       if (result.ok) {
         tower = result.room;
-        localLog = result.room.log.map((e) => mapEvent(e));
+        localLog = [...localLog, tev];
       }
     }
     // Re-render derived state
