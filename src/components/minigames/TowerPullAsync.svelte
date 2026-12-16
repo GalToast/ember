@@ -108,7 +108,7 @@
       const res = await client.send('move', { tower: { by: seat, ev } });
       if (!res.ok) {
         notice = `Send refused (${res.reason ?? 'room unreachable'}) — refreshing.`;
-        await refresh();
+        await refresh(true);
         return;
       }
       notice = '';
@@ -119,7 +119,7 @@
     persist(r.log);
   }
 
-  async function refresh() {
+  async function refresh(force = false) {
     if (client) {
       try {
         await client.catchUp();
@@ -129,10 +129,20 @@
       }
       notice = client.lastError ?? '';
       const moves: AsyncLog = [];
-      for (const e of client.events) {
+      const seenSeq = new Set<number>();
+      // Server seq is the only authority for order; send() appends our own event
+      // at the end of `seen` without re-sorting, so sort a copy before replay.
+      const events = [...client.events].sort((a, b) => a.seq - b.seq);
+      for (const e of events) {
+        if (seenSeq.has(e.seq)) continue; // send() + catchUp() can both record the same seq
+        seenSeq.add(e.seq);
         const t = (e.payload as { tower?: { by: Seat; ev: TowerRoomEvent } } | null)?.tower;
         if (t?.ev) moves.push({ seq: moves.length, by: e.seat, ev: t.ev });
       }
+      // A stale in-flight refresh (its pull was served before send() landed the
+      // event) must never shrink the log: the log only grows by moves, and the
+      // one legitimate rollback (send refusal) passes force=true.
+      if (!force && moves.length < log.length) return;
       log = moves;
       return;
     }
@@ -288,7 +298,7 @@
       <button
         type="button"
         class="pull-btn"
-        disabled={!selected || !canAct}
+        disabled={!selected || tower.phase !== 'build' || !myTurn}
         onpointerdown={startHold}
         onpointerup={endHold}
         onpointerleave={endHold}
