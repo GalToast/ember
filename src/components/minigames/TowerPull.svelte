@@ -4,14 +4,16 @@
   // is transport-agnostic, so rooms sync = replaying the move log on both phones.
   // Design: docs/jenga-redesign-20261216.md §2-8. Roster promotion (games.json +
   // registry + journey) follows once the loop earns it — this mount is the test.
+  import { onDestroy } from 'svelte';
   import {
     initialTower,
     pull,
     steady,
+    coolBlock,
+    effectiveRisk,
     safewordPause,
     resumeBuild,
     legalPulls,
-    pullRisk,
     mulberry32,
     type TowerState,
     type TowerBlock,
@@ -39,13 +41,24 @@
   }
 
   let tower = $state<TowerState>(initialTower(freshDeck()));
-  let struggling = $state<string | null>(null); // blockId mid-extraction
+  let selectedId = $state<string | null>(null);
+  let holding = $state(false); // press-and-hold extraction in progress
+  let tremble = $state(0); // live deviation 0..1 while holding
+  let damped = $state(false); // partner steadied this hold
   let lastFall = $state<TowerBlock[]>([]);
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let holdInt: ReturnType<typeof setInterval> | null = null;
+  let holdStart = 0;
+  let peakTremble = 0;
 
   const legal = $derived(new Set(legalPulls(tower).map((l) => l.blockId)));
   const lean = $derived((tower.wobble * 6).toFixed(2));
-  const shakePx = $derived((2 + tower.wobble * 8).toFixed(1));
+  const shakePx = $derived(holding ? (2 + tremble * 10).toFixed(1) : (2 + tower.wobble * 8).toFixed(1));
+  const selected = $derived(tower.layers.flat().find((b) => b.id === selectedId) ?? null);
+  const selectedLayer = $derived(selected ? tower.layers.findIndex((l) => l.some((b) => b.id === selected.id)) : -1);
+  const selectedRisk = $derived(
+    selected && selectedLayer >= 0 ? Math.round(effectiveRisk(tower, selected, selectedLayer, 0.5) * 100) : 0,
+  );
+  const zonePct = $derived(selected ? Math.min(92, Math.max(8, 100 - selected.heat * 5)) : 50);
   const progress = $derived(Math.min(100, Math.round((tower.placements / tower.summitAt) * 100)));
   const wobblePips = $derived(Math.round(tower.wobble * 5));
 
@@ -55,35 +68,83 @@
     return 'h-high';
   }
 
-  function tapBlock(block: TowerBlock) {
-    if (tower.phase !== 'build' || struggling) return;
+  function selectBlock(block: TowerBlock) {
+    if (tower.phase !== 'build' || holding) return;
     if (!legal.has(block.id)) return;
-    struggling = block.id;
-    const layer = tower.layers.findIndex((l) => l.some((b) => b.id === block.id));
-    const risk = pullRisk(tower, block, Math.max(0, layer));
-    // struggle duration scales with risk: safe pulls resolve fast, scary ones hang
-    const holdMs = 450 + risk * 1600;
-    timer = setTimeout(() => {
-      const r = pull(tower, block.id, () => Math.random());
-      struggling = null;
-      if (r.ok === 'collapsed') {
-        lastFall = r.state.fallen;
-      } else if (r.ok === true) {
-        lastFall = [];
-        if (r.state.phase === 'summit') oncomplete?.();
-      }
-      tower = r.state;
-    }, holdMs);
+    selectedId = selectedId === block.id ? null : block.id;
+  }
+
+  function startHold() {
+    if (!selected || holding || tower.phase !== 'build') return;
+    holding = true;
+    damped = false;
+    tremble = 0;
+    peakTremble = 0;
+    holdStart = performance.now();
+    const heat = selected.heat;
+    holdInt = setInterval(() => {
+      const rate = (0.1 + heat * 0.055) * (1 + tower.wobble) * (damped ? 0.5 : 1);
+      tremble = Math.min(1, Math.max(0, tremble + rate * 0.05 + (Math.random() - 0.42) * 0.05));
+      peakTremble = Math.max(peakTremble, tremble);
+    }, 50);
+  }
+
+  function stopTimer() {
+    if (holdInt) {
+      clearInterval(holdInt);
+      holdInt = null;
+    }
+  }
+
+  function endHold() {
+    if (!holding) return;
+    holding = false;
+    stopTimer();
+    const heldMs = performance.now() - holdStart;
+    const peak = peakTremble;
+    const id = selectedId;
+    tremble = 0;
+    damped = false;
+    if (heldMs < 250 || !id) return; // abort: no move consumed
+    const r = pull(tower, id, () => Math.random(), peak);
+    selectedId = null;
+    if (r.ok === 'collapsed') {
+      lastFall = r.state.fallen;
+    } else if (r.ok === true) {
+      lastFall = [];
+      if (r.state.phase === 'summit') oncomplete?.();
+    }
+    tower = r.state;
+  }
+
+  function cancelHold() {
+    if (!holding) return;
+    holding = false;
+    stopTimer();
+    tremble = 0;
+    damped = false;
+  }
+
+  onDestroy(stopTimer);
+
+  function coolSelected() {
+    if (holding || !selectedId) return;
+    tower = coolBlock(tower, selectedId, tower.turn);
   }
 
   function askSteady() {
-    if (struggling) return;
+    if (holding) {
+      const other = tower.turn === 'a' ? 'b' : 'a';
+      if (tower.tokens[other] <= 0) return;
+      tower = steady(tower, other);
+      damped = true;
+      return;
+    }
     tower = steady(tower, tower.turn);
   }
 
   function pauseForRepair() {
-    if (timer) clearTimeout(timer);
-    struggling = null;
+    cancelHold();
     tower = safewordPause(tower);
   }
 
@@ -93,8 +154,8 @@
   }
 
   function redeal() {
-    if (timer) clearTimeout(timer);
-    struggling = null;
+    cancelHold();
+    selectedId = null;
     lastFall = [];
     tower = initialTower(freshDeck());
   }
@@ -113,8 +174,10 @@
       It fell — that's information, not failure. Rebuild together?
     {:else if tower.phase === 'repair'}
       Paused. Breathe. The tower waits.
+    {:else if holding}
+      Steady… let go when you're committed.
     {:else}
-      {nameOf(tower.turn)} — choose a block to pull.
+      {nameOf(tower.turn)} — choose a block, then hold to pull.
     {/if}
   </p>
 
@@ -134,7 +197,7 @@
 
   <div
     class="tower-wrap"
-    class:struggling={struggling !== null}
+    class:struggling={holding}
     style="--lean:{lean}deg; --shake:{shakePx}px"
   >
     <div class="tower" role="group" aria-label="Shared tower">
@@ -144,11 +207,13 @@
             <button
               type="button"
               class="block {heatClass(block.heat)}"
-              class:legal={legal.has(block.id) && tower.phase === 'build' && !struggling}
-              class:held={struggling === block.id}
-              disabled={tower.phase !== 'build' || struggling !== null}
-              aria-label={`Block heat ${block.heat}${legal.has(block.id) ? ', pullable' : ''}`}
-              onclick={() => tapBlock(block)}
+              class:legal={legal.has(block.id) && tower.phase === 'build' && !holding}
+              class:selected={selectedId === block.id}
+              class:held={holding && selectedId === block.id}
+              disabled={tower.phase !== 'build' || holding}
+              aria-pressed={selectedId === block.id}
+              aria-label={`Block heat ${block.heat}${legal.has(block.id) ? ', pullable' : ''}${selectedId === block.id ? ', selected' : ''}`}
+              onclick={() => selectBlock(block)}
             >
               <span class="pips" aria-hidden="true">{'●'.repeat(Math.ceil(block.heat / 3))}</span>
             </button>
@@ -168,12 +233,70 @@
     </div>
   {/if}
 
+  {#if tower.phase === 'build' && selected}
+    <div
+      class="tremble"
+      role="meter"
+      aria-label="Tremble"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow={Math.round(tremble * 100)}
+    >
+      <span>Tremble</span>
+      <div class="tremble-bar">
+        <div class="tremble-zone" style="width:{zonePct}%"></div>
+        <div class="tremble-marker" style="left:{Math.round(tremble * 100)}%"></div>
+      </div>
+      <span>{damped ? 'being steadied' : `risk ~${selectedRisk}%`}</span>
+    </div>
+  {/if}
+
   <div class="actions">
     {#if tower.phase === 'build'}
-      <button type="button" onclick={askSteady} disabled={tower.tokens[tower.turn] <= 0 || struggling !== null}>
-        Ask for a steady hand ({tower.tokens[tower.turn]} left)
+      <button
+        type="button"
+        class="pull-btn"
+        disabled={!selected || tower.phase !== 'build'}
+        onpointerdown={startHold}
+        onpointerup={endHold}
+        onpointerleave={endHold}
+        onpointercancel={cancelHold}
+        onkeydown={(e) => {
+          if ((e.key === ' ' || e.key === 'Spacebar') && !e.repeat) {
+            e.preventDefault();
+            startHold();
+          }
+          if (e.key === 'Escape') cancelHold();
+        }}
+        onkeyup={(e) => {
+          if (e.key === ' ' || e.key === 'Spacebar') endHold();
+        }}
+      >
+        {#if holding}
+          Let go to pull…
+        {:else if selected}
+          Hold to pull · ~{selectedRisk}% risk
+        {:else}
+          Choose a block first
+        {/if}
       </button>
-      <button type="button" class="ghost" onclick={pauseForRepair} disabled={struggling !== null}>
+      <button type="button" onclick={coolSelected} disabled={!selected || holding || tower.tokens[tower.turn] <= 0}>
+        Cool it down ({tower.tokens[tower.turn]} left)
+      </button>
+      <button
+        type="button"
+        onclick={askSteady}
+        disabled={holding
+          ? tower.tokens[tower.turn === 'a' ? 'b' : 'a'] <= 0
+          : tower.tokens[tower.turn] <= 0}
+      >
+        {#if holding}
+          Partner: steady this pull
+        {:else}
+          Ask for a steady hand ({tower.tokens[tower.turn]} left)
+        {/if}
+      </button>
+      <button type="button" class="ghost" onclick={pauseForRepair} disabled={holding}>
         Pause &amp; check in
       </button>
     {:else if tower.phase === 'repair'}
@@ -187,8 +310,9 @@
   </div>
 
   <p class="hint">
-    Red blocks carry the most heat — and the most risk. Pulling from low layers hollows the tower.
-    When it wobbles, ask your partner to steady it.
+    Tap a block, then hold PULL. The hotter the block, the faster your hand shakes — stay in the green
+    zone, cool it first, or have your partner steady you while you hold. Pulling from low layers hollows
+    the tower.
   </p>
 </section>
 
@@ -305,6 +429,41 @@
   .block.legal:focus-visible {
     transform: translateY(2px);
     box-shadow: 0 0 0 2px rgb(255 255 255 / 0.5);
+  }
+  .block.selected {
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75);
+  }
+  .tremble {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.85em;
+  }
+  .tremble-bar {
+    position: relative;
+    flex: 1;
+    height: 0.7em;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+    overflow: hidden;
+  }
+  .tremble-zone {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgb(120 200 120 / 0.45);
+  }
+  .tremble-marker {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 3px;
+    background: #fff;
+    transform: translateX(-50%);
+  }
+  .pull-btn {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .block.held {
     transform: translateY(6px) scale(1.04);
