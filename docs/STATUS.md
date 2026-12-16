@@ -19,7 +19,7 @@ they were read. A message decays; this file is regenerated from measured facts a
   sexual-content; a `gentle` token would be a vocabulary release.
 - **Staged art: 195 webp** (docs/counts-registry.json `artStaged.webp`; byPrefix EXA 10 · EXB 17 · EXC 8 ·
   EXD 13 · EXE 1 · EXH 13 · EXI 33 · EXJ 47 · EXK 25 · EXL 28). Corpus 194; 0 staged-or-corpus cards outside decks.
-- **Suites: 52 journey files, 71 unit suites, 13 net suites** (docs/counts-registry.json; `npm run counts`).
+- **Suites: 52 journey files, 73 unit suites, 13 net suites** (docs/counts-registry.json; `npm run counts`).
   Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Unit chain: 71 listed in `scripts/run-unit-tests.mjs`**; 4 test files on disk are not in the chain
   (adaptive-outcomes, check-corpus, room-store-backup, staging-queue) — they are orphaned by design or run

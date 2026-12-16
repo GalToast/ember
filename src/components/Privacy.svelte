@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
   import { storageHealth, noteStorageWrite } from '../lib/game.svelte';
+  import { failures } from '../lib/diagnostics';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
@@ -196,6 +197,9 @@
     <div class="diag" data-testid="privacy-diagnostics">
       <p class="dim" data-testid="diag-saving">Saving on this phone: {$storageHealth.failed ? 'failing right now — export below' : 'ok'}</p>
       <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
+      {#if Object.values($failures).reduce((n, c) => n + c, 0) > 0}
+        <p class="dim" data-testid="diag-failures">Glitches caught and survived: {Object.values($failures).reduce((n, c) => n + c, 0)}</p>
+      {/if}
     </div>
     {#if themeRecord && themeLines(themeRecord).length}
       <!-- D1 themes: counted sentences only — counts, never answers, never a verdict. -->

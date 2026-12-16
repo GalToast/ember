@@ -1,12 +1,12 @@
 {
  "generatedFrom": {
-  "commit": "83a46af",
+  "commit": "fa9f17f",
   "corpusSrc": "C:/tmp/ember-art-full-recovery"
  },
  "totals": {
   "cards": 1800,
   "staged": 195,
-  "corpus": 194,
+  "corpus": 195,
   "stagedNotInDecks": [],
   "corpusNotInDecks": []
  },
@@ -2215,6 +2215,7 @@
   "EXK-029",
   "EXK-034",
   "EXK-041",
+  "EXK-042",
   "EXK-050",
   "EXL-001",
   "EXL-003",

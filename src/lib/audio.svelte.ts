@@ -1,3 +1,4 @@
+import { noteFailure } from './diagnostics';
 /**
  * Ember audio — pure Web Audio synthesis, zero assets, zero deps.
  * All sounds are short, warm, and quiet by design: ambience for a bedroom, not a stadium.
@@ -30,7 +31,7 @@ export function unlockAudio() {
   try {
     if (!ctx) ctx = new AudioContext();
     if (ctx.state === 'suspended') ctx.resume();
-  } catch { /* silence is fine */ }
+  } catch { noteFailure('audio'); }
 }
 
 function ac(): AudioContext | null {
@@ -38,7 +39,7 @@ function ac(): AudioContext | null {
     if (!ctx) ctx = new AudioContext();
     if (ctx && ctx.state === 'suspended') ctx.resume();
     return ctx;
-  } catch { return null; }
+  } catch { noteFailure('audio'); return null; }
 }
 
 /** short noise burst through a bandpass — the "whoosh" body */
