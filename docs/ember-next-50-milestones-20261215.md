@@ -135,6 +135,77 @@ lane · `[blocked]` named dependency · `[measure]` scope by measurement first.
 - Superseded branches whose blobs are identical on gate
   (`apk-automation`, `coverage-baseline`, `t50/guards`) — delete, don't land.
 
+## Delta addendum — 2026-12-16 ~00:25Z (gate `0ecf856`, for ef1b's v3 sweep #8723)
+
+Measured main-lane while v3 workers run. Items here supersede/extend the
+waves above; anything ef1b's synthesis contradicts, ef1b wins (fresher read).
+
+**Landed since the map:** counts drift gate itself (`0c683f0` — milestone 6's
+field is still missing, see below), storageHealth routing (`01ecfc5`),
+smallview pins (`067f852`), CSS purge (`a371eeb`), APK cleartext
+(`8bb991a` — milestone 10 done, device proof still queued), wtguard
+(`893853c`), Setup-fold fix (`0ecf856` — chips into rails disclosure).
+Mindfuck tags landed (`e4ffda4`): all 1,500 adult cards tagged on gate.
+FATE: port built + linked (`llama-server.exe`), S2 static audit done
+(#8721, default-off verified); bench awaits Fred's sequence pick (#8706)
+and the disk/model placement plan (#8720/#8722 — ComfyUI inventory
+58,755MB classified keep/trash by pi-main; delete calls are theirs).
+
+**Branch-queue truth (38 unmerged, merge-tree vs gate `0ecf856`):**
+
+- **Blob-identical to gate — delete, do not land:** `apk-automation` (1/1),
+  `t50/guards` (2/2), `tags-afterdark` (1/1), `tags-curious` (1/1),
+  `tags-inferno` (1/1), `tags-mindfuck` (1/1). `uiux-install-card` has an
+  empty diff vs gate. `tags-lint` conflicts because gate already carries
+  the landed lint work (`43f8ecc`) — disposition by diff, likely delete.
+- **Conflicting (rc=1) — resolve or retire:** `card-fit-seam` (gate carries
+  an evolved `card-fit.ts` — blob differs), `coverage-baseline` (3 files
+  identical, 3 differ — runner registration drifted), `feat/d1-weighting`
+  (runner line), `fix/b4-lib-catches` + `fix/b4-net-catches` (gate took
+  `01ecfc5` storage routing for overlapping sites — rebase must dedupe,
+  not double-report), `fix/fanout2-tests`, `tags-slowburn-curious`
+  (superseded by `tags-slowburn-union` for curious; slowburn half is
+  inside the union branch), `uiux-app22-pauserecap` (Setup.svelte),
+  `uiux-card-art` (gate carries treatment + layout fixes; 5/7 files
+  differ — needs a conscious port-or-delete call, not a blind merge).
+- **Merge-clean and live:** `ci/coverage-floor`, `fix/b4-audio-catches2`,
+  `fix/b4-component-catches`, `fix/counts-net-journeys`,
+  `fontscale-cardfix`, `fontscale13-pin`, `recap-share` (new: shareable
+  recap PNG, Kept + tests), `room-store-backup`, `safeword-focus`,
+  `staging-queue` (new: exact unstaged-set generator, feeds milestone 22),
+  `t50/coachmark`, `t50/resume-start`, `t50/swipe-tip`,
+  `tags-slowburn-union`, `uiux-cardscroll2`, `uiux-setupresume`,
+  `vapid-deploy-env` (new: 3-line deploy forward for `VITE_VAPID_PUBLIC`),
+  `docs/next50-milestones` (this doc's first commit), `fix-cardart-layout`,
+  `uiux-rooms-qa-exit`, `uiux-cardscroll` (subset of cardscroll2 — land
+  cardscroll2 only).
+
+**Landed-but-inert re-check (gate `0ecf856`):**
+
+- Web Push: keys minted (#8710, `C:/tmp/vapid-keys.env`, never committed);
+  `vapid-deploy-env` branch forwards the public half. Still dormant until
+  that branch lands + repo var set + store env sourced. Milestone 9 =
+  wiring + one real phone ping, nothing more.
+- D1 weighting: still inert (0/1,800 `category`). Milestone 8 unchanged.
+- Coverage CI: `ci/coverage-floor` branch-ready; gate has no coverage step
+  yet. Milestone 39 = land it.
+- Catches: gate still 77 real sites / 34 in components+App;
+  `fix/b4-component-catches` covers the 34 (branch count reads 35 because
+  CustomDeck's new `catch (e)` is a named catch, not a regression).
+- Counts: committed registry (49/65/13) vs disk today (50 journey files
+  incl. 6 net = 44 root + 6 net in this checkout; 62 root unit + 13 net).
+  The drift gate compares generated-vs-committed so it passes while the
+  *field* understates — milestone 6's `netJourney` field (branch-ready)
+  is the fix; STATUS.md State-now is several landings stale (milestone 5).
+
+**Updated best-next (collaboration order):** (1) sequencer lands the
+merge-clean queue incl. `vapid-deploy-env` + `recap-share` +
+`staging-queue`, deletes the blob-identical set; (2) Fred: VAPID var set +
+store env (push live), FATE bench sequence pick, disk cull word;
+(3) S23 session when the lockscreen window opens (font-scale recheck +
+cleartext spare proof + smallview frames); (4) ef1b v3 synthesis folds
+this delta in — cite or refute per row.
+
 ## Method / provenance
 
 Measured 2026-12-15 ~17:55Z at gate `0c683f0`: deck tag/category/art_spec
