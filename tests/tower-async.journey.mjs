@@ -20,6 +20,15 @@ const check = (name, ok, detail) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
 };
 const turnText = async () => ((await page.locator('.tower-async .turn-line').textContent()) || '').trim();
+// CI store/CPU latency varies: poll for turn text instead of fixed sleeps
+// (ef1b CI red 49744274555 was this race, not a turn-logic regression).
+async function waitTurn(substr) {
+  await page.waitForFunction(
+    (t) => document.querySelector('.tower-async .turn-line')?.textContent?.includes(t),
+    substr,
+    { timeout: 10000 },
+  );
+}
 const readLog = () =>
   page.evaluate(() => {
     const raw = localStorage.getItem('ember.towerasync.local');
@@ -62,6 +71,7 @@ await page.screenshot({ path: 'C:/tmp/tower-async-journey.png', fullPage: true }
 
 // ---- hold-pull commits event with tremble --------------------------------------
 await holdPull();
+await waitTurn('Waiting for').catch(() => {});
 blob = await readLog();
 const pullEv = blob?.moves?.[1]?.ev;
 check('pull event appended (seq 1, roll+tremble)', blob?.moves?.length === 2 && pullEv?.type === 'pull' && typeof pullEv.roll === 'number' && typeof pullEv.tremble === 'number', JSON.stringify(pullEv));
@@ -69,7 +79,7 @@ check('turn passes to partner (waiting)', (await turnText()).includes('Waiting f
 
 // ---- demo seat B acts: steady appends, token spends ------------------------------
 await page.getByRole('button', { name: /^B$/ }).click();
-await page.waitForTimeout(200);
+await waitTurn('Your move').catch(() => {});
 check('seat switch: your move (B)', (await turnText()).includes('Your move'));
 const steadyLabel = async () => ((await page.getByRole('button', { name: /Steady \(/ }).textContent()) || '').trim();
 const steadyBefore = await steadyLabel();
