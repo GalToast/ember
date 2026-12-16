@@ -405,6 +405,7 @@
     color: var(--ink-dim, #a49bb8);
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis; /* graceful at font_scale 1.3 instead of a hard mid-word clip */
   }
   .mx-name i {
     width: 7px;
