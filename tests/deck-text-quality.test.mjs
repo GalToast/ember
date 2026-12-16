@@ -32,7 +32,13 @@ const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace
 const words = (s) => (String(s).toLowerCase().match(/[a-z0-9']+/g) || []);
 const MOJIBAKE = ['\u00e2\u20ac', '\u00ef\u00bf\u00bd', '\ufffd', '\u00c3\u00a9'];
 const PLACEHOLDER = /\b(lorem ipsum|todo|tbd|xxx|placeholder)\b/i;
-const THIRD = /\b(he|she)\s+(is|are|was|has|had|does|did|asks|takes|gets|goes|says|wants|needs|holds|keeps|fucks|tries|stops|cums|comes|lets|decides|picks|rubs|strokes|waits|tells|gives|moves|turns|lies|sits|kneels|wears|chooses|makes|names)\b/i;
+// Refined 2026-12-16 (Tier D #25): narration subjects sit at sentence or
+// coordination-clause starts. The old anywhere-match flagged imperative
+// cards whose subordinate clauses merely contained he/she+verb (7 known
+// false positives, deck-text-voice-fix-plan). Mid-sentence subordinate
+// subjects (make her say what she wants) no longer flag; the one residual
+// edge is extreme-EXC-014 (imperative card, scene-direction final sentence).
+const THIRD = /(?:^|[.!?]\s+|;\s+|,\s+and\s+)(he|she)\s+(is|are|was|has|had|does|did|asks|takes|gets|goes|says|wants|needs|holds|keeps|fucks|tries|stops|cums|comes|lets|decides|picks|rubs|strokes|waits|tells|gives|moves|turns|lies|sits|kneels|wears|chooses|makes|names)\b/i;
 const YOU = /\b(you|your)\b/i;
 
 function scan(decks) {
@@ -90,7 +96,7 @@ ok('corpus: no ALL-CAPS text', real.caps.length === 0);
 ok('F3 duplicate speak values <= 2 (can go down, not up)', real.dupSpeak.length <= 2, JSON.stringify(real.dupSpeak.slice(0, 3)));
 
 // review ceilings (baseline from docs/deck-text-quality-audit-20261215.md @83a46af/00ed7e0)
-ok('F1 third-person narration count <= 7 post-rewrite (= the 7 documented regex false positives; see fix plan)', real.third.length <= 7, `now ${real.third.length}`);
+ok('F1 third-person narration count <= 1 (refined detector; residual = EXC-014 scene-direction edge, see THIRD comment)', real.third.length <= 1, `now ${real.third.length}: ${real.third.join(',')}`);
 ok('F1 voice-switch soften count <= 1 post-rewrite', real.vswitch.length <= 1, `now ${real.vswitch.length}`);
 ok('F2 repeated 5-gram distinct count <= 424 (post-rewrite baseline; was 411 pre-rewrite)', real.dup5 <= 424, `now ${real.dup5}`);
 
