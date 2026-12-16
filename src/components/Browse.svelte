@@ -2,7 +2,7 @@
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
 
@@ -61,6 +61,7 @@
   function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } }
   function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
+  onDestroy(clearUndo); // timer-audit nit: never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
     if (!card) return;

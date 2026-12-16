@@ -343,7 +343,7 @@
     <h2>Two phones</h2>
     <p class="sub">Play together when you are both on, or leave it open and take your move when you can.</p>
     {#if rooms.filter((r) => r.yourTurn === true).length > 0}
-      <p class="sub waiting-line" data-testid="rooms-waiting-count">{rooms.filter((r) => r.yourTurn === true).length} room{rooms.filter((r) => r.yourTurn === true).length === 1 ? '' : 's'} waiting on you</p>
+      <p class="sub waiting-line" data-testid="rooms-waiting-count" aria-live="polite">{rooms.filter((r) => r.yourTurn === true).length} room{rooms.filter((r) => r.yourTurn === true).length === 1 ? '' : 's'} waiting on you</p>
     {/if}
   </header>
 
