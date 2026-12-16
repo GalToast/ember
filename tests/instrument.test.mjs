@@ -7,6 +7,10 @@ import {
 	parse,
 	summarize,
 	recordComprehension,
+	recordTowerPull,
+	recordTowerCollapse,
+	recordTowerRebuild,
+	rebuildAfterCollapseMetric,
 } from '../src/lib/instrument/session-counters.ts';
 
 let pass = 0;
@@ -156,6 +160,46 @@ const check = (name, ok, detail) => {
 	const round = parse(serialize(bumped));
 	check('comprehension counters survive serialize round-trip', round.coachSeen === 1 && round.strikeToggles === 1, { got: round });
 	check('summarize carries comprehension fields', summarize(bumped).coachSeen === 1 && summarize(bumped).installPromptShown === 0, { got: summarize(bumped) });
+}
+
+
+// ---- Tower counters: rebuild-after-collapse is THE playtest metric (v2 §4.2) ----
+{
+	let state = parse(null);
+	check('tower: metric not estimable before any collapse', rebuildAfterCollapseMetric(state).metric === null, {
+		got: rebuildAfterCollapseMetric(state),
+	});
+
+	state = recordTowerPull(recordTowerPull(state));
+	check('tower: pulls counted', state.towerPulls === 2, { got: state.towerPulls });
+
+	state = recordTowerCollapse(state);
+	check('tower: collapse is den and arms pending', state.towerCollapses === 1 && state.collapsePending === true, {
+		got: { collapses: state.towerCollapses, pending: state.collapsePending },
+	});
+
+	state = recordTowerRebuild(state);
+	check('tower: first rebuild credits num once', state.towerRebuilds === 1 && state.collapsePending === false, {
+		got: { rebuilds: state.towerRebuilds, pending: state.collapsePending },
+	});
+
+	state = recordTowerRebuild(state);
+	check('tower: extra placements do not re-credit num', state.towerRebuilds === 1 && state.towerRebuildPlacements === 2, {
+		got: { rebuilds: state.towerRebuilds, placements: state.towerRebuildPlacements },
+	});
+
+	const m = rebuildAfterCollapseMetric(state);
+	check('tower: metric = num/den', m.num === 1 && m.den === 1 && m.metric === 1, { got: m });
+
+	const round = parse(serialize(state));
+	check('tower: counters survive serialize round-trip',
+		round.towerPulls === 2 && round.towerCollapses === 1 && round.towerRebuilds === 1 && round.towerRebuildPlacements === 2,
+		{ got: round });
+
+	const garbage = parse('{"towerPulls":"x","towerCollapses":-1,"collapsePending":"yes"}');
+	check('tower: garbage coerces safe',
+		garbage.towerPulls === 0 && garbage.towerCollapses === 0 && garbage.collapsePending === false,
+		{ got: garbage });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
