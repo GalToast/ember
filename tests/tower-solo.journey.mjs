@@ -96,6 +96,45 @@ if (await admit.isVisible().catch(() => false)) {
   check('admit consumed (button clears)', !(await page.getByRole('button', { name: /That was shaky/ }).isVisible().catch(() => false)));
 }
 
+// ---- drag extraction (physics verb): drag out past threshold commits;
+// short drag snaps back (priced scrape) without consuming the pull -----------
+{
+  await page.getByRole('button', { name: /^Redeal$/ }).click();
+  await page.waitForTimeout(300);
+  const blk = page.locator('.tower-pull .block.legal').first();
+  await blk.scrollIntoViewIfNeeded();
+  const bb = await blk.boundingBox();
+  const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
+  // short drag: 30% out then release -> snap back, placements stay 0
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) await page.mouse.move(cx + (bb.width * 0.3 * i) / 6, cy);
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  const builtAfterShort = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
+    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+    return m ? Number(m[1]) : 0;
+  });
+  check('short drag aborts (no placement consumed)', builtAfterShort === 0, builtAfterShort);
+  // long drag: 90% out -> commit (placement or collapse)
+  const blk2 = page.locator('.tower-pull .block.legal').first();
+  const bb2 = await blk2.boundingBox();
+  const cx2 = bb2.x + bb2.width / 2, cy2 = bb2.y + bb2.height / 2;
+  await page.mouse.move(cx2, cy2);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(cx2 + (bb2.width * 0.9 * i) / 10, cy2);
+  await page.waitForTimeout(250);
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+  const builtAfterLong = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
+    const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+    return m ? Number(m[1]) : 0;
+  });
+  const fell = ((await page.locator('.tower-pull .turn-line').textContent()) || '').includes('fell');
+  check('long drag commits (placement or collapse)', builtAfterLong > 0 || fell, { builtAfterLong, fell });
+  await page.screenshot({ path: 'C:/tmp/tower-drag-journey.png', fullPage: true });
+}
+
 // solo steady self-spend label
 const steadyLabel = ((await page.getByRole('button', { name: /Steady yourself/ }).first().textContent()) || '').trim();
 check('steady button is self-addressed (solo)', /Steady yourself \(\d+ left\)/.test(steadyLabel), steadyLabel);

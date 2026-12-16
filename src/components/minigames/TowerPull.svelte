@@ -151,7 +151,9 @@
   function selectBlock(block: TowerBlock) {
     if (tower.phase !== 'build' || holding) return;
     if (!legal.has(block.id)) return;
-    selectedId = selectedId === block.id ? null : block.id;
+    // No toggle-off: pointerdown (drag start) already selected this block;
+    // the click after a tap would otherwise deselect it instantly.
+    selectedId = block.id;
   }
 
   function startHold() {
