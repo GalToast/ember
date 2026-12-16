@@ -200,3 +200,51 @@ off, pulse counts doubled). **Biggest audio risk:** creak fatigue over
 *GD-C/GD-D authored main-lane 2026-12-16: worker admission was wedged
 (12/12 with duplicate-ID accounting) — specs written from repo tokens/
 evidence directly; concept workers A/B fold in at v3.*
+
+## 9. Adversarial critique & v3 patch plan (2026-12-16)
+
+Source: `C:/tmp/jenga-critique-alt.md` (relaunch after concepts-A died of a
+provider failure with no memo — checkpoint-first this time, file landed).
+Concepts-B (`C:/tmp/jenga-concepts-B.md`) folded at §4/§5. Verdicts:
+
+**Weakness 1 — extraction is tap+wait (ACCEPTED, evidence `TowerPull.svelte`
+holdMs).** The hold duration scales with pre-computed risk but the player
+inputs nothing during it; no skill expression, no decision-with-cost.
+**Patch (Family A minimal):** sustained-input extraction — press-and-hold
+the block; a tremble meter rises at a rate ∝ heat × (1+wobble); the player
+must keep the pointer inside a shrinking "steady zone" (release early =
+safe abort for half-placement credit, ride it out = full placement;
+zone exit = scrape/collapse roll at current risk). Partner's steady token
+damps tremble rate for that pull. Engine change: `pull()` gains a
+`tremble` input (0..1 peak deviation) replacing the blind rng roll for the
+*player-controlled* component — risk roll stays for the physics residue.
+Determinism preserved: tremble value joins the move log (rooms-sync worker
+schema already carries a per-pull value — the roll slot becomes tremble+roll).
+
+**Weakness 2 — heat is color-only (ACCEPTED in part).** Heat feeds risk +
+wobble growth but offers no negotiable surface. **Patch:** steady token
+gains a second use — *cool* a block (heat −2, min 1) before pulling it:
+spending on cooling vs damping is the decision-with-cost the critique asks
+for, and it literalizes "soften before you pull" (repair skill: negotiate
+the load, don't just endure it). Heat-ceiling interplay: cooled blocks
+return no heat budget (ceiling = summitAt placements already; cooling
+trades turns for safety).
+
+**Weakness 3 — same-screen hot-seat, no asymmetric info (ACCEPTED for
+prototype; rooms-sync in flight addresses it).** Two phones split the
+views: puller sees tremble magnitude + steady zone; partner sees tower,
+wobble, lean — and decides steady/cool offers. That asymmetry *is* the
+"reason to look at each other" the §1 audit demands. Family B
+(builder/puller role split) deferred: cost L, only if playtest shows role
+conflict is wanted.
+
+**Falsification test (pre-registered):** 3-round playtest of the tremble
+patch; if playtesters report (a) input didn't matter, (b) tremble felt
+decorative, (c) no felt difficulty difference heat 2 vs heat 8 — the
+agency-during-extraction assumption is falsified and the verb gets
+replaced (pure-timing identification), keeping collapse/repair/summit.
+GD-F protocol (in flight) owns the instruments; kill thresholds there.
+
+**Build order:** rooms-sync (running) → tremble+cool patch (engine +
+UI, ~250 lines) → playtest (GD-F) → roster promotion decision.
+Provenance: critique worker `ocw_b2ef856d` memo; concepts-B memo chain.
