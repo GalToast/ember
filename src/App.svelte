@@ -40,6 +40,7 @@ import { GAMES } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
+  import { buildScreenState, planWrites } from './lib/engine/screen-adapter';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
@@ -53,136 +54,31 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   // ---- Phase 3 bridge: dispatch() routes transitions through the pure reducer ----
   // The UI keeps reading the same $state variables; dispatch() builds a State
-  // snapshot, runs the reducer, and writes the result back. One transition at a
-  // time gets wired this way; each is independently revertable.
+  // snapshot via screen-adapter, runs the reducer, and applies the planned
+  // write-backs. One transition at a time gets wired this way; each is
+  // independently revertable. (Adapter extracted #18 — the write-back
+  // field-completeness contract lives in src/lib/engine/screen-adapter.ts.)
   function dispatch(event: Event) {
-    // Build the Screen discriminated union from the live screen string + payloads
-    let screenState: Screen;
-    if (screen === 'play' && card) {
-      screenState = { type: 'play', card, soft, landing, keepPlaying };
-    } else if (screen === 'shoot' && shootState) {
-      screenState = { type: 'shoot', ...shootState };
-    } else if (screen === 'closer' && closerState) {
-      screenState = { type: 'closer', ...closerState, needsReveal: closerNeedsReveal };
-    } else if (screen === 'wheel' && wheelState) {
-      screenState = { type: 'wheel', ...wheelState };
-    } else {
-      screenState = { type: screen } as Screen;
-    }
+    const screenState = buildScreenState(screen, { card, soft, landing, keepPlaying, shootState, closerState, closerNeedsReveal, wheelState });
     const state: State = { screen: screenState, night, persisted, stageMode };
     const next = reducer(state, event);
-    // Write back: screen string + play payloads
-    screen = next.screen.type as typeof screen;
-    if (next.screen.type === 'play') {
-      // A command is consumed by the very next deal. `commanding = null` used to live
-      // in advance(); with advance() gone, the banner stayed mounted forever after the
-      // first command and the dock never came back (tokens.journey: "dock restored
-      // after command"). Cleared only when the card actually changed, so a SOFTEN
-      // cannot be used to escape a command card.
-      if (next.screen.card.id !== card?.id) commanding = null;
-      card = next.screen.card;
-      soft = next.screen.soft;
-      landing = next.screen.landing;
-      keepPlaying = next.screen.keepPlaying ?? false;
-    }
-    // Write back: the games screens carry their own payload, the same way the play
-    // screen's card/soft/landing are written back - the UI renders the reducer's truth,
-    // never a local guess.
-    if (next.screen.type === 'shoot') {
-      shootState = {
-        mode: next.screen.mode,
-        stage: next.screen.stage,
-        shotCount: next.screen.shotCount,
-        returnTo: next.screen.returnTo,
-      };
-    }
-    if (next.screen.type === 'closer') {
-      closerState = {
-        game: next.screen.game,
-        stage: next.screen.stage,
-        round: next.screen.round,
-        returnTo: next.screen.returnTo,
-      };
-      closerNeedsReveal = next.screen.needsReveal;
-    }
-    if (next.screen.type === 'wheel') {
-      wheelState = {
-        stage: next.screen.stage,
-        targetId: next.screen.targetId,
-        landedId: next.screen.landedId,
-        returnTo: next.screen.returnTo,
-      };
-    }
-    // Write back: celebrate screen tokens (the celebration reads night.tokens)
-    if (next.screen.type === 'celebrate') {
-      night.tokens = { ...next.screen.tokens };
-    }
-    // Write back: night fields the reducer may have advanced
-    if (next.night !== state.night) {
-      night.count = next.night.count;
-      night.skips = next.night.skips;
-      night.seen = next.night.seen;
-      night.drawIndex = next.night.drawIndex;
-      night.cardId = next.night.cardId;
-      night.turn = next.night.turn;
-      night.landing = next.night.landing;
-      night.lastType = next.night.lastType;
-      night.typeRun = next.night.typeRun;
-      night.lastBombIndex = next.night.lastBombIndex;
-      night.heatCeiling = next.night.heatCeiling;
-      night.adultConsent = next.night.adultConsent;
-      night.timeRemaining = next.night.timeRemaining;
-      night.softenNext = next.night.softenNext;
-      // COMMAND spends a request token in the reducer; mirror it here so the dock
-      // tally and persisted night cannot disagree with the card just dealt.
-      if (next.night.tokens) night.tokens = { ...next.night.tokens };
-      // RESUME restores the saved token/turn/release triple through the reducer.
-      night.release = next.night.release;
-      // The wheel's "Switch Decks" and "Double Down" change the night's vibe. The
-      // REDUCER decides it and the App mirrors it - the App never writes the night
-      // itself for a game move. The chosen heat ceiling and adult opt-in travel with
-      // the night; setup is the only place either is changed.
-      if (next.night.mode !== night.mode) mode = next.night.mode;
-      // GATE_STAY_UNDER lowers the ceiling in the reducer; mirror it to the local
-      // or persistNight would restore the old ceiling on the next write.
-      if (next.night.heatCeiling && next.night.heatCeiling !== heatCeiling) heatCeiling = next.night.heatCeiling;
-      if (next.night.decks?.length && next.night.decks.join() !== decks.join()) {
-        decks = [...next.night.decks];
-      }
-      if (next.night.loveCounts) night.loveCounts = next.night.loveCounts;
-      // Seeds carry `at`/`cardId` once dealt; without this write-back the persisted
-      // night kept the pre-deal array and a resumed night could not rebuild the card.
-      if (next.night.seeds) night.seeds = next.night.seeds;
-      // Safeword gate mirrors (P0): the reducer owns the held card + the word.
-      // App local `safeword` is set BEFORE dispatch in confirmGate so the
-      // persistNight() at the end of dispatch cannot overwrite the new word.
-      night.safeword = next.night.safeword;
-      night.gatedCard = next.night.gatedCard ?? null;
-      // Recap slice 2: the reducer owns the keeper pick; mirror it or persistNight
-      // would write the night back without it (and the recap UI would never flip).
-      night.keeper = next.night.keeper ?? null;
-      // The reducer owns the night's numbers now; these component mirrors must
-      // follow it or the dock tally and the finale drift from the real night.
-      // (Phase 6 deleted advance(), which was the only thing that wrote them.)
-      count = next.night.count;
-      skips = next.night.skips;
-    }
-    // Write back: persisted. The reducer appends to `nights` in endNight() and
-    // saves it, but the component kept its pre-night array — so the finale said
-    // "night #0 of yours" the run after a night had been saved, and every
-    // streak/insight read a stale list.
-    if (next.persisted !== state.persisted) {
-      persisted.names = next.persisted.names;
-      persisted.nights = next.persisted.nights;
-      persisted.retired = next.persisted.retired;
-      persisted.custom = next.persisted.custom;
-    }
-    // Persist the live night on every transition that changed it, so a reload
-    // mid-night still offers "Resume your night" (CRITIQUES #1). Guarded against
-    // the celebrate transition: the reducer CLEARS the night there, and re-saving
-    // it would resurrect a ghost night the couple already finished.
-    if (next.night !== state.night && next.screen.type !== 'celebrate') persistNight();
-    stageMode = next.stageMode;
+    const plan = planWrites(next, state, { cardId: card?.id, mode, heatCeiling, decks });
+    screen = plan.screen as typeof screen;
+    if (plan.clearCommanding) commanding = null;
+    if (plan.play) { card = plan.play.card; soft = plan.play.soft; landing = plan.play.landing; keepPlaying = plan.play.keepPlaying; }
+    if (plan.shoot) shootState = plan.shoot;
+    if (plan.closer) { closerState = plan.closer.state; closerNeedsReveal = plan.closer.needsReveal; }
+    if (plan.wheel) wheelState = plan.wheel;
+    if (plan.celebrateTokens) night.tokens = { ...plan.celebrateTokens };
+    if (plan.night) { for (const [k, v] of Object.entries(plan.night)) (night as unknown as Record<string, unknown>)[k] = v; }
+    if (plan.mode) mode = plan.mode;
+    if (plan.heatCeiling !== null) heatCeiling = plan.heatCeiling;
+    if (plan.decks) decks = plan.decks;
+    if (plan.count !== null) count = plan.count;
+    if (plan.skips !== null) skips = plan.skips;
+    if (plan.persisted) Object.assign(persisted, plan.persisted);
+    if (plan.persistNight) persistNight();
+    stageMode = plan.stageMode;
   }
   let names = $state(persisted.names);
   // Names are captured once and must outlive a reload the way the night does.
