@@ -38,6 +38,8 @@ export const UNIT_TESTS = [
   ['tests/session-counters.test.mjs'],
   ['tests/icon-button-names.test.mjs'],
   [...STRIP, 'tests/net/rooms-ttl-sweep.test.mjs'],
+  // room.ts (room model: code/seat/redaction) is pure - no store needed, unlike the rest of tests/net.
+  [...STRIP, 'tests/net/room.test.mjs'],
   ['tests/gen-art-prompts.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
@@ -128,6 +130,8 @@ export const UNIT_TESTS = [
  * tests/*.test.mjs on disk but not listed here. tests/net/* is excluded on
  * purpose: those suites run under `npm run test:rooms` (room/transport unit
  * tests need the store harness), not this chain — they are covered, not orphaned.
+ * Exception: tests/net/room.test.mjs is pure (no store) and IS in the chain above,
+ * so src/lib/net/room.ts is instrumented by the coverage gate.
  */
 export function findOrphans(listed = UNIT_TESTS) {
   const listedFiles = new Set(
