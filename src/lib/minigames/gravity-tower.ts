@@ -67,7 +67,7 @@ export function createState(opts: {
 }): GravityState {
   const groundY = opts.groundY ?? 0;
   const gravity = opts.gravity ?? 800; // px/s² — reasonable for a "light" feel
-  const friction = opts.friction ?? 0.15;
+  const friction = opts.friction ?? 0.45; // GD feel adjudication: settle without skate (was 0.15)
   const restitution = opts.restitution ?? 0.3;
   const dtSub = opts.dtSub ?? 1 / 60; // 60 Hz fixed timestep
   const substeps = opts.substeps ?? 4; // 4 substeps per logical step → 15 Hz logical
