@@ -27,14 +27,18 @@ async function applyFontScale(page) {
   // metrics then fall back (~35px taller prompt) and the clip assert fails
   // spuriously. Don't trust status: force-load the display face and require a
   // real loaded match in document.fonts; fail loud with the face table if not.
-  const faces = await page.evaluate(async () => {
-    try { await document.fonts.load('16px "Fraunces Variable"'); } catch { /* reported below */ }
-    return [...document.fonts]
-      .filter((f) => /fraunces/i.test(f.family))
-      .map((f) => `${f.family}|${f.weight}|${f.status}`);
+  const fontInfo = await page.evaluate(async () => {
+    try { await document.fonts.load('20px "Fraunces Variable"', 'Slow dance with no music'); } catch { /* reported below */ }
+    return {
+      faces: [...document.fonts]
+        .filter((f) => /fraunces/i.test(f.family))
+        .map((f) => `${f.family}|${f.weight}|${f.status}`),
+      check: document.fonts.check('20px "Fraunces Variable"', 'Slow dance with no music'),
+    };
   });
-  if (!faces.some((s) => s.endsWith('|loaded'))) {
-    throw new Error(`Fraunces Variable face not loaded (${faces.join(', ') || 'no fraunces face registered'}) — 1.3 measurements would use fallback metrics; refusing to judge clip geometry`);
+  console.log('FONTCHECK ' + JSON.stringify(fontInfo));
+  if (!fontInfo.check || !fontInfo.faces.some((s) => s.endsWith('|loaded'))) {
+    throw new Error(`Fraunces Variable not available for the prompt text (check=${fontInfo.check}; faces=${fontInfo.faces.join(', ') || 'none registered'}) — 1.3 measurements would use fallback metrics; refusing to judge clip geometry`);
   }
   return page.evaluate((k) => {
     let n = 0;
