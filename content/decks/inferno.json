@@ -1,6 +1,7 @@
 {
   "id": "inferno",
   "name": "Inferno",
+  "blurb": "The whole deck at full heat, filtered only by your ceiling.",
   "adult": true,
   "cards": [
     {

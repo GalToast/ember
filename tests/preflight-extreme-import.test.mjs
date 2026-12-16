@@ -52,7 +52,7 @@ writeFileSync(file, fixture);
 const run = (args, target = file) => {
   const out = (() => {
     try {
-      return { code: 0, out: execFileSync('node', [SCRIPT, '--file', target, ...args], { encoding: 'utf8' }) };
+      return { code: 0, out: execFileSync('node', [SCRIPT, '--file', target, '--skip-disk-floor', ...args], { encoding: 'utf8' }) };
     } catch (e) {
       return { code: e.status ?? 1, out: String(e.stdout || '') + String(e.stderr || '') };
     }
