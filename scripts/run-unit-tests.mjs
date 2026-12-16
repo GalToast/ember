@@ -99,6 +99,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/card-fit-unit.test.mjs'],
   ['tests/book.test.mjs'],
   ['tests/instrument.test.mjs'],
+  [...STRIP, 'tests/coverage-recovery.test.mjs'],
   ['tests/pulse.test.mjs'],
   ['tests/deck-registry-playable.test.mjs'],
   [...STRIP, 'tests/games-frame-contract.test.mjs'],
