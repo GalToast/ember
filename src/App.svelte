@@ -40,6 +40,7 @@ import { GAMES } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
+  import { createNightLifecycle } from './lib/engine/night-lifecycle.svelte';
   import { buildScreenState, planWrites } from './lib/engine/screen-adapter';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
@@ -97,12 +98,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // the consent gate (hasAdultDeck → start disabled until the box is checked).
   let decks = $state<DeckId[]>(defaultDecksForMode('mixup'));
   let safeword = $state('');
-  // Safeword gate (P0): a held PRIVATE card awaiting the word. The reducer-held
-  // night card lives in night.gatedCard; pass-the-phone draws happen here in App,
-  // so their hold lives here. gateCardNow drives the prompt in both worlds.
-  let gatePrivate = $state<Card | null>(null);
-  let gateWord = $state('');
-  let gateEndArmed = $state(false);
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
   // Strike-out tag set (top50-v2 #6 consumer): setup chips land in the next slice;
   // the state + night copy + draw filter are live now (empty = strike nothing).
@@ -158,12 +153,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
    */
   const gamesReturnTo = (): Screen =>
     gamesFrom === 'play' && card ? { type: 'play', card, soft, landing } : { type: 'setup' };
-  /** Seeds planted but not yet carried into a night (lib/seeds.ts). */
-  let pendingSeeds = $state<Seed[]>(loadSeeds());
-  /** pass-the-phone: when true, every draw deals the holder a PRIVATE card (PrivateCard flow) */
-  let ptp = $state(false);
-  /** the private card currently held (already drawn + marked seen) */
-  let privateCard = $state<Card | null>(null);
   let card = $state<Card | null>(null);
 
   // Session counter: record the card the couple actually reached, on EVERY path that puts a card on
@@ -320,7 +309,29 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
   const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
-  const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
+  // Night lifecycle factory (#18 seam-3): App-owned scalars via accessors,
+  // App-local helpers via callbacks; lifecycle-owned state lives in the module.
+  const lifecycle = createNightLifecycle({
+    get mode() { return mode; }, set mode(v) { mode = v; },
+    get decks() { return decks; }, set decks(v) { decks = v; },
+    get heatCeiling() { return heatCeiling; }, set heatCeiling(v) { heatCeiling = v; },
+    get adultConsent() { return adultConsent; }, set adultConsent(v) { adultConsent = v; },
+    get safeword() { return safeword; }, set safeword(v) { safeword = v; },
+    get screen() { return screen; }, set screen(v) { screen = v; },
+    get count() { return count; }, set count(v) { count = v; },
+    get card() { return card; }, set card(v) { card = v; },
+    get landing() { return landing; }, set landing(v) { landing = v; },
+    get skips() { return skips; }, set skips(v) { skips = v; },
+    get resumeAvailable() { return resumeAvailable; }, set resumeAvailable(v) { resumeAvailable = v; },
+    get resumeConsentPending() { return resumeConsentPending; }, set resumeConsentPending(v) { resumeConsentPending = v; },
+    get commanding() { return commanding; }, set commanding(v) { commanding = v; },
+    get keepPlaying() { return keepPlaying; }, set keepPlaying(v) { keepPlaying = v; },
+    night, persisted,
+    dispatch, persistNight, lockScreen, unlockScreen, unlockAudio, countNow, keep, lookupCard, next,
+  });
+  const { onStartNight, begin, startPtp, nextPrivate, finishPrivate, confirmGate, stayUnderGate, gateEnd, privateDone, handoffDone, endPtp, resume, end } = lifecycle;
+
+  const gateCardNow = $derived(night.gatedCard ?? lifecycle.state.gatePrivate);
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
 
   function persistNight() {
@@ -334,9 +345,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // night never looks dead mid-handoff (resume lands on the handoff screen)
     // While gated, `card` mirrors the HELD card — persisting its id would resume
     // straight onto it. Keep the last dealt cardId until SET_SAFEWORD releases.
-    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? privateCard?.id ?? null);
-    if (nextCardId !== null || !ptp) night.cardId = nextCardId;
-    night.ptp = ptp;
+    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
+    if (nextCardId !== null || !lifecycle.state.ptp) night.cardId = nextCardId;
+    night.ptp = lifecycle.state.ptp;
     night.count = count;
     night.skips = skips;
     night.safeword = safeword;
@@ -464,260 +475,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* counters are a nicety; a night still plays */ }
   }
 
-  async function onStartNight() {
-    // Deck preload (bundle slice B): draw() is sync over LOADED decks only.
-    await loadDecksForMode(mode);
-    await loadDecks(decks);
-    if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks();
-    countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
-    clearNight();
-    begin();
-  }
-
-  function begin(silent = false) {
-    unlockAudio();
-    lockScreen();
-    // fresh night: reset in-memory engine state (seen cards, love balance, tokens)
-    night.seen = [];
-    night.loveCounts = {};
-    night.drawIndex = 0;
-    night.lastBombIndex = -99;
-    night.mode = mode;
-    night.decks = [...decks];
-    night.heatCeiling = heatCeiling;
-    night.adultConsent = adultConsent;
-    // The reducer gate reads night.safeword — the Setup field writes the App
-    // local, so begin() must copy it in before START_NIGHT draws.
-    night.safeword = safeword;
-    night.timeRemaining = undefined;
-    night.softenNext = false;
-    night.tokens = { a: 3, b: 3 };
-    night.turn = 'a';
-    // release starts with player b: the first advance flips turn to 'b' after dealing to
-    // the a-player... actually the deal lands on whoever's turn it WAS; release should start
-    // with the player who holds the FIRST card = 'a' (turn before the flip). After advance()
-    // turn becomes 'b' (next dealer) while release.holder stays 'a' — matching the card in play.
-    night.release = { holder: 'b', state: 'held' }; // starts with the NEXT dealer; gift/keep shows on their turn
-    ptp = false;
-    privateCard = null;
-    // Carry the planted seeds into the night. They are the only part of the night
-    // written by the couple rather than dealt to them, so they survive begin()
-    // and are cleared from pre-night storage the moment the night owns them.
-    night.gatedCard = null;
-    gatePrivate = null;
-    gateWord = '';
-    gateEndArmed = false;
-    night.seeds = pendingSeeds.map((s) => ({ ...s }));
-    clearSeeds();
-    pendingSeeds = [];
-    seedSeen([]);
-    // test/journey hook: ember.focusCustom=1 seeds seen[] with every base card so only
-    // custom cards draw (deterministic custom-deck verification; harmless in normal play)
-    try {
-      if (localStorage.getItem('ember.focusCustom') === '1') {
-        const baseIds = ALL_DECKS.flatMap((d) => DECKS_MAP[d]?.cards.map((c: { id: string }) => c.id) ?? []);
-        night.seen = baseIds;
-        seedSeen(baseIds);
-      }
-    } catch { /* no-op */ }
-    if (!silent) dispatch({ type: 'START_NIGHT' }); // silent = the caller deals the first card themselves (pass-the-phone)
-  }
-
-  // ---- pass-the-phone flow ----
-  function startPtp() {
-    ptp = true;
-    nextPrivate(); // first private card goes to the turn holder (a) directly — no public draw first
-  }
-
-  function nextPrivate() {
-    const c = draw(mode, decks, persisted.retired, night, undefined);
-    if (!c) { end(); return; }
-    // Safeword gate (P0) for the private path — same rule as the reducer-held
-    // night card: a level>=7 private card cannot deal until the word is set.
-    // Held in gatePrivate (never persisted as cardId, never rendered) until then.
-    if (c.level >= NEGOTIATION_GATE && !safeword.trim()) {
-      gatePrivate = c;
-      gateWord = '';
-      gateEndArmed = false;
-      return;
-    }
-    finishPrivate(c);
-  }
-
-  function finishPrivate(c: Card) {
-    privateCard = c;
-    count += 1;
-    countNow((s) => recordCardSeen(count, s));
-    night.drawIndex += 1;
-    night.seen = [...night.seen, c.id];
-    trackLove(night, c);
-    night.cardId = c.id;
-    persistNight();
-    screen = 'private';
-  }
-
-  function confirmGate() {
-    const word = gateWord.trim();
-    if (!word) return;
-    gateEndArmed = false;
-    // Set the App-local word BEFORE dispatch/persist: persistNight copies it
-    // into night.safeword, and dispatch's own persist must not revert it.
-    safeword = word;
-    if (gatePrivate) {
-      const held = gatePrivate;
-      gatePrivate = null;
-      night.safeword = word;
-      persistNight();
-      finishPrivate(held);
-      gateWord = '';
-      return;
-    }
-    dispatch({ type: 'SET_SAFEWORD', word });
-    gateWord = '';
-  }
-
-  function stayUnderGate() {
-    gateEndArmed = false;
-    if (gatePrivate) {
-      // Private path equivalent: lower the ceiling locally + on the night,
-      // persist, then re-draw — draw() filters by ceiling, so the held
-      // level>=7 card cannot reappear; an empty pool ends via nextPrivate's own path.
-      gatePrivate = null;
-      gateWord = '';
-      heatCeiling = 6;
-      night.heatCeiling = 6;
-      persistNight();
-      nextPrivate();
-      return;
-    }
-    dispatch({ type: 'GATE_STAY_UNDER' });
-  }
-
-  function gateEnd() {
-    if (!gateEndArmed) { gateEndArmed = true; return; }
-    gateEndArmed = false;
-    if (gatePrivate) {
-      // Private gate from setup never dealt anything: abandon back to setup
-      // (the night was cleared at ptp entry; nothing was persisted past it).
-      gatePrivate = null;
-      gateWord = '';
-      ptp = false;
-      privateCard = null;
-      clearNight();
-      screen = 'setup';
-      return;
-    }
-    end();
-  }
-
-  function privateDone() {
-    // the private card has been read; the phone passes; the other player gets theirs
-    privateCard = null;
-    night.turn = night.turn === 'a' ? 'b' : 'a';
-    // keep cardId pointing at the last dealt card so an interruption here resumes into the handoff
-    persistNight();
-    screen = 'handoff';
-  }
-
-  function handoffDone() {
-    if (!ptp) { screen = 'setup'; return; }
-    nextPrivate();
-  }
-
-  function endPtp() {
-    // leaving pass-the-phone: back to normal play (tokens/skips/skips carry over)
-    ptp = false;
-    privateCard = null;
-    end();
-  }
-
-  async function resume() {
-    const n = loadNight();
-    if (!n) return;
-    const savedDecks = n.decks?.length ? [...n.decks] : decks;
-    // Adult nights written before the consent field (or with an explicit false) must
-    // renew mutual opt-in before any adult card is rendered again.
-    if (hasAdultDeck(savedDecks) && !n.adultConsent) {
-      mode = n.mode;
-      decks = savedDecks;
-      safeword = n.safeword || '';
-      heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
-      if (!resumeConsentPending || !adultConsent) {
-        resumeConsentPending = true;
-        adultConsent = false;
-        resumeAvailable = n;
-        screen = 'setup';
-        return;
-      }
-      adultConsent = true;
-    } else {
-      resumeConsentPending = false;
-    }
-    await loadDecks(savedDecks);
-    unlockAudio();
-    lockScreen();
-    mode = n.mode;
-    decks = savedDecks;
-    safeword = n.safeword || '';
-    heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
-    adultConsent = n.adultConsent ?? adultConsent;
-    night.heatCeiling = heatCeiling;
-    night.adultConsent = adultConsent;
-    night.timeRemaining = n.timeRemaining;
-    night.safeword = n.safeword || '';
-    night.gatedCard = n.gatedCard ?? null;
-    night.softenNext = n.softenNext;
-    skips = n.skips;
-    count = n.count;
-    landing = n.landing || false;
-    dispatch({
-      type: 'RESUME',
-      tokens: n.tokens ?? { a: 3, b: 3 },
-      turn: n.turn ?? 'a',
-      release: n.release ?? { holder: 'a', state: 'held' },
-    });
-    commanding = null;
-    // pass-the-phone resume: NEVER render the stored card publicly (privacy).
-    // Mid-handoff (ptp=true): go to the handoff screen. Mid-private-card: re-deal a fresh
-    // private card for the turn holder (the old one stays seen — no reuse, no leak).
-    if (n.ptp) {
-      ptp = true;
-      privateCard = null;
-      night.seen = n.seen || [];
-      night.loveCounts = n.loveCounts || {};
-      night.drawIndex = n.drawIndex || 0;
-      night.lastBombIndex = n.lastBombIndex ?? -99;
-      seedSeen(night.seen);
-      count = n.count;
-      screen = 'handoff';
-      persistNight();
-      return;
-    }
-    const deckId = n.cardId?.split('-')[0] as DeckId;
-    // A dealt seed is not in any deck — rebuild it from the night's own seeds,
-    // or a resumed night would silently step over the card the couple was on.
-    card = seedCardById(n.cardId ?? '', n.seeds) ?? lookupCard(n.cardId ?? '');
-    // #4 (round-2 reviewer finding): a resumed LANDING must keep its escape button. keepPlaying
-    // is mirrored from dispatch results only, and RESUME rebuilds the play screen outside the
-    // reducer's endNight probe — without this line a resumed night's landing is the one-way
-    // door again. Same single-source probe the reducer uses.
-    keepPlaying = landing && card
-      ? probeKeepPlaying(mode, decks, persisted.retired, night, card, persisted.custom ?? [])
-      : false;
-    if (card) {
-      night.seen = n.seen || [];
-      night.loveCounts = n.loveCounts || {};
-      night.drawIndex = n.drawIndex || 0;
-      night.lastBombIndex = n.lastBombIndex ?? -99;
-      seedSeen(card.id ? [...night.seen, card.id] : night.seen);
-      countNow((s) => recordCardSeen(count, s));
-      screen = 'play';
-      persistNight();
-    } else {
-      next();
-    }
-  }
-
   function lookupCard(id: string): Card | null {
     // resolved through the decks module to keep one source of truth
     return (lookupCardFn as unknown as (id: string) => Card | null)(id);
@@ -730,20 +487,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       ?? loadCustom().find((c: { id: string }) => c.id === id)
       ?? null;
   };
-
-  async function end() {
-    // Warm landing draws ONLY from spark+closer (game.svelte drawWarmLanding base).
-    // Those decks used to be resident via Setup's mount loadAllDecks; since the
-    // offline-prefetch slice they load on selection intent only, so an inferno/
-    // extreme night can reach END with the landing base absent — drawWarmLanding
-    // then returns null and the night skips the landing straight to celebration.
-    // Ensure the base is resident first (no-op when already loaded).
-    await loadDecks(['spark', 'closer']);
-    dispatch({ type: 'END' });
-    keep('night', 'A night of cards', { cards: count });
-    unlockScreen();
-    swell();
-  }
 
   function home() {
     dispatch({ type: 'HOME' });
@@ -760,7 +503,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     persisted.retired = restored.retired;
     persisted.custom = restored.custom ?? [];
     names = restored.names;
-    pendingSeeds = loadSeeds();
+    lifecycle.state.pendingSeeds = loadSeeds();
     Object.assign(night, restoredNight);
     mode = restoredNight.mode;
     decks = [...restoredNight.decks];
@@ -773,8 +516,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     soft = false;
     landing = false;
     commanding = null;
-    ptp = false;
-    privateCard = null;
+    lifecycle.state.ptp = false;
+    lifecycle.state.privateCard = null;
     releaseUsed = null;
     relOpen = false;
     resumeAvailable = restoredNight.cardId ? restoredNight : null;
@@ -877,11 +620,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
     <p>Cards at level 7 and up need a safeword first — a word either of you can say to stop everything, no questions asked.</p>
     <label class="sg-field">Your safeword
-      <input data-testid="safeword-gate-input" bind:value={gateWord} maxlength="24" placeholder="a word that stops everything" autocomplete="off" onkeydown={(e) => { if (e.key === 'Enter') confirmGate(); }} />
+      <input data-testid="safeword-gate-input" bind:value={lifecycle.state.gateWord} maxlength="24" placeholder="a word that stops everything" autocomplete="off" onkeydown={(e) => { if (e.key === 'Enter') confirmGate(); }} />
     </label>
-    <button class="btn btn-primary" data-testid="safeword-gate-set" disabled={!gateWord.trim()} onclick={confirmGate}>Set safeword &amp; deal</button>
+    <button class="btn btn-primary" data-testid="safeword-gate-set" disabled={!lifecycle.state.gateWord.trim()} onclick={confirmGate}>Set safeword &amp; deal</button>
     <button class="btn btn-ghost" data-testid="safeword-gate-under" onclick={stayUnderGate}>Keep tonight under level 7</button>
-    <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
+    <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{lifecycle.state.gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
   </div>
 {/snippet}
 {#if screen === 'setup'}
@@ -912,7 +655,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
     onPrivacy={() => { screen = 'privacy'; }}
     onRecord={() => { screen = 'record'; }}
-    seedsPlanted={pendingSeeds.length}
+    seedsPlanted={lifecycle.state.pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
     onPtp={async () => {
       if (!canBeginNight()) return;
@@ -928,8 +671,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'seed'}
   {#if lazyComp.seed}{@const SeedSetupLazy = lazyComp.seed}  <SeedSetupLazy
     names={names}
-    existing={pendingSeeds}
-    onDone={(s: Seed[]) => { pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
+    existing={lifecycle.state.pendingSeeds}
+    onDone={(s: Seed[]) => { lifecycle.state.pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
     onClose={() => { screen = 'setup'; }}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'browse'}
@@ -949,14 +692,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
       <button class="btn primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
-        <button class="btn ghost" onclick={() => { ptp = false; privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
+        <button class="btn ghost" onclick={() => { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
         <button class="btn ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
       </div>
     </div>
   </div>
-{:else if screen === 'private' && privateCard}
+{:else if screen === 'private' && lifecycle.state.privateCard}
   {#if lazyComp.private}{@const PrivateCardLazy = lazyComp.private}  <PrivateCardLazy
-    card={privateCard}
+    card={lifecycle.state.privateCard}
     holder={night.turn}
     {names}
     onDone={privateDone}
