@@ -219,7 +219,7 @@ export function summarise(identity: Identity, now = Date.now()): RoomSummary[] {
       // your move first, then rooms that are moving, then quiet ones
       const rank = (s: RoomSummary) => (s.yourTurn === true ? 0 : s.yourTurn === null ? 1 : s.waitingOnThem ? 3 : 2);
       const d = rank(a) - rank(b);
-      return d !== 0 ? d : b.lastAt - a.lastAt;
+      return d !== 0 ? d : (b.lastAt ?? 0) - (a.lastAt ?? 0);
     });
 }
 
