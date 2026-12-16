@@ -3,6 +3,11 @@ name: Deploy Ember to GitHub Pages
 on:
   push:
     branches: [master]
+    # Docs-only pushes (incl. STATUS/counts-registry refreshes that ride code
+    # commits separately) don't change the bundle — skip the deploy cycle.
+    # Mixed code+docs pushes still deploy; ci.yml gates still run on docs.
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
