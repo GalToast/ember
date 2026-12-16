@@ -23,6 +23,14 @@ concurrency:
 jobs:
   journeys:
     runs-on: ubuntu-latest
+    # 2026-12-16 (1000x ship velocity): 52 journey suites serial = ~9-10 min gate.
+    # Four shards in parallel (--shard=N/4 deterministic index slice; union == all
+    # suites, tested via --list diff) cut the gate to ~3 min. fail-fast so a red
+    # shard stops the other three from being waited on.
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,7 +51,7 @@ jobs:
             curl -sf http://127.0.0.1:4173 >/dev/null && break
             sleep 1
           done
-          npm run test:journeys
+          npm run test:journeys -- --shard=${{ matrix.shard }}/4
           kill $PREVIEW_PID
   deploy:
     needs: journeys

@@ -3,6 +3,7 @@
  *
  *   node scripts/run-journeys.mjs                    all suites
  *   node scripts/run-journeys.mjs --only=matrix      suites whose filename contains "matrix"
+*   node scripts/run-journeys.mjs --shard=1/4        deterministic slice (index % 4 === 0); CI runs 4 in parallel
  *   node scripts/run-journeys.mjs --list             print the selection and exit (no browser)
  *   node scripts/run-journeys.mjs --list --only=a11y
  *   node scripts/run-journeys.mjs --check            orphan guard: journey suites on disk == docs/counts-registry.json tests.journey (no browser)
@@ -90,12 +91,33 @@ if (!listOnly && buildIsRoomBound() && !(await storeAnswers(ROOMS_URL))) {
   console.error('  or rebuild the preview without VITE_ROOMS_URL if you only need the single-device suites');
   process.exit(SKIP_CODE);
 }
-const files = only ? all.filter((f) => f.includes(only)) : all;
+let files = only ? all.filter((f) => f.includes(only)) : all;
 
 if (only && files.length === 0) {
   console.error(`no journey suite matches --only=${only}`);
   console.error(`available: ${all.join(', ')}`);
   process.exit(2);
+}
+
+// --shard=N/M (1-based, deterministic): CI runs M parallel jobs, each takes every M-th suite
+// (index % M === N-1). The union of all shards is the full selection; like --only, a shard that
+// selects nothing is an error (exit 2), never a pass.
+const shardArg = args.find((a) => a.startsWith('--shard='));
+let shard = null;
+if (shardArg) {
+  const m = /^(\d+)\/(\d+)$/.exec(shardArg.slice('--shard='.length));
+  const n = m ? Number(m[1]) : 0;
+  const total = m ? Number(m[2]) : 0;
+  if (!m || n < 1 || total < 1 || n > total) {
+    console.error(`--shard expects N/M with 1 <= N <= M (got "${shardArg.slice('--shard='.length)}")`);
+    process.exit(2);
+  }
+  shard = { n, total };
+  files = files.filter((_, i) => i % total === n - 1);
+  if (files.length === 0) {
+    console.error(`--shard=${n}/${total} selected no suites (${all.length} on disk, ${only ? `only=${only}` : 'no filter'})`);
+    process.exit(2);
+  }
 }
 
 // A green suite is a claim about a commit. Print the anchor with the result, so the next lane does not have to
@@ -174,7 +196,7 @@ if (!listOnly && !args.includes('--allow-stale')) {
 if (listOnly) {
   console.log(anchor);
   for (const f of files) console.log(f);
-  console.log(`${files.length} of ${all.length} suite(s) selected${only ? ` (--only=${only})` : ''}`);
+  console.log(`${files.length} of ${all.length} suite(s) selected${only ? ` (--only=${only})` : ''}${shard ? ` (--shard=${shard.n}/${shard.total})` : ''}`);
   process.exit(0);
 }
 
