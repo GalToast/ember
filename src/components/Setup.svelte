@@ -3,6 +3,7 @@
   import GoRow from './GoRow.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
+  import { noteFailure } from '../lib/diagnostics';
   import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, themeLines } from '../lib/themes';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
@@ -106,7 +107,7 @@
       const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null') as { rooms?: { seat?: string; turn?: string | null }[] } | null;
       const n = (id?.rooms ?? []).filter((r) => r.turn && r.turn === r.seat).length;
       return n > 0 ? `${n} room${n === 1 ? '' : 's'} waiting on you — open Two phones when you're ready` : '';
-    } catch { return ''; }
+    } catch { noteFailure('privacy'); return ''; }
   });
   // Returning-couple line (#15/#18): counted facts only, from the persisted book + themes record.
   const returningLine = $derived.by(() => {
@@ -116,7 +117,7 @@
       if (n < 2) return '';
       const tl = themeLines(loadThemes());
       return `night #${n + 1} of yours${tl.length ? ` · ${tl[0]}` : ''}`;
-    } catch { return ''; }
+    } catch { noteFailure('privacy'); return ''; }
   });
     const deckCards = (id: DeckId, loaded: Partial<Record<DeckId, { cards: unknown[] }>>) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? loaded[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said

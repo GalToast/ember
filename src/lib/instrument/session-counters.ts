@@ -1,3 +1,5 @@
+import { noteStorageWrite } from '../storage-health';
+
 export type NightOutcome = 'completed' | 'abandoned';
 
 export type State = {
@@ -43,7 +45,7 @@ export function bumpComprehension(kind: ComprehensionKind): void {
 	try {
 		const next = recordComprehension(kind, parse(localStorage.getItem(COUNTERS_KEY)));
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
-	} catch { /* counters are a nicety; the surface action still completes */ }
+	} catch { noteStorageWrite(false); /* counters are a nicety; the surface action still completes */ }
 }
 
 /**
@@ -258,5 +260,5 @@ export function bumpTowerEvent(kind: 'pull' | 'collapse' | 'rebuild'): void {
 		const next =
 			kind === 'pull' ? recordTowerPull(cur) : kind === 'collapse' ? recordTowerCollapse(cur) : recordTowerRebuild(cur);
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
-	} catch { /* counters are a nicety; the surface action still completes */ }
+	} catch { noteStorageWrite(false); /* counters are a nicety; the surface action still completes */ }
 }

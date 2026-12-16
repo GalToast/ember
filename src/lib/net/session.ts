@@ -14,6 +14,7 @@ import { httpTransport, loopbackTransport, RoomClient, type Transport } from './
 import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
 import { createIdentityWriteQueue } from './identity-write-queue';
 import { noteStorageWrite } from '../storage-health';
+import { noteFailure } from '../diagnostics';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
@@ -21,6 +22,7 @@ export const webStore: KeyValueStore = {
     try {
       return localStorage.getItem(k);
     } catch {
+      noteStorageWrite(false);
       return null; // localStorage fallback: rooms live for session only
     }
   },
@@ -212,6 +214,7 @@ export function refreshWaitingRooms(): Promise<number> {
           if (mine) waiting++;
           await syncRoomTurn(room.code, mine, room.seat);
         } catch {
+          noteFailure('net');
           /* one unreachable room must not block the rest */
         }
       }
