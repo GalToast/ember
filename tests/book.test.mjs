@@ -225,6 +225,25 @@ check('append does not share count references', (() => {
   return before[0].counts.x === 1
 })())
 
+// ── Storage-quota cap (support #3 doctrine) ───────────────────────
+
+check('append caps at BOOK_CAP keeping newest', (() => {
+  let b = []
+  for (let i = 0; i < 2005; i++) b = append(b, { at: i, kind: 'night', title: 't' + i, counts: {} })
+  return b.length === 2000 && b[0].title === 't5' && b[b.length - 1].title === 't2004'
+})())
+
+check('parse trims oversized stored blob to cap', (() => {
+  const big = JSON.stringify(Array.from({ length: 2100 }, (_, i) => ({ at: i, kind: 'game', title: 'g' + i, counts: {} })))
+  const b = parse(big)
+  return b.length === 2000 && b[0].title === 'g100'
+})())
+
+check('under-cap books pass through untouched', (() => {
+  const b = parse(serialize([{ at: 1, kind: 'life', title: 'x', counts: {} }]))
+  return b.length === 1 && b[0].title === 'x'
+})())
+
 console.log(`
 ${pass} passed, ${fail} failed`)
 
