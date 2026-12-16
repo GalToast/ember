@@ -396,6 +396,7 @@
     /* font-scale 1.3: deck names wrap rather than truncate (identity > tidiness) */
     white-space: normal;
     overflow: hidden;
+    text-overflow: ellipsis; /* graceful at font_scale 1.3 instead of a hard mid-word clip */
   }
   .mx-name i {
     width: 7px;

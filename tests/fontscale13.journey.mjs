@@ -1,0 +1,169 @@
+/**
+ * Font-scale 1.3 journey pin — emulates Android system font_scale 1.3 (S23
+ * device class) by scaling computed font sizes x1.3 in-page, then asserts the
+ * two highest-traffic surfaces (Setup, play card) show no horizontal overflow,
+ * no clipped prompt/speak, and no safeword-strip overlap.
+ * Census: C:/tmp/audit-fontscale.md. Run: node tests/fontscale13.journey.mjs
+ * (needs preview on :4183; BASE env overrides)
+ */
+import { createRequire } from 'node:module';
+import { stepThroughSplash } from './lib/splash.mjs';
+const require = createRequire(import.meta.url);
+const PW_ROOT = process.env.PW_ROOT || process.cwd();
+const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4183';
+const SCALE = 1.3;
+let fail = 0;
+function check(name, cond, detail) {
+  console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
+  if (!cond) fail++;
+}
+
+/** Emulate WebView textZoom: multiply every element's computed font-size. */
+async function applyFontScale(page) {
+  return page.evaluate((k) => {
+    let n = 0;
+    for (const el of document.querySelectorAll('*')) {
+      const cs = getComputedStyle(el);
+      const fs = parseFloat(cs.fontSize);
+      if (fs > 0) { el.style.setProperty('font-size', (fs * k) + 'px', 'important'); n++; }
+    }
+    return n;
+  }, SCALE);
+}
+
+const hOverflow = (page) => page.evaluate(() =>
+  document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+const box = (page, sel) => page.evaluate((s) => {
+  const el = document.querySelector(s);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom, right: r.right };
+}, sel);
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const errors = [];
+
+  // ---- Surface 1: Setup (fresh boot, no night seeded) ----
+  const ctx1 = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const p1 = await ctx1.newPage();
+  p1.on('pageerror', (e) => errors.push('setup pageerror: ' + e.message));
+  await p1.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(p1);
+  await p1.waitForTimeout(500);
+  const scaled1 = await applyFontScale(p1);
+  check('setup: font-scale applied to elements', scaled1 > 100, scaled1 + ' elements');
+  await p1.waitForTimeout(300);
+  check('setup: no horizontal overflow at 1.3', (await hOverflow(p1)) <= 1,
+    'overflow=' + (await hOverflow(p1)) + 'px');
+  const vw = 360, vh = 780;
+  for (const [name, sel] of [
+    ['name input a', 'input#name-a, input[placeholder*="Your name"]'],
+    ['start button', 'button[data-testid="start"]'],
+  ]) {
+    const b = await box(p1, sel);
+    check(`setup: ${name} found`, !!b, sel);
+    if (b) check(`setup: ${name} inside viewport at 1.3`,
+      b.x >= -1 && b.right <= vw + 1 && b.y >= -1 && b.bottom <= vh + 1,
+      JSON.stringify({ x: Math.round(b.x), right: Math.round(b.right), bottom: Math.round(b.bottom) }));
+  }
+  // HeatMatrix surface (same Setup screen, census #2): rail + eligible line fit.
+  const ecClip = await p1.evaluate(() => {
+    const el = document.querySelector('[data-testid="eligible-count"]');
+    return el ? el.scrollWidth - el.clientWidth : null;
+  });
+  check('setup: eligible-count not clipped at 1.3', ecClip !== null && ecClip <= 2, `clip=${ecClip}px`);
+  const track = await box(p1, '[data-testid="heat-matrix-track"]');
+  check('setup: heat slider track in viewport at 1.3',
+    !!track && track.x >= -1 && track.right <= vw + 1, track ? JSON.stringify({ x: Math.round(track.x), right: Math.round(track.right) }) : 'missing');
+
+  // Browse surface (census #4): open Browse, re-scale new DOM, chips must fit.
+  await p1.locator('[data-testid="browse-open"]').click().catch(() => {});
+  await p1.waitForTimeout(1500);
+  const browseShown = await p1.evaluate(() =>
+    !!document.querySelector('input[type="search"], [data-testid="browse"]'));
+  if (browseShown) {
+    await applyFontScale(p1);
+    await p1.waitForTimeout(400);
+    check('browse: no horizontal overflow at 1.3', (await hOverflow(p1)) <= 1,
+      'overflow=' + (await hOverflow(p1)) + 'px');
+    const chipOut = await p1.evaluate((w) => {
+      const chips = [...document.querySelectorAll('[data-testid^="chip-"], .chip, .tag-chip')];
+      return chips.filter((c) => { const r = c.getBoundingClientRect(); return r.right > w + 1 || r.x < -1; }).length;
+    }, vw);
+    check('browse: no chip outside viewport at 1.3', chipOut === 0, `out=${chipOut}`);
+  } else {
+    check('browse: surface opened', false, 'browse-open did not land on Browse');
+  }
+  await ctx1.close();
+
+  // ---- Surface 2: play card (seeded night, card-fit pattern) ----
+  const ctx2 = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const p2 = await ctx2.newPage();
+  p2.on('pageerror', (e) => errors.push('card pageerror: ' + e.message));
+  await p2.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(p2);
+  await p2.evaluate(() => {
+    localStorage.setItem('ember.v1', JSON.stringify({
+      names: { a: 'Fred', b: 'Christen' },
+      nights: [{ date: '2026-11-25', cards: 1, mode: 'mixup' }],
+      retired: []
+    }));
+    localStorage.setItem('ember.night', JSON.stringify({
+      mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-006', count: 1,
+      skips: 6, seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -1,
+      safeword: '', landing: false, heatCeiling: 6,
+      tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }
+    }));
+  });
+  await p2.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(p2);
+  await p2.waitForTimeout(500);
+  const resume = p2.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
+  if (await resume.count()) await resume.click();
+  await p2.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
+  await p2.waitForTimeout(400);
+  const baseGeo = await p2.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+    const ts = document.querySelector('.textscroll');
+    return card && ts ? ts.getBoundingClientRect().bottom <= card.bottom + 2 : null;
+  });
+  check('card: control at 1.0 textscroll inside card bounds', baseGeo === true);
+  const scaled2 = await applyFontScale(p2);
+  check('card: font-scale applied to elements', scaled2 > 100, scaled2 + ' elements');
+  await p2.waitForTimeout(700); // give the fit loop a chance to compensate
+  check('card: no horizontal overflow at 1.3', (await hOverflow(p2)) <= 1,
+    'overflow=' + (await hOverflow(p2)) + 'px');
+  const geo = await p2.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+    const ts = document.querySelector('.textscroll');
+    const sw = document.querySelector('.safeword-strip, [data-testid="safeword-strip"]');
+    const fitVar = document.querySelector('[data-testid="card"]')
+      ? getComputedStyle(document.querySelector('[data-testid="card"]')).getPropertyValue('--fit').trim() : '';
+    const t = ts?.getBoundingClientRect();
+    return {
+      tsBottomOver: card && t ? Math.round(t.bottom - card.bottom) : null,
+      cardH: card ? Math.round(card.height) : null,
+      tsGap: ts ? ts.scrollHeight - ts.clientHeight : -1,
+      tsInCard: card && ts ? (ts.getBoundingClientRect().bottom <= card.bottom + 2) : false,
+      swOverlap: card && ts && sw
+        ? (ts.getBoundingClientRect().bottom > sw.getBoundingClientRect().top + 2) : false,
+      fitVar
+    };
+  });
+  check('card: prompt not clipped at 1.3 (scroll gap <= 4px or fit compensated)',
+    geo.tsGap <= 4 || geo.fitVar !== '' && parseFloat(geo.fitVar) < 1,
+    `gap=${geo.tsGap}px fit=${geo.fitVar || 'n/a'}`);
+  check('card: textscroll inside card bounds at 1.3', geo.tsInCard === true,
+    JSON.stringify(geo));
+  check('card: safeword strip does not overlap prompt at 1.3', geo.swOverlap === false);
+  await ctx2.close();
+
+  check('no pageerrors', errors.length === 0, errors.join(' | '));
+  await browser.close();
+  console.log(fail === 0 ? '\nALL FONTSCALE13 CHECKS PASS' : `\n${fail} FONTSCALE13 CHECK(S) FAILED`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('FATAL', e); process.exit(2); });
