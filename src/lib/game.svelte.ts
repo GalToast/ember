@@ -139,6 +139,7 @@ const NIGHT_KEY = 'ember.night';
 // Re-exported here: existing importers (Privacy) keep their path.
 export { storageHealth, noteStorageWrite } from './storage-health';
 import { noteStorageWrite as noteWrite } from './storage-health';
+import { noteFailure } from './diagnostics';
 
 export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
@@ -265,7 +266,7 @@ export function saveNight(n: NightState) {
 }
 
 export function clearNight() {
-  try { localStorage.removeItem(NIGHT_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(NIGHT_KEY); noteWrite(true); } catch { noteWrite(false); }
 }
 
 // ---- custom cards ("Our Deck") — written by the couple, stored in localStorage ----
@@ -547,7 +548,7 @@ export function unlockAudio() {
   try {
     if (!ctx) (ctx as unknown as AudioContext | null) = new AudioContext();
     if (ctx && ctx.state === 'suspended') ctx.resume();
-  } catch { /* silence is fine */ }
+  } catch { noteFailure('audio'); }
 }
 
 export function chime() {
@@ -564,7 +565,7 @@ export function chime() {
     o.connect(g).connect(ctx.destination);
     o.start();
     o.stop(ctx.currentTime + 1);
-  } catch { /* silence is fine */ }
+  } catch { noteFailure('audio'); }
 }
 
 /** #4 (round-2 reviewer finding, 2026-12-10): is there still a card to deal for a night that
