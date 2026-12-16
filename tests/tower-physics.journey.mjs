@@ -22,6 +22,26 @@ const heightNow = async () => {
   const t = ((await page.locator('.tower-physics .height-meter span').textContent()) || '').trim();
   return Number(t) || 0;
 };
+// Physics settles asynchronously and a loaded CI runner is seconds behind this box:
+// a fixed 1400ms sleep sampled a mid-fall height and flaked (h1=109, h2=95). Wait for
+// the meter to be unchanged for 2 consecutive samples instead of trusting a stopwatch.
+const waitStableHeight = async (minHeight = 0, timeoutMs = 20000) => {
+  const t0 = Date.now();
+  let last = await heightNow();
+  let stable = 0;
+  while (Date.now() - t0 < timeoutMs) {
+    await page.waitForTimeout(250);
+    const h = await heightNow();
+    if (h === last) {
+      stable++;
+      if (stable >= 2 && h >= minHeight) return h;
+    } else {
+      stable = 0;
+      last = h;
+    }
+  }
+  return last;
+};
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
@@ -45,13 +65,13 @@ async function dragTrayBlock(sx, sy) {
 }
 const canvasBox = await page.locator('.tower-physics .tower-canvas').boundingBox();
 await dragTrayBlock(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height * 0.35);
-const h1 = await heightNow();
+const h1 = await waitStableHeight(1);
 check('first block lands: height > 0', h1 > 0, h1);
 await page.screenshot({ path: 'C:/tmp/tower-grav-journey.png', fullPage: true });
 
 // second block on top
 await dragTrayBlock(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height * 0.3);
-const h2 = await heightNow();
+const h2 = await waitStableHeight(h1 + 1);
 check('second block stacks: height grew', h2 > h1, { h1, h2 });
 const turnText = ((await page.locator('.tower-physics .turn-line').textContent()) || '').trim();
 check('turn alternated back to Player A', turnText.includes('Player A'), turnText);
