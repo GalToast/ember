@@ -248,3 +248,47 @@ GD-F protocol (in flight) owns the instruments; kill thresholds there.
 **Build order:** rooms-sync (running) → tremble+cool patch (engine +
 UI, ~250 lines) → playtest (GD-F) → roster promotion decision.
 Provenance: critique worker `ocw_b2ef856d` memo; concepts-B memo chain.
+
+## 10. Synthesis v4 — spine decisions (2026-12-16, main-lane)
+
+**Landed since §9** (all gate+master, journey-verified where noted):
+tremble+cool engine `add652d` · tremble UI `eeec060` · rooms two-phone
+sync `25c1b84` (+ main-lane repairs `6965c84`: masked type/runtime bugs in
+the salvaged WIP fixed, replay test rewritten honest 30/30) · hero juice
+`117946b` · faces-on-blocks `a507634` · journey spec PASS 18/18 (branch
+`jenga-journey`, sequencer-ready). Disk forensic (`C:/tmp/disk-forensic-
+20261216.md`): 3.4GB delta owner unidentified (worker-tree churn top
+suspect, transient); reclaim list ~3.2GB to owner lane.
+
+**Spine (shortfall map → decisions):**
+1. **Async-first** — build in flight (tower-async: store-and-forward move
+   log over rooms store; checkpoint-steered). Event-log architecture makes
+   sync/async/hot-seat the same replay — one engine, three tempos.
+2. **Persistent shelf** — spec landed (`C:/tmp/tower-shelf-spec.md`):
+   `ember.shelf.v1` cap-24 counts-only store (never drop first entry),
+   migration from nightly log, TowerPull event contract, record-screen
+   surface, read-time rituals (anniversaries, collapse reframe). Build
+   order P1 store → P5 migration → P2 events → P3 surface → P4 rituals.
+   P1+P5 dispatched. D1 holds: no scores/streaks/verdicts anywhere.
+3. **Hierarchy: hybrid-staged** (`docs/hierarchy-invert-spec.md`): demote
+   Setup to load-picker, cards merge into blocks (faces slice LANDED),
+   closer absorbs into summit/fall beats, roster demotes to verb library —
+   full inversion ONLY if playtest says pumps carry rather than interrupt.
+4. **Solo: Practice Tower stages** (`C:/tmp/solo-practice-spec.md`):
+   base solo (own copy discipline — never "together" solo) → shelf-history
+   wall → async partner-left prompts (per-prompt consent, 7-day expiry,
+   heat-ceiling validated; the killer feature). Fake-partner simulation
+   REFUSED explicitly (fabricated presence breaks the emotional contract).
+   Note: spec's engine-gap list is stale — rng determinism + wobble
+   inheritance landed with the tremble patch.
+5. **Playtest: protocol v2 ready** (`C:/tmp/playtest-v2.md`): 5 couples,
+   3 sessions/10 days (hot-seat → two-phone/async → preferred), §9
+   falsification probes verbatim, THE metric = rebuild-after-collapse
+   (num/den), kill K1–K4 / pivot P1–P3 pre-registered. Needs: session-
+   counters tower instrumentation (dispatched) + Fred-side recruitment
+   (hot-seat S1 needs one phone, no network — cheapest first couple).
+
+**Top-50 mapping:** closed — tremble agency (#10 partial), rooms sync
+(#18 partial), juice (#15), journey (#4/#45 partial), disk diagnosis
+(#5 partial: reclaim picks open). Open P0s: async landing, shelf build,
+playtest cohort, MTP re-bench, subscribe device proof.
