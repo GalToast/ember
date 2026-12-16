@@ -143,7 +143,7 @@
 
   <EmberThread id="signal-room" energy={view.phase === 'reveal' || view.done ? 0.5 : 0.75} />
 
-  <p class="who" data-testid="signal-room-who">{isPsychic ? 'you mean' : 'they mean'}</p>
+  <p class="who" data-testid="signal-room-who" aria-live="polite">{isPsychic ? 'you mean' : 'they mean'}</p>
   <p class="prompt" data-testid="signal-room-prompt">{view.prompt}</p>
 
   {#if mineToSet}

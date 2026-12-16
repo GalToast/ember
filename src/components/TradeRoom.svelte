@@ -128,7 +128,7 @@
 
   <EmberThread id="trade-room" energy={view.phase === 'resolved' ? 0.5 : 0.72} />
 
-  <p class="line" data-testid="trade-room-line">{waitingLine(view)}</p>
+  <p class="line" data-testid="trade-room-line" aria-live="polite">{waitingLine(view)}</p>
 
   {#if view.phase === 'rank'}
     <p class="sub">Most wanted at the top. Nobody sees this list — not even after the reveal.</p>

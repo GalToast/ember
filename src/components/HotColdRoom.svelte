@@ -133,7 +133,7 @@
 
   <EmberThread id="hot-cold-room" energy={view.phase === 'seek' ? 0.8 : 0.45} />
 
-  <p class="who" data-testid="hot-cold-room-who">
+  <p class="who" data-testid="hot-cold-room-who" aria-live="polite">
     {iAmHider ? 'you are hiding' : 'you are hunting'}
     {#if view.round.difficulty}<span class="rung">· {view.round.difficulty}</span>{/if}
   </p>

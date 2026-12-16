@@ -144,7 +144,7 @@
     {roleLine(view)}
     <span class="word" data-testid="blind-draw-room-word">· {view.round.word}</span>
   </p>
-  <p class="line" data-testid="blind-draw-room-line">{waitingLine(view)}</p>
+  <p class="line" data-testid="blind-draw-room-line" aria-live="polite">{waitingLine(view)}</p>
 
   {#if canDraw}
     <div
