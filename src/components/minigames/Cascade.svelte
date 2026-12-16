@@ -39,6 +39,7 @@
       const raw = localStorage.getItem(RECORD_KEY);
       return raw ? (JSON.parse(raw) as Record<string, number>) : {};
     } catch {
+      // benign read: private mode/corrupt — empty record, no state change
       return {};
     }
   };

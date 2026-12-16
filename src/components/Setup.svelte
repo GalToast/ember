@@ -89,7 +89,7 @@
   // and headline first, never a half-scrolled setup.
   function landAtTop(node: HTMLElement) {
     node.scrollTop = 0;
-    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* benign: history API unavailable — scrollTop=0 above already landed */ }
   }
   // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
   // bring it into view so the state change is visible feedback, not a silent no-op.
@@ -133,7 +133,7 @@
       cardInstalled = true;
       cardInstallReady = false;
       window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
+      try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -154,7 +154,7 @@
   function dismissInstallCard() {
     bumpComprehension('installDismissed');
     installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
+    try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
   }
     const deckCards = (id: DeckId, loaded: Partial<Record<DeckId, { cards: unknown[] }>>) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? loaded[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said

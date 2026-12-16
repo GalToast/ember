@@ -43,6 +43,7 @@ import { GAMES } from './lib/closer';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
+import { noteStorageWrite } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { NEGOTIATION_GATE } from './lib/schema';
@@ -335,7 +336,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // W4 (top50-v2 #7): first-deal economy coach - one dim line under the topbar on the
   // first night ever; the dismissal flag persists in localStorage (ember.coach.economy.v1).
   let coachShown = $state(false);
-  try { coachShown = localStorage.getItem('ember.coach.economy.v1') === '1'; } catch { /* private mode */ }
+  try { coachShown = localStorage.getItem('ember.coach.economy.v1') === '1'; } catch { /* benign read: private mode — coach simply shows again */ }
   // Comprehension: count the coach actually being seen (once per mount), not just dismissed.
   let coachCounted = $state(false);
   $effect(() => {
@@ -347,7 +348,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function dismissCoach() {
     bumpComprehension('coachDismissed');
     coachShown = true;
-    try { localStorage.setItem('ember.coach.economy.v1', '1'); } catch { /* private mode */ }
+    try { localStorage.setItem('ember.coach.economy.v1', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
   }
 
   /**
@@ -456,16 +457,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const entry = { at: Date.now(), kind, title, counts };
       const next = appendBook(book, entry);
       localStorage.setItem('ember.book', serializeBook(next));
+      noteStorageWrite(true);
     } catch {
-      // never throw - book failure cannot break a night
+      // never throw - book failure cannot break a night; but a lost record
+      // entry IS a storage failure, so Privacy's diagnostics must say so.
+      noteStorageWrite(false);
     }
   }
 
   async function lockScreen() {
-    try { wakeLock = (await navigator.wakeLock.request('screen')) as typeof wakeLock; } catch { /* best effort */ }
+    try { wakeLock = (await navigator.wakeLock.request('screen')) as typeof wakeLock; } catch { /* benign: wake lock unsupported/denied — screen may sleep, night unaffected */ }
   }
   async function unlockScreen() {
-    try { await wakeLock?.release(); } catch { /* fine */ }
+    try { await wakeLock?.release(); } catch { /* benign cleanup: lock already released/denied */ }
     wakeLock = null;
   }
   async function goFullscreen() {
@@ -485,7 +489,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         dispatch({ type: 'SET_STAGE_MODE', value: false });
         chromePeek = false; // never leak a peek across stage exit (measured: stale peek=true after exit)
       }
-    } catch { /* best effort */ }
+    } catch { /* benign: fullscreen unsupported/denied — stage mode state still flips below */ }
   }
 
   function next() { haptic(10); dispatch({ type: 'NEXT' }); }
@@ -565,7 +569,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     try {
       const next = fn(parseCounters(localStorage.getItem(COUNTERS_KEY)));
       localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
-    } catch { /* counters are a nicety; a night still plays */ }
+      noteStorageWrite(true);
+    } catch { /* counters are a nicety; a night still plays — but the write failure is real storage health */
+      noteStorageWrite(false); }
   }
 
   async function onStartNight() {
@@ -623,7 +629,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         night.seen = baseIds;
         seedSeen(baseIds);
       }
-    } catch { /* no-op */ }
+    } catch { /* benign: focus-custom flag read/seed failure — night starts normally below */ }
     if (!silent) dispatch({ type: 'START_NIGHT' }); // silent = the caller deals the first card themselves (pass-the-phone)
   }
 

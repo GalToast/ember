@@ -73,6 +73,7 @@
         await videoEl.play().catch(() => {});
       }
     } catch {
+      // benign-to-game: no camera / permission refused routes to fallback below.
       // No camera, or permission refused. The camera is the PRIMARY path, so this is
       // not a dead end: the reducer moves the round to the tap-the-shape fallback and
       // the game carries on. The previous build swallowed the error and left a black
@@ -100,12 +101,12 @@
         wakeLock?.addEventListener('release', () => { wakeLock = null; });
       }
     } catch {
-      // Wake lock not supported or denied — not critical
+      // benign: wake lock unsupported/denied — not critical
     }
   }
 
   function releaseWakeLock() {
-    try { wakeLock?.release(); } catch { /* ignore */ }
+    try { wakeLock?.release(); } catch { /* benign cleanup: lock already released */ }
     wakeLock = null;
   }
 

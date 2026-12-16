@@ -18,10 +18,12 @@
       localStorage.removeItem(k);
       storageProbe = 'ok';
     } catch {
+      // The probe IS the diagnostics surface here — 'blocked' is the report,
+      // not a swallowed failure.
       storageProbe = 'blocked';
     }
   });
-  onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* no provenance in dev */ } });
+  onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* benign: no build provenance in dev — the line simply stays hidden */ } });
 
   let { onClose, onRestore }: { onClose: () => void; onRestore: () => void } = $props();
 
@@ -73,7 +75,7 @@
     secure = !secure;
     // B4 follow-through: a failed secure-flag write is a storage failure like any
     // other — surface it via storageHealth instead of swallowing it here.
-    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); } catch { noteStorageWrite(false); }
+    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
   }
 
   /* The privacy promise covers the room store too, not just this phone. When a store is
@@ -99,6 +101,8 @@
         const res = await fetch(`${roomsBase}/room/${r.code}/export?seat=${r.seat}`, { headers: { 'x-room-token': r.token as string } });
         serverRooms.push(res.ok ? (await res.json()).room : { code: r.code, error: `http ${res.status}` });
       } catch {
+        // benign-to-export: this room's server copy is unreachable; the local
+        // export below still downloads and the entry says unreachable.
         serverRooms.push({ code: r.code, error: 'unreachable' });
       }
     }
@@ -128,10 +132,14 @@
           localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
         }
       }
+      noteStorageWrite(true);
       secure = localStorage.getItem('ember.secure') === '1';
       message = 'Imported. Close this screen to use the restored data.';
       onRestore();
     } catch {
+      // Import is user-owned data: surface via storageHealth AND the message —
+      // a silent partial import would read as success.
+      noteStorageWrite(false);
       message = 'That file could not be imported.';
     }
     (event.target as HTMLInputElement).value = '';
@@ -163,6 +171,7 @@
         if (res.ok || res.status === 404) storeDeleted++;
         else storeFailed++;
       } catch {
+        // counted, not swallowed: the delete-all report below names the failures
         storeFailed++;
       }
     }
