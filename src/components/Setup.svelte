@@ -397,8 +397,7 @@
         Tonight: {deckSummary}
       {/if}
     </p>
-    {#if returningLine}<p class="returning-line dim" data-testid="setup-returning">{returningLine}</p>{/if}
-    {#if waitingLine}<p class="returning-line dim" data-testid="setup-waiting">{waitingLine}</p>{/if}
+    {#if returningLine || waitingLine}<p class="returning-line dim" data-testid="setup-returning">{returningLine}{#if returningLine && waitingLine} · {/if}{#if waitingLine}<span data-testid="setup-waiting">{waitingLine}</span>{/if}</p>{/if}
   </section>
 
   <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
@@ -714,7 +713,7 @@
      the roomy auto layout. The dimmed state now also keeps an explicit disabled style so
      .off never looks like a rendering accident. */
   /* ITEM 1: the deck summary line under the vibe tiles. */
-  .returning-line { font-size: 12.5px; text-align: center; margin: 0; color: var(--ember-soft); }
+  .returning-line { font-size: 12.5px; line-height: 1.35; text-align: center; margin: 0; color: var(--ember-soft); }
   .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
   .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }
   .linkbtn {
