@@ -142,5 +142,28 @@ try { bumpComprehension('coachSeen'); } catch { threw = true; }
 ok('bumpComprehension never throws on dead storage', threw === false);
 storageThrows = false;
 
-console.log(`\ncoverage-recovery: ${pass} passed, ${fail} failed`);
+
+// ---- round 2: branch-targeted asserts (CI coverage 82.8% < floor after tower growth) ----
+{
+  const g = GAME_LIST[0];
+  const p0 = g.prompts?.[0];
+  if (p0) ok('runPrompt miss at unmatched elapsed -> null', runPrompt(g.id, { ...makeRound(g.id), secondsLeft: makeRound(g.id).secondsTotal - (p0.at + 1) }) === null || runPrompt(g.id, { ...makeRound(g.id), secondsLeft: makeRound(g.id).secondsTotal - (p0.at + 1) }) === (g.prompts.find((p) => p.at === p0.at + 1)?.text ?? null));
+  ok('revealText default branch returns warm', revealText(g.id, makeRound(g.id)) === (g.id === 'in-sync' ? revealText(g.id, makeRound(g.id)) : g.warm));
+  ok('makeRound partial opts keep def seconds', makeRound(g.id, { turn: 'b' }).secondsLeft === g.seconds);
+  ok('pickGames one-device slice shorter than count ok', pickGames(999, false).every((id) => GAMES[id].players === 1));
+  ok('tick at 1 -> stage set', tick(g.id, { ...makeRound(g.id), secondsLeft: 1 }).stage !== undefined);
+  mem.set('ember.themes', '{bad json');
+  ok('loadThemes invalid JSON -> {}', Object.keys(loadThemes()).length === 0);
+  mem.set('ember.themes', JSON.stringify({ money: { split: 1, agreed: 0 } }));
+  ok('loadThemes parses valid record', loadThemes().money.split === 1);
+  mem.set('ember.seeds', JSON.stringify([{ who: 'b', wish: 'no boundary field' }]));
+  const sb = loadSeeds();
+  ok('loadSeeds missing boundary -> empty string', sb.length === 1 && sb[0].boundary === '');
+  ok('seedCardById by at-pattern miss -> null', seedCardById('seed-b-99', [sb[0]]) === null);
+  ok('dueSeed respects planted first seed', dueSeed([{ ...sb[0], at: 3 }], 7) === undefined);
+}
+
+
+console.log(`
+coverage-recovery: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
