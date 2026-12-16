@@ -266,7 +266,7 @@
     const loop = () => {
       if (!isDragging) return;
       dragDx += (dragPtrX - dragOriginX - dragDx) * 0.35;
-      dragDy += (dragPtrY - dragOriginY - dragDy) * 0.35;
+      dragDy += (dragPtrY - dragOriginY - 8 - dragDy) * 0.35; // 8px above finger (occlusion, GD feel)
       dragRaf = requestAnimationFrame(loop);
     };
     dragRaf = requestAnimationFrame(loop);
