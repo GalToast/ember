@@ -73,9 +73,9 @@ async function threadGeometry(page) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"]') || !!document.querySelector('[data-testid="teach-line"]'), { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // splash-first boot: cleared storage lands on the splash
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="teach-line"]'), { timeout: 10000 }).catch(() => {});
 
   // ---- 1. one plain teaching line -------------------------------------------
   const teach = page.getByTestId('teach-line');
@@ -101,11 +101,11 @@ async function threadGeometry(page) {
   check('the disabled button is on screen too', !!btnBox && btnBox.y >= 0 && btnBox.y + btnBox.height <= 844, btnBox ? `y=${Math.round(btnBox.y)} h=${Math.round(btnBox.height)}` : 'no box');
   check('the reason sits directly above the button', !!reasonBox && !!btnBox && Math.abs(btnBox.y - (reasonBox.y + reasonBox.height)) < 40, reasonBox && btnBox ? `reasonBottom=${Math.round(reasonBox.y + reasonBox.height)} buttonTop=${Math.round(btnBox.y)}` : '');
   await page.getByTestId('name-a').fill('Fred');
-  await page.waitForTimeout(120);
+  await page.waitForFunction(() => /other name/i.test(document.querySelector('[data-testid="start-reason"]')?.textContent || ''), { timeout: 10000 }).catch(() => {});
   const reason1 = ((await page.getByTestId('start-reason').textContent()) || '').trim();
   check('reason asks for the other name', /other name/i.test(reason1), reason1);
   await page.getByTestId('name-b').fill('Christen');
-  await page.waitForTimeout(120);
+  await page.waitForFunction(() => { const btn = document.querySelector('[data-testid="start"]'); return !!btn && !btn.disabled; }, { timeout: 10000 }).catch(() => {});
   // Audit 2026-12-14 Tier-1 #4: first load must NOT preselect adult decks � the
   // default selection is the non-adult subset of Mixup, so no consent gate is
   // shown until an adult vibe/deck is explicitly chosen.
@@ -114,7 +114,7 @@ async function threadGeometry(page) {
   check('first load needs no adult consent', await startBtn.isEnabled());
   // Explicit vibe tap brings the full Mixup set in � adult decks now require consent.
   await page.getByTestId('mode-mixup').click();
-  await page.waitForTimeout(120);
+  await page.waitForFunction(() => { const btn = document.querySelector('[data-testid="start"]'); return !!btn && btn.disabled; }, { timeout: 10000 }).catch(() => {});
   check('start waits for explicit adult consent', await startBtn.isDisabled());
   const adultReason = ((await page.getByTestId('start-reason').textContent()) || '').trim();
   check('reason asks both adults to choose together', /18\+|choose together/i.test(adultReason), adultReason);
@@ -183,7 +183,7 @@ async function threadGeometry(page) {
   check('the deck disclosure itself is a 44px target', !!summaryBox && summaryBox.height >= 44, summaryBox ? `${Math.round(summaryBox.width)}x${Math.round(summaryBox.height)}` : 'no box');
   check('a chip is NOT visible while the disclosure is closed', !(await page.getByTestId('matrix-row-spark').isVisible()));
   await disclosure.locator('summary').click();
-  await page.waitForTimeout(150);
+  await page.getByTestId('matrix-row-spark').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   check('opening it reveals the chips', await page.getByTestId('matrix-row-spark').isVisible());
   // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
   const track = page.getByTestId('heat-matrix-track');
@@ -197,13 +197,13 @@ async function threadGeometry(page) {
 
   await track.focus();
   await page.keyboard.press('End');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '10', { timeout: 10000 }).catch(() => {});
   check('End opens the whole box', (await edgeNow()) === '10', String(await edgeNow()));
   check('and nothing in the chosen decks is withheld', (await awakeNow()) === '600', String(await awakeNow()));
 
   await track.focus();
   await page.keyboard.press('Home');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '1', { timeout: 10000 }).catch(() => {});
   check('Home closes to edge 1', (await edgeNow()) === '1', String(await edgeNow()));
   check('and only the gentlest cards remain', (await awakeNow()) === '90', String(await awakeNow()));
   const mxSummary = (await page.locator('#mx-summary').textContent()) || '';
@@ -213,7 +213,7 @@ async function threadGeometry(page) {
 
   await track.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '6', { timeout: 10000 }).catch(() => {});
   check('five ArrowRights restore edge 6', (await edgeNow()) === '6', String(await edgeNow()));
 
   // ---- POINTER -> LEVEL (2026-11-28, defect found by a parallel lane) ------------------------------
@@ -227,35 +227,35 @@ async function threadGeometry(page) {
     });
     const edgeOf = async () => Number(await track.getAttribute('aria-valuenow'));
     await page.mouse.click(inner.left + 2, inner.y);
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '1', { timeout: 10000 }).catch(() => {});
     check('tapping the visible start of the track selects edge 1', (await edgeOf()) === 1, String(await edgeOf()));
     await page.mouse.click(inner.right - 2, inner.y);
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '10', { timeout: 10000 }).catch(() => {});
     check('tapping the visible end selects edge 10', (await edgeOf()) === 10, String(await edgeOf()));
     await page.mouse.click(inner.left + (inner.right - inner.left) * 0.5, inner.y);
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => { const v = Number(document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow')); return v === 5 || v === 6; }, { timeout: 10000 }).catch(() => {});
     const mid = await edgeOf();
     check('tapping the middle lands mid-scale, not offset by a column', mid === 5 || mid === 6, String(mid));
     await track.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft'); // clamp to 1
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight'); // 1 + 5 = 6
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '6', { timeout: 10000 }).catch(() => {});
     check('edge restored to 6 after the pointer checks', (await edgeOf()) === 6, String(await edgeOf()));
     // Same mapping at the smallest supported viewport: the compact rail has no label padding there either,
     // but a regression that only shrinks the track at one breakpoint would slip past a single-width check.
     // (A parallel lane produced this coverage independently on the non-compact grid; this keeps it in the
     // suite that runs on every commit rather than in an isolated worktree.)
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => window.innerWidth === 320 && !!document.querySelector('.mx-rail-inner'), { timeout: 10000 }).catch(() => {});
     const narrow = await page.evaluate(() => {
       const r = document.querySelector('.mx-rail-inner').getBoundingClientRect();
       return { left: r.left, right: r.right, y: r.top + r.height / 2 };
     });
     await page.mouse.click(narrow.left + 2, narrow.y);
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '1', { timeout: 10000 }).catch(() => {});
     check('@320: tapping the visible start selects edge 1', (await edgeOf()) === 1, String(await edgeOf()));
     await page.mouse.click(narrow.right - 2, narrow.y);
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '10', { timeout: 10000 }).catch(() => {});
     check('@320: tapping the visible end selects edge 10', (await edgeOf()) === 10, String(await edgeOf()));
     await track.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
@@ -263,29 +263,32 @@ async function threadGeometry(page) {
     await page.setViewportSize({ width: 390, height: 844 });
   }
 
-    await page.waitForTimeout(200);
+  await page.waitForFunction(() => window.innerWidth === 390 && !!document.querySelector('[data-testid="matrix-row-inferno"]'), { timeout: 10000 }).catch(() => {});
 
   // Mixup's five decks top out at level 6, so 6 -> 7 changes NOTHING there by design. The edge only bites
   // on a deck that straddles it, so turn Inferno on first: 67 awake at 6, 135 at 7.
+  const awakeBeforeInferno = await awakeNow();
   await page.getByTestId('matrix-row-inferno').click();
-  await page.waitForTimeout(150);
+  // the summary recomputes a tick after the toggle: wait for the VALUE, not the row attribute
+  await page.waitForFunction((prev) => (document.querySelector('[data-testid="heat-matrix"] .mx-line b')?.textContent || '').trim() !== prev, awakeBeforeInferno, { timeout: 10000 }).catch(() => {});
   const awake6 = await awakeNow();
   await track.focus();
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '7', { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction((prev) => (document.querySelector('[data-testid="heat-matrix"] .mx-line b')?.textContent || '').trim() !== prev, awake6, { timeout: 10000 }).catch(() => {});
   const awake7 = await awakeNow();
   check('moving the edge changes what is awake', awake6 !== awake7, `${awake6} -> ${awake7}`);
   check('the numbers are the measured ones', awake6 === '667' && awake7 === '735', `${awake6}/${awake7}`);
   await page.getByTestId('matrix-row-inferno').click();
   await track.focus();
   await page.keyboard.press('ArrowLeft');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '6', { timeout: 10000 }).catch(() => {});
   check('edge restored to 6 for the rest of the journey', (await edgeNow()) === '6', String(await edgeNow()));
   const adv0 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('the deck summary states which side wins', /tonight|your decks/i.test(adv0), adv0);
 
   await page.getByTestId('matrix-row-spark').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => /your decks/i.test(document.querySelector('[data-testid="deck-summary"]')?.textContent || ''), { timeout: 10000 }).catch(() => {});
   const summary1 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('an override is labelled as YOUR decks', /your decks/i.test(summary1), summary1);
   check('a way back to the vibe is offered', (await page.getByTestId('back-to-vibe').count()) === 1);
@@ -295,14 +298,14 @@ async function threadGeometry(page) {
   check('a way back names the vibe it returns to', /back to mixup/i.test(adv1), adv1);
 
   await page.getByTestId('back-to-vibe').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => { const t = document.querySelector('[data-testid="deck-summary"]')?.textContent || ''; return t.includes('Spark') && !/your decks/i.test(t); }, { timeout: 10000 }).catch(() => {});
   const summary2 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('back-to-vibe restores the vibe decks', summary2.includes('Spark'), summary2);
   check('the override flag is cleared', !/your decks/i.test(summary2), summary2);
 
   // the Inferno overlap: the vibe owns the deck, so the pills lock while it is active
   await page.getByTestId('mode-inferno').click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="inferno-warning"]'), { timeout: 10000 }).catch(() => {});
   check('the inferno warning appears', (await page.getByTestId('inferno-warning').count()) === 1);
   const adv2 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   const warnTxt = ((await page.getByTestId('inferno-warning').textContent()) || '').trim();
@@ -314,7 +317,7 @@ async function threadGeometry(page) {
   const summary3 = ((await page.getByTestId('deck-summary').textContent()) || '').trim();
   check('inferno means the inferno deck only', summary3.includes('Inferno') && !summary3.includes('Spark'), summary3);
   await page.getByTestId('mode-mixup').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="decks-disclosure"]'), { timeout: 10000 }).catch(() => {});
   check('switching back to mixup returns the control', (await page.getByTestId('decks-disclosure').count()) === 1);
 
   // ---- 5. one compact safety-rails panel ------------------------------------
@@ -375,15 +378,15 @@ async function threadGeometry(page) {
   // 1280x900 viewport and at y=821..875 in 1280x720 — i.e. the primary CTA had fallen
   // below the fold on desktop while the phone stayed fine. Lock the desktop position.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => window.innerWidth === 1280 && !!document.querySelector('.wrap'), { timeout: 10000 }).catch(() => {});
   // earlier steps may have scrolled the .wrap container; measure from the top or the
   // "above the fold" claim is not honest
   await page.evaluate(() => { const w = document.querySelector('.wrap'); if (w) w.scrollTop = 0; });
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => { const w = document.querySelector('.wrap'); return !w || w.scrollTop === 0; }, { timeout: 10000 }).catch(() => {});
   // clear both names so the button is disabled again and the reason is on screen
   await page.getByTestId('name-a').fill('');
   await page.getByTestId('name-b').fill('');
-  await page.waitForTimeout(150);
+  await page.waitForFunction(() => /add both names/i.test(document.querySelector('[data-testid="start-reason"]')?.textContent || ''), { timeout: 10000 }).catch(() => {});
   const dBtn = await page.getByTestId('start').boundingBox();
   const dReason = await page.getByTestId('start-reason').boundingBox();
   check('desktop: the Start button is above the 1280x900 fold', !!dBtn && dBtn.y >= 0 && dBtn.y + dBtn.height <= 900, dBtn ? `y=${Math.round(dBtn.y)} h=${Math.round(dBtn.height)}` : 'no box');
@@ -400,7 +403,7 @@ async function threadGeometry(page) {
   // The old horizontal scroller cut the last entries mid-word ('Priva…') behind a fade. The
   // rail now wraps: every entry is fully visible at 360px, no fade mask, no horizontal scroll.
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.innerWidth === 360 && !!document.querySelector('.more'), { timeout: 10000 }).catch(() => {});
   const rail = await page.evaluate(() => {
     const el = document.querySelector('.more');
     if (!el) return null;
@@ -421,7 +424,7 @@ async function threadGeometry(page) {
   check('rail has no horizontal scroll', !!rail && rail.scrollW <= rail.clientW + 1, rail ? `${rail.scrollW} vs ${rail.clientW}` : 'no rail');
   check('all 7 rail entries are fully visible at 360px', !!rail && rail.count === 7 && rail.items.every((i) => i.left >= -1 && i.right <= rail.vw + 1), rail ? rail.items.map((i) => `${Math.round(i.left)}-${Math.round(i.right)}`).join(' ') : 'no rail');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => window.innerWidth === 390, { timeout: 10000 }).catch(() => {});
 
 
   // Returning + waiting lines (#15/#18/#6): seed the book (2 nights) + identity (1 room on our turn).
@@ -430,7 +433,7 @@ async function threadGeometry(page) {
     localStorage.setItem('ember.identity.v1', JSON.stringify({ id: 'testidentity', name: 'Fred', rooms: [{ code: 'ABCD', seat: 'a', turn: 'a', game: 'signal', cursor: 0, lastAt: Date.now(), joinedAt: Date.now() }] }));
   });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"]') || !!document.querySelector('[data-testid="teach-line"]') || !!document.querySelector('[data-testid="setup-returning"]'), { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page);
   check('returning line counts nights', /night #3 of yours/.test(((await page.getByTestId('setup-returning').textContent()) || '')), (await page.getByTestId('setup-returning').textContent()) || '');
   check('waiting line counts rooms on you', /1 room waiting on you/.test(((await page.getByTestId('setup-waiting').textContent()) || '')), (await page.getByTestId('setup-waiting').textContent()) || '');
