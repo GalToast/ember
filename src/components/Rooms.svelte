@@ -153,7 +153,10 @@
       const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
       if (!pushOn) {
         const perm = await Notification.requestPermission();
-        if (perm !== 'granted') return;
+        if (perm !== 'granted') {
+          pushMsg = 'Notifications are blocked for this site — allow them in your browser settings.';
+          return;
+        }
         // Subscribe can hang indefinitely on FCM registration stalls (device-
         // proven 2026-12-16: permission granted, subscribe never resolves).
         // Same 3s race so the failure surfaces by name instead of wedging.
@@ -363,6 +366,9 @@
     <p class="code-hint" role="status">type the four letters your partner reads out</p>
   {/if}
 
+  {#if pushSupported && !pushOn && Notification.permission !== 'granted'}
+    <p class="push-primer" data-testid="rooms-push-primer">We'll ping you only when it's your move — nothing else, ever. You can turn this off any time.</p>
+  {/if}
   {#if !choosing}
     <div class="newrow">
       <button class="ghost" type="button" disabled={working} data-testid="rooms-new" onclick={() => (choosing = true)}>
@@ -483,6 +489,7 @@
     font-size: 15px;
     color: var(--ink-dim);
   }
+  .push-primer { margin: 0 0 8px; font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
   .push-msg { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
