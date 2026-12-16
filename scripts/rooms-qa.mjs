@@ -12,6 +12,7 @@
  *   node scripts/rooms-qa.mjs --spawn-store   # start a private store on a temp dir, kill it at the end
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { CANONICAL_VAPID } from './verify-live.mjs';
 
 /**
  * The head this run measured, printed with the verdict.
@@ -158,7 +159,10 @@ const assertServedIsDist = async () => {
 if (args.has('--build')) {
   console.log('building with VITE_ROOMS_URL...');
   const built = spawnSync('npm', ['run', 'build'], {
-    env: { ...process.env, VITE_ROOMS_URL: STORE_URL },
+    // VITE_VAPID_PUBLIC is the canonical PUBLIC key (verify-live.mjs). Without it
+    // Rooms.svelte hides the whole push surface, and push journeys crash on a
+    // missing toggle instead of testing the wire.
+    env: { ...process.env, VITE_ROOMS_URL: STORE_URL, VITE_VAPID_PUBLIC: process.env.VITE_VAPID_PUBLIC ?? CANONICAL_VAPID },
     stdio: ['ignore', 'pipe', 'pipe'],
     shell: true,
     encoding: 'utf8',
