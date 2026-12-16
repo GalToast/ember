@@ -5,6 +5,7 @@
   // Design: docs/jenga-redesign-20261216.md §2-8. Roster promotion (games.json +
   // registry + journey) follows once the loop earns it — this mount is the test.
   import { onDestroy } from 'svelte';
+  import sparkDeck from '../../../content/decks/spark.json';
   import { haptics } from '../../lib/haptics';
   import { chime, tick as tickSound } from '../../lib/audio.svelte';
   import {
@@ -33,12 +34,25 @@
 
   const nameOf = (who: 'a' | 'b') => (who === 'a' ? (names?.a ?? 'Player A') : (names?.b ?? 'Player B'));
 
+  // Faces-on-blocks slice (hierarchy-invert §5 falsifiable prototype): blocks
+  // ARE cards — spark deck faces, heat spread seeded across the sample,
+  // type drives weight. Synthetic deck remains the fallback shape.
+  interface SparkCard { id: string; text: string; type?: string; level?: number }
+  const SPARK_CARDS = (sparkDeck as unknown as { cards: SparkCard[] }).cards;
+  const FACE_OF = new Map(SPARK_CARDS.map((c) => [c.id, c.text]));
+  const TYPE_WEIGHT: Record<string, number> = { dare: 3, challenge: 3, truth: 2, topic: 2, ice: 1 };
+
   function freshDeck(seed = 20261216): TowerBlock[] {
     const rng = mulberry32(seed);
-    return Array.from({ length: 54 }, (_, i) => ({
-      id: `b${i}`,
-      heat: 1 + Math.floor(rng() * 10),
-      weight: 1 + Math.floor(rng() * 3),
+    const shuffled = [...SPARK_CARDS];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled.slice(0, 54).map((c, i) => ({
+      id: c.id,
+      heat: 1 + Math.floor((i / 53) * 9.99),
+      weight: TYPE_WEIGHT[c.type ?? ''] ?? 2,
     }));
   }
 
@@ -61,6 +75,7 @@
     selected && selectedLayer >= 0 ? Math.round(effectiveRisk(tower, selected, selectedLayer, 0.5) * 100) : 0,
   );
   const zonePct = $derived(selected ? Math.min(92, Math.max(8, 100 - selected.heat * 5)) : 50);
+  const selectedFace = $derived(selected ? (FACE_OF.get(selected.id) ?? null) : null);
   const progress = $derived(Math.min(100, Math.round((tower.placements / tower.summitAt) * 100)));
   const wobblePips = $derived(Math.round(tower.wobble * 5));
 
@@ -195,6 +210,13 @@
     {/if}
   </p>
 
+  {#if tower.phase === 'build' && selectedFace}
+    <div class="face-panel" aria-live="polite">
+      <p class="face-text">{selectedFace}</p>
+      <p class="face-meta">heat {selected?.heat} · read it aloud, then hold to pull</p>
+    </div>
+  {/if}
+
   <div class="meters">
     <div class="meter" aria-label={`Tower steadiness ${5 - wobblePips} of 5`}>
       <span>Tower</span>
@@ -243,7 +265,13 @@
     <div class="fall-pile" aria-label="Fallen blocks">
       <span>Fall pile:</span>
       {#each lastFall as b, i (b.id)}
-        <span class="chip {heatClass(b.heat)}" style="animation-delay:{i * 60}ms">heat {b.heat}</span>
+        <span
+          class="chip {heatClass(b.heat)}"
+          style="animation-delay:{i * 60}ms"
+          title={FACE_OF.get(b.id) ?? ''}
+        >
+          {(FACE_OF.get(b.id) ?? `heat ${b.heat}`).split(' ').slice(0, 4).join(' ')}{FACE_OF.get(b.id) ? '…' : ''}
+        </span>
       {/each}
     </div>
   {/if}
@@ -471,6 +499,22 @@
     100% {
       transform: scale(1);
     }
+  }
+  .face-panel {
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 0.8em;
+    padding: 0.7em 0.9em;
+    background: rgb(255 255 255 / 0.05);
+  }
+  .face-text {
+    margin: 0;
+    font-size: 1.05em;
+    line-height: 1.35;
+  }
+  .face-meta {
+    margin: 0.35em 0 0;
+    font-size: 0.8em;
+    opacity: 0.75;
   }
   .block.selected {
     box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75);
