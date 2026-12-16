@@ -37,6 +37,8 @@ await page.locator('.tower-pull .block.legal').first().click();
 await page.waitForTimeout(200);
 const journal = page.getByTestId('tower-journal');
 check('journal input appears on select (solo)', await journal.isVisible());
+const faceText = await page.locator('.tower-pull .face-text').textContent().catch(() => '');
+check('face panel shows the prompt on select', !!faceText && faceText.trim().length > 20, faceText?.slice(0, 40));
 await journal.fill('this one shakes a bit');
 await page.waitForTimeout(300); // layout settles after journal appears
 
