@@ -35,6 +35,12 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/tower-pull.test.mjs'],
   ['tests/session-counters.test.mjs'],
   ['tests/gen-art-prompts.test.mjs'],
+  // 2026-12-16 (#14): formerly orphaned suites wired in — each verified green
+  // standalone first (adaptive-outcomes needs node_modules/esbuild present).
+  ['tests/adaptive-outcomes.test.mjs'],
+  ['tests/check-corpus.test.mjs'],
+  ['tests/room-store-backup.test.mjs'],
+  ['tests/staging-queue.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],
