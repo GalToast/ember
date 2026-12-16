@@ -50,7 +50,7 @@
       "type": "ice",
       "level": 1,
       "text": "Describe your dream Sunday in exactly three words. No explaining.",
-      "soften": "Describe your dream Sunday in three words. No explaining — 'pancakes, hammock, you' is a complete answer.",
+      "soften": "Describe your dream Sunday in three words. No explaining.",
       "together": true,
       "love": "time"
     },
@@ -671,7 +671,7 @@
       "type": "ice",
       "level": 1,
       "text": "Morning person, night person, or chaos person — where do you land this week?",
-      "soften": "Morning person, night person, or chaos person — where do you land this week? This week only; next week gets a recount.",
+      "soften": "Morning person, night person, or chaos person — where do you land this week?",
       "love": "time"
     },
     {
@@ -698,7 +698,7 @@
       "type": "ice",
       "level": 1,
       "text": "What song instantly improves your mood when it comes on?",
-      "soften": "Name the song that instantly improves your mood. Play thirty seconds, minimum volume of commitment.",
+      "soften": "Name the song that instantly improves your mood.",
       "love": "time"
     },
     {
@@ -937,7 +937,7 @@
       "type": "ice",
       "level": 1,
       "text": "Morning playlist, evening playlist, or chaos playlist — which one are you today?",
-      "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today? The playlist can change hourly, like weather.",
+      "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today?",
       "love": "gifts"
     },
     {

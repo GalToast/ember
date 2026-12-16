@@ -417,7 +417,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one question about us you've been quietly curious about but haven't asked yet?",
-      "soften": "Ask one question about us you've been quietly curious about. It's safe to ask; it's also safe to downgrade it to a smaller one.",
+      "soften": "Ask one question about us you've been quietly curious about.",
       "love": "time"
     },
     {
@@ -673,7 +673,7 @@
       "type": "topic",
       "level": 2,
       "text": "Talk about the difference between being busy together and actually feeling close.",
-      "soften": "Talk about the difference between being busy together and feeling close. Point to this week's best example of each, if any.",
+      "soften": "Talk about the difference between being busy together and feeling close.",
       "love": "time"
     },
     {
@@ -745,7 +745,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is the compliment from them you still remember most clearly?",
-      "soften": "Recall the compliment from them you still remember most clearly. Say it back, kindly, so they hear it again.",
+      "soften": "Recall the compliment from them you still remember most clearly.",
       "love": "words"
     },
     {

@@ -204,7 +204,7 @@
       "type": "truth",
       "level": 3,
       "text": "Describe the kind of tension you most want to build between you tonight.",
-      "soften": "Describe the kind of tension you'd most like to build tonight — distance, pause, or nearness. One kind, done well.",
+      "soften": "Describe the kind of tension you'd most like to build tonight — distance, pause, or nearness.",
       "love": "words"
     },
     {
@@ -457,7 +457,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them one place on your body that always softens when their hands spend time there.",
-      "soften": "Tell them one place on your body that always softens when their hands spend time there. Point it out; hands can investigate kindly.",
+      "soften": "Tell them one place on your body that always softens when their hands spend time there.",
       "love": "touch"
     },
     {
@@ -475,7 +475,7 @@
       "type": "truth",
       "level": 4,
       "text": "Describe the most lingering way you want to be touched right after a shared shower while skin is still warm.",
-      "soften": "Describe the most lingering way you want to be touched right after a shared shower, skin still warm. Warm skin, slow hands, no rushing the cooldown.",
+      "soften": "Describe the most lingering way you want to be touched right after a shared shower, skin still warm.",
       "love": "touch"
     },
     {
@@ -684,7 +684,7 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the kind of post-shower or late-night skin-to-skin energy that feels most comforting to both of you.",
-      "soften": "Talk about the post-shower, late-night skin-to-skin energy that feels most comforting to both of you. Comfort is the headline; closeness is the method.",
+      "soften": "Talk about the post-shower, late-night skin-to-skin energy that feels most comforting to both of you.",
       "love": "touch"
     },
     {
@@ -693,7 +693,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary.",
-      "soften": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary, for you. Charged ordinary is the best kind.",
+      "soften": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary, for you.",
       "love": "time"
     },
     {
