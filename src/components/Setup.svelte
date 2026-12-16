@@ -3,6 +3,7 @@
   import HeatMatrix from './HeatMatrix.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { bumpComprehension } from '../lib/instrument/session-counters';
+  import { loadThemes, themeLines } from '../lib/themes';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { onMount, tick } from 'svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
@@ -127,6 +128,16 @@
   let cardInstallReady = $state(!!window.__emberInstallPrompt);
   let cardInstallMsg = $state('');
   const showInstallCard = $derived(!installDismissed && !cardInstalled);
+  // Returning-couple line (#15/#18): counted facts only, from the persisted book + themes record.
+  const returningLine = $derived.by(() => {
+    try {
+      const persisted = JSON.parse(localStorage.getItem('ember.v1') || 'null') as { nights?: unknown[] } | null;
+      const n = Array.isArray(persisted?.nights) ? persisted.nights.length : 0;
+      if (n < 2) return '';
+      const tl = themeLines(loadThemes());
+      return `night #${n + 1} of yours${tl.length ? ` · ${tl[0]}` : ''}`;
+    } catch { return ''; }
+  });
   onMount(() => {
     const onPrompt = () => { cardInstallReady = true; };
     const onInstalled = () => {
@@ -377,6 +388,7 @@
         Tonight: {deckSummary}
       {/if}
     </p>
+    {#if returningLine}<p class="returning-line dim" data-testid="setup-returning">{returningLine}</p>{/if}
   </section>
 
   <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
@@ -692,6 +704,7 @@
      the roomy auto layout. The dimmed state now also keeps an explicit disabled style so
      .off never looks like a rendering accident. */
   /* ITEM 1: the deck summary line under the vibe tiles. */
+  .returning-line { font-size: 12.5px; text-align: center; margin: 0; color: var(--ember-soft); }
   .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
   .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }
   .linkbtn {
