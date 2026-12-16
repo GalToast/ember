@@ -3,6 +3,12 @@ name: Deploy Ember to GitHub Pages
 on:
   push:
     branches: [master]
+    # Docs-only pushes cannot change the bundle; skip the deploy+journeys
+    # (support #43). paths-ignore skips ONLY when every changed file matches,
+    # so mixed docs+code pushes still deploy. workflow_dispatch unaffected.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
