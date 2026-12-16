@@ -297,6 +297,7 @@
         "teasing-denial"
       ],
       "text": "Deep strokes only when she answers your questions right: name the dirtiest thing she's ever wanted, out loud. Wrong or shy answers earn shallow teasing at the entrance until she finds her honesty.",
+      "soften": "Slow, shallow strokes while you ask just one easy question at a time. Let her answer in her own words, reward honest answers by easing deeper only if she asks, and skip the teasing if she goes quiet.",
       "art_spec": "SVG viewBox 0 0 200 120: missionary silhouettes, male hip group at shallow depth — translateX keyframes capped at 6 units teasing her entrance 0-45%; a question-mark glyph hovers between their faces, pulsing; at 55% it bursts into an exclamation glyph and his hips plunge (translateX 20 units) deep for three hard strokes 55-80%, her leg groups wrapping (rotate at hip pivots); at 90% hips retreat to shallow as a fresh question mark fades in; 3.6s, ease-in-out, seamless loop."
     },
     {
@@ -3279,6 +3280,7 @@
         "teasing-denial"
       ],
       "text": "Lie her back and eat her pussy, but every thirty seconds you stop completely and she has to say one true sentence about what she wants, starting with 'I want you to.' No sentence, no tongue. Three sentences earn her your fingers too.",
+      "soften": "Lie back together and take it slow, pausing as often as you like. When you stop, let her tell you one thing she wants in her own words — no timer, just whenever it feels right.",
       "art_spec": "SVG side view, 200x160 viewBox: her silhouette reclining with knees bent and spread, his silhouette lying prone with his head between her thighs, tongue shape at her pussy, one hand resting on her inner thigh. CSS @keyframes taste: 0%-35% his head group makes small translateY oscillations of 3 units against her pussy, 40%-70% head lifts translateY(-12 units) and holds away while her mouth shape opens, 75%-100% head returns down; 4s ease-in-out infinite, loop resets with his tongue down."
     },
     {
@@ -3386,6 +3388,7 @@
         "dirty-talk"
       ],
       "text": "Exes meeting again: both fully dressed, in the hallway like it's an accident. Say, 'We were always terrible at staying away,' kiss her against the wall. Clothes come off one piece at a time; each piece costs a confession about a time she thought about you.",
+      "soften": "Stay fully dressed and play the hallway reunion gently — a slow kiss against the wall, hands wandering only where invited. Keep it as a scene to laugh through, clothes loosened only if you both say so.",
       "art_spec": "SVG front view, 200x180 viewBox: a wall plane, her dressed silhouette with her back to it, his dressed silhouette facing her, one forearm flat on the wall beside her head, their mouth silhouettes meeting. CSS @keyframes pin: 0% a 20-unit gap between the figures, 25% his figure group translateX closes the gap and her head tilts up 8deg into the kiss, 50%-80% his free hand group slides down her side to her hip, 85% one shirt shape peels translateY(30 units) to the floor; 4s ease-in-out infinite, loop resets to the gap."
     },
     {
@@ -3411,6 +3414,7 @@
         "teasing-denial"
       ],
       "text": "Voice only: both of you in bed, lights off, no touching allowed. Take turns describing one thing you'll do to the other tomorrow, in present tense, with names for everything. First one to break and touch has to perform everything described, in order.",
+      "soften": "Lights off, no touching, just talk: take turns describing one kind thing you'll do tomorrow, in the present tense. Keep voices low and sweet; stop whenever the mood shifts.",
       "art_spec": "SVG top-down view in near-black palette, 220x140 viewBox: two silhouettes lying parallel on a bed rectangle, hands flat at their own sides, a clear gap between the bodies, faint speech-bubble outlines alternating above each head. CSS @keyframes tempt: 0%/100% both figures still, her speech bubble opacity 0.8 while his is 0.15, swapping at 50%; at 70% her near hand group translateX creeps 5 units toward him, freezes at 85%, snaps back at 100%; 4s ease-in-out infinite, loop resets with hands home."
     },
     {
@@ -3532,6 +3536,7 @@
         "dirty-talk"
       ],
       "text": "Confession dare, his turn: while you stroke his cock slowly, he has to name the three dirtiest things he's ever imagined doing to you, ranked. You keep stroking through all three, but the pace only picks up if the third one genuinely shocks you.",
+      "soften": "Stroke him slow and steady while he shares one fantasy he's comfortable saying out loud. No ranking, no pressure — just listen, keep your hand moving gently, and pause whenever he wants.",
       "art_spec": "SVG side view, 220x150 viewBox: his silhouette reclining against pillows, her silhouette beside him on one elbow, her hand shape wrapped around his erect cock silhouette at his hip line, his mouth near her ear. CSS @keyframes confess: 0%/100% her hand group translateY(0), 50% translateY(9 units) in a slow stroke, repeating at constant speed through 0%-70%; at 80% the stroke amplitude doubles to 14 units and his back group arches scaleY(1.04); 4s ease-in-out infinite, loop resets at the slow pace."
     },
     {
@@ -3558,6 +3563,7 @@
         "hands-mouth-only"
       ],
       "text": "The interview: sit her naked on the bed, question her like an unprofessional reporter, kneel between her knees. 'How often do you touch this pussy thinking about me? Show me how.' She answers and demonstrates. Vague answers get follow-ups and no touch.",
+      "soften": "Sit together comfortably and ask playful getting-to-know-you questions, staying fully present with each other. Keep it light and flirty, skip anything that feels like an interrogation, and stop whenever she laughs it off.",
       "art_spec": "SVG front view, 200x170 viewBox: her silhouette seated naked on a bed edge, legs apart, one hand moving to her own pussy; his silhouette kneeling before her holding a small rectangle 'microphone' shape angled toward her mouth, his other hand resting still on his own knee. CSS @keyframes interview: 0%-30% the mic group tilts toward her face as her mouth opens, 40%-75% mic tilts down toward her hand circling her clit in 3-unit loops, 85% his head group shakes side to side rotate +/-5deg once and the mic pulls back 6 units; 4s ease-in-out infinite, loop resets with the mic raised."
     },
     {
@@ -3586,6 +3592,7 @@
         "watching"
       ],
       "text": "Make him edge with his words: he's only allowed to stroke his cock while he's actively describing what he wants to do to you, out loud, in detail. The second the description stops, his hand stops. You sit across from him, legs open, as the visual aid.",
+      "soften": "Let him stroke himself slowly while he tells you what he'd like, stopping whenever he needs a breather. Praise the honest parts, ease the pace when he gets close, and let him set the rhythm.",
       "art_spec": "SVG front view, 220x160 viewBox: his silhouette seated in a chair, one hand shape wrapped around his erect cock silhouette; her silhouette seated opposite on a stool, legs spread wide with her pussy outline visible, chin up. CSS @keyframes edge-talk: 0%-45% his hand group strokes translateY 0 to 11 units repeatedly while his mouth shape opens and closes, 55%-75% mouth closes and the hand freezes mid-shaft, his whole figure trembling translateX +/-1 unit, 85% mouth reopens and stroking resumes faster; 4s ease-in-out infinite, loop resets mid-stroke."
     },
     {
@@ -3650,6 +3657,7 @@
         "teasing-denial"
       ],
       "text": "Make her describe her own pussy to you like she's selling it: the taste, how it feels around a cock, what it does when she's close. You're not allowed to touch her until the pitch convinces you, and you grade it out loud: 'Sold. Now prove the advertising.'",
+      "soften": "Skip the sales pitch — just lie close and take turns describing what you each enjoy, in plain, tender words. No touching required; keep it playful and stop whenever either of you wants air.",
       "art_spec": "SVG front view, 200x170 viewBox: her silhouette seated on a stool, legs apart, one hand gesturing mid-pitch while the other rests on her own inner thigh near her pussy outline; his silhouette seated opposite, arms crossed, head tilted in appraisal. CSS @keyframes pitch: 0%-40% her gesturing hand group sweeps translateX +/-8 units as her mouth opens and closes, 55% her resting hand slides translateY(8 units) to cup her pussy, 75% his arms uncross and his figure leans forward translateY(6 units), 90% his head nods twice; 4s ease-in-out infinite, loop resets with arms crossed."
     },
     {
@@ -3689,6 +3697,7 @@
         "teasing-denial"
       ],
       "text": "While she rides you, she's not allowed any words except answers. Ask escalating questions: 'Whose cock is this? What does it do to you? Say how close you are.' One-word answers only, and every time she tries a full sentence you stop moving and wait.",
+      "soften": "Ride him slow and steady, asking one simple question at a time and letting her answer however she likes. No right answers needed — just stay close, keep the pace easy, and pause whenever either of you needs.",
       "art_spec": "SVG side view, 220x160 viewBox: his silhouette reclining, her silhouette straddling him seated deep with his cock silhouette inside her pussy, her hands on his chest, his mouth moving in question rhythm. CSS @keyframes interrogate: 0%-40% her hip group rocks translateX +/-6 units steady, 50% all motion freezes while her mouth shape opens for a single beat, 60%-85% rocking resumes faster at +/-8 units, 95% her head group drops to his shoulder then lifts; 3.6s ease-in-out infinite, loop resets mid-rock."
     },
     {
@@ -3731,6 +3740,7 @@
         "teasing-denial"
       ],
       "text": "His confession, kneeling edition: he kneels on the floor before you, cock in his own hand, and confesses one thing he's never said about your body for every ten strokes. Stroke eleven doesn't happen until a confession lands. You decide what counts as honest.",
+      "soften": "Sit comfortably while he kneels beside you and shares one true thing he loves about your body. Keep it warm and unhurried — one confession, as many as he wants, with breaks whenever he needs.",
       "art_spec": "SVG front view, 200x170 viewBox: her silhouette seated high on a chair with legs crossed at the ankle, chin raised; his silhouette kneeling before her, one hand shape around his erect cock silhouette, head tilted up toward her. CSS @keyframes kneel-confess: 0%-50% his hand group strokes translateY 0 to 9 units in ten quick beats, 55% hand stops and his head bows translateY(5 units), 70% his mouth opens and her foot group uncrosses and re-crosses the other way, 85% stroking resumes; 4s ease-in-out infinite, loop resets at stroke one."
     },
     {
@@ -3785,6 +3795,7 @@
         "teasing-denial"
       ],
       "text": "Make her beg in specifics: on her back, your cock teasing her entrance by an inch, and she begs in full sentences: what she wants, where, how hard, every filthy word for it. 'Please' alone earns nothing. The sentence 'Fuck my pussy hard' unlocks it all.",
+      "soften": "Lie her back and take her slow, teasing only as much as she enjoys. Ask her to tell you what she wants in her own words, reward brave asking with gentle motion, and ease off whenever she needs a pause.",
       "art_spec": "SVG side view, 220x160 viewBox: her silhouette on her back, legs wrapped high around his waist, his silhouette over her with the cock silhouette at her pussy entrance, only the tip inside her outline, her hands clawing his forearms. CSS @keyframes beg: 0%/100% his hip group translateX(0) with the tip in, 35% translateX(-6 units) withdrawing almost fully, 55% return to the tip only, her mouth shape opening wide at each return; at 85% her hips group lunges translateX(6 units) trying to take more and he holds position; 3.4s ease-in-out infinite, loop resets at the tease."
     },
     {
@@ -6109,6 +6120,7 @@
         "teasing-denial"
       ],
       "text": "Fuck her until she's sloppy and loud, then slow down and make her say it: 'Say who this pussy belongs to.' She answers 'Yours' — and every answer earns her three hard thrusts. Wrong answer, or no answer, and you stay buried and still until she remembers.",
+      "soften": "Take her slow and deep, then ease to a stop and ask her to tell you she feels wanted — in whatever words come naturally. Reward every honest answer by staying close and continuing gently.",
       "art_spec": "SVG viewBox 0 0 400 300: side-view missionary silhouettes, female beneath, male pelvis group pivoting at hips (255,140); @keyframes belongs-to: pelvis thrusts 16 units at fast tempo 0–35%, motion eases to a full buried stop at 35–55% (the question beat, her head group shakes once 'no' at 48%), 55–85% three distinct 20-unit thrusts land in bursts with pauses shrinking between them, her legs group wraps his waist at 70%, 85–100% deep hold, her hips grinding in small 4-unit circles; 3.6s cubic-bezier(.4,0,.6,1) infinite."
     },
     {
@@ -6359,6 +6371,7 @@
         "teasing-denial"
       ],
       "text": "Make him beg for your pussy properly: not 'please' — the whole sentence. 'Please let me fuck your pussy, I need it.' If the sentence isn't desperate enough, he repeats it louder, on his knees, cock in hand, until you believe him. Belief is the only key.",
+      "soften": "Ask him to tell you, in one full sentence, what he'd love to do — gently, without judging how desperate it sounds. If he stumbles, help him find the words and reward the asking itself.",
       "art_spec": "SVG viewBox 0 0 400 300: kneeling male silhouette center-right, hand group stroking his own cock shape slowly, head group bowed then lifting; standing female silhouette at left, arms crossed, one foot group tapping; @keyframes belief-key: he strokes 8 units with head bowed 0–30%, head lifts, mouth shape opens wide (louder repeat) at 30–50% while stroking quickens to 12 units, her foot stops tapping at 50%, 50–80% he leans forward on one hand, reaching toward her with the other (desperation peak), 80–100% she steps 15 units closer, his reaching hand lands on her hip; 3.8s ease-in-out infinite."
     },
     {
