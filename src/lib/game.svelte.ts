@@ -532,8 +532,17 @@ export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null
           if (a > bestN) { bestN = a; best = cat; }
         }
         if (best) {
-          const t = pool.filter((c) => c.love === best);
-          if (t.length > 0) themed = t;
+          // D1 mapping (team discussion #9228): cascade scenario categories are not
+          // love languages; map semantically, direct match wins when names align.
+          const LOVE_FOR_CATEGORY: Record<string, string> = { money: 'gifts', family: 'words', time: 'time', mess: 'service', play: 'touch', work: 'words' };
+          const_theming: {
+            const direct = pool.filter((c) => c.love === best);
+            if (direct.length > 0) themed = direct;
+            else if (LOVE_FOR_CATEGORY[best]) {
+              const mapped = pool.filter((c) => c.love === LOVE_FOR_CATEGORY[best]);
+              if (mapped.length > 0) themed = mapped;
+            }
+          }
         }
       }
     } catch { /* themes are a preference, never a gate */ }
