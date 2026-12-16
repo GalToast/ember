@@ -6,6 +6,7 @@ import {
 	serialize,
 	parse,
 	summarize,
+	recordComprehension,
 } from '../src/lib/instrument/session-counters.ts';
 
 let pass = 0;
@@ -143,6 +144,18 @@ const check = (name, ok, detail) => {
 		result.lastCardReached === 0 &&
 		result.returningSessions === 0;
 	check('summarize garbage: all zeros', allZero, { got: result });
+}
+
+
+// ---- Comprehension counters (2026-12-16): parse defaults + pure increments ----
+{
+	const legacy = parse(JSON.stringify({ nightsStarted: 3, nightsCompleted: 1, nightsAbandoned: 0, lastCardReached: 9, returningSessions: 2 }));
+	check('legacy counters: comprehension fields default 0', legacy.coachSeen === 0 && legacy.strikeToggles === 0 && legacy.installAccepted === 0, { got: legacy });
+	const bumped = recordComprehension('strikeToggles', recordComprehension('coachSeen', legacy));
+	check('recordComprehension increments only its kind', bumped.coachSeen === 1 && bumped.strikeToggles === 1 && bumped.coachDismissed === 0 && bumped.nightsStarted === 3, { got: bumped });
+	const round = parse(serialize(bumped));
+	check('comprehension counters survive serialize round-trip', round.coachSeen === 1 && round.strikeToggles === 1, { got: round });
+	check('summarize carries comprehension fields', summarize(bumped).coachSeen === 1 && summarize(bumped).installPromptShown === 0, { got: summarize(bumped) });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

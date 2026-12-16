@@ -42,7 +42,7 @@ import { GAMES } from './lib/closer';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
-  import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
+  import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { NEGOTIATION_GATE } from './lib/schema';
@@ -336,7 +336,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // first night ever; the dismissal flag persists in localStorage (ember.coach.economy.v1).
   let coachShown = $state(false);
   try { coachShown = localStorage.getItem('ember.coach.economy.v1') === '1'; } catch { /* private mode */ }
+  // Comprehension: count the coach actually being seen (once per mount), not just dismissed.
+  let coachCounted = $state(false);
+  $effect(() => {
+    if (!coachShown && persisted.nights.length === 0 && !coachCounted) {
+      coachCounted = true;
+      bumpComprehension('coachSeen');
+    }
+  });
   function dismissCoach() {
+    bumpComprehension('coachDismissed');
     coachShown = true;
     try { localStorage.setItem('ember.coach.economy.v1', '1'); } catch { /* private mode */ }
   }

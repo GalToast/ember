@@ -6,7 +6,35 @@ export type State = {
 	nightsAbandoned: number;
 	lastCardReached: number;
 	returningSessions: number;
+	// Comprehension funnels (2026-12-16): did the first-night coach land, did couples
+	// use strike-out, did the install prompt convert. Local counts only, never network.
+	coachSeen: number;
+	coachDismissed: number;
+	strikeToggles: number;
+	installPromptShown: number;
+	installAccepted: number;
 };
+
+export type ComprehensionKind = 'coachSeen' | 'coachDismissed' | 'strikeToggles' | 'installPromptShown' | 'installAccepted';
+
+const COUNTERS_KEY = 'ember.counters';
+
+/** recordComprehension(kind, state) – increment one comprehension counter. Pure reducer. */
+export function recordComprehension(kind: ComprehensionKind, state: State): State {
+	return { ...state, [kind]: state[kind] + 1 };
+}
+
+/**
+ * bumpComprehension(kind) – read/persist convenience for surfaces without App's countNow
+ * (Setup, Privacy). Same key/format as App's counters. Counters are a nicety (App countNow
+ * precedent): a failed bump never throws into the surface action.
+ */
+export function bumpComprehension(kind: ComprehensionKind): void {
+	try {
+		const next = recordComprehension(kind, parse(localStorage.getItem(COUNTERS_KEY)));
+		localStorage.setItem(COUNTERS_KEY, serialize(next));
+	} catch { /* counters are a nicety; the surface action still completes */ }
+}
 
 /**
  * recordNightStart(now, state) – increment nightsStarted.
@@ -87,6 +115,11 @@ export function parse(raw: string | null): State {
 			nightsAbandoned: 0,
 			lastCardReached: 0,
 			returningSessions: 0, // JSON parse fallback: garbage input yields fresh state
+			coachSeen: 0,
+			coachDismissed: 0,
+			strikeToggles: 0,
+			installPromptShown: 0,
+			installAccepted: 0,
 		};
 	}
 	try {
@@ -97,6 +130,11 @@ export function parse(raw: string | null): State {
 			nightsAbandoned: Number(parsed.nightsAbandoned) || 0,
 			lastCardReached: Number(parsed.lastCardReached) || 0,
 			returningSessions: Number(parsed.returningSessions) || 0,
+			coachSeen: Number(parsed.coachSeen) || 0,
+			coachDismissed: Number(parsed.coachDismissed) || 0,
+			strikeToggles: Number(parsed.strikeToggles) || 0,
+			installPromptShown: Number(parsed.installPromptShown) || 0,
+			installAccepted: Number(parsed.installAccepted) || 0,
 		};
 	} catch {
 		return {
@@ -105,6 +143,11 @@ export function parse(raw: string | null): State {
 			nightsAbandoned: 0,
 			lastCardReached: 0,
 			returningSessions: 0, // JSON parse fallback: garbage input yields fresh state
+			coachSeen: 0,
+			coachDismissed: 0,
+			strikeToggles: 0,
+			installPromptShown: 0,
+			installAccepted: 0,
 		};
 	}
 }
@@ -117,11 +160,21 @@ export function summarize(state: State): {
 	nightsCompleted: number;
 	lastCardReached: number;
 	returningSessions: number;
+	coachSeen: number;
+	coachDismissed: number;
+	strikeToggles: number;
+	installPromptShown: number;
+	installAccepted: number;
 } {
 	return {
 		nightsStarted: state.nightsStarted,
 		nightsCompleted: state.nightsCompleted,
 		lastCardReached: state.lastCardReached,
 		returningSessions: state.returningSessions,
+		coachSeen: state.coachSeen,
+		coachDismissed: state.coachDismissed,
+		strikeToggles: state.strikeToggles,
+		installPromptShown: state.installPromptShown,
+		installAccepted: state.installAccepted,
 	};
 }

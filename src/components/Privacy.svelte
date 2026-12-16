@@ -3,6 +3,7 @@
   import { onMount, tick } from 'svelte';
   import { storageHealth, noteStorageWrite } from '../lib/game.svelte';
   import { failures } from '../lib/diagnostics';
+  import { parse as parseCounters, bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
@@ -49,7 +50,10 @@
     const p = window.__emberInstallPrompt;
     if (!p || installed) return;
     await p.prompt();
+    bumpComprehension('installPromptShown');
     const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
+    if (choice.outcome === 'accepted') bumpComprehension('installAccepted');
+    comp = parseCounters(localStorage.getItem('ember.counters'));
     window.__emberInstallPrompt = null;
     installReady = false;
     installMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from your browser menu.';
@@ -59,6 +63,7 @@
     navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
   }
   let secure = $state(localStorage.getItem('ember.secure') === '1');
+  let comp = $state(parseCounters(localStorage.getItem('ember.counters')));
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
   const nativePrivacy = () => (window as unknown as { EmberPrivacy?: NativePrivacy }).EmberPrivacy;
@@ -199,6 +204,9 @@
       <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
       {#if Object.values($failures).reduce((n, c) => n + c, 0) > 0}
         <p class="dim" data-testid="diag-failures">Glitches caught and survived: {Object.values($failures).reduce((n, c) => n + c, 0)}</p>
+      {/if}
+      {#if comp.coachSeen + comp.strikeToggles + comp.installPromptShown > 0}
+        <p class="dim" data-testid="diag-comprehension">First-night coach: seen {comp.coachSeen} · dismissed {comp.coachDismissed}{#if comp.strikeToggles} · strike-outs set {comp.strikeToggles}{/if}{#if comp.installPromptShown} · install prompts {comp.installPromptShown} (accepted {comp.installAccepted}){/if}</p>
       {/if}
     </div>
     {#if themeRecord && themeLines(themeRecord).length}
