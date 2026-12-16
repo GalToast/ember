@@ -1,14 +1,5 @@
 {
   "version": 1,
   "signature": "relative-file | ERROR | code | normalized-message",
-  "diagnostics": {
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'blockId'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'lastFall'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'PullEvent'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'RedealEvent'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'roll'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'RoomClient'.": 1,
-    "src/components/TowerPullRoom.svelte | ERROR | 2304 | Cannot find name 'struggling'.": 5,
-    "src/components/TowerPullRoom.svelte | ERROR | 2695 | Left side of comma operator is unused and has no side effects.": 1
-  }
+  "diagnostics": {}
 }
