@@ -2,6 +2,10 @@
  * Ember release-token journey — one release per night: held → gifted → spent,
  * UI states, persistence, celebration line.
  * Run: node tests/release.journey.mjs   (needs preview on :4173)
+ *
+ * Hardened 2026-12-16 (flake campaign): fixed sleeps replaced by bounded
+ * condition waits. A wait timing out is NOT fatal - the following check()
+ * reports the real state, so a slow box fails on the truth, not on a stopwatch.
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
@@ -17,6 +21,17 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
+const WAIT = Number(process.env.JOURNEY_WAIT_MS || 10000);
+const waitFn = (page, fn, arg, timeout = WAIT) => page.waitForFunction(fn, arg, { timeout }).catch(() => {});
+const waitTestId = (page, id, timeout = WAIT) => page.getByTestId(id).first().waitFor({ timeout }).catch(() => {});
+const readNight = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+/** Wait until the persisted release state matches `want` (holder/state, both optional). */
+const waitRelease = (page, want, timeout = WAIT) =>
+  waitFn(page, (w) => {
+    const n = JSON.parse(localStorage.getItem('ember.night') || '{}');
+    return (!w.holder || n.release?.holder === w.holder) && (!w.state || n.release?.state === w.state);
+  }, want, timeout);
+
 (async () => {
   const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -30,77 +45,87 @@ function check(name, cond, detail = '') {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
   // UX-8: seeded nights mean Start lands on the late splash
   await stepThroughSplash(page);
-  await page.waitForTimeout(500);
 
   // 1. release star visible while held
+  await waitTestId(page, 'release');
+  await waitRelease(page, { holder: 'b', state: 'held' });
   check('release star shows while held', await page.getByTestId('release').count() === 1);
 
   // 2. Fred holds it → the gift/keep buttons show on his turn
-  const night0 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+  const night0 = await readNight(page);
   check('release initialized (holder b, held)', night0.release?.holder === 'b' && night0.release?.state === 'held', JSON.stringify(night0.release));
   await page.getByTestId('release').click();
-  await page.waitForTimeout(300);
+  await waitTestId(page, 'release-pop');
   check('popover opens with gift + keep', await page.getByTestId('release-pop').count() === 1 && await page.getByTestId('release-gift').count() === 1);
 
   // 3. gift it → holder flips to b, buttons hide (not Fred's turn-holder anymore)
   await page.getByTestId('release-gift').click();
-  await page.waitForTimeout(200);
+  await waitRelease(page, { holder: 'a' });
   await page.getByTestId('release').click(); // toggle popover closed (state reset)
-  await page.waitForTimeout(300);
-  const night1 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+  await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
+  const night1 = await readNight(page);
   check('gift flips holder to a', night1.release?.holder === 'a' && night1.release?.state === 'held', JSON.stringify(night1.release));
-  await page.getByTestId('release').click(); await page.waitForTimeout(200);
+  await page.getByTestId('release').click();
+  await waitTestId(page, 'release-pop');
   check('popover shows non-holder note', await page.getByTestId('release-pop').count() === 1 && /holds/.test(await page.getByTestId('release-pop').textContent() || ''), (await page.getByTestId('release-pop').textContent() || ''));
-  await page.getByTestId('release').click(); await page.waitForTimeout(200);
+  await page.getByTestId('release').click();
+  await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
 
   // 4. persistence: reload + resume keeps the gifted state
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(500);
-  await page.locator('button', { hasText: /Resume/i }).click();
-  await page.waitForTimeout(500);
-  const night2 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+  const resume = page.locator('button', { hasText: /Resume/i });
+  await resume.waitFor({ timeout: WAIT }).catch(() => {});
+  await resume.click().catch(() => {});
+  await waitTestId(page, 'release');
+  const night2 = await readNight(page);
   check('gifted state survives resume', night2.release?.holder === 'a', JSON.stringify(night2.release));
 
   // 5. gift back (Christen's turn comes around) and spend — celebration line
   // advance until b holds the release AND it's b's turn (gifting auto-flips holder; draws flip turn)
   let spent = false;
   for (let i = 0; i < 8 && !spent; i++) {
-    const n = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+    const n = await readNight(page);
     if (n.release?.holder === 'a' && n.turn === 'a' && n.release?.state === 'held') {
-      if (await page.getByTestId('release').count()) { await page.getByTestId('release').click(); await page.waitForTimeout(200); }
+      if (await page.getByTestId('release').count()) {
+        await page.getByTestId('release').click();
+        await waitTestId(page, 'release-pop');
+      }
       if (await page.getByTestId('release-spend').count()) {
         await page.getByTestId('release-spend').click();
-        await page.waitForTimeout(300);
+        await waitRelease(page, { state: 'spent' });
         spent = true;
       }
     } else {
+      const before = JSON.stringify(n);
       await page.getByTestId('next').click().catch(() => {});
-      await page.waitForTimeout(150);
+      // wait for the night to actually change, not for a guessed duration
+      await waitFn(page, (b) => JSON.stringify(JSON.parse(localStorage.getItem('ember.night') || '{}')) !== b, before);
     }
   }
   check('release spendable on holder turn', spent);
-  const night3 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
+  const night3 = await readNight(page);
   check('spent state persisted', night3.release?.state === 'spent', JSON.stringify(night3.release));
   check('release star hidden after spend', await page.getByTestId('release').count() === 0);
 
   // 6. end the night → celebration names it
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
   await page.getByTestId('dock-more').click();
-  await page.locator('.icon-btn.end').click();
+  const endBtn = page.locator('.icon-btn.end');
+  await endBtn.waitFor({ timeout: WAIT }).catch(() => {});
+  await endBtn.click();
+  await waitTestId(page, 'end-confirm-yes');
   await page.getByTestId('end-confirm-yes').click();
-  await page.waitForTimeout(300);
+  await waitTestId(page, 'finish');
   await page.getByTestId('finish').click();
-  await page.waitForTimeout(500);
+  await waitTestId(page, 'celebration');
   check('celebration reached', await page.getByTestId('celebration').count() === 1);
   const relLine = await page.getByTestId('release-line').textContent() || '';
   check('celebration names the mutual last move', /last move together/.test(relLine), relLine);
