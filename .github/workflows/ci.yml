@@ -36,7 +36,7 @@ jobs:
       - name: gates (type check + deck lint + fit + engine tests)
         run: |
           npm run check
-          npm run check:svelte
+          npm run check:svelte:strict
           npm run lint
           npm test
 
