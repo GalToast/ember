@@ -23,6 +23,7 @@
   import HotColdRoom from './HotColdRoom.svelte';
   import TradeRoom from './TradeRoom.svelte';
   import BlindDrawRoom from './BlindDrawRoom.svelte';
+  import TowerPull from './minigames/TowerPull.svelte';
   import { clientFor, joinRoomFromLink, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -79,6 +80,7 @@
    * Keeping it here means the room can only ever be reached from the list that owns it.
    */
   let room = $state<{ code: string; seat: Seat; client: RoomClient; game: string } | null>(null);
+  let towerOpen = $state(false);
   let roomError = $state('');
 
   /** The deep link opens once, and only if this phone is actually in that room. */
@@ -241,6 +243,17 @@
     <div class="hub-fade" aria-hidden="true"></div>
   {/if}
 
+  <!-- Tower Pull prototype (Jenga redesign GD-B/C/D): hot-seat test build, not on the roster yet.
+       Promotion path: games.json + GAME_IDS + registry + journey once the loop earns it. -->
+  <div class="tower-launch">
+    <button type="button" onclick={() => (towerOpen = true)}>Tower Pull — prototype</button>
+  </div>
+  {#if towerOpen}
+    <div class="room-veil" data-testid="tower-veil">
+      <TowerPull onclose={() => (towerOpen = false)} />
+    </div>
+  {/if}
+
   {#if room}
     <!-- the room sits over the hub rather than replacing it: closing it puts you back in the list you came from -->
     <div class="room-veil" data-testid="room-veil">
@@ -271,6 +284,20 @@
 </div>
 
 <style>
+  .tower-launch {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 1rem 0;
+  }
+  .tower-launch button {
+    padding: 0.55em 1.1em;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.3);
+    background: rgb(255 255 255 / 0.08);
+    color: inherit;
+    cursor: pointer;
+    font-family: inherit;
+  }
   /* loopback builds: games first; the two-phones block (banner + rooms) sinks below them
      instead of eating the first screen (round-4 #1/#20). */
   .hub.loopback section[data-testid='hub-rooms'] { order: 10; }
