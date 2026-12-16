@@ -13,7 +13,7 @@
  * - Seeds are device-local, like the rest of Ember (no backend, nothing leaves).
  */
 
-import { noteStorageWrite } from './storage-health';
+import { noteStorageWrite } from './storage-health.ts';
 import type { Card } from './schema';
 
 export interface Seed {

@@ -31,6 +31,7 @@ export const UNIT_TESTS = [
   ['scripts/near-dupe-audit.mjs'],
   ['scripts/lint-decks.mjs'],
   [...STRIP, 'tests/audio-catches.test.mjs'],
+  [...STRIP, 'tests/lib-catches.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],
