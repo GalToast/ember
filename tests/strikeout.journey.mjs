@@ -41,6 +41,10 @@ function check(name, cond, detail = '') {
   // Extreme vibe: pool carries tags -> chips render.
   await page.getByTestId('mode-extreme').click();
   await acceptAdultConsent(page);
+  // Strike-out chips live inside the collapsed safety rails (zero closed-state height — the
+  // first screen has no room for a 379px block; measured 344px overflow at 390x844).
+  await page.locator('.rails-d summary').click();
+  await page.waitForTimeout(300);
   await page.getByTestId('strikeout').waitFor({ state: 'visible', timeout: 10000 });
   check('strike-out block shows for tagged pool', true);
   check('anal chip present and unpressed', (await page.getByTestId('tag-anal').getAttribute('aria-pressed')) === 'false');
@@ -49,9 +53,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('tag-anal').click();
   check('anal chip pressed after tap', (await page.getByTestId('tag-anal').getAttribute('aria-pressed')) === 'true');
 
-  // Safeword field (heat >= 7 gate): set via rails disclosure, like safeword-gate journey.
-  await page.locator('.rails-d summary').click();
-  await page.waitForTimeout(300);
+  // Safeword field (heat >= 7 gate): the safety rails are already open (opened for the chips above).
   await page.getByTestId('safeword-input').fill('amber');
   await page.locator('.rails-d summary').click();
 

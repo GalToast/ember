@@ -373,20 +373,6 @@
   </div>
   {/if}
 
-  {#if poolHasTags}
-    <div class="strikeout" data-testid="strikeout">
-      <p class="strikeout-head dim">Off tonight — anything struck out stays out of the pool</p>
-      {#each TAG_GROUPS as group (group.label)}
-        <div class="tag-group">
-          <span class="tag-group-label dim">{group.label}</span>
-          {#each group.tags as tag (tag)}
-            <button type="button" class="tag-chip" class:on={strikeOut.includes(tag)} aria-pressed={strikeOut.includes(tag)} data-testid={`tag-${tag}`} onclick={() => toggleTag(tag)}>{tag}</button>
-          {/each}
-        </div>
-      {/each}
-    </div>
-  {/if}
-
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
        the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
        `clampLevel(c.level) <= ceiling`. Adult decks also require the explicit mutual
@@ -430,6 +416,25 @@
               <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
             </label>
           </li>
+          {#if poolHasTags}
+            <!-- Strike-out tags (top50-v2 #6 consumer) live INSIDE the collapsed safety rails,
+                 like the install card: zero closed-state height, so the first screen keeps its
+                 ITEM-1 no-scroll budget (measured 2026-12-16: chips were a 379px block on setup
+                 → 344px overflow at 390x844 once afterdark/curious tags made poolHasTags true). -->
+            <li class="strikeout-li" data-testid="strikeout-li">
+              <div class="strikeout" data-testid="strikeout">
+                <p class="strikeout-head dim">Off tonight — anything struck out stays out of the pool</p>
+                {#each TAG_GROUPS as group (group.label)}
+                  <div class="tag-group">
+                    <span class="tag-group-label dim">{group.label}</span>
+                    {#each group.tags as tag (tag)}
+                      <button type="button" class="tag-chip" class:on={strikeOut.includes(tag)} aria-pressed={strikeOut.includes(tag)} data-testid={`tag-${tag}`} onclick={() => toggleTag(tag)}>{tag}</button>
+                    {/each}
+                  </div>
+                {/each}
+              </div>
+            </li>
+          {/if}
           {#if showInstallCard}
             <li data-testid="install-card"><strong>Take Ember with you.</strong> Installed, it opens like an app and plays offline — no account, nothing leaves this phone.
               <span class="ic-row">
@@ -972,7 +977,7 @@
      beats the (0,2,0) hide rules above at every breakpoint. */
   .go-row.safeword-needed .rails { display: block; }
   /* compact: only the safeword row shows — the full list would force scroll at small heights */
-  .go-row.safeword-needed .rail-list li:not(:has(.sw-input)) { display: none; }
+  .go-row.safeword-needed .rail-list li:not(:has(.sw-input)):not(.strikeout-li) { display: none; }
   @media (min-height: 661px) {
     .go-row .rails { display: block; }
   }
