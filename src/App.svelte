@@ -32,7 +32,7 @@
     lazyLoading[key] = true;
     try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
   }
-  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -40,7 +40,7 @@ import { GAMES } from './lib/closer';
   import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
-import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
+import { swell, isMuted, setMuted, loadMuted, haptic, unlockAudio } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
