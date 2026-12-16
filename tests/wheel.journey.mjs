@@ -253,6 +253,46 @@ const SEGMENT_OUTCOME = {
   );
   await rmCtx.close();
 
+  // ---- landscape geometry (device proof 2026-12-16: wheel top-cropped) ----
+  // The disc must sit fully inside the viewport in a short landscape frame:
+  // height-capped by vh (not just vw) and the column must not clip its top.
+  {
+    const lsCtx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+    const ls = await lsCtx.newPage();
+    await ls.goto(BASE, { waitUntil: 'networkidle' });
+    await stepThroughSplash(ls);
+    await ls.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await ls.reload({ waitUntil: 'networkidle' });
+    await stepThroughSplash(ls);
+    await ls.waitForTimeout(400);
+    await ls.getByTestId('name-a').fill('Fred');
+    await ls.getByTestId('name-b').fill('Christen');
+    await ls.getByTestId('mode-mixup').click();
+    await ls.waitForTimeout(120);
+    await acceptAdultConsent(ls);
+    await ls.getByTestId('start').click();
+    await ls.waitForTimeout(500);
+    await stepThroughSplash(ls);
+    await ls.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
+    await ls.getByTestId('games-open').click();
+    await ls.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 }).catch(() => {});
+    await ls.getByTestId('games-wheel').click().catch(() => {});
+    await ls.waitForSelector('[data-testid="wheel-screen"]', { state: 'visible', timeout: 10000 }).catch(() => {});
+    const geo = await ls.evaluate(() => {
+      const disc = document.querySelector('.wheel');
+      const scr = document.querySelector('[data-testid="wheel-screen"]');
+      if (!disc || !scr) return null;
+      const r = disc.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, vh: window.innerHeight, vw: window.innerWidth };
+    });
+    check('landscape: wheel disc exists', !!geo, JSON.stringify(geo));
+    if (geo) {
+      check('landscape: disc fully inside viewport (no top crop)', geo.top >= 0 && geo.bottom <= geo.vh + 1, `top=${geo.top} bottom=${geo.bottom} vh=${geo.vh}`);
+      check('landscape: disc is square (aspect preserved)', Math.abs(geo.width - geo.height) <= 2, `${geo.width}x${geo.height}`);
+    }
+    await lsCtx.close();
+  }
+
   await browser.close();
   console.log(`\n${fail ? `${fail} JOURNEY FAILS` : 'ALL JOURNEY TESTS PASS'}`);
   process.exit(fail ? 1 : 0);
