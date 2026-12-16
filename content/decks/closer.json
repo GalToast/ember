@@ -10,6 +10,7 @@
       "type": "truth",
       "level": 2,
       "text": "Tell them the specific thing they did this week that you keep replaying in your head. Specific or it doesn't count.",
+      "soften": "Name one small thing they did this week that made you smile, kindly specific. Ordinary counts.",
       "love": "words"
     },
     {
@@ -40,6 +41,7 @@
       "level": 2,
       "together": true,
       "text": "If our relationship were a song right now, what's playing? Name it and defend it in one sentence.",
+      "soften": "Name a gentle song for us right now, and give one warm sentence for why.",
       "love": "words"
     },
     {
@@ -48,6 +50,7 @@
       "type": "truth",
       "level": 2,
       "text": "What's something you miss that we used to do — not from lack of trying, just life? Name it. It goes back on the calendar this week.",
+      "soften": "Name one small thing we used to do that you miss. Put a tiny version on the calendar this week.",
       "love": "time"
     },
     {
@@ -77,6 +80,7 @@
       "type": "truth",
       "level": 2,
       "text": "Make one wish about us out loud. The answer is \"granted this week\" or \"deferred\" with a date. No negotiating.",
+      "soften": "Make one tiny wish about us out loud. 'Granted this week' or 'deferred' with a soft date — either answer is complete.",
       "love": "words"
     },
     {
@@ -106,6 +110,7 @@
       "type": "truth",
       "level": 2,
       "text": "What's a question you wish I'd ask you more often? I'm asking it now. Answer it slow.",
+      "soften": "Name a question you wish I'd ask more often. I'm asking it now — answer slowly, skipping any part you'd rather not.",
       "love": "words"
     },
     {
@@ -138,6 +143,7 @@
       "level": 3,
       "bomb": true,
       "text": "Whisper the moment you knew you were done for. Be precise — the minute, the light, the sound in the room.",
+      "soften": "Whisper the moment you knew you were done for — the minute, the light, the sound. Approximate is allowed; precision is a bonus.",
       "love": "words"
     },
     {
@@ -159,6 +165,7 @@
       "level": 2,
       "together": true,
       "text": "Trade answers: what's a small thing the other did today that you noticed and appreciated silently? Silent appreciations get said now.",
+      "soften": "Trade one small thing the other did today that you noticed and appreciated. Say the quiet thank-yous out loud.",
       "love": "words"
     },
     {
@@ -167,6 +174,7 @@
       "type": "truth",
       "level": 2,
       "text": "Tell them the thing they did this week that you are STILL thinking about — the moment that made you look at them differently.",
+      "soften": "Tell them one thing they did this week you're still thinking about — the moment that changed how you see them. Small moments count.",
       "love": "words"
     },
     {
@@ -175,6 +183,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is a small everyday moment with them that still feels like a win when you think about it?",
+      "soften": "Share a small everyday moment with them that still feels like a win. Five words or fifty, either is fine.",
       "love": "time"
     },
     {
@@ -183,6 +192,7 @@
       "type": "truth",
       "level": 2,
       "text": "Share one way they made ordinary time feel better recently without even trying.",
+      "soften": "Share one way they made an ordinary day better recently, without trying. Name the day; specificity is the gift.",
       "love": "touch"
     },
     {
@@ -191,6 +201,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is something you want more of from them that would make the weeks feel lighter?",
+      "soften": "Tell them one small thing you'd like more of that would lighten the weeks. Ask kindly; receive kindly.",
       "love": "words"
     },
     {
@@ -199,6 +210,7 @@
       "type": "truth",
       "level": 2,
       "text": "Tell them about a quiet hope you have for the two of you over the next month.",
+      "soften": "Share a quiet hope for the two of you this next month. Small hopes count double.",
       "love": "time"
     },
     {
@@ -207,6 +219,7 @@
       "type": "truth",
       "level": 3,
       "text": "What is one wish you have about us that you've been carrying but haven't said out loud yet?",
+      "soften": "Share one wish about us you've been carrying silently. Speakable size only — small wishes travel well.",
       "love": "words"
     },
     {
@@ -215,6 +228,7 @@
       "type": "truth",
       "level": 2,
       "text": "Describe a recent moment when you felt especially glad to be on the same team.",
+      "soften": "Describe a recent moment you felt glad to be on the same team. One scene, told plainly.",
       "love": "time"
     },
     {
@@ -322,6 +336,7 @@
       "type": "ice",
       "level": 2,
       "text": "What is one small thing that always makes you feel a little more settled when you're around them?",
+      "soften": "Name one small thing that settles you when you're around them. Let them repeat it on purpose.",
       "love": "touch"
     },
     {
@@ -330,6 +345,7 @@
       "type": "ice",
       "level": 2,
       "text": "Share a tiny detail from today that you are glad you got to experience with them, even if it was ordinary.",
+      "soften": "Share a tiny detail from today you're glad you experienced with them. Ordinary is the whole point.",
       "love": "time"
     },
     {
@@ -338,6 +354,7 @@
       "type": "ice",
       "level": 2,
       "text": "What is a simple way they could surprise you this week that would feel thoughtful rather than big?",
+      "soften": "Name a simple way they could surprise you this week that feels thoughtful, not big. Small and scheduled beats grand and vague.",
       "love": "gifts"
     },
     {
@@ -346,6 +363,7 @@
       "type": "ice",
       "level": 2,
       "text": "Name one everyday ritual between you that you would miss if it disappeared.",
+      "soften": "Name one everyday ritual between you that you'd miss if it disappeared. Tell them why it matters, briefly.",
       "love": "time"
     },
     {
@@ -354,6 +372,7 @@
       "type": "topic",
       "level": 2,
       "text": "Talk it through: what does a connected week feel like from the inside — and which day last week came closest?",
+      "soften": "Describe what a connected week feels like from inside, and point to the day last week that came closest. Close counts; perfect isn't required.",
       "love": "time"
     },
     {
@@ -362,6 +381,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share what 'feeling chosen' looks like in ordinary days, not just special ones.",
+      "soften": "Describe what 'feeling chosen' looks like on an ordinary Tuesday. Small evidence only.",
       "love": "words"
     },
     {
@@ -370,6 +390,7 @@
       "type": "topic",
       "level": 2,
       "text": "Discuss one small trade that would make both of you feel more supported in the next couple of weeks.",
+      "soften": "Propose one small trade that would help you both feel supported in the next two weeks. Easy trades first.",
       "love": "service"
     },
     {
@@ -378,6 +399,7 @@
       "type": "truth",
       "level": 2,
       "text": "Thank them for something small they do that they would never expect to be thanked for.",
+      "soften": "Thank them for one small thing they'd never expect thanks for. Specific beats grand.",
       "love": "words"
     },
     {
@@ -386,6 +408,7 @@
       "type": "truth",
       "level": 2,
       "text": "Is there a light apology you feel you still owe them from anytime in the past year?",
+      "soften": "Offer one light apology you still owe from this past year — small, sincere, done. Repair counts more than scale.",
       "love": "words"
     },
     {
@@ -394,6 +417,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one question about us you've been quietly curious about but haven't asked yet?",
+      "soften": "Ask one question about us you've been quietly curious about. It's safe to ask; it's also safe to downgrade it to a smaller one.",
       "love": "time"
     },
     {
@@ -402,6 +426,7 @@
       "type": "truth",
       "level": 2,
       "text": "What do you most need from the week ahead, in one clear sentence?",
+      "soften": "State what you most need from the week ahead, in one clear sentence. Then let them match it with theirs.",
       "love": "words"
     },
     {
@@ -410,6 +435,7 @@
       "type": "truth",
       "level": 2,
       "text": "If money didn't matter, what dream job or daily work would you actually want?",
+      "soften": "If money didn't matter, name a dream daily work you'd actually want. Dream reasonable counts.",
       "love": "time"
     },
     {
@@ -418,6 +444,7 @@
       "type": "truth",
       "level": 2,
       "text": "What trait of theirs do you admire most when no one else is watching?",
+      "soften": "Name one trait of theirs you admire most when no one is watching. Say it like you mean it — you do.",
       "love": "words"
     },
     {
@@ -426,6 +453,7 @@
       "type": "truth",
       "level": 2,
       "text": "Share one real thing you have learned from being with them.",
+      "soften": "Share one real thing you've learned from being with them. Ordinary lessons welcome.",
       "love": "time"
     },
     {
@@ -434,6 +462,7 @@
       "type": "truth",
       "level": 3,
       "text": "Is there a quiet fear about the future or about us that you've never quite put into words?",
+      "soften": "Share a quiet fear about the future, in small words, only as much as feels safe. Naming a fear at half-volume still counts, and some fears stay unworded for now.",
       "love": "words"
     },
     {
@@ -442,6 +471,7 @@
       "type": "truth",
       "level": 2,
       "text": "What song currently feels like it could be 'our song' even if you've never named it that?",
+      "soften": "Name a song that could quietly be our song, even if you've never called it that. One line of why is enough.",
       "love": "gifts"
     },
     {
@@ -450,6 +480,7 @@
       "type": "truth",
       "level": 2,
       "text": "What does calm actually look like for you on a regular day?",
+      "soften": "Describe what calm actually looks like for you on a regular day. Small and specific beats grand.",
       "love": "time"
     },
     {
@@ -597,6 +628,7 @@
       "type": "ice",
       "level": 2,
       "text": "What is one everyday thing that reliably helps you feel more settled?",
+      "soften": "Name one everyday thing that reliably settles you. Let them borrow it knowingly.",
       "love": "time"
     },
     {
@@ -605,6 +637,7 @@
       "type": "ice",
       "level": 2,
       "text": "If you could hand the other person a single helpful tool for the week, what would it be?",
+      "soften": "Hand them one small helpful tool for the week — a phrase, a list, a habit. Tools can be tiny.",
       "love": "service"
     },
     {
@@ -613,6 +646,7 @@
       "type": "ice",
       "level": 2,
       "text": "What is a small way they already make hard days a little easier?",
+      "soften": "Name one small way they already make hard days easier. Thank them while you're at it.",
       "love": "words"
     },
     {
@@ -621,6 +655,7 @@
       "type": "ice",
       "level": 2,
       "text": "Name one thing you are looking forward to in the next few days.",
+      "soften": "Name one thing you're looking forward to in the next few days. Small dates count.",
       "love": "time"
     },
     {
@@ -629,6 +664,7 @@
       "type": "ice",
       "level": 2,
       "text": "What kind of quiet feels good to you versus the kind that feels empty?",
+      "soften": "Describe the quiet that feels good to you, versus the kind that feels empty. One example each is plenty.",
       "love": "time"
     },
     {
@@ -637,6 +673,7 @@
       "type": "topic",
       "level": 2,
       "text": "Talk about the difference between being busy together and actually feeling close.",
+      "soften": "Talk about the difference between being busy together and feeling close. Point to this week's best example of each, if any.",
       "love": "time"
     },
     {
@@ -645,6 +682,7 @@
       "type": "topic",
       "level": 2,
       "text": "Discuss what 'support' looks like on a Tuesday when nothing special is happening.",
+      "soften": "Describe what support looks like on an ordinary Tuesday. Concrete beats abstract.",
       "love": "service"
     },
     {
@@ -653,6 +691,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share how you each like to be thanked so the appreciation actually lands.",
+      "soften": "Share how you like to be thanked so appreciation actually lands. Teach each other your dialects.",
       "love": "words"
     },
     {
@@ -661,6 +700,7 @@
       "type": "topic",
       "level": 2,
       "text": "Talk about a trait you hope you keep borrowing from each other over the years.",
+      "soften": "Talk about a trait you hope you keep borrowing from each other over the years. Name one each direction.",
       "love": "words"
     },
     {
@@ -669,6 +709,7 @@
       "type": "topic",
       "level": 2,
       "text": "Discuss what a calm evening at home needs in order to feel restoring for both of you.",
+      "soften": "Discuss what a calm evening at home needs to feel restoring for both of you. Two ingredients each, tops.",
       "love": "time"
     },
     {
@@ -677,6 +718,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share one thing you've learned about partnership simply by watching how the other person moves through the world.",
+      "soften": "Share one thing you've learned about partnership by watching how they move through the world. Watching counts as learning.",
       "love": "time"
     },
     {
@@ -685,6 +727,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one small ritual you would love to start together that you don't already have?",
+      "soften": "Propose one small ritual to start together that you don't already have. Stupidly small is perfect.",
       "love": "time"
     },
     {
@@ -693,6 +736,7 @@
       "type": "truth",
       "level": 2,
       "text": "After tension cools, what helps you feel ready to come back toward each other?",
+      "soften": "Describe what helps you feel ready to come back toward each other after tension cools. Name your bridge back.",
       "love": "words"
     },
     {
@@ -701,6 +745,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is the compliment from them you still remember most clearly?",
+      "soften": "Recall the compliment from them you still remember most clearly. Say it back, kindly, so they hear it again.",
       "love": "words"
     },
     {
@@ -709,6 +754,7 @@
       "type": "truth",
       "level": 2,
       "text": "What matters most to you in a partnership when everything else is stripped away?",
+      "soften": "Name what matters most to you in a partnership when everything else is stripped away. One core thing each.",
       "love": "time"
     },
     {
@@ -717,6 +763,7 @@
       "type": "truth",
       "level": 2,
       "text": "How do you feel about phones at dinner or during focused time together?",
+      "soften": "Share how you feel about phones at dinner or during focused time together. Propose one gentle house rule if you want one.",
       "love": "time"
     },
     {
@@ -725,6 +772,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one secret dream you've been carrying that you haven't fully shared yet?",
+      "soften": "Share a secret dream you've been carrying at a comfortable depth — headline version welcome. Some dreams travel better half-told.",
       "love": "words"
     },
     {
@@ -733,6 +781,7 @@
       "type": "truth",
       "level": 2,
       "text": "After a hard moment, what helps you feel like we are good again?",
+      "soften": "Describe what helps you feel like 'we're good again' after a hard moment. Name your repair ritual.",
       "love": "words"
     },
     {
@@ -741,6 +790,7 @@
       "type": "truth",
       "level": 3,
       "text": "What is one thing you want more of in the way the two of you handle conflict once the heat has passed?",
+      "soften": "Ask for one thing you want more of in how you handle conflict once the heat has passed. Small upgrades only.",
       "love": "time"
     },
     {
@@ -858,6 +908,7 @@
       "type": "ice",
       "level": 2,
       "text": "What small daily ritual already makes the house feel more like home?",
+      "soften": "Name the small daily ritual that already makes the house feel more like home. Thank whoever built it.",
       "love": "time"
     },
     {
@@ -866,6 +917,7 @@
       "type": "ice",
       "level": 2,
       "text": "How do you know you're in a good headspace for a deeper conversation?",
+      "soften": "Describe how you know you're in a good headspace for a deeper conversation — your signals, kindly readable. Green lights can be named.",
       "love": "words"
     },
     {
@@ -874,6 +926,7 @@
       "type": "ice",
       "level": 2,
       "text": "What is one value you hope never gets negotiated away between you?",
+      "soften": "Name one value you hope never gets negotiated away between you. Put it on the record out loud.",
       "love": "time"
     },
     {
@@ -882,6 +935,7 @@
       "type": "topic",
       "level": 2,
       "text": "Talk about inventing an anniversary that isn't on the calendar — a private date that only the two of you celebrate.",
+      "soften": "Invent a private anniversary that isn't on the calendar, and say how you'd celebrate it. Pick a date that means something small and true.",
       "love": "time"
     },
     {
@@ -890,6 +944,7 @@
       "type": "topic",
       "level": 2,
       "text": "Discuss how each of you best learns the other's love dialect when it isn't obvious.",
+      "soften": "Discuss how each of you learns the other's love dialect when it isn't obvious. Ask for translations; offer yours.",
       "love": "words"
     },
     {
@@ -898,6 +953,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share what a future-home negotiation would need to include so both of you feel heard.",
+      "soften": "Sketch what a future-home negotiation would need to include so both of you feel heard — three needs each, no decisions required tonight.",
       "love": "time"
     }
   ]
