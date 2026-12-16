@@ -181,6 +181,7 @@ function endNight(state: State): State {
       b: 3 - (finalTokens.b ?? 0),
     },
     outcomesTop,
+    keeper: state.night.keeper ?? null,
   }];
   save({ ...state.persisted, nights });
   clearNight();

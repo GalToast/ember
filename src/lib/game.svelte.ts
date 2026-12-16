@@ -141,7 +141,7 @@ export { storageHealth, noteStorageWrite } from './storage-health';
 import { noteStorageWrite as noteWrite } from './storage-health';
 import { noteFailure } from './diagnostics';
 
-export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> } }
+export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> }; keeper?: string | null }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
 
 export function load(): Persisted {

@@ -88,6 +88,18 @@
 
   const stats = $derived(summarizeCounters(counters));
   const bookStats = $derived(summarizeBook(book));
+  // Keeper lifetime (#14): counted picks from the persisted book (ember.v1 nights[].keeper).
+  const keeperStats = $derived.by(() => {
+    try {
+      const persisted = JSON.parse(localStorage.getItem('ember.v1') || 'null') as { nights?: { keeper?: string | null }[] } | null;
+      const counts = new Map<string, number>();
+      let picks = 0;
+      for (const n of persisted?.nights ?? []) {
+        if (n.keeper) { picks++; counts.set(n.keeper, (counts.get(n.keeper) ?? 0) + 1); }
+      }
+      return { picks, top: counts.size ? Math.max(...counts.values()) : 0 };
+    } catch { return { picks: 0, top: 0 }; }
+  });
 
   function addNote() {
     const text = note.trim();
@@ -130,6 +142,16 @@
       <span class="n">{bookStats.entries}</span>
       <span class="l">things kept</span>
     </div>
+    {#if keeperStats.picks > 0}
+      <div class="stat" data-testid="record-keepers">
+        <span class="n">{keeperStats.picks}</span>
+        <span class="l">cards kept</span>
+      </div>
+      <div class="stat" data-testid="record-most-kept">
+        <span class="n">×{keeperStats.top}</span>
+        <span class="l">most-kept card</span>
+      </div>
+    {/if}
   </div>
 
   <div class="share-row">
