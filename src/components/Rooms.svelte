@@ -338,6 +338,9 @@
   <header class="rhead">
     <h2>Two phones</h2>
     <p class="sub">Play together when you are both on, or leave it open and take your move when you can.</p>
+    {#if rooms.filter((r) => r.yourTurn === true).length > 0}
+      <p class="sub waiting-line" data-testid="rooms-waiting-count">{rooms.filter((r) => r.yourTurn === true).length} room{rooms.filter((r) => r.yourTurn === true).length === 1 ? '' : 's'} waiting on you</p>
+    {/if}
   </header>
 
   {#if rooms.length}
@@ -347,7 +350,7 @@
           <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
             <span class="code">{s.code}</span>
             <span class="game">{s.game === 'unknown' ? 'a game' : s.game}</span>
-            <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
+            <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if s.yourTurn === true}<span class="unread-pill" data-testid="rooms-unread-{s.code}" aria-hidden="true"></span>{/if}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
           </button>
           <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
           <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
@@ -452,6 +455,11 @@
   }
   .room.mine .room-main { border-color: var(--ember); background: rgba(255, 140, 80, 0.1); }
   .code { grid-area: code; font-size: 18px; font-weight: 800; letter-spacing: 0.12em; }
+  .unread-pill {
+    display: inline-block; width: 9px; height: 9px; margin-left: 8px;
+    border-radius: var(--r-pill); background: var(--ember); vertical-align: baseline;
+  }
+  .waiting-line { color: var(--ember-soft); font-weight: 600; }
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
   /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
