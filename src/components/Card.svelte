@@ -628,8 +628,6 @@
     background: rgba(255, 179, 92, 0.10);
     border: 1px solid rgba(255, 179, 92, 0.28);
   }
-  .card.texty .timer .ring,
-  .card.texty .timer svg { display: none; }
 
   .timer {
     /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept

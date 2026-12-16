@@ -43,7 +43,6 @@
   @media (max-height: 500px) {
     .splash { padding: 16px 24px; gap: 10px; }
     .sample { min-height: 64px; padding: 10px 18px; }
-    h2, h1 { font-size: clamp(24px, 5vmin, 34px); }
   }
   .splash {
     width: min(92vw, 640px);
@@ -56,7 +55,6 @@
   }
   .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); animation: breathe 7s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-  h1, h2 { font-size: clamp(30px, 6vmin, 56px); }
   p {
     font-size: clamp(16px, 2.3vmin, 22px);
     line-height: 1.55;

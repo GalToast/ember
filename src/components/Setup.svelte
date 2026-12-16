@@ -534,29 +534,17 @@
   .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
 
   /* the one-line edge summary: a real 44px target, no border chrome, reads as a sentence */
-  .edge-line { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap;
-    min-height: 44px; width: min(100%, 640px); margin: 0 auto; padding: 8px 12px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink); font: inherit; cursor: pointer;
-    font-size: 12.5px; white-space: nowrap; overflow: hidden; }
   .edge-line .dim { overflow: hidden; text-overflow: ellipsis; }
-  .edge-num { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; color: var(--warm, #ffd9a8); }
   .edge-jump { flex: none; font-size: 11.5px; font-weight: 700; color: var(--ember);
     text-decoration: underline; text-underline-offset: 3px; }
-  .heat-picker {
-    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px;
-    width: min(100%, 640px); padding: 10px 14px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--edge);
-  }
   /* MEASURED ON THE S23 (2026-11-27): this label is a `<label for="heat-ceiling">`, so tapping it
      activates the select — it is a tap target, and it measured 124.6 x 19.7 CSS px. The journeys missed
      it because their selector listed button/a/input/select but not a standalone label[for]; the device
      CDP measurement caught it. The floor applies to the whole label box, not to its 12px text. */
-  .heat-picker label { display: flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   .heat-picker select { min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; }
   /* MEASURED 2026-11-26: the LABEL is the tap target for this checkbox, and in landscape (780x360) the
      copy fits on one line, so the label measured 41px — under the 44px floor — while portrait measured
      56px and looked fine. The floor is on the label, not the 20px box. */
-  .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
   .consent-check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--ember); }
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
@@ -699,7 +687,6 @@
   /* The deck CHIPS are gone (replaced by the heat matrix, 2026-11-28), so this container must not keep a
      flex/grid row built for pills: as a flex item the matrix was squashed to min-content and rendered at
      ~138 CSS px on the phone — cells became slivers and labels clipped. It is a block that stretches. */
-  .decks { display: block; width: 100%; max-width: 100%; }
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 36px; font-size: clamp(11px, 1.5vmin, 13px);
@@ -707,33 +694,17 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     transition: all 0.2s var(--spring);
   }
-  .dchip:active { transform: scale(0.96); }
   .dchip:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .dchip .count { font-size: 11px; font-weight: 400; }
   /* S23 play-test defect 2b (2026-11-10): `.off` used to be opacity:0.3, which reads as
      DISABLED/AVAILABLE-NO rather than DESELECTED. Measured on device: the Inferno chip had
      enabled=true, clickable=true, checked=false - it was fully tappable, just not selected,
      and it looked broken next to five orange neighbours. A toggle must look unselected, not
      unavailable: dim the SURFACE only, keep the label at full contrast and the border intact. */
-  .dchip.off {
-    background: rgba(255, 255, 255, 0.02);
-    border-color: var(--edge);
-    color: var(--ink-dim);
-    opacity: 1;
-  }
   .dchip.off .count { opacity: 0.75; }
-  .dchip.on {
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
-    border-color: var(--ember);
-    color: var(--ink);
-    box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
-  }
   .dchip.adult:not(.off) { border-color: rgba(255, 82, 115, 0.45); }
-  .dchip.adult.on { border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 82, 115, 0.2); }
   /* ITEM 1: the Inferno vibe owns the Inferno deck, so its chips are locked while that
      vibe is active. The ACTIVE chip keeps full contrast (it is the current choice, locked);
      only the unselected ones dim. */
-  .dchip:disabled { cursor: not-allowed; }
   .dchip:disabled.off { opacity: 0.45; }
 
   /* ITEM 1: the deck summary line under the vibe tiles. */
@@ -746,16 +717,13 @@
   .linkbtn:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
 
   /* ITEM 1: the demoted deck selector. */
-  .advanced { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
   .adv-toggle {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center;
     padding: 9px 18px; border-radius: var(--r-pill); min-height: 44px; /* 44px floor */
     background: transparent; border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.2s var(--spring), border-color 0.2s var(--spring);
   }
-  .adv-toggle:hover { color: var(--ink); border-color: var(--edge-strong); }
   .adv-toggle:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .adv-body { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .adv-copy { font-size: 12.5px; text-align: center; max-width: 46ch; }
 
   /* ITEM 1: the safety rails, one compact panel before the night starts. */
@@ -833,9 +801,7 @@
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
   .go-row .rails-d summary { padding: 2px 2px; }
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  .cta-row { display: flex; flex-direction: column; gap: 12px; width: min(92vw, 560px); }
   .cta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-  .cta .start { align-self: center; }
   @media (min-width: 1000px) {
     /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
      item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
@@ -881,23 +847,16 @@
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
   .go-row .rails-d summary { padding: 2px 2px; }
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  .cta-row {
-      width: min(92vw, 860px);
-      display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: end;
-    }
     .cta-row .rails { width: 100%; }
     /* the Inferno warning is a full-width panel, not a column beside the rails */
-    .cta-row .warning { grid-column: 1 / -1; width: 100%; }
     /* four vibes in one row instead of two by two — the same row the old deck pills had */
     .picker { width: min(92vw, 860px); }
 
-    .advanced { width: min(92vw, 860px); }
   }
 
   /* ITEM 1: why the start button is disabled, said right there. */
   .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
   /* inside the Inferno warning the reason is a full-width row directly above the button */
-  .warning .start-reason { flex: 1 0 100%; text-align: left; margin-bottom: 2px; }
 
   .warning {
     width: min(92vw, 560px);
@@ -909,9 +868,7 @@
   .warning > :global(svg) { color: var(--ember-soft); flex: none; }
   .warning div { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: clamp(13px, 1.7vmin, 15px); }
   .warning strong { color: var(--ember-soft); }
-  .warning input { min-height: 44px; padding: 10px 14px; font-size: 15px; }
   .warning .btn { min-height: 48px; padding: 10px 22px; }
-  .start { font-size: clamp(17px, 2.4vmin, 22px); padding: 17px 42px; }
   .start:not(:disabled) { animation: startGlow 2.5s ease-in-out infinite; }
   @keyframes startGlow {
     0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
@@ -1026,9 +983,7 @@
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
   .go-row .rails-d summary { padding: 2px 2px; }
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  .cta-row { display: contents; }
     .cta { order: 1; width: min(92vw, 560px); }
-    .advanced { order: 2; }
     .rails { order: 3; width: min(92vw, 560px); }
     .more { order: 4; }
     .wrap { gap: 9px; padding-block: 14px; }
@@ -1058,7 +1013,6 @@
 
     .m-blurb { display: none; }
     .mode { padding: 7px 9px; }
-    .start { padding: 10px 26px; font-size: 15px; }
     .rails-d > summary { padding-block: 4px; }
   }
 
@@ -1116,7 +1070,6 @@
      rules it overrides loses to source order, which is how the first attempt "did nothing". */
   @media (max-height: 660px) {
     .teach { display: none; }
-    .hero h1, h1 { font-size: 19px; margin: 4px 0 0; }
     .brand { font-size: 10.5px; }
     .names { margin-top: 8px; }
     .plabel { display: none; }
@@ -1158,9 +1111,7 @@
     /* Tracks only shrink if their children do; the fixed widths below are single-column sizes and would
        otherwise push straight back out of the column. */
     .wrap > * { min-width: 0; max-width: 100%; }
-    .names, .picker, .cta-row, .advanced { width: 100%; }
     .go-row { width: 100%; }
-    .hero { grid-area: head; }
     .names { grid-area: names; }
     .picker { grid-area: strip; }
     .matrix-inline { grid-area: matrix; }

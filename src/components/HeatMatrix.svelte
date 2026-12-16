@@ -265,23 +265,13 @@
     color: var(--ink, #f2efff);
     margin-right: 3px;
   }
-  .mx-line .none { color: var(--good, #7ec98a); }
   .mx-hero b {
     font: 600 30px/1 var(--serif, Georgia, serif);
     letter-spacing: -0.5px;
     margin-right: 5px;
   }
-  .mx-hero span,
-  .mx-side span {
-    font-size: 11px;
-    color: var(--ink-dim, #a49bb8);
-  }
   .mx-side {
     text-align: right;
-  }
-  .mx-side b {
-    display: block;
-    font-size: 13px;
   }
   .mx-side b.none {
     color: var(--good, #7ec98a);
@@ -505,34 +495,11 @@
   }
   .mx-rail-inner::before { right: 8px; background: var(--edge-strong); }
   .mx-rail-inner::after { width: calc(var(--edge-pct, 50%) - 8px); background: var(--ember); opacity: 0.85; }
-  .mx-ticks {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    gap: 3px;
-    font-size: 8.5px;
-    color: rgba(255, 255, 255, 0.35);
-    text-align: center;
-  }
   .mx-ticks .on {
     color: var(--ember, #ff7a3d);
     font-weight: 700;
   }
 
-  .mx-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 10px;
-    font-size: 9.5px;
-    color: rgba(255, 255, 255, 0.42);
-    letter-spacing: 0.04em;
-  }
 
   /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
   .mx-locked {
@@ -621,24 +588,8 @@
     color: rgba(255, 255, 255, 0.42);
     letter-spacing: 0.02em;
   }
-  .mx-key i {
-    display: inline-block;
-    width: 11px;
-    height: 7px;
-    border-radius: 2px;
-    margin-right: 3px;
-    vertical-align: middle;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-  }
   .mx-key .k-awake {
     background: var(--ember, #ff7a3d);
-  }
-  .mx-key .k-asleep {
-    background: repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.3) 0 2px,
-      rgba(255, 255, 255, 0.08) 2px 4px
-    );
   }
   .mx-key .k-off {
     border-style: dashed;
