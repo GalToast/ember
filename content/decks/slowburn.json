@@ -10,6 +10,7 @@
       "type": "truth",
       "level": 3,
       "text": "Describe our best kiss in detail. The other person is not allowed to interrupt until you're finished.",
+      "soften": "Describe our best kiss in detail, uninterrupted. Details are compliments; take your time.",
       "love": "words"
     },
     {
@@ -39,6 +40,7 @@
       "type": "truth",
       "level": 3,
       "text": "What do you think about when we're apart? Be specific — moments, not summaries.",
+      "soften": "Share one specific moment you think about when we're apart. Moments over summaries; small is plenty.",
       "love": "words"
     },
     {
@@ -69,6 +71,7 @@
       "type": "truth",
       "level": 3,
       "text": "When was the last time you felt genuinely wanted by me? What was I doing right?",
+      "soften": "Recall the last time you felt genuinely wanted by me, and what I was doing right. Credit given precisely.",
       "love": "words"
     },
     {
@@ -89,6 +92,7 @@
       "level": 3,
       "together": true,
       "text": "Trade answers: what makes you feel wanted — the chase, the being-taken-care-of, or something you have never named?",
+      "soften": "Trade answers: what makes you feel wanted — the chase, being taken care of, or something unnamed? Name your flavor.",
       "love": "words"
     },
     {
@@ -119,6 +123,7 @@
       "type": "truth",
       "level": 3,
       "text": "Finish this: 'the moment I knew I was done for was…' Fill in every detail you remember.",
+      "soften": "Finish this: 'the moment I knew I was done for was…' Fill in the details you remember. Approximate is allowed.",
       "love": "words"
     },
     {
@@ -139,6 +144,7 @@
       "level": 4,
       "bomb": true,
       "text": "Name the curiosity you have never brought up — the one that sneaks in when you watch their mouth. Say it out loud.",
+      "soften": "Name the curiosity you haven't brought up — the one that sneaks in watching their mouth. Say it small and out loud.",
       "love": "words"
     },
     {
@@ -171,6 +177,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about the last time a simple look from them made the air feel heavier.",
+      "soften": "Tell them about the last time a simple look from them made the air feel heavier. Heavy air is a compliment.",
       "love": "words"
     },
     {
@@ -179,6 +186,7 @@
       "type": "truth",
       "level": 3,
       "text": "What is one quiet way they pull you in that still catches you off guard?",
+      "soften": "Share one quiet way they pull you in that still catches you off guard. Off-guard beats grand.",
       "love": "touch"
     },
     {
@@ -187,6 +195,7 @@
       "type": "truth",
       "level": 3,
       "text": "Share a memory of a kiss that lingered longer than it needed to and why it stayed with you.",
+      "soften": "Share a memory of a kiss that lingered longer than needed, and why it stayed with you. Lingering is the genre.",
       "love": "time"
     },
     {
@@ -195,6 +204,7 @@
       "type": "truth",
       "level": 3,
       "text": "Describe the kind of tension you most want to build between you tonight.",
+      "soften": "Describe the kind of tension you'd most like to build tonight — distance, pause, or nearness. One kind, done well.",
       "love": "words"
     },
     {
@@ -203,6 +213,7 @@
       "type": "truth",
       "level": 3,
       "text": "When did you most recently feel that slow pull of wanting them closer without rushing?",
+      "soften": "Recall when you most recently felt that slow pull to want them closer, unhurried. Stay in the memory a moment.",
       "love": "time"
     },
     {
@@ -211,6 +222,7 @@
       "type": "truth",
       "level": 3,
       "text": "What small detail about the way they kiss or lean in makes you want to stay right there?",
+      "soften": "Name one small detail in how they kiss or lean in that makes you want to stay right there. Staying is the point.",
       "love": "touch"
     },
     {
@@ -364,6 +376,7 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the kind of kiss that makes time feel slower for both of you.",
+      "soften": "Talk about the kind of kiss that makes time feel slower for both of you. Then do a slow-motion sample.",
       "love": "words"
     },
     {
@@ -372,6 +385,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what builds the best tension between you — distance, nearness, or the almost-touch.",
+      "soften": "Share what builds your best tension — distance, nearness, or the almost-touch. Almost usually wins; vote with evidence.",
       "love": "time"
     },
     {
@@ -380,6 +394,7 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss a quiet moment of attraction from the past week that neither of you mentioned at the time.",
+      "soften": "Recall a quiet moment of attraction from this past week neither of you mentioned. Unmentioned moments make the best confessions.",
       "love": "words"
     },
     {
@@ -388,6 +403,7 @@
       "type": "topic",
       "level": 3,
       "text": "What small, specific thing do you both want more of when the night turns slow and close?",
+      "soften": "Name one small, specific thing you both want more of when the night turns slow and close. Specific beats romantic.",
       "love": "touch"
     },
     {
@@ -396,6 +412,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about a shower or bath fantasy you've had that involves both of you and plenty of warm water.",
+      "soften": "Share a shower or bath fantasy involving both of you and plenty of warm water. Warmth first; imagination does the rest.",
       "love": "touch"
     },
     {
@@ -404,6 +421,7 @@
       "type": "truth",
       "level": 3,
       "text": "What is one scent of theirs that immediately pulls up a close memory?",
+      "soften": "Name one scent of theirs that immediately pulls up a close memory. Scent reports are love letters.",
       "love": "touch"
     },
     {
@@ -412,6 +430,7 @@
       "type": "truth",
       "level": 3,
       "text": "Describe how you would undress them with your eyes first if you had a full minute to just look.",
+      "soften": "Describe how you'd undress them with your eyes given a full minute to look. Looking is allowed to be the whole act.",
       "love": "words"
     },
     {
@@ -420,6 +439,7 @@
       "type": "truth",
       "level": 3,
       "text": "Share a waking-up-together fantasy — the light, the temperature, the first touch.",
+      "soften": "Share a waking-up-together fantasy — the light, the temperature, the first touch. Morning details, told slowly.",
       "love": "time"
     },
     {
@@ -428,6 +448,7 @@
       "type": "truth",
       "level": 3,
       "text": "What kind of thunderstorm-and-candles atmosphere makes you want to stay in and get closer?",
+      "soften": "Describe the thunderstorm-and-candles atmosphere that makes you want to stay in and get closer. Weather permitting is optional; candles encouraged.",
       "love": "time"
     },
     {
@@ -436,6 +457,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them one place on your body that always softens when their hands spend time there.",
+      "soften": "Tell them one place on your body that always softens when their hands spend time there. Point it out; hands can investigate kindly.",
       "love": "touch"
     },
     {
@@ -444,6 +466,7 @@
       "type": "truth",
       "level": 3,
       "text": "What slow kitchen moment between you still feels quietly charged when you remember it?",
+      "soften": "Recall a slow kitchen moment between you that still feels quietly charged. Ordinary rooms, charged moments — retell one.",
       "love": "time"
     },
     {
@@ -452,6 +475,7 @@
       "type": "truth",
       "level": 4,
       "text": "Describe the most lingering way you want to be touched right after a shared shower while skin is still warm.",
+      "soften": "Describe the most lingering way you want to be touched right after a shared shower, skin still warm. Warm skin, slow hands, no rushing the cooldown.",
       "love": "touch"
     },
     {
@@ -660,6 +684,7 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the kind of post-shower or late-night skin-to-skin energy that feels most comforting to both of you.",
+      "soften": "Talk about the post-shower, late-night skin-to-skin energy that feels most comforting to both of you. Comfort is the headline; closeness is the method.",
       "love": "touch"
     },
     {
@@ -668,6 +693,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary.",
+      "soften": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary, for you. Charged ordinary is the best kind.",
       "love": "time"
     },
     {
@@ -676,6 +702,7 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss the difference between a quick kiss and the kind that rearranges the rest of the evening.",
+      "soften": "Discuss the difference between a quick kiss and the kind that rearranges the rest of the evening. Name tonight's preferred category.",
       "love": "touch"
     },
     {
@@ -684,6 +711,7 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about scent, skin, and the small physical details that make you feel most at home with each other.",
+      "soften": "Talk about scent, skin, and the small physical details that make you feel most at home with each other. Inventory your favorite details.",
       "love": "touch"
     },
     {
@@ -733,6 +761,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about a time a simple cheek touch with their thumb stayed with you longer than expected.",
+      "soften": "Tell them about a time a simple thumb brush on your cheek stayed with you longer than expected. Cheek touches are small change with big interest.",
       "love": "touch"
     },
     {
@@ -741,6 +770,7 @@
       "type": "truth",
       "level": 3,
       "text": "What is one physical feature of theirs you could appreciate out loud for a full minute?",
+      "soften": "Appreciate one physical feature of theirs out loud for a full minute. Timed admiration is a legitimate love language.",
       "love": "words"
     },
     {
@@ -749,6 +779,7 @@
       "type": "truth",
       "level": 3,
       "text": "Describe the lazy-Sunday-morning energy you most want to wake up inside together.",
+      "soften": "Describe the lazy-Sunday-morning energy you most want to wake up inside together. No alarms were harmed.",
       "love": "time"
     },
     {
@@ -757,6 +788,7 @@
       "type": "truth",
       "level": 3,
       "text": "What does it feel like when they watch you get ready and you notice?",
+      "soften": "Describe what it feels like when they watch you get ready and you notice. Being witnessed doing ordinary things is its own intimacy.",
       "love": "time"
     },
     {
@@ -765,6 +797,7 @@
       "type": "truth",
       "level": 3,
       "text": "Share a late-night whisper you've held back that still wants to be said.",
+      "soften": "Share a late-night whisper you've held back that still wants to be said. Whispers count double after midnight.",
       "love": "words"
     },
     {
@@ -773,6 +806,7 @@
       "type": "truth",
       "level": 3,
       "text": "Where along your collarbone or neck do fingertips feel the most electric?",
+      "soften": "Point to where along your collarbone or neck fingertips feel most electric. A guided tour, fingertip-paced.",
       "love": "touch"
     },
     {
@@ -951,6 +985,7 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day.",
+      "soften": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day. Choose tonight's ending deliberately.",
       "love": "touch"
     },
     {
@@ -959,6 +994,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what lazy-Sunday-morning energy needs in order to stay unbroken.",
+      "soften": "Share what lazy-Sunday-morning energy needs in order to stay unbroken. Guard the unbrokenness together; phones can wait outside.",
       "love": "time"
     },
     {
@@ -967,6 +1003,7 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen.",
+      "soften": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen. Name yours; rituals are just love with a schedule.",
       "love": "touch"
     }
   ]
