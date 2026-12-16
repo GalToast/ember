@@ -156,6 +156,18 @@ if (args.includes('--check')) {
   process.exit(0);
 }
 
+// #20 receipt SLA: every summary carries the HEAD it measured (rooms-qa anchor
+// pattern) so a green can never be read against a head it has already left,
+// plus the landing checklist the receipt must answer.
+const gitHead = () => {
+  try {
+    const head = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
+    const dirty = spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').filter(Boolean).length;
+    return dirty ? `${head} (${dirty} dirty)` : head;
+  } catch { return 'unknown'; }
+};
+const headAnchor = gitHead();
+
 const started = Date.now();
 let ran = 0;
 for (const argv of UNIT_TESTS) {
@@ -165,12 +177,13 @@ for (const argv of UNIT_TESTS) {
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   ran++;
   if (run.status !== 0) {
-    console.error(`\nUNIT RUN FAIL at ${label} (${secs}s, exit ${run.status}) — ${ran - 1}/${UNIT_TESTS.length} suites passed before it`);
+    console.error(`\nUNIT RUN FAIL at ${label} (${secs}s, exit ${run.status}) — ${ran - 1}/${UNIT_TESTS.length} suites passed before it}  [HEAD ${headAnchor}]`);
     process.exit(run.status ?? 1);
   }
   console.log(`  ✓ ${label} ${secs}s`);
 }
-console.log(`\nALL ${UNIT_TESTS.length} UNIT SUITES PASS in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+console.log(`\nALL ${UNIT_TESTS.length} UNIT SUITES PASS in ${((Date.now() - started) / 1000).toFixed(1)}s  [HEAD ${headAnchor}]`);
+console.log('landing checklist: receipt posted? counts/baseline regenerated if touched? branches merge-clean?');
 if (orphans.length) {
   console.error(`WARN orphan unit tests (not run): ${orphans.join(', ')} — add them to UNIT_TESTS`);
   process.exit(1);
