@@ -6,6 +6,12 @@ export type State = {
 	nightsAbandoned: number;
 	lastCardReached: number;
 	returningSessions: number;
+	/** Distribution counters (support #47/#48): aggregate-only telemetry,
+	 *  never displayed as a grade. Optional-tolerant via parse defaults. */
+	installShown: number;
+	installAccepted: number;
+	installDismissed: number;
+	recapShares: number;
 };
 
 /**
@@ -64,6 +70,20 @@ export function recordSessionStart(_now: number, state: State): State {
 	};
 }
 
+/** Distribution counters (support #47/#48): pure +1 reducers, same pattern. */
+export function recordInstallShown(state: State): State {
+	return { ...state, installShown: (state.installShown ?? 0) + 1 };
+}
+export function recordInstallAccepted(state: State): State {
+	return { ...state, installAccepted: (state.installAccepted ?? 0) + 1 };
+}
+export function recordInstallDismissed(state: State): State {
+	return { ...state, installDismissed: (state.installDismissed ?? 0) + 1 };
+}
+export function recordRecapShare(state: State): State {
+	return { ...state, recapShares: (state.recapShares ?? 0) + 1 };
+}
+
 /**
  * serialize(state) – convert state to JSON string. Never throws on any input.
  */
@@ -87,6 +107,10 @@ export function parse(raw: string | null): State {
 			nightsAbandoned: 0,
 			lastCardReached: 0,
 			returningSessions: 0, // JSON parse fallback: garbage input yields fresh state
+			installShown: 0,
+			installAccepted: 0,
+			installDismissed: 0,
+			recapShares: 0,
 		};
 	}
 	try {
@@ -97,6 +121,10 @@ export function parse(raw: string | null): State {
 			nightsAbandoned: Number(parsed.nightsAbandoned) || 0,
 			lastCardReached: Number(parsed.lastCardReached) || 0,
 			returningSessions: Number(parsed.returningSessions) || 0,
+			installShown: Number(parsed.installShown) || 0,
+			installAccepted: Number(parsed.installAccepted) || 0,
+			installDismissed: Number(parsed.installDismissed) || 0,
+			recapShares: Number(parsed.recapShares) || 0,
 		};
 	} catch {
 		return {
@@ -105,6 +133,10 @@ export function parse(raw: string | null): State {
 			nightsAbandoned: 0,
 			lastCardReached: 0,
 			returningSessions: 0, // JSON parse fallback: garbage input yields fresh state
+			installShown: 0,
+			installAccepted: 0,
+			installDismissed: 0,
+			recapShares: 0,
 		};
 	}
 }
@@ -117,11 +149,19 @@ export function summarize(state: State): {
 	nightsCompleted: number;
 	lastCardReached: number;
 	returningSessions: number;
+	installShown: number;
+	installAccepted: number;
+	installDismissed: number;
+	recapShares: number;
 } {
 	return {
 		nightsStarted: state.nightsStarted,
 		nightsCompleted: state.nightsCompleted,
 		lastCardReached: state.lastCardReached,
 		returningSessions: state.returningSessions,
+		installShown: state.installShown ?? 0,
+		installAccepted: state.installAccepted ?? 0,
+		installDismissed: state.installDismissed ?? 0,
+		recapShares: state.recapShares ?? 0,
 	};
 }

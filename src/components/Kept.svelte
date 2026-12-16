@@ -13,7 +13,7 @@
   //
   // Sources: localStorage['ember.counters'] (session counters) and localStorage['ember.book'] (the
   // shared record). Both are read defensively — a corrupt value shows an empty record, never an error.
-  import { parse as parseCounters, summarize as summarizeCounters } from '../lib/instrument/session-counters';
+  import { parse as parseCounters, serialize as serializeCounters, summarize as summarizeCounters, recordRecapShare } from '../lib/instrument/session-counters';
   import { noteStorageWrite } from '../lib/game.svelte';
   import { parse as parseBook, summarize as summarizeBook, amend as amendBook, serialize as serializeBook, type Book } from '../lib/record/book';
   import { buildRecapLines, shareRecapPng } from '../lib/record/recap';
@@ -37,6 +37,15 @@
     shareMsg = '';
     try {
       const outcome = await shareRecapPng(buildRecapLines(counters, book));
+      if (outcome === 'shared' || outcome === 'downloaded') {
+        // #48: recap-share observation (aggregate count only, localStorage)
+        try {
+          const next = recordRecapShare(parseCounters(localStorage.getItem(COUNTERS_KEY)));
+          localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
+          counters = next;
+          noteStorageWrite(true);
+        } catch { noteStorageWrite(false); }
+      }
       shareMsg = outcome === 'shared' ? 'Shared.' : outcome === 'downloaded' ? 'Downloaded the card.' : '';
     } catch {
       shareMsg = 'Could not make the card here — your record is safe on this phone.';

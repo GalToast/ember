@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { onMount, tick } from 'svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
@@ -13,6 +13,7 @@
   // under quota/saveData guards (see lib/pwa/prefetch.svelte.ts). Opening Advanced is
   // explicit intent for the full matrix counts, so that path still loads everything.
   import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
+  import { parse as parseCounters, serialize as serializeCounters, recordInstallShown, recordInstallAccepted, recordInstallDismissed, type State as CounterState } from '../lib/instrument/session-counters';
 
   let {
     names = $bindable(),
@@ -120,6 +121,14 @@
   // Install first-run card (below the fold, after the rail): shows until dismissed
   // or installed. Button mirrors Privacy's rule — enabled only by a genuine
   // deferred prompt captured in main.ts, one-shot.
+  // Distribution counters (#47): aggregate-only, same load-modify-save shape as App.countNow.
+  const COUNTERS_KEY = 'ember.counters';
+  function bumpCounter(fn: (s: CounterState) => CounterState) {
+    try {
+      localStorage.setItem(COUNTERS_KEY, serializeCounters(fn(parseCounters(localStorage.getItem(COUNTERS_KEY)))));
+      noteStorageWrite(true);
+    } catch { noteStorageWrite(false); }
+  }
   let installDismissed = $state(localStorage.getItem('ember.install-card-dismissed') === '1');
   let cardInstalled = $state(!!window.__emberInstalled || window.matchMedia?.('(display-mode: standalone)').matches === true);
   let cardInstallReady = $state(!!window.__emberInstallPrompt);
@@ -128,6 +137,7 @@
   onMount(() => {
     const onPrompt = () => { cardInstallReady = true; };
     const onInstalled = () => {
+      bumpCounter(recordInstallAccepted);
       cardInstalled = true;
       cardInstallReady = false;
       window.__emberInstallPrompt = null;
@@ -140,13 +150,16 @@
   async function promptInstallCard() {
     const p = window.__emberInstallPrompt;
     if (!p || cardInstalled) return;
+    bumpCounter(recordInstallShown);
     await p.prompt();
     const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
+    if (choice.outcome !== 'accepted') bumpCounter(recordInstallDismissed);
     window.__emberInstallPrompt = null;
     cardInstallReady = false;
     cardInstallMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from Privacy & data.';
   }
   function dismissInstallCard() {
+    bumpCounter(recordInstallDismissed);
     installDismissed = true;
     try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
   }

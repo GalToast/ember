@@ -66,6 +66,10 @@ const seed = (page) => page.evaluate(() => {
     !!shared && shared.hasFiles && shared.type === 'image/png' && shared.size > 5000,
     JSON.stringify(shared));
   check('status confirms Shared.', (await p1.locator('[data-testid="record"] [role="status"]').last().innerText().catch(() => '')).includes('Shared'));
+  const recapCount = await p1.evaluate(() => {
+    try { return JSON.parse(localStorage.getItem('ember.counters') || '{}').recapShares ?? null; } catch { return null; }
+  });
+  check('recapShares counter incremented (#48)', recapCount === 1, `recapShares=${recapCount}`);
   await ctx1.close();
 
   // Context 2: no navigator.share -> download fallback.
