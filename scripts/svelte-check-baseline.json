@@ -2,12 +2,12 @@
   "version": 1,
   "counts": {
     "src/components/TowerPullRoom.svelte": {
-      "errors": 2,
+      "errors": 24,
       "warnings": 0
     }
   },
   "totals": {
-    "errors": 2,
+    "errors": 24,
     "warnings": 0
   }
 }

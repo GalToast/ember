@@ -280,7 +280,7 @@ if (seed !== null && tower.placements === 0) {
     {:else if tower.phase === 'repair'}
       Paused. Breathe. The tower waits.
     {:else}
-      {nameOf(tower.turn)'s turn — choose a block to pull.
+      {nameOf(tower.turn)}’s turn — choose a block to pull.
     {/if}
   </p>
 
