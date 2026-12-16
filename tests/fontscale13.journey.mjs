@@ -70,6 +70,34 @@ const box = (page, sel) => page.evaluate((s) => {
       b.x >= -1 && b.right <= vw + 1 && b.y >= -1 && b.bottom <= vh + 1,
       JSON.stringify({ x: Math.round(b.x), right: Math.round(b.right), bottom: Math.round(b.bottom) }));
   }
+  // HeatMatrix surface (same Setup screen, census #2): rail + eligible line fit.
+  const ecClip = await p1.evaluate(() => {
+    const el = document.querySelector('[data-testid="eligible-count"]');
+    return el ? el.scrollWidth - el.clientWidth : null;
+  });
+  check('setup: eligible-count not clipped at 1.3', ecClip !== null && ecClip <= 2, `clip=${ecClip}px`);
+  const track = await box(p1, '[data-testid="heat-matrix-track"]');
+  check('setup: heat slider track in viewport at 1.3',
+    !!track && track.x >= -1 && track.right <= vw + 1, track ? JSON.stringify({ x: Math.round(track.x), right: Math.round(track.right) }) : 'missing');
+
+  // Browse surface (census #4): open Browse, re-scale new DOM, chips must fit.
+  await p1.locator('[data-testid="browse-open"]').click().catch(() => {});
+  await p1.waitForTimeout(1500);
+  const browseShown = await p1.evaluate(() =>
+    !!document.querySelector('input[type="search"], [data-testid="browse"]'));
+  if (browseShown) {
+    await applyFontScale(p1);
+    await p1.waitForTimeout(400);
+    check('browse: no horizontal overflow at 1.3', (await hOverflow(p1)) <= 1,
+      'overflow=' + (await hOverflow(p1)) + 'px');
+    const chipOut = await p1.evaluate((w) => {
+      const chips = [...document.querySelectorAll('[data-testid^="chip-"], .chip, .tag-chip')];
+      return chips.filter((c) => { const r = c.getBoundingClientRect(); return r.right > w + 1 || r.x < -1; }).length;
+    }, vw);
+    check('browse: no chip outside viewport at 1.3', chipOut === 0, `out=${chipOut}`);
+  } else {
+    check('browse: surface opened', false, 'browse-open did not land on Browse');
+  }
   await ctx1.close();
 
   // ---- Surface 2: play card (seeded night, card-fit pattern) ----
