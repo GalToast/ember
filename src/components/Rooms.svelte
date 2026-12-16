@@ -115,6 +115,7 @@
   const pushSupported = Boolean(vapidPublic) && !isLoopback() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   let pushOn = $state(false);
   let pushBusy = $state(false);
+  let pushMsg = $state('');
   $effect(() => {
     if (!pushSupported) return;
     void navigator.serviceWorker.ready
@@ -163,8 +164,10 @@
         }
         pushOn = false;
       }
-    } catch {
-      // permission denied / no SW: the toggle just stays off
+    } catch (e) {
+      // Surface the failure name instead of a silent stay-off (device-diagnosable,
+      // prooffind 2026-12-16: subscribe threw with no visible trace).
+      pushMsg = `Could not turn on alerts (${e instanceof Error ? e.name : 'unknown'}).`;
     } finally {
       pushBusy = false;
     }
@@ -344,6 +347,7 @@
         <button class="ghost" type="button" disabled={pushBusy} data-testid="rooms-push-toggle" aria-pressed={pushOn} onclick={togglePush}>
           {pushOn ? 'Move alerts on' : 'Notify me on my turn'}
         </button>
+        {#if pushMsg}<span class="push-msg" role="status">{pushMsg}</span>{/if}
       {/if}
     </div>
   {:else}
@@ -454,6 +458,7 @@
     font-size: 15px;
     color: var(--ink-dim);
   }
+  .push-msg { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
