@@ -200,6 +200,7 @@ if (listOnly) {
   process.exit(0);
 }
 
+const started = Date.now();
 let failed = 0;
 const skipped = [];
 const loudSkips = []; // explicitly-selected suites that skipped: a silent skip here is a false green
@@ -268,11 +269,11 @@ if (bundleSwapped) {
 !! THE SERVED BUNDLE CHANGED DURING THIS RUN: ${servedBundle} -> ${servedAtEnd}`);
   console.error('   Suites did not all test the same build, so this result cannot be read as one verdict.');
 }
+const totalSecs = ((Date.now() - started) / 1000).toFixed(1);
+const scope = only ? 'ALL SELECTED JOURNEY SUITES' : 'ALL JOURNEY SUITES';
 console.log(
   failed
-    ? `\n${failed} of ${files.length} selected journey suite(s) FAILED${timeouts.length ? ' (TIMEOUT — not an assertion verdict)' : ''}  [${anchor}]`
-    : `\nALL ${ran}${only ? ` SELECTED (--only=${only})` : ''} JOURNEY SUITES PASS${
-        skipped.length ? ` (${skipped.length} skipped: precondition missing)` : ''
-      }  [${anchor}]`,
+    ? `\nJOURNEY RUN FAIL — ${ran}/${files.length} in ${totalSecs}s${timeouts.length ? ' (TIMEOUT — not an assertion verdict)' : ''} at ${files[ran]} [${anchor}]`
+    : `\n${scope} PASS — ${ran}/${files.length} in ${totalSecs}s${skipped.length ? ` (${skipped.length} skipped: precondition missing)` : ''} [${anchor}]`,
 );
 process.exit(failed || bundleSwapped ? 1 : 0);

@@ -158,6 +158,18 @@ if (args.includes('--check')) {
 
 const started = Date.now();
 let ran = 0;
+// anchor for the final line
+const anchor = (() => {
+  try {
+    const head = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    const dirty = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).stdout
+      .split(String.fromCharCode(10)).filter(Boolean).length;
+    return dirty ? `${head} (${dirty} dirty files)` : head;
+  } catch {
+    return 'HEAD unknown';
+  }
+})();
+
 for (const argv of UNIT_TESTS) {
   const label = argv[argv.length - 1];
   const t0 = Date.now();
@@ -165,12 +177,14 @@ for (const argv of UNIT_TESTS) {
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   ran++;
   if (run.status !== 0) {
-    console.error(`\nUNIT RUN FAIL at ${label} (${secs}s, exit ${run.status}) — ${ran - 1}/${UNIT_TESTS.length} suites passed before it`);
+    const totalSecs = ((Date.now() - started) / 1000).toFixed(1);
+    console.error(`\nUNIT RUN FAIL — ${ran - 1}/${UNIT_TESTS.length} in ${totalSecs}s at ${label} (exit ${run.status}) [${anchor}]`);
     process.exit(run.status ?? 1);
   }
   console.log(`  ✓ ${label} ${secs}s`);
 }
-console.log(`\nALL ${UNIT_TESTS.length} UNIT SUITES PASS in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+const totalSecs = ((Date.now() - started) / 1000).toFixed(1);
+console.log(`\nALL UNIT SUITES PASS — ${UNIT_TESTS.length}/${UNIT_TESTS.length} in ${totalSecs}s [${anchor}]`);
 if (orphans.length) {
   console.error(`WARN orphan unit tests (not run): ${orphans.join(', ')} — add them to UNIT_TESTS`);
   process.exit(1);

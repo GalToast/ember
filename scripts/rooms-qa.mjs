@@ -57,6 +57,7 @@ const alive = async (url) => {
   }
 };
 
+const started = Date.now();
 let storeProcess = null;
 let storeDir = null;
 let previewProcess = null;
@@ -248,7 +249,9 @@ for (const file of JOURNEYS) {
 }
 
 const failed = results.filter((r) => !r.ok);
-console.log(`\n${failed.length ? `ROOMS QA FAIL (${failed.length} of ${results.length})` : `ROOMS QA PASS (${results.length} journeys)`}  [HEAD ${anchor}]`);
+const totalSecs = ((Date.now() - started) / 1000).toFixed(1);
+const passed = results.length - failed.length;
+console.log(`\n${failed.length ? `ROOMS QA FAIL — ${passed}/${results.length} in ${totalSecs}s` : `ROOMS QA PASS — ${results.length}/${results.length} in ${totalSecs}s`} [HEAD ${anchor}]`);
 // The spawned store (and preview) are live child handles: the event loop never
 // drains on its own, so the cleanup wired to 'exit' would never fire and
 // --spawn-store runs hung forever after printing the verdict, leaking the store.
