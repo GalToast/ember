@@ -141,7 +141,8 @@ export { storageHealth, noteStorageWrite } from './storage-health';
 import { noteStorageWrite as noteWrite } from './storage-health';
 import { noteFailure } from './diagnostics';
 
-export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
+export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: OutcomesTop | null }
+export interface OutcomesTop { skipped: { id: string; count: number }[]; softened: { id: string; count: number }[] }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
 
 export function load(): Persisted {
@@ -362,6 +363,22 @@ function persistRecent(): void {
 /** Cap for per-card outcomes (adaptive step 1): oldest-inserted evicted first. */
 export const OUTCOMES_CAP = 400;
 export type CardOutcome = { skipped: number; softened: number };
+
+/** Night-arc A (2026-12-16): the night's most-skipped / most-softened cards, top 3 each,
+ *  counts only. Carried into the book (NightLog.outcomesTop) at endNight so the recap can
+ *  count what the night measured instead of throwing it away at clearNight. Pure; null when
+ *  nothing was skipped or softened. */
+export function topOutcomes(outcomes: Record<string, CardOutcome> | undefined, n = 3): OutcomesTop | null {
+  if (!outcomes) return null;
+  const pick = (kind: 'skipped' | 'softened') =>
+    Object.entries(outcomes)
+      .map(([id, o]) => ({ id, count: o[kind] }))
+      .filter((e) => e.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, n);
+  const top = { skipped: pick('skipped'), softened: pick('softened') };
+  return top.skipped.length || top.softened.length ? top : null;
+}
 
 /**
  * Pure outcome recorder: returns a NEW outcomes record with `kind` incremented

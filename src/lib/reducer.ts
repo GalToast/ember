@@ -13,7 +13,7 @@
 import type { Card, DeckId } from './schema';
 import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome } from './game.svelte';
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, topOutcomes } from './game.svelte';
 export { loadAllDecks, cardWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
@@ -170,6 +170,7 @@ function endNight(state: State): State {
   const finalLoves = { ...(state.night.loveCounts ?? {}) };
 
   // Persist the night log
+  const outcomesTop = topOutcomes(state.night.outcomes);
   const nights = [...state.persisted.nights, {
     date: new Date().toISOString().slice(0, 10),
     cards: state.night.count,
@@ -179,6 +180,7 @@ function endNight(state: State): State {
       a: 3 - (finalTokens.a ?? 0),
       b: 3 - (finalTokens.b ?? 0),
     },
+    ...(outcomesTop ? { outcomesTop } : null),
   }];
   save({ ...state.persisted, nights });
   clearNight();

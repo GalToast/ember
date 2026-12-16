@@ -4,7 +4,7 @@
   import type { Seed } from '../lib/seeds';
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
-    cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
+    cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number>; outcomesTop?: { skipped: { id: string; count: number }[]; softened: { id: string; count: number }[] } | null }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
     release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */
@@ -215,6 +215,12 @@
         <div class="h-label dim">your nights</div>
         {#each recent as n (n.date + n.mode)}
           <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
+          {#if n.outcomesTop?.skipped?.length}
+            <span class="h-chip" data-testid="night-outcomes-skipped">skipped most ×{n.outcomesTop.skipped[0].count}</span>
+          {/if}
+          {#if n.outcomesTop?.softened?.length}
+            <span class="h-chip" data-testid="night-outcomes-softened">softened most ×{n.outcomesTop.softened[0].count}</span>
+          {/if}
         {/each}
       </div>
     {/if}
