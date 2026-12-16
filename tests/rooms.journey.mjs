@@ -39,6 +39,14 @@ await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 
 check('the hub has a two-phones section', (await page.getByTestId('rooms').count()) === 1);
+// Push primer (#26): explain-before-ask copy renders only when push is
+// supported (hosted build) and permission is still default. Loopback CI
+// builds have no toggle — section skips cleanly there.
+if (await page.getByTestId('rooms-push-toggle').count()) {
+  check('push primer shows before permission ask', (await page.getByTestId('rooms-push-primer').count()) === 1);
+} else {
+  check('push primer section skipped (loopback build)', true);
+}
 // the chips must say which games actually play across two phones — a game can be BOTH one-device and two-phone
 for (const id of ['signal', 'hot-cold', 'trade']) {
   const chip = (await page.getByTestId(`games-game-${id}`).textContent()) || '';
