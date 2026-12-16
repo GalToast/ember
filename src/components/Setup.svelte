@@ -1063,6 +1063,14 @@
      their aria-labels) and the vertical air. Appended last on purpose — a media block placed before the
      rules it overrides loses to source order, which is how the first attempt "did nothing". */
   @media (max-height: 660px) {
+    /* fontscale13-small pin (support #9): at 320x568 + system font_scale 1.3 the
+       Start button sat 22px below the fold (bottom=590 in a 568 viewport) while
+       the page itself did not scroll — unreachable CTA. Shave wrap/header gaps
+       (~6 gaps x ~4px + header) to buy back >=37px at this breakpoint. */
+    .wrap { gap: 6px; padding-bottom: 8px; }
+    header { gap: 6px; }
+    h1 { font-size: 17px; }
+    .brand :global(svg) { width: 18px; height: 18px; }
     .teach { display: none; }
     /* RESTORED 2026-12-16 (a371eeb deleted it with the stale `.hero h1` selector in the same
        list): at 320x568 this keeps the h1 at 19px on ONE line; without it the max-height:780
@@ -1077,7 +1085,10 @@
     .go-row { gap: 2px 8px; }
     .go-row .start-reason { font-size: 10.5px; }
     .consent-chip { min-height: 48px; }
-    .start-btn { height: 48px; }
+    .start-btn { height: 44px; }
+    /* Short-height: vibe blurbs clamp to one line (titles still name every
+       vibe) — the second blurb line cost ~19px at font_scale 1.3. */
+    .mode .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .more { margin-top: 6px; }
   }
 
