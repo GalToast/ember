@@ -53,7 +53,7 @@ export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult:
   afterdark: { name: 'After Dark', adult: true, cards: 150 },
   curious: { name: 'Curious', adult: true, cards: 150 },
   inferno: { name: 'Inferno', adult: true, cards: 200 },
-  extreme: { name: 'Extreme', adult: true, cards: 600 },
+  extreme: { name: 'Extreme', adult: true, cards: 620 },
   mindfuck: { name: 'Mindfuck', adult: true, cards: 400 },
 };
 
