@@ -6,6 +6,7 @@ import {
   initialTower,
   pull,
   steady,
+  coolBlock,
   resumeBuild,
   mulberry32,
   type TowerState,
@@ -32,6 +33,8 @@ export interface PullEvent {
 
 export interface SteadyEvent {
   type: 'steady';
+  /** actor who spends the token (turn player asking, or partner steadying) */
+  by: 'a' | 'b';
 }
 
 export interface PauseEvent {
@@ -47,6 +50,13 @@ export interface RedealEvent {
   seed: number;
 }
 
+export interface CoolEvent {
+  type: 'cool';
+  blockId: string;
+  /** who spends the token (either seat may cool prep) */
+  by: 'a' | 'b';
+}
+
 // Union of all tower-room events
 export type TowerRoomEvent =
   | InitEvent
@@ -54,7 +64,8 @@ export type TowerRoomEvent =
   | SteadyEvent
   | PauseEvent
   | ResumeEvent
-  | RedealEvent;
+  | RedealEvent
+  | CoolEvent;
 
 // ---------------------------------------------------------------------------
 // Reducer: applyEvent(state, ev) -> new state
@@ -74,7 +85,7 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
       return pull(state, ev.blockId, rng, ev.tremble ?? 0.5).state;
 
     case 'steady':
-      return steady(state, state.turn); // steady uses turn from state
+      return steady(state, ev.by); // actor spends own token (schema fix: was turn-implicit)
 
     case 'pause':
       return {
@@ -88,6 +99,9 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
 
     case 'redeal':
       return initialTower(buildDeckFromSeed(ev.seed));
+
+    case 'cool':
+      return coolBlock(state, ev.blockId, ev.by);
 
     default:
       // TypeScript will catch exhaustiveness, but runtime safety

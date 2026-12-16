@@ -25,8 +25,8 @@ function makePull(blockId, roll, tremble) {
   return { type: 'pull', blockId, roll, tremble };
 }
 
-function makeSteady() {
-  return { type: 'steady' };
+function makeSteady(by = 'a') {
+  return { type: 'steady', by };
 }
 
 function makePause() {

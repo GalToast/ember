@@ -112,7 +112,7 @@ function mapEvent(ev: { seq: number; seat: Seat; type: string; payload: unknown;
         tremble: (ev.payload as { tremble?: number }).tremble,
       };
     case 'steady':
-      return { type: 'steady' };
+      return { type: 'steady', by: ev.seat };
     case 'pause':
       return { type: 'pause' };
     case 'resume':
@@ -179,11 +179,12 @@ function doPull(blockId: string) {
 // ---------------------------------------------------------------------------
 
 function doSteady() {
-  tower = applyEvent(tower, { type: 'steady' });
-  localLog = [...localLog, { type: 'steady' }];
+  const ev = { type: 'steady', by: seat } as const;
+  tower = applyEvent(tower, ev);
+  localLog = [...localLog, ev];
   client.send('move', {
     type: 'move',
-    payload: { type: 'steady' },
+    payload: ev,
     at: Date.now(),
   });
 }

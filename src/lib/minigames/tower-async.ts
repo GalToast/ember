@@ -1,0 +1,128 @@
+/**
+ * Tower Async — play-by-notification move exchange (redesign spine #1).
+ *
+ * The move LOG is the game: a sequenced chain of tower-room events persisted
+ * as one blob (rooms-store blob / localStorage hot-seat). Each phone replays
+ * the same log through the same engine (tower-room.applyEvent) whenever it
+ * opens — sync, async, and hot-seat are three tempos of ONE replay.
+ *
+ * Validation is local and strict: seq must be monotonic, pulls/cools come
+ * only from the seat whose turn the replayed state says it is, steady may
+ * come from either seat (the partner steadies — that asymmetry is the game),
+ * pause from either seat in build, resume from either seat in repair/fallen.
+ * A later redeal starts a new deck but CONTINUES the chain (seq never resets),
+ * so a single log can carry a whole evening.
+ */
+import { replay, applyEvent, type TowerRoomEvent } from './tower-room.ts';
+import type { TowerState } from './tower-pull.ts';
+
+export type Seat = 'a' | 'b';
+
+export interface LoggedMove {
+  seq: number;
+  by: Seat;
+  ev: TowerRoomEvent;
+}
+
+export type AsyncLog = LoggedMove[];
+
+export type AppendResult =
+  | { ok: true; log: AsyncLog }
+  | { ok: false; reason: 'seq-gap' | 'wrong-seat' | 'wrong-phase' | 'empty-log' | 'bad-init'; log: AsyncLog };
+
+/** Replay a whole chain to the current TowerState (empty log = fresh tower). */
+export function replayAsync(log: AsyncLog): TowerState {
+  return replay(log.map((m) => m.ev));
+}
+
+export function nextSeq(log: AsyncLog): number {
+  return log.length ? log[log.length - 1].seq + 1 : 0;
+}
+
+/**
+ * Append a move with validation against the replayed state.
+ * seq is assigned by the caller via nextSeq(log) — appendMove verifies it
+ * matches, so two phones appending from the same base cannot fork silently:
+ * the second append sees a seq-gap and must rebase on the fresh log.
+ */
+export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendResult {
+  const expected = nextSeq(log);
+  if (ev.type === 'init') {
+    if (log.length > 0) return { ok: false, reason: 'bad-init', log };
+  } else if (log.length === 0) {
+    return { ok: false, reason: 'empty-log', log };
+  }
+  const state = replayAsync(log);
+  switch (ev.type) {
+    case 'init':
+      break;
+    case 'pull':
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
+      if (by !== state.turn) return { ok: false, reason: 'wrong-seat', log };
+      break;
+    case 'steady':
+      if (state.phase === 'summit') return { ok: false, reason: 'wrong-phase', log };
+      if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
+      break; // either seat may steady (actor spends own token) — the ask is the partner's verb
+    case 'pause':
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
+      break;
+    case 'resume':
+      if (state.phase !== 'repair' && state.phase !== 'fallen')
+        return { ok: false, reason: 'wrong-phase', log };
+      break;
+    case 'cool':
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
+      if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
+      break; // either seat may cool prep; token spender must match actor
+    case 'redeal':
+      break; // either seat, any phase except mid-hold (no holds in async)
+    default:
+      return { ok: false, reason: 'wrong-phase', log };
+  }
+  return { ok: true, log: [...log, { seq: expected, by, ev }] };
+}
+
+/** Wire-form integrity: seq 0..n-1 monotonic, exactly one init at seq 0. */
+export function validateChain(log: AsyncLog): { ok: true } | { ok: false; reason: string; at: number } {
+  if (!log.length) return { ok: false, reason: 'empty', at: 0 };
+  if (log[0].ev.type !== 'init') return { ok: false, reason: 'first move must be init', at: 0 };
+  for (let i = 0; i < log.length; i++) {
+    if (log[i].seq !== i) return { ok: false, reason: `seq gap at ${i}: got ${log[i].seq}`, at: i };
+    if (log[i].ev.type === 'init' && i > 0) return { ok: false, reason: 'duplicate init', at: i };
+  }
+  return { ok: true };
+}
+
+/** Whose move is it? 'done' at summit; 'either' in repair/fallen (rebuild is shared). */
+export function pendingTurn(log: AsyncLog): { seat: Seat } | { either: true } | { done: true } {
+  if (!log.length) return { either: true }; // host to init
+  const state = replayAsync(log);
+  if (state.phase === 'summit') return { done: true };
+  if (state.phase === 'repair' || state.phase === 'fallen') return { either: true };
+  return { seat: state.turn };
+}
+
+// ---- blob persistence (string in/out; storage mechanism is the caller's) ----
+
+export function serializeLog(log: AsyncLog): string {
+  return JSON.stringify({ v: 1, moves: log });
+}
+
+export function parseLog(raw: string | null): AsyncLog {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as { v?: number; moves?: LoggedMove[] };
+    if (parsed.v !== 1 || !Array.isArray(parsed.moves)) return [];
+    return validateChain(parsed.moves).ok ? parsed.moves : [];
+  } catch {
+    return [];
+  }
+}
+
+/** localStorage key for a room-scoped async tower (hot-seat fallback uses 'local'). */
+export function asyncLogKey(roomCode: string): string {
+  return `ember.towerasync.${roomCode}`;
+}
+
+export { applyEvent };
