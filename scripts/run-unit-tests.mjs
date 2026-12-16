@@ -97,6 +97,7 @@ export const UNIT_TESTS = [
   ['tests/rooms-hardening.test.mjs'],
   ['tests/store-watchdog.test.mjs'],
   ['tests/ops-guards.test.mjs'],
+  ['tests/restore-drill.test.mjs'],
   [...STRIP, 'tests/diagnostics.test.mjs'],
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
