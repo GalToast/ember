@@ -66,6 +66,22 @@ async function main() {
   eq('summarize recapShares', sum.recapShares, 2);
   eq('serialize round-trip', parse(serialize(s4)).recapShares, 2);
 
+  // Corrupt-state fuzz corpus (support #4): garbage in -> sane fresh/clamped
+  // state out, never a throw. Negatives/floats clamp to non-negative ints.
+  const garbage = ['', 'null', '[]', '"x"', '42', '{broken', '{"nightsStarted":-3}',
+    '{"nightsStarted":1.7,"recapShares":"9"}', '{"collapsePending":"yes"}',
+    '{"towerPulls":9007199254740993}', '{"coachSeen":null,"strikeToggles":true}'];
+  for (const g of garbage) {
+    const st = parse(g);
+    const sane = ['nightsStarted','nightsCompleted','nightsAbandoned','lastCardReached','returningSessions','coachSeen','coachDismissed','strikeToggles','installPromptShown','installAccepted','installDismissed','recapShares','towerPulls','towerCollapses','towerRebuilds','towerRebuildPlacements']
+      .every((k) => Number.isInteger(st[k]) && st[k] >= 0) && typeof st.collapsePending === 'boolean';
+    ok('fuzz sane: ' + JSON.stringify(g).slice(0, 38), sane, st);
+  }
+  eq('negative clamps to 0', parse('{"nightsStarted":-3}').nightsStarted, 0);
+  eq('float floors', parse('{"nightsStarted":1.7}').nightsStarted, 1);
+  eq('string number coerces clamped', parse('{"recapShares":"9"}').recapShares, 9);
+  eq('collapsePending strict-true only', parse('{"collapsePending":"yes"}').collapsePending, false);
+
   console.log(fails.length === 0 ? `\nSESSION-COUNTERS ALL PASS (${pass} ok)` : `\n${fails.length} FAILED, ${pass} ok`);
   process.exit(fails.length ? 1 : 0);
 }
