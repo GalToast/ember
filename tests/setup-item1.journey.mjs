@@ -415,6 +415,17 @@ async function threadGeometry(page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(200);
 
+
+  // Returning + waiting lines (#15/#18/#6): seed the book (2 nights) + identity (1 room on our turn).
+  await page.evaluate(() => {
+    localStorage.setItem('ember.v1', JSON.stringify({ names: { a: 'Fred', b: 'Christen' }, nights: [{ date: '2026-12-01', cards: 12, mode: 'mixup' }, { date: '2026-12-08', cards: 20, mode: 'mixup' }], retired: [] }));
+    localStorage.setItem('ember.identity.v1', JSON.stringify({ id: 'testidentity', name: 'Fred', rooms: [{ code: 'ABCD', seat: 'a', turn: 'a', game: 'signal', cursor: 0, lastAt: Date.now(), joinedAt: Date.now() }] }));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  await stepThroughSplash(page);
+  check('returning line counts nights', /night #3 of yours/.test(((await page.getByTestId('setup-returning').textContent()) || '')), (await page.getByTestId('setup-returning').textContent()) || '');
+  check('waiting line counts rooms on you', /1 room waiting on you/.test(((await page.getByTestId('setup-waiting').textContent()) || '')), (await page.getByTestId('setup-waiting').textContent()) || '');
   // ---- global sanity ---------------------------------------------------------
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
   check('every button still has an accessible name', unnamed === 0, `${unnamed} unnamed`);

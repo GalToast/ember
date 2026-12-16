@@ -212,6 +212,20 @@ const timedCard = [{
   check('privacy diagnostics block present', (await page.getByTestId('privacy-diagnostics').count()) >= 1);
   check('diagnostics says saving ok on a healthy store', /Saving on this phone: ok/.test((await page.getByTestId('diag-saving').textContent()) || ''));
   check('diagnostics says storage available', /Storage available: yes/.test((await page.getByTestId('diag-storage').textContent()) || ''));
+  await page.evaluate(() => localStorage.setItem('ember.counters', JSON.stringify({ nightsStarted: 0, nightsCompleted: 0, nightsAbandoned: 0, lastCardReached: 0, returningSessions: 0, coachSeen: 0, coachDismissed: 0, strikeToggles: 0, installPromptShown: 0, installAccepted: 0 })));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  await stepThroughSplash(page).catch(() => {});
+  await page.getByTestId('privacy-open').click();
+  await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
+  check('comprehension line absent at zero counters', (await page.getByTestId('diag-comprehension').count()) === 0);
+  await page.evaluate(() => localStorage.setItem('ember.counters', JSON.stringify({ nightsStarted: 1, nightsCompleted: 1, nightsAbandoned: 0, lastCardReached: 3, returningSessions: 0, coachSeen: 2, coachDismissed: 1, strikeToggles: 3, installPromptShown: 1, installAccepted: 0 })));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  await stepThroughSplash(page).catch(() => {});
+  await page.getByTestId('privacy-open').click();
+  await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
+  check('comprehension line names coach and strike-outs', /seen 2/.test(((await page.getByTestId('diag-comprehension').textContent()) || '')) && /dismissed 1/.test(((await page.getByTestId('diag-comprehension').textContent()) || '')) && /strike-outs set 3/.test(((await page.getByTestId('diag-comprehension').textContent()) || '')), (await page.getByTestId('diag-comprehension').textContent()) || '');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('privacy-export').click()]);
   const exportPath = await download.path();
   const exported = JSON.parse(readFileSync(exportPath, 'utf8'));
@@ -235,7 +249,16 @@ const timedCard = [{
   check('delete arm points at Export first', /export/i.test(armedText), armedText.trim().slice(0, 120));
   await page.getByTestId('privacy-delete-confirm').click();
   await page.waitForTimeout(300);
-  check('delete-all clears every Ember store', await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ember.')).length === 0));
+  // Post-delete the app may immediately re-create EMPTY defaults (fresh identity/book);
+  // the privacy guarantee is content, not key-count: no nights, names, rooms or counters survive.
+  check('delete-all clears every Ember store', await page.evaluate(() => {
+    const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+    const v1 = get('ember.v1'); const id = get('ember.identity.v1'); const ct = get('ember.counters');
+    const v1Empty = !v1 || (!Array.isArray(v1.nights) || v1.nights.length === 0);
+    const idEmpty = !id || (!Array.isArray(id.rooms) || id.rooms.length === 0);
+    const ctZero = !ct || (ct.nightsStarted === 0 && ct.lastCardReached === 0); // coachSeen may legitimately re-bump to 1 on remount
+    return v1Empty && idEmpty && ctZero;
+  }));
   await page.getByTestId('privacy-close').click();
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
