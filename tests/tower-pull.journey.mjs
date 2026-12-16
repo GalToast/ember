@@ -95,8 +95,15 @@ await page.waitForTimeout(300);
 check('quick tap aborts free (no placement consumed)', (await builtPct()) === beforeAbort && !(await turnText()).includes('fell'));
 
 // ---- COOL + STEADY tokens ----------------------------------------------------
-await page.locator('.tower-pull .block.legal').first().click();
-await page.waitForTimeout(150);
+// (selection toggles on tap; COOL on a heat-1 block correctly no-ops, so pick a hot one)
+{
+  const legalBlocks = page.locator('.tower-pull .block.legal');
+  const labels = await legalBlocks.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') || ''));
+  const hotIdx = labels.findIndex((l) => /heat (?:[4-9]|10)/.test(l));
+  check('a heat>=4 legal block exists for COOL', hotIdx >= 0, labels[hotIdx] || 'none');
+  await legalBlocks.nth(Math.max(0, hotIdx)).click();
+  await page.waitForTimeout(150);
+}
 const coolBefore = await tokensLeft(/Cool it down/);
 await page.getByRole('button', { name: /Cool it down/ }).click();
 await page.waitForTimeout(200);
