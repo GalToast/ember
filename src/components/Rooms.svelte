@@ -332,6 +332,7 @@
 
   const label = (s: RoomSummary) => roomLine(s);
   const mine = (s: RoomSummary) => s.yourTurn === true;
+  const presenceLine = (s: RoomSummary) => s.presence === 'here' ? 'here now' : 'away — they’ll see this when back';
 </script>
 
 <section class="rooms" data-testid="rooms" data-ready={ready}>
@@ -351,6 +352,7 @@
             <span class="code">{s.code}</span>
             <span class="game">{s.game === 'unknown' ? 'a game' : s.game}</span>
             <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if s.yourTurn === true}<span class="unread-pill" data-testid="rooms-unread-{s.code}" aria-hidden="true"></span>{/if}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
+            <span class="presence" data-testid="room-presence-{s.code}">{presenceLine(s)}</span>
           </button>
           <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
           <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
@@ -438,12 +440,13 @@
   .room { display: flex; align-items: stretch; gap: 6px; }
   .room-main {
     flex: 1;
-    min-height: 56px;
+    min-height: 68px;
     display: grid;
     grid-template-columns: auto 1fr;
-    grid-template-areas: 'code game' 'code line';
+    grid-template-rows: auto auto auto;
+    grid-template-areas: 'code game' 'code line' 'code presence';
     gap: 0 10px;
-    align-items: center;
+    align-items: start;
     text-align: left;
     padding: 8px 12px;
     border-radius: 12px;
@@ -462,6 +465,7 @@
   .waiting-line { color: var(--ember-soft); font-weight: 600; }
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
+  .presence { grid-area: presence; font-size: 11.5px; color: var(--ink-dim); margin-top: 2px; }
   /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
      phone — "your move" on a loopback room is the same lie the hub banner tells about, one row down.
      The tag is the honest footer; the banner is the headline. */

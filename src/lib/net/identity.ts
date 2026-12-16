@@ -28,6 +28,8 @@ export interface StoredRoom {
   partner?: string;
   /** server-issued seat token for this room (http transport only; loopback ignores it). This IS a credential — it lives only in this device's store, never in room state or views. */
   token?: string;
+  /** ms since epoch of the partner's most recent event, as of last sync */
+  partnerLastAt?: number;
 }
 
 export interface Identity {
@@ -110,6 +112,7 @@ function sanitizeRoom(r: StoredRoom): StoredRoom {
     joinedAt: Number.isFinite(r.joinedAt) ? Math.max(0, Math.floor(r.joinedAt)) : 0,
     partner: typeof r.partner === 'string' ? r.partner.slice(0, 40) : undefined,
     token: typeof r.token === 'string' && r.token ? r.token.slice(0, 80) : undefined,
+    partnerLastAt: Number.isFinite(r.partnerLastAt) ? Math.max(0, Math.floor(r.partnerLastAt)) : undefined,
   };
 }
 
@@ -146,6 +149,8 @@ export function upsertRoom(identity: Identity, room: StoredRoom): Identity {
     partner: next.partner ?? existing.partner,
     // A patch that does not carry a token must not erase the stored credential.
     token: next.token ?? existing.token,
+    // partnerLastAt only moves forward (new syncs only increase it)
+    partnerLastAt: Math.max(existing.partnerLastAt ?? 0, next.partnerLastAt ?? 0) || undefined,
   };
   const rooms = identity.rooms.map((r) => (r.code === next.code ? merged : r));
   // keep the most recently touched first
@@ -179,15 +184,23 @@ export interface RoomSummary {
   quietFor: number;
   /** true once the partner has been quiet long enough that a nudge is kind rather than nagging */
   waitingOnThem: boolean;
+  /** ms since epoch of the partner's most recent event, as of last sync */
+  partnerLastAt?: number;
+  /** presence derived from partnerLastAt: 'here' if partner active within threshold, else 'away' */
+  presence: 'here' | 'away';
 }
 
 export const QUIET_MS = 1000 * 60 * 60 * 48;
+/** Presence threshold: partner is 'here' if their last event was within this window. */
+export const PRESENCE_THRESHOLD_MS = 45_000;
 
 export function summarise(identity: Identity, now = Date.now()): RoomSummary[] {
   return identity.rooms
     .map((r) => {
       const yourTurn = r.turn === null ? null : r.turn === r.seat;
       const quietFor = r.lastAt ? Math.max(0, now - r.lastAt) : 0;
+      const partnerLastAt = r.partnerLastAt ?? 0;
+      const presence = partnerLastAt > 0 && now - partnerLastAt < PRESENCE_THRESHOLD_MS ? 'here' : 'away';
       return {
         code: r.code,
         game: r.game,
@@ -198,6 +211,8 @@ export function summarise(identity: Identity, now = Date.now()): RoomSummary[] {
         lastAt: r.lastAt,
         quietFor,
         waitingOnThem: yourTurn === false && quietFor > QUIET_MS,
+        partnerLastAt,
+        presence,
       };
     })
     .sort((a, b) => {

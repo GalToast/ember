@@ -20,7 +20,7 @@
   import { DIAL_ORDER, DIALS, ROUNDS, type Dial, type Readings } from '../lib/minigames/signal';
   import { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
-  import { rememberRoom, getIdentity } from '../lib/net/session';
+  import { rememberRoom, getIdentity, syncPartnerLastAt } from '../lib/net/session';
   import EmberThread from './EmberThread.svelte';
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
@@ -32,8 +32,9 @@
   let busy = $state(false);
 
   const refresh = async () => {
+    let fresh: { seat: 'a' | 'b'; at: number }[] = [];
     try {
-      await client.catchUp();
+      fresh = await client.catchUp();
     } catch (e) {
       // a room that is gone (or a store that is down) must say so, not throw into an effect
       error = String((e as Error).message ?? e);
@@ -41,6 +42,8 @@
     }
     // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
     error = client.lastError ?? '';
+    // Update partner's last event for presence
+    await syncPartnerLastAt(code, seat, fresh);
     view = project(client.events, seat);
     /**
      * ONE WRITE for cursor and turn.

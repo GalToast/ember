@@ -22,7 +22,7 @@
   } from '../lib/net/games/trade-room';
   import { PROMPTS, ROUNDS } from '../lib/minigames/trade';
   import { RoomClient } from '../lib/net/transport';
-  import { syncRoomTurn } from '../lib/net/session';
+  import { syncRoomTurn, syncPartnerLastAt } from '../lib/net/session';
   import type { Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
 
@@ -35,14 +35,17 @@
   let busy = $state(false);
 
   const refresh = async () => {
+    let fresh: { seat: 'a' | 'b'; at: number }[] = [];
     try {
-      await client.catchUp();
+      fresh = await client.catchUp();
     } catch (e) {
       error = String((e as Error).message ?? e);
       return;
     }
     // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
     error = client.lastError ?? '';
+    // Update partner's last event for presence
+    await syncPartnerLastAt(code, seat, fresh);
     view = project(client.events, seat);
     void syncRoomTurn(code, view.mine, seat);
     if (!order.length) order = view.round.promptSet.map((p) => p.id);

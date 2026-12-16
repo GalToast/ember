@@ -157,6 +157,24 @@ export async function syncRoomTurn(code: string, yourMove: boolean, seat: 'a' | 
   });
 }
 
+/**
+ * Update the partner's last event timestamp from a pull response.
+ * Called after a successful pull to keep the home screen's presence signal fresh.
+ */
+export async function syncPartnerLastAt(code: string, seat: 'a' | 'b', events: { seat: 'a' | 'b'; at: number }[]): Promise<void> {
+  const other: 'a' | 'b' = seat === 'a' ? 'b' : 'a';
+  let partnerLastAt = 0;
+  for (const e of events) {
+    if (e.seat === other && Number.isFinite(e.at) && e.at > partnerLastAt) partnerLastAt = e.at;
+  }
+  if (partnerLastAt === 0) return; // no partner events in this pull
+  await mutateIdentity((current) => {
+    const stored = current.rooms.find((r) => r.code === code);
+    if (!stored || (stored.partnerLastAt ?? 0) >= partnerLastAt) return current;
+    return upsertRoom(current, { ...stored, partnerLastAt });
+  });
+}
+
 let refreshInflight: Promise<number> | null = null;
 
 /**
@@ -182,6 +200,8 @@ export function refreshWaitingRooms(): Promise<number> {
           // pull goes out unauthenticated -> 401 -> console error on every foreground check.
           if (room.token) seatTokens.set(seatTokenKey(room.code, room.seat), room.token);
           const pull = await transport.pull(room.code, room.seat, room.cursor);
+          // Update partner's last event timestamp for presence
+          await syncPartnerLastAt(room.code, room.seat, pull.events);
           if (pull.turn === null) continue;
           const mine = pull.turn === room.seat;
           if (mine) waiting++;
