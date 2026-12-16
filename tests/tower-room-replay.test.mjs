@@ -13,7 +13,7 @@
  */
 
 import { replay, applyEvent, mulberry32, buildDeckFromSeed } from '../src/lib/minigames/tower-room.ts';
-import { initialTower } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, legalPulls } from '../src/lib/minigames/tower-pull.ts';
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -137,50 +137,41 @@ const check = (name, ok, detail) => {
 }
 
 // ---- 6. host-log vs guest-replay: identical states (collapse path) -----
+// (Rewritten main-lane: the original used ids 'b3'/'b5' that never exist in a
+// seeded deck (`b<seed>-<i>`), so every pull silently no-op'd and the log
+// ended in redeal — 'fallen' was unreachable. Roll 0.0 < any risk > 0
+// guarantees the collapse the section name promises.)
 
 {
   const seed = 20261216;
-  const hostLog = [
-    makeInit(seed),
-    makePull('b3', 0.42),
-    makeSteady(),
-    makePause(),
-    makeResume(),
-    makePull('b5', 0.88),
-    makeRedeal(seed + 1),
-  ];
-  // Host's view after emitting all events
-  const hostState = replay(hostLog);
-  // Guest replays the same log from scratch
-  const guestState = replay(hostLog);
-  check('host-log == guest-replay (collapse path)', JSON.stringify(hostState) === JSON.stringify(guestState));
-  check('collapsed phase detected', hostState.phase === 'fallen' || guestState.phase === 'fallen');
+  const firstId = buildDeckFromSeed(seed)[0].id;
+  const collapseLog = [makeInit(seed), makePull(firstId, 0.0)];
+  const fallenState = replay(collapseLog);
+  check('roll 0.0 collapses (phase fallen)', fallenState.phase === 'fallen');
+  check('fall pile is non-empty after collapse', fallenState.fallen.length > 0);
+  check('host-log == guest-replay (collapse path)', JSON.stringify(fallenState) === JSON.stringify(replay(collapseLog)));
+  const rebuilt = replay([...collapseLog, makeResume()]);
+  check('resume after collapse returns to build', rebuilt.phase === 'build');
+  const paused = replay([makeInit(seed), makePull(firstId, 0.99), makePause()]);
+  check('pause freezes to repair', paused.phase === 'repair');
 }
 
 // ---- 7. host-log vs guest-replay: identical states (summit path) ---------
+// (Rewritten main-lane: summit needs summitAt=24 successful placements;
+// roll 0.999 beats any risk (max 0.95) so a legal-pull loop summits reliably.)
 
 {
   const seed = 20261217;
-  const hostLog = [
-    makeInit(seed),
-    makePull('b0', 0.3),
-    makeSteady(),
-    makePull('b1', 0.5),
-    makeSteady(),
-    makePull('b2', 0.7),
-    makeSteady(),
-    makePull('b3', 0.4),
-    makeSteady(),
-    makePull('b4', 0.6),
-    makeSteady(),
-    makePull('b5', 0.5),
-    makeSteady(),
-    makeRedeal(seed + 100),
-  ];
-  const hostState = replay(hostLog);
-  const guestState = replay(hostLog);
-  check('host-log == guest-replay (summit path)', JSON.stringify(hostState) === JSON.stringify(guestState));
-  check('summit path state exists', hostState !== undefined);
+  const hostLog = [makeInit(seed)];
+  let st = replay(hostLog);
+  for (let i = 0; i < 80 && st.phase === 'build'; i++) {
+    const legal = legalPulls(st);
+    if (!legal.length) break;
+    hostLog.push(makePull(legal[0].blockId, 0.999));
+    st = replay(hostLog);
+  }
+  check('roll 0.999 legal loop reaches summit', st.phase === 'summit');
+  check('host-log == guest-replay (summit path)', JSON.stringify(st) === JSON.stringify(replay(hostLog)));
 }
 
 // ---- 8. mulberry32 determinism (shared across phones) --------------------
@@ -206,21 +197,14 @@ const check = (name, ok, detail) => {
 // ---- 10. applyEvent smoke test -------------------------------------------
 
 {
-  const state = {
-    phase: 'build',
-    turn: 'a',
-    tokens: { a: 3, b: 3 },
-    layers: [],
-    summitAt: 24,
-    placements: 0,
-    wobble: 0,
-  };
+  const state = initialTower([]);
   // init
   const afterInit = applyEvent(state, makeInit(1));
   check('applyEvent init works', afterInit.phase !== undefined);
-  // pull
-  const afterPull = applyEvent(afterInit, makePull('b0', 0.5));
-  check('applyEvent pull works', afterPull.phase !== undefined);
+  // pull (real deck id, high roll = success path)
+  const realId = afterInit.layers[0][0].id;
+  const afterPull = applyEvent(afterInit, makePull(realId, 0.999));
+  check('applyEvent pull places the block', afterPull.placements === 1 && afterPull.turn === 'b');
   // steady
   const afterSteady = applyEvent(afterPull, makeSteady());
   check('applyEvent steady works', afterSteady.phase !== undefined);

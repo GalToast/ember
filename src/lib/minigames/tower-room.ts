@@ -4,11 +4,14 @@
 
 import {
   initialTower,
-  TowerState,
   pull,
   steady,
   resumeBuild,
-  TowerBlock } from './tower-pull';
+  mulberry32,
+  type TowerState,
+  type TowerBlock } from './tower-pull.ts';
+
+export { mulberry32 };
 
 // ---------------------------------------------------------------------------
 // Event shapes
@@ -68,10 +71,10 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
     case 'pull':
       // rng is a single-value generator () => ev.roll as described in the spec
       const rng = () => ev.roll;
-      return pull(state, ev.blockId, rng);
+      return pull(state, ev.blockId, rng, ev.tremble ?? 0.5).state;
 
     case 'steady':
-      return steady(state, ev.type); // steady uses turn from state
+      return steady(state, state.turn); // steady uses turn from state
 
     case 'pause':
       return {
@@ -97,15 +100,7 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
 // ---------------------------------------------------------------------------
 
 export function replay(events: TowerRoomEvent[]): TowerState {
-  let state: TowerState = {
-    phase: 'build',
-    turn: 'a',
-    tokens: { a: 3, b: 3 },
-    layers: [],
-    summitAt: 24,
-    placements: 0,
-    wobble: 0,
-  };
+  let state: TowerState = initialTower([]); // complete seed shape; init event installs the real deck
 
   for (const ev of events) {
     state = applyEvent(state, ev);
@@ -117,7 +112,7 @@ export function replay(events: TowerRoomEvent[]): TowerState {
 // Helper: build a deterministic block deck from a seed
 // ---------------------------------------------------------------------------
 
-function buildDeckFromSeed(seed: number): TowerBlock[] {
+export function buildDeckFromSeed(seed: number): TowerBlock[] {
   // Mulberry32 PRNG from tower-pull, used deterministically here
   const rng = mulberry32(seed);
 
@@ -132,13 +127,5 @@ function buildDeckFromSeed(seed: number): TowerBlock[] {
   return blocks;
 }
 
-// mulberry32 port from tower-pull (re‑exported for deterministic deck generation)
-export function mulberry32(seed: number): () => number {
-  let t = seed + 0x6D2B79F5;
-  return () => {
-    t = Math.imul(t ^ (t >>> 16), 0x85EBCA6B);
-    t = Math.imul(t ^ (t >>> 13), 0x27D5EB21);
-    t = t ^ t >>> 15;
-    return (t ^ (t >>> 7) ^ t >>> 15) >>> 0 / 0x100000000;
-  };
-}
+// mulberry32 is the engine's own (imported above, re-exported): ONE deck
+// algorithm across hot-seat, rooms, and async surfaces — no local port.
