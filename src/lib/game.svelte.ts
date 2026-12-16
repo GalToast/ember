@@ -200,6 +200,13 @@ export interface NightState {
   timeRemaining?: number;
   /** H07: soften exactly the next dealt card, then clear */
   softenNext?: boolean;
+  /**
+   * Per-card outcomes (adaptive dealing step 1, design: C:/tmp/adaptive-dealing-design.md):
+   * how often this couple skipped / softened each card. Instrumentation ONLY —
+   * draw() does not consume this yet. Optional + capped (OUTCOMES_CAP) so old
+   * persisted nights keep working unchanged.
+   */
+  outcomes?: Record<string, { skipped: number; softened: number }>;
   /** request tokens: 3 per player per night, spent on a playful invitation */
   tokens: { a: number; b: number };
   /** whose turn the night is on (alternates each draw) — token display + fair spending */
@@ -344,6 +351,30 @@ function persistRecent(): void {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrder)); noteWrite(true); } catch { noteWrite(false); }
 }
 
+/** Cap for per-card outcomes (adaptive step 1): oldest-inserted evicted first. */
+export const OUTCOMES_CAP = 400;
+export type CardOutcome = { skipped: number; softened: number };
+
+/**
+ * Pure outcome recorder: returns a NEW outcomes record with `kind` incremented
+ * for `cardId`, evicting oldest-inserted entries past OUTCOMES_CAP. No input
+ * mutation. draw() does not consume outcomes yet (design memo above).
+ */
+export function noteOutcome(
+  outcomes: Record<string, CardOutcome> | undefined,
+  cardId: string,
+  kind: keyof CardOutcome,
+): Record<string, CardOutcome> {
+  const next: Record<string, CardOutcome> = { ...(outcomes ?? {}) };
+  const prev = next[cardId] ?? { skipped: 0, softened: 0 };
+  next[cardId] = { ...prev, [kind]: prev[kind] + 1 };
+  const keys = Object.keys(next);
+  if (keys.length > OUTCOMES_CAP) {
+    for (const k of keys.slice(0, keys.length - OUTCOMES_CAP)) delete next[k];
+  }
+  return next;
+}
+
 /** The one path into `seen`: every dealt card joins tonight AND the rolling window. */
 function noteSeen(id: string): void {
   loadRecent();
@@ -367,6 +398,20 @@ export function forgetRecent(): void {
   recent.clear();
   recentOrder.length = 0;
   persistRecent();
+}
+
+/**
+ * Adaptive weight for one card (step 2): repeat-skipped cards deal less
+ * often, softened cards slightly less. Pure + never zero (a weighted-out
+ * card can never starve a small pool). Inert until outcomes accumulate.
+ */
+export function cardWeight(cardId: string, outcomes?: Record<string, CardOutcome>): number {
+  const o = outcomes?.[cardId];
+  if (!o) return 1;
+  let w = 1;
+  if (o.skipped >= 2) w *= 0.25;
+  if (o.softened >= 1) w *= 0.6;
+  return w;
 }
 
 export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
@@ -424,6 +469,15 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   }
   const bombs = pool.filter((c) => c.bomb);
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
+  else if (ns.outcomes) {
+    // adaptive weighted pick (step 2): weights from per-card outcomes; uniform
+    // whenever no outcomes exist. Hard filters above already decided the pool.
+    let total = 0;
+    const weights = pool.map((c) => { const w = cardWeight(c.id, ns.outcomes); total += w; return w; });
+    let r = Math.random() * total;
+    card = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { card = pool[i]; break; } }
+  }
   else card = pool[Math.floor(Math.random() * pool.length)];
   if (!card) return null;
   noteSeen(card.id);
