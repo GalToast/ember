@@ -102,6 +102,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/count-registry.test.mjs'],
   [...STRIP, 'tests/coverage-report.test.mjs'],
   ['tests/adaptive-outcomes.test.mjs'],
+  [...STRIP, 'tests/nightarc-outcomes.test.mjs'],
   ['tests/check-corpus.test.mjs'],
   ['tests/room-store-backup.test.mjs'],
   ['tests/staging-queue.test.mjs'],
