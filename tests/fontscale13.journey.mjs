@@ -22,13 +22,20 @@ function check(name, cond, detail) {
 
 /** Emulate WebView textZoom: multiply every element's computed font-size. */
 async function applyFontScale(page) {
-  // CI determinism (#8776): with fallback font metrics (bundled Fraunces not yet
-  // loaded) the prompt measures ~35px taller and clip asserts fail spuriously.
-  // Wait for real fonts before scaling; fail LOUD if they never arrive instead
-  // of masquerading as a clip regression.
-  await page.evaluate(() => document.fonts.ready);
-  const fontsStatus = await page.evaluate(() => document.fonts.status);
-  if (fontsStatus !== 'loaded') throw new Error(`fonts not loaded (status=${fontsStatus}) — 1.3 measurements would use fallback metrics; refusing to judge clip geometry`);
+  // CI determinism (#8776/#8809): in CI headless document.fonts.status reports
+  // 'loaded' while the bundled Fraunces Variable face never actually applied —
+  // metrics then fall back (~35px taller prompt) and the clip assert fails
+  // spuriously. Don't trust status: force-load the display face and require a
+  // real loaded match in document.fonts; fail loud with the face table if not.
+  const faces = await page.evaluate(async () => {
+    try { await document.fonts.load('16px "Fraunces Variable"'); } catch { /* reported below */ }
+    return [...document.fonts]
+      .filter((f) => /fraunces/i.test(f.family))
+      .map((f) => `${f.family}|${f.weight}|${f.status}`);
+  });
+  if (!faces.some((s) => s.endsWith('|loaded'))) {
+    throw new Error(`Fraunces Variable face not loaded (${faces.join(', ') || 'no fraunces face registered'}) — 1.3 measurements would use fallback metrics; refusing to judge clip geometry`);
+  }
   return page.evaluate((k) => {
     let n = 0;
     for (const el of document.querySelectorAll('*')) {
