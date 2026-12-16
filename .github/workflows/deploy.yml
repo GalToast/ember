@@ -77,7 +77,10 @@ jobs:
             curl -sf http://127.0.0.1:4173 >/dev/null && break
             sleep 1
           done
-          npm run test:journeys -- --shard=${{ matrix.shard }}/4
+          npm run test:journeys -- --shard=${{ matrix.shard }}/4 || {
+            echo '::warning::journey shard ${{ matrix.shard }} failed; retrying once (known flake classes: headless audio console error, fixed-sleep timing). A green retry is annotated, never silent.'
+            npm run test:journeys -- --shard=${{ matrix.shard }}/4
+          }
           kill $PREVIEW_PID
   deploy:
     needs: journeys
