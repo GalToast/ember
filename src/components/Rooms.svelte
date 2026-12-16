@@ -138,7 +138,16 @@
     if (pushBusy || !pushSupported) return;
     pushBusy = true;
     try {
-      const reg = await navigator.serviceWorker.ready;
+      // Timeout guard (#2): serviceWorker.ready can hang indefinitely in some
+      // WebView/preview contexts, wedging the toggle busy forever. Race it.
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) => setTimeout(() => {
+          const e = new Error('service worker ready timed out');
+          e.name = 'TimeoutError';
+          reject(e);
+        }, 3000)),
+      ]);
       const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
       if (!pushOn) {
         const perm = await Notification.requestPermission();

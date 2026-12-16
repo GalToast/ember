@@ -69,6 +69,12 @@ if [ "$WEBP_COUNT" -eq 0 ]; then
   exit 1
 fi
 
+# --- 1b. corpus parity (support #22/#36): corpus/art-local/registry must agree
+# Fail-loud on drift or an empty corpus (the junction-wipe signature, #8691).
+# Local-build seam only — CI runners have no corpus/art-local by design.
+step "corpus parity check"
+run node scripts/check-corpus.mjs || { echo "FAIL: corpus parity (see above) — refusing to seed/build on drift." >&2; exit 1; }
+
 # --- 2. keystore (release signing) --------------------------------------------
 for f in android/keystore.properties android/ember-release.keystore; do
   if [ ! -f "$f" ]; then
