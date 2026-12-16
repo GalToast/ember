@@ -24,6 +24,7 @@
   import TradeRoom from './TradeRoom.svelte';
   import BlindDrawRoom from './BlindDrawRoom.svelte';
   import TowerPull from './minigames/TowerPull.svelte';
+  import TowerPullAsync from './minigames/TowerPullAsync.svelte';
   import { clientFor, joinRoomFromLink, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -82,6 +83,7 @@
   let room = $state<{ code: string; seat: Seat; client: RoomClient; game: string } | null>(null);
   let towerOpen = $state(false);
   let soloOpen = $state(false);
+  let asyncOpen = $state(false);
   let roomError = $state('');
 
   /** The deep link opens once, and only if this phone is actually in that room. */
@@ -249,6 +251,7 @@
   <div class="tower-launch">
     <button type="button" onclick={() => (towerOpen = true)}>Tower Pull — prototype</button>
     <button type="button" onclick={() => (soloOpen = true)}>Practice Tower — solo</button>
+    <button type="button" onclick={() => (asyncOpen = true)}>Tower Pull — async</button>
   </div>
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
@@ -258,6 +261,11 @@
   {#if soloOpen}
     <div class="room-veil" data-testid="tower-solo-veil">
       <TowerPull solo onclose={() => (soloOpen = false)} />
+    </div>
+  {/if}
+  {#if asyncOpen}
+    <div class="room-veil" data-testid="tower-async-veil">
+      <TowerPullAsync onclose={() => (asyncOpen = false)} />
     </div>
   {/if}
 
