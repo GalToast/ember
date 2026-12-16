@@ -25,6 +25,7 @@
   import BlindDrawRoom from './BlindDrawRoom.svelte';
   import TowerPull from './minigames/TowerPull.svelte';
   import TowerPullAsync from './minigames/TowerPullAsync.svelte';
+  import TowerPhysics from './minigames/TowerPhysics.svelte';
   import { clientFor, joinRoomFromLink, getIdentity } from '../lib/net/session';
   import type { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -84,6 +85,7 @@
   let towerOpen = $state(false);
   let soloOpen = $state(false);
   let asyncOpen = $state(false);
+  let gravOpen = $state(false);
   let roomError = $state('');
 
   /** The deep link opens once, and only if this phone is actually in that room. */
@@ -252,6 +254,7 @@
     <button type="button" onclick={() => (towerOpen = true)}>Tower Pull — prototype</button>
     <button type="button" onclick={() => (soloOpen = true)}>Practice Tower — solo</button>
     <button type="button" onclick={() => (asyncOpen = true)}>Tower Pull — async</button>
+    <button type="button" onclick={() => (gravOpen = true)}>Gravity Tower — prototype</button>
   </div>
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
@@ -266,6 +269,11 @@
   {#if asyncOpen}
     <div class="room-veil" data-testid="tower-async-veil">
       <TowerPullAsync onclose={() => (asyncOpen = false)} />
+    </div>
+  {/if}
+  {#if gravOpen}
+    <div class="room-veil" data-testid="tower-grav-veil">
+      <TowerPhysics onclose={() => (gravOpen = false)} />
     </div>
   {/if}
 
