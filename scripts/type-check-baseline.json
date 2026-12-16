@@ -1,5 +1,13 @@
 {
   "version": 1,
   "signature": "relative-file | ERROR | code | normalized-message",
-  "diagnostics": {}
+  "diagnostics": {
+    "src/components/TowerPullRoom.svelte | ERROR | -1 | Unterminated string constant https://svelte.dev/e/js_parse_error": 1,
+    "src/components/TowerPullRoom.svelte | ERROR | js_parse_error | Unterminated string constant https://svelte.dev/e/js_parse_error": 1,
+    "src/lib/minigames/tower-room.ts | ERROR | 1005 | ',' expected.": 1,
+    "src/lib/minigames/tower-room.ts | ERROR | 1005 | ';' expected.": 1,
+    "src/lib/minigames/tower-room.ts | ERROR | 1141 | String literal expected.": 1,
+    "src/lib/minigames/tower-room.ts | ERROR | 2304 | Cannot find name 'from'.": 1,
+    "src/lib/minigames/tower-room.ts | ERROR | 2304 | Cannot find name 'TowerBlock'.": 2
+  }
 }
