@@ -39,6 +39,7 @@ jobs:
           npm run check:svelte -- --strict
           npm run lint
           npm test
+          npm run coverage
 
   journeys:
     runs-on: ubuntu-latest
