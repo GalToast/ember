@@ -463,6 +463,9 @@
        Decoration (hairline, badge) goes entirely. */
     .hairline, :global(.badge-badge) { display: none; }
     .card {
+      /* width follows the long axis here: the base min(92vw, 68vmin) strangles the card to
+         ~245px on a 780x360 phone (vmin is height-derived), collapsing both columns. */
+      width: min(96vw, 760px);
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
