@@ -161,6 +161,11 @@ const box = (page, sel) => page.evaluate((s) => {
     return {
       tsBottomOver: card && t ? Math.round(t.bottom - card.bottom) : null,
       cardH: card ? Math.round(card.height) : null,
+      tsW: t ? Math.round(t.width) : null,
+      cw: document.documentElement.clientWidth,
+      iw: innerWidth,
+      tsFs: ts ? getComputedStyle(ts).fontSize : null,
+      tsFf: ts ? getComputedStyle(ts).fontFamily.slice(0, 40) : null,
       tsGap: ts ? ts.scrollHeight - ts.clientHeight : -1,
       tsInCard: card && ts ? (ts.getBoundingClientRect().bottom <= card.bottom + 2) : false,
       swOverlap: card && ts && sw
