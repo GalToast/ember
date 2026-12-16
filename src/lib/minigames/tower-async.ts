@@ -14,7 +14,7 @@
  * so a single log can carry a whole evening.
  */
 import { replay, applyEvent, type TowerRoomEvent } from './tower-room.ts';
-import type { TowerState } from './tower-pull.ts';
+import { TUNING_VERSIONS, type TowerState } from './tower-pull.ts';
 
 export type Seat = 'a' | 'b';
 
@@ -55,6 +55,9 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
   const state = replayAsync(log);
   switch (ev.type) {
     case 'init':
+      if (ev.constsV !== undefined && !(ev.constsV in TUNING_VERSIONS)) {
+        return { ok: false, reason: 'bad-init', log };
+      }
       break;
     case 'pull':
       if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };

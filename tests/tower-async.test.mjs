@@ -112,6 +112,14 @@ const pull = (blockId, roll, tremble) => ({ type: 'pull', blockId, roll, tremble
   ok('wrong-version blob parses to empty', parseLog(JSON.stringify({ v: 2, moves: log })).length === 0);
 }
 
+// consts versioning: unknown version rejected at init; v2 accepted + replayed
+{
+  const bad = appendMove([], 'a', { type: 'init', seed: 5, constsV: 99 });
+  ok('unknown constsV rejected (bad-init)', bad.ok === false && bad.reason === 'bad-init');
+  const good = appendMove([], 'a', { type: 'init', seed: 5, constsV: 2 });
+  ok('known constsV=2 accepted', good.ok === true && replayAsync(good.log).constsV === 2 && replayAsync(good.log).summitAt === 20);
+}
+
 // summit: pendingTurn done
 {
   const seed = 21;

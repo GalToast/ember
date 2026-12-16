@@ -3,7 +3,7 @@
  * repair beats (safeword pause / steady ask / rebuild log) pinned.
  * Run: node --experimental-strip-types --no-warnings tests/tower-pull.test.mjs
  */
-import { initialTower, pull, scrapeAbort, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, pull, scrapeAbort, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, riskTuning, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
 
 let pass = 0;
 const fails = [];
@@ -139,6 +139,19 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('scrape is free (no token, no move consumed)', s1.tokens.a === s0.tokens.a && s1.moves === s0.moves && s1.placements === s0.placements);
   ok('scrape caps at 1', scrapeAbort({ ...s0, wobble: 0.99 }).wobble === 1);
   ok('scrape no-op outside build phase', scrapeAbort(safewordPause(s0)).phase === 'repair' && scrapeAbort(safewordPause(s0)).wobble === 0.2);
+}
+
+// consts versioning: v2 steeper late risk, v1 default preserved, unknown -> v1
+{
+  const b = { id: 'x', heat: 5, weight: 1 };
+  const v1 = { ...initialTower(deck()), placements: 12 };
+  const v2 = { ...initialTower(deck(), undefined, 2), placements: 12 };
+  ok('default constsV is current (1)', v1.constsV === 1 && v2.constsV === 2);
+  ok('v2 summitAt defaults to 20', v2.summitAt === 20 && v1.summitAt === 24);
+  ok('v2 risk > v1 risk at same progress (heightGrowth 1.5)', pullRisk(v2, b, 3) > pullRisk(v1, b, 3));
+  ok('unknown version falls back to v1 params', riskTuning({ constsV: 99 }) === riskTuning({ constsV: 1 }));
+  const pulled = pull(v2, v2.layers[0][0].id, () => 0.999);
+  ok('constsV preserved through pull', pulled.state.constsV === 2);
 }
 
 ok('TUNING summitAt within session band', TUNING.summitAt >= 16 && TUNING.summitAt <= 32, String(TUNING.summitAt));

@@ -21,6 +21,8 @@ export { mulberry32 };
 export interface InitEvent {
   type: 'init';
   seed: number;
+  /** tuning version the session replays under (absent = current at deal time) */
+  constsV?: number;
 }
 
 export interface PullEvent {
@@ -76,7 +78,7 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
     case 'init':
       return initialTower(
         // seed->deterministic block deck; we use a simple mulberry32-derived deck
-        buildDeckFromSeed(ev.seed)
+        buildDeckFromSeed(ev.seed), undefined, ev.constsV
       );
 
     case 'pull':

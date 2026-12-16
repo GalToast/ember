@@ -36,6 +36,8 @@ export interface TowerState {
   /** successful placements needed for summit */
   summitAt: number;
   placements: number;
+  /** tuning version this session replays under (async log integrity) */
+  constsV: number;
   phase: TowerPhase;
   /** blocks lost in the latest collapse (the fall-pile review beat) */
   fallen: TowerBlock[];
@@ -66,6 +68,30 @@ export const TUNING = {
   summitAt: 24,
 } as const;
 
+/**
+ * Versioned risk tuning (async replay integrity): a move log replays under
+ * the constants in force when it was dealt, so retuning never rewrites
+ * history. v1 = shipped constants; v2 = GD middle path (sim-validated
+ * 2026-12-16: median 18, early 14.5%, summit 40.7%) — defined, NOT defaulted
+ * (playtest decides). Non-risk feel constants stay in TUNING above.
+ */
+export interface RiskTuning {
+  baseRisk: number;
+  heightGrowth: number;
+  heatFactor: number;
+  wobbleInheritance: number;
+  hollowFactor: number;
+  summitAt: number;
+}
+export const TUNING_CURRENT_VERSION = 1;
+export const TUNING_VERSIONS: Record<number, RiskTuning> = {
+  1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24 },
+  2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20 },
+};
+export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
+  return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
+}
+
 /** Deterministic PRNG (mulberry32) — same seed+choices = same session. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -78,7 +104,8 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-export function initialTower(blocks: TowerBlock[], summitAt: number = TUNING.summitAt): TowerState {
+export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: number = TUNING_CURRENT_VERSION): TowerState {
+  const tp = TUNING_VERSIONS[constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
   const layers: TowerBlock[][] = [];
   for (let i = 0; i < blocks.length; i += 3) layers.push(blocks.slice(i, i + 3));
   return {
@@ -86,7 +113,8 @@ export function initialTower(blocks: TowerBlock[], summitAt: number = TUNING.sum
     wobble: 0,
     turn: 'a',
     tokens: { a: 2, b: 2 },
-    summitAt,
+    summitAt: summitAt ?? tp.summitAt,
+    constsV,
     placements: 0,
     phase: 'build',
     fallen: [],
@@ -105,12 +133,13 @@ export function hollowFraction(state: TowerState): number {
 /** Collapse chance for pulling `block` from `layerIdx` given current state. */
 export function pullRisk(state: TowerState, block: TowerBlock, layerIdx: number): number {
   const progress = Math.min(1, state.placements / Math.max(1, state.summitAt));
-  const heightFactor = 1 + TUNING.heightGrowth * progress;
-  const heatFactor = 0.6 + TUNING.heatFactor * (block.heat / 10);
-  const inherit = 1 + TUNING.wobbleInheritance * state.wobble;
-  const hollow = 1 + TUNING.hollowFactor * hollowFraction(state);
+  const tp = riskTuning(state);
+  const heightFactor = 1 + tp.heightGrowth * progress;
+  const heatFactor = 0.6 + tp.heatFactor * (block.heat / 10);
+  const inherit = 1 + tp.wobbleInheritance * state.wobble;
+  const hollow = 1 + tp.hollowFactor * hollowFraction(state);
   const depth = 1 + 0.5 * (layerIdx / Math.max(1, state.layers.length));
-  return Math.min(0.95, TUNING.baseRisk * heightFactor * heatFactor * inherit * hollow * depth);
+  return Math.min(0.95, tp.baseRisk * heightFactor * heatFactor * inherit * hollow * depth);
 }
 
 export type PullOutcome =

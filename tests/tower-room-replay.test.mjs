@@ -219,6 +219,14 @@ const check = (name, ok, detail) => {
   check('applyEvent redeal works', afterRedeal.phase !== undefined);
 }
 
+// ---- 11. consts versioning through init --------------------------------------
+{
+  const s2 = replay([{ type: 'init', seed: 42, constsV: 2 }]);
+  check('init constsV=2 lands on state', s2.constsV === 2 && s2.summitAt === 20);
+  const s1 = replay([{ type: 'init', seed: 42 }]);
+  check('init without constsV defaults current v1', s1.constsV === 1 && s1.summitAt === 24);
+}
+
 // ---- summary ---------------------------------------------------------------
 
 console.log(`\n${pass} passed, ${fail} failed`);
