@@ -462,7 +462,7 @@
       </details>
     </section>
     {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-    {#if safewordRequired && !safeword.trim()}<button type="button" class="start-reason sw-hint" data-testid="safeword-hint" role="status" onclick={focusSafeword}>Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</button>{/if}
+    {#if safewordRequired && !safeword.trim()}<button type="button" class="start-reason sw-hint" data-testid="safeword-hint" onclick={focusSafeword}>Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</button>{/if}
   </div>
   {/if}
   {#if warn}
