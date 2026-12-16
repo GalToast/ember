@@ -520,7 +520,24 @@ export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null
   const pool = base
     .filter((c) => !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
   if (pool.length > 0) {
-    const card = pool[Math.floor(Math.random() * pool.length)];
+    // #17: prefer the couple's most-agreed theme category (counted record only);
+    // any failure or empty intersection falls back to the gentle pool untouched.
+    let themed = pool;
+    try {
+      const rec = JSON.parse(localStorage.getItem('ember.themes') || 'null') as Record<string, { agreed?: number }> | null;
+      if (rec) {
+        let best = ''; let bestN = 0;
+        for (const [cat, v] of Object.entries(rec)) {
+          const a = v?.agreed ?? 0;
+          if (a > bestN) { bestN = a; best = cat; }
+        }
+        if (best) {
+          const t = pool.filter((c) => c.love === best);
+          if (t.length > 0) themed = t;
+        }
+      }
+    } catch { /* themes are a preference, never a gate */ }
+    const card = themed[Math.floor(Math.random() * themed.length)];
     noteSeen(card.id);
     return card;
   }
