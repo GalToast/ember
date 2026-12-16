@@ -311,7 +311,9 @@
 <style>
   .tower-launch {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    gap: 8px;
     padding: 0.5rem 1rem 0;
   }
   .tower-launch button {
