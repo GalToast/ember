@@ -141,23 +141,30 @@ export function parse(raw: string | null): State {
 	}
 	try {
 		const parsed = JSON.parse(raw);
+		// Corrupt-state fuzz doctrine (support #4): counts are non-negative
+		// integers. Negative/float/garbage field values clamp to sane ints
+		// instead of passing through (Number(-3) is truthy — old path kept it).
+		const num = (v: unknown): number => {
+			const x = Number(v);
+			return Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
+		};
 		return {
-			nightsStarted: Number(parsed.nightsStarted) || 0,
-			nightsCompleted: Number(parsed.nightsCompleted) || 0,
-			nightsAbandoned: Number(parsed.nightsAbandoned) || 0,
-			lastCardReached: Number(parsed.lastCardReached) || 0,
-			returningSessions: Number(parsed.returningSessions) || 0,
-			coachSeen: Number(parsed.coachSeen) || 0,
-			coachDismissed: Number(parsed.coachDismissed) || 0,
-			strikeToggles: Number(parsed.strikeToggles) || 0,
-			installPromptShown: Number(parsed.installPromptShown) || 0,
-			installAccepted: Number(parsed.installAccepted) || 0,
-			installDismissed: Number(parsed.installDismissed) || 0,
-			recapShares: Number(parsed.recapShares) || 0,
-			towerPulls: Number(parsed.towerPulls) || 0,
-			towerCollapses: Number(parsed.towerCollapses) || 0,
-			towerRebuilds: Number(parsed.towerRebuilds) || 0,
-			towerRebuildPlacements: Number(parsed.towerRebuildPlacements) || 0,
+			nightsStarted: num(parsed.nightsStarted),
+			nightsCompleted: num(parsed.nightsCompleted),
+			nightsAbandoned: num(parsed.nightsAbandoned),
+			lastCardReached: num(parsed.lastCardReached),
+			returningSessions: num(parsed.returningSessions),
+			coachSeen: num(parsed.coachSeen),
+			coachDismissed: num(parsed.coachDismissed),
+			strikeToggles: num(parsed.strikeToggles),
+			installPromptShown: num(parsed.installPromptShown),
+			installAccepted: num(parsed.installAccepted),
+			installDismissed: num(parsed.installDismissed),
+			recapShares: num(parsed.recapShares),
+			towerPulls: num(parsed.towerPulls),
+			towerCollapses: num(parsed.towerCollapses),
+			towerRebuilds: num(parsed.towerRebuilds),
+			towerRebuildPlacements: num(parsed.towerRebuildPlacements),
 			collapsePending: parsed.collapsePending === true,
 		};
 	} catch {
