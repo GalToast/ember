@@ -22,7 +22,7 @@
   const ARENA_H = 400;
   const GROUND_Y = 340;
 
-  let phys: GravityState = createState({ groundY: GROUND_Y });
+  let phys: GravityState = $state(createState({ groundY: GROUND_Y }));
   let trayKinds: BlockKind[] = ['light', 'mid', 'heavy'];
   let trayIndex = $state(0);
   let turn = $state<'a' | 'b'>('a');

@@ -1,0 +1,76 @@
+/**
+ * Gravity Tower journey — drag a block from the tray, release, physics
+ * settles; height meter rises; second block stacks; gust disturbs.
+ * Run: BASE=http://127.0.0.1:5223 node tests/tower-physics.journey.mjs
+ */
+import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:5223';
+const browser = await chromium.launch({ args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++; else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+const heightNow = async () => {
+  const t = ((await page.locator('.tower-physics .height-meter span').textContent()) || '').trim();
+  return Number(t) || 0;
+};
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page);
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+await page.getByRole('button', { name: /Gravity Tower — prototype/ }).click();
+await page.getByTestId('tower-grav-veil').waitFor({ state: 'visible', timeout: 8000 });
+check('gravity veil opens, canvas present', (await page.locator('.tower-physics .tower-canvas').count()) === 1);
+check('height starts at 0', (await heightNow()) === 0);
+
+// drag first tray block onto the arena center and release
+async function dragTrayBlock(sx, sy) {
+  const tray = page.locator('.tower-physics .tray-block.next');
+  await tray.scrollIntoViewIfNeeded();
+  const tb = await tray.boundingBox();
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sx, sy, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(1400); // fall + settle
+}
+const canvasBox = await page.locator('.tower-physics .tower-canvas').boundingBox();
+await dragTrayBlock(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height * 0.35);
+const h1 = await heightNow();
+check('first block lands: height > 0', h1 > 0, h1);
+await page.screenshot({ path: 'C:/tmp/tower-grav-journey.png', fullPage: true });
+
+// second block on top
+await dragTrayBlock(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height * 0.3);
+const h2 = await heightNow();
+check('second block stacks: height grew', h2 > h1, { h1, h2 });
+const turnText = ((await page.locator('.tower-physics .turn-line').textContent()) || '').trim();
+check('turn alternated back to Player A', turnText.includes('Player A'), turnText);
+
+// wind gust disturbs the stack (height may drop or blocks shift; must not crash)
+const gust = page.getByRole('button', { name: /Wind gust/ });
+if (await gust.isVisible().catch(() => false)) {
+  await gust.scrollIntoViewIfNeeded();
+  await gust.click();
+  await page.waitForTimeout(900);
+  check('gust applied without page errors', errors.length === 0, errors[0] || '');
+} else {
+  check('gust button present (game not over)', false, 'button not visible');
+}
+
+const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('no horizontal overflow', overflow <= 0, overflow);
+check('zero page errors', errors.length === 0, errors[0] || '');
+
+await browser.close();
+console.log(fail ? `\nTOWER PHYSICS JOURNEY FAIL (${fail})` : '\nTOWER PHYSICS JOURNEY PASS');
+process.exit(fail ? 1 : 0);
