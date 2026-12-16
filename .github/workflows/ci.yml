@@ -16,7 +16,10 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Queue instead of cancelling (2026-12-16, same fix as deploy.yml): lanes land to gate
+  # every ~2 min and cancel-in-progress starved every CI run tonight before completion,
+  # leaving coverage/gates perpetually unverified in CI.
+  cancel-in-progress: false
 
 permissions:
   contents: read
