@@ -175,6 +175,9 @@
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-room-token': r.token },
             body: JSON.stringify({ seat: r.seat, senderId: identity.id, subscription: sub.toJSON() }),
+            // Wedge guard (S21 device-proof 2026-12-16): a stalled funnel fetch
+            // left pushBusy=true forever with no error surface. 5s abort per room.
+            signal: AbortSignal.timeout(5000),
           }).catch(() => { noteFailure('net'); });
         }
         pushOn = true;
@@ -187,6 +190,7 @@
               method: 'POST',
               headers: { 'content-type': 'application/json', 'x-room-token': r.token },
               body: JSON.stringify({ seat: r.seat, senderId: identity.id, endpoint: sub.endpoint }),
+              signal: AbortSignal.timeout(5000),
             }).catch(() => { noteFailure('net'); });
           }
           await sub.unsubscribe();

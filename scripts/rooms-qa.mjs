@@ -47,6 +47,7 @@ const JOURNEYS = [
   'tests/net/room-link-join.journey.mjs',
   'tests/net/room-tap-floors.journey.mjs',
   'tests/net/rooms-double-submit.journey.mjs',
+  'tests/net/rooms-push-fetch-timeout.journey.mjs',
 ];
 
 const alive = async (url) => {
