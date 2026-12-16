@@ -36,6 +36,7 @@
   let installReady = $state(!!window.__emberInstallPrompt);
   let installed = $state(!!window.__emberInstalled);
   let installMsg = $state('');
+  const installReason = $derived(!installReady && !installed ? 'Install prompt not captured yet — use your browser menu' : '');
   onMount(() => {
     const onPromptEvent = () => { installReady = true; };
     const onInstalled = () => { installed = true; installReady = false; window.__emberInstallPrompt = null; };
@@ -241,6 +242,7 @@
             <button class="btn ghost" data-testid="install-copy-link" onclick={copyInstallLink}>Copy link</button>
           {/if}
         </div>
+        {#if installReason}<p class="install-reason" role="status" data-testid="install-pwa-reason">{installReason}</p>{/if}
         <p class="dim install-hint" data-testid="install-pwa-hint" role="status">{installMsg || (installReady ? 'Your browser is ready to install Ember.' : 'If the button stays greyed out, install from your browser menu instead — see below.')}</p>
       {/if}
       <ul class="install-guide dim" data-testid="install-guide">
@@ -289,6 +291,7 @@
   .install { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
   .install-h { margin: 0; }
   .install-hint { font-size: 13px; margin: 0; }
+  .install-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
   .install-guide { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; }
   .danger { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
   .danger-btn { background: var(--p2); color: #fff; }

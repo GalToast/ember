@@ -119,6 +119,17 @@
 
   const iAmHider = $derived(view.round.hider === seat);
   const lastBand = $derived(view.round.guesses[view.round.guesses.length - 1]?.band);
+
+  // Why the primary actions are disabled, said right there.
+  const hideReason = $derived(view.phase === 'hide' && view.mine
+    ? !draft
+      ? 'Tap a spot to hide'
+      : busy
+        ? 'Working…'
+        : ''
+    : '');
+  const answerReason = $derived(view.phase === 'adjudicate' && view.mine && busy ? 'Working…' : '');
+  const closeReason = $derived((view.round.found || view.round.tapsLeft === 0) && iAmHider && busy ? 'Working…' : '');
 </script>
 
 <div class="hroom" data-testid="hot-cold-room" data-phase={view.phase} data-round={view.roundIndex}>
@@ -148,6 +159,7 @@
       {#if draft}<span class="mark draft" style="left:{draft.x * 100}%; top:{draft.y * 100}%"></span>{/if}
     </div>
     <button class="primary" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
+    {#if hideReason}<p class="hroom-reason" role="status" data-testid="hot-cold-room-hide-reason">{hideReason}</p>{/if}
   {:else if view.phase === 'seek'}
     <p class="line" data-testid="hot-cold-room-band">{lastBand ? bandLine(lastBand) : 'tap the board to start'}</p>
     <p class="taps">{view.round.tapsLeft} of {MAX_TAPS} taps left</p>
@@ -160,12 +172,14 @@
   {:else if view.phase === 'adjudicate' && view.mine}
     <p class="line">They tapped. Tell them how close it was — the band is computed from your spot, and their phone never sees it.</p>
     <button class="primary" type="button" disabled={busy} data-testid="hot-cold-room-answer" onclick={answer}>Answer the tap</button>
+    {#if answerReason}<p class="hroom-reason" role="status" data-testid="hot-cold-room-answer-reason">{answerReason}</p>{/if}
   {:else}
     <p class="line" data-testid="hot-cold-room-waiting">
       {view.round.found ? 'found it' : view.round.tapsLeft === 0 ? 'they ran out of taps' : 'waiting on them'}
     </p>
     {#if (view.round.found || view.round.tapsLeft === 0) && iAmHider}
       <button class="primary" type="button" disabled={busy} data-testid="hot-cold-room-close" onclick={closeRound}>End the round</button>
+      {#if closeReason}<p class="hroom-reason" role="status" data-testid="hot-cold-room-close-reason">{closeReason}</p>{/if}
     {/if}
     <button class="ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
@@ -215,5 +229,6 @@
   .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+  .hroom-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); text-align: center; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

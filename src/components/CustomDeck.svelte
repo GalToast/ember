@@ -18,6 +18,10 @@
   let importMsg = $state('');
   let fileInput = $state<HTMLInputElement | undefined>(undefined);
 
+  // Why the primary actions are disabled, said right there.
+  const exportReason = $derived(cards.length === 0 ? 'Write a card first — then it can travel.' : '');
+  const saveReason = $derived(!validation.ok ? (validation.errors[0] ?? 'Fix the errors above') : '');
+
   const TYPES: { id: CardType; label: string }[] = [
     { id: 'truth', label: 'Truth' },
     { id: 'dare', label: 'Dare' },
@@ -121,8 +125,8 @@
     {/if}
 
     <div class="io">
-      <button class="mini" onclick={exportDeck} disabled={cards.length === 0}>Export deck</button>
-      {#if cards.length === 0}<span class="dim">Write a card first — then it can travel.</span>{/if}
+      <button class="mini" onclick={exportDeck} disabled={cards.length === 0} data-testid="custom-export">Export deck</button>
+      {#if exportReason}<p class="mini-reason" role="status" data-testid="custom-export-reason">{exportReason}</p>{/if}
       <button class="mini" onclick={() => fileInput?.click()}>Import deck</button>
       <input type="file" accept="application/json" bind:this={fileInput} onchange={importDeck} style="display:none" />
       {#if importMsg}<span class="dim" role="status">{importMsg}</span>{/if}
@@ -177,6 +181,7 @@
       <div class="erow">
         <button class="mini" onclick={() => (draft = null)}>Discard</button>
         <button class="mini save" onclick={save} disabled={!validation.ok} data-testid="custom-save">Add to Our Deck</button>
+        {#if saveReason}<p class="mini-reason" role="status" data-testid="custom-save-reason">{saveReason}</p>{/if}
       </div>
     </div>
   {/if}
@@ -219,4 +224,5 @@
   .mini { min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }
   .mini.save { background: linear-gradient(135deg, #ff7a3d, #ff5273); color: #fff; border-color: transparent; }
   .mini:disabled { opacity: 0.4; }
+  .mini-reason { margin: 0; font-size: 12px; color: var(--ink-dim); text-align: center; }
 </style>

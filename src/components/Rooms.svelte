@@ -81,6 +81,10 @@
   let showAllRooms = $state(false);
   const trimmed = $derived(joining.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4));
 
+  // Why the primary actions are disabled, said right there.
+  const joinReason = $derived(trimmed.length !== 4 ? 'Type the four letters your partner reads out' : working ? 'Working…' : '');
+  const createReason = $derived(working ? 'Working…' : '');
+
   /**
    * Every write goes through the session, which owns the one identity cache.
    *
@@ -379,10 +383,8 @@
       Join
     </button>
   </div>
-  {#if trimmed.length !== 4}
-    <!-- UI audit 2026-12-10 #14: the letter-spaced "C O D E" placeholder read as a section label,
-         and the disabled Join read as a broken button rather than a waiting one. -->
-    <p class="code-hint" role="status">type the four letters your partner reads out</p>
+  {#if joinReason}
+    <p class="join-reason" role="status" data-testid="rooms-join-reason">{joinReason}</p>
   {/if}
 
   {#if !choosing}
@@ -411,6 +413,9 @@
           onclick={() => create(g.id)}
         >{g.name}</button>
       {/each}
+      {#if createReason}
+        <p class="join-reason" role="status" data-testid="rooms-create-reason">{createReason}</p>
+      {/if}
       <button class="ghost small" style="grid-column: 1 / -1;" type="button" data-testid="rooms-new-cancel" onclick={() => (choosing = false)}>Cancel</button>
     </div>
   {/if}
@@ -480,7 +485,6 @@
 
   .joinrow { display: flex; gap: 8px; }
   .codebox { flex: 1; }
-  .code-hint { margin: 4px 2px 0; font-size: 11.5px; color: var(--ink-dim); }
   .codebox input {
     width: 100%;
     min-height: 52px;
@@ -507,6 +511,8 @@
   }
   .push-msg { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  .join-reason { margin: 4px 2px 0; font-size: 11.5px; color: var(--ink-dim); }
 
   .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }

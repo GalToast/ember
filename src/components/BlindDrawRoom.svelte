@@ -96,6 +96,15 @@
   /** the drawer draws the word; the copier draws blind */
   const canDraw = $derived((view.phase === 'draw' || view.phase === 'copy') && view.mine);
 
+  // Why the primary action is disabled, said right there.
+  const doneReason = $derived(canDraw
+    ? draft.length < 2
+      ? 'Draw at least two points'
+      : busy
+        ? 'Working…'
+        : ''
+    : '');
+
   /**
    * The role line. A real phone caught the first version saying "you are drawing" while it was judging — the copy had
    * been written from the two ROLES and forgotten the third phase, so the screen contradicted itself while asking for
@@ -162,6 +171,7 @@
     <button class="primary" type="button" disabled={draft.length < 2 || busy} data-testid="blind-draw-room-done" onclick={finish}>
       {view.phase === 'draw' ? 'That is my shape' : 'That is my copy'}
     </button>
+    {#if doneReason}<p class="bdroom-reason" role="status" data-testid="blind-draw-room-done-reason">{doneReason}</p>{/if}
   {:else if view.phase === 'judge'}
     <div class="canvas show" data-testid="blind-draw-room-compare">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -222,5 +232,6 @@
   .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+  .bdroom-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); text-align: center; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>
