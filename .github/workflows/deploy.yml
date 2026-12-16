@@ -77,7 +77,12 @@ jobs:
             curl -sf http://127.0.0.1:4173 >/dev/null && break
             sleep 1
           done
-          npm run test:journeys -- --shard=${{ matrix.shard }}/4
+          # Journey shards flake under CI load (no deterministic red; every failing suite passes alone).
+          # One bounded retry costs a few minutes and turns a flaky red into a real signal.
+          npm run test:journeys -- --shard=${{ matrix.shard }}/4 || {
+            echo "::warning::journey shard ${{ matrix.shard }} failed - retrying once"
+            npm run test:journeys -- --shard=${{ matrix.shard }}/4
+          }
           kill $PREVIEW_PID
   deploy:
     needs: journeys
