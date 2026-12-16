@@ -1,0 +1,80 @@
+/**
+ * Practice Tower (solo) journey — Stage-1 base: solo copy discipline (no
+ * 'together'/'partner' in rendered text), journal-the-wobble input on select,
+ * hold-pull resolves, post-pull 'That was shaky' admit appears.
+ * Run: BASE=http://127.0.0.1:5221 node tests/tower-solo.journey.mjs
+ */
+import { chromium } from 'playwright';
+import { stepThroughSplash } from './lib/splash.mjs';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:5221';
+const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) pass++; else fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
+};
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page);
+await page.getByTestId('games-open').click();
+await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+await page.getByRole('button', { name: /Practice Tower — solo/ }).click();
+await page.getByTestId('tower-solo-veil').waitFor({ state: 'visible', timeout: 5000 });
+
+// solo copy discipline: rendered text must never claim a partner
+const soloText = ((await page.locator('[data-testid="tower-solo-veil"]').textContent()) || '').toLowerCase();
+check('solo copy: no together/partner claims', !soloText.includes('together') && !soloText.includes('partner'), soloText.slice(0, 120));
+check('solo turn line is self-addressed', (await page.locator('.tower-pull .turn-line').textContent())?.includes('Choose a block') === true);
+
+// select -> journal appears; fill it (dampens pull, never persisted as text)
+await page.locator('.tower-pull .block.legal').first().click();
+await page.waitForTimeout(200);
+const journal = page.getByTestId('tower-journal');
+check('journal input appears on select (solo)', await journal.isVisible());
+await journal.fill('this one shakes a bit');
+await page.waitForTimeout(300); // layout settles after journal appears
+
+// hold-pull resolves (placement or collapse — either is a real outcome)
+const pullBtn = page.getByRole('button', { name: /Hold to pull|Let go to pull/ }).first();
+await pullBtn.scrollIntoViewIfNeeded();
+const box = await pullBtn.boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.down();
+await page.waitForTimeout(600);
+await page.mouse.up();
+await page.waitForTimeout(400);
+const after = ((await page.locator('.tower-pull .turn-line').textContent()) || '').trim();
+const builtAfter = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
+  const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+  return m ? Number(m[1]) : 0;
+});
+const fellVisible = await page.locator('.tower-pull .fall-pile').isVisible().catch(() => false);
+const resolved = builtAfter > 0 || fellVisible || after.includes('fell');
+check('solo pull resolves to a real state', resolved, { after, builtAfter, fellVisible });
+
+// admit toggle appears after a resolved pull (solo drill)
+const admit = page.getByRole('button', { name: /That was shaky/ });
+check('post-pull admit toggle appears', await admit.isVisible().catch(() => false));
+if (await admit.isVisible().catch(() => false)) {
+  await admit.click();
+  await page.waitForTimeout(200);
+  check('admit consumed (button clears)', !(await page.getByRole('button', { name: /That was shaky/ }).isVisible().catch(() => false)));
+}
+
+// solo steady self-spend label
+const steadyLabel = ((await page.getByRole('button', { name: /Steady yourself/ }).first().textContent()) || '').trim();
+check('steady button is self-addressed (solo)', /Steady yourself \(\d+ left\)/.test(steadyLabel), steadyLabel);
+
+const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('no horizontal overflow', overflow <= 0, overflow);
+check('zero page errors', errors.length === 0, errors[0] || '');
+
+await browser.close();
+console.log(fail ? `\nTOWER SOLO JOURNEY FAIL (${fail})` : '\nTOWER SOLO JOURNEY PASS');
+process.exit(fail ? 1 : 0);

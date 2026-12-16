@@ -30,7 +30,18 @@
   const nameOf = (who: Seat) => (who === 'a' ? (names?.a ?? 'Player A') : (names?.b ?? 'Player B'));
 
   interface SparkCard { id: string; text: string }
-  const FACE_OF = new Map((sparkDeck as unknown as { cards: SparkCard[] }).cards.map((c) => [c.id, c.text]));
+  const SPARK_CARDS = (sparkDeck as unknown as { cards: SparkCard[] }).cards;
+  // Async decks are seeded synthetically (buildDeckFromSeed ids never equal
+  // spark card ids), so faces map deterministically by id hash — same block
+  // id shows the same face on both phones.
+  function faceForId(id: string): string {
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) {
+      h ^= id.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return SPARK_CARDS[Math.abs(h) % SPARK_CARDS.length].text;
+  }
 
   const storageKey = $derived(asyncLogKey(code));
   let log = $state<AsyncLog>(loadInitial());
@@ -61,7 +72,7 @@
   const pendingSeat = $derived((pending as { seat?: Seat }).seat);
   const legal = $derived(new Set(legalPulls(tower).map((l) => l.blockId)));
   const selected = $derived(tower.layers.flat().find((b) => b.id === selectedId) ?? null);
-  const selectedFace = $derived(selected ? (FACE_OF.get(selected.id) ?? null) : null);
+  const selectedFace = $derived(selected ? faceForId(selected.id) : null);
   const canAct = $derived(tower.phase !== 'summit' && myTurn && !holding);
 
   function persist(next: AsyncLog) {
@@ -198,8 +209,8 @@
     <div class="fall-pile" aria-label="Fallen blocks">
       <span>Fall pile:</span>
       {#each tower.fallen as b, i (b.id + '-' + i)}
-        <span class="chip {heatClass(b.heat)}" title={FACE_OF.get(b.id) ?? ''}>
-          {(FACE_OF.get(b.id) ?? `heat ${b.heat}`).split(' ').slice(0, 4).join(' ')}{FACE_OF.get(b.id) ? '…' : ''}
+        <span class="chip {heatClass(b.heat)}" title={faceForId(b.id)}>
+          {faceForId(b.id).split(' ').slice(0, 4).join(' ')}…
         </span>
       {/each}
     </div>
