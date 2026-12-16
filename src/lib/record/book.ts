@@ -22,10 +22,19 @@ export type Entry = {
 /** A chronological book of entries. */
 export type Book = Entry[]
 
-/** Append an entry to a book — never mutates the input. */
+/**
+ * Storage-quota doctrine (support #3): the book is the one unbounded-growth
+ * localStorage key (ember.seen.v1/recent already rides RECENT_CAP). At
+ * ~300B/entry serialized, BOOK_CAP=2000 keeps the blob ≲600KB — far under
+ * the ~5MB origin quota — while holding ~5 years of nightly + game entries.
+ * Trimming drops the OLDEST entries (chronological tail survives).
+ */
+export const BOOK_CAP = 2000;
+
+/** Append an entry to a book — never mutates the input. Caps at BOOK_CAP (tail kept). */
 export function append(book: Book, entry: Entry): Book {
-  // spread the old book, add the new entry at the end
-  return [...book, entry]
+  const next = [...book, entry]
+  return next.length > BOOK_CAP ? next.slice(next.length - BOOK_CAP) : next
 }
 
 /** Merge multiple sources into one chronological book with stable order. */
@@ -101,8 +110,12 @@ export function parse(raw: string | null): Book {
   }
   try {
     const result = JSON.parse(raw)
-    // coerce to Book (array); if not an array, return empty
-    return Array.isArray(result) ? result : []
+    // coerce to Book (array); if not an array, return empty.
+    // Oversized stored blobs (pre-cap writes) trim to the newest BOOK_CAP on
+    // load so the next serialize shrinks the key back under quota.
+    return Array.isArray(result)
+      ? (result.length > BOOK_CAP ? result.slice(result.length - BOOK_CAP) : result)
+      : []
   } catch {
     return []; // JSON parse fallback: tolerant of garbage, never throws
   }
