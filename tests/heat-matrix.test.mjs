@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { buildMatrix, stepCeiling } from '../src/lib/heat-matrix.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const REG = JSON.parse(readFileSync(`${ROOT}docs/counts-registry.json`, 'utf8'));
+const REG_TOTAL = REG.decks.total;
+const REG_EXTREME = REG.decks.byDeck.extreme.cards;
 let failures = 0;
 const ok = (m) => console.log(`  ok   ${m}`);
 const eq = (m, got, want) => {
@@ -45,19 +48,20 @@ const nonInferno = ids.filter((d) => d !== 'inferno' && d !== 'extreme' && d !==
 const mixup = buildMatrix(decks, mixupIds, 6); // the APP's mixup: decksFor('mixup'), five decks
 eq('mixup@6 awake', mixup.awake, 600);
 eq('mixup@6 asleep', mixup.asleep, 0); // every non-adult-heavy deck is <= 6
-eq('mixup@6 off', mixup.off, 1220); // inferno 200 + extreme 620 + mindfuck 400 (all off)
+eq('mixup@6 off', mixup.off, REG.decks.byDeck.inferno.cards + REG_EXTREME + REG.decks.byDeck.mindfuck.cards); // inferno + extreme + mindfuck (all off)
 eq('mixup@6 totals add up', mixup.awake + mixup.asleep + mixup.off, mixup.total);
 eq('mixup@6 decks on', mixup.decksOn, 5);
 
 // ---- all decks, ceiling 6: the screenshot state (667 awake) ----------------------------------------
 const all6 = buildMatrix(decks, ids, 6);
 eq('all@6 awake', all6.awake, 667); // 600 + inferno's 67 <= 6
-eq('all@6 asleep', all6.asleep, 1153); // 1820 - 667; extreme 620 + inferno 133 + mindfuck 400 sleep at edge 6 (EXN truths L7-10 all asleep)
+const ASLEEP6 = REG_TOTAL - 667; // awake@6 = 667 is level-distribution arithmetic, kept literal
+eq('all@6 asleep', all6.asleep, ASLEEP6); // total - 667; extreme + inferno 133 + mindfuck 400 sleep at edge 6 (EXN truths L7-10 all asleep)
 eq('all@6 off', all6.off, 0);
 const inferno6 = all6.rows.find((r) => r.id === 'inferno');
 eq('inferno@6 splits 67 / 133', [inferno6.awake, inferno6.asleep], [67, 133]);
 const extreme6 = all6.rows.find((r) => r.id === 'extreme');
-eq('extreme@6 is entirely asleep', [extreme6.awake, extreme6.asleep], [0, 620]);
+eq('extreme@6 is entirely asleep', [extreme6.awake, extreme6.asleep], [0, REG_EXTREME]);
 eq('extreme cells at 7..10 are asleep', extreme6.cells.filter((c) => c.state === 'asleep').map((c) => c.level), [7, 8, 9, 10]);
 
 // ---- the edge actually moves the numbers ---------------------------------------------------------
@@ -66,15 +70,15 @@ eq('all@7 awake', buildMatrix(decks, ids, 7).awake, 667 + 68 + 40 + 5); // +5 EX
 // Derived, not inferred - counted from content/decks/mindfuck.json by script on 2026-12-04:
 //   mindfuck by level {8: 127, 9: 159, 10: 114}; all eight decks total 1820.
 eq('all@8 awake', buildMatrix(decks, ids, 8).awake, 667 + 68 + 40 + 62 + 193 + 127 + 10); // +10 EXN L7+L8 truths
-eq('all@10 awake is the whole box', buildMatrix(decks, ids, 10).awake, 1820);
+eq('all@10 awake is the whole box', buildMatrix(decks, ids, 10).awake, REG_TOTAL);
 eq('all@1 awake is spark only', buildMatrix(decks, ids, 1).awake, 90);
 
 // ---- the three states stay distinct ---------------------------------------------------------------
 const offDeck = buildMatrix(decks, nonInferno, 10); // everything on except inferno+extreme
 const exOff = offDeck.rows.find((r) => r.id === 'extreme');
-eq('a deck that is off is OFF, not asleep', [exOff.awake, exOff.asleep, exOff.off], [0, 0, 620]);
+eq('a deck that is off is OFF, not asleep', [exOff.awake, exOff.asleep, exOff.off], [0, 0, REG_EXTREME]);
 eq('off cards are counted as off, not asleep', offDeck.asleep, 0);
-eq('no state is ever leaked into another', offDeck.awake + offDeck.asleep + offDeck.off, 1820);
+eq('no state is ever leaked into another', offDeck.awake + offDeck.asleep + offDeck.off, REG_TOTAL);
 
 // ---- clamps and garbage ---------------------------------------------------------------------------
 eq('ceiling 0 clamps to 1', buildMatrix(decks, ids, 0).ceiling, 1);
@@ -85,7 +89,7 @@ eq('unknown deck id is ignored', buildMatrix(decks, ['nope'], 6).decksOn, 0);
 
 // ---- the summary is a real sentence (a11y parses it) ----------------------------------------------
 const s = all6.summary;
-if (/667 of 1820 cards are awake tonight at edge 6/.test(s) && /1153 sleep above your edge/.test(s) && /Extreme 620/.test(s)) {
+if (new RegExp(`667 of ${REG_TOTAL} cards are awake tonight at edge 6`).test(s) && new RegExp(`${ASLEEP6} sleep above your edge`).test(s) && new RegExp(`Extreme ${REG_EXTREME}`).test(s)) {
   ok('summary states awake total, edge, sleeping and which decks sleep');
 } else {
   console.log(`  FAIL summary is not informative — "${s}"`);

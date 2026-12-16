@@ -140,6 +140,11 @@ for (const f of files) {
     }
   }
   console.log(`ok ${f}: ${deck.cards?.length ?? 0} cards, adult=${deck.adult}${deck.cards ? ', love=' + [...new Set(deck.cards.map((c) => c.love).filter(Boolean))].join('/') : ''}`);
+  // Truth-ratio floor (#23): extreme's dare-heavy drift is a lint failure, not a vibe.
+  if (deck.id === 'extreme') {
+    const truths = deck.cards.filter((c) => c.type === 'truth').length;
+    if (truths < 30) fail(f, null, `extreme truths ${truths} below floor 30 (rebalance ratchet; was 12 at 379-dare imbalance)`);
+  }
 }
 
 // DECK_META sync (game.svelte.ts): static card counts feed the setup library total

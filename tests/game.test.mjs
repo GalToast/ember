@@ -5,11 +5,14 @@
  */
 import { build } from 'esbuild';
 import { mkdir, readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 
+const REG = JSON.parse(readFileSync(new URL('../docs/counts-registry.json', import.meta.url), 'utf8'));
+const REG_TOTAL = REG.decks.total;
+const REG_EXTREME = REG.decks.byDeck.extreme.cards;
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(os.tmpdir(), 'ember-test-bundle');
 const ENTRY = path.join(OUT, 'game.mjs');
@@ -79,8 +82,8 @@ async function main() {
       seenIds.add(c.id);
     }
   }
-  eq('1820 cards', total, 1820);
-  eq('extreme deck is 620 cards', g.DECKS.extreme?.cards.length, 620);
+  eq('registry total cards', total, REG_TOTAL);
+  eq('extreme deck matches registry', g.DECKS.extreme?.cards.length, REG_EXTREME);
   ok('extreme cards are prefixed', g.DECKS.extreme.cards.every((c) => c.id.startsWith('extreme-')));
   eq('mindfuck deck is 400 cards', g.DECKS.mindfuck?.cards.length, 400);
   ok('mindfuck cards are prefixed', g.DECKS.mindfuck.cards.every((c) => c.id.startsWith('mindfuck-')));

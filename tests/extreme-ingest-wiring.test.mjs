@@ -26,6 +26,9 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+const REG = JSON.parse(readFileSync(new URL('../docs/counts-registry.json', import.meta.url), 'utf8'));
+const REG_TOTAL = REG.decks.total;
+const REG_EXTREME = REG.decks.byDeck.extreme.cards;
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DECK_PATH = `${ROOT}content/decks/extreme.json`;
@@ -54,7 +57,7 @@ const unprefixed = cards.filter((c) => !String(c.id).startsWith('extreme-'));
 const withSoften = cards.filter((c) => String(c.soften ?? '').trim()).length;
 
 deck.id === 'extreme' ? ok("deck id is 'extreme'") : bad(`deck id is '${deck.id}', expected 'extreme'`);
-cards.length === 620 ? ok('620 cards') : bad(`${cards.length} cards, expected 620`);
+cards.length === REG_EXTREME ? ok('registry extreme count') : bad(`${cards.length} cards, expected ${REG_EXTREME}`);
 deck.adult === true ? ok('adult=true (drives the 18+ consent gate)') : bad('deck is not marked adult=true');
 unprefixed.length === 0
   ? ok('every id is prefixed extreme- (no collision with the six base decks)')

@@ -15,6 +15,8 @@ import { build } from 'esbuild';
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+const REG = JSON.parse(readFileSync(new URL('../docs/counts-registry.json', import.meta.url), 'utf8'));
+const REG_TOTAL = REG.decks.total;
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const dir = mkdtempSync(path.join(os.tmpdir(), 'deck-registry-'));
@@ -74,7 +76,7 @@ try {
   if (mi < 0) throw new Error('probe produced no MARKER: ' + run.slice(0, 200));
   const r = JSON.parse(run.slice(mi + 6));
   ok('ALL_DECKS lists 8 decks incl. mindfuck', r.decks.length === 8 && r.decks.includes('mindfuck'), JSON.stringify(r.decks));
-  ok('playable registry holds exactly 1,820 cards', r.total === 1820, 'got ' + r.total);
+  ok('playable registry holds exactly registry-total cards', r.total === REG_TOTAL, 'got ' + r.total);
   ok('mindfuck carries 400 cards', r.mindfuckCards === 400, 'got ' + r.mindfuckCards);
   ok('mindfuck ids sequential 001..400', r.seqOk === true);
   ok("decksForMode('mindfuck') deals the mindfuck deck", JSON.stringify(r.modeDeals) === '["mindfuck"]', JSON.stringify(r.modeDeals));
