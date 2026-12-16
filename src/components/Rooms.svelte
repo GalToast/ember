@@ -198,6 +198,26 @@
     }
   }
 
+  /** Register the existing push subscription for a room created/joined AFTER the toggle
+   *  was turned on (device-proven 2026-12-16: toggle-first flow never registered later
+   *  rooms, so the store had no endpoint to ping). No-op without a subscription. */
+  async function registerPushForRoom(code: string) {
+    if (!pushSupported) return;
+    const room = identity.rooms.find((r) => r.code === code);
+    if (!room?.token) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+      await fetch(`${base}/room/${code}/subscribe`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-room-token': room.token },
+        body: JSON.stringify({ seat: room.seat, senderId: identity.id, subscription: sub.toJSON() }),
+      }).catch(() => { noteFailure('net'); });
+    } catch { noteFailure('net'); }
+  }
+
   const create = async (game: string) => {
     if (working) return;
     working = true;
@@ -215,6 +235,7 @@
         joinedAt: Date.now(),
       });
       choosing = false;
+      void registerPushForRoom(code);
       onopen?.(code, game);
     } catch (e) {
       error = `could not open a room: ${String((e as Error).message ?? e)}`;
@@ -256,6 +277,7 @@
         joinedAt: Date.now(),
       });
       joining = '';
+      void registerPushForRoom(code);
       onopen?.(code, pull.game || 'unknown');
     } catch (e) {
       error = String((e as Error).message ?? e);
