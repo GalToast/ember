@@ -1,6 +1,10 @@
 /**
  * Ember custom-deck journey — write, validate, persist, and confirm custom cards draw.
  * Run: node tests/custom.journey.mjs   (needs preview on :4173)
+ *
+ * Hardened 2026-12-16 (flake campaign): fixed sleeps replaced by bounded
+ * condition waits. A wait timing out is NOT fatal - the following check()
+ * reports the real state, so a slow box fails on the truth, not a stopwatch.
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
@@ -19,6 +23,17 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
+const WAIT = Number(process.env.JOURNEY_WAIT_MS || 10000);
+const waitFn = (page, fn, arg, timeout = WAIT) => page.waitForFunction(fn, arg, { timeout }).catch(() => {});
+const waitTestId = (page, id, timeout = WAIT) => page.getByTestId(id).first().waitFor({ timeout }).catch(() => {});
+const waitErr = (page, re) =>
+  waitFn(page, (src) => [...document.querySelectorAll('.err')].some((e) => new RegExp(src).test(e.textContent || '')), re.source);
+const waitSaveReady = (page) =>
+  waitFn(page, () => {
+    const b = document.querySelector('[data-testid="custom-save"]');
+    return Boolean(b) && !b.disabled;
+  });
+
 (async () => {
   const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
@@ -31,17 +46,17 @@ function check(name, cond, detail = '') {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot
-  await page.waitForTimeout(400);
+  const nameA = page.locator('input').nth(0);
+  await nameA.waitFor({ timeout: WAIT }).catch(() => {});
 
-  await page.locator('input').nth(0).fill('Fred');
+  await nameA.fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await page.getByTestId('custom-open').click();
-  await page.waitForTimeout(400);
+  await waitTestId(page, 'custom-deck');
   check('custom deck opens', await page.getByTestId('custom-deck').count() === 1);
   check('empty state shown', /No cards yet/.test(await page.locator('body').textContent() || ''));
 
   // P2: at 390px the brand stays one line and both author-tab bounding boxes are inside the viewport
-  const head = page.locator('.head');
   const brand = page.locator('.brand');
   const whoBtns = page.locator('.who-btn');
   check('brand text fully inside viewport rect', await page.evaluate(
@@ -61,16 +76,16 @@ function check(name, cond, detail = '') {
 
   // 1. write a dare: validation should demand a soften
   await page.getByTestId('write-dare').click();
-  await page.waitForTimeout(300);
+  await waitTestId(page, 'custom-text');
   await page.getByTestId('custom-text').fill('Kiss their shoulder blade slowly while telling them one plan you have for tonight.');
-  await page.waitForTimeout(250);
+  await waitErr(page, /softer/);
   let errs = await page.locator('.err').allTextContents();
   check('soften required for dares', errs.some(e => /softer/.test(e)), errs.join(';'));
   check('validation errors announced (role=status)', (await page.locator('.err[role="status"]').count()) >= 1, String(await page.locator('.err[role="status"]').count()));
 
   // 2. fill soften — still missing nothing else
   await page.getByTestId('custom-soften').fill('Kiss their shoulder blade slowly, no words needed.');
-  await page.waitForTimeout(250);
+  await waitSaveReady(page);
   errs = await page.locator('.err').allTextContents();
   check('validation passes with soften', !(await page.getByTestId('custom-save').isDisabled()), errs.join(';'));
 
@@ -89,22 +104,22 @@ function check(name, cond, detail = '') {
 
   // 3. save and see it listed
   await page.getByTestId('custom-save').click();
-  await page.waitForTimeout(300);
+  await waitFn(page, () => /Kiss their shoulder blade/.test(document.querySelector('[data-testid="custom-list"]')?.textContent || ''));
   check('card listed after save', /Kiss their shoulder blade/.test(await page.getByTestId('custom-list').textContent() || ''));
 
   // 4. sense gate: a card with "my" outside quotes gets flagged
   await page.getByTestId('write-truth').click();
-  await page.waitForTimeout(200);
+  await waitTestId(page, 'custom-text');
   await page.getByTestId('custom-text').fill('Tell them my favorite thing about their hands.');
-  await page.waitForTimeout(250);
+  await waitErr(page, /my\/I|not "my/);
   errs = await page.locator('.err').allTextContents();
   check('sense gate fires on "my"', errs.some(e => /my\/I/.test(e) || /not "my/.test(e)), errs.join(';'));
 
   // 5. fix it and save
   await page.getByTestId('custom-text').fill('Tell them the favorite thing about their hands — then prove it with one touch.');
-  await page.waitForTimeout(250);
+  await waitSaveReady(page);
   await page.getByTestId('custom-save').click();
-  await page.waitForTimeout(250);
+  await waitFn(page, () => document.querySelectorAll('.row').length === 2);
   check('two custom cards now', (await page.locator('.row').count()) === 2);
 
   // 6. persisted in localStorage
@@ -116,14 +131,13 @@ function check(name, cond, detail = '') {
 
   // 8. custom cards are IN the draw pool: deterministic via ember.focusCustom seed hook
   await page.getByTestId('custom-close').click();
-  await page.waitForTimeout(300);
+  await page.getByTestId('custom-deck').waitFor({ state: 'hidden', timeout: WAIT }).catch(() => {});
   await page.evaluate(() => localStorage.setItem('ember.focusCustom', '1'));
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
   // UX-8: seeded nights mean Start lands on the late splash
   await stepThroughSplash(page);
-  await page.waitForTimeout(500);
+  await waitTestId(page, 'card');
   let found = false;
   for (let i = 0; i < 6 && !found; i++) {
     const t = await page.getByTestId('card').textContent() || '';
@@ -131,7 +145,8 @@ function check(name, cond, detail = '') {
     else {
       if (!(await page.getByTestId('next').count())) break;
       await page.getByTestId('next').click();
-      await page.waitForTimeout(80);
+      // wait for the card to actually change instead of a fixed 80ms
+      await waitFn(page, (prev) => (document.querySelector('[data-testid="card"]')?.textContent || '') !== prev, t, 5000);
     }
   }
   check('custom card drew when it is the only pool left (deterministic via focusCustom)', found);
