@@ -61,7 +61,23 @@ jobs:
       - name: drop the Microsoft apt source (403 breaks apt-get update inside --with-deps)
         run: sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* || true
       - run: npx playwright install --with-deps chromium || (sleep 5 && npx playwright install --with-deps chromium)
-      - run: npm run build
+      # Same contract as the rooms job below (and the deploy workflow): the two-phone
+      # journeys need a RUNNING store and a build whose VITE_ROOMS_URL points at it.
+      # Without both, tower-rooms runs against loopback and can never pass.
+      - name: Start the room store
+        run: |
+          node --experimental-strip-types --no-warnings server/rooms.mjs > /tmp/rooms-store.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -s "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room" && break
+            sleep 1
+          done
+          if ! curl -s "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room"; then
+            echo "::error::room store never answered on :8891 - its log follows"
+            cat /tmp/rooms-store.log
+            exit 1
+          fi
+          echo "room store answering on :8891"
+      - run: VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build
       - name: Record the bundle this run judged
         run: cat dist/.build-info.json || true
       - name: Start preview and run journeys
