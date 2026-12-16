@@ -24,13 +24,40 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+// seed a partner-left prompt (Stage-3 delivery) before launching solo
+await page.evaluate(() => {
+  const now = Date.now();
+  const prompt = {
+    id: 'pr-seed-1',
+    from: 'partner',
+    skill: 'name-the-tension',
+    text: 'name what shakes before you pull',
+    at: now,
+    expiresAt: now + 7 * 24 * 60 * 60 * 1000,
+    needsPlacements: 0,
+    consent: { from: 'partner', optedIn: true },
+  };
+  localStorage.setItem('ember.practice.v1', JSON.stringify({ version: 1, prompts: [prompt] }));
+});
 await page.getByRole('button', { name: /Practice Tower — solo/ }).click();
 await page.getByTestId('tower-solo-veil').waitFor({ state: 'visible', timeout: 5000 });
 
 // solo copy discipline: rendered text must never claim a partner
 const soloText = ((await page.locator('[data-testid="tower-solo-veil"]').textContent()) || '').toLowerCase();
-check('solo copy: no together/partner claims', !soloText.includes('together') && !soloText.includes('partner'), soloText.slice(0, 120));
+check('solo copy: no together/partner presence claims', !soloText.includes('together') && !/partner (steady|to steady)/.test(soloText), soloText.slice(0, 120));
 check('solo turn line is self-addressed', (await page.locator('.tower-pull .turn-line').textContent())?.includes('Choose a block') === true);
+
+// partner prompt banner + journal seed (name-the-tension seeds the journal)
+{
+  const banner = page.getByTestId('solo-prompt');
+  check('partner prompt banner appears (solo)', await banner.isVisible().catch(() => false));
+  const bannerText = ((await banner.textContent()) || '').trim();
+  check('banner carries the prompt text + skill', bannerText.includes('name what shakes') && bannerText.includes('name-the-tension'), bannerText.slice(0, 80));
+  await page.getByRole('button', { name: /Done with this/ }).click();
+  await page.waitForTimeout(250);
+  const stored = await page.evaluate(() => localStorage.getItem('ember.practice.v1'));
+  check('dismiss removes prompt from storage', !!stored && JSON.parse(stored).prompts.length === 0, stored);
+}
 
 // select -> journal appears; fill it (dampens pull, never persisted as text)
 await page.locator('.tower-pull .block.legal').first().click();

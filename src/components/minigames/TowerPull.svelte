@@ -8,6 +8,12 @@
   import sparkDeck from '../../../content/decks/spark.json';
   import { haptics } from '../../lib/haptics';
   import { bumpTowerEvent } from '../../lib/instrument/session-counters';
+  import {
+    loadPromptsFromStorage,
+    savePromptsToStorage,
+    drawablePrompts,
+    type PracticePrompt,
+  } from '../../lib/practice-prompts';
   import { loadShelfFromStorage, saveShelfToStorage, type Shelf } from '../../lib/shelf';
   import { applyShelfEvent, todayKey, type ShelfEvent } from '../../lib/shelf-events';
   import { chime, tick as tickSound } from '../../lib/audio.svelte';
@@ -64,7 +70,20 @@
 
   let tower = $state<TowerState>(initialTower(freshDeck()));
   let shelf = $state<Shelf>(loadShelfFromStorage());
-  let journal = $state(''); // solo drill: naming the tension dampens the pull (never persisted)
+  // Partner-left prompt (solo Stage-3 delivery): oldest drawable wins this
+  // session; name-the-tension prompts seed the journal (in-memory only).
+  const initialPrompts: PracticePrompt[] = solo ? drawablePrompts(loadPromptsFromStorage()) : [];
+  let prompts = $state<PracticePrompt[]>(initialPrompts);
+  const activePrompt = $derived(prompts[0] ?? null);
+  let journal = $state(
+    initialPrompts[0]?.skill === 'name-the-tension' ? initialPrompts[0].text : '',
+  ); // solo drill: naming the tension dampens the pull (never persisted)
+
+  function dismissPrompt() {
+    if (!activePrompt) return;
+    prompts = prompts.filter((p) => p.id !== activePrompt.id);
+    savePromptsToStorage(prompts);
+  }
   let steadierNext = $state(false); // solo admit toggle: next pull's tremble eases
   let admitPrompt = $state(false); // solo: show 'That was shaky' after a resolved pull
   const shelfDate = todayKey();
@@ -304,6 +323,16 @@
           {(FACE_OF.get(b.id) ?? `heat ${b.heat}`).split(' ').slice(0, 4).join(' ')}{FACE_OF.get(b.id) ? '…' : ''}
         </span>
       {/each}
+    </div>
+  {/if}
+
+  {#if solo && activePrompt}
+    <div class="prompt-banner" data-testid="solo-prompt">
+      <p class="prompt-text">
+        <span class="prompt-from">From your partner · {activePrompt.skill}</span>
+        {activePrompt.text}
+      </p>
+      <button type="button" class="ghost" onclick={dismissPrompt}>Done with this</button>
     </div>
   {/if}
 
@@ -557,6 +586,16 @@
       transform: scale(1);
     }
   }
+  .prompt-banner {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    border: 1px dashed rgb(255 255 255 / 0.3);
+    border-radius: 0.8em;
+    padding: 0.7em 0.9em;
+  }
+  .prompt-text { margin: 0; flex: 1; line-height: 1.35; }
+  .prompt-from { display: block; font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; margin-bottom: 0.2em; }
   .face-panel {
     border: 1px solid rgb(255 255 255 / 0.22);
     border-radius: 0.8em;
