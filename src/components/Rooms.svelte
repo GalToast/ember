@@ -19,6 +19,8 @@
   } from '../lib/net/identity';
   import type { Transport } from '../lib/net/transport';
   import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback } from '../lib/net/session';
+  import { noteFailure } from '../lib/diagnostics';
+  import { noteStorageWrite } from '../lib/storage-health';
   import { roomUrl } from '../lib/net/deeplink';
 
   let {
@@ -45,8 +47,10 @@
     set: (k, v) => {
       try {
         localStorage.setItem(k, v);
+        noteStorageWrite(true);
       } catch {
-        /* private mode: the list is empty, the app still works */
+        /* private mode: the list is empty, the app still works — but say so */
+        noteStorageWrite(false);
       }
     },
   };
@@ -146,7 +150,7 @@
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-room-token': r.token },
             body: JSON.stringify({ seat: r.seat, senderId: identity.id, subscription: sub.toJSON() }),
-          }).catch(() => {});
+          }).catch(() => { noteFailure('net'); });
         }
         pushOn = true;
       } else {
@@ -158,7 +162,7 @@
               method: 'POST',
               headers: { 'content-type': 'application/json', 'x-room-token': r.token },
               body: JSON.stringify({ seat: r.seat, senderId: identity.id, endpoint: sub.endpoint }),
-            }).catch(() => {});
+            }).catch(() => { noteFailure('net'); });
           }
           await sub.unsubscribe();
         }
