@@ -180,6 +180,7 @@ if (listOnly) {
 
 let failed = 0;
 const skipped = [];
+const loudSkips = []; // explicitly-selected suites that skipped: a silent skip here is a false green
 const timings = [];
 const timeouts = [];
 /** Per-suite budget (B8, next-50): a hung suite used to burn the hardcoded 5 minutes
@@ -194,6 +195,14 @@ for (const f of files) {
   timings.push({ f, wall });
   if (r.status === SKIP_CODE) {
     skipped.push(f);
+    if (only) {
+      // Explicit selection + precondition skip = the operator asked for THIS suite
+      // and got nothing. Counting it under a PASS summary is the fake-green class
+      // this runner exists to prevent — fail loud, name the remedy (suite headers
+      // document their exact required preview/port command).
+      loudSkips.push(f);
+      console.error(`JOURNEY REFUSED: ${f} skipped (precondition missing, exit 3) but was EXPLICITLY selected via --only=${only} — refusing to let a silent skip pass. Run it properly per the suite header (required preview/port).`);
+    }
     continue;
   }
   const timedOut = Boolean(r.error && r.error.code === 'ETIMEDOUT') || r.signal === 'SIGTERM';
@@ -215,6 +224,7 @@ const slowest = [...timings].sort((a, b) => b.wall - a.wall).slice(0, 5);
 if (slowest.length) console.log(`\nslowest suites: ${slowest.map((t) => `${t.f} ${t.wall.toFixed(0)}s`).join(' · ')}`);
 const ran = files.length - skipped.length;
 for (const f of skipped) console.log(`skipped (precondition missing): ${f}`);
+if (loudSkips.length) failed += loudSkips.length;
 
 // A sweep is only evidence about a bundle if it tested the SAME bundle throughout. Another lane rebuilding dist mid-run
 // swaps every subsequent suite onto code nobody declared — measured 2026-12-01: a 30-suite run started on

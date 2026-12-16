@@ -58,5 +58,16 @@ const run = (...args) => {
   check('a bad filter exits before spawning any suite', r.code === 2);
 }
 
+// 5. port-gated suites selected EXPLICITLY must fail loud on precondition-skip,
+//    never hide inside an ALL-PASS summary (critique C3). --allow-stale bypasses
+//    the preview-trust gate so the suite itself is reached (it exits 3 fast,
+//    before any browser launch, on the default :4173 BASE).
+for (const gated of ['card-art-treatment', 'adult-art']) {
+  const r = run(`--only=${gated}`, '--allow-stale');
+  check(`explicit ${gated} skip exits non-zero`, r.code !== 0, `code=${r.code}`);
+  check(`explicit ${gated} skip is named loud`, /EXPLICITLY selected/.test(r.out) && r.out.includes(gated));
+  check(`explicit ${gated} never claims PASS`, !/ALL \d+ SELECTED.*PASS/.test(r.out));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
