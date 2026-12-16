@@ -300,7 +300,10 @@
   .wheel-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 6px;
     justify-content: center;
+  }
+  .wheel-actions .btn {
+    padding: 13px 16px;
   }
 </style>

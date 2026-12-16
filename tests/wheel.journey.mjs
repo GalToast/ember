@@ -135,6 +135,23 @@ const SEGMENT_OUTCOME = {
   const segmentId = visual.ids[idx];
   const expected = SEGMENT_OUTCOME[segmentId];
   check('the accept button is there', (await page.getByTestId('wheel-accept').count()) === 1);
+  // U2: landed actions must read as ONE group (device proof 2026-12-16:
+  // Done orphaned bottom-right). All four buttons share a row (overlapping
+  // y ranges) inside .wheel-actions at 390x844.
+  {
+    const boxes = await page.evaluate(() => {
+      const ids = ['wheel-accept', 'wheel-skip', 'wheel-soften', 'wheel-exit'];
+      return ids.map((id) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return { id, missing: true };
+        const r = el.getBoundingClientRect();
+        return { id, top: r.top, bottom: r.bottom, inActions: !!el.closest('.wheel-actions') };
+      });
+    });
+    const tops = boxes.filter((b) => !b.missing).map((b) => b.top);
+    const sameRow = tops.length === 4 && Math.max(...tops) - Math.min(...tops) < 8;
+    check('landed actions share one row (Done not orphaned)', sameRow && boxes.every((b) => b.inActions), JSON.stringify(boxes));
+  }
   check('segment has known outcome contract', !!expected, `segment=${segmentId}`);
   
   await page.getByTestId('wheel-accept').click();
