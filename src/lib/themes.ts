@@ -43,7 +43,7 @@ export function loadThemes(): ThemeRecord {
     const raw = localStorage.getItem(THEMES_KEY);
     return raw ? sanitizeNames(JSON.parse(raw)) : {};
   } catch {
-    return {};
+    return {}; // loadThemes graceful degradation: returns empty record on storage failure;
   }
 }
 

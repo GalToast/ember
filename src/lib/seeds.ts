@@ -43,7 +43,7 @@ export function loadSeeds(): Seed[] {
       .filter((s) => s && (s.who === 'a' || s.who === 'b') && typeof s.wish === 'string' && s.wish.trim())
       .map((s) => ({ who: s.who, wish: String(s.wish).trim().slice(0, 180), boundary: String(s.boundary ?? '').trim().slice(0, 180) }));
   } catch {
-    return [];
+    return []; // loadSeeds JSON parse fallback: garbage yields empty seed list
   }
 }
 

@@ -89,7 +89,7 @@ export function parseIdentity(raw: string | null): Identity {
     const rooms = Array.isArray(parsed.rooms) ? parsed.rooms.filter(isStoredRoom).map(sanitizeRoom) : [];
     return { id, name, rooms };
   } catch {
-    return newIdentity();
+    return newIdentity(); // defensive parse: corrupt or half-written identity never stops app booting
   }
 }
 

@@ -63,7 +63,7 @@ export async function artUrl(cardId: string): Promise<string | null> {
     const mod = await load();
     return mod.default;
   } catch {
-    // A missing/broken frame must never break the card: fall back to the procedural band.
+    // A missing/broken frame must never break the card: fall back to the procedural band (lazy chunk fallback).
     return null;
   }
 }

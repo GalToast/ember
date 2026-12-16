@@ -21,7 +21,7 @@ export const webStore: KeyValueStore = {
     try {
       return localStorage.getItem(k);
     } catch {
-      return null;
+      return null; // localStorage fallback: rooms live for session only
     }
   },
   set: (k, v) => {
@@ -234,7 +234,7 @@ export async function joinRoomFromLink(code: string): Promise<{ client: RoomClie
       room = await transport.join(code, wanted, identity.id);
       break;
     } catch (e) {
-      if (!/taken/.test(String((e as Error).message ?? e))) throw e;
+      if (!/taken/.test(String((e as Error).message ?? e))) throw e; // joinRoomFromLink: re-throw non-'taken' errors, swallow 'taken' gracefully
     }
   }
   // Both seats taken and neither is ours. Say so plainly: the phone cannot enter, but it can still be TOLD why, and

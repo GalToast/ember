@@ -40,8 +40,7 @@ async function quotaBlocks(): Promise<boolean> {
     const { usage = 0, quota = 0 } = await navigator.storage.estimate();
     return quota > 0 && usage / quota > QUOTA_LIMIT;
   } catch {
-    return false;
-  }
+    return false; // prefetch quota check fallback: gracefully degrade if storage API unavailable
 }
 
 function idleScheduled(fn: () => void): void {

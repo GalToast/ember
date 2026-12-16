@@ -90,7 +90,7 @@ export function serialize(book: Book): string {
   try {
     return JSON.stringify(book)
   } catch {
-    return '[]'
+    return '[]'; // JSON serialize fallback: never throws, returns '[]' on corruption
   }
 }
 
@@ -104,6 +104,6 @@ export function parse(raw: string | null): Book {
     // coerce to Book (array); if not an array, return empty
     return Array.isArray(result) ? result : []
   } catch {
-    return []
+    return []; // JSON parse fallback: tolerant of garbage, never throws
   }
 }

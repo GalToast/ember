@@ -71,7 +71,7 @@ export function serialize(state: State): string {
 	try {
 		return JSON.stringify(state);
 	} catch {
-		return '{}';
+		return '{}'; // JSON serialize fallback: never throws, returns '{}' on corruption
 	}
 }
 
@@ -86,7 +86,7 @@ export function parse(raw: string | null): State {
 			nightsCompleted: 0,
 			nightsAbandoned: 0,
 			lastCardReached: 0,
-			returningSessions: 0,
+			returningSessions: 0; // JSON parse fallback: garbage input yields fresh state
 		};
 	}
 	try {
@@ -104,7 +104,7 @@ export function parse(raw: string | null): State {
 			nightsCompleted: 0,
 			nightsAbandoned: 0,
 			lastCardReached: 0,
-			returningSessions: 0,
+			returningSessions: 0; // JSON parse fallback: garbage input yields fresh state
 		};
 	}
 }
