@@ -17,6 +17,12 @@ export type State = {
 	// installDismissed + recapShares join the same aggregate-only state.
 	installDismissed: number;
 	recapShares: number;
+	// Tower playtest counters (v2 §4.3): rebuild-after-collapse is THE metric.
+	towerPulls: number;
+	towerCollapses: number;
+	towerRebuilds: number;
+	towerRebuildPlacements: number;
+	collapsePending: boolean;
 };
 
 export type ComprehensionKind = 'coachSeen' | 'coachDismissed' | 'strikeToggles' | 'installPromptShown' | 'installAccepted' | 'installDismissed' | 'recapShares';
@@ -126,6 +132,11 @@ export function parse(raw: string | null): State {
 			installAccepted: 0,
 			installDismissed: 0,
 			recapShares: 0,
+			towerPulls: 0,
+			towerCollapses: 0,
+			towerRebuilds: 0,
+			towerRebuildPlacements: 0,
+			collapsePending: false,
 		};
 	}
 	try {
@@ -143,6 +154,11 @@ export function parse(raw: string | null): State {
 			installAccepted: Number(parsed.installAccepted) || 0,
 			installDismissed: Number(parsed.installDismissed) || 0,
 			recapShares: Number(parsed.recapShares) || 0,
+			towerPulls: Number(parsed.towerPulls) || 0,
+			towerCollapses: Number(parsed.towerCollapses) || 0,
+			towerRebuilds: Number(parsed.towerRebuilds) || 0,
+			towerRebuildPlacements: Number(parsed.towerRebuildPlacements) || 0,
+			collapsePending: parsed.collapsePending === true,
 		};
 	} catch {
 		return {
@@ -158,6 +174,11 @@ export function parse(raw: string | null): State {
 			installAccepted: 0,
 			installDismissed: 0,
 			recapShares: 0,
+			towerPulls: 0,
+			towerCollapses: 0,
+			towerRebuilds: 0,
+			towerRebuildPlacements: 0,
+			collapsePending: false,
 		};
 	}
 }
@@ -191,4 +212,51 @@ export function summarize(state: State): {
 		installDismissed: state.installDismissed ?? 0,
 		recapShares: state.recapShares ?? 0,
 	};
+}
+/**
+ * recordTowerPull(state) – one tower pull resolved. Pure reducer.
+ */
+export function recordTowerPull(state: State): State {
+	return { ...state, towerPulls: (state.towerPulls ?? 0) + 1 };
+}
+
+/**
+ * recordTowerCollapse(state) – tower fell: den++ and arm the rebuild credit.
+ */
+export function recordTowerCollapse(state: State): State {
+	return { ...state, towerCollapses: (state.towerCollapses ?? 0) + 1, collapsePending: true };
+}
+
+/**
+ * recordTowerRebuild(state) – first placement after a collapse credits num
+ * exactly once (rebuild-after-collapse metric, playtest-v2 §4.2).
+ */
+export function recordTowerRebuild(state: State): State {
+	const pending = state.collapsePending === true;
+	return {
+		...state,
+		towerRebuilds: (state.towerRebuilds ?? 0) + (pending ? 1 : 0),
+		towerRebuildPlacements: (state.towerRebuildPlacements ?? 0) + 1,
+		collapsePending: false,
+	};
+}
+
+/** rebuildAfterCollapseMetric(state) – { num, den, metric|null } (null when den = 0). */
+export function rebuildAfterCollapseMetric(state: State): { num: number; den: number; metric: number | null } {
+	const num = state.towerRebuilds ?? 0;
+	const den = state.towerCollapses ?? 0;
+	return { num, den, metric: den > 0 ? num / den : null };
+}
+
+/**
+ * bumpTowerEvent(kind) – read/persist convenience for tower surfaces
+ * (same contract as bumpComprehension: never throws into the action).
+ */
+export function bumpTowerEvent(kind: 'pull' | 'collapse' | 'rebuild'): void {
+	try {
+		const cur = parse(localStorage.getItem(COUNTERS_KEY));
+		const next =
+			kind === 'pull' ? recordTowerPull(cur) : kind === 'collapse' ? recordTowerCollapse(cur) : recordTowerRebuild(cur);
+		localStorage.setItem(COUNTERS_KEY, serialize(next));
+	} catch { /* counters are a nicety; the surface action still completes */ }
 }
