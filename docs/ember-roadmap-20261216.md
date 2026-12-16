@@ -129,6 +129,19 @@ frame or explicitly accepted with a reason on the board.
 1. **D2 award copy + cadence cap** — two lines + a number; mechanism live.
 2. **D1 axis** — card `category` mapping, or retire the weighting branch
    (inert today at 0/1,800).
+
+   **Disposition recorded 2026-12-16 (pi-0003):** the landed mechanism is
+   per-card *outcome* weighting (`3ac270e` instrumentation + `c15823f`
+   weighted pick: skipped ≥2 → ×0.25, softened ≥1 → ×0.6, never zero,
+   uniform when no outcomes exist) — it needs no category axis and is
+   live on gate. `feat/d1-weighting` (Cascade agree-category weights)
+   remains **inert by construction**: 0/1,800 cards carry `category`
+   (re-counted 2026-12-16) and `Card` has no such field, so every weight
+   is 1. Recommendation: **retire `feat/d1-weighting`** unless Fred
+   wants a category axis authored (1,800-card mapping + schema field +
+   lint) — the outcome mechanism already delivers adaptive dealing
+   without it. Sequencer: delete the branch on Fred's word; if Fred
+   wants categories, that is a content project, not a code branch.
 3. **Editor-only art routing** — evidence complete since Dec-13; routes
    all future art spend (Phase 2).
 4. **Civitai token** — file drop at `C:/tmp/civitai-token.txt` (never via
