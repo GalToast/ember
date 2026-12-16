@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Card } from '../lib/schema';
-  import { heatDots, heatBand } from '../lib/heat';
+  import { heatBand } from '../lib/heat';
   import Icon from './Icon.svelte';
   import DeckWatermark from './DeckWatermark.svelte';
   import CardArt from './CardArt.svelte';
   import { haptics } from '../lib/haptics';
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
+  import CardMeta from './CardMeta.svelte';
 
   let cardEl = $state<HTMLElement | null>(null);
   /* UI audit 2026-12-10 #11: the only gesture guidance said "swipe" on every device, including
@@ -317,21 +318,15 @@
     <div class="swipe-hint {hint} pop" aria-hidden="true">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
-  {#if shown.bomb && !isSoft && !hideBadge}
-    <div class="badge-badge pop"><Icon name="bomb" size={15} /> SPICE BOMB</div>
-  {:else if landing}
-    <div class="badge-badge landing pop"><Icon name="heart" size={14} /> THE LANDING</div>
-  {/if}
-
-  <header class="meta">
-    <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>
-    <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
-    <span class="dots" aria-hidden="true" title="heat level {shown.level} of 10">
-      {#each heatDots(shown.level) as state, i (i)}
-        <i class:on={state === 'on'} class:half={state === 'half'}></i>
-      {/each}
-    </span>
-  </header>
+  <CardMeta
+    typeIcon={typeIcon}
+    typeName={typeName}
+    isSoft={isSoft}
+    level={shown.level}
+    bomb={shown.bomb}
+    hideBadge={hideBadge}
+    landing={landing}
+  />
 
   <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
        onscroll={() => updateOverflow()}>
@@ -416,28 +411,6 @@
   .swipe-hint.next { right: 16px; color: var(--good); border: 1.5px solid var(--good); background: rgba(126, 201, 138, 0.12); }
   .swipe-hint.skip { left: 16px; color: var(--p2); border: 1.5px solid var(--p2); background: rgba(255, 82, 115, 0.12); }
 
-  .badge-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 13px;
-    border-radius: var(--r-pill);
-    font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
-  }
-  .badge-badge { color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a); box-shadow: 0 8px 24px rgba(179, 69, 31, 0.45); }
-  .badge-badge.landing { background: linear-gradient(135deg, #5a4a7a, #8f1d3a); color: #efe6ff; }
-
-  /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
-     The tint runs the label, the hairline under the meta row, and the card's own rim — structural,
-     not a colour dot. Deck is public data, so this can never betray a seeded card (Tier-1).
-     The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
-     its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
-     kind of card; rim + hairline = which deck. */
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
-  .meta {
-    display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
-    white-space: nowrap;
-    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
-    padding-bottom: 8px;
-  }
   /* The deck rim is an inset shadow on a pseudo-element, NOT an `outline`: an outline follows the
      border box and gives SQUARE corners on a rounded card — invisible at 16 %, obvious the moment the
      strength is raised (captured at 30 %, 2026-11-30). box-shadow inherits the radius; a pseudo-element
@@ -450,21 +423,6 @@
     pointer-events: none;
     z-index: 1;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
-  }
-  .type {
-    display: inline-flex; align-items: center; gap: 7px;
-    font-size: clamp(11px, 1.5vmin, 13px); font-weight: 700;
-    letter-spacing: 0.18em; text-transform: uppercase;
-  }
-  .card.bomb .type { color: var(--ember-soft); }
-  .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
-  /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
-     (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
-  .dots i.half {
-    background: linear-gradient(90deg, currentColor 50%, rgba(255, 255, 255, 0.18) 50%);
-    box-shadow: 0 0 4px currentColor;
   }
 
   .text {
