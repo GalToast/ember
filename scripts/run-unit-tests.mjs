@@ -33,6 +33,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/audio-catches.test.mjs'],
   [...STRIP, 'tests/lib-catches.test.mjs'],
   [...STRIP, 'tests/tower-pull.test.mjs'],
+  [...STRIP, 'tests/gravity-tower.test.mjs'],
   ['tests/session-counters.test.mjs'],
   ['tests/gen-art-prompts.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
