@@ -128,6 +128,15 @@
   let cardInstallReady = $state(!!window.__emberInstallPrompt);
   let cardInstallMsg = $state('');
   const showInstallCard = $derived(!installDismissed && !cardInstalled);
+  // APK surfaces have no Web Push (Capacitor WebView, no FCM bridge — #6 verdict 2026-12-16):
+  // the honest signal is counted rooms whose stored turn is yours.
+  const waitingLine = $derived.by(() => {
+    try {
+      const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null') as { rooms?: { seat?: string; turn?: string | null }[] } | null;
+      const n = (id?.rooms ?? []).filter((r) => r.turn && r.turn === r.seat).length;
+      return n > 0 ? `${n} room${n === 1 ? '' : 's'} waiting on you — open Two phones when you're ready` : '';
+    } catch { return ''; }
+  });
   // Returning-couple line (#15/#18): counted facts only, from the persisted book + themes record.
   const returningLine = $derived.by(() => {
     try {
@@ -389,6 +398,7 @@
       {/if}
     </p>
     {#if returningLine}<p class="returning-line dim" data-testid="setup-returning">{returningLine}</p>{/if}
+    {#if waitingLine}<p class="returning-line dim" data-testid="setup-waiting">{waitingLine}</p>{/if}
   </section>
 
   <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
