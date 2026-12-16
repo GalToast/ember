@@ -68,6 +68,7 @@
     "dirty-talk"
    ],
    "text": "What's a fantasy you've never said out loud? The card swears confidentiality — what happens in Ember stays in Ember.",
+   "soften": "Name one small fantasy you've never said out loud, at headline size. Confidentiality holds; headlines only is a complete answer.",
    "love": "words"
   },
   {
@@ -80,7 +81,6 @@
    ],
    "text": "The tease game: first to touch loses — and owes one wish tonight. No time limit. That's the point.",
    "together": true,
-   "soften": "Name one small fantasy you've never said out loud, at headline size. Confidentiality holds; headlines only is a complete answer.",
    "soften": "Ten seconds of almost-touching, then swap.",
    "love": "touch"
   },
@@ -106,8 +106,8 @@
     "dirty-talk"
    ],
    "text": "Trade answers: what does 'being wanted' feel like for you — chased, chosen, claimed, or something else entirely?",
-   "together": true,
    "soften": "Say what 'being wanted' feels like for you — chased, chosen, claimed, or your own word. One word can carry it.",
+   "together": true,
    "love": "words"
   },
   {
@@ -119,6 +119,7 @@
     "dirty-talk"
    ],
    "text": "Tell them one new sensation you've been quietly curious to try together and what draws you to it.",
+   "soften": "Tell them one new sensation you're curious to try together, and what draws you to it. Curious is enough; ready comes later.",
    "love": "words"
   },
   {
@@ -131,6 +132,7 @@
     "power-play"
    ],
    "text": "Share a light power-exchange idea that makes you curious — either leading or following for a short stretch.",
+   "soften": "Share a light leading-or-following idea for a short stretch — one small exchange, guided by curiosity. Trade roles whenever either wants.",
    "love": "time"
   },
   {
@@ -142,6 +144,7 @@
     "dirty-talk"
    ],
    "text": "Describe a texture, temperature, or object you'd love to drag across their skin until they're shaking.",
+   "soften": "Name one texture, temperature, or object you'd love drawn slowly across their skin — fingertip-light version counts. Shaking optional.",
    "love": "touch"
   },
   {
@@ -154,6 +157,7 @@
     "teasing-denial"
    ],
    "text": "What pacing or teasing game have you imagined that keeps you both leaking, begging, right on the knife's edge?",
+   "soften": "Describe a pacing game you've imagined that keeps you both right at the edge — in outline only. Edges can be approached at walking pace tonight.",
    "love": "words"
   },
   {
@@ -165,6 +169,7 @@
     "dirty-talk"
    ],
    "text": "Name one brand-new way to wreck each other you'd invent together just to see who breaks first.",
+   "soften": "Invent one new playful way to wreck each other together — silly counts — just to see who breaks first. Breaking means laughing is a valid finish.",
    "love": "time"
   },
   {
@@ -325,11 +330,6 @@
    "text": "Each builds a three-item menu — sensory, pacing, lead or follow. Trade. Pick the one you'll both do tonight.",
    "soften": "Each name one new gentle idea you'd like to try and pick a favorite together.",
    "together": true,
-   "soften": "Tell them one new sensation you're curious to try together, and what draws you to it. Curious is enough; ready comes later.",
-   "soften": "Share a light leading-or-following idea for a short stretch — one small exchange, guided by curiosity. Trade roles whenever either wants.",
-   "soften": "Name one texture, temperature, or object you'd love drawn slowly across their skin — fingertip-light version counts. Shaking optional.",
-   "soften": "Describe a pacing game you've imagined that keeps you both right at the edge — in outline only. Edges can be approached at walking pace tonight.",
-   "soften": "Invent one new playful way to wreck each other together — silly counts — just to see who breaks first. Breaking means laughing is a valid finish.",
    "love": "words"
   },
   {
@@ -369,6 +369,7 @@
     "dirty-talk"
    ],
    "text": "Talk about the difference between 'curious' and 'ready' and how you both like to signal when something new feels exciting.",
+   "soften": "Talk about the difference between 'curious' and 'ready' for you, and how you like to signal each. Signals get practiced here, kindly.",
    "love": "words"
   },
   {
@@ -380,6 +381,7 @@
     "dirty-talk"
    ],
    "text": "Share the filthiest sensory idea either of you has ever wanted to try on the other.",
+   "soften": "Share the filthiest sensory idea you've wanted to try on each other — at whatever explicitness you enjoy saying. Ideas are free; trying is negotiated.",
    "love": "touch"
   },
   {
@@ -392,6 +394,7 @@
     "power-play"
    ],
    "text": "Discuss how it feels when one of you takes the lead — what makes it hot, what makes it feel like home.",
+   "soften": "Discuss how it feels when one of you takes the lead — what makes it hot, what makes it feel like home. One example each.",
    "love": "time"
   },
   {
@@ -403,6 +406,7 @@
     "dirty-talk"
    ],
    "text": "Tell them one temperature contrast you're aching to feel on your skin with them — ice to fire, or the reverse.",
+   "soften": "Name one temperature contrast you're aching to feel — cool fingers after warm hands counts. Contrast by turns, thermostat by consent.",
    "love": "touch"
   },
   {
@@ -414,6 +418,7 @@
     "dirty-talk"
    ],
    "text": "What fantasy have you almost whispered out loud but still keep buried deep?",
+   "soften": "Share the fantasy you almost whispered once but kept buried — at headline size. Almost-whispering it here finishes the sentence safely.",
    "love": "words"
   },
   {
@@ -425,6 +430,7 @@
     "dirty-talk"
    ],
    "text": "Describe how you most want to be held in the quiet minutes after something intense.",
+   "soften": "Describe how you most want to be held in the quiet minutes after something intense. Held is the whole request; specifics welcome.",
    "love": "touch"
   },
   {
@@ -436,6 +442,7 @@
     "dirty-talk"
    ],
    "text": "What position or posture have you been dying to be put in, just to feel what it does to you?",
+   "soften": "Name one position or posture you've been dying to feel, just to learn what it does to you. Trying once, slowly, beats imagining forever.",
    "love": "time"
   },
   {
@@ -448,6 +455,7 @@
     "blindfold"
    ],
    "text": "Share a taste or texture you've imagined dragging across your skin while blindfolded with them.",
+   "soften": "Share a taste or texture you've imagined while blindfolded together — describe it, then try the safe version. Blindfold optional for the imagining.",
    "love": "touch"
   },
   {
@@ -460,6 +468,7 @@
     "role-play"
    ],
    "text": "What would 'strangers meeting at a party' energy look like if you acted it out — right here, right now?",
+   "soften": "Act out strangers meeting at a party for one minute — names invented, hellos charged — then break character laughing. One minute of improv is the whole dare.",
    "love": "words"
   },
   {
@@ -471,6 +480,7 @@
     "dirty-talk"
    ],
    "text": "Name one kind of body worship with words that would make you feel claimed, not just seen.",
+   "soften": "Name one kind of word-worship that would make you feel claimed, not just seen. Say the first sentence you'd want to hear.",
    "love": "words"
   },
   {
@@ -694,16 +704,6 @@
    "text": "Silent yes, no, maybe: each writes three of each on paper, trade, and discuss ONLY in written notes for ten minutes. Voices stay off.",
    "soften": "Each name one yes and one maybe, then pick a favorite.",
    "together": true,
-   "soften": "Talk about the difference between 'curious' and 'ready' for you, and how you like to signal each. Signals get practiced here, kindly.",
-   "soften": "Share the filthiest sensory idea you've wanted to try on each other — at whatever explicitness you enjoy saying. Ideas are free; trying is negotiated.",
-   "soften": "Discuss how it feels when one of you takes the lead — what makes it hot, what makes it feel like home. One example each.",
-   "soften": "Name one temperature contrast you're aching to feel — cool fingers after warm hands counts. Contrast by turns, thermostat by consent.",
-   "soften": "Share the fantasy you almost whispered once but kept buried — at headline size. Almost-whispering it here finishes the sentence safely.",
-   "soften": "Describe how you most want to be held in the quiet minutes after something intense. Held is the whole request; specifics welcome.",
-   "soften": "Name one position or posture you've been dying to feel, just to learn what it does to you. Trying once, slowly, beats imagining forever.",
-   "soften": "Share a taste or texture you've imagined while blindfolded together — describe it, then try the safe version. Blindfold optional for the imagining.",
-   "soften": "Act out strangers meeting at a party for one minute — names invented, hellos charged — then break character laughing. One minute of improv is the whole dare.",
-   "soften": "Name one kind of word-worship that would make you feel claimed, not just seen. Say the first sentence you'd want to hear.",
    "love": "words"
   },
   {
@@ -771,6 +771,7 @@
     "dirty-talk"
    ],
    "text": "What is one new sensory idea that feels low-stakes enough to try this month?",
+   "soften": "Name one new sensory idea low-stakes enough to try this month. Low-stakes is the entire qualification.",
    "love": "touch"
   },
   {
@@ -782,6 +783,7 @@
     "dirty-talk"
    ],
    "text": "How do you usually signal that you're curious but not yet ready?",
+   "soften": "Describe how you signal 'curious but not yet ready' — your tells, in words. Partners get a translator's guide.",
    "love": "words"
   },
   {
@@ -793,6 +795,7 @@
     "dirty-talk"
    ],
    "text": "What temperature do you most associate with feeling open and relaxed?",
+   "soften": "Name the temperature you most associate with feeling open and relaxed. Then set the room to it, roughly, tonight.",
    "love": "time"
   },
   {
@@ -804,6 +807,7 @@
     "dirty-talk"
    ],
    "text": "Name one word that immediately makes an experiment feel safer for you.",
+   "soften": "Name one word that makes an experiment feel safer for you. That word becomes house equipment tonight.",
    "love": "words"
   },
   {
@@ -815,6 +819,7 @@
     "dirty-talk"
    ],
    "text": "Talk about the difference between a fantasy that stays hot in your head and one you'd actually beg to try.",
+   "soften": "Talk about the difference, for you, between a fantasy that stays hot in your head and one you'd actually beg to try. Most are the first kind; both kinds are welcome here.",
    "love": "words"
   },
   {
@@ -826,6 +831,7 @@
     "dirty-talk"
    ],
    "text": "Discuss how constraints — kissing only, timed pauses, voice guidance — make ordinary touch feel like the first time.",
+   "soften": "Discuss how a simple constraint — kissing only, timed pauses, voice guidance — makes ordinary touch feel new. Pick one constraint for five minutes as an experiment.",
    "love": "time"
   },
   {
@@ -837,6 +843,7 @@
     "dirty-talk"
    ],
    "text": "Share what aftercare you need when the intensity wrecks you — and what you'll give in return.",
+   "soften": "Share what aftercare you need when intensity wrecks you — and what you'll give in return. Aftercare menus make braver experiments possible.",
    "love": "touch"
   },
   {
@@ -848,6 +855,7 @@
     "dirty-talk"
    ],
    "text": "Talk about the role of 'maybe' — the things that aren't yes yet but make you wet just thinking about them.",
+   "soften": "Talk about 'maybe' — the not-yet-yes things that already quicken your pulse. Maybes get listed, time-stamped, and revisited kindly.",
    "love": "words"
   },
   {
@@ -859,6 +867,7 @@
     "dirty-talk"
    ],
    "text": "Tell them about a temperature memory that still burns on your skin when you think of them.",
+   "soften": "Tell them about a temperature memory that still burns on your skin when you think of them. Recreate a gentle echo of it now.",
    "love": "touch"
   },
   {
@@ -870,6 +879,7 @@
     "dirty-talk"
    ],
    "text": "What first-time nerves still hit you even with someone you trust completely?",
+   "soften": "Admit which first-time nerves still hit you even with someone you trust completely. Nerves are information, not weakness.",
    "love": "words"
   },
   {
@@ -881,6 +891,7 @@
     "dirty-talk"
    ],
    "text": "Share a jealousy-free fantasy that involves only the two of you and feels dangerous in the best way.",
+   "soften": "Share a jealousy-free fantasy involving only the two of you that feels dangerous in the best way. Dangerous-in-words is enough for tonight.",
    "love": "time"
   },
   {
@@ -893,6 +904,7 @@
     "teasing-denial"
    ],
    "text": "What kind of stillness is hardest to hold when someone's touching you with intent?",
+   "soften": "Describe the kind of stillness that's hardest to hold when someone touches you with intent. Stillness practice, kindly graded, is allowed.",
    "love": "touch"
   },
   {
@@ -905,6 +917,7 @@
     "role-play"
    ],
    "text": "Describe a persona you've been dying to try on for a few minutes just to feel how it fits.",
+   "soften": "Describe a persona you've been dying to try on for a few minutes, just to feel how it fits. Costume by voice and posture; five minutes, then debrief.",
    "love": "words"
   },
   {
@@ -916,6 +929,7 @@
     "dirty-talk"
    ],
    "text": "What small permission from them always makes the next step feel inevitable?",
+   "soften": "Name one small permission from them that makes the next step feel inevitable. Ask for it explicitly, once.",
    "love": "words"
   },
   {
@@ -927,6 +941,7 @@
     "dirty-talk"
    ],
    "text": "Tell them one sensation you've never thought to hunt for around the house until right now.",
+   "soften": "Tell them one sensation you've never thought to hunt for around the house — until right now. House tours of sensation routes start here.",
    "love": "touch"
   },
   {
@@ -1152,21 +1167,6 @@
    "text": "Themed scavenger hunt: five things from the KITCHEN only, each tried on each other's skin, rated aloud, winner picks the finish.",
    "soften": "Find three textures and share them.",
    "together": true,
-   "soften": "Name one new sensory idea low-stakes enough to try this month. Low-stakes is the entire qualification.",
-   "soften": "Describe how you signal 'curious but not yet ready' — your tells, in words. Partners get a translator's guide.",
-   "soften": "Name the temperature you most associate with feeling open and relaxed. Then set the room to it, roughly, tonight.",
-   "soften": "Name one word that makes an experiment feel safer for you. That word becomes house equipment tonight.",
-   "soften": "Talk about the difference, for you, between a fantasy that stays hot in your head and one you'd actually beg to try. Most are the first kind; both kinds are welcome here.",
-   "soften": "Discuss how a simple constraint — kissing only, timed pauses, voice guidance — makes ordinary touch feel new. Pick one constraint for five minutes as an experiment.",
-   "soften": "Share what aftercare you need when intensity wrecks you — and what you'll give in return. Aftercare menus make braver experiments possible.",
-   "soften": "Talk about 'maybe' — the not-yet-yes things that already quicken your pulse. Maybes get listed, time-stamped, and revisited kindly.",
-   "soften": "Tell them about a temperature memory that still burns on your skin when you think of them. Recreate a gentle echo of it now.",
-   "soften": "Admit which first-time nerves still hit you even with someone you trust completely. Nerves are information, not weakness.",
-   "soften": "Share a jealousy-free fantasy involving only the two of you that feels dangerous in the best way. Dangerous-in-words is enough for tonight.",
-   "soften": "Describe the kind of stillness that's hardest to hold when someone touches you with intent. Stillness practice, kindly graded, is allowed.",
-   "soften": "Describe a persona you've been dying to try on for a few minutes, just to feel how it fits. Costume by voice and posture; five minutes, then debrief.",
-   "soften": "Name one small permission from them that makes the next step feel inevitable. Ask for it explicitly, once.",
-   "soften": "Tell them one sensation you've never thought to hunt for around the house — until right now. House tours of sensation routes start here.",
    "timebox": 600,
    "love": "touch"
   },
@@ -1236,6 +1236,7 @@
     "dirty-talk"
    ],
    "text": "What is one texture in this home you have never thought to use for play?",
+   "soften": "Name one texture in this home you've never thought to use for play. Everyday-object archaeology counts.",
    "love": "touch"
   },
   {
@@ -1247,6 +1248,7 @@
     "dirty-talk"
    ],
    "text": "How do you usually know you're ready to try a slightly bolder ask?",
+   "soften": "Describe how you know you're ready to try a slightly bolder ask. Signals named out loud get honored faster.",
    "love": "words"
   },
   {
@@ -1258,6 +1260,7 @@
     "dirty-talk"
    ],
    "text": "What helps first-time nerves turn into curiosity instead of shutdown?",
+   "soften": "Share what helps first-time nerves turn into curiosity instead of shutdown, for you. Build tonight's on-ramp from your own answer.",
    "love": "time"
   },
   {
@@ -1269,6 +1272,7 @@
     "dirty-talk"
    ],
    "text": "Name the word that turns an experiment from scary to sexy for you. That word is ours now — use it tonight.",
+   "soften": "Name the word that turns an experiment from scary to sexy for you. That word is ours now — use it tonight when it fits.",
    "love": "words"
   },
   {
@@ -1281,6 +1285,7 @@
     "power-play"
    ],
    "text": "Talk about the line between obedience that feels hot and obedience that feels small — where is your line, exactly?",
+   "soften": "Talk about the line between obedience that feels hot and obedience that feels small — where exactly is yours? Lines drawn here get respected out there.",
    "love": "words"
   },
   {
@@ -1293,6 +1298,7 @@
     "blindfold"
    ],
    "text": "Discuss how a scarf or blindfold can change the entire tone of a familiar touch — make it filthy, make it yours.",
+   "soften": "Discuss how a scarf or blindfold changes a familiar touch entirely — same hands, new story. One blindfolded minute demonstrates it better than talking.",
    "love": "touch"
   },
   {
@@ -1304,6 +1310,7 @@
     "dirty-talk"
    ],
    "text": "Share what makes a fantasy feel safe enough to whisper in the dark — and what makes you whisper it anyway.",
+   "soften": "Share what makes a fantasy feel safe enough to whisper in the dark — and one that gets whispered anyway. Dark is a confessional with good acoustics.",
    "love": "words"
   },
   {
@@ -1316,6 +1323,7 @@
     "teasing-denial"
    ],
    "text": "Talk about how 'stop' and 'slower' are part of the pleasure, not the end of it — how the pause makes the burn hotter.",
+   "soften": "Talk about how 'stop' and 'slower' are part of the pleasure, not its end — how the pause makes the burn hotter. Practice one luxurious pause tonight, on purpose.",
    "love": "time"
   },
   {
@@ -1393,14 +1401,6 @@
    "soften": "Pick three textures. Take turns dragging them over each other's arms and back.",
    "timebox": 1200,
    "together": true,
-   "soften": "Name one texture in this home you've never thought to use for play. Everyday-object archaeology counts.",
-   "soften": "Describe how you know you're ready to try a slightly bolder ask. Signals named out loud get honored faster.",
-   "soften": "Share what helps first-time nerves turn into curiosity instead of shutdown, for you. Build tonight's on-ramp from your own answer.",
-   "soften": "Name the word that turns an experiment from scary to sexy for you. That word is ours now — use it tonight when it fits.",
-   "soften": "Talk about the line between obedience that feels hot and obedience that feels small — where exactly is yours? Lines drawn here get respected out there.",
-   "soften": "Discuss how a scarf or blindfold changes a familiar touch entirely — same hands, new story. One blindfolded minute demonstrates it better than talking.",
-   "soften": "Share what makes a fantasy feel safe enough to whisper in the dark — and one that gets whispered anyway. Dark is a confessional with good acoustics.",
-   "soften": "Talk about how 'stop' and 'slower' are part of the pleasure, not its end — how the pause makes the burn hotter. Practice one luxurious pause tonight, on purpose.",
    "love": "touch"
   },
   {
