@@ -44,11 +44,14 @@ export async function verifyLive({
     log(`${cond ? 'ok  ' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
     if (!cond) failed++;
   };
-  const get = (url) =>
-    fetch(url, { signal: AbortSignal.timeout(timeoutMs) }).then(async (r) => ({
-      status: r.status,
-      text: await r.text(),
-    }));
+  const get = async (url) => {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, { signal: ac.signal });
+      return { status: r.status, text: await r.text() };
+    } finally { clearTimeout(t); }
+  };
 
   const idx = await get(`${base}/`).catch(() => null);
   check('live index reachable', !!idx && idx.status === 200, idx ? `HTTP ${idx.status}` : 'fetch failed');
@@ -77,7 +80,7 @@ export async function verifyLive({
   return { failed, lines: failed };
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`.replace(/\\/g, '/');
+const isMain = process.argv[1] && import.meta.url === new URL('file:///' + process.argv[1].replace(/\\/g, '/')).href;
 if (isMain) {
   const { failed } = await verifyLive({
     base: arg('url', 'https://galtoast.github.io/ember/'),
@@ -86,5 +89,5 @@ if (isMain) {
     timeoutMs: parseInt(arg('timeout-ms', '15000'), 10) || 15000,
   });
   console.log(failed === 0 ? '\nVERIFY-LIVE PASS' : `\nVERIFY-LIVE FAIL (${failed})`);
-  process.exit(failed ? 1 : 0);
+  process.exitCode = failed ? 1 : 0; // natural drain (immediate exit trips libuv on Windows)
 }
