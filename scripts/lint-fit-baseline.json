@@ -15,8 +15,6 @@
     "inferno.json/inferno-048": 278,
     "inferno.json/inferno-049": 272,
     "inferno.json/inferno-059": 273,
-    "inferno.json/inferno-060": 301,
-    "inferno.json/inferno-061": 307,
     "inferno.json/inferno-063": 294,
     "inferno.json/inferno-065": 279,
     "inferno.json/inferno-066": 267,
@@ -29,7 +27,6 @@
     "inferno.json/inferno-087": 272,
     "inferno.json/inferno-094": 276,
     "inferno.json/inferno-097": 284,
-    "inferno.json/inferno-098": 313,
     "inferno.json/inferno-104": 265,
     "inferno.json/inferno-105": 286,
     "inferno.json/inferno-107": 283,
@@ -38,7 +35,6 @@
     "inferno.json/inferno-111": 295,
     "inferno.json/inferno-112": 274,
     "inferno.json/inferno-115": 275,
-    "inferno.json/inferno-116": 301,
     "inferno.json/inferno-118": 271,
     "inferno.json/inferno-119": 291,
     "inferno.json/inferno-120": 261,
@@ -65,10 +61,8 @@
     "inferno.json/inferno-167": 284,
     "inferno.json/inferno-168": 269,
     "inferno.json/inferno-171": 267,
-    "inferno.json/inferno-172": 300,
     "inferno.json/inferno-176": 287,
     "inferno.json/inferno-177": 279,
-    "inferno.json/inferno-178": 321,
     "inferno.json/inferno-183": 279,
     "inferno.json/inferno-189": 291,
     "inferno.json/inferno-190": 271,
@@ -76,8 +70,6 @@
     "inferno.json/inferno-195": 268,
     "inferno.json/inferno-197": 295,
     "slowburn.json/slowburn-011": 266,
-    "slowburn.json/slowburn-016": 341,
-    "slowburn.json/slowburn-032": 261,
-    "slowburn.json/slowburn-056": 302
+    "slowburn.json/slowburn-032": 261
   }
 }
