@@ -141,8 +141,8 @@
   // block — the focused Delete button unmounts and focus falls to <body>, so a keyboard/
   // SR couple tabs from nowhere inside a delete confirmation. Arm -> land on Keep it
   // (the safe choice); cancel -> return to the Delete button that opened it.
-  let keepBtn: HTMLButtonElement | undefined;
-  let deleteBtn: HTMLButtonElement | undefined;
+  let keepBtn = $state<HTMLButtonElement | undefined>(undefined);
+  let deleteBtn = $state<HTMLButtonElement | undefined>(undefined);
   async function armDelete() {
     armed = true;
     await tick();

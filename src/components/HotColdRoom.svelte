@@ -23,8 +23,9 @@
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
-  let view: HotColdView = $state(project([], seat));
-  let rung: Difficulty = 'close';
+  // svelte-ignore state_referenced_locally -- seat is fixed per room mount
+  let view: HotColdView = $state(project([], seat)); // seat is fixed per room mount
+  let rung = $state<Difficulty>('close'); // reactive: drives class:on (was plain let - stale render bug)
   let draft: Point | null = $state(null);
   let error = $state('');
   let busy = $state(false);

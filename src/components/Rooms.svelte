@@ -55,6 +55,8 @@
     },
   };
 
+  // mount-time only: the shell passes its store once (web vs Capacitor); it never changes after mount
+  // svelte-ignore state_referenced_locally -- shell passes its store once at mount; never changes
   if (store) setStore(store);
 
   let identity: Identity = $state(newIdentity());

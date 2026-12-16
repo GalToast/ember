@@ -265,17 +265,6 @@
     color: var(--ink, #f2efff);
     margin-right: 3px;
   }
-  .mx-hero b {
-    font: 600 30px/1 var(--serif, Georgia, serif);
-    letter-spacing: -0.5px;
-    margin-right: 5px;
-  }
-  .mx-side {
-    text-align: right;
-  }
-  .mx-side b.none {
-    color: var(--good, #7ec98a);
-  }
 
   .mx-gridwrap {
     position: relative;
@@ -496,11 +485,6 @@
   }
   .mx-rail-inner::before { right: 8px; background: var(--edge-strong); }
   .mx-rail-inner::after { width: calc(var(--edge-pct, 50%) - 8px); background: var(--ember); opacity: 0.85; }
-  .mx-ticks .on {
-    color: var(--ember, #ff7a3d);
-    font-weight: 700;
-  }
-
 
   /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
   .mx-locked {
@@ -588,12 +572,6 @@
     font-size: 10px;
     color: rgba(255, 255, 255, 0.42);
     letter-spacing: 0.02em;
-  }
-  .mx-key .k-awake {
-    background: var(--ember, #ff7a3d);
-  }
-  .mx-key .k-off {
-    border-style: dashed;
   }
 
   /* the sentence a screen reader gets instead of the grid */

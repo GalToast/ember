@@ -28,7 +28,8 @@
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
-  let view: TradeView = $state(project([], seat));
+  // svelte-ignore state_referenced_locally -- seat is fixed per room mount
+  let view: TradeView = $state(project([], seat)); // seat is fixed per room mount
   let order: string[] = $state([]);
   let error = $state('');
   let busy = $state(false);

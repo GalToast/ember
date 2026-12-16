@@ -215,7 +215,14 @@
   }
 
   // ---- timer ----
+  // Mount-time seeding is intentional: `remaining` is a countdown the
+  // component owns (tick decrements + onRemaining writes back), so it must
+  // NOT be $derived from remainingSeconds — App's own write-back would fight
+  // the tick. The $effect below re-seeds whenever shown.timebox changes
+  // (a new card), which is the only prop change that must reset the timer.
+  // svelte-ignore state_referenced_locally -- mount-time seed; countdown owns `remaining` (see above)
   let remaining = $state(remainingSeconds ?? shown.timebox ?? 0);
+  // svelte-ignore state_referenced_locally -- mount-time seed; effect re-seeds on timebox change
   let total = $state(shown.timebox ?? 0);
   let running = $state(false);
   let interval: ReturnType<typeof setInterval> | undefined;
@@ -468,7 +475,6 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    header.meta { grid-column: 1 / -1; grid-row: 1; }
     .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
     aside.speak { grid-column: 2; grid-row: 2; max-height: none; }
     .timer, .swipe-tip, .safeword { grid-column: 1 / -1; }

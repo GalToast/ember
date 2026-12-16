@@ -25,7 +25,8 @@
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
-  let view: SignalView = $state(project([], seat));
+  // svelte-ignore state_referenced_locally -- seat is fixed per room mount
+  let view: SignalView = $state(project([], seat)); // seat is fixed per room mount
   let draft: Readings = $state({ heat: 5, pace: 3, closeness: 3 });
   let error = $state('');
   let busy = $state(false);

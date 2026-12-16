@@ -25,12 +25,14 @@
   } = $props();
 
   type Step = 'a' | 'handoff' | 'b';
-  let step = $state<Step>(existing.length ? 'a' : 'a');
+  let step = $state<Step>('a'); // always starts at a; existing seeds load below (tautology removed)
   let wish = $state('');
   let boundary = $state('');
   /** who just sealed — `holder` flips to 'b' on the handoff screen, so the copy
    *  must remember the author or it credits the wrong partner. */
   let sealedBy = $state<'a' | 'b'>('a');
+  // intentional mount-time copy: the setup flow edits a local copy, `existing` is the persisted snapshot
+  // svelte-ignore state_referenced_locally -- intentional mount-time editing copy of the persisted seeds
   const seeds = $state<Seed[]>([...existing]);
 
   const holder = $derived(step === 'a' ? 'a' : 'b');
