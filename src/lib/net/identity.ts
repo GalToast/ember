@@ -112,7 +112,7 @@ function sanitizeRoom(r: StoredRoom): StoredRoom {
     joinedAt: Number.isFinite(r.joinedAt) ? Math.max(0, Math.floor(r.joinedAt)) : 0,
     partner: typeof r.partner === 'string' ? r.partner.slice(0, 40) : undefined,
     token: typeof r.token === 'string' && r.token ? r.token.slice(0, 80) : undefined,
-    partnerLastAt: Number.isFinite(r.partnerLastAt) ? Math.max(0, Math.floor(r.partnerLastAt)) : undefined,
+    partnerLastAt: Number.isFinite(r.partnerLastAt) ? Math.max(0, Math.floor(r.partnerLastAt ?? 0)) : undefined,
   };
 }
 
