@@ -234,7 +234,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
      */
     const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
-    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
+    // Splash only when there is NOTHING in progress: a resumable night, or
+    // first-night setup already begun (names persisted on edit, line ~193),
+    // boots straight to setup — reloading mid-first-night-setup must not
+    // reset the couple to the splash (verified defect 2026-12-16).
+    const setupBegun = !!(persisted.names?.a?.trim() || persisted.names?.b?.trim());
+    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() || setupBegun ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
   $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); });
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
