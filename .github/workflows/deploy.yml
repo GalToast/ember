@@ -38,7 +38,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: drop the Microsoft apt source (403 breaks apt-get update inside --with-deps)
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* || true
+      - run: npx playwright install --with-deps chromium || (sleep 5 && npx playwright install --with-deps chromium)
       - run: npm run build
       - name: Start preview and run journeys
         env:

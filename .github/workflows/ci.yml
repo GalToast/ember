@@ -54,7 +54,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: drop the Microsoft apt source (403 breaks apt-get update inside --with-deps)
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* || true
+      - run: npx playwright install --with-deps chromium || (sleep 5 && npx playwright install --with-deps chromium)
       - run: npm run build
       - name: Record the bundle this run judged
         run: cat dist/.build-info.json || true
@@ -87,7 +89,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: drop the Microsoft apt source (403 breaks apt-get update inside --with-deps)
+        run: sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* || true
+      - run: npx playwright install --with-deps chromium || (sleep 5 && npx playwright install --with-deps chromium)
       - name: Start the room store
         run: |
           node --experimental-strip-types --no-warnings server/rooms.mjs > /tmp/rooms-store.log 2>&1 &
