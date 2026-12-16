@@ -16,6 +16,7 @@
   import { parse as parseCounters, summarize as summarizeCounters } from '../lib/instrument/session-counters';
   import { noteStorageWrite } from '../lib/game.svelte';
   import { parse as parseBook, summarize as summarizeBook, amend as amendBook, serialize as serializeBook, type Book } from '../lib/record/book';
+  import { buildRecapLines, shareRecapPng } from '../lib/record/recap';
 
   let { onClose }: { onClose: () => void } = $props();
 
@@ -30,6 +31,17 @@
   let book = $state<Book>(read(BOOK_KEY, parseBook, parseBook(null)));
   let note = $state('');
   let saved = $state('');
+  let shareMsg = $state('');
+
+  async function shareRecord() {
+    shareMsg = '';
+    try {
+      const outcome = await shareRecapPng(buildRecapLines(counters, book));
+      shareMsg = outcome === 'shared' ? 'Shared.' : outcome === 'downloaded' ? 'Downloaded the card.' : '';
+    } catch {
+      shareMsg = 'Could not make the card here — your record is safe on this phone.';
+    }
+  }
 
   // amend() stores "ISO: note" so the record keeps when it was said. Show the words, keep the date
   // in the data — a wall of timestamps is noise on a screen about two people.
@@ -81,6 +93,11 @@
     </div>
   </div>
 
+  <div class="share-row">
+    <button type="button" data-testid="record-share" onclick={shareRecord}>Share your record</button>
+    {#if shareMsg}<span class="saved" role="status">{shareMsg}</span>{/if}
+  </div>
+
   <div class="book" data-testid="record-book">
     <h2>Kept</h2>
     {#if book.length === 0}
@@ -130,5 +147,7 @@
   .note-row input { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge, rgba(255,255,255,0.14)); background: var(--glass, rgba(255,255,255,0.05)); color: inherit; font: inherit; }
   .note-row button { align-self: flex-start; padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 0; background: var(--ember, #ff6b3d); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
   .saved { font-size: 12px; color: var(--good, #7ec98a); }
+  .share-row { display: flex; align-items: center; gap: 12px; }
+  .share-row button { padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 1px solid var(--edge, rgba(255,255,255,0.16)); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
   .foot { font-size: 11.5px; color: var(--ink-dim, rgba(255,255,255,0.5)); margin: 4px 0 0; }
 </style>
