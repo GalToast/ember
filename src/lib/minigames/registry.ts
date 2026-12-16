@@ -16,6 +16,7 @@ import Life from '../../components/minigames/Life.svelte';
 import BlindDraw from '../../components/minigames/BlindDraw.svelte';
 import Signal from '../../components/minigames/Signal.svelte';
 import HotCold from '../../components/minigames/HotCold.svelte';
+import TowerPull from '../../components/minigames/TowerPull.svelte';
 import Trade from '../../components/minigames/Trade.svelte';
 
 export interface MinigameEntry {
@@ -33,6 +34,7 @@ export const MINIGAMES: Partial<Record<GameId, MinigameEntry>> = {
   signal: { component: Signal, reducer: 'src/lib/minigames/signal.ts' },
   'hot-cold': { component: HotCold, reducer: 'src/lib/minigames/hot-cold.ts' },
   trade: { component: Trade, reducer: 'src/lib/minigames/trade.ts' },
+  'tower-pull': { component: TowerPull, reducer: 'src/lib/minigames/tower-pull.ts' },
 };
 
 export function minigameFor(id: GameId): MinigameEntry | null {

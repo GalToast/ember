@@ -36,6 +36,7 @@ export const GAME_IDS = [
   'in-sync',
   'slow-dance',
   'anchor',
+  'tower-pull',
 ] as const;
 
 /** Game identifier — must match an entry in content/games.json. */
