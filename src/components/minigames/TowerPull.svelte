@@ -20,6 +20,7 @@
   import {
     initialTower,
     pull,
+    scrapeAbort,
     steady,
     coolBlock,
     effectiveRisk,
@@ -159,7 +160,10 @@
     const id = selectedId;
     tremble = 0;
     damped = false;
-    if (heldMs < 250 || !id) return; // abort: no move consumed
+    if (heldMs < 250 || !id) {
+      if (id) tower = scrapeAbort(tower); // priced abort (GD verdict #2)
+      return;
+    }
     const r = pull(tower, id, () => Math.random(), peak);
     selectedId = null;
     bumpTowerEvent('pull');

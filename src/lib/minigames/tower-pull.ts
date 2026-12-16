@@ -197,6 +197,15 @@ export function coolBlock(state: TowerState, blockId: string, by: 'a' | 'b'): To
 }
 
 /** Spend a token to steady the tower (the ASK): wobble decays hard. */
+/** Priced abort (GD verdict #2): bailing mid-extraction (release before the
+ *  commit threshold) nicks the tower's steadiness — cowardice has a small
+ *  price, never a punishment. Local-play only (async logs real moves; an
+ *  abort there is not an event). */
+export function scrapeAbort(state: TowerState): TowerState {
+  if (state.phase !== 'build') return state;
+  return { ...state, wobble: Math.min(1, state.wobble + 0.05) };
+}
+
 export function steady(state: TowerState, by: 'a' | 'b'): TowerState {
   if (state.tokens[by] <= 0 || state.phase === 'summit') return state;
   return {

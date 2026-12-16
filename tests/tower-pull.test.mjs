@@ -3,7 +3,7 @@
  * repair beats (safeword pause / steady ask / rebuild log) pinned.
  * Run: node --experimental-strip-types --no-warnings tests/tower-pull.test.mjs
  */
-import { initialTower, pull, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, pull, scrapeAbort, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
 
 let pass = 0;
 const fails = [];
@@ -129,6 +129,16 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('cool floors heat at 1', floor.layers.flat().find((b) => b.id === 'b0')?.heat === 1);
   const paused = coolBlock(safewordPause(s0), 'b0', 'a');
   ok('cool blocked during repair pause', paused.phase === 'repair' && paused.layers.flat().find((b) => b.id === 'b0')?.heat === 9);
+}
+
+// priced abort (§9 verdict #2): build-phase only, capped at 1, no token cost
+{
+  const s0 = initialTower(deck());
+  const s1 = scrapeAbort(s0);
+  ok('scrape adds +0.05 wobble in build', Math.abs(s1.wobble - 0.05) < 1e-9);
+  ok('scrape is free (no token, no move consumed)', s1.tokens.a === s0.tokens.a && s1.moves === s0.moves && s1.placements === s0.placements);
+  ok('scrape caps at 1', scrapeAbort({ ...s0, wobble: 0.99 }).wobble === 1);
+  ok('scrape no-op outside build phase', scrapeAbort(safewordPause(s0)).phase === 'repair' && scrapeAbort(safewordPause(s0)).wobble === 0.2);
 }
 
 ok('TUNING summitAt within session band', TUNING.summitAt >= 16 && TUNING.summitAt <= 32, String(TUNING.summitAt));
