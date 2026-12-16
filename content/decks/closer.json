@@ -763,7 +763,7 @@
       "type": "truth",
       "level": 2,
       "text": "How do you feel about phones at dinner or during focused time together?",
-      "soften": "Share how you feel about phones at dinner or during focused time together. Propose one gentle house rule if you want one.",
+      "soften": "Say how you feel about phones at dinner. One gentle house rule?",
       "love": "time"
     },
     {
@@ -772,7 +772,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one secret dream you've been carrying that you haven't fully shared yet?",
-      "soften": "Share a secret dream you've been carrying at a comfortable depth — headline version welcome. Some dreams travel better half-told.",
+      "soften": "Share a secret dream at headline depth. Half-told counts.",
       "love": "words"
     },
     {
@@ -953,7 +953,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share what a future-home negotiation would need to include so both of you feel heard.",
-      "soften": "Sketch what a future-home negotiation would need to include so both of you feel heard — three needs each, no decisions required tonight.",
+      "soften": "Name three needs each for a future-home negotiation where both feel heard.",
       "love": "time"
     }
   ]

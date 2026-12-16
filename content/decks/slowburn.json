@@ -761,7 +761,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about a time a simple cheek touch with their thumb stayed with you longer than expected.",
-      "soften": "Tell them about a time a simple thumb brush on your cheek stayed with you longer than expected. Cheek touches are small change with big interest.",
+      "soften": "Tell them about a thumb brush on your cheek that stayed with you. Small change, big interest.",
       "love": "touch"
     },
     {
@@ -1003,7 +1003,7 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen.",
-      "soften": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen. Name yours; rituals are just love with a schedule.",
+      "soften": "Discuss your small rituals — hair, hands, shoulders — that make moments feel chosen. Name yours.",
       "love": "touch"
     }
   ]
