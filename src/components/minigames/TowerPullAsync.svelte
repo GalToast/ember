@@ -32,7 +32,7 @@
   interface SparkCard { id: string; text: string }
   const FACE_OF = new Map((sparkDeck as unknown as { cards: SparkCard[] }).cards.map((c) => [c.id, c.text]));
 
-  const storageKey = asyncLogKey(code);
+  const storageKey = $derived(asyncLogKey(code));
   let log = $state<AsyncLog>(loadInitial());
   let seat = $state<Seat>('a'); // demo seat switch (one device stands in for both phones)
   let selectedId = $state<string | null>(null);
