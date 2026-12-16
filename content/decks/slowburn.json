@@ -448,7 +448,7 @@
       "type": "truth",
       "level": 3,
       "text": "What kind of thunderstorm-and-candles atmosphere makes you want to stay in and get closer?",
-      "soften": "Describe the thunderstorm-and-candles atmosphere that makes you want to stay in and get closer. Weather permitting is optional; candles encouraged.",
+      "soften": "Describe the thunderstorm-and-candles mood that makes you want to stay in, closer.",
       "love": "time"
     },
     {
@@ -788,7 +788,7 @@
       "type": "truth",
       "level": 3,
       "text": "What does it feel like when they watch you get ready and you notice?",
-      "soften": "Describe what it feels like when they watch you get ready and you notice. Being witnessed doing ordinary things is its own intimacy.",
+      "soften": "Describe being watched while you get ready, and noticing it.",
       "love": "time"
     },
     {
@@ -994,7 +994,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what lazy-Sunday-morning energy needs in order to stay unbroken.",
-      "soften": "Share what lazy-Sunday-morning energy needs in order to stay unbroken. Guard the unbrokenness together; phones can wait outside.",
+      "soften": "Share what lazy-Sunday energy needs to stay unbroken.",
       "love": "time"
     },
     {

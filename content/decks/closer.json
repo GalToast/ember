@@ -462,7 +462,7 @@
       "type": "truth",
       "level": 3,
       "text": "Is there a quiet fear about the future or about us that you've never quite put into words?",
-      "soften": "Share a quiet fear about the future, in small words, only as much as feels safe. Naming a fear at half-volume still counts, and some fears stay unworded for now.",
+      "soften": "Share a quiet fear about the future, in small words, only as much as feels safe.",
       "love": "words"
     },
     {
@@ -917,7 +917,7 @@
       "type": "ice",
       "level": 2,
       "text": "How do you know you're in a good headspace for a deeper conversation?",
-      "soften": "Describe how you know you're in a good headspace for a deeper conversation — your signals, kindly readable. Green lights can be named.",
+      "soften": "Describe your signals for a good headspace for deeper talk.",
       "love": "words"
     },
     {
