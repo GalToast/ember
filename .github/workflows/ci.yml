@@ -77,7 +77,7 @@ jobs:
             exit 1
           fi
           echo "room store answering on :8891"
-      - run: VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build
+      - run: VITE_ROOMS_URL=http://127.0.0.1:8891 VITE_VAPID_PUBLIC=${{ vars.VITE_VAPID_PUBLIC }} npm run build
       - name: Record the bundle this run judged
         run: cat dist/.build-info.json || true
       - name: Start preview and run journeys
@@ -132,7 +132,7 @@ jobs:
           echo "room store answering on :8891"
       - name: Start the preview
         run: |
-          VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build
+          VITE_ROOMS_URL=http://127.0.0.1:8891 VITE_VAPID_PUBLIC=${{ vars.VITE_VAPID_PUBLIC }} npm run build
           cat dist/.build-info.json || true
           npx vite preview --host 127.0.0.1 --port 4173 &
           for i in $(seq 1 30); do

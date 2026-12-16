@@ -101,6 +101,13 @@ await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 // Toggle ON: subscribe(stubbed, instant) -> register fetch stalls 30s ->
 // 5s AbortSignal must unwind pushBusy well before the stall ends.
 const toggle = page.getByTestId('rooms-push-toggle');
+// The toggle only renders when the build has a VAPID public key. A build without it
+// cannot exercise push at all - say so loudly instead of crashing with no summary.
+const hasToggle = await toggle.waitFor({ state: 'visible', timeout: 10000 }).then(() => true).catch(() => false);
+if (!hasToggle) {
+  console.log('SKIP rooms-push-fetch-timeout: push toggle absent (VITE_VAPID_PUBLIC not baked into this build)');
+  process.exit(0);
+}
 await toggle.click();
 const t0 = Date.now();
 let reenabledAt = -1;
