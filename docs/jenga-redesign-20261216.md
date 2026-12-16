@@ -135,3 +135,68 @@ of collapses/rebuilds, never a grade.
 gate `0eb7b4f`+; repair lenses are design references (Gottman concepts named
 in clinical literature), used as mechanic inspiration — no therapeutic claims
 are made for the game.*
+
+## 7. Art direction & juice (GD-C, main-lane 2026-12-16)
+
+**Tower visual language.** Blocks are card-heat tiles: heat 1–3 reads warm
+amber, 4–7 ember orange, 8–10 deep red edge — readable at 360px by color
+alone (the heat-dot language couples already know). Lean is literal: the
+whole tower group rotates by `wobble × 6°` around its base center, with a
+contact shadow that stretches as lean grows — shadow length is the tension
+readout you can feel peripherally while watching your partner.
+
+**Motion juice table** (tokens exist: `--spring`, durations in Card.svelte):
+
+| Beat | Motion | Duration | Easing |
+|---|---|---|---|
+| Pull start (grab) | block nudges 4px toward player, tower micro-shudder | 120ms | ease-out |
+| Extraction struggle | block + tower shake ∝ wobble (2–10px), paper-creak rate scales | continuous | — |
+| Success settle | block drops to top row, tower sway damped sine 1.5 cycles | 450ms | spring |
+| Steady ask | partner's hand-glyph overlays block, wobble visibly decays | 300ms | ease-in-out |
+| Collapse | top layers rotate-fall staggered 60ms apart, settle into fall pile | 700ms | ease-in (gravity) |
+| Rebuild placement | block rises from fall pile, clicks into row | 350ms | spring |
+
+**Tremble feedback.** Extraction struggle amplitude = `2px + wobble×8px` on
+the tower group plus the held block at 1.5× — the player *sees* their own
+risk before the roll resolves. Haptic mirror in §8.
+
+**Dim-room legibility.** Blocks sit on the card's dark cavity (existing
+`.card` surface); heat colors chosen at ≥4.5:1 against that surface at
+font scale 1.3 (heat text is the existing `.lvl` treatment). No pure-white
+text on block faces; block labels are icons (heat pips), never text.
+
+**Reuse map.** Reuse: gold frame language from CardArt (tower sits in a
+framed stage), heat tokens/dots, `--spring` motion tokens, `prefers-reduced-
+motion` gates. New: tower renderer only (CSS transforms on <div> blocks —
+no canvas/WebGL needed; 54 divs is nothing for the WebView). APK-safe by
+construction. **Reduced motion:** lean capped at 1.5°, shake replaced by
+opacity pulse, collapse becomes fade-to-pile (the information survives).
+
+**Fidelity ladder:** (1) flat divs + lean only → (2) shake/juice table →
+(3) collapse stagger + fall pile → (4) polish pass with playtest frames.
+
+## 8. Audio & haptics beats (GD-D, main-lane 2026-12-16)
+
+Existing vocab (`src/lib/haptics.ts` + audio engine): `landed` (18ms),
+deal/bomb pulses, tick/chime. Tower beats extend, never replace:
+
+| Beat | Sound | Haptic | Why |
+|---|---|---|---|
+| Grab | soft wood tick | 8ms tap | commitment acknowledged |
+| Struggle (per second held) | creak, pitch rises with wobble | micro-pulse per second ∝ wobble | the tremble you can hear/feel |
+| Settle | warm knock (landed) | `landed` 18ms | relief beat |
+| Steady ask | gentle double-tap | 12ms ×2 | the ask is social, sound invites partner in |
+| Collapse | cascade of ticks → soft thud pile | wave pulse | funny, not punishing — pitch falls, never alarms |
+| Rebuild click | single soft knock per placement | 10ms | rhythm of repair |
+| Summit | warm chord swell (existing chime family) | `landed` + sweep | earned, quiet |
+
+Rules: no alarm sounds anywhere (collapse must stay funny); struggle audio
+rate-capped (annoyance budget); mute switch honored globally (existing
+`haptics` gating + audio mute read the same flag — verified pattern from
+`94227ef`); reduced-motion users get haptics-forward variant (visual shake
+off, pulse counts doubled). **Biggest audio risk:** creak fatigue over
+3-minute sessions — cap struggle-sound duty cycle at 30%.
+
+*GD-C/GD-D authored main-lane 2026-12-16: worker admission was wedged
+(12/12 with duplicate-ID accounting) — specs written from repo tokens/
+evidence directly; concept workers A/B fold in at v3.*
