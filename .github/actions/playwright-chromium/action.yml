@@ -1,0 +1,10 @@
+name: Playwright Chromium
+description: Drop the Microsoft apt source (403 breaks apt-get update inside --with-deps), then install Chromium with one retry.
+runs:
+  using: composite
+  steps:
+    - name: drop the Microsoft apt source (403 breaks apt-get update inside --with-deps)
+      run: sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure* || true
+      shell: bash
+    - run: npx playwright install --with-deps chromium || (sleep 5 && npx playwright install --with-deps chromium)
+      shell: bash

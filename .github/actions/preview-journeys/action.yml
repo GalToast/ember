@@ -1,0 +1,20 @@
+name: Preview + sharded journeys
+description: Start vite preview on 4173, wait for it, run one journey shard, kill the preview. Caller sets BASE/PW_ROOT env.
+inputs:
+  shard:
+    description: Journey shard index (1-4)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Start preview and run journeys
+      run: |
+        npx vite preview --host 127.0.0.1 --port 4173 &
+        PREVIEW_PID=$!
+        for i in $(seq 1 30); do
+          curl -sf http://127.0.0.1:4173 >/dev/null && break
+          sleep 1
+        done
+        npm run test:journeys -- --shard=${{ inputs.shard }}/4
+        kill $PREVIEW_PID
+      shell: bash
