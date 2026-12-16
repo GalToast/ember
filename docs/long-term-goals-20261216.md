@@ -54,6 +54,36 @@ Done when: one full quiet day of CI with every gate on, all green.
 - G4: support lane (backups/drills), rooms lane (presence/limits)
 - G5: sequencer + whoever touches the gate that week
 
+## Reviews
+
+### 2026-12-16 — first review (support lane; #49/#50 ritual start)
+
+- **G1 content:** decks total 1,820 cards (registry-derived, gate
+  `2d4dc09`); art staged 195 webp; extreme specs 600/600; corpus parity
+  check green locally and wired fail-loud into the APK build. Off-box
+  corpus backup verified on-device (OnePlus mirror, md5-exact).
+- **G2 distribution:** install counters + recap-share counter live in
+  `ember.counters` (local only). Push: subscribe timeout guards live;
+  register-fetch wedge found on S21 and fixed branch-side (pending
+  sequencer FF + deploy). End-to-end delivery receipt still **pending** —
+  that is the remaining G2 proof.
+- **G3 adaptive (#49 ritual):** outcome aggregates exist on-device
+  (nights/tower counters, skip/soften counts in book). No central read by
+  design (privacy) — the weekly ritual is Fred-side: open Kept/record on
+  either phone and note skip/soften clusters vs deck weights. First
+  entries will be manual until a couple opts to share.
+- **G4 ops:** `EmberRoomBackup` daily snapshots running; restore drill
+  automated (`scripts/restore-drill.mjs`, manual PASS 2026-12-16:
+  token readback HTTP 200 from snapshot). Consecutive-success streak
+  count not yet instrumented — add to the monthly ops read.
+- **G5 machinery:** coverage floor wired (#13, `aefcc42`); counts/corpus/
+  disk-floor gates live (disk-floor currently LOW: ~1.6GB free vs 8.59GB
+  floor since 2026-12-15 — prune executed partially, ~104 worktrees
+  remain). Quiet-CI day: not yet achieved (landing churn every ~1-2 min).
+- **Disk:** the binding constraint all week. Prune audit: 32 merged
+  worktrees ≈1.3–1.7GB reclaim identified 2026-12-16; execution is
+  sequencer/owner-paced.
+
 ## Fred-gated (kept separate, per team-congruence rule)
 
 Product direction calls, spend, licenses, deletes of real assets (Tier B
