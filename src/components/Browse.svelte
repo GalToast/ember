@@ -94,7 +94,7 @@
     <div class="prog" aria-hidden="true">
       <div class="prog-fill" data-deck={deck} style="width: {((index + 1) / cards.length) * 100}%"></div>
     </div>
-    <span class="dim pos">{index + 1} / {cards.length}</span>
+    <span class="dim pos">{cards.length ? index + 1 : 0} / {cards.length}</span>
   </header>
 
   <nav class="deckrow" data-testid="browse-decks">
@@ -130,6 +130,12 @@
         <div class="retirednote">retired — this card will never draw during nights</div>
       {/if}
     </div>
+  {:else if $decksStore[deck] === undefined}
+    <p class="empty" role="status" data-testid="browse-loading">Loading cards…</p>
+  {:else}
+    <p class="empty" role="status" data-testid="browse-empty">
+      No cards here yet. Pick another deck above — or, in Custom, write your first one.
+    </p>
   {/if}
 
   <nav class="controls" data-testid="browse-controls">
@@ -171,6 +177,7 @@
   }
   .prog + .pos { margin-left: 10px; }
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
+  .empty { text-align: center; padding: clamp(20px, 4vmin, 40px); font-size: clamp(13px, 1.8vmin, 16px); color: var(--ink-dim); }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
   .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }
   /* deck-colored progress: each deck's watermark color */
