@@ -93,6 +93,28 @@
     saveShelfToStorage(shelf);
   }
   let selectedId = $state<string | null>(null);
+  // --- drag extraction (physics verb): drag the block OUT of its slot -----
+  // Spring-lag follow (lerp toward pointer), axis-free; commit at >=70% of
+  // block width dragged out. Jerk (direction reversals + peak speed) feeds
+  // tremble — smooth steady drags are safe, yanks are not. Release short =
+  // snap-back abort (priced scrape when dragged >10px; tap = select).
+  let isDragging = $state(false);
+  let dragId: string | null = null;
+  let dragDx = $state(0);
+  let dragDy = $state(0);
+  let dragW = 100;
+  let dragPtrX = 0;
+  let dragPtrY = 0;
+  let dragOriginX = 0;
+  let dragOriginY = 0;
+  let dragLastX = 0;
+  let dragLastT = 0;
+  let dragLastDir = 0;
+  let dragReversals = 0;
+  let dragPeakSpeed = 0;
+  let dragScale = 1;
+  let justDragged = false;
+  let dragRaf: number | null = null;
   let holding = $state(false); // press-and-hold extraction in progress
   let tremble = $state(0); // live deviation 0..1 while holding
   let damped = $state(false); // partner steadied this hold
@@ -103,7 +125,13 @@
 
   const legal = $derived(new Set(legalPulls(tower).map((l) => l.blockId)));
   const lean = $derived((tower.wobble * 6).toFixed(2));
-  const shakePx = $derived(holding ? (2 + tremble * 10).toFixed(1) : (2 + tower.wobble * 8).toFixed(1));
+  const shakePx = $derived(
+    holding
+      ? (2 + tremble * 10).toFixed(1)
+      : isDragging
+        ? (2 + Math.min(10, Math.abs(dragDx) * 0.08)).toFixed(1)
+        : (2 + tower.wobble * 8).toFixed(1),
+  );
   const selected = $derived(tower.layers.flat().find((b) => b.id === selectedId) ?? null);
   const selectedLayer = $derived(selected ? tower.layers.findIndex((l) => l.some((b) => b.id === selected.id)) : -1);
   const selectedRisk = $derived(
@@ -134,11 +162,11 @@
     peakTremble = 0;
     holdStart = performance.now();
     const heat = selected.heat;
-    holdInt = setInterval(() => {
-      const journalScale = solo && journal.trim() ? 0.7 : 1;
+    const journalScale = solo && journal.trim() ? 0.7 : 1;
     const steadyScale = solo && steadierNext ? 0.85 : 1;
     if (solo) steadierNext = false;
-    const rate = (0.1 + heat * 0.055) * (1 + tower.wobble) * (damped ? 0.5 : 1) * journalScale * steadyScale;
+    holdInt = setInterval(() => {
+      const rate = (0.1 + heat * 0.055) * (1 + tower.wobble) * (damped ? 0.5 : 1) * journalScale * steadyScale;
       tremble = Math.min(1, Math.max(0, tremble + rate * 0.05 + (Math.random() - 0.42) * 0.05));
       peakTremble = Math.max(peakTremble, tremble);
     }, 50);
@@ -164,6 +192,10 @@
       if (id) tower = scrapeAbort(tower); // priced abort (GD verdict #2)
       return;
     }
+    commitPull(id, peak);
+  }
+
+  function commitPull(id: string, peak: number) {
     const r = pull(tower, id, () => Math.random(), peak);
     selectedId = null;
     bumpTowerEvent('pull');
@@ -203,6 +235,95 @@
     damped = false;
   }
 
+
+  function startDrag(e: PointerEvent, block: TowerBlock) {
+    if (tower.phase !== 'build' || holding || isDragging) return;
+    if (!legal.has(block.id)) return;
+    const el = e.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    dragId = block.id;
+    selectedId = block.id;
+    dragW = rect.width || 100;
+    dragPtrX = dragLastX = e.clientX;
+    dragPtrY = e.clientY;
+    dragOriginX = e.clientX;
+    dragOriginY = e.clientY;
+    dragLastT = performance.now();
+    dragLastDir = 0;
+    dragReversals = 0;
+    dragPeakSpeed = 0;
+    dragDx = 0;
+    dragDy = 0;
+    const jScale = solo && journal.trim() ? 0.7 : 1;
+    const sScale = solo && steadierNext ? 0.85 : 1;
+    if (solo) steadierNext = false;
+    dragScale = jScale * sScale;
+    isDragging = true;
+    damped = false;
+    try { el.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
+    const loop = () => {
+      if (!isDragging) return;
+      dragDx += (dragPtrX - dragOriginX - dragDx) * 0.35;
+      dragDy += (dragPtrY - dragOriginY - dragDy) * 0.35;
+      dragRaf = requestAnimationFrame(loop);
+    };
+    dragRaf = requestAnimationFrame(loop);
+  }
+
+  function onDragMove(e: PointerEvent) {
+    if (!isDragging) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - dragLastT);
+    const vx = (e.clientX - dragLastX) / dt;
+    if (Math.abs(vx) > 0.05) {
+      const dir = vx > 0 ? 1 : -1;
+      if (dragLastDir !== 0 && dir !== dragLastDir) dragReversals++;
+      dragLastDir = dir;
+      dragPeakSpeed = Math.max(dragPeakSpeed, Math.abs(vx));
+    }
+    dragLastX = e.clientX;
+    dragLastT = now;
+    dragPtrX = e.clientX;
+    dragPtrY = e.clientY;
+  }
+
+  function stopDragRaf() {
+    if (dragRaf !== null) {
+      cancelAnimationFrame(dragRaf);
+      dragRaf = null;
+    }
+  }
+
+  function endDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    stopDragRaf();
+    const id = dragId;
+    const progress = Math.abs(dragDx) / dragW;
+    const moved = Math.abs(dragDx) > 10 || Math.abs(dragDy) > 10;
+    dragDx = 0;
+    dragDy = 0;
+    dragId = null;
+    if (!id) return;
+    if (progress >= 0.7) {
+      justDragged = true;
+      const peak = Math.min(1, dragReversals * 0.15 + dragPeakSpeed * 0.4) * dragScale * (damped ? 0.5 : 1);
+      commitPull(id, Math.min(1, Math.max(0, peak)));
+    } else if (moved) {
+      justDragged = true;
+      tower = scrapeAbort(tower); // priced abort (drag fell short)
+    }
+  }
+
+  function cancelDrag() {
+    if (!isDragging) return;
+    isDragging = false;
+    stopDragRaf();
+    dragDx = 0;
+    dragDy = 0;
+    dragId = null;
+  }
+
   onDestroy(stopTimer);
 
   function coolSelected() {
@@ -213,14 +334,15 @@
   }
 
   function askSteady() {
-    const spender = solo ? 'a' : holding ? (tower.turn === 'a' ? 'b' : 'a') : tower.turn;
+    const spender = solo ? 'a' : holding || isDragging ? (tower.turn === 'a' ? 'b' : 'a') : tower.turn;
     if (tower.tokens[spender] <= 0) return;
     tower = steady(tower, spender);
-    if (holding) damped = true;
+    if (holding || isDragging) damped = true;
     recordShelf({ t: 'steady', by: spender });
   }
 
   function pauseForRepair() {
+    cancelDrag();
     cancelHold();
     tower = safewordPause(tower);
   }
@@ -237,6 +359,7 @@
   }
 
   function redeal() {
+    cancelDrag();
     cancelHold();
     selectedId = null;
     lastFall = [];
@@ -287,7 +410,7 @@
 
   <div
     class="tower-wrap"
-    class:struggling={holding}
+    class:struggling={holding || isDragging}
     class:summit={tower.phase === 'summit'}
     style="--lean:{lean}deg; --shake:{shakePx}px"
   >
@@ -301,10 +424,19 @@
               class:legal={legal.has(block.id) && tower.phase === 'build' && !holding}
               class:selected={selectedId === block.id}
               class:held={holding && selectedId === block.id}
+              class:dragging={isDragging && dragId === block.id}
+              style={isDragging && dragId === block.id ? `--dx:${dragDx.toFixed(1)}px;--dy:${dragDy.toFixed(1)}px` : undefined}
               disabled={tower.phase !== 'build' || holding}
               aria-pressed={selectedId === block.id}
               aria-label={`Block heat ${block.heat}${legal.has(block.id) ? ', pullable' : ''}${selectedId === block.id ? ', selected' : ''}`}
-              onclick={() => selectBlock(block)}
+              onpointerdown={(e) => startDrag(e, block)}
+              onpointermove={onDragMove}
+              onpointerup={endDrag}
+              onpointercancel={cancelDrag}
+              onclick={() => {
+                if (justDragged) { justDragged = false; return; }
+                selectBlock(block);
+              }}
             >
               <span class="pips" aria-hidden="true">{'●'.repeat(Math.ceil(block.heat / 3))}</span>
             </button>
@@ -399,17 +531,17 @@
           Choose a block first
         {/if}
       </button>
-      <button type="button" onclick={coolSelected} disabled={!selected || holding || tower.tokens[tower.turn] <= 0}>
+      <button type="button" onclick={coolSelected} disabled={!selected || holding || isDragging || tower.tokens[tower.turn] <= 0}>
         Cool it down ({tower.tokens[tower.turn]} left)
       </button>
       <button
         type="button"
         onclick={askSteady}
-        disabled={holding
+        disabled={holding || isDragging
           ? tower.tokens[tower.turn === 'a' ? 'b' : 'a'] <= 0
           : tower.tokens[tower.turn] <= 0}
       >
-        {#if holding}
+        {#if holding || isDragging}
           {solo ? 'Steady yourself' : 'Partner: steady this pull'}
         {:else if solo}
           Steady yourself ({tower.tokens.a} left)
@@ -665,6 +797,13 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+  .block.dragging {
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.05);
+    position: relative;
+    z-index: 3;
+    touch-action: none;
+    box-shadow: 0 0 0 2px #e8873a;
   }
   .block.held {
     transform: translateY(6px) scale(1.04);

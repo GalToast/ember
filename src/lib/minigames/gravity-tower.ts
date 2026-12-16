@@ -48,11 +48,11 @@ export interface GravityState {
   friction: number;
   /** vertical restitution (0 = sticky, 1 = bouncy) */
   restitution: number;
-  /** fixed timestep per substep (s) — total step = dt = substeps * dtSub */ */
+  /** fixed timestep per substep (s) — total step = dt = substeps * dtSub */
   dtSub: number;
-  /** number of substeps per step */ */
+  /** number of substeps per step */
   substeps: number;
-  /** next block id generator */ */
+  /** next block id generator */
   nextId: number;
 }
 
@@ -90,9 +90,9 @@ export function spawnBlock(state: GravityState, kind: BlockKind): Block {
   const w = kind === 'light' ? 60 : kind === 'mid' ? 50 : 40;
   const h = kind === 'light' ? 20 : 25;
   // Place on top of existing stack or at ground level
-  const towerHeight = towerHeightFn(state);
+  const stackH = towerHeight(state);
   const x = (600 - w) / 2; // spawn centered in 600px wide arena
-  const y = towerHeight + h / 2 + 10; // start slightly above the stack
+  const y = stackH + h / 2 + 10; // start slightly above the stack
   return {
     id,
     kind,
@@ -214,7 +214,7 @@ function aabbCollision(a: Block, b: Block): boolean {
   const ax = getRotatedAABB(a);
   const bx = getRotatedAABB(b);
   // Simple overlap test on x and y intervals — sufficient for small tilt angles
-  return ax.min < bx.max && ax.max > bx.min && ay.min < by.max && ay.max > by.min; // placeholder — will implement properly below
+  return ax.min < bx.max && ax.max > bx.min && ax.minY < bx.maxY && ax.maxY > bx.minY;
 }
 
 function getRotatedAABB(b: Block): { min: number; max: number; minY: number; maxY: number } {
@@ -288,4 +288,4 @@ export function hasToppled(state: GravityState): boolean {
     if (!isStableOnBelow(b, null)) return true; // no valid support → toppled
   }
   return false;
-}
+}
