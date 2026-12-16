@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
   import { storageHealth, noteStorageWrite } from '../lib/game.svelte';
-  import { failures } from '../lib/diagnostics';
+  import { failures, noteFailure } from '../lib/diagnostics';
   import { parse as parseCounters, bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { isLoopback } from '../lib/net/session';
@@ -18,6 +18,7 @@
       localStorage.removeItem(k);
       storageProbe = 'ok';
     } catch {
+      noteStorageWrite(false);
       storageProbe = 'blocked';
     }
   });
@@ -99,6 +100,7 @@
         const res = await fetch(`${roomsBase}/room/${r.code}/export?seat=${r.seat}`, { headers: { 'x-room-token': r.token as string } });
         serverRooms.push(res.ok ? (await res.json()).room : { code: r.code, error: `http ${res.status}` });
       } catch {
+        noteFailure('net');
         serverRooms.push({ code: r.code, error: 'unreachable' });
       }
     }
@@ -132,6 +134,7 @@
       message = 'Imported. Close this screen to use the restored data.';
       onRestore();
     } catch {
+      noteFailure('privacy');
       message = 'That file could not be imported.';
     }
     (event.target as HTMLInputElement).value = '';
@@ -163,6 +166,7 @@
         if (res.ok || res.status === 404) storeDeleted++;
         else storeFailed++;
       } catch {
+        noteFailure('net');
         storeFailed++;
       }
     }
