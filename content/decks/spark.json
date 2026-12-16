@@ -30,6 +30,7 @@
       "type": "truth",
       "level": 1,
       "text": "What's a tiny thing I do that you secretly find adorable but have never said out loud?",
+      "soften": "Name one tiny thing I do that you secretly find adorable. Whisper-level is fine; specifics are the gift.",
       "love": "words"
     },
     {
@@ -49,6 +50,7 @@
       "type": "ice",
       "level": 1,
       "text": "Describe your dream Sunday in exactly three words. No explaining.",
+      "soften": "Describe your dream Sunday in three words. No explaining — 'pancakes, hammock, you' is a complete answer.",
       "together": true,
       "love": "time"
     },
@@ -58,6 +60,7 @@
       "type": "topic",
       "level": 1,
       "text": "If we could teleport anywhere for the next 48 hours, where are we eating breakfast tomorrow morning?",
+      "soften": "If we teleported anywhere for 48 hours, where are we eating breakfast tomorrow? One place, one dish.",
       "together": true,
       "love": "time"
     },
@@ -78,6 +81,7 @@
       "type": "truth",
       "level": 1,
       "text": "What did you think about me the very first time we met? Honesty pays better than flattery.",
+      "soften": "What did you think of me the very first time we met? Honest beats flattering; kind beats both.",
       "love": "words"
     },
     {
@@ -107,6 +111,7 @@
       "type": "topic",
       "level": 1,
       "text": "What's a tradition we should invent? Ours, nobody else's, starting this week.",
+      "soften": "Invent one tiny tradition that's ours, starting this week. Small beats grand; scheduled beats vague.",
       "together": true,
       "love": "time"
     },
@@ -136,6 +141,7 @@
       "level": 2,
       "bomb": true,
       "text": "Whisper in their ear the thing you've been wanting tonight. Not the plan — the feeling.",
+      "soften": "Whisper the feeling you want tonight — one word is enough. Feelings over plans.",
       "love": "words"
     },
     {
@@ -166,6 +172,7 @@
       "type": "truth",
       "level": 1,
       "text": "What is the silliest thing they've done lately that still makes you smile when you think about it?",
+      "soften": "Name the silliest thing they've done lately that still makes you smile. Re-enactment optional, encouraged.",
       "love": "words"
     },
     {
@@ -174,6 +181,7 @@
       "type": "truth",
       "level": 1,
       "text": "Tell them one small discovery you've made about them in the past month that felt like a fun surprise.",
+      "soften": "Share one small discovery about them this month that felt like a fun surprise. Surprises can be tiny.",
       "love": "time"
     },
     {
@@ -182,6 +190,7 @@
       "type": "truth",
       "level": 1,
       "text": "What easy laugh do you two fall into that always feels like home?",
+      "soften": "Name an easy laugh you two fall into that always feels like home. Trigger it on purpose once.",
       "love": "words"
     },
     {
@@ -190,6 +199,7 @@
       "type": "truth",
       "level": 1,
       "text": "Share a tiny moment from this week when being around them just felt lighter.",
+      "soften": "Share a tiny moment this week when being around them felt lighter. Ordinary light counts.",
       "love": "time"
     },
     {
@@ -198,6 +208,7 @@
       "type": "truth",
       "level": 1,
       "text": "What playful side of them do you hope never goes away?",
+      "soften": "Name a playful side of them you hope never goes away. Say it like a preservation order.",
       "love": "words"
     },
     {
@@ -206,6 +217,7 @@
       "type": "truth",
       "level": 1,
       "text": "Name one ordinary thing they do that still feels quietly charming to you.",
+      "soften": "Name one ordinary thing they do that still feels quietly charming. Charming beats grand.",
       "love": "touch"
     },
     {
@@ -337,6 +349,7 @@
       "type": "ice",
       "level": 1,
       "text": "What is the easiest way they can make you smile on a regular day?",
+      "soften": "Name the easiest way they can make you smile on a regular day. Then let them do it once, now.",
       "love": "words"
     },
     {
@@ -345,6 +358,7 @@
       "type": "ice",
       "level": 1,
       "text": "Share one small thing you're looking forward to doing with them soon.",
+      "soften": "Share one small thing you're looking forward to doing with them soon. Soon counts; specific counts more.",
       "love": "time"
     },
     {
@@ -353,6 +367,7 @@
       "type": "ice",
       "level": 1,
       "text": "What light touch or gesture from them always feels friendly and welcome?",
+      "soften": "Name a light touch or gesture from them that always feels friendly and welcome. Request one now, kindly.",
       "love": "touch"
     },
     {
@@ -361,6 +376,7 @@
       "type": "ice",
       "level": 1,
       "text": "Name a silly shared joke or reference that still works on both of you.",
+      "soften": "Name a silly shared joke that still works on both of you. Deploy it once, deadpan.",
       "love": "words"
     },
     {
@@ -369,6 +385,7 @@
       "type": "topic",
       "level": 1,
       "text": "Talk about the kind of easy evening that leaves both of you feeling recharged instead of drained.",
+      "soften": "Describe an easy evening that leaves you both recharged instead of drained. Steal its recipe for Friday.",
       "love": "time"
     },
     {
@@ -377,6 +394,7 @@
       "type": "topic",
       "level": 1,
       "text": "Share what 'playful' looks like between you when no one else is around.",
+      "soften": "Describe what 'playful' looks like between you in private. One example, told with a smile.",
       "love": "words"
     },
     {
@@ -385,6 +403,7 @@
       "type": "truth",
       "level": 1,
       "text": "What is one sleep habit of theirs that you find quietly endearing?",
+      "soften": "Share one sleep habit of theirs you find quietly endearing. Snoring gets fond points.",
       "love": "time"
     },
     {
@@ -393,6 +412,7 @@
       "type": "truth",
       "level": 1,
       "text": "Tell them your current comfort-food craving and whether you'd share it with them.",
+      "soften": "Name your current comfort-food craving, and whether you'd share it. Sharing terms negotiable and delicious.",
       "love": "gifts"
     },
     {
@@ -401,6 +421,7 @@
       "type": "truth",
       "level": 1,
       "text": "What secret talent of yours have they still not fully seen in action?",
+      "soften": "Name a secret talent of yours they haven't fully seen in action. Book a tiny demonstration.",
       "love": "words"
     },
     {
@@ -409,6 +430,7 @@
       "type": "truth",
       "level": 1,
       "text": "If you two had a couple-superhero name, what would it be and what would your power be?",
+      "soften": "Invent your couple-superhero name and power. One power each; paperwork optional.",
       "love": "words"
     },
     {
@@ -417,6 +439,7 @@
       "type": "truth",
       "level": 1,
       "text": "What future pet name for a possible animal companion keeps popping into your head?",
+      "soften": "Pitch a future pet name for a possible animal companion. Bad puns get extra credit.",
       "love": "time"
     },
     {
@@ -425,6 +448,7 @@
       "type": "truth",
       "level": 1,
       "text": "Share one thing you think your friends would say is 'so you two' if they watched a regular evening at home.",
+      "soften": "Name one thing friends would call 'so you two' watching a regular evening at home. Quoting them is encouraged.",
       "love": "words"
     },
     {
@@ -433,6 +457,7 @@
       "type": "truth",
       "level": 1,
       "text": "What song would you put on a playlist that is secretly about them?",
+      "soften": "Name one song for a secret playlist about them. Hum the chorus if words fail.",
       "love": "gifts"
     },
     {
@@ -441,6 +466,7 @@
       "type": "truth",
       "level": 1,
       "text": "Describe the dream-house detail you would give them a tour of first.",
+      "soften": "Name the dream-house detail you'd tour first. One room, one feature, total confidence.",
       "love": "time"
     },
     {
@@ -449,6 +475,7 @@
       "type": "truth",
       "level": 1,
       "text": "The inside joke that still works when things are tense: deploy it right now, on purpose.",
+      "soften": "Deploy your best inside joke right now, on purpose, especially if things feel tense. Rescue missions count.",
       "love": "words"
     },
     {
@@ -635,6 +662,7 @@
       "type": "ice",
       "level": 1,
       "text": "What comfort food would you want waiting for you after a long day?",
+      "soften": "Name the comfort food you'd want waiting after a long day. Bonus points if it's already cookable tonight.",
       "love": "gifts"
     },
     {
@@ -643,6 +671,7 @@
       "type": "ice",
       "level": 1,
       "text": "Morning person, night person, or chaos person — where do you land this week?",
+      "soften": "Morning person, night person, or chaos person — where do you land this week? This week only; next week gets a recount.",
       "love": "time"
     },
     {
@@ -651,6 +680,7 @@
       "type": "ice",
       "level": 1,
       "text": "The most recent photo of you two that still makes you smile: show them, and say why that exact frame.",
+      "soften": "Show them your favorite recent photo of you two and say why that exact frame. Phones allowed; scrolling back is the game.",
       "love": "gifts"
     },
     {
@@ -659,6 +689,7 @@
       "type": "ice",
       "level": 1,
       "text": "If you could add one silly rule to the house for a day, what would it be?",
+      "soften": "Add one silly house rule for a day. Enforce it with total, unserious authority.",
       "love": "words"
     },
     {
@@ -667,6 +698,7 @@
       "type": "ice",
       "level": 1,
       "text": "What song instantly improves your mood when it comes on?",
+      "soften": "Name the song that instantly improves your mood. Play thirty seconds, minimum volume of commitment.",
       "love": "time"
     },
     {
@@ -675,6 +707,7 @@
       "type": "topic",
       "level": 1,
       "text": "Talk about the dream-house tour you would give each other — which room first and why.",
+      "soften": "Give each other the dream-house tour: which room first, and why. Interiors by imagination only.",
       "love": "time"
     },
     {
@@ -683,6 +716,7 @@
       "type": "topic",
       "level": 1,
       "text": "Discuss what kind of pet energy (or plant energy) would actually fit your real life together.",
+      "soften": "Discuss what pet energy (or plant energy) would actually fit your real life together. Honesty about watering schedules encouraged.",
       "love": "time"
     },
     {
@@ -691,6 +725,7 @@
       "type": "topic",
       "level": 1,
       "text": "Share what 'gossip about us' from friends would make you both laugh the hardest.",
+      "soften": "Invent the friend-gossip about you two that would make you both laugh hardest. Deliver it in a scandalized whisper.",
       "love": "words"
     },
     {
@@ -699,6 +734,7 @@
       "type": "truth",
       "level": 1,
       "text": "The inside joke you cannot explain to anyone else: retell it badly until you are both laughing again.",
+      "soften": "Retell your unexplainable inside joke badly, on purpose, until you're both laughing again. Accuracy forbidden.",
       "love": "words"
     },
     {
@@ -707,6 +743,7 @@
       "type": "truth",
       "level": 1,
       "text": "Tell them about a nostalgic song that instantly pulls up a shared memory.",
+      "soften": "Tell them about a nostalgic song that instantly pulls up a shared memory. Play the first ten seconds if you can.",
       "love": "time"
     },
     {
@@ -715,6 +752,7 @@
       "type": "truth",
       "level": 1,
       "text": "What tiny anniversary of an inside joke or silly moment do you think deserves a celebration?",
+      "soften": "Name a tiny anniversary of an inside joke or silly moment that deserves celebrating. Put a pin in it.",
       "love": "words"
     },
     {
@@ -723,6 +761,7 @@
       "type": "truth",
       "level": 1,
       "text": "Share one favorite memory that still feels like it belongs on a highlight reel of the two of you.",
+      "soften": "Share one favorite memory that belongs on your highlight reel. Director's commentary encouraged.",
       "love": "time"
     },
     {
@@ -731,6 +770,7 @@
       "type": "truth",
       "level": 1,
       "text": "What would your ideal midnight snack run look like if you could design every detail?",
+      "soften": "Design your ideal midnight snack run, every detail. Budget: none. Judgment: suspended.",
       "love": "gifts"
     },
     {
@@ -739,6 +779,7 @@
       "type": "truth",
       "level": 1,
       "text": "If you could vote on a future vacation right now, what destination would get your ballot?",
+      "soften": "Cast your ballot for a future vacation destination, one each. Campaign speeches of thirty seconds allowed.",
       "love": "time"
     },
     {
@@ -747,6 +788,7 @@
       "type": "truth",
       "level": 1,
       "text": "What is one small thing from today that already feels worth remembering?",
+      "soften": "Name one small thing from today already worth remembering. Tiny counts; tiny is the genre.",
       "love": "words"
     },
     {
@@ -886,6 +928,7 @@
       "type": "ice",
       "level": 1,
       "text": "What future vacation idea keeps sneaking into your daydreams?",
+      "soften": "Share the future vacation idea that keeps sneaking into your daydreams. Daydreams are ballots too.",
       "love": "time"
     },
     {
@@ -894,6 +937,7 @@
       "type": "ice",
       "level": 1,
       "text": "Morning playlist, evening playlist, or chaos playlist — which one are you today?",
+      "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today? The playlist can change hourly, like weather.",
       "love": "gifts"
     },
     {
@@ -902,6 +946,7 @@
       "type": "ice",
       "level": 1,
       "text": "What small comfort would make tonight feel like an automatic win?",
+      "soften": "Name one small comfort that would make tonight an automatic win. Then go get it.",
       "love": "time"
     },
     {
@@ -910,6 +955,7 @@
       "type": "topic",
       "level": 1,
       "text": "Talk about the perfect blanket-fort movie night — film, snacks, and non-negotiable rules.",
+      "soften": "Plan the perfect blanket-fort movie night: film, snacks, non-negotiable rules. Fort construction counts as cardio.",
       "love": "time"
     },
     {
@@ -918,6 +964,7 @@
       "type": "topic",
       "level": 1,
       "text": "Discuss a mystery date-night plan where one of you designs everything and the other only knows the dress code.",
+      "soften": "Plan a mystery date where one of you designs everything and the other only knows the dress code. Dress code gets revealed; the rest stays a surprise.",
       "love": "gifts"
     }
   ]
