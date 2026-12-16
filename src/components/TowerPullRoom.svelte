@@ -1,5 +1,5 @@
 // Tower Pull two-phone sync room – host picks seed, both phones replay the same move log
-// Design: host picks seed → init event; puller rolls Math.random LOCALLY, broadcasts pull{blockId,roll}
+// Design: host picks seed → init event; puller rolls Math.random LOCALLY, broadcasts pull(blockId, roll)
 // guest NEVER rolls own; turn by seat; steady/pause/resume/redeal as events
 // shared tower markup extracted from TowerPull.svelte
 
@@ -11,7 +11,10 @@ import {
   mulberry32,
   replay,
   type InitEvent,
+  type PullEvent,
+  type RedealEvent,
 } from '../lib/minigames/tower-room';
+import type { RoomClient } from '../lib/net/transport';
 import { event as roomEvent, type Seat } from '../lib/net/room';
 import { initialTower, legalPulls, type TowerState, type TowerBlock } from '../lib/minigames/tower-pull';
 
@@ -41,6 +44,9 @@ let peerLog: TowerRoomEvent[] = [];
 // Seed: host picks it; guest receives it via init event
 let seed: number | null = null;
 let myTurn = $derived(tower.turn === seat);
+// Room pulls resolve synchronously via the event log — there is no pending
+// struggle animation state (TowerPull's `holding`); markup parity only.
+const struggling: string | null = null;
 let other: Seat = seat === 'a' ? 'b' : 'a';
 
 // ---------------------------------------------------------------------------
@@ -330,7 +336,7 @@ if (seed !== null && tower.placements === 0) {
   {#if tower.phase === 'fallen'}
     <div class="fall-pile" aria-label="Fallen blocks">
       <span>Fall pile:</span>
-      {#each lastFall as b (b.id)}
+      {#each tower.fallen as b (b.id)}
         <span class="chip {heatClass(b.heat)}">heat {b.heat}</span>
       {/each}
     </div>
