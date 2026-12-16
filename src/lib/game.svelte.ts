@@ -141,7 +141,7 @@ export { storageHealth, noteStorageWrite } from './storage-health';
 import { noteStorageWrite as noteWrite } from './storage-health';
 import { noteFailure } from './diagnostics';
 
-export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
+export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> } }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
 
 export function load(): Persisted {
@@ -381,6 +381,27 @@ export function noteOutcome(
     for (const k of keys.slice(0, keys.length - OUTCOMES_CAP)) delete next[k];
   }
   return next;
+}
+
+/**
+ * Compute top-3 most skipped and top-3 most softened cards from outcomes.
+ * Deterministic tie-breaking: count desc, then id asc. Excludes count 0.
+ * Returns undefined if no outcomes with count > 0 exist.
+ */
+export function computeOutcomesTop(outcomes?: Record<string, CardOutcome>): NightLog['outcomesTop'] {
+  if (!outcomes) return undefined;
+  const skipped = Object.entries(outcomes)
+    .filter(([, v]) => v.skipped > 0)
+    .map(([id, v]) => ({ id, count: v.skipped }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+    .slice(0, 3);
+  const softened = Object.entries(outcomes)
+    .filter(([, v]) => v.softened > 0)
+    .map(([id, v]) => ({ id, count: v.softened }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+    .slice(0, 3);
+  if (skipped.length === 0 && softened.length === 0) return undefined;
+  return { skipped, softened };
 }
 
 /** The one path into `seen`: every dealt card joins tonight AND the rolling window. */

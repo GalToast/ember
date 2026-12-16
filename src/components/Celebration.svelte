@@ -4,13 +4,13 @@
   import type { Seed } from '../lib/seeds';
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
-    cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
+    cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number>; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> } }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
     release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */
     seeds?: Seed[];
     /** recap slice 2: counted sentences from the night record + the couple's keeper pick */
-    recap?: { cards: number; skips: number; tokens: { a: number; b: number }; keeperLabel: string | null } | null;
+    recap?: { cards: number; skips: number; tokens: { a: number; b: number }; keeperLabel: string | null; outcomesSentences?: string[] } | null;
     onAgain: () => void; onHome: () => void;
   } = $props();
 
@@ -143,6 +143,13 @@
       <p class="stat dim" data-testid="finale-recap-stats">{recap.cards} card{recap.cards === 1 ? '' : 's'} · {recap.tokens.a + recap.tokens.b} request{recap.tokens.a + recap.tokens.b === 1 ? '' : 's'} left · {recap.skips} skip{recap.skips === 1 ? '' : 's'} left</p>
       {#if recap.keeperLabel}
         <p class="keeper dim" data-testid="finale-keeper"><Icon name="heart" size={13} /> tonight's keeper: {recap.keeperLabel}</p>
+      {/if}
+      {#if recap.outcomesSentences && recap.outcomesSentences.length > 0}
+        <div class="outcomes" data-testid="finale-outcomes">
+          {#each recap.outcomesSentences as sentence (sentence)}
+            <p class="dim">{sentence}</p>
+          {/each}
+        </div>
       {/if}
     {/if}
     {#if tokens.a + tokens.b > 0}

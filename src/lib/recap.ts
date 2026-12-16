@@ -95,3 +95,42 @@ export function keptRow(seen: string[], labelOf: (id: string) => string | null, 
   }
   return out.slice(-cap);
 }
+
+/**
+ * Build counted sentences for the night's top outcomes (skipped/softened).
+ * Returns an array of sentence strings like:
+ *   "Skipped most often tonight: 3× Card Name, 2× Another Card"
+ *   "Softened most often tonight: 1× Card Name"
+ * Only includes entries with count > 0. Empty array if no outcomesTop.
+ */
+export function formatOutcomesSentences(
+  outcomesTop: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> } | undefined,
+  labelOf: (id: string) => string | null
+): string[] {
+  if (!outcomesTop) return [];
+  const sentences: string[] = [];
+  if (outcomesTop.skipped.length > 0) {
+    const parts = outcomesTop.skipped
+      .map(({ id, count }) => {
+        const label = labelOf(id);
+        return label ? `${count}× ${label}` : null;
+      })
+      .filter((s): s is string => s !== null);
+    if (parts.length > 0) {
+      sentences.push(`Skipped most often tonight: ${parts.join(', ')}`);
+    }
+  }
+  if (outcomesTop.softened.length > 0) {
+    const parts = outcomesTop.softened
+      .map(({ id, count }) => {
+        const label = labelOf(id);
+        return label ? `${count}× ${label}` : null;
+      })
+      .filter((s): s is string => s !== null);
+    if (parts.length > 0) {
+      sentences.push(`Softened most often tonight: ${parts.join(', ')}`);
+    }
+  }
+  return sentences;
+}
+

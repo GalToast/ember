@@ -32,7 +32,7 @@
     lazyLoading[key] = true;
     try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
   }
-  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode } from './lib/game.svelte';
+  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -413,6 +413,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const recapArc = $derived(heatArc(recapLevels));
   const recapLine = $derived(recapStats(night));
   const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
+  const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
   const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
@@ -817,7 +818,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     return (lookupCardFn as unknown as (id: string) => Card | null)(id);
   }
   import { DECKS as DECKS_MAP } from './lib/game.svelte';
-  import { heatArc, recapStats, keptRow } from './lib/recap';
+  import { heatArc, recapStats, keptRow, formatOutcomesSentences } from './lib/recap';
   const lookupCardFn = (id: string): Card | null => {
     const deckId = id.split('-')[0] as DeckId;
     return DECKS_MAP[deckId]?.cards.find((c: { id: string }) => c.id === id)
@@ -1228,6 +1229,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
                 {/if}
               </p>
             {/if}
+            {#if pauseOutcomesSentences.length > 0}
+              <div class="outcomes" data-testid="pause-outcomes">
+                {#each pauseOutcomesSentences as sentence (sentence)}
+                  <p class="dim">{sentence}</p>
+                {/each}
+              </div>
+            {/if}
           </div>
           <button class="btn primary" onclick={togglePause} data-testid="pause-resume">Resume the night</button>
         </div>
@@ -1319,7 +1327,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null }} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null, outcomesSentences: (() => { const lastNight = persisted.nights[persisted.nights.length - 1]; if (!lastNight?.outcomesTop) return []; return formatOutcomesSentences(lastNight.outcomesTop, (id) => { const c = lookupCardFn(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }); })() }} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {/if}
 
 <style>
