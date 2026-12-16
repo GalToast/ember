@@ -54,7 +54,7 @@ const unprefixed = cards.filter((c) => !String(c.id).startsWith('extreme-'));
 const withSoften = cards.filter((c) => String(c.soften ?? '').trim()).length;
 
 deck.id === 'extreme' ? ok("deck id is 'extreme'") : bad(`deck id is '${deck.id}', expected 'extreme'`);
-cards.length === 600 ? ok('600 cards') : bad(`${cards.length} cards, expected 600`);
+cards.length === 620 ? ok('620 cards') : bad(`${cards.length} cards, expected 620`);
 deck.adult === true ? ok('adult=true (drives the 18+ consent gate)') : bad('deck is not marked adult=true');
 unprefixed.length === 0
   ? ok('every id is prefixed extreme- (no collision with the six base decks)')

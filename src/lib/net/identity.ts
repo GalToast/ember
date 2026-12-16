@@ -64,8 +64,9 @@ const NAMES = [
 ];
 
 /** A readable default name, because asking someone to invent one at the door is friction. */
-export function suggestName(seed = Math.random()): string {
-  return NAMES[Math.floor(Math.abs(seed) * NAMES.length) % NAMES.length];
+export function suggestName(seed: number = Math.random()): string {
+  const i = Math.floor(Math.abs(seed) * NAMES.length) % NAMES.length;
+  return NAMES[i] ?? NAMES[0] ?? 'Robin';
 }
 
 export function newIdentity(name?: string, random = Math.random): Identity {

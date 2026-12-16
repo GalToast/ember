@@ -1,10 +1,10 @@
 /**
  * MINDFUCK WIRING PROOF (kick 8 item 1, 2026-12-04).
  * 5741's suite exposed that mindfuck.json was on disk and lint-green but NOT registered in the
- * app's deck loading — the 400 were unplayable and the '1,800 in-app' figure was a file count.
+ * app's deck loading — the 400 were unplayable and the '1,800 in-app' figure was a file count (1820 since EXN truths).
  * This test pins the REGISTERED state from the app's own authority (game.svelte.ts):
  *   - ALL_DECKS lists 8 decks by id, mindfuck among them;
- *   - the playable registry holds exactly 1,800 cards;
+ *   - the playable registry holds exactly 1,820 cards;
  *   - mindfuck's 400 cards are present with sequential ids mindfuck-001..400;
  *   - decksForMode('mindfuck') deals exactly the mindfuck deck (its own vibe, like extreme);
  *   - hasAdultDeck confirms the adult gate applies.
@@ -74,7 +74,7 @@ try {
   if (mi < 0) throw new Error('probe produced no MARKER: ' + run.slice(0, 200));
   const r = JSON.parse(run.slice(mi + 6));
   ok('ALL_DECKS lists 8 decks incl. mindfuck', r.decks.length === 8 && r.decks.includes('mindfuck'), JSON.stringify(r.decks));
-  ok('playable registry holds exactly 1,800 cards', r.total === 1800, 'got ' + r.total);
+  ok('playable registry holds exactly 1,820 cards', r.total === 1820, 'got ' + r.total);
   ok('mindfuck carries 400 cards', r.mindfuckCards === 400, 'got ' + r.mindfuckCards);
   ok('mindfuck ids sequential 001..400', r.seqOk === true);
   ok("decksForMode('mindfuck') deals the mindfuck deck", JSON.stringify(r.modeDeals) === '["mindfuck"]', JSON.stringify(r.modeDeals));

@@ -199,9 +199,9 @@ async function threadGeometry(page) {
   check('Home closes to edge 1', (await edgeNow()) === '1', String(await edgeNow()));
   check('and only the gentlest cards remain', (await awakeNow()) === '90', String(await awakeNow()));
   const mxSummary = (await page.locator('#mx-summary').textContent()) || '';
-  // 1800 = 1400 + mindfuck's 400 (board 1794520595752, 2026-12-05). The edge-1 population is still 90;
+  // 1820 = 1800 + 20 truths (EXN, levels 7-10 sleep at edge 1). The edge-1 population is still 90;
   // only the denominator moved, which is why this assertion changed and the one above did not.
-  check('a screen reader gets a sentence, not a grid', /90 of 1800 cards are awake tonight at edge 1/.test(mxSummary), mxSummary.slice(0, 90));
+  check('a screen reader gets a sentence, not a grid', /90 of 1820 cards are awake tonight at edge 1/.test(mxSummary), mxSummary.slice(0, 90));
 
   await track.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');

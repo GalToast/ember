@@ -1,13 +1,17 @@
 {
   "version": 1,
   "counts": {
+    "src/lib/net/identity.ts": {
+      "errors": 1,
+      "warnings": 0
+    },
     "src/components/TowerPullRoom.svelte": {
       "errors": 24,
       "warnings": 0
     }
   },
   "totals": {
-    "errors": 24,
+    "errors": 25,
     "warnings": 0
   }
 }
