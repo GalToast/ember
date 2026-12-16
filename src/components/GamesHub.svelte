@@ -280,6 +280,8 @@
         <TradeRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else if room.game === 'blind-draw'}
         <BlindDrawRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {:else if room.game === 'tower-async'}
+        <TowerPullAsync code={room.code} client={room.client} onclose={() => (room = null)} />
       {:else}
         <!-- honest about what exists: an adapter can be built and tested before its screen is, and opening the
              wrong game would be worse than saying so -->

@@ -15,14 +15,20 @@
     type Seat,
   } from '../../lib/minigames/tower-async';
   import { legalPulls, type TowerBlock } from '../../lib/minigames/tower-pull';
+  import type { TowerRoomEvent } from '../../lib/minigames/tower-room';
+  import type { RoomClient } from '../../lib/net/transport';
   import sparkDeck from '../../../content/decks/spark.json';
 
   let {
     code = 'local',
+    client,
     onclose,
     names,
   }: {
     code?: string;
+    /** when present: two-phone rooms mode (store-assigned seq, catchUp pull);
+     *  absent: one-device localStorage demo mode */
+    client?: RoomClient;
     onclose: () => void;
     names?: { a: string; b: string };
   } = $props();
@@ -45,7 +51,8 @@
 
   const storageKey = $derived(asyncLogKey(code));
   let log = $state<AsyncLog>(loadInitial());
-  let seat = $state<Seat>('a'); // demo seat switch (one device stands in for both phones)
+  let demoSeat = $state<Seat>('a'); // demo seat switch (one device stands in for both phones)
+  const seat = $derived(client ? client.seat : demoSeat);
   let selectedId = $state<string | null>(null);
   let holding = $state(false);
   let tremble = $state(0);
@@ -84,23 +91,62 @@
     }
   }
 
-  function act(ev: Parameters<typeof appendMove>[2]) {
+  async function act(ev: Parameters<typeof appendMove>[2]) {
     const r = appendMove(log, seat, ev);
     if (!r.ok) {
       notice = `That move isn't legal right now (${r.reason}).`;
+      return;
+    }
+    if (client) {
+      const res = await client.send('move', { tower: { by: seat, ev } });
+      if (!res.ok) {
+        notice = `Send refused (${res.reason ?? 'room unreachable'}) — refreshing.`;
+        await refresh();
+        return;
+      }
+      notice = '';
+      await refresh();
       return;
     }
     notice = '';
     persist(r.log);
   }
 
-  function refresh() {
+  async function refresh() {
+    if (client) {
+      try {
+        await client.catchUp();
+      } catch {
+        notice = 'Room unreachable — showing the last log we have.';
+        return;
+      }
+      notice = client.lastError ?? '';
+      const moves: AsyncLog = [];
+      for (const e of client.events) {
+        const t = (e.payload as { tower?: { by: Seat; ev: TowerRoomEvent } } | null)?.tower;
+        if (t?.ev) moves.push({ seq: moves.length, by: e.seat, ev: t.ev });
+      }
+      log = moves;
+      return;
+    }
     log = loadInitial();
     notice = 'Log re-read from this device.';
   }
 
+  $effect(() => {
+    if (!client) return;
+    void refresh();
+    const stop = client.listen(() => void refresh());
+    const onFocus = () => void refresh();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      stop();
+      window.removeEventListener('focus', onFocus);
+    };
+  });
+
   function startTower() {
-    act({ type: 'init', seed: Date.now() % 2147483647 });
+    void act({ type: 'init', seed: Date.now() % 2147483647 });
   }
 
   function startHold() {
@@ -133,7 +179,7 @@
     const id = selectedId;
     tremble = 0;
     if (heldMs < 250 || !id) return; // abort free, like hot-seat
-    act({ type: 'pull', blockId: id, roll: Math.random(), tremble: peak });
+    void act({ type: 'pull', blockId: id, roll: Math.random(), tremble: peak });
     selectedId = null;
   }
 
@@ -251,34 +297,40 @@
       <button
         type="button"
         disabled={!selected || !canAct || tower.tokens[seat] <= 0}
-        onclick={() => selectedId && act({ type: 'cool', blockId: selectedId, by: seat })}
+        onclick={() => selectedId && void act({ type: 'cool', blockId: selectedId, by: seat })}
       >
         Cool it down ({tower.tokens[seat]} left)
       </button>
-      <button type="button" disabled={!canAct || tower.tokens[seat] <= 0} onclick={() => act({ type: 'steady', by: seat })}>
+      <button type="button" disabled={!canAct || tower.tokens[seat] <= 0} onclick={() => void act({ type: 'steady', by: seat })}>
         Steady ({tower.tokens[seat]} left)
       </button>
       {#if tower.phase === 'build'}
-        <button type="button" class="ghost" disabled={!canAct} onclick={() => act({ type: 'pause' })}>Pause &amp; check in</button>
+        <button type="button" class="ghost" disabled={!canAct} onclick={() => void act({ type: 'pause' })}>Pause &amp; check in</button>
       {/if}
       {#if tower.phase === 'repair' || tower.phase === 'fallen'}
-        <button type="button" onclick={() => act({ type: 'resume' })}>Back to the tower</button>
+        <button type="button" onclick={() => void act({ type: 'resume' })}>Back to the tower</button>
       {/if}
-      <button type="button" class="ghost" onclick={() => act({ type: 'redeal', seed: Date.now() % 2147483647 })} disabled={!isDone && !myTurn}>
+      <button type="button" class="ghost" onclick={() => void act({ type: 'redeal', seed: Date.now() % 2147483647 })} disabled={!isDone && !myTurn}>
         Redeal
       </button>
     {/if}
-    <button type="button" class="ghost" onclick={refresh}>Refresh log</button>
+    <button type="button" class="ghost" onclick={() => void refresh()}>Refresh log</button>
   </div>
 
-  <div class="demo-row">
-    <span>Demo seat:</span>
-    <button type="button" class:ghost={seat !== 'a'} aria-pressed={seat === 'a'} onclick={() => (seat = 'a')}>A</button>
-    <button type="button" class:ghost={seat !== 'b'} aria-pressed={seat === 'b'} onclick={() => (seat = 'b')}>B</button>
-  </div>
+  {#if !client}
+    <div class="demo-row">
+      <span>Demo seat:</span>
+      <button type="button" class:ghost={seat !== 'a'} aria-pressed={seat === 'a'} onclick={() => (demoSeat = 'a')}>A</button>
+      <button type="button" class:ghost={seat !== 'b'} aria-pressed={seat === 'b'} onclick={() => (demoSeat = 'b')}>B</button>
+    </div>
+  {/if}
 
   {#if notice}<p class="notice" role="status">{notice}</p>{/if}
-  <p class="hint">Prototype storage: this device only (room code “{code}”). Two-phone blob wiring is the next slice.</p>
+  <p class="hint">
+    {client
+      ? 'Two phones, whenever. Moves save to your room; your partner gets a ping.'
+      : `Prototype storage: this device only (room code “${code}”).`}
+  </p>
 </section>
 
 <style>

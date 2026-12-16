@@ -300,6 +300,7 @@
     { id: 'hot-cold', name: 'Hot & Cold' },
     { id: 'trade', name: 'Trade' },
     { id: 'blind-draw', name: 'Blind Draw' },
+    { id: 'tower-async', name: 'Tower Pull (async)' },
   ];
   const share = async (code: string) => {
     const link = roomUrl(code, `${location.origin}${location.pathname}`);
