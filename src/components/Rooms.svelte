@@ -152,7 +152,17 @@
       if (!pushOn) {
         const perm = await Notification.requestPermission();
         if (perm !== 'granted') return;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidPublic as string) });
+        // Subscribe can hang indefinitely on FCM registration stalls (device-
+        // proven 2026-12-16: permission granted, subscribe never resolves).
+        // Same 3s race so the failure surfaces by name instead of wedging.
+        const sub = await Promise.race([
+          reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidPublic as string) }),
+          new Promise<never>((_, reject) => setTimeout(() => {
+            const e = new Error('push subscribe timed out');
+            e.name = 'TimeoutError';
+            reject(e);
+          }, 3000)),
+        ]);
         for (const r of identity.rooms) {
           if (!r.token) continue;
           await fetch(`${base}/room/${r.code}/subscribe`, {
