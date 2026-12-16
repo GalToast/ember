@@ -104,15 +104,25 @@ self.addEventListener('push', (e) => {
       body: data.body || 'Your partner played. Open Ember to take your turn.',
       tag: data.tag || 'ember-move',
       icon: './icon-512.png',
+      data: { url: typeof data.url === 'string' ? data.url : './' },
     }),
   );
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const target = (e.notification.data && typeof e.notification.data.url === 'string' && e.notification.data.url) || './';
   e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ('focus' in c) return c.focus();
-      return clients.openWindow('./');
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+      for (const c of list) {
+        if ('focus' in c) {
+          await c.focus();
+          if ('navigate' in c) {
+            try { await c.navigate(target); } catch { /* cross-origin or stale client: focus only */ }
+          }
+          return;
+        }
+      }
+      return clients.openWindow(target);
     }),
   );
 });

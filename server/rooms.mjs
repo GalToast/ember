@@ -81,7 +81,7 @@ async function notifyOtherSeat(room, fromSeat) {
   if (!subs.length) return;
   const wp = await loadWebPush();
   if (!wp) return;
-  const payload = JSON.stringify({ title: 'Your move in Ember', body: `It's your turn (${room.game}).`, tag: `ember-${room.code}` });
+  const payload = JSON.stringify({ title: 'Your move in Ember', body: `It's your turn (${room.game}).`, tag: `ember-${room.code}`, url: `./?room=${room.code}` });
   for (const sub of subs) {
     try {
       await wp.sendNotification(sub, payload);
