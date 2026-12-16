@@ -41,6 +41,7 @@
       try {
         return localStorage.getItem(k);
       } catch {
+        noteStorageWrite(false);
         return null;
       }
     },
@@ -128,7 +129,7 @@
     void navigator.serviceWorker.ready
       .then((reg) => reg.pushManager.getSubscription())
       .then((s) => { pushOn = Boolean(s); })
-      .catch(() => {});
+      .catch(() => noteFailure('net'));
   });
   function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
     const padding = '='.repeat((4 - (base64.length % 4)) % 4);
@@ -191,6 +192,7 @@
         pushOn = false;
       }
     } catch (e) {
+      noteFailure('net');
       // Surface the failure name instead of a silent stay-off (device-diagnosable,
       // prooffind 2026-12-16: subscribe threw with no visible trace).
       pushMsg = `Could not turn on alerts (${e instanceof Error ? e.name : 'unknown'}).`;
