@@ -34,7 +34,9 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('ptp-open').click();
-  await page.waitForTimeout(600);
+  // Bounded wait instead of a fixed 600ms sleep: the card renders right at that
+  // boundary on this box (deterministically failing), and slower on CI runners.
+  await page.getByTestId('private-card').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
 
   // 1. private card screen shows the holder's name + sealed state
   check('private screen opens', await page.getByTestId('private-card').count() === 1);
