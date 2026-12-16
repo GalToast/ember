@@ -130,6 +130,7 @@
   onMount(() => {
     const onPrompt = () => { cardInstallReady = true; };
     const onInstalled = () => {
+      bumpComprehension('installAccepted');
       cardInstalled = true;
       cardInstallReady = false;
       window.__emberInstallPrompt = null;
@@ -145,8 +146,9 @@
     await p.prompt();
     bumpComprehension('installPromptShown');
     const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
-    if (choice.outcome === 'accepted') bumpComprehension('installAccepted');
-    else bumpComprehension('installDismissed');
+    // installAccepted counts in onInstalled (appinstalled = ground truth, #8950 flag);
+    // a non-accepted prompt choice counts as dismissed here.
+    if (choice.outcome !== 'accepted') bumpComprehension('installDismissed');
     window.__emberInstallPrompt = null;
     cardInstallReady = false;
     cardInstallMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from Privacy & data.';

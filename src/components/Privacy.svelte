@@ -38,7 +38,7 @@
   let installMsg = $state('');
   onMount(() => {
     const onPromptEvent = () => { installReady = true; };
-    const onInstalled = () => { installed = true; installReady = false; window.__emberInstallPrompt = null; };
+    const onInstalled = () => { bumpComprehension('installAccepted'); installed = true; installReady = false; window.__emberInstallPrompt = null; };
     window.addEventListener('beforeinstallprompt', onPromptEvent);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
@@ -52,7 +52,6 @@
     await p.prompt();
     bumpComprehension('installPromptShown');
     const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
-    if (choice.outcome === 'accepted') bumpComprehension('installAccepted');
     comp = parseCounters(localStorage.getItem('ember.counters'));
     window.__emberInstallPrompt = null;
     installReady = false;
