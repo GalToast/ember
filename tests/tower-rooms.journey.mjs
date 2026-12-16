@@ -90,14 +90,21 @@ check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
 const B = await openPhone();
 await B.page.goto(`${BASE}/?room=${code}&nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
 await stepThroughSplash(B.page);
-await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+// CI runners are ~10x slower than this box (101s vs 11s for this suite), so a 15s
+// deep-link wait expires there and the hub fallback below must be tolerant too -
+// the old uncaught 10s wait is what crashed the deploy. Every wait is now bounded
+// and caught; the check() after the block is the real assertion.
+await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
 if ((await B.page.locator('.tower-async').count()) === 0) {
   // deep link may land on hub list first; open the room from there
   await B.page.getByTestId('games-open').click().catch(() => {});
-  await B.page.getByTestId('games-hub').waitFor({ timeout: 15000 }).catch(() => {});
-  await B.page.locator(`[data-testid="room-open-${code}"]`).click().catch(() => {});
-  await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
+  await B.page.getByTestId('games-hub').waitFor({ timeout: 30000 }).catch(() => {});
+  const roomRow = B.page.locator(`[data-testid="room-open-${code}"]`);
+  await roomRow.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
+  await roomRow.click().catch(() => {});
+  await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
 }
+check('B: landed in the tower', (await B.page.locator('.tower-async').count()) > 0);
 check('B: joins and sees the tower (54 blocks)', (await B.page.locator('.tower-async .block').count()) === 54);
 await waitTurn(B.page, 'Your move').catch(() => {});
 const bTurn = await turnOf(B.page);
