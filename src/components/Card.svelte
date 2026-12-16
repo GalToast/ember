@@ -32,6 +32,8 @@
      *  so the badge carries no information there — it only means "surprising heat"
      *  when the card's deck is hotter than the night's ambient mode. */
     hideBadge = false,
+    /** D2: this card was dealt as a minigame award — CardMeta shows the quiet framing line */
+    award = false,
     onSwipe,
   }: {
     card: Card;
@@ -43,6 +45,7 @@
     firstNight?: boolean;
     command?: boolean;
     hideBadge?: boolean;
+    award?: boolean;
     paused?: boolean;
     remainingSeconds?: number;
     onRemaining?: (seconds: number) => void;
@@ -326,6 +329,7 @@
     bomb={shown.bomb}
     hideBadge={hideBadge}
     landing={landing}
+    {award}
   />
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable prompt region: keyboard scroll needs focus (deliberate) -->

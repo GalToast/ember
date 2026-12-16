@@ -17,9 +17,11 @@
     hideBadge?: boolean;
     /** True on the landing card (THE LANDING badge instead of the bomb). */
     landing?: boolean;
+    /** D2: this card was dealt as a minigame award — quiet framing line under the meta row. */
+    award?: boolean;
   }
 
-  let { typeIcon, typeName, isSoft = false, level, bomb = false, hideBadge = false, landing = false }: Props = $props();
+  let { typeIcon, typeName, isSoft = false, level, bomb = false, hideBadge = false, landing = false, award = false }: Props = $props();
 </script>
 
 {#if bomb && !isSoft && !hideBadge}
@@ -37,6 +39,10 @@
     {/each}
   </span>
 </header>
+
+{#if award}
+  <p class="award-line">The deck answers your game — one card, on the house.</p>
+{/if}
 
 <style>
   .badge-badge {
@@ -69,6 +75,10 @@
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
+  .award-line {
+    margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;
+    color: var(--ink-dim); font-style: italic;
+  }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
   .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }

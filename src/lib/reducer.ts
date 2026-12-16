@@ -359,12 +359,16 @@ export function reducer(state: State, event: Event): State {
       // path as the play screen — ceiling/decks/seen filtering lives in draw(),
       // so there is no parallel draw logic to bypass. Guarded to a live night
       // on the closer screen: a stray award from setup or after the night
-      // ended is a no-op, never a free deal. Cadence cap = Fred line (spec
-      // open item 2); until ruled, one award per completion is the only gate.
+      // ended is a no-op, never a free deal. Cadence cap (team ruling
+      // 2026-12-16, pi-main #8803): max 2 awards per night — the loop stays
+      // alive across an evening without letting a 30-second minigame farm it.
       if (state.screen.type !== 'closer' || state.night.drawIndex <= 0) return state;
+      const awards = typeof state.night.awardsDealt === 'number' ? state.night.awardsDealt : 0;
+      if (awards >= 2) return state;
       // count increments at the CALLER (NEXT does the same wrap) — advanceNight
       // itself only moves drawIndex/seen, so the finale tally needs this.
-      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
+      const next = advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
+      return { ...next, night: { ...next.night, awardsDealt: awards + 1, lastAwardCardId: typeof next.night.cardId === 'string' ? next.night.cardId : undefined } };
     }
     case 'KEEPER_PICK': {
       if (!state.night.seen.includes(event.cardId)) return state;

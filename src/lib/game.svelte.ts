@@ -195,6 +195,13 @@ export interface NightState {
    * Optional so existing persisted nights keep working (absent = strike nothing).
    */
   strikeOut?: string[];
+  /** D2 awards dealt this night (minigame completions): capped at AWARDS_CAP
+   *  in the reducer so a 30-second minigame cannot farm the deck. Optional so
+   *  persisted nights default to 0. */
+  awardsDealt?: number;
+  /** cardId of the most recent award deal — Card shows the quiet framing line
+   *  on exactly this card (D2 copy, team-ruled 2026-12-16). */
+  lastAwardCardId?: string;
   /** explicit mutual opt-in for adult decks; required whenever adult content is selected */
   adultConsent?: boolean;
   /** remaining seconds on the current timed card; restored on resume */
