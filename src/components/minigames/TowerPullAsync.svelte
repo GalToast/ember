@@ -100,6 +100,11 @@
       return;
     }
     if (client) {
+      // Optimistic local append BEFORE send: refresh() rebuilds from
+      // client.events, and a cursor/dedupe race can drop our own just-sent
+      // event from the rebuilt log (turn appears not to advance). The local
+      // append advances the UI now; refresh reconciles with server truth.
+      log = r.log;
       const res = await client.send('move', { tower: { by: seat, ev } });
       if (!res.ok) {
         notice = `Send refused (${res.reason ?? 'room unreachable'}) — refreshing.`;

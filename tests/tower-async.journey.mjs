@@ -36,6 +36,7 @@ const readLog = () =>
   });
 async function holdPull() {
   const btn = page.getByRole('button', { name: /Hold to pull|Let go to pull/ }).first();
+  await btn.scrollIntoViewIfNeeded();
   const box = await btn.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
