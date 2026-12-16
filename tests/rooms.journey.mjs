@@ -102,6 +102,14 @@ const first = page.locator('[data-testid^="room-line-"]').first();
 check('the room says whose move it is', /your move|waiting on|either of you/i.test((await first.textContent()) || ''), await first.textContent());
 const codeText = await page.locator('[data-testid^="room-open-"] .code').first().textContent();
 check('the code is four characters and readable aloud', /^[A-Z2-9]{4}$/.test((codeText || '').trim()), codeText);
+// presence + unread (#1/#3 surfaces): creator holds the turn right after creating.
+check('presence line renders for the room', (await page.getByTestId(`room-presence-${(codeText || '').trim()}`).count()) === 1);
+{
+  const yourMove = /your move/i.test((await first.textContent()) || '');
+  check('unread dot matches the your-move line', (await page.getByTestId(`rooms-unread-${(codeText || '').trim()}`).count()) === (yourMove ? 1 : 0));
+  check('waiting-count header matches the unread dot', (await page.getByTestId('rooms-waiting-count').count()) === (yourMove ? 1 : 0));
+}
+
 
 // it survives leaving the hub and coming back (this is the async promise)
 await page.getByTestId('games-close').click();
