@@ -12,7 +12,7 @@
  * couple can pick a game back up after either of them restarts anything.
  */
 import { createServer } from 'node:http';
-import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -37,6 +37,25 @@ const HOST = process.env.ROOM_HOST ?? '0.0.0.0';
 const STORE = process.env.ROOM_STORE ?? join(process.cwd(), '.rooms');
 /** Rooms older than this are dropped on boot; async needs durability, not immortality. */
 const TTL_MS = Number(process.env.ROOM_TTL_MS ?? 1000 * 60 * 60 * 24 * 30);
+
+// Per-IP fixed-window rate limit on writes (roadmap Phase 1.1). The store is
+// internet-facing via funnel; generous default (120/min) that normal couples
+// never approach, env-tunable to 0 = disabled for local dev/tests.
+const RATE_LIMIT_PER_MIN = Number(process.env.ROOM_RATE_LIMIT_PER_MIN ?? 120);
+const rateWindows = new Map();
+function rateLimited(req) {
+  if (!(RATE_LIMIT_PER_MIN > 0)) return false;
+  const ip = req.socket?.remoteAddress ?? 'unknown';
+  const now = Date.now();
+  let w = rateWindows.get(ip);
+  if (!w || now - w.start > 60_000) {
+    if (rateWindows.size > 10_000) rateWindows.clear();
+    w = { start: now, count: 0 };
+    rateWindows.set(ip, w);
+  }
+  w.count += 1;
+  return w.count > RATE_LIMIT_PER_MIN;
+}
 
 // Web Push (async your-move pings). VAPID keys come from the environment; without
 // them subscriptions are still stored (a later deploy can start sending) but
@@ -87,11 +106,20 @@ async function loadAll() {
   const { readdir } = await import('node:fs/promises');
   const files = (await readdir(STORE)).filter((f) => f.endsWith('.json'));
   const now = Date.now();
+  let sweptExpired = 0;
   for (const f of files) {
     try {
       const room = JSON.parse(await readFile(join(STORE, f), 'utf8'));
       const last = room.log?.length ? room.log[room.log.length - 1].at : 0;
-      if (last && now - last > TTL_MS) continue; // too old to be a live game
+      // Empty-log rooms (created, never played) expire by file mtime instead.
+      const staleSince = last || (await stat(join(STORE, f)).catch(() => null))?.mtimeMs || 0;
+      if (staleSince && now - staleSince > TTL_MS) {
+        // boot sweep: expired files are deleted, not just skipped in memory,
+        // or the store directory grows without bound across boots
+        sweptExpired++;
+        await unlink(join(STORE, f)).catch(() => {});
+        continue;
+      }
       // Pre-token rooms (persisted before seat auth): release held seats, keep the
       // log. Partners rejoin and get tokens; a senderId-only reclaim path would
       // keep the old impersonation hole open for exactly those rooms.
@@ -107,6 +135,7 @@ async function loadAll() {
       /* a corrupt file must not stop the store booting */
     }
   }
+  if (sweptExpired > 0) console.log(`[rooms] boot sweep removed ${sweptExpired} expired room file(s)`);
 }
 
 async function persist(room) {
@@ -205,6 +234,9 @@ const server = createServer(async (req, res) => {
   }
 
   try {
+    if (req.method === 'POST' && rateLimited(req)) {
+      return json(res, 429, { error: 'rate limited — try again in a minute' });
+    }
     // POST /room -> { code }
     if (req.method === 'POST' && parts.length === 1 && parts[0] === 'room') {
       const body = await readBody(req).catch(() => ({}));

@@ -82,6 +82,7 @@ export const UNIT_TESTS = [
   ['tests/waiting-refresh.test.mjs'],
   ['tests/strikeout.test.mjs'],
   ['tests/rooms-push.test.mjs'],
+  ['tests/rooms-hardening.test.mjs'],
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
   [...STRIP, 'tests/card-fit-unit.test.mjs'],
