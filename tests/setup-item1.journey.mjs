@@ -60,7 +60,15 @@ async function threadGeometry(page) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // ABCD is a deliberately fake room seeded below (turn-counter test). With a room-bound
+  // build the transport polls it and the browser logs a 404 for the missing room - that
+  // one is expected. Everything else still fails the zero-error check.
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const url = m.location()?.url || '';
+    if (/\/room\/ABCD(\?|$)/.test(url)) return;
+    errors.push('console: ' + m.text() + (url ? ' @ ' + url : ''));
+  });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
