@@ -123,7 +123,7 @@
       class="canvas"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      data-testid="blind-draw-canvas"
+      data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas"
       onpointerdown={down}
       onpointermove={move}
       onpointerup={up}
@@ -158,7 +158,7 @@
         class="canvas copy"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        data-testid="blind-draw-canvas"
+        data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas"
         onpointerdown={down}
         onpointermove={move}
         onpointerup={up}
