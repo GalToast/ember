@@ -1009,7 +1009,7 @@
     .mode { padding: 9px 12px; gap: 1px; }
     /* one line of blurb per vibe: the full text stays in the DOM for screen readers/tests,
        the tile just stops charging 2 lines of height for it */
-    .m-blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .m-blurb { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .rail-list { font-size: 12.5px; }
     .more { gap: 6px; }
     .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; min-height: 44px; }
@@ -1053,7 +1053,7 @@
     /* round-4 #18 strip yields at phone heights (38px over at 320x568, tap-targets gate);
        the rails list still carries the contract here, and the strip shows on taller screens. */
     .contract-strip { display: none; }
-    .deckline { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .deckline { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .rails-d > summary { font-size: 12px; }
     .wrap { gap: 6px; padding-block: 9px; }
     h1 { font-size: clamp(22px, 4.6vmin, 30px); }
