@@ -297,8 +297,8 @@
     align-items: center;
     padding: 0.55em 1.1em;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 0.3);
-    background: rgb(255 255 255 / 0.08);
+    border: 1px solid var(--edge);
+    background: var(--glass);
     color: inherit;
     cursor: pointer;
     font-family: inherit;
