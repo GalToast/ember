@@ -1087,6 +1087,11 @@
      rules it overrides loses to source order, which is how the first attempt "did nothing". */
   @media (max-height: 660px) {
     .teach { display: none; }
+    /* RESTORED 2026-12-16 (a371eeb deleted it with the stale `.hero h1` selector in the same
+       list): at 320x568 this keeps the h1 at 19px on ONE line; without it the max-height:780
+       clamp (22px) wraps the title to two lines -> header 61->84px -> 20px over the wrap
+       (tap-targets gate, bisected 067f852=0 -> a371eeb=20). */
+    h1 { font-size: 19px; margin: 4px 0 0; }
     .brand { font-size: 10.5px; }
     .names { margin-top: 8px; }
     .plabel { display: none; }
