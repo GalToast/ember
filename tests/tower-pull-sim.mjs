@@ -31,7 +31,8 @@ function play(policy, seed) {
     if (s.wobble > 0.55 && (s.tokens.a > 0 || s.tokens.b > 0)) {
       s = steady(s, s.tokens[s.turn] > 0 ? s.turn : s.turn === 'a' ? 'b' : 'a');
     }
-    const r = pull(s, pick.blockId, rng);
+    const tremble = policy === 'rusher' ? 0.85 : policy === 'farmer' ? 0.25 : rng();
+    const r = pull(s, pick.blockId, rng, tremble);
     s = r.state;
     moves++;
     if (r.ok === 'collapsed') return { moves, end: 'collapsed' };

@@ -53,6 +53,11 @@ export const TUNING = {
   wobbleInheritance: 1.0,
   /** hollowed-out lower structure multiplies risk by (1 + hollowFactor*hollow) */
   hollowFactor: 1.2,
+  /** tremble multiplier: effectiveRisk = risk * (trembleBase + trembleScale*tremble), tremble in [0,1] (0.5 = neutral 1.0x) */
+  trembleBase: 0.4,
+  trembleScale: 1.2,
+  /** steady-token COOL use: reduce a block's heat by this much (min 1) */
+  coolAmount: 2,
   /** successful placement settles wobble by this much (min 0) */
   settle: 0.12,
   /** placement adds wobble proportional to source height + heat */
@@ -119,7 +124,14 @@ export type PullOutcome =
  * layers scatter into the fall pile — lower structure stands — and the game
  * enters the repair beat (phase 'fallen').
  */
-export function pull(state: TowerState, blockId: string, rng: () => number): PullOutcome {
+/** Risk after the player's tremble input (sustained-extraction patch, §9):
+ *  tremble 0 (rock steady) cuts risk to 40%, 0.5 is neutral, 1.0 (shaking apart) raises it 1.6x. */
+export function effectiveRisk(state: TowerState, block: TowerBlock, layerIdx: number, tremble: number): number {
+  const t = Math.min(1, Math.max(0, tremble));
+  return Math.min(0.95, pullRisk(state, block, layerIdx) * (TUNING.trembleBase + TUNING.trembleScale * t));
+}
+
+export function pull(state: TowerState, blockId: string, rng: () => number, tremble = 0.5): PullOutcome {
   if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', state };
   let found: { layer: number; idx: number; block: TowerBlock } | null = null;
   state.layers.forEach((layer, li) => {
@@ -128,7 +140,7 @@ export function pull(state: TowerState, blockId: string, rng: () => number): Pul
   });
   if (!found) return { ok: false, reason: 'no-such-block', state };
   const f = found as { layer: number; idx: number; block: TowerBlock };
-  const risk = pullRisk(state, f.block, f.layer);
+  const risk = effectiveRisk(state, f.block, f.layer, tremble);
   const layers = state.layers.map((l) => l.filter((b) => b.id !== blockId)).filter((l) => l.length > 0);
   if (rng() < risk) {
     const fallen: TowerBlock[] = [f.block];
@@ -165,6 +177,23 @@ export function pull(state: TowerState, blockId: string, rng: () => number): Pul
       moves: state.moves + 1,
     },
   };
+}
+
+/** Spend a token to COOL a block before pulling it (heat −coolAmount, min 1):
+ *  the negotiable-load verb — soften the load instead of enduring it. Either
+ *  player may cool on their own turn prep; the token is the spender's. */
+export function coolBlock(state: TowerState, blockId: string, by: 'a' | 'b'): TowerState {
+  if (state.phase !== 'build' || state.tokens[by] <= 0) return state;
+  let cooled = false;
+  const layers = state.layers.map((layer) =>
+    layer.map((b) => {
+      if (b.id !== blockId || b.heat <= 1) return b;
+      cooled = true;
+      return { ...b, heat: Math.max(1, b.heat - TUNING.coolAmount) };
+    }),
+  );
+  if (!cooled) return state;
+  return { ...state, layers, tokens: { ...state.tokens, [by]: state.tokens[by] - 1 } };
 }
 
 /** Spend a token to steady the tower (the ASK): wobble decays hard. */

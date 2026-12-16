@@ -3,7 +3,7 @@
  * repair beats (safeword pause / steady ask / rebuild log) pinned.
  * Run: node --experimental-strip-types --no-warnings tests/tower-pull.test.mjs
  */
-import { initialTower, pull, steady, safewordPause, resumeBuild, legalPulls, pullRisk, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, pull, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, mulberry32, TUNING } from '../src/lib/minigames/tower-pull.ts';
 
 let pass = 0;
 const fails = [];
@@ -98,6 +98,37 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
     if (s.phase === 'fallen') s = resumeBuild(s);
   }
   ok('summit reachable at summitAt placements', s.placements >= 3, `placements=${s.placements} phase=${s.phase}`);
+}
+
+// tremble patch (§9): monotonic, neutral at 0.5, clamped
+{
+  const s0 = initialTower(deck());
+  const b = s0.layers[0][0];
+  ok('tremble neutral at 0.5', Math.abs(effectiveRisk(s0, b, 0, 0.5) - pullRisk(s0, b, 0)) < 1e-9);
+  ok('steady hands cut risk', effectiveRisk(s0, b, 0, 0) < pullRisk(s0, b, 0));
+  ok('shaking apart raises risk', effectiveRisk(s0, b, 0, 1) > pullRisk(s0, b, 0));
+  ok('tremble clamps to [0,1]', effectiveRisk(s0, b, 0, 7) === effectiveRisk(s0, b, 0, 1) && effectiveRisk(s0, b, 0, -3) === effectiveRisk(s0, b, 0, 0));
+  // default pull (no tremble arg) == neutral tremble pull, same rng
+  const r1 = pull(s0, b.id, mulberry32(5));
+  const r2 = pull(s0, b.id, mulberry32(5), 0.5);
+  ok('default tremble is neutral', JSON.stringify(r1.state) === JSON.stringify(r2.state));
+}
+
+// cool: heat down by coolAmount (min 1), token spent, illegal = no-op
+{
+  const s0 = initialTower(Array.from({ length: 54 }, (_, i) => ({ id: `b${i}`, heat: 9, weight: 2 })));
+  const cooled = coolBlock(s0, 'b0', 'a');
+  const target = cooled.layers.flat().find((b) => b.id === 'b0');
+  ok('cool reduces heat by coolAmount', target && target.heat === 9 - TUNING.coolAmount, String(target?.heat));
+  ok('cool spends the spender token', cooled.tokens.a === s0.tokens.a - 1 && cooled.tokens.b === s0.tokens.b);
+  ok('cool preserves block count', cooled.layers.flat().length === 54);
+  const broke = coolBlock(s0, 'b0', 'a');
+  const broke2 = coolBlock({ ...broke, tokens: { a: 0, b: 2 } }, 'b1', 'a');
+  ok('cool with no tokens is a no-op', broke2.layers.flat().find((b) => b.id === 'b1')?.heat === 9);
+  const floor = coolBlock(initialTower(Array.from({ length: 54 }, (_, i) => ({ id: `b${i}`, heat: 2, weight: 2 }))), 'b0', 'a');
+  ok('cool floors heat at 1', floor.layers.flat().find((b) => b.id === 'b0')?.heat === 1);
+  const paused = coolBlock(safewordPause(s0), 'b0', 'a');
+  ok('cool blocked during repair pause', paused.phase === 'repair' && paused.layers.flat().find((b) => b.id === 'b0')?.heat === 9);
 }
 
 ok('TUNING summitAt within session band', TUNING.summitAt >= 16 && TUNING.summitAt <= 32, String(TUNING.summitAt));
