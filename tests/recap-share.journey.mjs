@@ -30,7 +30,7 @@ const seed = (page) => page.evaluate(() => {
 });
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const errors = [];
 
   // Context 1: native share available (stubbed capture).

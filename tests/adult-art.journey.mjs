@@ -120,7 +120,7 @@ async function motionState(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const errors = [];
 
   const portrait = await browser.newContext({ viewport: { width: 360, height: 780 } });

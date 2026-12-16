@@ -32,7 +32,7 @@ function check(name, cond, detail = '') {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   // No camera permission: the fallback path is the one under test.
   await ctx.clearPermissions();

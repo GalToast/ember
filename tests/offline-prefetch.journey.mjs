@@ -42,7 +42,7 @@ async function cachedAssetUrls(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
 
   // --- main flow: settle -> prefetch -> cached + badge ready ---

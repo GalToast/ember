@@ -22,7 +22,7 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 600 } }); // < 661px: rails would hide
 const page = await ctx.newPage();
 const errors = [];

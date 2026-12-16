@@ -62,7 +62,7 @@ const box = (page, sel) => page.evaluate((s) => {
 }, sel);
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const errors = [];
 
   // ---- Surface 1: Setup (fresh boot, no night seeded) ----

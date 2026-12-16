@@ -112,7 +112,7 @@ const audit = (page) =>
     return { small: [...new Set(small)].slice(0, 8), overflow, docScroll: document.documentElement.scrollWidth - innerWidth };
   });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--mute-audio', '--mute-audio'] });
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 780 } }); // set per VIEWPORT below
   const errors = [];

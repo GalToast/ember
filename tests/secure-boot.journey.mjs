@@ -40,7 +40,7 @@ async function openWithBootState(browser, { secure = false, bridge = true } = {}
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
 
   const seeded = await openWithBootState(browser, { secure: true });
   await seeded.page.waitForFunction(() => !!window.EmberPrivacy, null, { timeout: 5000 });

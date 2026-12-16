@@ -33,7 +33,7 @@ async function stepThroughSplash(page) {
 (async () => {
   // ── (a) 320x568: Setup page ──
   const viewportA = { width: 320, height: 568 };
-  const browserA = await chromium.launch({ args: ['--no-sandbox'] });
+  const browserA = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const ctxA = await browserA.newContext({ viewport: viewportA });
   const pageA = await ctxA.newPage();
   await pageA.goto(BASE, { waitUntil: 'networkidle' });
@@ -72,7 +72,7 @@ async function stepThroughSplash(page) {
 
   // ── (b) 844x390: landscape short height card ──
   const viewportB = { width: 844, height: 390 };
-  const browserB = await chromium.launch({ args: ['--no-sandbox'] });
+  const browserB = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const ctxB = await browserB.newContext({ viewport: viewportB });
   const pageB = await ctxB.newPage();
   await pageB.goto(BASE, { waitUntil: 'networkidle' });
@@ -135,7 +135,7 @@ async function stepThroughSplash(page) {
 
   // ── (c) 360x740: baseline sanity (control) ──
   const viewportC = { width: 360, height: 740 };
-  const browserC = await chromium.launch({ args: ['--no-sandbox'] });
+  const browserC = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const ctxC = await browserC.newContext({ viewport: viewportC });
   const pageC = await ctxC.newPage();
   await pageC.goto(BASE, { waitUntil: 'networkidle' });

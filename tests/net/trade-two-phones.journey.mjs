@@ -15,7 +15,7 @@ const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
 const ctxA = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const A = await ctxA.newPage();

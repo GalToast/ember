@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
-const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 

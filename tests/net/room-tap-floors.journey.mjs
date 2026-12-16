@@ -25,7 +25,7 @@ const FLOOR = 44;
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${n}${!ok && d !== undefined ? ' — ' + JSON.stringify(d) : ''}`); };
 
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
 
 /** Every visible control with its box, measured in the page. */
 const controls = (page) => page.evaluate(() => {

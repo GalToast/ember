@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
-const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 const Errors = [];

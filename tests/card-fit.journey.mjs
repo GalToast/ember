@@ -19,7 +19,7 @@ function check(name, cond, detail) {
 const body = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
   const page = await ctx.newPage();
   const errors = [];
