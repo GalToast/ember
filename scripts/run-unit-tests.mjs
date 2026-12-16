@@ -78,6 +78,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/tower-async.test.mjs'],
   [...STRIP, 'tests/shelf.test.mjs'],
   [...STRIP, 'tests/tower-counters.test.mjs'],
+  [...STRIP, 'tests/shelf-events.test.mjs'],
   ['tests/extreme-ingest-wiring.test.mjs'],
   ['tests/type-check-gate.test.mjs'],
   ['tests/cardart-alt.test.mjs'],

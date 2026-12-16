@@ -8,6 +8,8 @@
   import sparkDeck from '../../../content/decks/spark.json';
   import { haptics } from '../../lib/haptics';
   import { bumpTowerEvent } from '../../lib/instrument/session-counters';
+  import { loadShelfFromStorage, saveShelfToStorage, type Shelf } from '../../lib/shelf';
+  import { applyShelfEvent, todayKey, type ShelfEvent } from '../../lib/shelf-events';
   import { chime, tick as tickSound } from '../../lib/audio.svelte';
   import {
     initialTower,
@@ -58,6 +60,12 @@
   }
 
   let tower = $state<TowerState>(initialTower(freshDeck()));
+  let shelf = $state<Shelf>(loadShelfFromStorage());
+  const shelfDate = todayKey();
+  function recordShelf(ev: ShelfEvent) {
+    shelf = applyShelfEvent(shelf, shelfDate, ev);
+    saveShelfToStorage(shelf);
+  }
   let selectedId = $state<string | null>(null);
   let holding = $state(false); // press-and-hold extraction in progress
   let tremble = $state(0); // live deviation 0..1 while holding
@@ -129,6 +137,7 @@
     bumpTowerEvent('pull');
     if (r.ok === 'collapsed') {
       bumpTowerEvent('collapse');
+      recordShelf({ t: 'collapse', fallen: r.state.fallen });
       lastFall = r.state.fallen;
       // collapse beat (§8): soft tick cascade + one gentle pulse — funny, never an alarm
       tickSound();
@@ -138,7 +147,9 @@
     } else if (r.ok === true) {
       lastFall = [];
       haptics.deal();
+      recordShelf({ t: 'placement', height: r.state.layers.length });
       if (r.state.phase === 'summit') {
+        recordShelf({ t: 'summit' });
         chime();
         haptics.landed();
         oncomplete?.();
@@ -159,7 +170,9 @@
 
   function coolSelected() {
     if (holding || !selectedId) return;
+    const before = tower.tokens[tower.turn];
     tower = coolBlock(tower, selectedId, tower.turn);
+    if (tower.tokens[tower.turn] < before) recordShelf({ t: 'cool', by: tower.turn });
   }
 
   function askSteady() {
@@ -168,8 +181,11 @@
       if (tower.tokens[other] <= 0) return;
       tower = steady(tower, other);
       damped = true;
+      recordShelf({ t: 'steady', by: other });
       return;
     }
+    if (tower.tokens[tower.turn] <= 0) return;
+    recordShelf({ t: 'steady', by: tower.turn });
     tower = steady(tower, tower.turn);
   }
 
@@ -185,6 +201,7 @@
     if (wasFallen) {
       haptics.deal(); // rebuild click (§8)
       bumpTowerEvent('rebuild'); // rebuild-after-collapse metric credit
+      recordShelf({ t: 'rebuild' });
     }
   }
 
