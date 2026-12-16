@@ -15,6 +15,7 @@
     type Seat,
   } from '../../lib/minigames/tower-async';
   import { legalPulls, type TowerBlock } from '../../lib/minigames/tower-pull';
+  import { bumpTowerEvent } from '../../lib/instrument/session-counters';
   import type { TowerRoomEvent } from '../../lib/minigames/tower-room';
   import type { RoomClient } from '../../lib/net/transport';
   import sparkDeck from '../../../content/decks/spark.json';
@@ -94,11 +95,18 @@
   }
 
   async function act(ev: Parameters<typeof appendMove>[2]) {
+    const before = tower.phase;
     const r = appendMove(log, seat, ev);
     if (!r.ok) {
       notice = `That move isn't legal right now (${r.reason}).`;
       return;
     }
+    // Aggregate-only counters, same surface as solo (TowerPull.svelte L206/208/363).
+    // Async has no rebuild PLACEMENT event: the shared 'back to the tower' from the
+    // fallen phase IS the repair beat, so it earns the rebuild credit.
+    if (ev.type === 'pull') bumpTowerEvent('pull');
+    if (replayAsync(r.log).phase === 'fallen' && before !== 'fallen') bumpTowerEvent('collapse');
+    if (ev.type === 'resume' && before === 'fallen') bumpTowerEvent('rebuild');
     if (client) {
       // Optimistic local append BEFORE send: refresh() rebuilds from
       // client.events, and a cursor/dedupe race can drop our own just-sent

@@ -96,6 +96,11 @@ await page.waitForTimeout(250);
 blob = await readLog();
 check('log intact after refresh', blob?.moves?.length === 3);
 
+// ---- counters: the async surface must feed the same aggregate counters as solo ----
+const counters = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.counters') || '{}'));
+check('tower pull counted in async', (counters.towerPulls || 0) >= 1, counters.towerPulls);
+check('no collapse counted on a clean run', (counters.towerCollapses || 0) === 0, counters.towerCollapses);
+
 // ---- global sanity ---------------------------------------------------------------
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('no horizontal overflow', overflow <= 0, overflow);
