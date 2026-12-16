@@ -16,7 +16,24 @@
  *   node scripts/preflight-extreme-import.mjs [--file PATH] [--json]
  *   default file: C:/tmp/ember-extreme-600.md
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statfsSync } from 'node:fs';
+import path from 'node:path';
+import { freeBytesOf, evaluateFloor, parseFloorGB } from './disk-floor.mjs';
+
+// Disk-floor gate first (2026-12-15 emergency: C: fell 51GB -> 3MB mid-campaign):
+// a heavy ingest must not start below the floor. Uses the landed disk-floor API
+// so the threshold definition lives in exactly one place. EMBER_DISK_FLOOR_GB
+// overrides deliberately; --skip-disk-floor bypasses for measured exceptions.
+if (!process.argv.includes('--skip-disk-floor')) {
+  const driveRoot = path.parse(path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, '')), '..')).root;
+  let verdict;
+  try { verdict = evaluateFloor(freeBytesOf(statfsSync(driveRoot)), parseFloorGB(process.env.EMBER_DISK_FLOOR_GB)); }
+  catch (e) { console.error(`preflight: cannot statfs ${driveRoot} — ${e.code || ''} ${e.message}`); process.exit(2); }
+  if (!verdict.ok) {
+    console.error(`preflight: ${verdict.freeGB === null ? 'unknown free space' : verdict.freeGB.toFixed(2) + 'GB free'} on ${driveRoot} is BELOW the ${verdict.floorGB}GB disk floor — aborting before ingest (free space or set EMBER_DISK_FLOOR_GB deliberately).`);
+    process.exit(1);
+  }
+}
 
 // OWNER DECISION 2026-11-27 (Fred via muse-vm): the extreme deck is capped at 260 characters, not
 // 160. 160 was calibrated for the base decks; the extreme median is 233 and carries the specificity
