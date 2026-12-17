@@ -39,10 +39,24 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+const cardText = async () => {
+  try {
+    return ((await page.locator('[data-testid="card"]').first().innerText()) || '').trim();
+  } catch {
+    return '';
+  }
+};
+// Wait for the dealt card to actually change: the old sleep hoped the swap had landed.
+const waitCardChange = async (prev, ms = 10000) => {
+  await page.waitForFunction((p) => {
+    const el = document.querySelector('[data-testid="card"]');
+    return !!el && (el.innerText || '').trim() !== p;
+  }, prev, { timeout: ms }).catch(() => {});
+};
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  await page.locator('input[data-testid^="name-"]').first().waitFor({ state: 'visible', timeout: 10000 });
   // ITEM 1 (2026-11-20): the setup name fields are now labelled as players, so their
   // placeholders changed from the ambiguous "First name" to "Your name"/"Their name".
   // The selector follows the stable data-testid instead of the placeholder copy.
@@ -61,7 +75,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   await page.getByTestId('seed-wish').fill(WISH_A);
   await page.getByTestId('seed-boundary').fill(BOUNDARY_A);
   await page.getByTestId('seed-seal').click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => /Pass the phone/i.test(document.activeElement?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
 
   // ---- handoff: A's words must not be on screen while B takes the phone ----
   const handoffText = await body(page);
@@ -74,7 +88,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   });
   check('focus lands on handoff heading after seal', /Pass the phone/i.test(focusAfterSeal), focusAfterSeal.slice(0, 40));
   await page.getByTestId('seed-handoff').click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading', null, { timeout: 8000 }).catch(() => {});
 
   // ---- plant: B; A's wish must not be visible while B types ----
   const bScreen = await body(page);
@@ -82,7 +96,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   check("A's boundary is not shown while B is writing", !bScreen.includes(BOUNDARY_A));
   await page.getByTestId('seed-wish').fill(WISH_B);
   await page.getByTestId('seed-seal').click();
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => /Pass the phone/i.test(document.activeElement?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
 
   // ---- back on setup: both sealed, neither revealed ----
   const setupText = await body(page);
@@ -93,14 +107,14 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   // ---- play: the wishes must stay hidden until their cards ----
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
+  await page.locator('.cardzone').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   await stepThroughSplash(page);
-  await page.waitForTimeout(600);
+  await page.locator('.cardzone').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
 
   check('card 1 does not leak a seed', !(await body(page)).includes(WISH_A));
-  await page.getByTestId('next').click(); await page.waitForTimeout(250);
+  { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
   check('card 2 does not leak a seed', !(await body(page)).includes(WISH_A));
-  await page.getByTestId('next').click(); await page.waitForTimeout(350);
+  { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
 
   // ---- card 3: A's seed arrives, anonymously ----
   const card3 = await body(page);
@@ -111,29 +125,29 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   // ---- resume: the seed card must survive a reload, not be skipped ----
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(500);
+  await page.getByText(/Resume your night/i).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   const resume = page.getByText(/Resume your night/i).first();
   check('resume offered after the seed card', (await resume.count()) > 0);
-  if (await resume.count()) { await resume.click(); await page.waitForTimeout(600); }
+  if (await resume.count()) { await resume.click(); await page.locator('.cardzone').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); }
   const afterReload = await body(page);
   check('resumed night restores the seed card', afterReload.includes(WISH_A));
   check("B's wish still hidden after resume", !afterReload.includes(WISH_B));
 
   // ---- card 7: B's seed arrives ----
-  for (let i = 0; i < 4; i++) { await page.getByTestId('next').click(); await page.waitForTimeout(250); }
+  for (let i = 0; i < 4; i++) { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
   const card7 = await body(page);
   check("B's wish arrives as card 7", card7.includes(WISH_B), card7.slice(0, 90));
 
   // ---- finale: attribution ----
-  { const dm = page.getByTestId('dock-more'); if (await dm.count()) { await dm.click(); await page.waitForTimeout(150); } }
+  { const dm = page.getByTestId('dock-more'); if (await dm.count()) { await dm.click(); await page.locator('button[aria-label="End the night"]').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); } }
   const endBtn = page.locator('button[aria-label="End the night"]');
   if (await endBtn.count()) {
-    await endBtn.click(); await page.waitForTimeout(250);
+    await endBtn.click(); await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     const yes = page.getByTestId('end-confirm-yes');
     if (await yes.count()) await yes.click();
-    await page.waitForTimeout(600);
+    await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   }
-  if (await page.getByTestId('finish').count()) { await page.getByTestId('finish').click(); await page.waitForTimeout(800); }
+  if (await page.getByTestId('finish').count()) { await page.getByTestId('finish').click(); await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); }
   check('finale renders', (await page.getByTestId('celebration').count()) === 1);
 
   const reveal = page.getByTestId('seed-reveal');
