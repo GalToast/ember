@@ -427,6 +427,15 @@
   <!-- ONE THUMB, ONE LINE (2026-11-28). This block measured 166px stacked: chip, reason paragraph, button.
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
+  <!-- The warning sits ABOVE the call to action: it explains a side effect of the vibe tap
+       (the heat ceiling was raised), and it used to render below the button where it could
+       land past the fold (audit 2026-12-17 #8/#10). -->
+  {#if warn}
+    <div class="warning pop" data-testid="inferno-warning" use:warnReveal>
+      <Icon name="warning" size={18} />
+      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
+    </div>
+  {/if}
   {#if !resumeLabel || showFreshForm || resumeConsentPending}
   <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())} class:safeword-needed={safewordRequired}>
     {#if adultSelected}
@@ -493,12 +502,6 @@
     {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
     {#if safewordRequired && !safeword.trim()}<button type="button" class="start-reason sw-hint" data-testid="safeword-hint" onclick={focusSafeword}>Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</button>{/if}
   </div>
-  {/if}
-  {#if warn}
-    <div class="warning pop" data-testid="inferno-warning" use:warnReveal>
-      <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
-    </div>
   {/if}
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
        single biggest reason a phone user had to scroll past the primary action. They keep every

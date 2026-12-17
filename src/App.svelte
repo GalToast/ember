@@ -1683,8 +1683,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        gate decides — if card-fit/tap-targets go red, the hidden-label status quo
        stands with a third measurement behind it. */
     .dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
-    .dock .btn-ghost .lbl { font-size: 9px; line-height: 1.1; letter-spacing: 0.01em; }
-    .dock .retire .lbl { font-size: 8px; }
+    .dock .btn-ghost .lbl { font-size: 10px; line-height: 1.1; letter-spacing: 0.01em; }
+    .dock .retire .lbl { font-size: 10px; }
     .dock .btn-primary { padding: 10px 14px; }
     /* the separation survives as a divider, not as 14px of dead space */
     .dock .retire { margin-left: 6px; }
