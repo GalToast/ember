@@ -1,8 +1,21 @@
 {
   "version": 1,
-  "counts": {},
+  "counts": {
+    "src/components/Setup.svelte": {
+      "errors": 0,
+      "warnings": 1
+    },
+    "src/components/minigames/TowerPull.svelte": {
+      "errors": 0,
+      "warnings": 2
+    },
+    "src/App.svelte": {
+      "errors": 0,
+      "warnings": 1
+    }
+  },
   "totals": {
     "errors": 0,
-    "warnings": 0
+    "warnings": 4
   }
 }

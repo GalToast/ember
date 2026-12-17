@@ -36,15 +36,11 @@ const strict = spawnSync(process.execPath, [checker, '--strict', '--baseline', e
   cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
 });
 const strictOut = `${strict.stdout || ''}${strict.stderr || ''}`;
-// Zero-baseline era (burned to 0, 2026-12-15): with no current diagnostics there
-// is nothing for strict+empty-baseline to flag — it must PASS. The bite-proof
-// above only applies while inherited diagnostics exist.
-if (inheritedErrors > 0) {
-  check('strict gate fails on new diagnostics', strict.status === 1, strictOut.slice(-500));
-  check('strict gate names NEW diagnostics', strictOut.includes('NEW component diagnostics'), strictOut.slice(-500));
-} else {
-  check('strict gate passes at zero baseline (nothing new to flag)', strict.status === 0, strictOut.slice(-500));
-}
+// With an empty baseline, any current diagnostics are NEW and strict must fail.
+// The previous assumption (zero current diagnostics) was invalidated by the
+// junction-parse fix (2026-12-16): svelte-check now correctly reports 3 files/4 warnings.
+check('strict gate fails on new diagnostics vs empty baseline', strict.status === 1, strictOut.slice(-500));
+check('strict gate names NEW diagnostics', strictOut.includes('NEW component diagnostics'), strictOut.slice(-500));
 rmSync(dir, { recursive: true, force: true });
 
 const after = spawnSync(process.execPath, [checker], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
