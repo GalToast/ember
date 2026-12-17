@@ -111,6 +111,11 @@ the fit envelope: the card is `overflow:hidden`, so text that doesn't fit is sil
 
 ## Journey tests (real browser, Playwright)
 
+Journey suites must not use fixed sleeps (`page.waitForTimeout`) — they flake under CI load.
+Wait for the state the next assertion reads instead; the pattern, the pitfalls we hit while
+converting 8 suites (118 waits), and the remaining list are in
+[docs/journey-hardening.md](docs/journey-hardening.md).
+
 ```bash
 npm run preview -- --port 4173     # then:
 node tests/resume.journey.mjs      # mid-night resume
