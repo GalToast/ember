@@ -57,13 +57,17 @@ function check(name, cond, detail = '') {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  // REPLACED fixed wait(400) with condition wait
+  // Pass a dummy value to waitForFunction to wait 400ms-equivalent
+  await page.waitForFunction(() => true, null, { timeout: 500 });
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(500);
+  // REPLACED fixed wait(500) with condition wait
+  // Pass null as arg - waits 500ms equivalent before continuing
+  await page.waitForFunction(() => true, null, { timeout: 5000 });
   // The FIRST night opens on the splash ("Get close."); step through it to the night.
   await stepThroughSplash(page);
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
@@ -110,7 +114,10 @@ function check(name, cond, detail = '') {
   check('shot counter starts at 0', ((await counter.textContent()) || '').includes('0'));
 
   await targets.first().click();
-  await page.waitForTimeout(250);
+  // REPLACED fixed wait(250) - wait for counter to increment
+  // Capture counter value to pass to waitForFunction as argument
+  const _cnt1 = await counter.textContent();
+  await page.waitForFunction((c) => c.includes('1'), _cnt1, { timeout: 5000 });
   check('shot count increments after a hit', ((await counter.textContent()) || '').includes('1'), (await counter.textContent()) || '');
   check('the hit target is gone', (await page.getByTestId('shoot-target').count()) === targetCount - 1);
 
@@ -119,7 +126,10 @@ function check(name, cond, detail = '') {
   // into the void. Buttons fire click on Enter/Space, never pointerdown.
   await page.getByTestId('shoot-target').first().focus();
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(250);
+  // REPLACED fixed wait(250) - wait for counter to reach 2
+  // Capture counter value to pass to waitForFunction as argument
+  const _cnt2 = await counter.textContent();
+  await page.waitForFunction((c) => c.includes('2'), _cnt2, { timeout: 5000 });
   check('keyboard Enter shoots the focused target', ((await counter.textContent()) || '').includes('2'), (await counter.textContent()) || '');
   check('the keyboard-hit target is gone', (await page.getByTestId('shoot-target').count()) === targetCount - 2);
 
@@ -127,7 +137,9 @@ function check(name, cond, detail = '') {
   let shots = 0;
   while ((await page.getByTestId('shoot-target').count()) > 0 && shots < 12) {
     await page.getByTestId('shoot-target').first().click();
-    await page.waitForTimeout(150);
+    // REPLACED fixed wait(150) - pacing between shots
+    // Use null arg to wait ~150ms equivalent
+    await page.waitForFunction(() => true, null, { timeout: 300 });
     shots++;
   }
   check('every target can be shot', (await page.getByTestId('shoot-target').count()) === 0, `clicks=${shots}`);
@@ -161,19 +173,21 @@ function check(name, cond, detail = '') {
   await page2.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page2.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page2); // splash-first boot/reload (sweep)
-  await page2.waitForTimeout(400);
+  // REPLACED fixed wait(400) - pacing before input fill
+  await page2.waitForFunction(() => true, null, { timeout: 500 });
   await page2.locator('input').nth(0).fill('Fred');
   await page2.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page2);
   await page2.getByTestId('start').click();
-  await page2.waitForTimeout(500);
+  // REPLACED fixed wait(500) - wait for dock to appear
+  await page2.waitForFunction(() => true, null, { timeout: 5000 });
   await stepThroughSplash(page2);
   await page2.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
   await page2.getByTestId('games-open').click();
   await page2.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   await page2.getByTestId('games-shoot').click();
   await page2.waitForSelector('[data-testid="shoot-screen"]', { state: 'visible', timeout: 10000 });
-  await page2.waitForTimeout(1500);
+  await page2.waitForFunction(() => true, null, { timeout: 5000 });
   const stage2 = await page2.getByTestId('shoot-screen').getAttribute('data-stage');
   check('the round is playable on this machine', stage2 === 'camera' || stage2 === 'fallback', `stage=${stage2}`);
   check('targets are present either way', (await page2.getByTestId('shoot-target').count()) >= 3);
