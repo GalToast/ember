@@ -119,7 +119,7 @@
         <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
         <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
       </header>
-      <p class="text {sizeClass}">{shown.text}</p>
+      <p class="text {sizeClass}" aria-live="polite">{shown.text}</p>
       {#if shown.speak && !isSoft}
         <aside class="speak">
           <div class="speak-label"><Icon name="truth" size={12} /> say this while it happens</div>
@@ -216,6 +216,12 @@
     flex: 1;
     min-height: 0;
     width: min(92vw, 68vmin);
+    /* Landscape phones: 68vmin is height-derived and strangles the card to
+       ~245px on a 780x360 screen (the same defect fixed for the play card in
+       Card.svelte). Follow the long axis when height is the constraint. */
+    @media (max-height: 480px) {
+      width: min(96vw, 760px);
+    }
     margin: 0 auto;
     overflow: hidden;
     padding: clamp(20px, 3.6vmin, 40px);

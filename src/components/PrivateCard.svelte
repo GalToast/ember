@@ -110,6 +110,14 @@
   .pc-hint { font-size: clamp(11px, 1.5vmin, 13px); }
   .pcard {
     width: min(92vw, 68vmin);
+    /* Landscape phones: 68vmin is height-derived and strangles the card to
+       ~245px on a 780x360 screen (same defect fixed for the play card in
+       Card.svelte). Follow the long axis when height is the constraint. */
+    @media (max-height: 480px) {
+      width: min(96vw, 760px);
+      aspect-ratio: auto;
+      max-height: 92vh;
+    }
     aspect-ratio: 0.72;
     border-radius: var(--r-lg);
     display: flex; flex-direction: column; gap: clamp(12px, 2vmin, 20px);

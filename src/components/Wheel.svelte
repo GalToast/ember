@@ -186,7 +186,9 @@
           dominant-baseline="middle"
           font-size="16"
           font-weight="700"
-          fill="var(--ink)"
+          /* Measured 2026-12-17: --ink on --ember-soft = 1.40:1 and on --ink-dim =
+             2.34:1, unreadable. Dark ink clears both (13.2:1 / 7.4:1). */
+          fill="var(--bg)"
           style="pointer-events: none;"
           aria-hidden="true"
         >
