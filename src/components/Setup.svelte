@@ -350,6 +350,11 @@
       </label>
       <input id="name-b" data-testid="name-b" type="text" class="p2" placeholder="Their name" maxlength="14" aria-label="Their name (player two)" bind:value={names.b} />
     </div>
+    <!-- Silent maxlength truncation was audit #12: say it the moment it bites,
+         without adding a counter that costs layout on a 320x568 budget. -->
+    {#if names.a.length >= 14 || names.b.length >= 14}
+      <p class="dim tiny" role="status" data-testid="name-limit">Names stop at 14 characters.</p>
+    {/if}
   </section>
 
 
