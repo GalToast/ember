@@ -49,19 +49,19 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   await acceptAdultConsent(page);
   check('setup hints a safeword is needed at heat 7+', await page.getByTestId('safeword-hint').count() === 1);
   await page.locator('.rails-d summary').click();
-  await page.waitForTimeout(300);
+  await page.getByTestId('safeword-input').waitFor({ state: 'visible', timeout: 5000 });
   check('setup rails expose a safeword field', await page.getByTestId('safeword-input').count() === 1);
   await page.locator('.rails-d summary').click(); // collapse again
 
   await page.getByTestId('start').click();
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="safeword-gate"], [data-testid="card"]'), null, { timeout: 10000 }).catch(() => {});
   const splashBegin = page.getByTestId('begin');
   if (await splashBegin.count()) await splashBegin.click();
   await page.waitForFunction(
     () => document.querySelector('[data-testid="safeword-gate"]') || document.querySelector('[data-testid="card"]'),
     null, { timeout: 10000 },
   );
-  await page.waitForTimeout(300);
+  await page.getByTestId('safeword-gate').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('first level-7+ deal is HELD at the safeword gate', await page.getByTestId('safeword-gate').count() === 1);
   check('no card is rendered while gated', (await page.getByTestId('card').count()) === 0);
 
@@ -71,8 +71,9 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   const gateIds = new Set(['safeword-gate-input', 'safeword-gate-set', 'safeword-gate-under', 'safeword-gate-end']);
   let escaped = false;
   for (let i = 0; i < 6; i++) {
+    const prevFocus = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') || '');
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(120);
+    await page.waitForFunction((p) => (document.activeElement?.getAttribute('data-testid') || '') !== p, prevFocus, { timeout: 2000 }).catch(() => {});
     const id = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') || '');
     if (!gateIds.has(id)) { escaped = id; break; }
   }
@@ -81,7 +82,7 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   // the dock must not be able to deal past the gate
   if (await page.getByTestId('next').count()) {
     await page.getByTestId('next').click();
-    await page.waitForTimeout(400);
+  await page.getByTestId('safeword-gate').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   }
   check('Next cannot bypass the gate', (await page.getByTestId('card').count()) === 0 && (await page.getByTestId('safeword-gate').count()) === 1);
 
@@ -96,10 +97,10 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   // ---- B: persisted — reload resumes WITHOUT re-gating ----
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /resume/i }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   await page.getByRole('button', { name: /resume/i }).click();
   await page.getByTestId('card').waitFor({ state: 'visible', timeout: 8000 });
-  await page.waitForTimeout(300);
+  await page.getByTestId('card').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('resumed night does not re-gate (safeword persisted)', (await page.getByTestId('safeword-gate').count()) === 0);
   check('resumed card still names the safeword', /amber/i.test((await page.getByTestId('card').textContent()) || ''));
 
@@ -107,19 +108,19 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   await fresh(page, { mode: 'extreme', heat: 7 });
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="safeword-gate"], [data-testid="card"]'), null, { timeout: 10000 }).catch(() => {});
   const beginU = page.getByTestId('begin');
   if (await beginU.count()) await beginU.click();
   await page.getByTestId('safeword-gate').waitFor({ state: 'visible', timeout: 8000 });
   await page.keyboard.press('Escape'); // #46: Escape = stay-under (safe default)
-  await page.waitForTimeout(800);
+  await page.waitForFunction(() => !document.querySelector('[data-testid="safeword-gate"]'), null, { timeout: 8000 }).catch(() => {});
   check('stay-under clears the gate without a safeword', (await page.getByTestId('safeword-gate').count()) === 0);
   check('stay-under on extreme-only ends warm (celebration) or deals a low card', (await page.getByTestId('celebration').count()) === 1 || (await page.getByTestId('card').count()) === 1);
 
   // ---- C: chill control — no level-7 pool, no gate ----
   await fresh(page, { mode: 'chill' });
   await page.getByTestId('start').click();
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="card"]'), null, { timeout: 10000 }).catch(() => {});
   const begin2 = page.getByTestId('begin');
   if (await begin2.count()) await begin2.click();
   await page.getByTestId('card').waitFor({ state: 'visible', timeout: 10000 });
