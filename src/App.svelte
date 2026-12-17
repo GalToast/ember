@@ -1469,16 +1469,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
-  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); flex: none; }
+  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: none; }
   .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
   .skips-lbl {
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--dim);
+    color: var(--ink-dim);
     margin-right: 4px;
   }
-  .skips-none { font-size: 0.6rem; color: var(--dim); }
+  .skips-none { font-size: 0.6rem; color: var(--ink-dim); }
   /* tally BARS, not dots — round glowing dots next to the card's heat meter read
      as a second intensity scale (UX-4); a count should look like a count */
   .skips i {
@@ -1584,11 +1584,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     justify-content: center;
   }
   .end-confirm .end-yes {
-    min-width: 48px; min-height: 40px; padding: 8px 14px;
+    min-width: 48px; min-height: 44px; padding: 8px 14px;
     border-radius: var(--r-pill); background: var(--ember); color: #fff; font-weight: 600;
   }
   .end-confirm .end-no {
-    min-width: 44px; height: 40px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-dim);
+    min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-dim);
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px;
   }
   /* S23 play-test defect 5 (2026-11-10): same class as defect 1, in GRID form. With
