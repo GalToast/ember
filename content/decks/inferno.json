@@ -17,7 +17,8 @@
       "text": "Edging the evening: your cock or pussy teased to the edge, then held there — whoever begs first hands control of the next three cards.",
       "soften": "Kiss and tease for three minutes; first one to beg picks the next card anyway.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two reclined silhouettes facing, male hand group at female pussy (wrist pivot 75,85) and female hand at male cock (65,85); @keyframes edge-hold: 0%/100% both hands translateY(0), 35% both translateY(-12 units) sliding up shafts, 45% both lift clear translateY(-22 units) and freeze 45-70%, counter glyphs increment at 50%; 3.2s, ease-in-out, seamless reset on the frozen hold."
     },
     {
       "id": "inferno-002",
@@ -32,7 +33,8 @@
       "speak": "Look all you want. Tonight you can have anything you see.",
       "soften": "Remove one layer and let them look for thirty seconds.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette centered nude, male silhouette seated at (40,80) watching; @keyframes exposed: 0%/100% female static, 10% her leg groups open (rotate 15deg at hip pivots), 20-90% a gaze cone path from his eyes sweeps her torso (opacity pulse), 95% legs soft-close; 4s, ease-in-out, loop resets at the gaze return."
     },
     {
       "id": "inferno-003",
@@ -45,7 +47,8 @@
       "bomb": true,
       "text": "Say the filthiest thing you've ever wanted to do to me. No romance-voice, no softening — the actual thought, word for word.",
       "soften": "Say one filthy thing you've wanted to do to me, in your own words. Plain is perfect; no need for the very filthiest.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes face-to-face, female head group tilted up (neck pivot 110,45); @keyframes speak-filth: 0%/100% mouth path closed, 25% mouth opens (jaw path translateY 6 units), speech-wave glyph pulses from lips, 55% mouth holds open while wave swells, 80% closes; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-004",
@@ -61,7 +64,8 @@
       "speak": "Fuck my mouth. I'll take it exactly how you want it.",
       "soften": "Let them guide one slow, deep kiss at their pace.",
       "timebox": 180,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: female head group over reclining male cock, neck pivot (145,55); @keyframes mouth-service: 0%/100% translateY(0), 40% translateY(14 units) deep throat, 55% head lifts off translateY(-18 units) while his hip group bucks translateX(4 units), 70% she returns; 3.4s, ease-in-out, loop resets on her descent."
     },
     {
       "id": "inferno-005",
@@ -77,7 +81,8 @@
       "soften": "One blindfolded minute each, hands only.",
       "timebox": 480,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two blindfolded silhouettes side by side, male hand group at female breast (translateY ±6), female hand at male cock (translateY ±8), ice crystal glyph at 30% and warm-flame glyph at 70% alternating; @keyframes sensation-duel: 4.8s, ease-in-out, freeze-frame holds at each glyph swap."
     },
     {
       "id": "inferno-006",
@@ -93,7 +98,8 @@
       "speak": "Watch me. This is what I do when I'm thinking about you.",
       "soften": "Show them just the first ten seconds of how you like to be touched.",
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: male silhouette reclined, his own hand group on cock (wrist 70,80) stroking translateY ±14 units; female silhouette at (40,70) watching, gaze cone pulsing; @keyframes self-show: 0%/100% stroke rhythm steady, 50% his hips buck translateY(-4) as she leans forward; 2.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-007",
@@ -109,7 +115,8 @@
       "soften": "Two slow touches per breath, no rush, no rules about sound.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 160: two silhouettes vertical aligned, male hand traces female neck to thigh via translateY keyframes 0-100% (10 units per breath cycle), female hand mirrors on male; @keyframes inch-by-breath: both hip groups micro-shudder (±1) when contact passes erogenous zones; 6s, linear breath sync, loop seamless at neck restart."
     },
     {
       "id": "inferno-008",
@@ -122,7 +129,8 @@
       "bomb": true,
       "text": "Trade one hard limit each — the thing you want us never to do — said out loud, honored forever. Knowing the no-go is what makes the rest of this deck free.",
       "soften": "Trade one gentle boundary each — something you'd love us to keep off the table — said out loud and honored. Knowing the boundary makes the rest easier to enjoy.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes seated facing, a shield glyph between them at center; @keyframes hard-limit: 0%/100% shield closed, 30% shield opens (scale 0→1) revealing a red-line glyph (their boundary), 70% shield seals with gold-lock glyph; 3.6s, ease-in-out, loop resets on lock click."
     },
     {
       "id": "inferno-009",
@@ -136,7 +144,8 @@
       "bomb": true,
       "text": "How do you want to be taken over tonight — held down, ordered, used slow until you're shaking? Say it like an instruction.",
       "soften": "Say how you'd like to be taken tonight, in a sentence or two — held close, led, taken slow. Keep it to what sounds inviting right now.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on back, male silhouette looming over, his hand group pinning her wrists above head (static); @keyframes taken-over: 0%/100% his hips at rest, 40% translateX(18 units) slow deep press, 60% holds buried while her legs wrap (rotate at hips), 85% withdraws; 3.4s, ease-in-out, loop resets on withdraw."
     },
     {
       "id": "inferno-010",
@@ -150,7 +159,8 @@
       "bomb": true,
       "text": "What's the filthiest praise you want poured over you while you're being edged? Say the words you need to hear out loud — I'll use them later tonight.",
       "soften": "Tell me one warm, filthy compliment you want to hear while we tease — the exact words. I'll keep them ready; you can retire any word anytime.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette arched under male hand at her pussy (fingers translateX ±10), speech-bubble glyph at her mouth pulsing praise words (opacity cycle); @keyframes praise-edge: 0-45% fingers stroke, 50% freeze as bubble swells, 70% resume; 3s, ease-in-out, seamless."
     },
     {
       "id": "inferno-011",
@@ -164,7 +174,8 @@
       "bomb": true,
       "text": "Share the surrender fantasy you touch yourself to: they decide every touch, every pace, whether you get to finish at all. What happens in yours?",
       "soften": "Share the shape of a surrender fantasy you enjoy — being led through pace and touch — without needing every detail tonight. Keep the parts that feel good to tell.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette kneeling, male seated before her, his hand group guiding her head (neck pivot); @keyframes surrender-fantasy: 0%/100% her head neutral, 30% rotate(-15deg) submissive tilt, 55% his fingers tighten in her hair (scale 1.1), 80% he guides her down translateY(12); 3.6s, ease-in-out, loop resets on guide."
     },
     {
       "id": "inferno-012",
@@ -181,7 +192,8 @@
       "text": "Worship circuit: mouth, hands, voice on their cock, pussy and ass — tell each what it does to you before you move on.",
       "soften": "Choose two spots and give each one slow kisses and one true compliment.",
       "timebox": 420,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 160: female silhouette moving down male body — mouth at cock (0-30%), hands at balls (35-55%), mouth at ass (60-85%); @keyframes worship-circuit: each zone gets 25% dwell with lip/tongue micro-motion, transitions at 30/55/85%; 4.2s, ease-in-out, seamless cycle."
     },
     {
       "id": "inferno-013",
@@ -197,7 +209,8 @@
       "speak": "Use my mouth. I'm not moving until you make me.",
       "soften": "One kneeling kiss placed exactly where they point.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on knees, hands behind back (arm paths static), male standing, his hip group driving cock into her mouth; @keyframes kneeling-mouth: 0%/100% translateX(0), 45% translateX(16) deep, 60% holds while his hand presses her head (translateY 4), 80% withdraws; 2.8s, ease-in-out, seamless."
     },
     {
       "id": "inferno-014",
@@ -212,7 +225,8 @@
       "bomb": true,
       "text": "Describe exactly how you want to be rimmed — tongue, tempo, how long you want to stay open and aching for it. Graphic, please.",
       "soften": "Describe how you'd like oral attention, in as much or little detail as you enjoy — tongue, tempo, pace. Graphic is welcome; vague is fine too.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female on back, male head between thighs, tongue path flicking rotate(±12deg) at base pivot; @keyframes rim-detail: 0%/100% tongue at entrance, 40% translateX(10) deep, 55% spirals rotate(30deg) slow, 75% withdraws; her hip group bucks at 50%; 3.2s, ease-in-out, loop seamless."
     },
     {
       "id": "inferno-015",
@@ -228,7 +242,8 @@
       "speak": "I'm not stopping until you're shaking. Tell me how it feels.",
       "soften": "Kiss a slow trail along their lower back and cheeks.",
       "timebox": 120,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female on back legs spread, male head at her ass, tongue path active; @keyframes spread-mouth: 0%/100% tongue at rim, 35% deep press translateX(12), 50-80% hold with her hip group grinding translateY ±3, speech-wave from her mouth at 65%; 3.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-016",
@@ -244,7 +259,8 @@
       "speak": "Do anything you want to me. I'm not going anywhere.",
       "soften": "Hold their hands still for one slow minute of being touched.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female on back, wrists bound to headboard (band paths static), male silhouette over her, his hand group tracing her torso translateY ±8; @keyframes bound-beg: 0%/100% his hand at her neck, 40% at breast, 70% at hip, 90% at pussy — each zone dwells 15%; her mouth path opens begging at 85%; 3.6s, ease-in-out, loop."
     },
     {
       "id": "inferno-017",
@@ -258,7 +274,8 @@
       "bomb": true,
       "text": "How do you want to be fucked tonight? Position, pace, where, how many times. Answer like you're placing an order — because you are.",
       "soften": "Place a soft order: position, pace, place — the version you'd most enjoy tonight. Orders can be revised mid-scene, always.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female on back, male poised at entrance (cock head at her lips); speech-bubble from her mouth with order-glyph; @keyframes order-fuck: 0%/100% cock static at entrance, 50% plunges translateX(22) on her command, 70% holds deep, 90% withdraws; 3.2s, ease-in-out, loop on command."
     },
     {
       "id": "inferno-018",
@@ -274,7 +291,8 @@
       "speak": "Don't move. This is happening to you, not with you.",
       "soften": "A wall kiss, hands free, thirty seconds.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female against wall (rect path at x=180), male pressed front, cock against ass, his wrists pinned her wrists above; @keyframes wall-pin: 0%/100% hips at rest, 40% grind translateX(8) against ass, 60% kiss (head groups meet), 80% hold; 2.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-019",
@@ -291,7 +309,8 @@
       "soften": "Take turns giving each other slow attention, one minute each.",
       "timebox": 300,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in 69, mirrored hand/mouth groups; @keyframes slowest-69: both mouth groups bob translateY ±6 at half-speed (keyframe spacing 2x normal), first to accelerate (detected by keyframe compression) loses — crown glyph appears on winner at 90%; 3.6s, ease-in-out, loop resets crown."
     },
     {
       "id": "inferno-020",
@@ -307,7 +326,8 @@
       "speak": "I've been thinking about getting this off you all day.",
       "soften": "Remove one layer with a slow kiss to whatever you uncovered.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 160: female standing, male kneeling; her hand removes his shirt (translateX off-body), speech-bubble narrates; @keyframes undress-narrate: 0% clothed, 25% shirt off, 50% pants down, 75% bare — each stage 20% dwell with narration bubble pulse; 3.6s, ease-in-out, seamless."
     },
     {
       "id": "inferno-021",
@@ -320,7 +340,8 @@
       "bomb": true,
       "text": "What's the dirtiest thought you've had about me at a completely wrong time — dinner with people, a work call, a family thing? Tell me all of it.",
       "soften": "Tell me a mischievous thought you had about me at a badly-timed moment — keep it to the funniest, least secret one. Wrong-time thoughts stay between us.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at dinner table (rect), female hand under table at male cock; thought-bubble from her shows filthy scene (mini silhouettes); @keyframes wrong-time: 0%/100% table calm, 40% her hand activates stroke, bubble swells, 70% hand freezes as bubble peaks; 3s, ease-in-out, loop."
     },
     {
       "id": "inferno-022",
@@ -335,7 +356,8 @@
       "text": "Leave one mark where only they will find it tomorrow — and tell them exactly where you put it while you do it.",
       "speak": "You're going to feel this every time you sit down tomorrow.",
       "soften": "One soft kiss-bite on their shoulder.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette, male behind her, his teeth marking her inner thigh (mouth path at 110,95); @keyframes secret-mark: 0%/100% mouth at rest, 30% bite press (scale 0.9), 50% hold with suction glyph pulse, 70% release leaving mark-glyph (heart); 2.8s, ease-in-out, loop resets mark fade."
     },
     {
       "id": "inferno-023",
@@ -352,7 +374,8 @@
       "speak": "Tell me exactly how. I live to take your orders.",
       "soften": "One slow kiss, then ask them to show you the pace they like.",
       "timebox": 300,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female on knees between male thighs, hands flat on his hips (static), mouth on cock; his head group directs (speech-wave); @keyframes directed-mouth: 0%/100% her head neutral, 30% he pushes deeper translateY(10), 50% pause, 70% faster bob, 85% hold deep; 3.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-024",
@@ -365,7 +388,8 @@
       "bomb": true,
       "text": "When you touch yourself thinking about them — what are they doing to you in the fantasy? No cleaning it up. Give the director's cut.",
       "soften": "Describe, at whatever detail you enjoy, what they do to you in your fantasy — the director's cut can skip scenes. Telling is the whole dare.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female reclined, hand at own pussy stroking translateY ±8; thought-bubble shows male silhouette doing things to her (mini poses cycling); @keyframes fantasy-director: 0%/100% her stroke steady, 33/66% bubble pose shifts, 90% her hips buck; 3.6s, ease-in-out, loop."
     },
     {
       "id": "inferno-025",
@@ -381,7 +405,8 @@
       "speak": "Just like that. Don't you dare stop until I say.",
       "soften": "Guide their hand for thirty seconds of exactly the right pressure.",
       "timebox": 240,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: male standing, female kneeling, her hand on his cock (wrist 95,80) demonstrating grip; his hand overlays hers (puppet grip); @keyframes guide-pace: 0%/100% her hand leads translateY ±10, 40% his hand takes over (opacity crossfade), 70% he holds her there frozen; 2.8s, ease-in-out, seamless."
     },
     {
       "id": "inferno-026",
@@ -397,7 +422,8 @@
       "soften": "Slow and connected, one pause each whenever it feels too good.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face joined at the hips, male hip group transform-origin at (100,70) static zero motion, female hip group translateY ±3 units micro-grind; @keyframes freeze-frame: 0%/100% zero offset, 30% female hips translateY(2 units) deepen, 45% ALL motion holds dead still 45-70% as a pause-glyph pulses at frame top, 85% motion resumes micro-grind; 4s, ease-in-out, loop resets seamlessly on the hold frame matching frame 0."
     },
     {
       "id": "inferno-027",
@@ -410,7 +436,8 @@
       "bomb": true,
       "text": "What sound do they make that turns you feral? Imitate it, then say what you'll do the second you hear it tonight.",
       "soften": "Imitate the sound that undoes you, then say what you'd do when you hear it tonight.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: close male head silhouette left, female head right, a sound-wave glyph arcing between their mouths; @keyframes feral-echo: 0%/100% wave at rest, 20% wave swells (scale 1.4) as female head tilts back (rotate(-10deg) at neck pivot (50,60)) imitating, 45% male hip group bucks translateX(6 units) in response, 70% wave dissipates, both heads return to gaze; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-028",
@@ -426,7 +453,8 @@
       "speak": "Beg me properly. Use your words like a good little slut.",
       "soften": "Bring them close once and ask them to tell you one thing they want.",
       "timebox": 420,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female hand group at male cock, wrist pivot (70,85); @keyframes double-edge: 0%/100% stroke translateY ±12 units, 30% hand lifts clear (translateY(-24 units)) counter-glyph '1' flashes, hold 30-55%, stroke resumes 55-75%, 80% hand lifts again counter '2' flashes, hold 80-95%, a speech-bubble with ellipsis glyph pulses at male lips waiting for the third; 3.8s, ease-in-out, loop resets on first stroke."
     },
     {
       "id": "inferno-029",
@@ -441,7 +469,8 @@
       "text": "Strip them using only your teeth and your patience. Every button, every tie, every edge — slow. They're allowed to watch you work for it.",
       "soften": "Remove one item of clothing with your teeth only.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female head group at male torso, teeth-grip path clamped on a fabric-fold glyph at his hip; @keyframes teeth-strip: 0%/100% head static, 25% head group translateY(-8 units) rotate(-5deg) pulling fabric-fold upward, 45% fabric releases (opacity 0), 55% head descends to next button glyph, repeat at 70%, 85%; male torso static throughout; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-030",
@@ -458,7 +487,8 @@
       "soften": "Thirty seconds each of compliments and slow touch, talking allowed.",
       "timebox": 240,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side by side, female hand group worshipping male (translateY ±8 units, wrist pivot), male hand group worshipping female (translateX ±6 units), both head groups locked facing forward (zero rotation); @keyframes silent-worship: 0-50% female active male frozen, 50-100% male active female frozen, a mute-glyph over receiver mouth throughout; 4s, ease-in-out, seamless crossfade at 50%."
     },
     {
       "id": "inferno-031",
@@ -472,7 +502,8 @@
       "bomb": true,
       "text": "How long should your pussy be kept on the edge before you're allowed to come — and what happens if you beg before the timer's done?",
       "soften": "Say how long you'd enjoy being kept close to the edge, and what you'd like when you beg early — a pause, a tease, a yes. The timer is yours to set and reset.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette reclined, male hand group at her pussy fingers translateX ±10 units; a circular timer ring at top depleting via stroke-dashoffset; @keyframes edge-timer: 0-85% fingers stroke, at 85% timer empties and fingers freeze, her hips buck translateY(-5 units), a beg-glyph pulses at her lips, timer resets and fingers resume; 4s, linear ring with ease-in-out fingers, seamless loop."
     },
     {
       "id": "inferno-032",
@@ -487,7 +518,8 @@
       "bomb": true,
       "text": "Describe the exact 'you come when I say' scene you replay in your head — the pace, the countdown, the begging. All of it.",
       "soften": "Describe the 'you come when I say' scene you replay — pace, countdown, begging — at whatever length you enjoy.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: male silhouette behind kneeling female, hip group transform-origin (100,75); @keyframes owned-countdown: 0%/100% shallow thrust translateX 6 units, 30% deep thrust translateX 18 units, 45% hips freeze mid-deep, a numeral column at frame right counts 10→1 via opacity swaps, at 1 male head leans to her ear (rotate(-8deg)), 85% hips withdraw; 3.6s, ease-in-out, loop resets on shallow frame."
     },
     {
       "id": "inferno-033",
@@ -501,7 +533,8 @@
       "bomb": true,
       "text": "What does 'owned for the night' look like between us — reverent, hungry, completely mutual? Describe the version you want to try.",
       "soften": "Describe what 'owned for the night' looks like between us at its most mutual and reverent — the version you'd actually enjoy trying. Keep the hunger, set the terms together.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette kneeling, male seated, a collar-glyph at her throat pulses (scale 1→1.15); @keyframes reverent-owned: 0%/100% static pose, 20% her head bows (rotate(12deg) at neck), 40% his hand rests on her crown (translateY(4 units)), 60% both freeze in reverent stillness, 80% micro-sway returns; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-034",
@@ -515,7 +548,8 @@
       "bomb": true,
       "text": "Name the part of you that most wants to be worshipped slowly — while you're not allowed to rush it or finish. What should they do to it?",
       "soften": "Name the part of you that most wants slow worship, and what you'd love done to it while there's no rush to finish. Slow is the whole request; finishing stays optional.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: close female torso silhouette, a spotlight-glyph illuminates her breast path; male hand group hovering, wrist pivot (90,65); @keyframes worship-denied: 0%/100% hand hovers 8 units away, 35% hand approaches translateX(-6 units) fingers brush nipple-path, 50% hand retracts sharply (translateX(14 units)) as a stop-glyph flashes, hold 50-75%, her torso bucks toward the void; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-035",
@@ -529,7 +563,8 @@
       "bomb": true,
       "text": "Tell them what kneeling and giving ten minutes of service with zero expectation back does to you. Would you beg?",
       "soften": "Tell them what ten unhurried minutes of service would do to you. Describing is enough; experiencing stays optional.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female kneeling, male seated, her mouth group at his cock (translateY ±6 units), her hand paths flat on her thighs (static); @keyframes service-zero: 0%/100% slow mouth motion, 40% a heart-glyph blooms at her lips, 65% his hand strokes her hair (translateX ±3 units), 80% she pauses eyes up, a question-glyph pulses; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-036",
@@ -543,7 +578,8 @@
       "bomb": true,
       "text": "What countdown length makes you the most desperate when you already know you're not allowed to come at zero? Tell me the number.",
       "soften": "Name a countdown length that heightens things for you, even knowing release isn't promised at zero. Pick a number that teases rather than torments; renumber anytime.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female reclined, male hand at her pussy fingers translateX ±9 units; a vertical countdown column at left 20→1 via opacity, at 1 a deny-glyph (red slash) overlays, her hips buck (translateY(-4 units)), column resets to 20; @keyframes desperate-count: 3.8s, ease-in-out fingers, linear column, seamless loop on reset."
     },
     {
       "id": "inferno-037",
@@ -558,7 +594,8 @@
       "speak": "Not yet. You come when I decide you've earned it.",
       "soften": "Slow teasing for ninety seconds, pausing once when it peaks.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: male hand group at female pussy, wrist pivot (85,80); @keyframes three-minute-edge: 0-30% stroke translateY ±10 units, 35% hand lifts clear (translateY(-22 units)) hold 35-50%, repeat at 55% and 80%, each lift a tally-glyph increments; her hip group bucks at each withdrawal; 4.2s, ease-in-out, seamless loop on first stroke."
     },
     {
       "id": "inferno-038",
@@ -575,7 +612,8 @@
       "speak": "Yes. Whatever you decide. Thank you.",
       "soften": "Three minutes of following their lead with one check-in.",
       "timebox": 600,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female kneeling, male standing, his hand on her head (translateY ±2 units micro-stroke); @keyframes thank-you-service: 0%/100% she services (mouth translateY ±5 units), 25% speech-bubble 'thank you' glyph pops, 50% his hip thrusts shallow (translateX 4 units), 75% second bubble, 90% third bubble as she takes him deeper; 4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-039",
@@ -591,7 +629,8 @@
       "speak": "I've been dying to put my mouth right here.",
       "soften": "One slow kiss to the spot they choose.",
       "timebox": 120,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: male seated, female kneeling at his thighs, a highlight-glyph on his inner-thigh path; @keyframes watched-worship: 0%/100% mouth on highlight (translateY ±4 units), 30% his eyes track (head rotate ±3deg), 55% she pauses gazing up, a star-glyph pulses at the highlight, 80% resumes; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-040",
@@ -609,7 +648,8 @@
       "speak": "I'm yours. Use me until you're satisfied.",
       "soften": "One minute of them holding you and telling you what they want.",
       "timebox": 180,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female on hands and knees, scarf-tether path from wrists to headboard; male behind, hip group transform-origin (95,70); @keyframes tethered-property: 0%/100% shallow thrust translateX 8 units, 40% deep translateX 16 units, 55% his hand tugs scarf (translateX 3 units) her head lifts, 70% freeze hold, 90% withdraw; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-041",
@@ -625,7 +665,8 @@
       "speak": "Twenty seconds. Stay right there. I own this moment.",
       "soften": "Count down from ten while touching them slowly — then continue.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female hand at male cock (translateY ±11 units, wrist pivot (70,85)); a numeral ring at top counts 20→1 via opacity swaps every 4%; @keyframes countdown-decide: 0-85% stroke, at 1 hand lifts clear (translateY(-24 units)) as ring empties, a coin-flip-glyph spins at 90% landing heads/tails, 100% resets to stroke or hold; 4s, ease-in-out stroke, linear ring, seamless."
     },
     {
       "id": "inferno-042",
@@ -642,7 +683,8 @@
       "speak": "Guide me. I'll follow wherever you take it.",
       "soften": "Kneel for one slow kiss, then trade.",
       "timebox": 180,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female kneeling, hands on thighs (static paths), mouth offered at male cock; male seated, hand on her crown; @keyframes service-ritual: 0%/100% mouth translateY ±5 units, 30% his fingers tighten in hair (scale 0.9), 60% he guides depth (translateY 3 units), 85% she holds eyes, a pulse-glyph at contact point; 3.8s, ease-in-out, seamless."
     },
     {
       "id": "inferno-043",
@@ -658,7 +700,8 @@
       "speak": "Give it up. I want to feel you break for me.",
       "soften": "Slow, steady attention and one whispered request to let go.",
       "timebox": 420,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: male behind female, hip group transform-origin (95,70) steady translateX ±14 units; @keyframes steady-break: 0-70% even rhythm, 75% her head throws back (rotate(-15deg) at neck), speech-wave-glyphs pulse from her mouth 'don't stop', 85% his rhythm micro-accelerates (keyframe compression), 100% matches 0%; 3.2s, ease-in-out, seamless."
     },
     {
       "id": "inferno-044",
@@ -673,7 +716,8 @@
       "speak": "I know. You're not allowed yet. Be good and hold it.",
       "soften": "Two minutes of touching with permission to finish whenever.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: male hand group exploring female torso (translateX ±8 units, translateY ±6 units), her legs open; a forbid-glyph (lock) at frame top pulses; @keyframes denied-five: 0-85% hands roam, at 85% her hips buck hard (translateY(-6 units)), lock-glyph flares, hands freeze 85-100%, a reminder-glyph pops at male lips; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-045",
@@ -689,7 +733,8 @@
       "speak": "This part of you ruins me. Let me show you how much.",
       "soften": "Kneel and give one slow kiss plus one true compliment.",
       "timebox": 180,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female kneeling, a target-glyph on male chest path; @keyframes named-worship: 0%/100% mouth on target (translateY ±4 units), 25% she speaks (speech-wave glyphs pulse), 50% his hand guides her head (translateY 3 units), 70% target shifts to thigh (translateY 20 units), she follows; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-046",
@@ -706,7 +751,8 @@
       "speak": "Please — may I come? Please, I can't hold it.",
       "soften": "Give them a gentle heads-up before you finish instead of asking.",
       "timebox": 600,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female hand stroking male cock (translateY ±12 units, wrist pivot); @keyframes permission-lock: 0-80% stroke, at 85% a key-glyph appears at his lips, she pauses hand lifts (translateY(-18 units)), 90% key turns (rotate(90deg)) gate opens, stroke resumes 95-100%; 3.8s, ease-in-out, seamless reset on gate."
     },
     {
       "id": "inferno-047",
@@ -723,7 +769,8 @@
       "speak": "Please touch me. I'll describe exactly what I need if you just do it.",
       "soften": "Eyes closed, tell them one thing you want done to you.",
       "timebox": 180,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female reclined, blindfold band across eyes (static dark rect), male kneeling between thighs not touching; @keyframes voice-only: 0%/100% male static, 20% speech-wave glyphs pulse from her lips (opacity/scale), 45% his hand drifts toward her pussy (translateX 10 units), 60% a stop-glyph flashes, hand retracts, 85% waves intensify; 4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-048",
@@ -740,7 +787,8 @@
       "speak": "Use me how you want. I'm counting on you to be greedy with it.",
       "soften": "Five minutes of following their lead, one pause allowed.",
       "timebox": 600,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female on back, male between thighs; three action-glyphs cycle above: pussy-edge (fingers translateX), cock-deny (hand hovers), ass-praise (mouth at cheeks); @keyframes greedy-window: 0-30% pussy-edge active, 35-65% cock-deny, 70-95% ass-praise, each phase 1.2s with crossfade transitions; 4.2s, ease-in-out, seamless cycle."
     },
     {
       "id": "inferno-049",
@@ -756,7 +804,8 @@
       "speak": "Fifteen. Don't move. Your body is mine to finish or ruin.",
       "soften": "Count down from ten slowly, then keep going.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female hand at male cock (translateY ±10 units, wrist pivot); a numeral banner counts 15→1 via opacity every 5%; @keyframes fifteen-decide: 0-85% stroke, at 1 banner empties, a scale-glyph tips (rotate ±10deg) at 90% deciding finish/deny, 100% resets to stroke or hold clear; 3.6s, ease-in-out stroke, linear banner, seamless loop."
     },
     {
       "id": "inferno-050",
@@ -771,7 +820,8 @@
       "soften": "Two minutes of slow mutual teasing, finish whenever it feels right.",
       "timebox": 180,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face joined, hip groups transform-origin at (100,70) and (100,75); @keyframes mutual-denial: 0%/100% both stroke translateY ±8 units mirrored, 40% both near peak hips buck (translateY -4 units), 55% ALL motion freezes dead still 55-80% as a dual-pause-glyph pulses, 90% slow resume; 3.8s, ease-in-out, loop resets on frozen frame matching 0%."
     },
     {
       "id": "inferno-051",
@@ -786,7 +836,8 @@
       "soften": "Three minutes each of leading, then following.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face, ownership crown glyph at frame top center passing via translateX keyframes 0% at left figure, 50% handoff (opacity crossfade), 100% at right figure; seated male hip group transform-origin (100,80) rocking translateY ±6 units 0-50%, female astride mirroring 50-100% with 0.8s delay; a sand-timer ring depletes via stroke-dashoffset over 4s linear, swapping direction at 50% as crown transfers; ease-in-out rock, seamless loop."
     },
     {
       "id": "inferno-052",
@@ -802,7 +853,8 @@
       "soften": "Take turns teasing each other for three minutes, no rules about finishing.",
       "timebox": 360,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: opposed silhouettes, each hand group at the other's cock/pussy with wrist pivots (65,85) and (135,85); @keyframes power-edge: both stroke translateY ±10 units 0-40%, at 45% a speech-bubble glyph with 'thank you' text pulses at receiver's lips, stroker hand freezes 45-65%, roles swap via transform-origin handoff at 50%, second stroke phase 65-95%; numeral counter at frame top ticks 1→2 at swap; 3.6s, ease-in-out, loop resets at freeze frame."
     },
     {
       "id": "inferno-053",
@@ -819,7 +871,8 @@
       "soften": "Two minutes each of slow oral attention, hands welcome.",
       "timebox": 480,
       "together": true,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: kneeling female silhouette at left, transform-origin neck pivot (55,45); reclining male at right, hip group static; her head group bobs translateY ±8 units (mouth on cock) 0-35% via @keyframes service-circuit, 40% head lifts, speech-wave glyph pulses from her lips, 55% male hand on her head guides descent, second figure mirrors with 0.6s delay; four segment timer bar fills per quarter-cycle via scaleX; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-054",
@@ -834,7 +887,8 @@
       "bomb": true,
       "text": "Tell me how slow and filthy you want the first finger to feel if we explore their ass and pussy together — and what you need to hear.",
       "soften": "Tell me how slow the first touch should feel if we explore together, and what you need to hear. Gentle, gradual, stop-anytime.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: close side-view female pussy silhouette, two male finger paths at entrance; @keyframes deep-map: finger group translateX ±9 units at wrist pivot (80,70) curling via rotate(-12deg) at knuckle pivot 0-40%, at 50% her inner-wall path pulses scale(1.05) and a speech-bubble glyph with ellipsis fades at his lips, fingers hold depth 50-75%, slow withdraw 80-100%; warm amber glow behind silhouettes; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-055",
@@ -848,7 +902,8 @@
       "bomb": true,
       "text": "Share the deep-spot fantasy: their fingers map your pussy and ass until your legs shake and you're gripping the sheets. What do they do next?",
       "soften": "Share the deep-spot fantasy — fingers mapping slowly until legs shake — and what you'd love next. Map at whatever depth and pace feels inviting; shaking is information, not a goal.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on back, legs open, hip group transform-origin (100,85); male hand two fingers sliding via translateY keyframes 0-45% (±11 units, wrist pivot (95,80)), at 52% her hip group bucks translateY(-7 units) and a star glyph flares at her clit, fingers freeze 52-78%, her leg paths wrap via rotate at hip pivots; second orgasm star at 92%; 3.6s, ease-in-out, loop resets on withdraw."
     },
     {
       "id": "inferno-056",
@@ -861,7 +916,8 @@
       "bomb": true,
       "text": "What do you want licked off your skin tonight — and where does the sticky trail start before it gets to where it's going?",
       "soften": "Say what you'd like licked off your skin tonight, and where the trail could start. Sweet is enough inspiration; keep tastes welcome-only.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female torso silhouette, a honey-trail path from collarbone down sternum to lower abdomen ending at pussy; male head group transform-origin neck pivot (110,55) tongue path flicking rotate(±10deg) following trail via translateX keyframes along path points; @keyframes lick-trail: head group moves along trail 0-60%, each segment pause 8% with droplet glyph, 70% tongue reaches destination, 90% head lifts; 3.8s, ease-in-out, loop resets at trail start."
     },
     {
       "id": "inferno-057",
@@ -876,7 +932,8 @@
       "bomb": true,
       "text": "Describe being fed blindfolded by them — every taste, every pause, their fingers. Would you let them decide when you've had enough?",
       "soften": "Describe being fed blindfolded — every taste, every pause — and whether you'd let them decide when you've had enough. Blindfold off anytime; pacing by taste-check works too.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette reclining blindfold band across eyes (static dark rect), male hand group at her mouth holding fruit silhouette, transform-origin wrist (75,65); @keyframes blind-feed: hand translates along curve to her lips 0-25%, fruit disappears (opacity 0) 25-35%, speech-bubble glyph from his lips pulses 35-45%, repeat with chocolate at 50-70%, his fingers at 75-95%; her head tilts slightly via rotate(5deg) accepting; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-058",
@@ -890,7 +947,8 @@
       "bomb": true,
       "text": "What's the longest you want your pussy denied tonight — and what does your begging sound like when the answer is still no?",
       "soften": "Name how long you'd enjoy waiting tonight, on your terms, and what begging sounds like.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on edge, male hand teasing her pussy (translateY ±8 units wrist pivot), a circular countdown ring at frame top depleting via stroke-dashoffset over full 4s; @keyframes denial-hold: his hand accelerates keyframe compression 0-70%, at 75% ring near empty, her hip bucks translateY(-5), hand lifts clear (translateY(-20)) and holds 75-95%, numeral '0' flashes at ring center; her mouth path opens in silent beg; 4s, linear ring with ease-in-out hand, loop resets."
     },
     {
       "id": "inferno-059",
@@ -905,7 +963,8 @@
       "speak": "Hold still. I take my time with things that are mine.",
       "soften": "One small taste placed on your skin for them to find.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on stomach, male head group at her lower back transform-origin neck (100,75); @keyframes honey-lick: head translates along curved trail path down spine to tailbone 0-50% (tongue path flicking rotate(±8deg) continuous), 55% head lifts, 65% returns tracing new trail up along one cheek, 90% reaches starting point; amber droplet glyphs mark trail points fading via opacity; warm palette; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-060",
@@ -921,7 +980,8 @@
       "speak": "You're doing so well taking me. Breathe. There's more where that came from.",
       "soften": "One lubed fingertip, still, while you kiss them slowly.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: close side-view female pussy, single male finger silhouette at entrance, wrist pivot (80,65); @keyframes patient-open: finger translateX 0→14 units over 0-55% (slow ease-in), 60% finger curls rotate(-10deg) at knuckle, her inner-wall path pulses scale(1.03) sync, 70-90% hold depth with micro-shudder translateY ±1, 95% withdraw; speech-bubble glyph at his lips pulses praise words 40-80%; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-061",
@@ -938,7 +998,8 @@
       "speak": "Good. Open. Now listen to what I do to you when the plate is empty.",
       "soften": "Feed them one bite from your hand with a kiss.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female reclining blindfold, male hand group feeding from wrist pivot (70,60); @keyframes hand-feed: hand arcs to her lips 0-20%, fruit/chocolate silhouette at fingertips fades 20-30%, speech-wave from his lips 30-40%, her head accepts rotate(4deg), repeat cycle three flavors at 40-60%, 60-80%, 80-100% with diminishing arc height; warm candle glow; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-062",
@@ -954,7 +1015,8 @@
       "speak": "I'm ready. Whatever you want to do with me, do it.",
       "soften": "Kneel close and offer one part of you for a slow kiss.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female on hands-and-knees, hip group transform-origin (100,75) raised; male silhouette behind, hip group transform-origin (95,65); @keyframes present-ready: her hip rocks translateY ±3 units continuous, his three contact glyphs (lips, fingers, cock-head) cycle above her ass via opacity keyframes 0-30%, 35-65%, 70-95%; a green-check glyph fades at her lips at 85% as his hips drive translateX 10 units 90-100%; 3.2s, ease-in-out, loop resets at present pose."
     },
     {
       "id": "inferno-063",
@@ -970,7 +1032,8 @@
       "speak": "Feel that? You're gripping me like you never want me to stop.",
       "soften": "Slow touch with a running commentary on how good they feel.",
       "timebox": 240,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: close side-view female pussy, male finger deep inside, wrist pivot (85,70); @keyframes map-deep: finger translateX ±6 micro, curl rotate(-14deg) at knuckle 0-40%, at 45% her inner-wall pulses scale(1.04), speech-bubble glyph from his lips (off-frame) pulses continuous narration waves; 50-75% finger holds curl, her hip bucks translateY(-5); 80% uncurl slow; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-064",
@@ -986,7 +1049,8 @@
       "speak": "Don't move. Cleaning up is going to take a while.",
       "soften": "Place one taste on their collarbone and take your time with it.",
       "timebox": 300,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female torso silhouette, three trail paths (cream white, honey amber, wine burgundy) from neck to pussy; male head group transform-origin neck (105,55) tongue flicking rotate(±9deg); @keyframes body-plate: head follows trail A 0-30%, trail B 35-60%, trail C 65-90%, each segment droplet glyphs mark lick points; her hip group subtle translateY ±2 throughout; warm dark palette; 4s, ease-in-out, loop resets at trail A start."
     },
     {
       "id": "inferno-065",
@@ -1002,7 +1066,8 @@
       "speak": "Guess wrong again. I dare you to earn yourself a longer wait.",
       "soften": "One flavor on your skin for them to name, no stakes.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female reclining blindfold, male hand places flavor dots on her skin (collarbone, breast, hip, inner thigh) via small circle glyphs fading in at 10%, 30%, 55%, 75%; her head group tilts guessing via rotate(±6deg), speech-bubble question-mark at her lips; at each wrong guess a timer-bar segment fills red via scaleX, correct guess fills green; his hand hovers wrist pivot (80,55); 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-066",
@@ -1019,7 +1084,8 @@
       "speak": "Whatever you decide next, I'll take it gratefully.",
       "soften": "Five minutes of following their lead, one safeword-style pause allowed.",
       "timebox": 1200,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: male silhouette seated, female kneeling before him, ownership crown at frame top; @keyframes ownership-stretch: her head group bobs translateY ±7 units (mouth service) 0-40%, speech-bubble 'thank you' at her lips 45%, his hand guides her head 50-70%, 75% crown transfers to her head (translateY -20, opacity handoff), she directs his hand to her pussy 80-100%; 4s, ease-in-out, loop resets crown at top."
     },
     {
       "id": "inferno-067",
@@ -1035,7 +1101,8 @@
       "speak": "Cold first, then my mouth. Tell me which is worse to wait for.",
       "soften": "One ice cube traced slowly along their arm, followed by warm breath.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female on stomach, male head at her spine transform-origin neck (100,70); @keyframes ice-trace: blue crystal glyph at his lips melts via scaleY keyframe 0-40% as head translates down spine curve, droplet path follows 10% behind, at 50% head lifts, warm breath glyph (orange) replaces crystal, head returns up inner thigh curve 60-95%; her hip shudders translateY ±2 at melt point; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-068",
@@ -1052,7 +1119,8 @@
       "speak": "Thank you for making me wait. I know I haven't earned it yet.",
       "soften": "Ask once, out loud, and let them decide kindly.",
       "timebox": 420,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female on edge, male hand teasing (translateY ±9 wrist pivot), circular timer ring at top; @keyframes beg-consequence: hand accelerates 0-50%, at 55% speech-bubble 'please' from her lips, ring extends stroke-dashoffset +15% (time added), green-check at his lips 60%, hand lifts clear 65-85%, she holds still; numeral +30s flashes at ring; 3.4s, ease-in-out hand with linear ring, loop resets."
     },
     {
       "id": "inferno-069",
@@ -1067,7 +1135,8 @@
       "speak": "Point me anywhere. My mouth will do all the work.",
       "soften": "One sweet placed on their chest for you to kiss off.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: male seated, female kneeling hands-behind-back (arm paths static), chocolate/fruit glyphs on his chest, abs, hip; @keyframes mouth-hunt: her head group transform-origin neck (60,50) arcs via translateX/translateY keyframes to each glyph 0-25%, 30-55%, 60-85%, glyph disappears on contact (opacity 0), speech-wave from her lips pulses; his hand on her hair guides 70-90%; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-070",
@@ -1082,7 +1151,8 @@
       "text": "Each name one edible trail and one slow, patient anal idea — pick one of each to start tonight, with the consent talk kept filthy.",
       "soften": "Each share one soft food idea and one gentle new-touch idea, then pick.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face, speech-bubble glyphs between them; @keyframes filthy-pick: food-trail glyph (honey/chocolate) fades in at left 10%, anal-idea glyph (finger/cock silhouette) at right 10%, both pulse; at 40% a green-check selects one of each via opacity swap, crown glyph appears above chosen pair 50%, figures rotate 12deg into new pose 60-90%; warm palette; 3.6s, ease-in-out, loop resets bubbles."
     },
     {
       "id": "inferno-071",
@@ -1100,7 +1170,8 @@
       "soften": "Five minutes of trading slow touches, finishing allowed whenever.",
       "timebox": 900,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: opposed silhouettes trading control, crown glyph passes translateX 0-50% handoff; @keyframes denial-circuit: active stroker hand (wrist pivot) translateY ±10 units 0-30%, freeze 30-40% (crown mid-transfer), other hand activates 40-70%, freeze 70-80%, both hands on each other 80-100% mutual; timer bar depletes 4s linear; ease-in-out strokes, seamless loop."
     },
     {
       "id": "inferno-072",
@@ -1114,7 +1185,8 @@
       "bomb": true,
       "text": "Talk about it: what makes slow, patient anal play feel like the most trusting thing we do — and which filthy words keep it electric instead of clinical?",
       "soften": "Talk about what makes slow, patient anal play feel trusting, and which words keep it electric for you. Keep the conversation as the main event; any play follows at the pace you set.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes close, speech-wave glyphs continuous between faces; @keyframes trust-talk: male head rotate(±3deg) listening, female head rotate(-5deg) speaking 0-50%, swap 50-100%; heart glyph pulses at frame center sync with wave peaks; warm candlelight glow behind; no motion below waist; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-073",
@@ -1128,7 +1200,8 @@
       "bomb": true,
       "text": "Design the filthiest food-play night either of you can imagine — sticky, blindfolded, fed by hand. What's on the menu, and where does it go?",
       "soften": "Design a food-play evening together — sticky, blindfolded, fed by hand — and what's on the menu. Keep portions playful and mess welcome; cleanup is part of the scene.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female reclining blindfold, male hand places food glyphs (strawberry, chocolate, cream, wine) on her body via small circles fading in at collarbone, breast, navel, hip, inner thigh 0-60% staggered; @keyframes menu-design: his head group transform-origin neck (80,55) tongue follows sequence translate along curve 65-100%, each contact droplet glyph; she arches hip translateY(-4) at each; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-074",
@@ -1142,7 +1215,8 @@
       "bomb": true,
       "text": "How would you approach me if we were strangers at a bar tonight and both already knew you were leaving with me? Show me. Use your real voice.",
       "soften": "Show me how you'd approach me if we were strangers at a bar tonight who both already knew the ending. Use your real voice; charm is the whole assignment.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at bar counter (static rect base), male approaches female from side; @keyframes stranger-approach: his hip group translateX 30→0 units 0-40%, hand rests on her chair back rotate(-10deg) at shoulder, speech-bubble from his lips pulses 45%, her head turns rotate(15deg) 50%, his other hand traces her thigh translateX 10 units 60-85%, both face forward 90-100%; warm amber bar light; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-075",
@@ -1158,7 +1232,8 @@
       "bomb": true,
       "text": "Rewrite our first date as the filthiest version of itself — same place, same nerves, but your cock ends up inside their ass. Tell me what happens.",
       "soften": "Rewrite our first date as its filthiest version — same place, same nerves, braver ending — and tell me what happens. Keep the retelling romantic first, filthy second.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at dinner table (static rect), rewrite overlay: first-date nervous pose (hands folded) 0-30% crossfade to explicit pose (her leg on his chair, his hand up her skirt) 35-65% via opacity crossfade on lower-body groups; speech-bubble from his lips 'this is how it should have gone' 40%; her head tilts back rotate(-8deg) 70%; candlelight warm palette; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-076",
@@ -1173,7 +1248,8 @@
       "bomb": true,
       "text": "What would 'brand-new submissive on their first night' sound like coming out of your mouth? Give me one full sentence in that voice.",
       "soften": "Say one sentence in a brand-new submissive's voice — eager, asking permission. Drop the voice whenever it stops fitting.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: kneeling figure silhouette facing a standing partner, head group transform-origin at neck pivot (100,48) tilted up rotate(-12deg); @keyframes first-night-voice: 0%/100% rotate(-12deg) translateY(0), 40% jaw path opens (scaleY(1.4)) as a subtle pulse glyph swells at the throat, 60% head drops (rotate(6deg)) in submission, 85% slow return; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-077",
@@ -1187,7 +1263,8 @@
       "bomb": true,
       "text": "Which tone of theirs undoes you fastest — the whisper, the order, the praise? And what should they say in it the next time they use it on you?",
       "soften": "Name the tone that undoes you fastest — whisper, order, or praise — and one sentence you'd love in it next time. Tones are costume; you can change yours anytime.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face to face, one whispering — head group at (60,55) with mouth path scaling open/close keyframes ±15% synced to a sound-wave glyph pulsing from lips; the other head at (140,55) locks eye contact via rotate(0deg) static; @keyframes tone-undo: wave glyph pulses 0%, 25%, 50%, 75% with easing ease-in-out, listener head micro-tilts rotate(±2deg) at each pulse; 3.6s, seamless."
     },
     {
       "id": "inferno-078",
@@ -1200,7 +1277,8 @@
       "bomb": true,
       "text": "Which piece of their clothing do you want to claim as a collar for tonight — and what should happen when they ask to take it off?",
       "soften": "Claim a piece of their clothing as tonight's collar, and say what happens when they ask to take it off. Playful only.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: standing figure silhouette, a collar-shaped garment path draped at neck (static dark fill #3b1a1a); partner hand group transform-origin wrist (70,55) traces along collar edge via translateX ±8 units keyframes 0-50%, at 55% fingers hook the collar (rotate(-10deg) at fingertip pivots) and tug translateY(-4 units) hold 55-75%, 90% release; 3.4s, ease-in-out, loop resets on open collar."
     },
     {
       "id": "inferno-079",
@@ -1213,7 +1291,8 @@
       "bomb": true,
       "text": "Which room or piece of furniture gets claimed as tonight's territory — and what exactly happens to you when you're caught inside it?",
       "soften": "Claim a room or furniture as tonight's territory; say what happens when you're caught inside it. Agreed, not seized.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: room silhouette suggested by a bed rect and a chair rect; one figure crosses the threshold into claimed zone — hip group translateX keyframes 0% at doorway (180,90) to 60% centered on bed (100,75), at 65% a soft glow rect fades in under them (opacity 0→0.3, fill #4a1a1a), 90% partner figure enters frame from opposite side; 4s, ease-in-out, loop resets at threshold."
     },
     {
       "id": "inferno-080",
@@ -1226,7 +1305,8 @@
       "bomb": true,
       "text": "Where do you want your scent left on them by morning — and where do you want theirs left on you?",
       "soften": "Say where you want your scent on them by morning, and theirs on you. Mutual invitation only.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two intertwined silhouettes, scent trails as curved particle paths (fill #5a2a1a, opacity 0.4) emanating from neck, wrist, inner thigh zones — @keyframes scent-drift: each path translates along its curve 0-100% staggered delays 0.3s, particles fade at trail end; bodies static in post-coital tangle; 4.2s, linear drift with ease-in-out body micro-movements, seamless."
     },
     {
       "id": "inferno-081",
@@ -1242,7 +1322,8 @@
       "speak": "I've been watching you all night. Tell me I can take you home.",
       "soften": "Play 'just met' for three minutes with soft, spoken asks.",
       "timebox": 480,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: bar-frame suggested by a counter line at frame top; two stranger silhouettes — one seated, one approaching; @keyframes eight-min-frame: approaching figure hip group translateX 200→100 units over 0-30%, hand group extends (rotate at shoulder) offering a drink glyph at 35%, seated figure head tilts (rotate(-8deg)) accepting at 45%, contact initiates at 60% with hand-on-thigh translateX ±6 units rhythmic; 3.8s, ease-in-out, loop resets at approach start."
     },
     {
       "id": "inferno-082",
@@ -1258,7 +1339,8 @@
       "speak": "This is how that night should have gone. Let me show you.",
       "soften": "Replay the first-date feeling with one honest confession.",
       "timebox": 420,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: restaurant table suggested by a horizontal line; two figures across from each other, polite poses at 0% — @keyframes date-rewrite: 0-20% static polite, 25% one hand crosses table (translateX 30 units) fingertips brushing other's wrist, 40% other hand flips palm up receiving, 55% both lean forward (translateY -8 units) mouths opening via jaw scale keyframes, 70% explicit gesture: hand group at lap translates down; 4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-083",
@@ -1274,7 +1356,8 @@
       "speak": "Like this? Tell me if I'm being good for you.",
       "soften": "Five minutes of asking permission for each kiss.",
       "timebox": 720,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: teacher-student frame — standing figure (teacher) at left, kneeling figure (student) at right; teacher hand group transform-origin shoulder (40,50) points with index finger rotate(-30deg) keyframes at 15%, 45%, 75%; student head group neck pivot (160,45) tilts up rotate(-10deg) tracking, speech-bubble glyph with question mark fades in at each point; @keyframes permission-ask: 3.6s, ease-in-out, loop resets on first point."
     },
     {
       "id": "inferno-084",
@@ -1291,7 +1374,8 @@
       "speak": "Louder. I want the whole street to know whose you are.",
       "soften": "Make the sounds they ask for, for one minute, no penalties.",
       "timebox": 360,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: one figure standing, one kneeling; standing figure head group static, mouth path emits command-wave glyphs (scale pulse) at 0%, 30%, 60%; kneeling figure jaw path opens/closes via scaleY keyframes synced to waves — @keyframes voice-control: kneeling hip group bucks translateY(-4 units) at each wave peak, freeze hold 10% after; 3.4s, ease-in-out, seamless reset on wave cycle."
     },
     {
       "id": "inferno-085",
@@ -1307,7 +1391,8 @@
       "speak": "Look at us. Watch what I let them do to me.",
       "soften": "One minute of watching yourselves kiss in the mirror.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: tall mirror rect at frame right (scaleX(-1) reflection group opacity 0.5, fill #2a1a1a); two silhouettes front-left kissing, @keyframes mirror-audition: 0-40% slow kiss mouth paths meeting, 45% they separate and turn heads toward mirror (rotate ±15deg at neck pivots), 55-85% reflection mimics with 0.2s delay, 90% return to kiss; 3.8s, ease-in-out, loop hidden by matching pose."
     },
     {
       "id": "inferno-086",
@@ -1322,7 +1407,8 @@
       "text": "Scent-claiming: mark the spot they choose with your mouth and skin, say the claim out loud — it stays untouched and unwashed until morning.",
       "speak": "Mine. This spot doesn't get washed until tomorrow.",
       "soften": "One soft kiss on the spot they choose.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: standing figure, partner mouth group at neck-shoulder junction transform-origin jaw pivot (110,45); @keyframes scent-claim: 0%/100% lips touching skin, 35% jaw opens scaleY(1.5) teeth path visible (fill #3a1a1a), 45% bite pressure — skin path at contact indents via scale(0.95), 60% hold with saliva droplet glyph forming, 80% slow release, 95% tongue path flicks (rotate ±8deg); 3.2s, ease-in-out, seamless."
     },
     {
       "id": "inferno-087",
@@ -1338,7 +1424,8 @@
       "speak": "Ask me nicely if you want this off. I like hearing you ask.",
       "soften": "Claim one piece of their clothing with a spoken rule for the next ten minutes.",
       "timebox": 600,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: standing figure wearing a distinct garment path (collar/lapel, fill #3a1515); claimant hand group wrist pivot (60,55) grips garment edge — @keyframes clothing-collar: 0%/100% fingers resting, 30% grip tightens (finger paths scale(0.9)), 45% tug translateX(-10 units) garment distorts, 60% claimant head tilts speaking (jaw scale), 75% garment released, 90% fingers trace back; 3.6s, ease-in-out, loop resets."
     },
     {
       "id": "inferno-088",
@@ -1354,7 +1441,8 @@
       "speak": "You want in? Then ask like you mean it.",
       "soften": "Pick one chair as yours; the other needs a polite ask to sit.",
       "timebox": 900,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: room zone suggested by a rect boundary (stroke #3a1a1a, dash); one figure inside zone, other outside — @keyframes location-claim: 0-30% outsider hand raises (shoulder pivot rotate(-25deg)) asking, 35% green check glyph fades in at boundary, 45% outsider crosses translateX 40 units entering, 60% insider gestures ownership (hand sweep translateX 30 units), 80% both inside; 4s, ease-in-out, loop resets at boundary."
     },
     {
       "id": "inferno-089",
@@ -1371,7 +1459,8 @@
       "text": "Sealed directive: write one filthy command for their mouth, ass or cock, fold it, hand it over — sealed until a time you both name.",
       "speak": "Don't open it till I say. I want you wondering all day.",
       "soften": "Write one sweet-or-filthy note to open tonight.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: one figure seated, other standing handing over a folded note rect (fill #2a1a1a); @keyframes sealed-directive: 0% note in standing hand (wrist pivot), 25% transfer — both hands meet at center translateX keyframes, 35% seated figure closes fingers (finger paths scale(0.8)), 50% note held to chest (translateY -10 units), 70% standing figure points at watch glyph (time), 90% seated figure nods; 3.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-090",
@@ -1386,7 +1475,8 @@
       "soften": "Play one frame for five minutes with a check-in before switching.",
       "timebox": 600,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes, frame split — left 50% strangers pose (distance 40 units), right 50% teacher-student pose (kneeling); @keyframes dual-frame: 0-45% strangers: hand offering drink, polite distance, 50% spoken check-in glyph pulses between them, 55-95% teacher-student: one points, other kneels tracking, 100% matches 0% strangers; 4s, ease-in-out, seamless crossfade."
     },
     {
       "id": "inferno-091",
@@ -1403,7 +1493,8 @@
       "soften": "Pick two tokens of ownership and make the rules together.",
       "timebox": 600,
       "together": true,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: four ownership tokens laid out — collar path, scent-mark particle trail, room-boundary rect, folded note rect; two figures cycle through formalizing each — @keyframes ownership-kit: 0-22% collar token glows (fill #4a1a1a→#6a2a1a), 23-45% scent trail activates, 46-68% boundary rect shimmers, 69-91% note unfolds (scaleX 0→1), 92-100% both figures speak (jaw scale sync); 4.2s, ease-in-out, loop resets."
     },
     {
       "id": "inferno-092",
@@ -1417,7 +1508,8 @@
       "bomb": true,
       "text": "Which frame pulls hardest — strangers, the first-date rewrite, the first-timer, the ownership rituals? Say why the role itself is the hot part.",
       "soften": "Name the frame that pulls hardest — strangers, first-date, first-timer, ownership — and why the role itself is hot. Naming suffices.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures seated facing, speech-bubble glyphs with frame icons — strangers (martini), first-date (rose), first-timer (book), ownership (crown) — each icon pulses in sequence; @keyframes frame-talk: 0% strangers icon pulses, 25% first-date, 50% first-timer, 75% ownership, 100% back; figures lean toward active icon (translateX ±8 units); 3.6s, ease-in-out, seamless."
     },
     {
       "id": "inferno-093",
@@ -1430,7 +1522,8 @@
       "bomb": true,
       "text": "How do you tell 'intense' from 'too much' in the moment — and which words name it without killing the heat? Give me your exact safeword grammar.",
       "soften": "Give me your grammar for 'intense' vs 'too much' — the exact words. We build tonight's vocabulary from them.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures close, one hand on other's chest over heart zone; a safeword grammar glyph — three stacked rects (red/yellow/green fill #5a1a1a/#5a4a1a/#1a5a1a) — pulses at frame top; @keyframes intensity-talk: 0% green lit, 30% yellow pulses as hips press closer, 45% red flashes (scale pulse) as hand presses firm, 60% verbal check-in (jaw scale), 80% return to green; 3.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-094",
@@ -1445,7 +1538,8 @@
       "speak": "I'll do anything you say. Order me around completely.",
       "soften": "Five minutes of gentle following-the-leader with pauses allowed.",
       "timebox": 600,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: one figure standing dominant, other kneeling surrendered; standing hand group on kneeling head (transform-origin crown), guiding — @keyframes full-surrender: 0-30% standing guides kneeling mouth to cock (head translateY keyframes), 35-65% kneeling obeys rhythm (head bob translateY ±10 units, neck pivot), 70% standing pauses (hand freezes), kneeling holds position frozen, 85% standing resumes, 100% loop; 3.8s, ease-in-out, seamless."
     },
     {
       "id": "inferno-095",
@@ -1461,7 +1555,8 @@
       "soften": "Four minutes of connected touching, trading the lead once.",
       "timebox": 480,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two figures joined, continuous contact — hip groups locked via shared transform-origin (100,75); @keyframes continuous-contact: 0-48% figure A drives (hip translateX ±12 units), figure B passive, 50% control swap glyph (double-arrow) flashes, 52-100% figure B drives mirrored rhythm (phase offset 0.5s), hands stay interlaced static throughout; 4s, ease-in-out, seamless at swap point."
     },
     {
       "id": "inferno-096",
@@ -1478,7 +1573,8 @@
       "speak": "All of it at once? I can't— I'll take it anyway.",
       "soften": "Sixty seconds of their hands on you, yours resting at your sides.",
       "timebox": 90,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: one figure supine, other figure above with four hand paths (two each side) descending simultaneously — @keyframes greedy-hands: 0% hands at frame top (y=10), 30% all four contact body zones (chest, hips, thighs, wrists) translateY 60 units, 45% supine figure arches (hip translateY -8 units, torso rotate 4deg), 60% hands press deeper (scale 0.95 at contact), 90% hold, 100% hands lift; 3s, ease-in-out, seamless."
     },
     {
       "id": "inferno-097",
@@ -1495,7 +1591,8 @@
       "speak": "Hold still. Tonight you're mine to use until I'm done.",
       "soften": "Take the pace you love for one slow minute.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette astride male, hip group transform-origin (100,78); male arm paths pinned flat at sides (static), hands gripping bed line; @keyframes ride-control: 0%/100% female seated deep, 50% translateY(-14 units) rise, torso secondary bounce keyframes delayed 8%, male hip micro-thrust translateX 3 units at 50% only; 2.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-098",
@@ -1511,7 +1608,8 @@
       "speak": "Right now my hand is doing exactly what you love — and next it goes lower.",
       "soften": "One whispered description while you kiss them slowly.",
       "timebox": 240,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: one figure touching other's pussy (hand group wrist pivot), head group narrating — speech-wave glyphs pulsing from mouth continuous; @keyframes filthy-narration: 0-100% hand strokes translateX ±10 units steady, speech waves scale pulse at 15%, 35%, 55%, 75%, 95% synced to hand direction changes, receiving figure hip bucks translateY(-5 units) at each wave peak; 3.6s, ease-in-out, seamless."
     },
     {
       "id": "inferno-099",
@@ -1526,7 +1624,8 @@
       "text": "Spank ledger: five slow spanks, each with a spoken thank you. Any sass adds one. Eye contact kept.",
       "speak": "One. Thank you. I deserved that.",
       "soften": "Three gentle warm swats with a kiss after each.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: over-knee position — one figure across lap, towel/skirt path lifted; spanker hand group wrist pivot (80,55); @keyframes spank-ledger: five impact keyframes at 12%, 30%, 48%, 66%, 84% — hand translateY 0→18 units fast (0.15s), skin indent scale(0.9) at contact, thank-you glyph (heart) pops at receiver lips 0.2s after each, eye-contact maintained (head groups rotate 0deg static); 3.4s, ease-in-out, seamless."
     },
     {
       "id": "inferno-100",
@@ -1543,7 +1642,8 @@
       "soften": "One edge each, granted gently, then done.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two figures face to face, mutual hand groups at each other's cocks; a ladder glyph (three rungs) at frame center; @keyframes edging-ladder: 0% bottom rung lit, each figure edges other — hand strokes translateY ±12 units, at 30% rung 1 fills, 55% rung 2, 80% rung 3, at each rung 'close' glyph pulses at mouths, 'hold' glyph at controller hand; 4s, ease-in-out, loop resets at bottom rung."
     },
     {
       "id": "inferno-101",
@@ -1556,7 +1656,8 @@
       "bomb": true,
       "text": "If I handed you three command tokens — each one an order I have to obey, no appeals — what would you spend all three on tonight?",
       "soften": "If you had three command tokens tonight — orders I'd happily obey — what would you spend them on? Spend them in imagination first; real tokens stay negotiable one at a time.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette seated, three token glyphs orbiting her hand group (translateX ±12 units, rotate keyframes staggered); @keyframes token-spend: 0%/100% opacity(1) all three, 22% first token pulses scale(1.3) and transfers to male silhouette (translateX 40 units), 48% second token transfers, 75% third token transfers, each arrival triggers his knee group rotate(8deg); 3.6s, ease-in-out, loop resets tokens to her hand."
     },
     {
       "id": "inferno-102",
@@ -1571,7 +1672,8 @@
       "speak": "Token one. You heard me — knees.",
       "soften": "One command each, both agreed in advance, obeyed playfully.",
       "timebox": 600,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing, six token glyphs split between them (three each side); @keyframes command-exchange: 0%/100% all tokens at rest, 15% her token 1 pulses and his knee group drops (translateY 18 units, rotate(-12deg) at hip), 35% his token 1 pulses and her head tilts (rotate(10deg) at neck), 55% token 2 exchange, 75% token 3 exchange, each with a kiss glyph burst at transfer; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-103",
@@ -1587,7 +1689,8 @@
       "soften": "One practice round: bring them close and finish on their ready signal.",
       "timebox": 300,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on back, male hand group at her pussy (two fingers, wrist pivot (85,80)); @keyframes edge-practice: 0%/100% fingers at entrance translateX(0), 28% deep (translateX 16 units), 38% hold, 48% withdraw fully (translateX -20 units) as a green check glyph flashes at her lips, 58% fingers return, 85% second edge cycle compressed; 5s, ease-in-out, loop resets on the check glyph fade."
     },
     {
       "id": "inferno-104",
@@ -1603,7 +1706,8 @@
       "speak": "Ten… nine… you know what happens at one. Be ready.",
       "soften": "Count down from five while touching slowly, then let go.",
       "timebox": 120,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female head group at male cock, neck pivot (145,55); @keyframes countdown-finish: 0%/100% mouth at base translateY(0), 35% deep (translateY 13 units), 50% lifts clear (translateY -16 units) as numeral column at left counts 10→1 via opacity swaps every 4%, 65% hold frozen, 80% mouth descends on 'one' with burst glyph at cock head; 3.8s, ease-in-out, loop resets numerals and mouth together."
     },
     {
       "id": "inferno-105",
@@ -1619,7 +1723,8 @@
       "speak": "Every sound you make costs me a piece of my sanity. Keep going.",
       "soften": "Slow touching with one true compliment repeated softly.",
       "timebox": 240,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: male silhouette reclining, female hand group stroking his cock (translateY ±11 units, wrist pivot (70,85)); speech-wave glyphs pulsing from her mouth at 12%, 30%, 55%, 78% with scale keyframes; his torso shudders (rotate ±2deg) syncing to each wave peak; @keyframes praise-stroke: continuous stroke, waves independent 3.2s cycle; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-106",
@@ -1632,7 +1737,8 @@
       "bomb": true,
       "text": "Describe the hottest thing you could say to me mid-act that you've never dared to say out loud. Say it now — word for word, in the voice you'd use.",
       "soften": "Say the hottest thing you could say to me mid-act that you've never dared to say — word for word, in your own voice. Brave counts more than perfect; we can soften any word after.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face, her hand on his chest (static), speech-bubble glyph at her lips with rotating filthy-word fragments (opacity cycle 8 phrases, 15% each); his eye path dilates (scale 1→1.15) on each phrase; @keyframes confess: bubble phrases 3.2s, his reaction 0.4s delay; 4s, ease-in-out, loop resets phrase list."
     },
     {
       "id": "inferno-107",
@@ -1649,7 +1755,8 @@
       "speak": "I want your mouth lower… slower… and don't stop when I shake.",
       "soften": "Whisper one thing you want while they kiss your neck.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette reclining, her hand at pussy (translateY ±7 units, wrist pivot (95,95)); male seated beside, arm raised with commanding finger (rotate(-35deg) at shoulder (150,60)) at 25%, 55%, 80%; each raise her hand slows (keyframe spacing widens 2x) then freezes 3s; @keyframes guided-edge: her stroke 3.6s base, command interrupts stretch loop; 4.2s, ease-in-out, loop resets arm lowered."
     },
     {
       "id": "inferno-108",
@@ -1665,7 +1772,8 @@
       "soften": "One whispered confession each, hands held.",
       "timebox": 480,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: opposed silhouettes, each hand on other (hers on his cock translateX ±9, his fingers in her translateY ±8), mirrored rhythm with 0.4s animation-delay offset; @keyframes mutual-confess: 0-60% both stroke, 65% speech bubbles pop simultaneously with rotating word fragments, 75% both hands freeze, 90% resume; 3.8s, ease-in-out, loop resets bubbles."
     },
     {
       "id": "inferno-109",
@@ -1681,7 +1789,8 @@
       "speak": "There. Now hold still while I make the next one count.",
       "soften": "Warm-oil massage with the candle unlit nearby, watching it flicker.",
       "timebox": 420,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female on back, male hand dripping wax (small ellipse path) from height onto her back path; @keyframes wax-patience: 0%/100% wax at tip, 18% droplet falls (translateY 35 units), 25% splat scale(1.2) on her skin, 35% peel/kiss (mouth group translateY 10 units), 55% hold, 68% next droplet; three droplets per loop marked by star glyphs; 4s, ease-in-out, loop resets droplet count."
     },
     {
       "id": "inferno-110",
@@ -1697,7 +1806,8 @@
       "speak": "I know where you want my mouth. You're not getting it yet.",
       "soften": "One scarf around the wrists, one minute of slow kisses.",
       "timebox": 100,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female wrists bound front (scarf path static), male head group kissing neck/collar (translateY ±5 units, neck pivot); @keyframes rope-patience: 0%/100% kisses high, 30% kisses descend to breast, 50% pauses 10 units above pussy (hold 50-75%), her hip bucks (translateY -4), 85% kisses retreat; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-111",
@@ -1715,7 +1825,8 @@
       "speak": "Look at you, laid out and waiting. We're going to take our time.",
       "soften": "One long slow back massage across your lap, hands only.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female over male knee (hip group rotate(12deg) at pivot (110,75)), his hand group inspecting (translateX ±6 units slow); speech-bubble glyph at his mouth pulsing filthy-word fragments every 18%; @keyframes inspection: 0%/100% hand high, 40% hand low, 60-85% hold at deepest with commentary peaks, 95% reset; 3.6s, ease-in-out, seamless."
     },
     {
       "id": "inferno-112",
@@ -1732,7 +1843,8 @@
       "speak": "One finger. Barely. That's all you get — take it.",
       "soften": "One slow finger for thirty seconds at their pace.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female on back, male single finger at her entrance (wrist pivot (85,70)); @keyframes one-finger-torture: 0%/100% finger still at entrance, 15% micro-thrust (translateX 3 units), 25% hold, 45% micro-thrust, 65% hold, 85% final press, zero withdrawal — static frustration; her hip bucks at 30%, 55%, 80% (translateY -5); 2.8s, ease-in-out, loop resets on hold."
     },
     {
       "id": "inferno-113",
@@ -1748,7 +1860,8 @@
       "speak": "Watch me. No hands — I don't need them for you.",
       "soften": "One slow kiss, hands resting on their hips.",
       "timebox": 300,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female head between male thighs, no hand groups visible; @keyframes no-hands: 0%/100% mouth at base, 40% deep (translateY 14 units), 60% tongue-only flick (rotate ±12deg at tongue base), 75% lifts to tip only, 90% swallows to base; his hip micro-bucks (translateX ±2) throughout; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-114",
@@ -1764,7 +1877,8 @@
       "soften": "Take turns with slow mouths, one minute each.",
       "timebox": 360,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: opposed 69 silhouettes, both mouth groups on each other (translateY ±8 units), perfectly synced keyframes (shared @keyframes); @keyframes slowest-69: 0%/100% both at base, 50% both deep, zero speed variation; a crown glyph appears above first to speed (detected via keyframe offset >2%); 3.6s, ease-in-out, loop resets crown."
     },
     {
       "id": "inferno-115",
@@ -1781,7 +1895,8 @@
       "speak": "If you move, we start this whole thing over. Choose.",
       "soften": "Pause at the peak for ten slow breaths, then continue.",
       "timebox": 90,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female hand on male cock (translateY ±11, wrist (70,80)) building to edge; @keyframes freeze-threat: 0-45% stroke accelerate, 50% hand lifts clear (translateY -22) as speech-bubble glyph with pulsing exclamation appears at her lips, 50-80% total freeze (all groups static), 85% stroke resumes slow; 3.2s, ease-in-out, loop resets on bubble fade."
     },
     {
       "id": "inferno-116",
@@ -1796,7 +1911,8 @@
       "speak": "Feel that? That's what you do to me with your clothes still on.",
       "soften": "One slow clothed kiss, full-contact, thirty seconds.",
       "timebox": 240,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female astride clothed male, hip group transform-origin (100,80); @keyframes grinding-lesson: 0%/100% seated, 50% grind ellipse (translateX ±6, translateY ±4, rotate ±3deg), fabric wrinkle paths on his pants scale pulse at grind peaks; his hands flat on bed (static), finger curl micro-keyframes at 45%; 2.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-117",
@@ -1812,7 +1928,8 @@
       "speak": "Keep those eyes open. I want watched while I fall apart.",
       "soften": "One minute of eye contact during slow touching, blinks forgiven.",
       "timebox": 180,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: face-to-face silhouettes, his hand on her pussy (translateY ±9, wrist (85,85)), her eye paths locked on his (no rotation keyframes); blink counter glyph at top: each blink (eye scale 1→0.1→1 at 12%, 38%, 65%, 88%) adds 10s to timer bar (scaleX); @keyframes eyes-open: 3s stroke, blink checks 0.3s; 4s, ease-in-out, loop resets timer."
     },
     {
       "id": "inferno-118",
@@ -1827,7 +1944,8 @@
       "speak": "Play it. I want to hear myself ask while you do it to me.",
       "soften": "Record one sweet want and let them hear it once.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: phone glyph at frame center recording (red dot pulse 1s), two silhouettes joined; @keyframes film-us: 0-70% action (hip thrust translateX ±14), 75% phone screen shows play glyph, 85% both silhouettes turn heads to watch (rotate ±15deg), 95% delete glyph flashes, 100% reset; 4s, ease-in-out, loop resets recording state."
     },
     {
       "id": "inferno-119",
@@ -1842,7 +1960,8 @@
       "speak": "Look at the view. Nobody can see us — but I want you loud anyway.",
       "soften": "Stand at the window together, held from behind, one slow touch.",
       "timebox": 240,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: male head at female neck, mouth path on neck spot (static), her hip group bucks (translateY -4) at 20%, 45%, 70%; @keyframes neck-ruin: 0%/100% mouth static, 30% tongue flick (rotate ±8deg), 60% teeth graze (scale 1.05), 90% thirty-second hold (mouth frozen, her bucks continue); 3.2s, ease-in-out, loop resets bucks."
     },
     {
       "id": "inferno-120",
@@ -1858,7 +1977,8 @@
       "speak": "Hurry. I've wanted you in this back seat for months.",
       "soften": "One long kiss in the back seat, hands wandering.",
       "timebox": 600,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: car interior frame (rect paths), female astride male in back seat, windows fogged (opacity 0.3 rect overlay); @keyframes backseat: 0%/100% fast thrust (translateX ±18, compressed keyframes 0-35%), 40% both freeze as headlight sweep glyph crosses (translateX 200 units), 55% desperate resume, 80% burst glyphs; 2.4s, ease-in-out, loop resets at headlight."
     },
     {
       "id": "inferno-121",
@@ -1874,7 +1994,8 @@
       "speak": "Look at us. We delete it together — after we enjoy it once.",
       "soften": "Take one clothed photo together you'd never show anyone; delete on request.",
       "timebox": 600,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: phone prop glyph at side, two silhouettes joined; @keyframes film-watch: 0-60% live action (hip translateX ±15), 65% phone screen crossfades to playback (opacity swap), 75% both figures rotate heads to watch (rotate ±12deg), 90% delete glyph confirms, 100% reset to live; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-122",
@@ -1890,7 +2011,8 @@
       "speak": "One more second. I'll stop when your knees actually give.",
       "soften": "Slow neck kisses until they ask you to stop.",
       "timebox": 90,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: male mouth on female neck spot (static), her hip bucks (translateY -5) at 15%, 35%, 55%; @keyframes bite-map: 0%/100% teeth at shoulder, 20% teeth migrate to collarbone (translateX 8), 40% to ribs (translateY 18), 60% to hip (translateY 35), each spot: teeth graze (scale 1.08), speech-bubble 'this one?' pulses, 80% hold; 3.6s, ease-in-out, loop resets teeth position."
     },
     {
       "id": "inferno-123",
@@ -1905,7 +2027,8 @@
       "speak": "This one? Tell me honestly. I want you finding it in the shower.",
       "soften": "Three soft love-bites, each followed by a warm kiss.",
       "timebox": 240,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female kneeling, male hand extended, her mouth taking each finger sequentially; @keyframes worship-hands: 0% thumb, 18% index, 36% middle, 54% ring, 72% pinky — each finger: mouth descends (translateY 10), swirls (rotate ±6deg), releases; his eye path tracks current finger; 3.8s, ease-in-out, loop resets to thumb."
     },
     {
       "id": "inferno-124",
@@ -1920,7 +2043,8 @@
       "speak": "Pay attention. Every finger is practice for what comes next.",
       "soften": "One slow kiss to each fingertip, eyes up.",
       "timebox": 180,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female on counter edge, male standing between legs (hip group translateX 0); @keyframes counter-claim: 0%/100% kiss deep (head groups rotate ±8deg at neck), 25% his hands grip counter edge (finger curl keyframes), 50% her legs wrap (rotate 25deg at hip), 75% cold surface rect path at her back pulses blue tint; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-125",
@@ -1935,7 +2059,8 @@
       "speak": "Right here. You're not walking anywhere until I'm done with you.",
       "soften": "One deep kiss standing between them, hands on their hips.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female on counter, male between legs, dare-note glyph tucked into his pants pocket (translateY pulse); @keyframes morning-token: 0%/100% kiss (head rotate ±8deg), 30% note placed (pocket glyph scale 0→1), 55% note pulses gold (scale 1.1), 80% they part (translateX ±20), note remains pulsing; 4s, ease-in-out, loop resets note placement."
     },
     {
       "id": "inferno-126",
@@ -1949,7 +2074,8 @@
       "text": "Morning-after dare token: perform one perfectly filthy act now — and hide a written dare somewhere on their body or their bag for them to find tomorrow.",
       "speak": "You'll find the next part of this when you least expect it.",
       "soften": "Write one sweet note and tuck it into their pocket.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: silhouettes on a kitchen counter surface (rect at y=85), female lifted onto counter edge hip group transform-origin (100,85), male standing between legs transform-origin (100,95); @keyframes counter-claim: 0%/100% translateY(0), 35% her torso leans back (rotate(-8deg) at hip pivot), his head group descends translateY(12 units) mouth to neck, 60% her leg groups wrap (rotate(-15deg) at hip pivots) pulling him closer, 85% hold; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-127",
@@ -1964,7 +2090,8 @@
       "soften": "Five wishes each, no time limit, laughing allowed.",
       "timebox": 120,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes seated, speech-bubble glyphs pulsing between them via opacity keyframes alternating left/right every 16%, a list-glyph column at frame right fills one line per bubble cycle (scaleY stagger); @keyframes rapid-fire: 0%/100% bubbles at rest, 12% left bubble swells (scale(1.15)), 28% right bubble swells, 44% left, 60% right, 76% left, 92% right; 2.4s, ease-in-out, loop resets on first left swell."
     },
     {
       "id": "inferno-128",
@@ -1979,7 +2106,8 @@
       "soften": "Each list three items; the discussion is gentle.",
       "timebox": 600,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a table, paper-sheet paths between them, pen-glyph groups on each sheet marking via translateY keyframes — check glyph (green tint) at 25%, 55%, 85%; X glyph (red tint) at 40%, 70%; question glyph (amber) at 10%, 45%, 75%, 95%; @keyframes boundary-sort: 3.6s, ease-in-out, loop resets all glyphs to first frame opacity."
     },
     {
       "id": "inferno-129",
@@ -1995,7 +2123,8 @@
       "soften": "One new position, tried slowly and rated together.",
       "timebox": 900,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: joined silhouettes cycling three pose groups via crossfade opacity — pose A missionary (0-33%), pose B cowgirl (33-66%), pose C spoon (66-100%); each pose has internal hip thrust translateX ±10 units; a star-rating glyph (5 dots) lights sequentially per pose at 15%, 48%, 82%; @keyframes gauntlet: 4.2s, ease-in-out, loop resets to pose A."
     },
     {
       "id": "inferno-130",
@@ -2010,7 +2139,8 @@
       "soften": "Browse together and put one in a shared cart — no pressure to buy tonight.",
       "timebox": 600,
       "together": true,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes side by side, a toy-glyph (curved wand silhouette) centered between them, hand groups alternating grip via translateX keyframes — her hand 0-50%, his hand 50-100%; toy vibrates translateX ±2 units high-frequency steps throughout; a heart-glyph pulses at toy base syncing to hand swaps; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-131",
@@ -2023,7 +2153,8 @@
       "bomb": true,
       "text": "What's the one thing you'd want to do to me that sounds too filthy to suggest? Say it anyway — the whole idea, and I promise you a real answer.",
       "soften": "Name the one thing you'd want to do to me that sounds too filthy to suggest — the whole idea. You'll get a real answer: yes, later, or a kind no with an alternative.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes, a thought-bubble glyph above one (opacity fade-in at 10%), inside bubble a complex interlocking silhouette scene (miniature) animating its own hip thrust translateX ±6 units; at 60% bubble bursts into speech-wave glyphs from their mouths (staggered 65%/75%), the miniature scene crossfades to a single heart-glyph; 3.8s, ease-in-out, loop resets bubble closed."
     },
     {
       "id": "inferno-132",
@@ -2036,7 +2167,8 @@
       "bomb": true,
       "text": "Which of your sounds would you be embarrassed to have recorded — and what would you be doing when it came out of you?",
       "soften": "Name a sound you'd hate recorded, and what you'd be doing. Nothing is recorded; confessing is the thrill.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: reclined female silhouette, male head group at her neck transform-origin (110,45); @keyframes sound-capture: 0%/100% his lips on her neck static, 30% her mouth path opens (scaleY(1.4)) and a sound-wave glyph erupts (opacity/scale pulse), 45% wave peaks and a record-glyph (red dot) flashes at frame top, 60% her mouth closes, wave dissolves, 80% record-glyph fades; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-133",
@@ -2050,7 +2182,8 @@
       "bomb": true,
       "text": "What's the position you secretly replay when you're alone? Describe it from the first touch to the finish — I want the details I've never heard.",
       "soften": "Describe the position you secretly replay when you're alone, from first touch to finish, at whatever detail you enjoy. Replaying it together slowly is the dare; finishing is optional.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: solo female silhouette on back, hip group transform-origin (100,80); @keyframes solo-replay: 0%/100% legs closed, 20% legs open (rotate at hip pivots), 35% invisible partner silhouette fades in (opacity) behind her, 50% hip thrust translateY(-8 units) matched by partner, 70% partner fades out, 85% her hips settle, legs close; 3.6s, ease-in-out, loop resets to legs closed."
     },
     {
       "id": "inferno-134",
@@ -2063,7 +2196,8 @@
       "bomb": true,
       "text": "If we had a completely empty house and one whole weekend, what are the first three things you'd drag me into?",
       "soften": "Empty house, one weekend: name the first three things you'd drag me into. Fantasy-planning counts.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: house-outline rect at frame edges, three numbered glyphs (1,2,3) at different rooms (bedroom top-left, kitchen bottom-right, shower top-right); two silhouettes travel as a group via translate keyframes visiting each room — 0-30% room 1 hip motion, 35-65% room 2, 70-100% room 3; @keyframes weekend-map: 4s, ease-in-out, loop resets at bedroom door."
     },
     {
       "id": "inferno-135",
@@ -2076,7 +2210,8 @@
       "bomb": true,
       "text": "What's the kink you'd ask for if I promised — right now, out loud — no judgment and a maybe? Here's the promise. Ask.",
       "soften": "Here's the promise, out loud: no judgment, and a maybe. Ask for the kink you'd ask for under that promise — the answer gets honest even when it's not yet.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes, a promise-glyph (shield with check) centered between them glowing (opacity pulse 0.6-1.0); a kink-glyph (abstract knot path) rises from one silhouette's chest (translateY -20 units) at 20%, the shield accepts it at 40% (scale pulse), second kink-glyph from other at 60%, accepted at 80%; @keyframes ask-and-yes: 3.4s, ease-in-out, loop resets glyphs hidden."
     },
     {
       "id": "inferno-136",
@@ -2092,7 +2227,8 @@
       "speak": "One inch at a time. Suffer beautifully for me.",
       "soften": "One slow minute on top at your own comfortable pace.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female astride male, her hip group transform-origin (100,78); @keyframes slow-torture: 0%/100% translateY(0) fully seated, 20% translateY(-4 units) one inch up, 40% translateY(-8) two inches, 60% translateY(-12) three inches, 80% translateY(-4) descending one inch, his hand groups frozen at sides (static); a timer-bar depletes stroke-dashoffset across full loop; 5s, linear timer with ease-in-out hips, seamless loop."
     },
     {
       "id": "inferno-137",
@@ -2108,7 +2244,8 @@
       "speak": "Cold again. Or do you want to beg for warm?",
       "soften": "One ice-cool kiss followed by a warm one.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female head group at male cock transform-origin neck (150,60); two temperature-glyphs alternate above — ice-crystal (blue tint) 0-50%, flame (amber tint) 50-100%; @keyframes hot-cold: 0%/100% lips at base, 25% mouth descends translateY(10 units) with ice-glyph, 50% lifts translateY(-8) with flame-glyph, 75% descends with flame, his hips micro-shudder translateX ±1 unit throughout; 2.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-138",
@@ -2124,7 +2261,8 @@
       "speak": "That's two. Three will cost you your voice.",
       "soften": "One held edge, counted gently, then finish.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female hand group on male cock transform-origin wrist (70,85); counter-glyph at frame right increments at each edge — 0% count 0, 22% count 1 (hand lifts clear translateY(-22)), 44% count 2, 66% count 3, 88% count 4; hand strokes translateY ±12 units between lifts; @keyframes edge-count: 3.6s, ease-in-out, loop resets counter to 0."
     },
     {
       "id": "inferno-139",
@@ -2139,7 +2277,8 @@
       "speak": "Make me be quiet. I dare you to try.",
       "soften": "One quiet minute of slow touching, giggles allowed.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: male silhouette touching female (hand group translateY ±8 units at her pussy), her mouth path forced flat (static line), a sound-wave glyph attempts to emit from her mouth at 25%, 50%, 75% but gets a red-slash overlay (rotate(45deg) scale pulse) each time; forfeit-glyph (coin) drops at frame right per slash; @keyframes silent-ruin: 3s, ease-in-out, loop resets waves and forfeits."
     },
     {
       "id": "inferno-140",
@@ -2156,7 +2295,8 @@
       "speak": "This part of you drives me out of my mind. Let me prove it.",
       "soften": "One sincere compliment about the part of them they are shy about.",
       "timebox": 240,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette, one hidden-spot glyph (small heart with lock) at inner thigh; male head group transform-origin (90,95) mouth descending to that spot via translateY keyframes 0-40%; praise-glyphs (sparkle stars) emit from his mouth at 45%, 60%, 75% landing on the spot, lock-glyph rotates open (rotate(-30deg)) at 80%; @keyframes worship-hidden: 3.4s, ease-in-out, loop resets lock closed."
     },
     {
       "id": "inferno-141",
@@ -2173,7 +2313,8 @@
       "speak": "Please don't stop. Please — I mean it.",
       "soften": "Slow attentive round with one honest 'don't stop' whispered.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: male atop female missionary, his hip group transform-origin (95,65) thrusting translateX ±14 units; her head group transform-origin (100,40) rotates up (rotate(-10deg)) at 15%, 45%, 75% synced to speech-bubble glyphs with 'please' text (opacity pulse); his thrusts pause 2 frames during each bubble; @keyframes needy-switch: 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-142",
@@ -2188,7 +2329,8 @@
       "soften": "Slow mutual touching, no rules, trade the lead freely.",
       "timebox": 360,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: opposed silhouettes 69-style, hand groups mirrored — hers on his cock translateX ±10, his in her pussy translateY ±8, shared @keyframes sync-ruin with 0.3s animation-delay offset; at 68% one hand freezes, crown-glyph fades above the other at 82%; both hands mid-stroke at 100% matching 0%; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-143",
@@ -2204,7 +2346,8 @@
       "speak": "Caught you. You know what happens to things I catch.",
       "soften": "One doorway kiss, hands free, unhurried.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: doorframe rect (two vertical posts, top lintel), female silhouette pinned between post and male, her wrist groups bound to lintel (static), his head group at her neck transform-origin (110,50); @keyframes doorframe-pin: 0%/100% static pose, 30% his hips press translateX(6 units), 60% head lifts translateY(-8) eye contact, 85% head returns; 2.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-144",
@@ -2220,7 +2363,8 @@
       "speak": "Your only job is to lie there. Let me worship you properly.",
       "soften": "One minute of all-about-them attention, no strings.",
       "timebox": 180,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: female reclined, male silhouette kneeling beside her, his hand group travels her body via translate keyframes — neck (0-20%), chest (20-40%), stomach (40-60%), hips (60-80%), thighs (80-100%); her hand groups static at sides; a refuse-thanks-glyph (hand up, palm out) pulses at her mouth 30%, 70% fading; @keyframes undivided: 3.6s, ease-in-out, loop resets at neck."
     },
     {
       "id": "inferno-145",
@@ -2235,7 +2379,8 @@
       "speak": "Look what you did to me. You're not allowed to fix it yet.",
       "soften": "Stay close and whisper one thing you loved.",
       "timebox": 120,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: joined silhouettes post-orgasm (his torso slumped translateY(4 units), her legs relaxed), his head group transform-origin (100,55) rotates to her ear; speech-wave glyphs pulse from his mouth continuous (opacity 0.4-1.0), a filament-glyph connects their chests glowing (stroke-dashoffset animate); @keyframes aftercare-filth: 2.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-146",
@@ -2251,7 +2396,8 @@
       "soften": "Two locations, unhurried, laughing allowed.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: three location-glyphs (bed, floor-rect, wall-rect) at top; joined silhouette group crossfades between three pose groups at each location — bed missionary 0-33%, floor doggy 33-66%, wall standing 66-100%; transition frames show silhouette group translateY/rotate between locations; @keyframes gauntlet-move: 4.2s, ease-in-out, loop resets to bed."
     },
     {
       "id": "inferno-147",
@@ -2267,7 +2413,8 @@
       "soften": "One slow finish each, no games, full attention.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two phases crossfading — phase A (0-50%): joined silhouettes edging, hand groups stroking translateY ±10, at 48% burst-glyph at cock head but hand lifts (ruin); phase B (50-100%): roles swapped crossfade, slow finish hip thrust translateX ±12; debt-glyph (double-arrow) passes between them at 50% handoff; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-148",
@@ -2280,7 +2427,8 @@
       "bomb": true,
       "text": "Write their lines for them: what gets said to you at the exact moment you come — the words, the voice, the whole sentence. They perform it tonight.",
       "soften": "Write their lines for them: exactly what gets said to you at the moment you come — words, voice, whole sentence. Hand them the script; hearing it performed is the dare.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female on back at orgasm moment (hip group translateY(-6), back arched rotate(8deg) at hip pivot), male head at her ear transform-origin (110,45); script-glyph (scroll path) unfurls from his mouth via scaleX keyframes 60-90%, her orgasm-glyph (star burst) at 65% triggers the unfurl; @keyframes write-the-lines: 3.2s, ease-in-out, loop resets scroll furled."
     },
     {
       "id": "inferno-149",
@@ -2293,7 +2441,8 @@
       "bomb": true,
       "text": "Whose desperate face is better? Describe exactly what theirs looks like when you have taken them apart — and what yours looks like when they take you.",
       "soften": "Describe their desperate face when you've taken them apart, and yours when they return the favor. Faces are read kindly tonight; desperate is a compliment around here.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: split view — left: female desperate face (mouth open path, brow rotate(-5deg)) at her orgasm, right: male desperate face mirrored; a compare-glyph (balance scale) at center, pans left (translateX(-15)) at 30%, right at 70%; both face groups have micro-tremor translateX ±1 unit throughout; @keyframes whose-face: 3s, ease-in-out, loop resets scale centered."
     },
     {
       "id": "inferno-150",
@@ -2306,7 +2455,8 @@
       "bomb": true,
       "text": "Plan tonight's encore: the one act you both want waiting at the end of this game — filthiest details welcome, executed the moment the deck goes dark.",
       "soften": "Plan tonight's encore: the one act you both want waiting at the end of this game, filthiest details welcome. Scheduling it is the dare; executing it happens when the deck says so.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: deck-glyph (rect with fanned card paths) at center darkening (opacity 1→0.3) as loop progresses; two silhouettes at frame edges facing it, hand groups reaching toward center translateX ±20 units; at 85% a final-card-glyph (glowing ace) rises from deck (translateY(-30) scale pulse), both silhouettes freeze reaching; @keyframes plan-encore: 3.8s, ease-in-out, loop resets deck bright."
     },
     {
       "id": "inferno-151",
@@ -2322,7 +2472,8 @@
       "speak": "Watch me take all of you. Tell me when I get there.",
       "soften": "Slow, deep kisses down their length — depth your choice, no holding.",
       "timebox": 300,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: kneeling female silhouette at left, reclining male at right, his cock silhouette angled up; her head group transform-origin at neck pivot (60,55); @keyframes deep-hold: 0%/100% lips at base, 25% translateX 22 units taking full depth, 28-31% hold frozen three beats, 35% translateX -22 pulling off with breath translateY -4, 50%/75%/100% repeat twice more; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-152",
@@ -2338,7 +2489,8 @@
       "speak": "Two taps means I breathe. Everything else means keep going.",
       "soften": "Slow, shallow motion with your mouth while they guide gently.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: kneeling silhouette, head group pivot at neck (65,58), reclining partner hip group at (100,75); @keyframes consent-throat: 0%/100% translateX 0, 20% translateX 18 slow entry, 30% two tap glyphs pulse at hip (scale 1.2, opacity flash) and head retracts translateX -8 pause 30-40%, 55% translateX 22 deeper, 70% tap glyphs again retreat; 3.8s, ease-in-out, loop resets on first entry."
     },
     {
       "id": "inferno-153",
@@ -2355,7 +2507,8 @@
       "speak": "Keep those eyes on me. You don't get to look away.",
       "soften": "Use lube with slow, showy hands and held eye contact.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes face-to-face, standing; her hand group at her mouth (saliva glyph), then strokes his cock silhouette (wrist pivot 85,75); @keyframes spit-stroke: 0%/100% hand at mouth, 15% hand at cock base, 35% translateY -14 up shaft, 55% eye-contact glyph pulses between faces (scale 1.1), 70% his hand mirrors on her, 85% gaze-break glyph flashes; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-154",
@@ -2371,7 +2524,8 @@
       "speak": "You don't get to be done just because you came. Thirty more seconds.",
       "soften": "Slow down to a tease the moment they finish, then stop with a kiss.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: reclining silhouette, partner head group between thighs (neck pivot 140,65); @keyframes overstim: 0%/100% bobbing translateY ±10, 45% burst glyph at cock head, 50% same pace continues translateY ±10 but torso shudders rotate ±2deg, 75% pleading hand glyph rises, 85% pace holds; 3.6s, ease-in-out, seamless loop with shudder overlay."
     },
     {
       "id": "inferno-155",
@@ -2387,7 +2541,8 @@
       "speak": "Again. You have one more in you — give it to me.",
       "soften": "Build them to one finish with slow hands and a whispered good. That's all.",
       "timebox": 600,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: post-orgasm pose, one silhouette spent, other kneeling; @keyframes again-round: 0%/100% spent figure flat, 15% kneeling hand resumes stroke translateY ±8, 35% whisper-glyph pulses at ear, 55% spent hips buck translateY -6, 75% second burst glyph, 90% both flat; 4.2s, ease-in-out, loop resets at first stroke."
     },
     {
       "id": "inferno-156",
@@ -2404,7 +2559,8 @@
       "speak": "I could let you. I'm choosing not to. Say thank you.",
       "soften": "Ease the pace once at the peak, then finish them gently.",
       "timebox": 240,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: missionary silhouettes, his hip group pivot (95,65); @keyframes pin-deny: 0%/100% thrust translateX 14, 35% hip pins down translateY 4 (half speed), 40% speech-glyph pulses at her ear, 55% hold pinned 55-75%, 80% slow resumes; 3.4s, ease-in-out, seamless loop reset on pin."
     },
     {
       "id": "inferno-157",
@@ -2421,7 +2577,8 @@
       "soften": "Joined, trading one 'yours' each for a slow minute.",
       "timebox": 420,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: joined silhouettes face-to-face, hip groups synced; @keyframes whose-yours: 0%/100% thrust translateX ±12, 10% 'yours' glyph pulses at her lips (opacity), 20% his lips pulse, alternating every 10% for 20 strokes, 95% count-glyph '20' flashes; 4s, ease-in-out, loop resets count and thrust together."
     },
     {
       "id": "inferno-158",
@@ -2438,7 +2595,8 @@
       "speak": "Still. You're mine to use until I say otherwise.",
       "soften": "Take the pace you love for one slow minute while they watch.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: reclining silhouette arms above head (static), kneeling silhouette straddling; her hip group pivot (100,80); @keyframes use-them: 0%/100% translateY 0 rotate 0, 30% translateY -14 grind, 50% narration-glyph pulses from her mouth, 70% his hips strain translateX ±2 micro, 90% she controls depth; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-159",
@@ -2454,7 +2612,8 @@
       "speak": "This hand sets the pace now. Keep up.",
       "soften": "One hand resting at the back of their head during a slow kiss.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: standing silhouettes, her hand fisted in his hair (wrist pivot 70,45); @keyframes hair-rhythm: 0%/100% grip neutral, 25% pull back rotate -12deg at his neck pivot, 40% his head follows, 55% push forward rotate 8deg, 70% kiss glyph pulses, 85% release; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-160",
@@ -2467,7 +2626,8 @@
       "bomb": true,
       "text": "What's the filthiest thing you've ever wanted them to say to you mid-act — the sentence that would wreck you? Say it now, in the exact voice.",
       "soften": "Say the filthiest sentence you've ever wanted them to say to you mid-act — the one that would wreck you — in the exact voice. Hearing it said here, once, safely, is the whole thing.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes close, speech-glyph column at center; @keyframes filthy-line: 0%/100% glyph empty, 20% text-block fades in line by line (opacity stagger 5%), 50% both heads tilt listening (rotate -6deg), 70% shiver lines radiate from listener, 90% glyph clears; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-161",
@@ -2482,7 +2642,8 @@
       "bomb": true,
       "text": "How do you want to be taken the first time tonight — slow and owning, or hard and greedy? Describe the first thirty seconds like you're begging for them.",
       "soften": "Describe the first thirty seconds of being taken tonight — slow and owning, or hard and greedy, your pick — like you're placing the order. First impressions get negotiated, then savored.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: silhouette at bedroom threshold, other on bed; @keyframes first-thirty: 0%/100% standing figure enters translateX -20, 30% bed figure lifts knees, 45% first contact hip translateX 10, 60% slow-owned pace translateX ±6 ease-in-out, 85% greedy variant keyframe compresses to ±14; 3.6s, ease-in-out, loop alternates variants per cycle."
     },
     {
       "id": "inferno-162",
@@ -2495,7 +2656,8 @@
       "bomb": true,
       "text": "Describe the last time you almost couldn't stay quiet — where you were, what they were doing, and what sound nearly gave you away.",
       "soften": "Describe the last time you almost couldn't stay quiet — where, what they were doing, what nearly gave you away.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: semi-public silhouette (doorframe rect), two figures; @keyframes almost-caught: 0%/100% active thrust translateX 12, 25% sound-glyph pulses at mouth, 35% freeze-all keyframe hold 35-50% (animation-play-state pause), 55% silent laugh glyph, 70% resume; 3.2s, ease-in-out, freeze-frame loop reset."
     },
     {
       "id": "inferno-163",
@@ -2511,7 +2673,8 @@
       "speak": "This one's mine. This one's for tomorrow. This one's so you remember.",
       "soften": "Three slow kisses with the same spoken meanings.",
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: standing silhouette, partner kneeling marking three spots; @keyframes bite-map: 0%/100% neutral, 15% shoulder mark glyph appears (rotate 5deg), 30% hip mark, 45% custom mark (thigh), each with meaning-glyph fade-in at lips, 70% all three marks glow; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-164",
@@ -2527,7 +2690,8 @@
       "speak": "Wetter. You don't get fingers until you ask filthily.",
       "soften": "Slow mouth only, plenty of time, no asking required.",
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: close side-view, head group at pussy (neck pivot 150,70); @keyframes spit-round: 0%/100% lips parted, 25% saliva droplet arcs in, 35% tongue extends rotate 12deg pressing open, 55% slow translateY ±6, 75% begging-glyph at receiver lips, 90% fingers-glyph denied; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-165",
@@ -2544,7 +2708,8 @@
       "soften": "Watch yourselves kiss in the mirror for one slow minute.",
       "timebox": 300,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: mirror rect at right (scaleX -1, opacity 0.5), joined silhouettes at left; @keyframes mirror-filth: 0%/100% thrust translateX ±10, 20% narration-glyph from active partner, 45% reflection mimics with 0.2s delay, 65% faces visible in mirror rotate toward viewer, 85% grip-glyphs highlight; 4s, ease-in-out, reflections synced via shared keyframes."
     },
     {
       "id": "inferno-166",
@@ -2559,7 +2724,8 @@
       "speak": "Ask me for the second one. I want to hear you want it.",
       "soften": "One finger, unhurried, constant check-ins, all praise.",
       "timebox": 360,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: reclining silhouette, one finger at entrance (pivot 85,75); @keyframes deep-course: 0%/100% one finger translateX ±4 slow, 40% second-finger glyph pulses at lips (ask), 55% two fingers translateX ±8, 70% praise-glyph pulses, 90% rhythm holds; 4.2s, ease-in-out, loop resets on first finger."
     },
     {
       "id": "inferno-167",
@@ -2576,7 +2742,8 @@
       "speak": "Tell me how it feels. I've wanted to do this to you for months.",
       "soften": "Harness on, one slow minute, hands and voice constant.",
       "timebox": 480,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: harness silhouette on active partner, rear-entry pose; @keyframes strap-behind: 0%/100% hip thrust translateX ±10 slow, 30% hair-grip glyph (hand rotate -30deg at shoulder), 45% 'harder' speech-glyph at receiver, 60% pace holds until glyph, 75% translateX ±16 deeper; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-168",
@@ -2594,7 +2761,8 @@
       "speak": "You want harder? Then say the word and mean it.",
       "soften": "Slow, careful, generous from behind with constant check-ins.",
       "timebox": 600,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: rear-entry, one hand fisted in hair (wrist pivot 70,40), hip pivot (100,78); @keyframes strap-hair: 0%/100% translateY 0, 25% translateY -12 slow, 40% hair-pull rotate -15deg at neck, 55% 'harder' glyph, 70% translateY -16 harder, 90% hold; 3.8s, ease-in-out, loop resets on slow rhythm."
     },
     {
       "id": "inferno-169",
@@ -2609,7 +2777,8 @@
       "bomb": true,
       "text": "What does the strap change for you — giving it, taking it, watching them wear it? Answer with the sentence you've never said out loud.",
       "soften": "Say what the strap changes for you — giving, taking, or watching — in one unsaid sentence. Any stance is a complete answer.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes, harness rect on one, speech-glyph column; @keyframes strap-change: 0%/100% neutral, 20% giving-glyph pulses at giver, 40% taking-glyph at receiver, 60% watching-glyph at observer, 80% unspoken-line glyph (red slash) fades in; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-170",
@@ -2624,7 +2793,8 @@
       "bomb": true,
       "text": "Whose mouth do you want on you right now, doing what, for how long — answer like they're already kneeling and waiting for their orders.",
       "soften": "Whose mouth, doing what, how long — answer as if they're kneeling awaiting orders. Orders revisable mid-sentence.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: kneeling silhouette waiting, speech-glyph at standing figure; @keyframes whose-mouth: 0%/100% kneeling pose static, 15% order-glyph from standing, 30% kneeling head bows rotate 10deg, 45% mouth-work begin translateY ±8, 65% duration-glyph counts down, 85% standing figure shudders; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-171",
@@ -2640,7 +2810,8 @@
       "speak": "One. Keep still. Two. This is your fault now.",
       "soften": "They rest still while you take one slow minute, no counting.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette pinned, other active; @keyframes silence-cruel: 0%/100% active thrust translateX ±12, 20% twitch-glyph on pinned (scale pulse), 30% counter-glyph '+30s' increments, 45% second twitch, 55% counter '+60s', 70% pinned figure strains translateX ±3 frozen; 3.6s, ease-in-out, counter resets loop."
     },
     {
       "id": "inferno-172",
@@ -2656,7 +2827,8 @@
       "speak": "Every inch of you is a problem for me. Let me work through them all.",
       "soften": "Three slow kisses with one compliment each, then trade.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: worship path down body — neck, chest, stomach, hips, thighs; @keyframes worship-all: 0%/100% mouth at neck, 15% translateY 24 to chest, 30% to stomach, 45% to hips, 60% to thighs, each stop 15% hold with compliment-glyph pulse; 4.2s, ease-in-out, seamless loop resets at neck."
     },
     {
       "id": "inferno-173",
@@ -2672,7 +2844,8 @@
       "soften": "Joined and vocal for one slow minute, laughing allowed.",
       "timebox": 240,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: joined silhouettes face-to-face, volume-meter glyphs at both mouths; @keyframes loudest: 0%/100% thrust translateX ±10, 25% both meters rise (scaleY keyframes), 50% one meter higher (competitive), 70% forfeit-glyph appears above quieter, 90% both max; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-174",
@@ -2687,7 +2860,8 @@
       "speak": "Kiss me. You know where this mouth has been.",
       "soften": "One deep kiss after slow, unhurried oral — no tasting required.",
       "timebox": 240,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: head group between thighs (neck pivot 140,65), then deep kiss; @keyframes taste-kiss: 0%/100% oral bobbing translateY ±10, 40% burst-glyph, 50% head rises translateY -20, 55% deep-kiss translateX 15 rotate 5deg, 75% taste-glyph pulses at lips, 90% hold; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-175",
@@ -2703,7 +2877,8 @@
       "soften": "One slow edge each, then a generous finish for both.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: reclining male silhouette at left with a kneeling female figure beside him, her hand group at his shaft in a slow upstroke; the pose mirrors at the midpoint - she reclines, his hand takes over. A small two-ring counter sits by each wrist, one ring lighting per edge. @keyframes takeTurns: 0-20% her hand rises 18 units and stops at the edge, 20-25% hold trembling, 25-30% she releases; 30-50% mirrored with his hand; 50-80% both hands settle low, foreheads touching; 80-100% one figure arcs upward while the other's hand finishes, motion blur, then a seamless reset. 6s ease-in-out infinite, warm plum background with dim amber rim light."
     },
     {
       "id": "inferno-176",
@@ -2720,7 +2895,8 @@
       "speak": "Your place or mine? Wrong answer — we're not making it that far.",
       "soften": "Hold the stranger frame for one hallway kiss, then drop it laughing.",
       "timebox": 300,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a hallway frame — female back against wall, male crowding close, both hip groups offset 10 units from center; @keyframes stranger-grope: 0%/100% translateX(0), 30% male hand group slides along her hip (translateX 14 units, wrist pivot (85,75)), 50% her hand mirrors up his chest (translateX -12 units), 70% both freeze mid-grope as a door-outline glyph pulses at frame left; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-177",
@@ -2738,7 +2914,8 @@
       "speak": "Convince me. What exactly are you good at with your mouth?",
       "soften": "Playful Q&A about what they love doing to you, no kneeling required.",
       "timebox": 240,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: kneeling female silhouette at center, seated male at right, her head group tilted up (rotate(-10deg) at neck pivot (100,45)); @keyframes audition: 0%/100% rotate(0deg), 25% head lifts (rotate(-12deg)), speech-bubble glyph with question-mark fades in, 55% his hand descends to her hair (translateY 18 units, shoulder pivot (140,50)), 80% she bows (rotate(8deg)); 3.6s, ease-in-out, loop resets on bow release."
     },
     {
       "id": "inferno-178",
@@ -2754,7 +2931,8 @@
       "speak": "Come here. Sit. You speak when you're spoken to — and you're spoken to often.",
       "soften": "One hour of them following your lead with normal conversation allowed.",
       "timebox": 1500,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 160: female silhouette kneeling at center, male seated on a chair at right; a collar band path at her neck (static); @keyframes owned-hour: 0%/100% her head group rotate(0deg) translateY(0), 20% rotate(-8deg) head tilted up awaiting command, 50% his finger points (rotate(-30deg) at shoulder pivot (150,60)), 75% she lowers gaze (rotate(12deg)), a half-hour glass glyph at top flips (rotate(180deg)) at 50%; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-179",
@@ -2770,7 +2948,8 @@
       "soften": "Each names one wish and one favor to trade — both get granted this week.",
       "timebox": 300,
       "together": true,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes face-to-face, each with a hand group extended palm-up; @keyframes auction-bid: 0%/100% both hands static, 25% her hand rises (translateY -15 units, wrist pivot (60,80)), numeral glyph '1' pops, 50% his hand rises higher (translateY -22 units), numeral '2' pops, 75% her hand drives up (translateY -28 units), numeral '3' gold, a gavel glyph flashes at 90%; 3.8s, ease-in-out, loop resets on gavel fade."
     },
     {
       "id": "inferno-180",
@@ -2786,7 +2965,8 @@
       "speak": "I'm not making it to the bed and neither are you.",
       "soften": "Start standing, finish lying down, unhurried.",
       "timebox": 600,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 160: joined silhouettes vertical, male hip group transform-origin at (100,90); @keyframes slow-collapse: 0%/100% both upright translateY(0), 30% female torso leans back (rotate(8deg) at hip pivot), 55% his knees buckle (translateY 12 units), 80% both horizontal on floor line (translateY 45 units, rotate(90deg) group), a wall-outline glyph at left fades 0-40%, bed-outline at right fades 60-100%; 4.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-181",
@@ -2799,7 +2979,8 @@
       "bomb": true,
       "text": "What's the most depraved thing you find unbelievably hot about them? You're not sober tonight. Confess.",
       "soften": "Confess the most depraved thing you find hot about them. Desired counts; say it like a compliment.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette reclined, male head group between her thighs, tongue path flicking (rotate ±10deg at tongue-base pivot); @keyframes depraved-confess: 0%/100% continuous flick, 35% her hip group bucks (translateY -6 units), a thought-bubble glyph with flame icon pulses at her head, 65% his head lifts (translateY -10 units) eyes locked on hers, 90% bubble shifts to heart icon; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-182",
@@ -2812,7 +2993,8 @@
       "bomb": true,
       "text": "Rank them: their mouth, their hands, their hips, their voice — what ruins you fastest, and what would you beg them to do with the winner right now?",
       "soften": "Rank them — mouth, hands, hips, voice — what ruins you fastest, and what you'd beg them to do with the winner right now. Rankings are love letters; the winner gets asked first.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: four icon columns at top — lips, hand, hip, wave — each a glyph; female silhouette center, male behind; @keyframes rank-ruin: 0%/100% all icons dim, 15% lips icon flares (scale 1.3), her head turns toward his mouth, 35% hand icon flares, his hand slides down her torso (translateY 20 units), 55% hip icon flares, his hip group thrusts (translateX 14 units), 75% wave icon flares, speech-wave glyph pulses from his mouth; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-183",
@@ -2828,7 +3010,8 @@
       "speak": "Look out the window. Everyone below has no idea what you look like like this.",
       "soften": "Stand together at the window, one slow joined minute, lights off.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: rear-entry silhouettes against a tall window rect at frame right (opacity 0.3), city-light dots beyond; male hip group transform-origin at (95,65); @keyframes window-fuck: 0%/100% translateX(0), 40% translateX(16 units) deep stroke, 55% her hand presses window (translateX 8 units), his head turns toward glass (rotate 8deg), 80% withdraw to shallow; a silhouette-outline glyph of a watcher pulses at window base 60-90%; 3.5s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-184",
@@ -2845,7 +3028,8 @@
       "speak": "Thank me. Every time. Out loud.",
       "soften": "From behind, slow, with one thank-you each at the start and end.",
       "timebox": 420,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: female prone, hips raised, male behind with one hand flat on her back (static at (100,55)); @keyframes pillow-prone: 0%/100% his hip group translateX(0), 35% translateX(12 units) slow deep, 50% her head lifts slightly (rotate -5deg), speech-bubble with 'thank you' glyph fades in, 75% second stroke translateX(12 units), second thank-you at 85%; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-185",
@@ -2863,7 +3047,8 @@
       "soften": "One minute of slow mutual touching, finish whoever needs it.",
       "timebox": 120,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes joined, a circular timer ring at top depleting via stroke-dashoffset over 3.4s; @keyframes breathless-countdown: 0-60% both hip groups micro-thrust (translateX ±3 units), 65% ring empties, a crown glyph appears above the 'winner', loser's arm groups snap behind back (rotate -40deg at shoulders), their head tracks winner's motion via rotate keyframes; 3.4s, linear ring with ease-in-out figures, seamless loop."
     },
     {
       "id": "inferno-186",
@@ -2879,7 +3064,8 @@
       "speak": "Look at me. Now tell me whose you are.",
       "soften": "One held-gaze conversation about what you each want next.",
       "timebox": 120,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: male hand group gripping female jaw (thumb on chin, transform-origin at wrist (85,50)), her head group locked facing him; @keyframes jaw-hold: 0%/100% hand static, head rotate(0deg), 25% his thumb presses (scale 0.9), 50% speech-bubble glyph from her mouth pulses, 75% his other hand rises in question gesture (rotate -35deg at shoulder), 90% she nods (rotate 6deg); 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-187",
@@ -2894,7 +3080,8 @@
       "speak": "We're ruining these sheets and I'm not sorry at all.",
       "soften": "One unhurried round with normal clean-up after.",
       "timebox": 600,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: joined silhouettes on a bed-sheet path, fluid-splash glyphs (opacity pulses) accumulating at sheet edges; @keyframes messy-round: 0%/100% thrust translateX ±10 units, 30% first splash glyph pops at hip junction, 55% second splash larger, 75% third splash, both figures glisten (opacity overlay pulses), a laugh-glyph (curved line) pulses between their mouths at 85%; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-188",
@@ -2908,7 +3095,8 @@
       "bomb": true,
       "text": "What would you want them to do to you if you promised total obedience for one hour — the full fantasy, in order, with the parts you'd normally skip?",
       "soften": "Describe one hour of promised obedience as you'd want it — in order, skipping what you truly skip. Revocable always.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 160: female silhouette kneeling, male standing over her, his hand group on her head (static); a sequence of three pose-glyphs at frame right — bound wrists, spread legs, mouth open — each lighting via opacity at 25%, 55%, 85%; @keyframes obedience-fantasy: 0%/100% she holds pose, 30% first pose-glyph flares as her wrists cross, 60% second flares as legs widen (rotate 20deg at hips), 90% third flares as jaw drops; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-189",
@@ -2926,7 +3114,8 @@
       "speak": "Use your words. What are my fingers doing to you right now?",
       "soften": "Two fingers, slow mouth, check-ins every minute.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female reclined, male two-finger group at her pussy (wrist pivot (85,75)), his head group at her ear; @keyframes two-finger-rule: 0%/100% fingers slide translateX ±8 units, 25% his lips brush her ear, speech-bubble with 'what are they doing' glyph, 50% her hip bucks (translateY -5 units), 70% fingers freeze as she answers (second bubble with exclamation), 90% fingers resume; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-190",
@@ -2941,7 +3130,8 @@
       "speak": "That was on purpose. Now you get it twice as slow.",
       "soften": "One slow pause at the peak, then finish them gently.",
       "timebox": 300,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female hand group stroking male cock (wrist pivot (70,80)), translateY ±12 units; @keyframes ruined-purpose: 0-45% fast stroke keyframes compressing, 50% burst glyph at cock head as hand lifts clear (translateY -26 units), hold frozen 50-70%, 75% hand descends, strokes slow ±6 units (keyframes widen), 100% matches frame 0; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-191",
@@ -2957,7 +3147,8 @@
       "soften": "Pick one shared phrase, say it once each, make it true gently.",
       "timebox": 420,
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: joined silhouettes face-to-face, shared phrase-glyph 'use me' pulsing at center between their mouths; @keyframes same-words: 0%/100% phrase dim, 20% phrase flares as her mouth opens, 40% his hip thrusts (translateX 14 units), 60% phrase flares again as his mouth opens, 80% her hips drive (translateY -8 units), both freeze on final flare; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-192",
@@ -2973,7 +3164,8 @@
       "speak": "New toy. Old rules. Safeword stands — and I'm starting with you.",
       "soften": "Unbox together and plan the debut for tomorrow.",
       "timebox": 600,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: box-outline glyph at center opening (scaleX keyframes 0-25%), toy silhouette (curved shaft) rising; female silhouette left, male right; @keyframes toy-debut: 0%/100% box closed, 20% box opens, toy rises, 40% her hand takes it (translateX -15 units), 60% toy at her pussy (translateY 10 units), 80% his hand reaches for control dial (rotate 30deg at wrist), a settings-glyph pulses; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-193",
@@ -2988,7 +3180,8 @@
       "text": "Whole-night stake: rock-paper-scissors winner owns the rest of the night — every pace, position, finish — and the loser says 'yes' to each new rule.",
       "speak": "Best of one. And when I win, I'm not going easy on you.",
       "soften": "Winner picks the next three cards, loser approves them.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes, a rock-paper-scissors glyph cycle at top (rock→paper→scissors via rotate/scale keyframes every 1.2s); @keyframes whole-night-stake: 0%/100% cycle running, 33% crown glyph appears on winner (translateX to their head), 50% loser's arms lower in submission (rotate 15deg at shoulders), 75% winner's hip group becomes active driver (translateX ±16 units), loser passive; 3.8s, ease-in-out, loop resets on crown handoff."
     },
     {
       "id": "inferno-194",
@@ -3001,7 +3194,8 @@
       "bomb": true,
       "text": "When was the last time you thought about this game mid-act — and what did you want the app to dare you both next? Say the dare you wanted.",
       "soften": "Recall the last time you thought about this game mid-act, and the dare you wanted next. Say it.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: phone-outline glyph at frame left glowing, female silhouette reading, thought-bubble with dare-glyph (whip icon) forming; @keyframes mid-act-thought: 0%/100% phone static, 25% screen brightens, 50% thought-bubble expands (scale 0→1), dare-glyph rotates inside, 75% her hand moves to her pussy (translateY 15 units), 90% bubble fades as she acts on it; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-195",
@@ -3018,7 +3212,8 @@
       "speak": "Your call. I'll thank you for whatever you decide.",
       "soften": "They pick the position, you set a comfortable pace together.",
       "timebox": 480,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette directing, male kneeling; her hand group points (rotate -25deg at shoulder), a menu-glyph with three check-marks appears at her palm; @keyframes finish-their-terms: 0%/100% she directs, 30% first check-mark pops as his hips position (translateX 10 units), 55% second as pace sets (keyframe spacing narrows), 80% third as he finishes (burst glyph), her other hand offers 'thank you' glyph; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-196",
@@ -3035,7 +3230,8 @@
       "soften": "Take turns with mouths only, one slow minute each, hands allowed to hold.",
       "timebox": 360,
       "together": true,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: opposed 69 silhouettes, both arm paths pinned behind backs (static), only head groups animate; @keyframes no-hands-duel: 0%/100% both heads bobbing translateY ±8 units (neck pivots), 35% her head drives deeper (translateY 14 units), his hip bucks (translateY -4 units), 65% roles reverse, 90% crown glyph above winner, loser's head snaps back; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-197",
@@ -3052,7 +3248,8 @@
       "speak": "One hour. Every ten minutes, say it: what are you saving this for?",
       "soften": "Twenty slow minutes of teasing, then a generous finish.",
       "timebox": 1500,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 160: joined silhouettes, a six-segment timer bar at top filling via scaleX over 4.2s (each segment 70s real-time); @keyframes long-goodbye: 0%/100% slow thrust translateX ±6 units, 17%/33%/50%/67%/83% segment fills, each fill triggers a star-glyph pulse above them and their hip groups shift position (new pose via rotate/translate), 100% bar full, burst glyph, pace accelerates (keyframe compression 100-105%); 4.2s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-198",
@@ -3065,7 +3262,8 @@
       "bomb": true,
       "text": "Describe the exact moment tonight you want to remember in a week — where their body is, what sound they make, what you say — then go make it real.",
       "soften": "Describe the exact moment tonight you want remembered in a week — then go make it.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette arched, male behind, a camera-flash glyph at center freezing a moment; @keyframes remember-this: 0%/100% slow grind translateX ±4 units translateY ±3 units, 40% flash glyph flares (scale 2→0, opacity pulse), her hip position locks, his hand grip tightens (scale 0.9 at fingers), a caption-glyph (blank, no text) pulses at frame bottom 50-70%; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-199",
@@ -3081,7 +3279,8 @@
       "soften": "Slow mutual finish, no matching rules.",
       "timebox": 600,
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: face-to-face joined, both hand groups on each other (hers on his cock, his fingers in her), mirrored rhythm; @keyframes mutual-ruin: 0%/100% both stroke translateX ±10 units synced, 45% both hips buck simultaneously (translateY -6 units), burst glyphs at both centers, 60% freeze held, 75% reset-glyph spins, 90% restart from freeze matching frame 0; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "inferno-200",
@@ -3094,7 +3293,8 @@
       "bomb": true,
       "text": "Plan the encore while you recover: the filthiest fifteen minutes tonight unlocked — scheduled before the night ends, no vetoes.",
       "soften": "Sketch tonight's encore in one line while you recover — the act you both want waiting at the end, described once, kindly. Scheduling counts; vetoes remain welcome anyway.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes entwined recovering, a fifteen-minute hourglass at top (sand flowing via scaleY on sand path); @keyframes plan-encore: 0%/100% gentle aftercare — her hand on his chest (translateY ±2 units), his hand on her hip, 25% thought-bubble from her with flame-glyph, 50% from him with same, 75% both bubbles merge into a single large flame-glyph at center, hourglass empties at 100%; 4s, ease-in-out, seamless loop."
     }
   ]
 }
