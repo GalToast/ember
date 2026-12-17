@@ -18,6 +18,11 @@
     playRound,
     closingLine,
     tally,
+    goalProgress,
+    goalLine,
+    outcomeOf,
+    actForRound,
+    GOAL_POINTS,
     PROMPTS_BY_ID,
     NEGOTIATE_MS,
     ROUNDS,
@@ -54,23 +59,30 @@
 
   const seconds = $derived(Math.ceil((round?.msLeft ?? 0) / 1000));
   const t = $derived(tally(g));
+  const act = $derived(actForRound(g.roundIndex));
+  const gp = $derived(goalProgress(g));
+  const outcome = $derived(outcomeOf(g));
 </script>
 
 <div class="trade" data-testid="trade" data-phase={g.phase}>
   <header class="top">
     <button class="exit" type="button" data-testid="trade-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="trade-meta">
-      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the tally' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
+      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the result' : `${act.label} · round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
 
   <EmberThread id="trade" energy={g.phase === 'negotiate' ? 0.8 : g.phase === 'rank' ? 0.5 : 0.32} />
 
+  {#if g.phase !== 'intro' && g.phase !== 'end'}
+    <p class="goal" data-testid="trade-goal">the goal: bank {GOAL_POINTS} together · you have {gp.total}</p>
+  {/if}
+
   {#if g.phase === 'intro'}
     <div class="panel">
       <h1>Trade</h1>
-      <p class="rule">Three prompts each, ranked alone in the order you would actually want them. Then sixty seconds to agree on one.</p>
-      <p class="hint">If the clock runs out, the round plays the prompt you both ranked highest. That is the rule, not a punishment.</p>
+      <p class="rule">Three prompts each, ranked alone in the order you would actually want them. Then a shrinking clock to agree on one: 60s, 45s, 30s.</p>
+      <p class="hint">Together you bank what the shared prompt is worth to each of you — reach {GOAL_POINTS} over three rounds to do it. If the clock runs out, the round plays the prompt you both ranked highest and nobody scores it. That is the rule, not a punishment.</p>
       <button class="primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'rank'}
@@ -160,12 +172,15 @@
         {:else if round?.outcome === 'expired'}
           <p class="worth-line dim" role="status" data-testid="trade-took">the clock ran out — this one scored nothing for either of you</p>
         {/if}
+      <p class="hint" data-testid="trade-progress">banked {gp.total} of {gp.goal}</p>
       <button class="primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
         {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
       </button>
     </div>
   {:else if g.phase === 'end'}
     <div class="panel">
+      <p class="outcome" data-testid="trade-outcome">{outcome === 'won' ? 'You did it' : 'Not this time'}</p>
+      <p class="line" data-testid="trade-goal-line">{goalLine(g)}</p>
       <p class="counts" data-testid="trade-counts">{t.free} · {t.agreed} · {t.expired}</p>
       <p class="of">free · agreed · ran out</p>
       <p class="took" data-testid="trade-tally">you took {t.tookA} · they took {t.tookB}</p>
@@ -215,6 +230,8 @@
   .mini.top { color: var(--ink); font-weight: 700; }
 
   .played { margin: 0; font-size: clamp(19px, 4.4vmin, 26px); max-width: 30ch; }
+  .goal { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .outcome { margin: 0; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
   .counts { margin: 0; font-size: clamp(34px, 9vmin, 56px); font-weight: 800; line-height: 1; }
   .of { margin: -4px 0 0; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }

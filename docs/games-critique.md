@@ -91,5 +91,5 @@ than a new design each time.
 | Hot & Cold | a game, thin |
 | Cascade | **fixed** — options carry safe/bold stakes |
 | Signal | **fixed** — the dials are now an inference from split evidence; each player is told two and must read the third |
-| Blind Draw | **fixed** — three spendable glimpses: A's line shows for 400 ms, and the supply is the cost |
-| Trade | **fixed** — each player has a secret value table, so agreeing has a price and the negotiation is a trade |
+| Blind Draw | **fixed** — spendable glimpses (A's line shows for 400 ms); 2026-12-17 restructure: three-shape run, supply shrinks 3 → 2 → 1 across acts, drawer-judged bands bank 0/1/2 points against a 4-read goal, win/lose named |
+| Trade | **fixed** — each player has a secret value table, so agreeing has a price; 2026-12-17 restructure: bank 16 combined points across three acts (60s → 45s → 30s clocks), win/lose named, deciding round shown |

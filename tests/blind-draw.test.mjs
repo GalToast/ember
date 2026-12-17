@@ -22,6 +22,18 @@ import {
   HIT_RADIUS,
   WORDS,
   bandValue,
+  judgeCopy,
+  beginRun,
+  nextRound,
+  actForRound,
+  glimpsesForRound,
+  bandPoints,
+  runOutcome,
+  goalLine,
+  runTotal,
+  GOAL_READS,
+  RUN_ROUNDS,
+  GLIMPSE_ACTS,
 } from '../src/lib/minigames/blind-draw.ts';
 
 let pass = 0;
@@ -203,6 +215,64 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
 {
   check('the same seed deals the same word', initRound(7).word === initRound(7).word);
   check('scoring is stable for identical input', scoreStroke(line(), line()) === scoreStroke(line(), line()));
+}
+
+// ---- the run: goal, acts, shrinking supply, win/lose (2026-12-17 restructure) ------------------
+{
+  check('a run is three shapes with a target', RUN_ROUNDS === 3 && GOAL_READS === 4);
+  check('bands become points 0 / 1 / 2', bandPoints('not it') === 0 && bandPoints('close') === 1 && bandPoints('you read my hand') === 2);
+  check('glimpses shrink across the acts', GLIMPSE_ACTS.map((a) => a.glimpses).join(',') === '3,2,1' && glimpsesForRound(0) === 3 && glimpsesForRound(1) === 2 && glimpsesForRound(2) === 1);
+  check('act labels announced in order', GLIMPSE_ACTS.map((a) => a.label).join(' < ') === 'Warm-up < Pressure < Edge');
+  check('each shape gets its own word', initRound(5, 0).word !== initRound(5, 1).word, [initRound(5, 0).word, initRound(5, 1).word]);
+
+  const strokeAt = (dy = 0.2) => line().map((p) => ({ x: p.x, y: p.y + dy }));
+  const judge = (round, band) => {
+    let r = submitDraw(round, line());
+    r = { ...r, phase: 'copy' };
+    r = submitCopy(r, strokeAt());
+    return judgeCopy(r, band);
+  };
+
+  let r = beginRun(5);
+  check('beginRun starts in play on shape 1 with 3 glimpses', r.phase === 'draw' && r.roundIndex === 0 && r.glimpsesLeft === 3 && r.scores.length === 0 && r.won === null, { phase: r.phase, idx: r.roundIndex, g: r.glimpsesLeft });
+
+  r = judge(r, 'close');
+  check('judging banks the band as points for the shape', r.phase === 'reveal' && r.scores[0] === 1, r.scores);
+  r = nextRound(r);
+  check('nextRound opens shape 2 in play with the act supply', r.phase === 'draw' && r.roundIndex === 1 && r.glimpsesLeft === 2 && r.scores[0] === 1, { phase: r.phase, idx: r.roundIndex, g: r.glimpsesLeft, scores: r.scores });
+  r = judge(r, 'you read my hand');
+  check('a read is worth two points', r.scores[1] === 2, r.scores);
+  r = nextRound(r);
+  check('shape 3 is the last shape with one glimpse', r.roundIndex === 2 && r.glimpsesLeft === 1, { idx: r.roundIndex, g: r.glimpsesLeft });
+  r = judge(r, 'close');
+  check('three shapes banked 1+2+1', runTotal(r.scores) === 4, r.scores);
+  const beforeEnd = runOutcome(r);
+  check('the run reaches its goal', beforeEnd.won === true && beforeEnd.total === 4 && beforeEnd.goal === GOAL_READS, beforeEnd);
+  r = nextRound(r);
+  check('after shape 3 the run ends with a win', r.phase === 'end' && r.won === true, { phase: r.phase, won: r.won });
+  check('the payoff names the goal and the win', /you read each other/.test(goalLine(r)) && goalLine(r).includes('4'), goalLine(r));
+
+  // missable: three "not it" bands lose the run
+  let l = beginRun(11);
+  l = judge(l, 'not it');
+  l = nextRound(l);
+  l = judge(l, 'not it');
+  l = nextRound(l);
+  l = judge(l, 'not it');
+  l = nextRound(l);
+  check('three missed reads end as a loss', l.phase === 'end' && l.won === false, { phase: l.phase, won: l.won });
+  check('a lost run says how short it fell, not a judgement', /short, not this time/.test(goalLine(l)) && !/fail|bad|wrong/i.test(goalLine(l)), goalLine(l));
+
+  // retry keeps the drawer's best band for the shape
+  let rt = beginRun(13);
+  rt = submitDraw(rt, line());
+  rt = { ...rt, phase: 'copy' };
+  rt = submitCopy(rt, strokeAt());
+  rt = judgeCopy(rt, 'you read my hand');
+  rt = retry(rt);
+  rt = submitCopy({ ...rt, phase: 'copy' }, strokeAt());
+  rt = judgeCopy(rt, 'not it');
+  check('a retried shape keeps its best judged band', rt.scores[0] === 2, rt.scores);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

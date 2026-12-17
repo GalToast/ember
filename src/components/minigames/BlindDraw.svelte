@@ -24,6 +24,13 @@
     bandValue,
     judgeCopy,
     verdictLine,
+    beginRun,
+    nextRound,
+    actForRound,
+    runOutcome,
+    goalLine,
+    GOAL_READS,
+    RUN_ROUNDS,
     type Round,
     type Stroke,
   } from '../../lib/minigames/blind-draw';
@@ -38,20 +45,28 @@
 
   const path = $derived(toSvgPoints(draft));
   const aPath = $derived(round.a ? toSvgPoints(round.a) : '');
+  const act = $derived(actForRound(round.roundIndex));
+  const outcome = $derived(runOutcome(round));
 
   // ONE RESTART RULE across the six games: "again" puts you back IN PLAY, not back on the rules screen.
   // A Life is the only exception, and it is not an exception to the rule — re-dealing the two secret
   // objectives IS gameplay, so its veils are the playable state. Blind Draw was the odd one out here: it
   // returned to the intro and made the player tap Begin again for no reason.
   const newRound = () => {
-    round = beginRound(initRound(Math.floor(Math.random() * 1000)));
+    round = beginRun(Math.floor(Math.random() * 1000));
     draft = [];
     warmth = 0;
   };
 
   const begin = () => {
-    round = beginRound(round);
+    round = beginRun(round.seed);
     draft = [];
+  };
+
+  const advanceRun = () => {
+    round = nextRound(round);
+    draft = [];
+    warmth = 0;
   };
 
   const pointFrom = (el: SVGSVGElement, ev: PointerEvent) => {
@@ -131,17 +146,21 @@
 <div class="bd" data-testid="blind-draw" data-phase={round.phase}>
   <header class="top">
     <button class="exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
-    <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `shape ${round.attempt + 1}`}</span>
+    <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'end' ? 'the result' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `${act.label} · shape ${round.roundIndex + 1} of ${RUN_ROUNDS}`}</span>
   </header>
 
-  <EmberThread id="blind-draw" energy={round.phase === 'intro' ? 0.32 : round.phase === 'reveal' ? 0.32 : 0.78} />
+  <EmberThread id="blind-draw" energy={round.phase === 'intro' ? 0.32 : round.phase === 'reveal' || round.phase === 'end' ? 0.32 : 0.78} />
+
+  {#if round.phase !== 'intro' && round.phase !== 'end'}
+    <p class="goal" data-testid="blind-draw-goal">the goal: bank {GOAL_READS} reads across {RUN_ROUNDS} shapes · you have {outcome.total}</p>
+  {/if}
 
   {#if round.phase === 'intro'}
     <div class="panel">
       <h1>Blind Draw</h1>
       <p class="rule">One of you draws the shape. The other copies it without ever seeing it — only warmth.</p>
       <p class="word" data-testid="blind-draw-word">{round.word}</p>
-      <p class="hint">Hand the phone to whoever draws first. Neither of you shows the other the screen.</p>
+      <p class="hint">Three shapes, three acts: 3 glimpses, then 2, then 1. After each copy the drawer says how close it landed — bank {GOAL_READS} reads together to win the run. Hand the phone to whoever draws first.</p>
       <button class="primary" type="button" data-testid="blind-draw-begin" onclick={begin}>Start</button>
     </div>
   {:else if round.phase === 'draw'}
@@ -250,7 +269,18 @@
       {#if round.attempt < 1}
         <button class="primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
       {/if}
-      <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
+      <button class="primary" type="button" data-testid="blind-draw-next" onclick={advanceRun}>{round.roundIndex + 1 < RUN_ROUNDS ? `Next shape (${round.roundIndex + 2} of ${RUN_ROUNDS})` : 'See the result'}</button>
+      <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New run</button>
+    </div>
+  {:else if round.phase === 'end'}
+    <div class="panel">
+      <p class="outcome" data-testid="blind-draw-outcome">{outcome.won ? 'You read each other' : 'Not this time'}</p>
+      <p class="line" data-testid="blind-draw-goal-line">{goalLine(round)}</p>
+      <p class="best" data-testid="blind-draw-bank">{outcome.total} / {outcome.goal} reads across {RUN_ROUNDS} shapes</p>
+      <div class="actions">
+        <button class="primary" type="button" data-testid="blind-draw-again" onclick={newRound}>Again</button>
+        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+      </div>
     </div>
   {/if}
 </div>
@@ -301,6 +331,8 @@
   .key.theirs { border-top-style: dashed; border-color: rgba(255, 255, 255, 0.45); }
   .key.yours { border-color: var(--ember); }
   .best { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
+  .goal { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .outcome { margin: 0; text-align: center; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
 
   .score { margin: 6px 0 0; text-align: center; font-size: clamp(40px, 11vmin, 64px); font-weight: 800; line-height: 1; }
   .line { margin: 0; text-align: center; font-size: 15px; max-width: 34ch; align-self: center; }

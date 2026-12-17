@@ -55,6 +55,35 @@ export const NEGOTIATE_MS = 60_000;
 export const ROUNDS = 3;
 export const DEAL_SIZE = 3;
 
+/**
+ * THE RUN'S TARGET (games-structure template). Across the three rounds each side banks its OWN secret value
+ * for every shared prompt it settles on; the pair's combined haul has to reach GOAL_POINTS. 16 is reachable
+ * (three agreed rounds average about 6 combined each) and missable: an expired round pays nothing to either
+ * of you, so two timeouts usually sink the goal.
+ */
+export const GOAL_POINTS = 16;
+
+export interface TradeAct {
+  n: 1 | 2 | 3;
+  label: string;
+  /** how long the negotiation clock runs in this act */
+  clockMs: number;
+}
+
+/** Three announced acts with rising pressure: the negotiation clock shrinks every round. */
+export const CLOCK_BY_ROUND = [NEGOTIATE_MS, 45_000, 30_000] as const;
+export const ACTS: TradeAct[] = [
+  { n: 1, label: 'Warm-up', clockMs: CLOCK_BY_ROUND[0] },
+  { n: 2, label: 'Pressure', clockMs: CLOCK_BY_ROUND[1] },
+  { n: 3, label: 'Edge', clockMs: CLOCK_BY_ROUND[2] },
+];
+export function actForRound(roundIndex: number): TradeAct {
+  return ACTS[Math.max(0, Math.min(ROUNDS - 1, Math.floor(roundIndex)))] ?? ACTS[0];
+}
+export function clockForRound(roundIndex: number): number {
+  return actForRound(roundIndex).clockMs;
+}
+
 export type Outcome = 'free' | 'agreed' | 'expired';
 
 /**
@@ -83,12 +112,20 @@ export interface Round {
 
 export interface TradeState {
   phase: Phase;
+  /** the seed this run was dealt from — every round derives its deal + values from it */
+  seed: number;
   roundIndex: number;
   rounds: Round[];
   /** the order the active player is building, most wanted first */
   draft: PromptId[];
   /** which player is ranking: 0 = one, 1 = two */
   ranker: 0 | 1;
+  /** combined value to bank over the run */
+  goal: number;
+  /** set when the run ends: reached the goal or not */
+  won: boolean | null;
+  /** the round that contributed most to the final total (null when nothing scored) */
+  decidedBy: number | null;
 }
 
 const shuffle = (ids: PromptId[], seed: number): PromptId[] => {
@@ -127,22 +164,35 @@ export function dealValues(seed: number, roundIndex: number, dealIds: PromptId[]
 }
 
 export function initTrade(): TradeState {
-  return { phase: 'intro', roundIndex: 0, rounds: [], draft: [], ranker: 0 };
+  return { phase: 'intro', seed: 0, roundIndex: 0, rounds: [], draft: [], ranker: 0, goal: GOAL_POINTS, won: null, decidedBy: null };
+}
+
+function freshRound(seed: number, roundIndex: number): Round {
+  const dealIds = deal(seed, roundIndex);
+  return {
+    deal: dealIds,
+    a: null,
+    b: null,
+    pick: null,
+    outcome: null,
+    msLeft: clockForRound(roundIndex),
+    values: dealValues(seed, roundIndex, dealIds),
+    scored: null,
+  };
 }
 
 export function beginTrade(state: TradeState, seed: number): TradeState {
   return {
     ...state,
     phase: 'rank',
+    seed,
     roundIndex: 0,
     ranker: 0,
     draft: [],
-    rounds: [
-      (() => {
-        const dealIds = deal(seed, 0);
-        return { deal: dealIds, a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS, values: dealValues(seed, 0, dealIds), scored: null };
-      })(),
-    ],
+    goal: GOAL_POINTS,
+    won: null,
+    decidedBy: null,
+    rounds: [freshRound(seed, 0)],
   };
 }
 
@@ -270,20 +320,17 @@ export function settle(state: TradeState, promptId: PromptId): TradeState {
 export function playRound(state: TradeState): TradeState {
   if (state.phase !== 'play') return state;
   const next = state.roundIndex + 1;
-  if (next >= ROUNDS) return { ...state, phase: 'end' };
+  if (next >= ROUNDS) {
+    const progress = goalProgress(state);
+    return { ...state, phase: 'end', won: progress.hit, decidedBy: decidingRoundIndex(state) };
+  }
   return {
     ...state,
     phase: 'rank',
     roundIndex: next,
     ranker: 0,
     draft: [],
-    rounds: [
-      ...state.rounds,
-      (() => {
-        const dealIds = deal(1, next);
-        return { deal: dealIds, a: null, b: null, pick: null, outcome: null, msLeft: NEGOTIATE_MS, values: dealValues(1, next, dealIds), scored: null };
-      })(),
-    ],
+    rounds: [...state.rounds, freshRound(state.seed, next)],
   };
 }
 
@@ -307,6 +354,43 @@ export function tally(state: TradeState): Tally {
     t.tookB += r.scored?.b ?? 0;
   }
   return t;
+}
+
+/** Where the run stands against its target: what the pair has banked so far. */
+export function goalProgress(state: TradeState): { total: number; goal: number; remaining: number; hit: boolean } {
+  const t = tally(state);
+  const total = t.tookA + t.tookB;
+  const goal = state.goal > 0 ? state.goal : GOAL_POINTS;
+  return { total, goal, remaining: Math.max(0, goal - total), hit: total >= goal };
+}
+
+/** The single beat that decided the run: the round that banked the most combined value. */
+export function decidingRoundIndex(state: TradeState): number | null {
+  let best: number | null = null;
+  let bestScore = -1;
+  state.rounds.forEach((r, i) => {
+    if (!r.outcome) return;
+    const score = (r.scored?.a ?? 0) + (r.scored?.b ?? 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best;
+}
+
+export type TradeOutcome = 'won' | 'lost';
+
+export function outcomeOf(state: TradeState): TradeOutcome | null {
+  if (state.phase !== 'end') return null;
+  return (state.won ?? goalProgress(state).hit) ? 'won' : 'lost';
+}
+
+/** The payoff, named: what you built together and whether it reached the target. */
+export function goalLine(state: TradeState): string {
+  const p = goalProgress(state);
+  if (p.hit) return `You banked ${p.total} of ${p.goal} — you did it.`;
+  return `You banked ${p.total} of ${p.goal} — ${p.remaining} short, not this time.`;
 }
 
 /** Counts and a question. No verdict, no index. */

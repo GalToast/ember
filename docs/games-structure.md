@@ -68,5 +68,5 @@ and the glimpse as an escalating supply rather than a fixed three).
 | Cascade | **restructured to the template** — goal, three acts, beat, win/lose |
 | Hot & Cold | **restructured** — one shared tap pocket for the whole run, a goal (all three spots), closer/farther feedback, win or loss |
 | Signal | **restructured** — four rounds, a goal (24 of 36 reads), two acts where the evidence NARROWS, win or lose |
-| Trade, Blind Draw | still tallies; each gets the template next |
+| Trade, Blind Draw | **restructured** — Trade: bank 16 combined points across three acts (60 s → 45 s → 30 s clocks) with named win/lose; Blind Draw: three-shape run with shrinking glimpses (3 → 2 → 1) and a 4-read goal the drawer judges |
 | A Life | already structured like a game; untouched |

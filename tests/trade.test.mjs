@@ -23,6 +23,15 @@ import {
   DEAL_SIZE,
   ROUNDS,
   NEGOTIATE_MS,
+  GOAL_POINTS,
+  ACTS,
+  actForRound,
+  clockForRound,
+  CLOCK_BY_ROUND,
+  goalProgress,
+  decidingRoundIndex,
+  goalLine,
+  outcomeOf,
 } from '../src/lib/minigames/trade.ts';
 
 let pass = 0;
@@ -224,6 +233,60 @@ const check = (name, ok, detail) => {
   const a = beginTrade(initTrade(), 21);
   const b = beginTrade(initTrade(), 21);
   check('the same seed opens the same deal', JSON.stringify(a.rounds[0].deal) === JSON.stringify(b.rounds[0].deal));
+}
+
+// ---- the run: goal, acts, win/lose (2026-12-17 restructure) ------------------------------------
+{
+  check('the run has a goal to miss', GOAL_POINTS === 16 && initTrade().goal === GOAL_POINTS);
+  check('three acts announced with shrinking clocks', ACTS.map((a) => a.label).join(' < ') === 'Warm-up < Pressure < Edge' && clockForRound(0) > clockForRound(1) && clockForRound(1) > clockForRound(2), ACTS);
+  check('the clock for a round is the act clock', clockForRound(0) === CLOCK_BY_ROUND[0] && clockForRound(2) === CLOCK_BY_ROUND[2]);
+  check('begin resets the run outcome', beginTrade(initTrade(), 5).won === null && beginTrade(initTrade(), 5).decidedBy === null);
+
+  // play a whole run through the real reducer: settle on the richest prompt each round
+  let g = beginTrade(initTrade(), 31);
+  for (let r = 0; r < ROUNDS; r++) {
+    const round = g.rounds[g.roundIndex];
+    const d = round.deal;
+    const richest = d.slice().sort((x, y) => (round.values.a[y] + round.values.b[y]) - (round.values.a[x] + round.values.b[x]))[0];
+    check(`round ${r + 1} draws from the run seed`, round.deal.join() === deal(31, r).join(), { got: round.deal, want: deal(31, r) });
+    check(`round ${r + 1} starts on its act's clock`, round.msLeft === CLOCK_BY_ROUND[r], { msLeft: round.msLeft, want: CLOCK_BY_ROUND[r] });
+    g = rank(g, d[1], 0);
+    g = commitRank(g);
+    g = passVeil(g);
+    g = rank(g, d[2], 0);
+    g = commitRank(g);
+    if (sameTop(g)) g = openNegotiation(g);
+    else g = settle(g, richest);
+    g = playRound(g);
+  }
+  const tp = tally(g);
+  const total = tp.tookA + tp.tookB;
+  check('three rounds end the run', g.phase === 'end', g.phase);
+  check('the run banks what both sides took', total > 0 && total === tp.tookA + tp.tookB, { total, tp });
+  check('the run is won or lost against the goal', g.won === (total >= GOAL_POINTS), { won: g.won, total, goal: GOAL_POINTS });
+  check('outcomeOf names the result', outcomeOf(g) === (total >= GOAL_POINTS ? 'won' : 'lost'), outcomeOf(g));
+  check('goalLine names the target and the result', goalLine(g).includes(`of ${GOAL_POINTS}`) && (total >= GOAL_POINTS ? /did it/.test(goalLine(g)) : /short/.test(goalLine(g))), goalLine(g));
+  check('goalProgress tracks the banked total', goalProgress(g).total === total && goalProgress(g).hit === (total >= GOAL_POINTS));
+  const combos = g.rounds.map((r) => (r.scored?.a ?? 0) + (r.scored?.b ?? 0));
+  const expectedDecider = combos.indexOf(Math.max(...combos));
+  check('the deciding round is the one that banked most', decidingRoundIndex(g) === expectedDecider, { got: decidingRoundIndex(g), expectedDecider, combos });
+}
+
+// ---- missable: expiry pays nothing, so three timeouts lose the run -----------------------------
+{
+  let g = beginTrade(initTrade(), 41);
+  for (let r = 0; r < ROUNDS; r++) {
+    const d = g.rounds[g.roundIndex].deal;
+    g = rank(g, d[0], 0);
+    g = commitRank(g);
+    g = passVeil(g);
+    g = rank(g, d[1], 0);
+    g = commitRank(g);
+    g = tick(g, NEGOTIATE_MS + 50);
+    g = playRound(g);
+  }
+  check('three expired rounds lose the run', g.phase === 'end' && g.won === false, { phase: g.phase, won: g.won });
+  check('a lost run says how short it fell without shaming the couple', /short, not this time/.test(goalLine(g)) && !/fail|bad|wrong/i.test(goalLine(g)), goalLine(g));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

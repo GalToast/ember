@@ -11,10 +11,18 @@
 export type Point = { x: number; y: number };
 export type Stroke = Point[];
 
-export type Phase = 'intro' | 'draw' | 'veil' | 'copy' | 'reveal' | 'judge';
+export type Phase = 'intro' | 'draw' | 'veil' | 'copy' | 'reveal' | 'judge' | 'end';
 
 export interface Round {
   phase: Phase;
+  /** the run's seed; each shape derives its word from this + roundIndex */
+  seed: number;
+  /** this shape's index inside the run (0..RUN_ROUNDS-1) */
+  roundIndex: number;
+  /** band points banked for the shapes judged so far (index = roundIndex) */
+  scores: number[];
+  /** set when the run ends: reached GOAL_READS or not */
+  won: boolean | null;
   word: string;
   /** player A's stroke — never rendered while B is copying */
   a: Stroke | null;
@@ -29,6 +37,8 @@ export interface Round {
   band: string | null;
   /** the ordered value of the band, 0..1 */
   bandValue: number | null;
+  /** best band value the drawer has given this shape across its attempts (drawer-authoritative) */
+  judgedBest: number;
   /**
    * GLIMPSES: the spendable resource. Three per round, each revealing A's stroke for a moment. They turn an
    * impossible copy into a decision — spend them and the copy is easier but says less; save them and the score
@@ -44,6 +54,32 @@ export interface Round {
 /** How many glimpses a round allows, and how long each lasts. */
 export const GLIMPSES = 3;
 export const GLIMPSE_MS = 400;
+
+/**
+ * THE RUN (games-structure template): three shapes (acts) with a shrinking glimpse supply and a target the
+ * pair can miss. Round 0 gives 3 glimpses, round 1 gives 2, round 2 gives 1 — the resource escalates instead
+ * of refilling identically, so spending them early costs the shapes that come after.
+ */
+export const RUN_ROUNDS = 3;
+export const GLIMPSE_ACTS = [
+  { n: 1, label: 'Warm-up', glimpses: 3 },
+  { n: 2, label: 'Pressure', glimpses: 2 },
+  { n: 3, label: 'Edge', glimpses: 1 },
+] as const;
+export function actForRound(roundIndex: number) {
+  return GLIMPSE_ACTS[Math.max(0, Math.min(RUN_ROUNDS - 1, Math.floor(roundIndex)))] ?? GLIMPSE_ACTS[0];
+}
+export function glimpsesForRound(roundIndex: number): number {
+  return actForRound(roundIndex).glimpses;
+}
+
+/** The drawer's band in points: not it 0, close 1, you read my hand 2. */
+export function bandPoints(band: string | null): number {
+  return Math.round(bandValue(band ?? '') * 2);
+}
+
+/** Combined band points needed to win the run. Max 6; one 'you read my hand' + two 'close' = 4. */
+export const GOAL_READS = 4;
 
 /** How far from A's line a point may sit and still count. 6% of the canvas. */
 export const HIT_RADIUS = 0.06;
@@ -64,10 +100,15 @@ export const WORDS = [
   'a crescent moon',
 ];
 
-export function initRound(seed = 0): Round {
+export function initRound(seed = 0, roundIndex = 0): Round {
+  const index = Math.max(0, Math.min(RUN_ROUNDS - 1, Math.floor(roundIndex)));
   return {
     phase: 'intro',
-    word: WORDS[Math.abs(Math.floor(seed)) % WORDS.length],
+    seed: Math.floor(seed),
+    roundIndex: index,
+    scores: [],
+    won: null,
+    word: WORDS[(Math.abs(Math.floor(seed)) + index * 5) % WORDS.length],
     a: null,
     b: null,
     attempt: 0,
@@ -75,10 +116,16 @@ export function initRound(seed = 0): Round {
     score: null,
     band: null,
     bandValue: null,
-  glimpsesLeft: GLIMPSES,
-  flashMs: 0,
-  glimpsesUsed: 0,
+    judgedBest: 0,
+    glimpsesLeft: glimpsesForRound(index),
+    flashMs: 0,
+    glimpsesUsed: 0,
   };
+}
+
+/** Start (or restart) a run IN PLAY: shape 1 of RUN_ROUNDS, draw phase, fresh supply. */
+export function beginRun(seed = 0): Round {
+  return beginRound(initRound(seed, 0));
 }
 
 export function bandValue(band: string): number {
@@ -154,23 +201,29 @@ export function submitCopy(round: Round, stroke: Stroke): Round {
    * percentage appeared the couple stopped looking at each other. The bands are ordered, the drawer's word wins,
    * and `best` now means "the best band you were given", not "the best fraction you hit".
    */
-  export function judgeCopy(round: Round, band: string): Round {
-    if (round.phase !== 'judge') return round;
-    const value = bandValue(band);
-    return {
-      ...round,
-      phase: 'reveal',
-      band,
-      bandValue: value,
-      best: Math.max(round.best ?? 0, value),
-    };
-  }
+export function judgeCopy(round: Round, band: string): Round {
+  if (round.phase !== 'judge') return round;
+  const value = bandValue(band);
+  const judgedBest = Math.max(round.judgedBest ?? 0, value);
+  // the drawer's word banks this shape's points; a retried shape keeps its best judged band
+  const scores = round.scores.slice(0, round.roundIndex);
+  scores[round.roundIndex] = Math.round(judgedBest * 2);
+  return {
+    ...round,
+    phase: 'reveal',
+    band,
+    bandValue: value,
+    judgedBest,
+    scores,
+    best: Math.max(round.best ?? 0, value),
+  };
+}
 
   /** The one retry: back to copy with A's stroke kept, B's erased. */
-  export function retry(round: Round): Round {
-    if (round.phase !== 'judge' && round.phase !== 'reveal' || round.attempt >= 1) return round;
-  // a retry is a fresh attempt, so the glimpses come back: the point of a retry is "try again properly"
-  return { ...round, phase: 'copy', b: null, score: null, attempt: 1, glimpsesLeft: GLIMPSES, glimpsesUsed: 0, flashMs: 0 };
+export function retry(round: Round): Round {
+  if ((round.phase !== 'judge' && round.phase !== 'reveal') || round.attempt >= 1) return round;
+  // a retry is a fresh attempt, so this shape's glimpse allowance comes back: the point of a retry is "try again properly"
+  return { ...round, phase: 'copy', b: null, score: null, attempt: 1, glimpsesLeft: glimpsesForRound(round.roundIndex), glimpsesUsed: 0, flashMs: 0 };
 }
 
 /** Distance from a point to a segment, the primitive everything here is built on. */
@@ -212,6 +265,55 @@ export function warmthAt(a: Stroke, p: Point): number {
   const d = distanceToStroke(p, a);
   const span = HIT_RADIUS * 2;
   return Math.max(0, Math.min(1, 1 - d / span));
+}
+
+/** Total band points banked across the run's judged shapes. */
+export function runTotal(scores: number[]): number {
+  return scores.reduce((sum, points) => sum + (Number.isFinite(points) ? points : 0), 0);
+}
+
+export interface RunOutcome {
+  won: boolean;
+  total: number;
+  goal: number;
+  remaining: number;
+  /** the shape that banked the most points (null when nothing scored) */
+  decidedBy: number | null;
+}
+
+/** Where the run stands against its target. */
+export function runOutcome(round: Round): RunOutcome {
+  const total = runTotal(round.scores);
+  let decidedBy: number | null = null;
+  let best = 0;
+  round.scores.forEach((points, i) => {
+    if (points > best) {
+      best = points;
+      decidedBy = i;
+    }
+  });
+  return { won: total >= GOAL_READS, total, goal: GOAL_READS, remaining: Math.max(0, GOAL_READS - total), decidedBy };
+}
+
+/**
+ * Move the run on after a judged shape: the next shape in play (draw phase, its act's glimpse supply), or
+ * the end state with the verdict when the last shape of the run has been judged.
+ */
+export function nextRound(round: Round): Round {
+  if (round.phase !== 'reveal') return round;
+  const nextIndex = round.roundIndex + 1;
+  if (nextIndex >= RUN_ROUNDS) {
+    return { ...round, phase: 'end', won: runOutcome(round).won };
+  }
+  const next = beginRound(initRound(round.seed, nextIndex));
+  return { ...next, scores: round.scores.slice(), won: round.won };
+}
+
+/** The payoff, named: what you banked together and whether it reached the target. */
+export function goalLine(round: Round): string {
+  const outcome = runOutcome(round);
+  if (outcome.won) return `You banked ${outcome.total} of ${outcome.goal} reads — you read each other.`;
+  return `You banked ${outcome.total} of ${outcome.goal} reads — ${outcome.remaining} short, not this time.`;
 }
 
 /** The verdict as a sentence, from the drawer's band. No percentage in the headline. */
