@@ -30,9 +30,9 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
+  await page.getByTestId('dock-more').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await stepThroughSplash(page); // no-op on play since splash-first
-  await page.waitForTimeout(400);
+  await page.getByTestId('tokens').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 
   // 1. token display exists: both players at 3
   const tokens = await page.getByTestId('tokens').textContent();
@@ -43,7 +43,7 @@ function check(name, cond, detail = '') {
   // 2. spend a token: request banner appears, skip/soften remain available
   await page.getByTestId('dock-more').click();
   await page.getByTestId('token').click();
-  await page.waitForTimeout(400);
+  await page.getByTestId('command-banner').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('request banner shows', await page.getByTestId('command-banner').count() === 1);
   check('request card belongs to the requesting player', await page.getByTestId('card').evaluate(el => el.classList.contains('p2')));
   check('banner preserves skip and soften', /skip or soften/i.test(await page.getByTestId('command-banner').textContent() || ''));
@@ -57,7 +57,7 @@ function check(name, cond, detail = '') {
 
   // 4. done -> normal dock returns, skip/soften/never-again back
   await page.getByTestId('next').click();
-  await page.waitForTimeout(400);
+  await page.getByTestId('skip').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('dock restored after command', await page.getByTestId('skip').count() === 1 && await page.locator('.btn-ghost', { hasText: 'Soften' }).count() === 1);
 
   // 5. token state survives reload (mid-night persistence)
@@ -65,9 +65,9 @@ function check(name, cond, detail = '') {
   check('token state persisted', stored.tokens && typeof stored.tokens.a === 'number' && typeof stored.turn === 'string', JSON.stringify(stored.tokens) + ' turn=' + stored.turn);
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(500);
+  await page.locator('button', { hasText: /Resume/i }).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.locator('button', { hasText: /Resume/i }).click();
-  await page.waitForTimeout(500);
+  await page.getByTestId('tokens').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   const afterReload = await page.getByTestId('tokens').textContent();
   check('tokens survive resume', /2/.test(afterReload || ''), afterReload || '');
 
@@ -76,9 +76,9 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.waitForTimeout(400);
+  await page.getByTestId('token-finale').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.getByTestId('finish').click();
-  await page.waitForTimeout(500);
+  await page.getByTestId('token-finale').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   const finale = await page.getByTestId('token-finale').count();
   check('unspent-token finale shows', finale === 1);
   const finaleText = await page.getByTestId('token-finale').textContent() || '';
