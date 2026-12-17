@@ -804,6 +804,7 @@
     border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
     font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
   .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .consent-chip:focus-within { outline: 2px solid #fff; outline-offset: 2px; border-radius: 10px; }
   .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
