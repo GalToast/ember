@@ -74,12 +74,14 @@
   let shelf = $state<Shelf>(loadShelfFromStorage());
   // Partner-left prompt (solo Stage-3 delivery): oldest drawable wins this
   // session; name-the-tension prompts seed the journal (in-memory only).
-  const initialPrompts: PracticePrompt[] = solo ? drawablePrompts(loadPromptsFromStorage()) : [];
-  let prompts = $state<PracticePrompt[]>(initialPrompts);
+  let prompts = $state<PracticePrompt[]>([]);
+  let journal = $state('');
+  $effect(() => {
+    const initial = solo ? drawablePrompts(loadPromptsFromStorage()) : [];
+    prompts = initial;
+    journal = initial[0]?.skill === 'name-the-tension' ? initial[0].text : '';
+  });
   const activePrompt = $derived(prompts[0] ?? null);
-  let journal = $state(
-    initialPrompts[0]?.skill === 'name-the-tension' ? initialPrompts[0].text : '',
-  ); // solo drill: naming the tension dampens the pull (never persisted)
 
   function dismissPrompt() {
     if (!activePrompt) return;
@@ -101,7 +103,7 @@
   // tremble — smooth steady drags are safe, yanks are not. Release short =
   // snap-back abort (priced scrape when dragged >10px; tap = select).
   let isDragging = $state(false);
-  let dragId: string | null = null;
+  let dragId = $state<string | null>(null);
   let dragDx = $state(0);
   let dragDy = $state(0);
   let dragW = 100;

@@ -1090,7 +1090,7 @@
     .start-btn { height: 44px; }
     /* Short-height: vibe blurbs clamp to one line (titles still name every
        vibe) — the second blurb line cost ~19px at font_scale 1.3. */
-    .mode .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .mode .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .more { margin-top: 6px; }
   }
 
