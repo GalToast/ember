@@ -78,11 +78,24 @@ async function enterCard(page, night) {
     localStorage.setItem('ember.night', JSON.stringify(n));
   }, night);
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(350);
+  await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => /resume|continue|tonight/i.test(x.textContent || '') && x.offsetParent !== null); return !!b || document.querySelector('[data-testid="card"]'); }, null, { timeout: 8000 }).catch(() => {});
   const resume = page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
   if (await resume.count()) await resume.click();
   await page.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(400);
+  // REPLACED fixed wait: sample only once the deal-in scale has settled (box dims stable for ~200ms, card no longer flying).
+  // Stability - not the aspect value itself - is the precondition, so the cover-crop check below keeps its teeth.
+  await page.waitForFunction(() => {
+    const card = document.querySelector('[data-testid="card"]');
+    if (!card || card.classList.contains('flying')) return false;
+    const img = document.querySelector('[data-testid="card-art-open"] img');
+    if (!img || !img.naturalWidth) return true; // no-art leg: settled means deal-in done
+    const r = img.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    const now = [Math.round(r.width), Math.round(r.height)].join(',');
+    if (window.__caLast === now) window.__caStable = (window.__caStable || 0) + 1;
+    else { window.__caLast = now; window.__caStable = 0; }
+    return window.__caStable >= 4;
+  }, null, { timeout: 10000, polling: 50 }).catch(() => {});
 }
 
 (async () => {
@@ -154,16 +167,18 @@ async function enterCard(page, night) {
     const box = await page.getByTestId('card-art-open').boundingBox();
     if (box) {
       await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-      await page.waitForTimeout(120);
+      // REPLACED fixed wait: tilt cleared back to center after the pointer parks at 0.5x (the 0.92 move below is what rotates).
+      await page.waitForFunction(() => { const el = document.querySelector('[data-testid="card-art-open"]'); const v = el ? parseFloat(el.style.getPropertyValue('--tilt-y')) : 0; return !isNaN(v) && Math.abs(v) < 1.5; }, null, { timeout: 5000 }).catch(() => {});
       await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.5);
-      await page.waitForTimeout(250);
+      // REPLACED fixed wait: rotation followed the pointer to 0.92x (tilt rises and holds there).
+      await page.waitForFunction(() => { const el = document.querySelector('[data-testid="card-art-open"]'); const v = el ? parseFloat(el.style.getPropertyValue('--tilt-y')) : 0; return v > 3; }, null, { timeout: 5000 }).catch(() => {});
     }
     const tiltY = await page.locator('[data-testid="card-art-open"]').evaluate((el) => el.style.getPropertyValue('--tilt-y'));
     check('pointer tilt rotates the frame (rotateY follows pointer)', parseFloat(tiltY) > 3, `--tilt-y=${tiltY}`);
 
     // Tap art -> fullscreen stage; close returns.
     await page.getByTestId('card-art-open').click();
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => document.querySelector('[data-testid="card-art-stage"]').open, null, { timeout: 8000 }).catch(() => {});
     const stage = page.getByTestId('card-art-stage');
     check('tap art opens the fullscreen stage', (await stage.evaluate((el) => el.open)) === true);
     const stageImgOk = await page.locator('[data-testid="card-art-stage"] img').evaluate((img) => img.naturalWidth > 0).catch(() => false);
@@ -171,7 +186,7 @@ async function enterCard(page, night) {
     const closeBox = await page.getByTestId('card-art-close').boundingBox();
     check('stage close is thumb-height (>=44px)', !!closeBox && closeBox.height >= 44, closeBox ? `${Math.round(closeBox.height)}px` : 'no box');
     await page.getByTestId('card-art-close').click();
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => document.querySelector('[data-testid="card-art-stage"]') && !document.querySelector('[data-testid="card-art-stage"]').open, null, { timeout: 8000 }).catch(() => {});
     check('stage closes', (await stage.evaluate((el) => el.open)) === false);
 
     // Dock Done/Next + Skip stay thumb-height beside the treated card.
