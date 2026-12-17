@@ -166,6 +166,8 @@
   {:else if round.phase === 'draw'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
     <p class="hint">One stroke. Lift your finger and it is done.</p>
+    <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <svg
       class="canvas"
       viewBox="0 0 100 100"
@@ -203,6 +205,8 @@
       {/if}
     </div>
     <div class="canvas-wrap">
+      <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <svg
         class="canvas copy"
         viewBox="0 0 100 100"

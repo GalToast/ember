@@ -921,10 +921,6 @@
   /* UX pass 2026-12-15: un-clipped. The single horizontal scroller cut the last entries mid-word
      (measured: 'Priva…' at 390px) behind a fade. A small wrap keeps every entry whole and visible
      at phone widths — no mask, no horizontal scroll. */
-  .more-help summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12.5px; list-style: none; }
-  .more-help summary::-webkit-details-marker { display: none; }
-  .more-help ul { margin: 0 0 8px; padding-left: 18px; text-align: left; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
-  .more-help li strong { color: var(--ink); }
   .more {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; width: min(92vw, 560px);
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
