@@ -35,7 +35,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-b').fill('Christen');
 
   // Mixup pool is untagged -> no strike-out block.
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(800); // KEPT ON PURPOSE: proves untagged pool has no strike-out block after splash rendering settles
   check('no strike-out block for untagged pool', (await page.getByTestId('strikeout').count()) === 0);
 
   // Extreme vibe: pool carries tags -> chips render.
@@ -44,7 +44,6 @@ function check(name, cond, detail = '') {
   // Strike-out chips live inside the collapsed safety rails (zero closed-state height — the
   // first screen has no room for a 379px block; measured 344px overflow at 390x844).
   await page.locator('.rails-d summary').click();
-  await page.waitForTimeout(300);
   await page.getByTestId('strikeout').waitFor({ state: 'visible', timeout: 10000 });
   check('strike-out block shows for tagged pool', true);
   check('anal chip present and unpressed', (await page.getByTestId('tag-anal').getAttribute('aria-pressed')) === 'false');
@@ -62,7 +61,7 @@ function check(name, cond, detail = '') {
     return b && !b.hasAttribute('disabled');
   }, null, { timeout: 15000 });
   await page.getByTestId('start').click();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.querySelector('[data-testid="card"]') !== null, null, { timeout: 8000 }).catch(() => {});
   if (await page.getByTestId('begin').count()) await page.getByTestId('begin').click();
   await page.getByTestId('card').waitFor({ state: 'visible', timeout: 10000 });
   const nightRaw = await page.evaluate(() => localStorage.getItem('ember.night'));
@@ -72,7 +71,7 @@ function check(name, cond, detail = '') {
   // Reload + resume: chips state survives via the persisted night.
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /resume/i }).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   await page.getByRole('button', { name: /resume/i }).click();
   await page.getByTestId('card').waitFor({ state: 'visible', timeout: 10000 });
   check('resumed night still shows a card', true);
