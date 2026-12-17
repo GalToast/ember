@@ -179,7 +179,7 @@
     </div>
   {:else if g.phase === 'end'}
     <div class="panel">
-      <p class="outcome" data-testid="trade-outcome">{outcome === 'won' ? 'You did it' : 'Not this time'}</p>
+      <h2 class="outcome" data-testid="trade-outcome">{outcome === 'won' ? 'You did it' : 'Not this time'}</h2>
       <p class="line" data-testid="trade-goal-line">{goalLine(g)}</p>
       <p class="counts" data-testid="trade-counts">{t.free} · {t.agreed} · {t.expired}</p>
       <p class="of">free · agreed · ran out</p>
@@ -197,7 +197,7 @@
   .trade { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
@@ -214,7 +214,7 @@
   .mv:disabled { opacity: 0.3; cursor: default; }
 
   .rack { display: flex; flex-direction: column; gap: 8px; }
-  .worth { display: inline-block; margin-left: 8px; font-size: 11px; font-style: normal; letter-spacing: 0.06em;
+  .worth { display: inline-block; margin-left: 8px; font-size: 12px; font-style: normal; letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--gold, #ffc46b); }
   .worth-line { margin: 0; font-size: 14px; color: var(--gold, #ffc46b); }
   .worth-line.dim { color: var(--ink-dim); }
@@ -225,15 +225,15 @@
   .prompt { margin: 0; text-align: center; font-size: 14px; color: var(--ink-dim); }
   .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .side { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.03); }
-  .sidehead { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .sidehead { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .mini { font-size: 12.5px; line-height: 1.3; color: var(--ink-dim); }
   .mini.top { color: var(--ink); font-weight: 700; }
 
   .played { margin: 0; font-size: clamp(19px, 4.4vmin, 26px); max-width: 30ch; }
-  .goal { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .outcome { margin: 0; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
   .counts { margin: 0; font-size: clamp(34px, 9vmin, 56px); font-weight: 800; line-height: 1; }
-  .of { margin: -4px 0 0; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .of { margin: -4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
   .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }

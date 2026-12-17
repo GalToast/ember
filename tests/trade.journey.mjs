@@ -1,8 +1,3 @@
-/**
- * Trade — played against the built bundle. The rules live in tests/trade.test.mjs (41 assertions);
- * this proves the surface carries them, above all that the other player's ranking is not in the DOM while
- * one of you is ranking in private.
- */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 
@@ -21,7 +16,6 @@ const check = (name, ok, detail) => {
 
 const phase = async () => await page.getByTestId('trade').getAttribute('data-phase');
 
-/** Place every unplaced prompt, in rack order, so a ranking becomes complete. */
 const fill = async () => {
   for (let i = 0; i < 3; i++) {
     const chip = page.locator('[data-testid^="trade-place-"]').first();
@@ -31,7 +25,6 @@ const fill = async () => {
   }
 };
 
-/** One player's turn: fill the order, optionally move the first prompt down, then lock. */
 const rankTurn = async (moveFirstDown) => {
   await fill();
   if (moveFirstDown) {
@@ -61,7 +54,6 @@ check('the other player has no order on screen', (await page.locator('[data-test
 await fill();
 check('a full ranking enables the lock', !(await page.getByTestId('trade-commit').isDisabled()));
 check('the order holds exactly three prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
-// the values are the price of agreeing: you see YOURS while you rank, and never theirs
 check('the ranker sees what each prompt is worth to them', (await page.locator('[data-testid^="trade-worth-"]').count()) >= 1);
 check('every prompt the ranker places shows its worth', (await page.locator('[data-testid^="trade-worth-"]').count()) === 3, await page.locator('[data-testid^="trade-worth-"]').count());
 await page.getByTestId('trade-commit').click();
@@ -89,7 +81,84 @@ check('the round settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
 check('the round shows what it was worth to each of you', /worth \d+ to you and \d+ to them/.test((await page.getByTestId('trade-took').textContent()) || ''), await page.getByTestId('trade-took').textContent());
 
-// ---- the exit works from a live stage ------------------------------------------------
+// ---- continue for rounds 2 and 3 ---------------------------------------------------
+// Round 2: player one ranks, fills, commits, veils, player two ranks with same first prompt
+await page.getByTestId('trade-next').click();
+check('round 2 begins with player one ranking', (await phase()) === 'rank' && /player one/i.test((await page.getByTestId('trade-who').textContent()) || ''));
+
+await fill();
+check('round 2 player one ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
+await page.getByTestId('trade-commit').click();
+check('locking round 2 hands over to the veil', (await phase()) === 'veil');
+check('the veil shows no order', (await page.locator('[data-testid^="trade-rank-"]').count()) === 0);
+await page.getByTestId('trade-veil').click();
+check('player two ranks next', (await phase()) === 'rank' && /player two/i.test((await page.getByTestId('trade-who').textContent()) || ''));
+
+await fill();
+check('round 2 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
+await page.getByTestId('trade-commit').click();
+check('locking round 2 player two opens negotiation', (await phase()) === 'negotiate', await phase());
+check('the clock is counting', /\d+s/.test((await page.getByTestId('trade-clock').textContent()) || ''));
+check('both orders are visible side by side', (await page.locator('[data-testid^="trade-side-"]').count()) === 2);
+
+// Talk it out: settle on the first offered prompt (same top → free pick)
+await page.getByTestId('trade-open').click();
+await page.waitForTimeout(150);
+if ((await phase()) === 'negotiate') {
+  const pick = page.locator('[data-testid^="trade-pick-"]').first();
+  check('an agreed pick is offered', (await pick.count()) === 1);
+  await pick.click();
+}
+check('round 2 settles into play', (await phase()) === 'play', await phase());
+check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
+check('the round shows what it was worth to each of you', /worth \d+ to you and \d+ to them/.test((await page.getByTestId('trade-took').textContent()) || ''), await page.getByTestId('trade-took').textContent());
+
+// Round 3: same pattern
+await page.getByTestId('trade-next').click();
+check('round 3 begins with player one ranking', (await phase()) === 'rank' && /player one/i.test((await page.getByTestId('trade-who').textContent()) || ''));
+
+await fill();
+check('round 3 player one ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
+await page.getByTestId('trade-commit').click();
+check('locking round 3 hands over to the veil', (await phase()) === 'veil');
+check('the veil shows no order', (await page.locator('[data-testid^="trade-rank-"]').count()) === 0);
+await page.getByTestId('trade-veil').click();
+check('player two ranks next', (await phase()) === 'rank' && /player two/i.test((await page.getByTestId('trade-who').textContent()) || ''));
+
+await fill();
+check('round 3 player two ranking has 3 prompts', (await page.locator('[data-testid^="trade-rank-"]').count()) === 3);
+await page.getByTestId('trade-commit').click();
+check('locking round 3 player two opens negotiation', (await phase()) === 'negotiate', await phase());
+check('the clock is counting', /\d+s/.test((await page.getByTestId('trade-clock').textContent()) || ''));
+check('both orders are visible side by side', (await page.locator('[data-testid^="trade-side-"]').count()) === 2);
+
+// Talk it out: settle on the first offered prompt (same top → free pick)
+await page.getByTestId('trade-open').click();
+await page.waitForTimeout(150);
+if ((await phase()) === 'negotiate') {
+  const pick = page.locator('[data-testid^="trade-pick-"]').first();
+  check('an agreed pick is offered', (await pick.count()) === 1);
+  await pick.click();
+}
+check('round 3 settles into play', (await phase()) === 'play', await phase());
+check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
+check('the round shows what it was worth to each of you', /worth \d+ to you and \d+ to them/.test((await page.getByTestId('trade-took').textContent()) || ''), await page.getByTestId('trade-took').textContent());
+
+// After round 3, trade-next lands on phase end
+await page.getByTestId('trade-next').click();
+check('round 3 next lands on phase end', (await phase()) === 'end', await phase());
+
+// Assert outcomes
+check('trade-outcome text matches', /You did it|Not this time/.test((await page.getByTestId('trade-outcome').textContent()) || ''), await page.getByTestId('trade-outcome').textContent());
+check('trade-goal-line includes numbers', /\d/.test((await page.getByTestId('trade-goal-line').textContent()) || ''), await page.getByTestId('trade-goal-line').textContent());
+check('trade-counts visible', (await page.getByTestId('trade-counts').count()) > 0, await page.getByTestId('trade-counts').count());
+check('trade-tally visible', (await page.getByTestId('trade-tally').count()) > 0, await page.getByTestId('trade-tally').count());
+
+// Click trade-again and assert phase back to 'rank' (in play)
+await page.getByTestId('trade-again').click();
+check('phase back to rank (in play)', (await phase()) === 'rank', await phase());
+
+// ---- the exit works from a live stage -----------------------------------------------
 await page.getByTestId('trade-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
 check('the exit returns to the hub', (await page.getByTestId('games-hub').count()) === 1);

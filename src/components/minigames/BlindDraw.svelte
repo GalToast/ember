@@ -235,8 +235,8 @@
     </div>
     <button class="primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
   {:else if round.phase === 'judge'}
-    <p class="score" data-testid="blind-draw-score">{round.band || '—'}</p>
-    <p class="line" data-testid="blind-draw-line">Judge what you see</p>
+    <p class="score" data-testid="blind-draw-score" role="status" aria-live="polite">{round.band || '—'}</p>
+    <p class="line" data-testid="blind-draw-line" role="status" aria-live="polite">Judge what you see</p>
     <svg class="canvas reveal" viewBox="0 0 100 100" preserveAspectRatio="none" data-testid="blind-draw-reveal">
       <polyline class="ink theirs" points={aPath} />
       <polyline class="ink yours" points={round.b ? toSvgPoints(round.b) : ''} />
@@ -252,7 +252,7 @@
       <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
     </div>
   {:else if round.phase === 'reveal'}
-    <p class="score" data-testid="blind-draw-verdict">{verdictLine(round.band)}</p>
+    <p class="score" data-testid="blind-draw-verdict" role="status" aria-live="polite">{verdictLine(round.band)}</p>
     <p class="line" data-testid="blind-draw-line">{revealLine(round.score ?? 0)}</p>
     <svg class="canvas reveal" viewBox="0 0 100 100" preserveAspectRatio="none" data-testid="blind-draw-reveal">
       <polyline class="ink theirs" points={aPath} />
@@ -274,7 +274,7 @@
     </div>
   {:else if round.phase === 'end'}
     <div class="panel">
-      <p class="outcome" data-testid="blind-draw-outcome">{outcome.won ? 'You read each other' : 'Not this time'}</p>
+      <h2 class="outcome" data-testid="blind-draw-outcome">{outcome.won ? 'You read each other' : 'Not this time'}</h2>
       <p class="line" data-testid="blind-draw-goal-line">{goalLine(round)}</p>
       <p class="best" data-testid="blind-draw-bank">{outcome.total} / {outcome.goal} reads across {RUN_ROUNDS} shapes</p>
       <div class="actions">
@@ -289,7 +289,7 @@
   .bd { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
-  .stage { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .stage { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
@@ -324,14 +324,14 @@
   .glimpse { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--edge-strong);
     background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
   .glimpse:disabled { opacity: 0.45; cursor: default; }
-  .flashing { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .flashing { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .ink.glimpse-ink { stroke: rgba(255, 196, 107, 0.85); stroke-dasharray: 3 2; }
   .legend { margin: 2px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--ink-dim); }
   .key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
   .key.theirs { border-top-style: dashed; border-color: rgba(255, 255, 255, 0.45); }
   .key.yours { border-color: var(--ember); }
   .best { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
-  .goal { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .outcome { margin: 0; text-align: center; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
 
   .score { margin: 6px 0 0; text-align: center; font-size: clamp(40px, 11vmin, 64px); font-weight: 800; line-height: 1; }

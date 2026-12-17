@@ -409,7 +409,40 @@ async function auditFocus(page, tag, hard) {
     await page.getByTestId('closer-skip').click();
     await page.waitForTimeout(500);
     surfaces.closerClose = await measure('closer-close');
-    await shot('closer-close');
+
+    // ---- trade measurement
+    if (await page.getByTestId('games-open').count()) { await page.getByTestId('games-open').click(); }
+    await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(300);
+    await page.getByTestId('games-game-trade').click();
+    await page.waitForSelector('[data-testid="trade"]', { state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(500);
+    surfaces.trade = await measure('trade');
+    surfaces.tradeThread = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="ember-thread"]');
+      return el ? el.style.getPropertyValue('--thread-energy').trim() : null;
+    });
+    surfaces.tradeFocus = await auditFocus(page, `${vp.name} trade`, hard);
+    await shot('trade');
+    await page.getByTestId('trade-exit').click();
+    await page.waitForTimeout(400);
+
+    // ---- blind-draw measurement
+    if (await page.getByTestId('games-open').count()) { await page.getByTestId('games-open').click(); }
+    await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(300);
+    await page.getByTestId('games-game-blind-draw').click();
+    await page.waitForSelector('[data-testid="blind-draw"]', { state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(500);
+    surfaces.blindDraw = await measure('blindDraw');
+    surfaces.blindDrawThread = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="ember-thread"]');
+      return el ? el.style.getPropertyValue('--thread-energy').trim() : null;
+    });
+    surfaces.blindDrawFocus = await auditFocus(page, `${vp.name} blind-draw`, hard);
+    await shot('blind-draw');
+    await page.getByTestId('blind-draw-exit').click();
+    await page.waitForTimeout(400);    await shot('closer-close');
 
     // ---- reduced motion: the thread must still be there, just still ----
     const rmCtx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
