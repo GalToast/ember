@@ -48,14 +48,14 @@ async function tabUntil(pred, label, max = 40) {
 }
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
-await page.waitForTimeout(1500);
+await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 15000 }).catch(() => {});
 
 // Splash: Tab to the begin CTA and Enter it (keyboard only).
 const begin = await tabUntil((d) => d.testid === 'begin', 'splash begin');
 if (begin) {
   check('splash begin shows visible focus', begin.focusVisible, begin);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1200);
+  await page.locator('[data-testid="name-a"]').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 }
 
 // Names via Tab + typing.
@@ -76,7 +76,7 @@ const vibe = await tabUntil((d) => d.testid === 'mode-mixup', 'mixup vibe tile')
 if (vibe) {
   check('vibe tile shows visible focus', vibe.focusVisible, vibe);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.querySelector('[data-testid="mode-mixup"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).catch(() => {});
   const pressed = await page.getByTestId('mode-mixup').getAttribute('aria-pressed');
   check('vibe selected by keyboard (aria-pressed)', pressed === 'true', pressed);
 }
@@ -107,7 +107,7 @@ if (slider) {
 const consent = await tabUntil((d) => d.testid === 'adult-consent', 'adult consent checkbox');
 if (consent) {
   await page.keyboard.press('Space');
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelector('[data-testid="adult-consent"]')?.checked === true, null, { timeout: 5000 }).catch(() => {});
   const checked = await page.evaluate(() => document.querySelector('[data-testid="adult-consent"]')?.checked);
   check('adult consent toggled by keyboard', checked === true, checked);
 }
@@ -119,7 +119,7 @@ if (start) {
   const disabled = await page.getByTestId('start').isDisabled();
   check('start enabled after keyboard setup', !disabled);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1500);
+  await page.getByTestId('card-announce').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
 }
 
 // Play: a card is announced; Next advances it by keyboard.
@@ -129,7 +129,7 @@ const next = await tabUntil((d) => d.testid === 'next', 'next button', 30);
 if (next) {
   check('next shows visible focus', next.focusVisible, next);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1200);
+  { const prev = (await page.getByTestId('card-announce').textContent().catch(() => '')) || ''; await page.waitForFunction((p) => { const el = document.querySelector('[data-testid="card-announce"]'); return !!el && (el.textContent || '') !== p; }, prev, { timeout: 10000 }).catch(() => {}); }
   const announce2 = await page.getByTestId('card-announce').textContent().catch(() => '');
   check('next advanced the card by keyboard', !!announce2 && announce2 !== announce1, { announce1, announce2 });
 }
