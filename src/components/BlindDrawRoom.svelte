@@ -96,6 +96,31 @@
   };
   const onUp = () => (drawing = false);
 
+  // Keyboard pen (audit 2026-12-17 #26): this div is role=button and was pointer-only.
+  // Arrows move a visible pen, Space starts/lifts the stroke, Shift = fine step.
+  let kx = $state(0.5), ky = $state(0.5), penDown = $state(false), keyboardActive = $state(false);
+  const onCanvasKey = (ev: KeyboardEvent) => {
+    if (!canDraw) return;
+    const step = ev.shiftKey ? 0.02 : 0.06;
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      keyboardActive = true;
+      if (!penDown) { penDown = true; drawing = true; draft = [{ x: kx, y: ky }]; }
+      else { penDown = false; drawing = false; }
+      return;
+    }
+    if (ev.key === 'Escape') { penDown = false; drawing = false; return; }
+    let moved = false;
+    if (ev.key === 'ArrowLeft') { kx = Math.max(0, kx - step); moved = true; }
+    else if (ev.key === 'ArrowRight') { kx = Math.min(1, kx + step); moved = true; }
+    else if (ev.key === 'ArrowUp') { ky = Math.max(0, ky - step); moved = true; }
+    else if (ev.key === 'ArrowDown') { ky = Math.min(1, ky + step); moved = true; }
+    if (!moved) return;
+    ev.preventDefault();
+    keyboardActive = true;
+    if (penDown) draft = [...draft, { x: kx, y: ky }];
+  };
+
   /** the drawer draws the word; the copier draws blind */
   const canDraw = $derived((view.phase === 'draw' || view.phase === 'copy') && view.mine);
 
@@ -152,13 +177,15 @@
       data-testid="blind-draw-room-canvas"
       role="button"
       tabindex="0"
-      aria-label={view.phase === 'draw' ? 'draw the word' : 'copy the shape from the word alone'}
+      aria-label={view.phase === 'draw' ? 'draw the word - arrow keys move the pen, space starts and lifts a stroke' : 'copy the shape from the word alone - arrow keys move the pen, space starts and lifts a stroke'}
       onpointerdown={onDown}
       onpointermove={onMove}
       onpointerup={onUp}
       onpointerleave={onUp}
+      onkeydown={onCanvasKey}
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {#if keyboardActive}<circle class="kpen" cx={kx * 100} cy={ky * 100} r="2.4" />{/if}
         {#if draft.length > 1}<polyline class="ink" points={toPath(draft)} />{/if}
       </svg>
     </div>
@@ -211,6 +238,7 @@
   .word { color: var(--ink); text-transform: none; letter-spacing: 0.02em; font-size: 15px; }
   .line { margin: 0; text-align: center; font-size: 14px; }
   .sub { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
+  .kpen { fill: none; stroke: var(--ember-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .canvas { position: relative; height: clamp(220px, 44vh, 360px); border-radius: 16px; border: 1px solid var(--edge-strong); background: rgba(255,255,255,0.03); touch-action: none; cursor: crosshair; }
   .canvas.show { cursor: default; }
   .canvas svg { width: 100%; height: 100%; display: block; }
