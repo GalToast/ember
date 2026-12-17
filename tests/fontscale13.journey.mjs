@@ -71,10 +71,10 @@ const box = (page, sel) => page.evaluate((s) => {
   p1.on('pageerror', (e) => errors.push('setup pageerror: ' + e.message));
   await p1.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(p1);
-  await p1.waitForTimeout(500);
+  await p1.locator('input').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
   const scaled1 = await applyFontScale(p1);
   check('setup: font-scale applied to elements', scaled1 > 100, scaled1 + ' elements');
-  await p1.waitForTimeout(300);
+  await p1.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   check('setup: no horizontal overflow at 1.3', (await hOverflow(p1)) <= 1,
     'overflow=' + (await hOverflow(p1)) + 'px');
   const vw = 360, vh = 780;
@@ -100,12 +100,12 @@ const box = (page, sel) => page.evaluate((s) => {
 
   // Browse surface (census #4): open Browse, re-scale new DOM, chips must fit.
   await p1.locator('[data-testid="browse-open"]').click().catch(() => {});
-  await p1.waitForTimeout(1500);
+  await p1.locator('[data-testid="browse"]').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   const browseShown = await p1.evaluate(() =>
     !!document.querySelector('input[type="search"], [data-testid="browse"]'));
   if (browseShown) {
     await applyFontScale(p1);
-    await p1.waitForTimeout(400);
+  await p1.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     check('browse: no horizontal overflow at 1.3', (await hOverflow(p1)) <= 1,
       'overflow=' + (await hOverflow(p1)) + 'px');
     const chipOut = await p1.evaluate((w) => {
@@ -139,11 +139,11 @@ const box = (page, sel) => page.evaluate((s) => {
   });
   await p2.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(p2);
-  await p2.waitForTimeout(500);
+  await p2.waitForFunction(() => !!document.querySelector('[data-testid="card"]') || [...document.querySelectorAll('button')].some((b) => /resume/i.test(b.textContent || '')), null, { timeout: 10000 }).catch(() => {});
   const resume = p2.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
   if (await resume.count()) await resume.click();
   await p2.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
-  await p2.waitForTimeout(400);
+  await p2.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const baseGeo = await p2.evaluate(() => {
     const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
     const ts = document.querySelector('.textscroll');
@@ -152,7 +152,17 @@ const box = (page, sel) => page.evaluate((s) => {
   check('card: control at 1.0 textscroll inside card bounds', baseGeo === true);
   const scaled2 = await applyFontScale(p2);
   check('card: font-scale applied to elements', scaled2 > 100, scaled2 + ' elements');
-  await p2.waitForTimeout(700); // give the fit loop a chance to compensate
+  // The fit loop runs after a font-scale change: wait for the card/textscroll
+  // geometry to stop changing (and for fonts to be ready) instead of a fixed 700ms.
+  await p2.evaluate(() => document.fonts?.ready).catch(() => {});
+  await p2.waitForFunction(() => {
+    const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+    const ts = document.querySelector('.textscroll')?.getBoundingClientRect();
+    const now = [card?.bottom, ts?.bottom, ts?.height].join(',');
+    if (window.__fsLast === now) window.__fsStable = (window.__fsStable || 0) + 1;
+    else { window.__fsLast = now; window.__fsStable = 0; }
+    return window.__fsStable >= 10;
+  }, null, { timeout: 10000, polling: 50 }).catch(() => {});
   check('card: no horizontal overflow at 1.3', (await hOverflow(p2)) <= 1,
     'overflow=' + (await hOverflow(p2)) + 'px');
   const geo = await p2.evaluate(() => {
