@@ -40,9 +40,9 @@ async function holdPull() {
   const box = await btn.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration IS the pull gesture input
   await page.mouse.up();
-  await page.waitForTimeout(350);
+  await page.waitForFunction((n) => (JSON.parse(localStorage.getItem('ember.towerasync.local') || '{}').moves || []).length > n, 1, { timeout: 10000 }).catch(() => {});
 }
 
 // ---- boot to async veil -----------------------------------------------------
@@ -56,7 +56,7 @@ check('async veil opens empty', (await turnText()).includes('No tower yet'));
 
 // ---- seat A starts the tower --------------------------------------------------
 await page.getByRole('button', { name: /Start the tower/ }).click();
-await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelectorAll('.tower-async .block').length === 54, null, { timeout: 10000 }).catch(() => {});
 check('after init: your move (seat A)', (await turnText()).includes('Your move'));
 let blob = await readLog();
 check('log persisted: init seq 0', blob?.moves?.length === 1 && blob.moves[0].seq === 0 && blob.moves[0].ev.type === 'init', JSON.stringify(blob?.moves?.length));
@@ -65,7 +65,7 @@ check('async tower renders 54 blocks', totalBlocks === 54, totalBlocks);
 
 // ---- select + face panel -------------------------------------------------------
 await page.locator('.tower-async .block.legal').first().click();
-await page.waitForTimeout(200);
+  await page.waitForFunction(() => ((document.querySelector('.tower-async .face-text')?.textContent || '').trim().length > 20), null, { timeout: 5000 }).catch(() => {});
 const faceText = await page.locator('.tower-async .face-text').textContent();
 check('face panel shows prompt on select', !!faceText && faceText.trim().length > 20, faceText?.slice(0, 40));
 await page.screenshot({ path: 'C:/tmp/tower-async-journey.png', fullPage: true });
@@ -85,14 +85,14 @@ check('seat switch: your move (B)', (await turnText()).includes('Your move'));
 const steadyLabel = async () => ((await page.getByRole('button', { name: /Steady \(/ }).textContent()) || '').trim();
 const steadyBefore = await steadyLabel();
 await page.getByRole('button', { name: /Steady \(/ }).click();
-await page.waitForTimeout(300);
+  await page.waitForFunction((prev) => { const b = [...document.querySelectorAll('button')].find((x) => /Steady \(/.test(x.textContent || '')); return !!b && (b.textContent || '').trim() !== prev; }, steadyBefore, { timeout: 8000 }).catch(() => {});
 blob = await readLog();
 check('B steady appended (seq 2, by b)', blob?.moves?.length === 3 && blob.moves[2].ev.type === 'steady' && blob.moves[2].ev.by === 'b' && blob.moves[2].by === 'b', JSON.stringify(blob?.moves?.[2]));
 check('steady token spent (label decrements)', (await steadyLabel()) !== steadyBefore, `${steadyBefore} -> ${await steadyLabel()}`);
 
 // ---- refresh re-reads persisted log ---------------------------------------------
 await page.getByRole('button', { name: /Refresh log/ }).click();
-await page.waitForTimeout(250);
+  await page.waitForFunction(() => { const b = [...document.querySelectorAll('button')].find((x) => /Refresh log/.test(x.textContent || '')); return !!b && !b.disabled; }, null, { timeout: 8000 }).catch(() => {});
 blob = await readLog();
 check('log intact after refresh', blob?.moves?.length === 3);
 
