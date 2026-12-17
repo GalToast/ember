@@ -438,7 +438,7 @@
     text-align: left;
     transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
-  .game:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.97); }
   .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
   .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); line-height: 1.15; }
