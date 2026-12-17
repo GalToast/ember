@@ -11,7 +11,8 @@
       "level": 2,
       "text": "Tell them the specific thing they did this week that you keep replaying in your head. Specific or it doesn't count.",
       "soften": "Name one small thing they did this week that made you smile, kindly specific. Ordinary counts.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two facing silhouettes seated, a memory-thread path arcs between their temples (transform-origin at each temple pivot), @keyframes replay-thread: 0%/100% stroke-dashoffset 0, 33% offset -180 (thread draws toward listener), 66% offset -360 (thread draws back to speaker), a small pulse glyph travels the thread path synced to keyframes; 3.6s, ease-in-out, seamless loop, warm dark palette #2d1b1b #4a2c2c #c97a5c #ffb380."
     },
     {
       "id": "closer-002",
@@ -21,7 +22,8 @@
       "together": true,
       "text": "Finish this out loud, one each: 'I've been wanting to tell you…' No interruptions — the blank does the work.",
       "soften": "Write it down, trade papers, read theirs silently.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes angled toward each other, a speech-bubble path grows from each mouth (transform-origin at lip pivot), @keyframes speak-turn: 0%/100% left bubble scaleX(1) right bubble scaleX(0), 50% left scaleX(0) right scaleX(1) with ease-in-out crossfade, a soft glow ring expands at each swap; 3s, ease-in-out, seamless loop, warm dark palette #1f1818 #3d2a2a #d48a5a #ffc99a."
     },
     {
       "id": "closer-003",
@@ -32,7 +34,8 @@
       "timebox": 120,
       "text": "One true thing each, 60 seconds. The listener's only job is to listen — no fixing, no comebacks. Then trade.",
       "soften": "30 seconds each, same rule.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette speaking (mouth path open), one listening (head tilted, ear highlighted), a sound-wave group emits from speaker (transform-origin at mouth), @keyframes listen-hold: 0%/100% wave rings scale(0.3) opacity 0.8, 50% scale(1.2) opacity 0.3, listener head micro-rotates ±2deg at neck pivot syncing to wave peaks; 4s, ease-in-out, seamless loop, warm dark palette #251a1a #452525 #c4724a #ffb87a."
     },
     {
       "id": "closer-004",
@@ -42,7 +45,8 @@
       "together": true,
       "text": "If our relationship were a song right now, what's playing? Name it and defend it in one sentence.",
       "soften": "Name a gentle song for us right now, and give one warm sentence for why.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side by side, a vinyl-record silhouette spins at center (transform-origin record center), equalizer bars pulse along bottom edge, @keyframes our-song: record rotate(360deg) 6s linear infinite, bars scaleY staggered 0.4-1.2 at 0.3s intervals, both figures sway translateX ±4 units at hip pivots synced to bass bars; 6s, linear record + ease-in-out figures, seamless loop, warm dark palette #1c1414 #3a2222 #b86a42 #ffae6a."
     },
     {
       "id": "closer-005",
@@ -51,7 +55,8 @@
       "level": 2,
       "text": "What's something you miss that we used to do — not from lack of trying, just life? Name it. It goes back on the calendar this week.",
       "soften": "Name one small thing we used to do that you miss. Put a tiny version on the calendar this week.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: a calendar-grid silhouette (7x5 rects) at center, two hand silhouettes reach toward it from left/right (transform-origin at wrist pivots), @keyframes calendar-reclaim: 0%/100% hands at rest, 30% left hand taps a day rect (translateY -8 units), 55% right hand taps adjacent rect, 80% both hands draw a shared bracket path around two days; 4s, ease-in-out, seamless loop, warm dark palette #221818 #3f2828 #c06e44 #ffb078."
     },
     {
       "id": "closer-006",
@@ -62,7 +67,8 @@
       "text": "Hold their hands and look at their eyes. Say the thing you've been carrying this week that's heavier than it should be.",
       "speak": "They just hold your hands. That's the whole rule.",
       "soften": "Sit back-to-back and say it without eye contact.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two facing silhouettes, four hand paths interlaced at center (transform-origin at each wrist pivot), eye-line paths connect their eye points, @keyframes gaze-hold: 0%/100% hands gentle pulse scale(1.02), 50% hands squeeze scale(0.95) as eye-lines brighten (stroke-width 2→3), a breath ring expands from chest centers at 25%/75%; 4.4s, ease-in-out, seamless loop, warm dark palette #1e1616 #3c2424 #b4663c #ffa864."
     },
     {
       "id": "closer-007",
@@ -72,7 +78,8 @@
       "together": true,
       "text": "Build a three-item menu each: one thing you want more of, one less of, one you're curious to try. Trade, then each picks one to 'order' this week.",
       "soften": "Just name one item each.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two menu-card silhouettes float between figures, each card has three line paths, @keyframes menu-trade: 0%/100% cards at own sides, 40% cards translateX toward center crossing paths (cubic-bezier 0.4,0,0.6,1), 55% cards swap ownership (opacity crossfade), 85% a check glyph pops on one line per card; 3.8s, ease-in-out, seamless loop, warm dark palette #201717 #3e2626 #bc6b3e #ffac6e."
     },
     {
       "id": "closer-008",
@@ -81,7 +88,8 @@
       "level": 2,
       "text": "Make one wish about us out loud. The answer is \"granted this week\" or \"deferred\" with a date. No negotiating.",
       "soften": "Make one tiny wish about us out loud. 'Granted this week' or 'deferred' with a soft date — either answer is complete.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes, a wish-lantern path rises from joined hands at center (transform-origin at lantern base), @keyframes wish-granted: 0%/100% lantern at hands scale(0.8), 45% lantern rises translateY(-60 units) scale(1.2) glowing, 70% a calendar page flips at top frame (rotateX 90→0deg), 90% lantern dissolves into spark particles; 5s, ease-in-out, seamless loop, warm dark palette #1d1515 #3b2323 #b0633a #ffa460."
     },
     {
       "id": "closer-009",
@@ -92,7 +100,8 @@
       "timebox": 180,
       "text": "Plan our next perfect Sunday out loud, minute by minute, starting at 9am. Both hands on the wheel.",
       "soften": "Just agree on the breakfast.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: a timeline-path snakes across frame with hour-markers, two silhouettes walk it together (transform-origin at hip pivots), @keyframes sunday-plan: 0%/100% at 9am marker, 25% reach brunch marker (translateX 40 units), 50% activity marker, 75% rest marker, figures pause at each with micro-sway ±3 units, a sun-arc path traces above; 6s, ease-in-out, seamless loop, warm dark palette #1f1717 #3d2525 #b8693f #ffad68."
     },
     {
       "id": "closer-010",
@@ -102,7 +111,8 @@
       "timebox": 60,
       "text": "Do one tiny act of service for them right now, without asking what they want. They close their eyes while you decide.",
       "soften": "Tell them what you WOULD do, and when.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette acting (hand path extended toward other), recipient eyes-closed (eye paths curved shut), a service-glyph (small heart-in-hand) appears at acting hand tip, @keyframes quiet-service: 0%/100% glyph at hand base opacity 0, 30% glyph travels to tip (translateX 18 units) opacity 1, 60% recipient chest warms (glow ring scale 1.5), 85% acting hand rests on recipient shoulder; 4s, ease-in-out, seamless loop, warm dark palette #1c1414 #3a2222 #b5673d #ffaa66."
     },
     {
       "id": "closer-011",
@@ -111,7 +121,8 @@
       "level": 2,
       "text": "What's a question you wish I'd ask you more often? I'm asking it now. Answer it slow.",
       "soften": "Name a question you wish I'd ask more often. I'm asking it now — answer slowly, skipping any part you'd rather not.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two facing silhouettes seated close, male left, female right, both torso groups transform-origin at hip pivots (70,90) and (130,90); @keyframes lean-listen: 0%/100% rotate(0deg), 40% male rotates forward rotate(6deg) while female head group tilts (rotate(-4deg) at neck pivot (130,50)), 60% hold, 85% female rotates forward mirroring; 4s, ease-in-out, seamless loop resets at mutual upright."
     },
     {
       "id": "closer-012",
@@ -122,7 +133,8 @@
       "timebox": 120,
       "text": "Each wave the magic wand: one thing you'd change about us. Wand-holders just say 'ok' — no defending. Wishes get re-read next month.",
       "soften": "One wish each, deferred answers allowed.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes face to face, a wand glyph (slender rect with star tip) held in female right hand group pivot wrist (145,75); @keyframes wand-wave: 0%/100% wand rotate(0deg), 25% rotate(-30deg) arc up, 40% male head group nods (rotate(5deg) at neck pivot (70,50)), 55% wand rotates back through center to 20deg opposite, 70% female nods, 90% wand settles; 4.2s, ease-in-out, loop resets at center rest."
     },
     {
       "id": "closer-013",
@@ -134,7 +146,8 @@
       "speak": "While you do, tell them what you love about the person underneath, not just the skin.",
       "timebox": 120,
       "soften": "Hold their hand against your heart for 30 seconds instead.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female standing, male seated before her, her shirt hem group transform-origin at hip pivot (100,78); @keyframes slow-reveal: 0%/100% shirt static, 30% hem lifts translateY(-14 units) rotate(3deg) peeling upward, 50% male head group tilts up (rotate(-8deg) at neck pivot (100,55)) eyes on her, 70% hem holds raised, 90% descends slow; 5s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-014",
@@ -144,7 +157,8 @@
       "bomb": true,
       "text": "Whisper the moment you knew you were done for. Be precise — the minute, the light, the sound in the room.",
       "soften": "Whisper the moment you knew you were done for — the minute, the light, the sound. Approximate is allowed; precision is a bonus.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes lying close on a bed line, female propped on elbow, male on back; her hand group on his chest transform-origin at wrist (110,85); @keyframes whisper-trace: 0%/100% hand rests, 35% fingers trace translateX(10 units) along collarbone path, 50% male head turns toward her (rotate(12deg) at neck pivot (90,60)), 65% her head lowers to his ear (translateY(6 units) rotate(5deg)), 85% hold intimate; 4.8s, ease-in-out, loop resets."
     },
     {
       "id": "closer-015",
@@ -156,7 +170,8 @@
       "speak": "While you do, tell them the moment this week you were proudest of them.",
       "timebox": 30,
       "soften": "Forehead kiss plus the compliment.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female seated behind male, her head group transform-origin at neck pivot (100,60), lips path at his neck; @keyframes neck-kiss: 0%/100% lips touch, 30% lips press translateY(4 units) hold 30-60% (slow count), her arm group wraps his shoulders translateX(-8 units), 70% lips lift, 85% forehead presses translateY(6 units) rotate(-3deg) tender; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-016",
@@ -166,7 +181,8 @@
       "together": true,
       "text": "Trade answers: what's a small thing the other did today that you noticed and appreciated silently? Silent appreciations get said now.",
       "soften": "Trade one small thing the other did today that you noticed and appreciated. Say the quiet thank-yous out loud.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two facing silhouettes at a table line, both hand groups on surface transform-origin at wrists (60,100) and (140,100); @keyframes silent-gratitude: 0%/100% hands rest, 25% male hand slides translateX(12 units) toward hers, 40% fingers brush (overlap 4 units), 55% female hand turns palm up (rotate(15deg) at wrist), 70% male hand covers hers, 85% hold warm; 4s, ease-in-out, loop resets."
     },
     {
       "id": "closer-017",
@@ -175,7 +191,8 @@
       "level": 2,
       "text": "Tell them the thing they did this week that you are STILL thinking about — the moment that made you look at them differently.",
       "soften": "Tell them one thing they did this week you're still thinking about — the moment that changed how you see them. Small moments count.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette turned slightly away, male behind her, his hand group on her shoulder transform-origin at wrist (115,65); @keyframes lingering-touch: 0%/100% hand rests, 30% thumb strokes translateX(8 units) along shoulder curve, 45% she tilts head back (rotate(-6deg) at neck pivot (100,55)) into his palm, 60% his other hand rises to her cheek (translateY(-18 units) from hip), 80% hold dual contact; 4.5s, ease-in-out, seamless."
     },
     {
       "id": "closer-018",
@@ -184,7 +201,8 @@
       "level": 2,
       "text": "What is a small everyday moment with them that still feels like a win when you think about it?",
       "soften": "Share a small everyday moment with them that still feels like a win. Five words or fifty, either is fine.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a couch, female leaning into male side, shared blanket path over legs; @keyframes quiet-win: 0%/100% settled, 35% male arm tightens translateX(-6 units) pulling her closer, 50% she sighs — head drops translateY(4 units) rotate(3deg), 65% his thumb traces her arm (translateX ±5 units), 85% both still, breath sync; 5s, ease-in-out, loop seamless."
     },
     {
       "id": "closer-019",
@@ -193,7 +211,8 @@
       "level": 2,
       "text": "Share one way they made ordinary time feel better recently without even trying.",
       "soften": "Share one way they made an ordinary day better recently, without trying. Name the day; specificity is the gift.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: male at kitchen counter, female wraps arms from behind, her hand groups transform-origin at wrists (95,80) and (105,80); @keyframes ordinary-better: 0%/100% embrace static, 30% her chin rests on his shoulder (head translateY(6 units) rotate(4deg)), 50% he pauses task — hand group on counter stills, 65% he covers her hands with his (translateY(-8 units)), 80% hold; 4.2s, ease-in-out, seamless."
     },
     {
       "id": "closer-020",
@@ -202,7 +221,8 @@
       "level": 2,
       "text": "What is something you want more of from them that would make the weeks feel lighter?",
       "soften": "Tell them one small thing you'd like more of that would lighten the weeks. Ask kindly; receive kindly.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes apart by 30 units, a glowing thread path connects their chest centers; @keyframes pull-closer: 0%/100% thread slack (bezier curve), 35% thread tightens (straight line scaleX(0.6)), both figures lean inward translateX(±8 units), 55% hands rise toward each other (translateY(-15 units)), 70% fingertips almost touch (gap 2 units), 90% thread pulses warm; 4s, ease-in-out, loop resets slack."
     },
     {
       "id": "closer-021",
@@ -211,7 +231,8 @@
       "level": 2,
       "text": "Tell them about a quiet hope you have for the two of you over the next month.",
       "soften": "Share a quiet hope for the two of you this next month. Small hopes count double.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, knees nearly touching; shared candle glyph between them glowing via scale(1.0→1.15) pulse at 2s intervals; @keyframes lean-in: both torso groups translateX toward center ±8 units easing over 4s, hands resting on knees static; warm ember palette (#3b2a1f, #5c3d2e, #8b5a3c); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-022",
@@ -220,7 +241,8 @@
       "level": 3,
       "text": "What is one wish you have about us that you've been carrying but haven't said out loud yet?",
       "soften": "Share one wish about us you've been carrying silently. Speakable size only — small wishes travel well.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette turned slightly away, head group rotate(-10deg) at neck pivot (100,40); a small unopened letter glyph rests in their lap; @keyframes turn-toward: 0%/100% head rotated away, 55% head rotates to face forward (rotate(0deg)) as letter glyph opacity rises 0→1, 80% letter drifts toward the other silhouette translateX(30 units); warm dark palette (#2d1f1a, #4a3024, #7a4a38); 5s, ease-in-out, loop resets at the drift completion."
     },
     {
       "id": "closer-023",
@@ -229,7 +251,8 @@
       "level": 2,
       "text": "Describe a recent moment when you felt especially glad to be on the same team.",
       "soften": "Describe a recent moment you felt glad to be on the same team. One scene, told plainly.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes side by side walking, leg groups alternating translateY ±6 units at hip pivots (90,80) and (110,80) with 50% phase offset; a single shared umbrella path arcs above both, static; @keyframes step-sync: shoulders sway translateX ±3 units anti-phase; warm palette (#3a271e, #563a2a, #82543c); 2.8s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-024",
@@ -239,7 +262,8 @@
       "text": "Share one specific appreciation you've been holding back. Stay quiet while they take it in.",
       "speak": "I've been meaning to tell you this because it stuck with me.",
       "soften": "Share one short thing you appreciated about them this week.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: one silhouette seated, the other standing behind with hand group resting on seated figure's shoulder (transform-origin at wrist pivot (105,55)); @keyframes hold-still: 0%/100% hand pressure scale(1.0), 40% scale(1.08) gentle squeeze, 70% scale(1.0) release; seated head tilts back rotate(8deg) at neck pivot in response; warm dark tones (#2f1e18, #4f3325, #7c503a); 3.5s, ease-in-out, seamless."
     },
     {
       "id": "closer-025",
@@ -249,7 +273,8 @@
       "text": "Offer a listen-first minute: ask them what would feel good to talk about right now, then only listen and reflect back what you heard.",
       "soften": "Ask what is on their mind and give them space to answer fully.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: two facing silhouettes, listener head group static, speaker mouth path morphs via scaleX keyframes 0-60% (0.3→1.0→0.3) simulating speech; @keyframes listen: listener ear glyph pulses opacity 0.4→1.0 at 1.5s intervals, no head movement; speaker hand gestures translateX ±12 units at wrist; warm palette (#36241c, #543828, #8a5e42); 4s, ease-in-out, loop resets at silence."
     },
     {
       "id": "closer-026",
@@ -258,7 +283,8 @@
       "level": 2,
       "text": "Wish trade: each names one wish for the other — granted this week, deferred with a date, or negotiated up. Deal like it's business.",
       "soften": "Share one small hopeful wish and ask how it lands.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a small table, each with a wish-glyph (folded paper bird) held at chest; @keyframes trade: 0%/100% both birds at chest, 35% both birds translateX toward center meeting at (100,70) with rotate(180deg) swap, 65% birds settle at opposite chests; warm ember glow (#3d2a1f, #5e3f2c, #905d3e); 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-027",
@@ -268,7 +294,8 @@
       "text": "Soft trade: 'I want more of ___ from you, and in exchange I'll give you ___.' Mean both parts.",
       "speak": "This is what would feel really good to receive, and here's what I want to offer back.",
       "soften": "Share one thing you'd like more of and one thing you're happy to give.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: facing silhouettes, each hand group extended palm-up at waist level (transform-origin at wrist (85,85)/(115,85)); @keyframes give-take: 0%/100% palms up empty, 30% left palm gains a small heart-glyph (scale 0→1), 55% heart translates to right palm (translateX 30 units), 80% right palm closes rotate(-20deg) around it; warm dark palette (#2e1f19, #4d3224, #7b4e38); 4s, ease-in-out, loop."
     },
     {
       "id": "closer-028",
@@ -277,7 +304,8 @@
       "level": 2,
       "text": "Replay a specific kind moment from this week out loud, adding why it still matters to you.",
       "soften": "Mention one kind thing they did and why it landed well.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch, one leaning into the other (torso group translateX 10 units, rotate(5deg) at hip pivot); a memory-frame glyph hovers between them replaying a micro-scene: tiny silhouettes at a table clinking mugs, keyframes 0-100% loop 2s; @keyframes replay: main figures static, memory-frame opacity pulses 0.6→1.0; warm tones (#34231b, #523626, #85583a); 4s, ease-in-out, seamless."
     },
     {
       "id": "closer-029",
@@ -287,7 +315,8 @@
       "text": "Build the week's small-joys list: three things that would make next week feel lighter. Trade lists and secretly deliver one item by Friday.",
       "soften": "Each name one small thing that would help, then choose one to try.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a kitchen counter, each writing on a list-glyph (paper path) with pen silhouettes; @keyframes write-deliver: 0%/100% pens at list top, 25% pens scribe downward translateY 40 units, 50% one list folds (scaleX 1→0.3) and translates to other's pocket (translateX ±40 units), 75% both lists held; warm palette (#38261d, #583c2a, #885c3e); 4.2s, ease-in-out, loop."
     },
     {
       "id": "closer-030",
@@ -297,7 +326,8 @@
       "text": "Wish ledger: each grants one old wish you know the other has been carrying — no asking, just deliver it.",
       "soften": "Each share one small wish and respond with a kind yes or later.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: two silhouettes facing, one extends both hands cupping a glowing orb-glyph; @keyframes grant: 0%/100% orb at giver chest level, 40% orb translates to receiver hands (translateX 35 units, translateY -10 units) scaling 1.0→1.2, 70% receiver hands close around it rotate(-15deg) at wrists, orb pulse slows; warm ember palette (#2c1d17, #4a3022, #784c36); 4.5s, ease-in-out, seamless reset."
     },
     {
       "id": "closer-031",
@@ -308,7 +338,8 @@
       "soften": "Each share for thirty seconds while the other simply listens.",
       "together": true,
       "timebox": 180,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two profiles facing, a single word glyph forms on the listener's open palm at (90,85) from the speaker's breath path; speaker head group transform-origin at neck (110,40) keyframes: 0%/100% neutral, 25% exhale curve (rotate(-8deg)), 50% word glyph appears via opacity ramp on the palm, 75% listener palm closes gently (scale(0.9) at wrist pivot (90,85)), 90% shared pause; 3.4s, ease-in-out, warm copper #B87333 accents on midnight #0D0C0A, seamless loop."
     },
     {
       "id": "closer-032",
@@ -318,7 +349,8 @@
       "text": "The trade, made real: finish both sides of 'I give you ___ in exchange for ___' out loud — then shake on it like a deal.",
       "soften": "Each name one want and one offering in a lighter way.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes, handshake group at center (100,60) with dual wrist pivots; keyframes: 0%/100% hands apart, 20% approach (translateX ±12 units), 40% firm clasp (rotate(5deg) left wrist, rotate(-5deg) right wrist, scale(1.08) pulse), 60% hold with subtle squeeze micro-oscillation (±0.5deg), 80% slow release matching approach; 3.2s, ease-in-out, warm bronze #CD7F32 on near-black #0F0E0C, seamless loop."
     },
     {
       "id": "closer-033",
@@ -328,7 +360,8 @@
       "text": "Together, name three specific things the other person did this month that still feel good to remember. Keep going until you both have a short list.",
       "soften": "Each share one recent thing the other did that landed well.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated figures, three memory glyphs floating between them at (100,55), (85,75), (115,75); each glyph keyframes: 0%/100% dim, staggered 15% opacity bloom pulses (scale 1 to 1.15) at 10%, 40%, 70% — their torso groups lean toward each blooming glyph (translateX ±6 units at hip pivots); 3.8s, ease-in-out, warm terracotta #C16A3A highlights on deep umber #14100E, seamless loop."
     },
     {
       "id": "closer-034",
@@ -337,7 +370,8 @@
       "level": 2,
       "text": "What is one small thing that always makes you feel a little more settled when you're around them?",
       "soften": "Name one small thing that settles you when you're around them. Let them repeat it on purpose.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: single reclined silhouette, a small anchor glyph rests on their chest at (100,65); keyframes: 0%/100% anchor settled, 25% subtle rise with breath (translateY -3 units, scale(1.02)), 50% a second figure's hand enters from right (translateX -18 units at shoulder pivot (160,45)) and covers the anchor (scale(1.1) pulse), 75% both still; 3s, ease-in-out, warm sand #D4A843 on obsidian #0A0908, seamless loop."
     },
     {
       "id": "closer-035",
@@ -346,7 +380,8 @@
       "level": 2,
       "text": "Share a tiny detail from today that you are glad you got to experience with them, even if it was ordinary.",
       "soften": "Share a tiny detail from today you're glad you experienced with them. Ordinary is the whole point.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two profiles close, a tiny spark glyph travels from one temple to the other along a shallow arc path; keyframes: 0%/100% spark at left temple (30,40), 50% midpoint apex (100,35) scale(1.3) glow, 100% arrives right temple (170,40) fading; their eye paths track the spark (rotate ±4deg at eye pivots); 2.8s, ease-in-out, warm gold #DAA520 on charcoal #12100D, seamless loop."
     },
     {
       "id": "closer-036",
@@ -355,7 +390,8 @@
       "level": 2,
       "text": "What is a simple way they could surprise you this week that would feel thoughtful rather than big?",
       "soften": "Name a simple way they could surprise you this week that feels thoughtful, not big. Small and scheduled beats grand and vague.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 130: one silhouette asleep, the other tiptoeing a gift-box glyph toward their nightstand at (150,55); keyframes: 0%/100% box at start (20,55), 30% lifted (translateY -8 units), 55% placed gently (translateY 2 units overshoot, scale(0.98) settle), 70% sleeper stirs (head rotate 3deg), 85% shared smile curves; 3.4s, ease-in-out, warm amber #C88A2E on midnight #0C0B0A, seamless loop."
     },
     {
       "id": "closer-037",
@@ -364,7 +400,8 @@
       "level": 2,
       "text": "Name one everyday ritual between you that you would miss if it disappeared.",
       "soften": "Name one everyday ritual between you that you'd miss if it disappeared. Tell them why it matters, briefly.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at a kitchen counter, a mug glyph between them at (100,75); keyframes: 0%/100% both hands on mug (wrist pivots (75,75) and (125,75)), 25% left lifts to sip (translateY -12 units, rotate(-20deg)), 50% right lifts (translateY -12 units, rotate(20deg)), 70% both cradle it together (scale(1.04) pulse), steam path gentle rise throughout; 3.6s, ease-in-out, warm copper #B87333 on deep umber #14100E, seamless loop."
     },
     {
       "id": "closer-038",
@@ -373,7 +410,8 @@
       "level": 2,
       "text": "Talk it through: what does a connected week feel like from the inside — and which day last week came closest?",
       "soften": "Describe what a connected week feels like from inside, and point to the day last week that came closest. Close counts; perfect isn't required.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two figures walking a path glyph that forms a week-cycle loop (7 nodes); keyframes: 0%/100% at node 0 (100,110), 14% per node advance along cubic-bezier arcs, their foot groups alternate steps (translateY ±6 units at ankle pivots), at node 3 (midweek) a connection pulse (scale(1.2) ring) blooms between them; 4s, ease-in-out, warm bronze #CD7F32 on near-black #0F0E0C, seamless loop."
     },
     {
       "id": "closer-039",
@@ -382,7 +420,8 @@
       "level": 2,
       "text": "Share what 'feeling chosen' looks like in ordinary days, not just special ones.",
       "soften": "Describe what 'feeling chosen' looks like on an ordinary Tuesday. Small evidence only.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes in profile, a subtle spotlight glyph tracks from left to right across both faces; keyframes: 0%/100% light at left face (40,50), 50% centered (100,50) both faces illuminated (opacity 1), 100% at right face (160,50); their head groups turn slowly toward the light (rotate ±8deg at neck pivots); 3.2s, ease-in-out, warm gold #DAA520 on obsidian #0A0908, seamless loop."
     },
     {
       "id": "closer-040",
@@ -391,7 +430,8 @@
       "level": 2,
       "text": "Discuss one small trade that would make both of you feel more supported in the next couple of weeks.",
       "soften": "Propose one small trade that would help you both feel supported in the next two weeks. Easy trades first.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes on a couch facing each other, a small round table between them with two cups; one figure gestures with an open palm (an offer), the other nods, a soft exchange arc drawn between their chests. @keyframes trade: 0-25% the offering palm turns upward and a small token shape slides from it, 25-55% the token crosses to the partner's chest, 55-75% both lean back with a warm glow settling, 75-100% the glow pulses once and the frame resets. 4s ease-in-out infinite, dim amber lights, deep plum background, no lettering."
     },
     {
       "id": "closer-041",
@@ -400,7 +440,8 @@
       "level": 2,
       "text": "Thank them for something small they do that they would never expect to be thanked for.",
       "soften": "Thank them for one small thing they'd never expect thanks for. Specific beats grand.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes seated facing, male hand group resting on female forearm (transform-origin wrist pivot 95,70); @keyframes gratitude-touch: 0%/100% translateY(0), 30% translateY(-8 units) fingertips brushing up the arm, 55% palm settles warm flat (scale(1.02) on palm path), hold 55-85%, slow lift 92%; 3.2s, ease-in-out, loop resets at the first brush."
     },
     {
       "id": "closer-042",
@@ -409,7 +450,8 @@
       "level": 2,
       "text": "Is there a light apology you feel you still owe them from anytime in the past year?",
       "soften": "Offer one light apology you still owe from this past year — small, sincere, done. Repair counts more than scale.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette head tilted down (rotate(8deg) at neck pivot 100,45), male hand group rises to cup her jaw (transform-origin wrist 110,55); @keyframes light-apology: 0%/100% translateY(0), 25% translateY(-18 units) fingertips reaching, 48% thumb rests on chin (rotate(-4deg) at thumb pivot), 70% jaw tilt eases (rotate(3deg) back), 90% hand lingers; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-043",
@@ -418,7 +460,8 @@
       "level": 2,
       "text": "What is one question about us you've been quietly curious about but haven't asked yet?",
       "soften": "Ask one question about us you've been quietly curious about. It's safe to ask; it's also safe to downgrade it to a smaller one.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: pair side-by-side on a low wall, gap between them; a small lantern glyph floats in the gap, light cone paths fanning up; @keyframes quiet-question: 0%/100% lantern opacity 0.6, 35% opacity 1.0 cones widen (scaleX 1.2), 65% male head group rotates 4deg toward her (neck pivot 85,50), 85% she turns 3deg back; 3.4s, ease-in-out, loop resets on dimming light."
     },
     {
       "id": "closer-044",
@@ -427,7 +470,8 @@
       "level": 2,
       "text": "What do you most need from the week ahead, in one clear sentence?",
       "soften": "State what you most need from the week ahead, in one clear sentence. Then let them match it with theirs.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette at a desk, forearm on surface, male hand slides a folded note across (transform-origin note center 130,65); @keyframes week-need: 0%/100% note translateX(0), 40% translateX(35 units) gliding to her fingers, 55% her fingertips curl (finger paths scaleY 0.6) lifting the edge, 80% note opens flat (rotateX 90deg to 0deg), 95% hands rest; 3.2s, ease-in-out, loop resets on the glide."
     },
     {
       "id": "closer-045",
@@ -436,7 +480,8 @@
       "level": 2,
       "text": "If money didn't matter, what dream job or daily work would you actually want?",
       "soften": "If money didn't matter, name a dream daily work you'd actually want. Dream reasonable counts.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: male silhouette standing before an open window, city silhouettes beyond; his torso group leans on the sill (transform-origin hip pivot 90,85); @keyframes dream-work: 0%/100% translateY(0), 30% translateY(-6 units) shoulders rising with breath, 55% hand group lifts (translateY(-12 units)) tracing a slow arc as if shaping air, 78% arc holds, 92% settles; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-046",
@@ -445,7 +490,8 @@
       "level": 2,
       "text": "What trait of theirs do you admire most when no one else is watching?",
       "soften": "Name one trait of theirs you admire most when no one is watching. Say it like you mean it — you do.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: female silhouette absorbed in a task, tool in hand; male silhouette watching from the doorway, head group rotates tracking her hands (neck pivot 50,55); @keyframes unseen-admire: 0%/100% his head rotate(0deg), 25% rotate(6deg) following a hammer swing, 50% rotate(-2deg) as she pauses, 75% rotate(8deg) on a second motion, 90% soft smile glyph fades in at his lips; 3.4s, ease-in-out, loop resets on the first track."
     },
     {
       "id": "closer-047",
@@ -454,7 +500,8 @@
       "level": 2,
       "text": "Share one real thing you have learned from being with them.",
       "soften": "Share one real thing you've learned from being with them. Ordinary lessons welcome.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes walking parallel paths that converge; a thread glyph bridges their hand groups (transform-origin at each wrist 80,75 / 120,75); @keyframes learned-thread: 0%/100% thread scaleX(0.3) slack, 35% scaleX(1.0) taut as steps sync, 60% their hip groups rotate inward 3deg (pivot at hips), 85% thread glows (opacity pulse), 95% slack returns; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-048",
@@ -463,7 +510,8 @@
       "level": 3,
       "text": "Is there a quiet fear about the future or about us that you've never quite put into words?",
       "soften": "Share a quiet fear about the future, in small words, only as much as feels safe.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette curled slightly inward, male hand group hovers near her shoulder (transform-origin wrist 95,50) not touching; @keyframes quiet-fear: 0%/100% hand translateY(0) rotate(0deg), 28% translateY(-10 units) fingertips near fabric, 52% fingers tremble (micro keyframes ±0.5 units, 0.1s steps), 70% her torso exhales (scaleY 0.98 on rib paths), 88% hand withdraws slow; 3.8s, ease-in-out, loop resets on the approach."
     },
     {
       "id": "closer-049",
@@ -472,7 +520,8 @@
       "level": 2,
       "text": "What song currently feels like it could be 'our song' even if you've never named it that?",
       "soften": "Name a song that could quietly be our song, even if you've never called it that. One line of why is enough.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: pair on a couch, shared headphone glyph arcs between their ear paths; equalizer bar glyphs pulse at the arc center; @keyframes our-song: 0%/100% bars scaleY(0.4) low, 20% scaleY(1.0) mid, 45% scaleY(1.3) peak, 65% their head groups lean 4deg toward center (neck pivots), 85% bars decay; 3.0s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-050",
@@ -481,7 +530,8 @@
       "level": 2,
       "text": "What does calm actually look like for you on a regular day?",
       "soften": "Describe what calm actually looks like for you on a regular day. Small and specific beats grand.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: male silhouette in a morning shaft of light, dust mote glyphs drifting; female silhouette brings a mug, steam path rising; @keyframes calm-morning: 0%/100% steam translateY(0) opacity 0.5, 30% translateY(-18 units) opacity 0.8, 55% his hand receives (fingers curl scaleY 0.6 at 140,75), 75% both torsos settle (scaleY 0.99), 95% light shaft widens (scaleX 1.1); 3.6s, ease-in-out, loop resets on rising steam."
     },
     {
       "id": "closer-051",
@@ -491,7 +541,8 @@
       "text": "Give them sixty seconds of full attention — phones down, eyes on them, no fixing, just presence.",
       "soften": "Give them thirty seconds of undivided attention.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated side by side on a low sofa, warm dark palette #2a1f1a #3d2a20 #5c3a2e; @keyframes calm-breath: 0%/100% both torsos translateY(0), 50% subtle translateY(-2 units) synchronized inhale, 2.8s ease-in-out infinite; a single candle glyph at frame center flickers via opacity 0.6→1.0 at 1.4s; loop seamless, no text"
     },
     {
       "id": "closer-052",
@@ -501,7 +552,8 @@
       "text": "Name one piece of invisible labor they handle that often goes unnoticed, and thank them for it out loud.",
       "speak": "I see this thing you do, and it matters more than I've said.",
       "soften": "Mention one helpful thing they regularly do and say thank you.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing each other cross-legged, warm dark palette #2a1f1a #4a3025 #6b4423; @keyframes attention-gaze: 0%/100% both head groups rotate(0deg) at neck pivots (90,45)/(110,45), 30% slight rotate(3deg) micro-lean toward each other, hold 30-70% as a soft pulse ring expands from between them (scale 0.8→1.4, opacity fade), 60s linear loop matching the prompt's timebox; ease-in-out on head motion, linear on pulse; seamless reset"
     },
     {
       "id": "closer-053",
@@ -511,7 +563,8 @@
       "text": "Read them one short paragraph of a letter you would write if you were putting today's feelings on paper.",
       "speak": "If I wrote this down for you, it would start like this…",
       "soften": "Share one sentence you would put in a note to them.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette standing at a kitchen counter (static), other seated at table writing in a journal; warm dark palette #2a1f1a #3d2a20 #5c3a2e; @keyframes unseen-labor: 0%/100% standing figure arm group translateY(0) rotate(0deg) at shoulder (70,55), 25% translateY(-8) rotate(-15deg) mime wiping a surface, 50% translateY(4) rotate(10deg) mime setting a cup down, 75% translateY(-6) rotate(-8deg) mime folding cloth; seated figure head group tracks with subtle rotate(±4deg) at neck (130,50); 4s ease-in-out infinite; loop seamless"
     },
     {
       "id": "closer-054",
@@ -520,7 +573,8 @@
       "level": 2,
       "text": "Interview each other about the week ahead, then predict each other's biggest friction point. Score the predictions on Sunday.",
       "soften": "Ask what would help them this week and listen fully.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette seated reading from a small rectangular book-path, other leaning in listening; warm dark palette #2a1f1a #4a3025 #6b4423; @keyframes letter-read: 0%/100% reader head rotate(0deg) at neck (70,45), book group static; 40% head rotate(-6deg) translateY(-3) as if lowering eyes to page, 60% head rotate(4deg) translateY(2) lifting to make eye contact; listener head group mirrors with 0.3s delay; 3.6s ease-in-out infinite; seamless loop"
     },
     {
       "id": "closer-055",
@@ -530,7 +584,8 @@
       "text": "Two-minute 'finish this story together' improv: start a memory or scene, hand it back and forth.",
       "soften": "Start a short shared memory and let them add one detail.",
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a small table with calendar glyphs between them; warm dark palette #2a1f1a #3d2a20 #5c3a2e; @keyframes week-ahead: 0%/100% both torsos static, 20% left figure arm extends toward calendar (translateX 12 units at shoulder pivot 60,55), 40% right figure head rotates toward left (rotate(8deg) at neck 140,50), 60% right figure arm extends back (translateX -10 at shoulder 140,55), 80% both heads return to center; 4s ease-in-out infinite; seamless"
     },
     {
       "id": "closer-056",
@@ -540,7 +595,8 @@
       "text": "Share one fear or worry you've kept light on purpose, and invite them to simply hold it with you for a moment.",
       "speak": "I've been carrying this quietly and I want you to know.",
       "soften": "Mention a small worry and let them respond however they want.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes seated close, a floating memory-frame glyph between them; warm dark palette #2a1f1a #4a3025 #6b4423; @keyframes shared-story: 0%/100% frame glyph opacity 0.4, 25% left figure head rotates toward frame (rotate(-5deg) neck 80,45) frame opacity 1.0, 50% right figure head rotates toward frame (rotate(5deg) neck 120,45) frame scales 1.05, 75% both heads return center frame fades; 2.4s ease-in-out infinite matching 120s timebox feel; seamless"
     },
     {
       "id": "closer-057",
@@ -549,7 +605,8 @@
       "level": 2,
       "text": "Point out one trait you admire in them and give a specific recent example of it in action.",
       "soften": "Name one quality you like and leave it at that.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette curled slightly inward on a couch, other seated beside with hand resting near their shoulder (not touching); warm dark palette #2a1f1a #3d2a20 #5c3a2e; @keyframes held-fear: 0%/100% vulnerable figure torso translateY(0) rotate(0deg) hip pivot (90,85), 40% slight curl translateY(-4) rotate(-3deg), 60% supporter hand group translates 6 units closer (wrist pivot 110,65) pauses, 80% hand settles 2 units away; 4s ease-in-out infinite; loop seamless, no text"
     },
     {
       "id": "closer-058",
@@ -559,7 +616,8 @@
       "text": "Sit in calm together for one minute — no topic, no fix, just shared quiet.",
       "soften": "Share twenty seconds of comfortable silence.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes standing facing each other, one gesturing toward the other's chest with open palm; warm dark palette #2a1f1a #4a3025 #6b4423; @keyframes admire-trait: 0%/100% gesturer arm group translateX(0) rotate(0deg) shoulder (70,50), 30% translateX(18) rotate(-20deg) palm toward other's heart center, hold 30-65%; recipient head group rotates slight (4deg) at neck (130,45) toward gesturer, 70% a small warm star glyph pulses at recipient chest (scale 0.8→1.3 opacity 0→1→0); 3.2s ease-in-out infinite; seamless"
     },
     {
       "id": "closer-059",
@@ -569,7 +627,8 @@
       "text": "Name the one task you silently dread that they always end up doing. Trade tasks for this week.",
       "soften": "Each mention one helpful thing the other does behind the scenes.",
       "together": true,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes seated side by side on floor cushions, no contact, a single incense glyph between them; warm dark palette #2a1f1a #3d2a20 #5c3a2e; @keyframes shared-quiet: 0%/100% both torsos translateY(0) static, 50% synchronized micro-translateY(-1.5 units) a shared breath; incense smoke path animates stroke-dashoffset continuous slow drift 60s linear (matching timebox); torsos 2.8s ease-in-out infinite; dual-tempo loop seamless"
     },
     {
       "id": "closer-060",
@@ -580,7 +639,8 @@
       "soften": "Take thirty-second turns of focused listening.",
       "together": true,
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a counter, one miming washing dishes (arm cyclic), other miming taking out trash (arm lift); warm dark palette #2a1f1a #4a3025 #6b4423; @keyframes dread-swap: 0%/100% left arm rotate(0deg) shoulder (60,55) right arm rotate(0deg) shoulder (140,55); 25% left rotate(-30deg) scrub motion, 50% right rotate(-40deg) lift-heavy motion, 75% both return; a subtle exchange glyph (two arrows crossing) pulses at center 50% opacity 1.0; 3.6s ease-in-out infinite; seamless loop"
     },
     {
       "id": "closer-061",
@@ -590,7 +650,8 @@
       "text": "Build a short 'our song' shortlist together: each offers two candidates and you notice which ones both feel right.",
       "soften": "Each suggest one song that feels like it belongs to both of you.",
       "together": true,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, a small music-note glyph between them pulsing via opacity keyframes; @keyframes song-pick: 0%/100% both torsos upright, 30% left figure leans forward (rotate(8deg) at hip pivot (60,85)) as note swells scale(1.3), 60% right figure mirrors lean (rotate(-8deg) at hip pivot (140,85)), 85% both settle with note fading to warm amber; 3.6s, ease-in-out, loop resets on the shared lean moment."
     },
     {
       "id": "closer-062",
@@ -600,7 +661,8 @@
       "text": "Take turns finishing the same story: one person starts a real or imaginary scene, the other continues, then switch again.",
       "soften": "Co-tell one short memory with each person adding a sentence.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side-by-side, a shared story-glyph (open book path) floating between their heads; @keyframes co-tell: 0%/100% glyph at center, 25% glyph drifts toward left figure (translateX(-30 units)) as their head tilts (rotate(6deg) at neck (60,45)), 50% glyph centered scale pulse, 75% glyph drifts right (translateX(30 units)) right head tilts (rotate(-6deg) at neck (140,45)); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-063",
@@ -610,7 +672,8 @@
       "text": "Each share what calm looks like for you, then find one overlapping detail you can protect for each other this week.",
       "soften": "Each describe a calm moment and notice any common ground.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two reclining silhouettes, a soft glow ellipse at each chest (warm #c88), transform-origin at heart centers; @keyframes calm-overlap: 0%/100% glows separate pulsing at 2.2s/2.8s offsets, 40% glows drift via translateX toward center (10 units each), 65% glows merge into one larger ellipse scale(1.4) color deepening to #a66, 90% glows separate returning; 4.2s, ease-in-out, loop resets on merge peak."
     },
     {
       "id": "closer-064",
@@ -620,7 +683,8 @@
       "text": "Together, name one light question about the relationship that has felt slightly avoided, and decide whether today is a good day to open it.",
       "soften": "Each mention one gentle curiosity and agree to park or explore it.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing, a delicate question-mark glyph hovering between chests; @keyframes avoided: 0%/100% glyph faint (opacity 0.2) both figures still, 20% glyph brightens (opacity 0.9) as both heads tilt inward (rotate ±5deg at neck pivots), 55% glyph holds steady while a soft yes/no toggle glyph flickers beneath, 80% glyph softens as figures relax shoulders (translateY(4 units)); 3.8s, ease-in-out, loop resets on the tilt moment."
     },
     {
       "id": "closer-065",
@@ -629,7 +693,8 @@
       "level": 2,
       "text": "What is one everyday thing that reliably helps you feel more settled?",
       "soften": "Name one everyday thing that reliably settles you. Let them borrow it knowingly.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: single silhouette seated, a small anchored object glyph (mug/book/stone) resting in their cupped hands at lap; @keyframes settled: 0%/100% object static, 30% hands micro-close (scale(0.95) at wrist pivots) object warms color #c88→#a66, 60% figure exhales (torso translateY(2 units) rotate(1deg) at spine base), 85% object glow pulses once; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-066",
@@ -638,7 +703,8 @@
       "level": 2,
       "text": "If you could hand the other person a single helpful tool for the week, what would it be?",
       "soften": "Hand them one small helpful tool for the week — a phrase, a list, a habit. Tools can be tiny.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes, one extending a simple tool-glyph (wrench/brush/key) from their hand toward the other; @keyframes handoff: 0%/100% glyph at giver's fingertips (wrist pivot (80,90)), 35% glyph travels translateX(50 units) translateY(-10 units) easing mid-air, 55% receiver's hand opens (finger paths scale(1.1)) glyph settles, 80% both figures lean slightly toward center (rotate ±3deg at hips); 3.6s, ease-in-out, loop resets on the reach."
     },
     {
       "id": "closer-067",
@@ -647,7 +713,8 @@
       "level": 2,
       "text": "What is a small way they already make hard days a little easier?",
       "soften": "Name one small way they already make hard days easier. Thank them while you're at it.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette under a subtle storm-cloud glyph (dark #433), the other beside them radiating a warm shield-arc path; @keyframes easy-day: 0%/100% cloud opacity 0.4 shield static, 30% cloud darkens (opacity 0.7) shield expands scale(1.2) color #c88, 60% cloud dissolves (scale(0.6) opacity 0.1) as shield pulses, 85% both figures share a quiet lean (translateX 5 units toward each other); 3.8s, ease-in-out, seamless."
     },
     {
       "id": "closer-068",
@@ -656,7 +723,8 @@
       "level": 2,
       "text": "Name one thing you are looking forward to in the next few days.",
       "soften": "Name one thing you're looking forward to in the next few days. Small dates count.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: silhouette gazing toward a horizon line, a small star-glyph rising above it; @keyframes forward: 0%/100% star at horizon (translateY(0)) figure still, 40% star ascends translateY(-35 units) scaling 1→1.3, figure head lifts (rotate(-4deg) at neck), 70% star holds peak warm #d99, 90% star settles figure relaxes; 3.2s, ease-in-out, loop resets on the rise."
     },
     {
       "id": "closer-069",
@@ -665,7 +733,8 @@
       "level": 2,
       "text": "What kind of quiet feels good to you versus the kind that feels empty?",
       "soften": "Describe the quiet that feels good to you, versus the kind that feels empty. One example each is plenty.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: single silhouette seated in stillness, two distinct quiet-glyphs nearby — one soft rounded (good quiet) pulsing warm #b77, one jagged (empty quiet) cool #566; @keyframes quiet-kind: 0%/100% both glyphs present, 30% warm glyph swells scale(1.4) figure leans toward it (translateX(8 units)), 60% cool glyph fades (opacity 0.15) shrinks, 85% figure exhales shoulders drop (translateY(3 units)); 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-070",
@@ -674,7 +743,8 @@
       "level": 2,
       "text": "Talk about the difference between being busy together and actually feeling close.",
       "soften": "Talk about the difference between being busy together and feeling close. Point to this week's best example of each, if any.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a small table, phone-glyphs face-down beside each, a warm thread-path connecting their wrists; @keyframes busy-vs-close: 0%/100% thread taut warm #c88, 30% phones glow faint (opacity 0.3) thread slackens scaleY(0.6), 55% phones darken thread tightens scaleY(1.2) color deepens #a66, 80% both heads turn toward each other (rotate ±6deg at necks); 3.8s, ease-in-out, loop resets on the turn."
     },
     {
       "id": "closer-071",
@@ -683,7 +753,8 @@
       "level": 2,
       "text": "Discuss what 'support' looks like on a Tuesday when nothing special is happening.",
       "soften": "Describe what support looks like on an ordinary Tuesday. Concrete beats abstract.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch, transform-origin hip pivots (70,75) and (130,75); @keyframes tuesday-support: 0%/100% both leaning back relaxed, 20% left figure shoulder drops (rotate -6deg at shoulder pivot) as right hand group moves to rest on left forearm (translateX -12 units, translateY -8 units), 45% left head tilts into the touch (rotate 10deg at neck), 65% right figure mirrors — shoulder drops, left hand returns the gesture, 85% both settle into a shared lean (torsos rotate 4deg toward center); 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-072",
@@ -692,7 +763,8 @@
       "level": 2,
       "text": "Share how you each like to be thanked so the appreciation actually lands.",
       "soften": "Share how you like to be thanked so appreciation actually lands. Teach each other your dialects.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: facing silhouettes, transform-origin chest centers (65,70) and (135,70); @keyframes thanks-landing: 0%/100% neutral pose, 15% left hand presses flat to own chest (translateX 8 units), 30% a small heart-glyph pulse emits from left chest (scale 0 to 1.1, opacity), 45% right head lifts, eyes meet (head rotate 5deg), 55% right hand mirrors chest press, 70% second heart pulse from right chest, 85% both heart pulses sync and expand together (scale 1.3) as torsos lean 3deg closer; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-073",
@@ -701,7 +773,8 @@
       "level": 2,
       "text": "Talk about a trait you hope you keep borrowing from each other over the years.",
       "soften": "Talk about a trait you hope you keep borrowing from each other over the years. Name one each direction.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: standing silhouettes side by side, transform-origin hip centers (90,85) and (110,85); @keyframes borrowed-trait: 0%/100% both upright, 20% left figure shoulder/arm group adopts right's posture (rotate 8deg at shoulder, translateX 6 units) via a soft crossfade keyframe, 40% right figure adopts left's gait (hip rotate -5deg, step translateY -4 units), 60% a subtle halo glyph traces the borrowed motion path on each (stroke-dashoffset animate), 80% both settle into a blended shared posture — shoulders matched, steps synced; 4.2s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-074",
@@ -710,7 +783,8 @@
       "level": 2,
       "text": "Discuss what a calm evening at home needs in order to feel restoring for both of you.",
       "soften": "Discuss what a calm evening at home needs to feel restoring for both of you. Two ingredients each, tops.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a low sofa, transform-origin hip pivots (65,70) and (135,70), warm lamp ellipse at top center (opacity pulse 0.4-0.8); @keyframes calm-evening: 0%/100% both reading/relaxed, 25% left sets book down (hand group translateY 15 units), 35% right leans into left shoulder (torso translateX -8 units, rotate 6deg), 50% left arm wraps (shoulder rotate 12deg, elbow rotate -10deg), 65% right hand finds left knee (translateX 10 units, translateY 5 units), 80% lamp glow expands (scale 1.4) as both exhale — chest paths scaleY 0.98 to 1.02; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-075",
@@ -719,7 +793,8 @@
       "level": 2,
       "text": "Share one thing you've learned about partnership simply by watching how the other person moves through the world.",
       "soften": "Share one thing you've learned about partnership by watching how they move through the world. Watching counts as learning.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: one silhouette moving through a doorway, the other watching from a chair — watcher transform-origin hip (150,80), mover path translatesX across viewBox; @keyframes watch-learn: 0%/100% mover at left edge entering, watcher head tracks (rotate keyframes following mover X), 30% mover pauses at center, reaches to adjust a shelf (arm translateY -18 units), 45% watcher chin lifts (neck rotate -5deg), 60% mover continues, turns back with a half-smile (head rotate 15deg), 75% watcher hand rises to chest (translateX -10 units), 90% mover exits right; 4.5s, ease-in-out, loop resets at doorway entrance."
     },
     {
       "id": "closer-076",
@@ -728,7 +803,8 @@
       "level": 2,
       "text": "What is one small ritual you would love to start together that you don't already have?",
       "soften": "Propose one small ritual to start together that you don't already have. Stupidly small is perfect.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at a kitchen counter, transform-origin hip centers (80,75) and (120,75); @keyframes new-ritual: 0%/100% both holding mugs, steam paths rising (translateY -20 units, opacity fade), 20% mugs clink — hand groups meet at center (translateX ±10 units), a spark glyph bursts (scale 0 to 1.5), 40% left pours from a small carafe (wrist rotate -25deg, liquid path scaleY 0 to 1), 55% right receives, both sip (head translateY -4 units), 70% a calendar page on wall flips (rotateY 90deg), 85% mugs rest, hands brush (finger paths overlap scaleX pulse); 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-077",
@@ -737,7 +813,8 @@
       "level": 2,
       "text": "After tension cools, what helps you feel ready to come back toward each other?",
       "soften": "Describe what helps you feel ready to come back toward each other after tension cools. Name your bridge back.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: two silhouettes sitting apart after tension, transform-origin hip centers (55,80) and (145,80); @keyframes return-after-cool: 0%/100% both turned away (torsos rotate -15deg and 15deg), 20% left hand opens palm-up on knee (finger paths scaleX 1.2), 35% right head turns slightly (neck rotate -8deg), 50% right hand mirrors open palm, 65% a thin bridge line draws between the two open hands (stroke-dashoffset animate 0 to 100%), 80% both torsos rotate toward center (0deg), hands meet at bridge midpoint; 4s, ease-in-out, seamless loop resets at turned-away pose."
     },
     {
       "id": "closer-078",
@@ -746,7 +823,8 @@
       "level": 2,
       "text": "What is the compliment from them you still remember most clearly?",
       "soften": "Recall the compliment from them you still remember most clearly. Say it back, kindly, so they hear it again.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette speaking, one listening — speaker transform-origin chest (70,70), listener (130,70); @keyframes remembered-compliment: 0%/100% neutral, 15% speaker hand gestures (wrist rotate 12deg, translateX 8 units), a warm star-glyph emits from speaker mouth (translateY -15 units, scale 0 to 1.2), 35% star settles on listener chest (opacity pulse), 50% listener hand covers the star (translateX -10 units, translateY -5 units), 65% listener head bows gently (neck rotate 10deg), 80% star glows brighter (scale 1.4) as speaker smiles (mouth path curve), 90% both chests warm-glow pulse in sync; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-079",
@@ -755,7 +833,8 @@
       "level": 2,
       "text": "What matters most to you in a partnership when everything else is stripped away?",
       "soften": "Name what matters most to you in a partnership when everything else is stripped away. One core thing each.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes stripped to essence — no props, just figures, transform-origin centers (90,80) and (110,80); @keyframes stripped-partnership: 0%/100% standing apart, 20% both step toward center (translateX ±12 units), 35% hands find each other — four hand groups interlace (finger paths scaleX overlap keyframes), 50% a single thick line draws around both as one unit (stroke-dashoffset 0 to 100%, transform-origin center), 65% heads rest on shoulders (neck rotate ±12deg), 80% the enclosing line glows warm amber (opacity pulse 0.6-1), 90% breath sync — both chest paths scaleY 0.97 to 1.03 together; 4.5s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-080",
@@ -764,7 +843,8 @@
       "level": 2,
       "text": "How do you feel about phones at dinner or during focused time together?",
       "soften": "Say how you feel about phones at dinner. One gentle house rule?",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures seated at a small dinner table, plates and two glasses between them; a phone lies face-down at the table edge, its screen dim; one figure gestures open-handed while the other leans in, chin on palm. @keyframes phonesDown: 0-30% the phone's glow fades to nothing, 30-60% the leaning figure's chin rests on the palm, 60-85% the speaker's hand opens in a small circle, 85-100% both settle into a warm shared glow that resets. 4.5s ease-in-out infinite, candle-warm light, deep plum background, no lettering."
     },
     {
       "id": "closer-081",
@@ -773,7 +853,8 @@
       "level": 2,
       "text": "What is one secret dream you've been carrying that you haven't fully shared yet?",
       "soften": "Share a secret dream at headline depth. Half-told counts.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: reclined figure on left, seated listener on right, deep umber background (#1a0d04); dream glyph — small luminous origami bird (path, fill #ffb340aa) — rises from reclined figure's chest (transform-origin at sternum 85,55); @keyframes dream-rise: 0%/100% translateY(0) scale(0.6) opacity(0), 20% opacity(1) scale(1), 60% translateY(-35 units) rotate(12deg) trailing particle puffs, 85% listener's hand opens (finger paths rotate -8deg at knuckles) catching the bird gently, 100% bird rests in palm glowing; 4.2s, ease-in-out, seamless loop via particle fade."
     },
     {
       "id": "closer-082",
@@ -782,7 +863,8 @@
       "level": 2,
       "text": "After a hard moment, what helps you feel like we are good again?",
       "soften": "Describe what helps you feel like 'we're good again' after a hard moment. Name your repair ritual.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, knees nearly touching, charcoal base (#140c06) with warm rim light #ff6b2044; @keyframes repair-bridge: 0%/100% gap 18 units between torsos, 25% one hand extends translateX(14 units) fingers brushing other's forearm, 45% other hand meets it (translateX(-10 units)) fingers interlocking, 70% both torsos lean inward translateX(±6 units) closing gap to 4 units, a thin mended-line path (stroke #ff9933, stroke-dashoffset animates 0→100%) draws between chests; 3.8s, ease-in-out, loop resets as line fades and gap reopens slowly."
     },
     {
       "id": "closer-083",
@@ -791,7 +873,8 @@
       "level": 3,
       "text": "What is one thing you want more of in the way the two of you handle conflict once the heat has passed?",
       "soften": "Ask for one thing you want more of in how you handle conflict once the heat has passed. Small upgrades only.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two figures back-to-back at center, dark walnut bg (#181008); conflict glyph — jagged red-orange zigzag path (#cc3300aa) between their spines — @keyframes soften: 0%/100% zigzag at full amplitude (12 units), 30% amplitude decays (scaleY 0.7), 55% a warm amber wave (ellipse radialGradient #ffaa2233) emanates from one figure's heart center (95,70) washing over zigzag, 75% zigzag flattens to gentle sine (scaleY 0.15), 90% both figures rotate slightly toward each other (rotate ±4deg at hip pivots); 4s, ease-in-out, loop resets as zigzag re-sharpens beneath the wave."
     },
     {
       "id": "closer-084",
@@ -801,7 +884,8 @@
       "text": "Read one paragraph from any book out loud, chosen just for them. They just listen.",
       "speak": "I picked this because it made me think of you.",
       "soften": "Share one short sentence from a book or note.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: seated reader on left, listener on right, burnt umber bg (#1f1206); book silhouette open in reader's hands (transform-origin at spine 75,65); @keyframes read-aloud: 0%/100% book at rest rotate(0deg), 15% pages turn — right page path rotates -18deg around spine, 40% reader's head tilts toward listener (rotate(8deg) at neck pivot 78,45), 60% listener's head tilts in (rotate(-6deg) at neck 122,48), 85% a warm breath particle trail (small circles #ffcc6644, stagger 0.1s) flows mouth-to-ear; 3.6s, ease-in-out, loop resets on page-turn reverse."
     },
     {
       "id": "closer-085",
@@ -810,7 +894,8 @@
       "level": 2,
       "text": "Recreate a simple meal or snack that carries a memory for either of you.",
       "soften": "Name the memory-meal and suggest making it soon.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: kitchen counter scene, two silhouettes side-on, deep ochre bg (#26180a); shared bowl silhouette at center (transform-origin 100,85), steam paths rising; @keyframes memory-meal: 0%/100% bowl static, 20% left hand stirs (wrist pivot 72,80 rotate ±15deg), 40% right hand adds ingredient (translateY -12 units, small ellipse #ffaa22 drops in), 60% steam swirls widen (scale 1→1.4, opacity pulse), 80% both lean in (torsos translateX ±5 units) sharing breath above bowl; 3.8s, ease-in-out, seamless via steam particle reset."
     },
     {
       "id": "closer-086",
@@ -820,7 +905,8 @@
       "text": "Say the redo: take one moment you wish you had handled more gently and say it again, the gentler way.",
       "speak": "If I could say it again, it would sound like this.",
       "soften": "Share one sentence you wish you'd said differently.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures facing, warm charcoal (#160e06); redo glyph — a curved arrow path (stroke #ff8822, stroke-width 3) looping from speaker's mouth back to their own ear; @keyframes gentle-redo: 0%/100% arrow dormant opacity(0.2), 25% speaker's hand gestures outward (elbow pivot 65,60 rotate -20deg), 45% arrow draws (stroke-dashoffset 100→0) glowing #ffaa33, 65% listener nods (head rotate 6deg at neck), 80% arrow reverses (stroke-dashoffset 0→100) returning softer #ffcc66, 95% speaker's hand rests on heart (translateX 8 units); 3.6s, ease-in-out, loop seamless."
     },
     {
       "id": "closer-087",
@@ -829,7 +915,8 @@
       "level": 2,
       "text": "Translate one 'I love you' into their preferred love language right now — through words, time, touch, service, or a small gift.",
       "soften": "Do one small thing that matches how they like to receive care.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: five small icon glyphs in arc above embracing pair — word bubble, clock, hand, heart, gift box — each warm amber (#ff9922); lover figure at center translating one 'I love you' into action; @keyframes language-shift: 0%/100% word-bubble pulses, 18% clock glyph scales 1.3 (time), 36% hand glyph rotates -30deg (touch), 54% heart glyph beats scale 1→1.25 (words), 72% gift box lid opens rotateX(40deg) (gifts), 90% all five glow together as lover performs the chosen act (hand on shoulder, translateX 10 units); 4s, ease-in-out, loop resets at word-bubble."
     },
     {
       "id": "closer-088",
@@ -839,7 +926,8 @@
       "text": "Sixty-second shared-goals check-in: name one thing you're both working toward this month.",
       "soften": "Share one small goal you hope you're aligned on.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes side-by-side facing forward, dark sienna bg (#1d1208); shared horizon line at 60%, single mountain peak path ahead; @keyframes goal-align: 0%/100% both gazing forward (head groups static), 20% left head turns right (rotate -10deg at neck), 40% right head turns left (rotate 8deg), 55% both turn back forward, a thin golden line (stroke #ffaa11, stroke-dashoffset anim) draws from each chest converging at mountain base, 80% line complete, small flag glyph plants at summit; 3.4s, ease-in-out, loop resets as line erases backward."
     },
     {
       "id": "closer-089",
@@ -849,7 +937,8 @@
       "text": "Reveal one secret dream in a single clear sentence and let them simply hold it with you.",
       "speak": "This one is real, so be gentle with it.",
       "soften": "Share a lighter hope instead of a deep dream.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: reclined dreamer on left, seated witness on right, deep umber (#150b04); secret dream — small folded-paper glyph (#ffb340) — rises from dreamer's lips (transform-origin 85,50); @keyframes held-dream: 0%/100% paper at lips scale(0.5) opacity(0), 15% unfolds (scale 1, rotateX 0→90deg) opacity(1), 40% drifts across gap translateX(25 units) rotate(-5deg), 65% witness's cupped hands (finger paths rotate -12deg at metacarpals) receive it, 85% paper settles glowing in palms, witness's head bows slightly (rotate 6deg); 4.2s, ease-in-out, seamless via paper refold at lips."
     },
     {
       "id": "closer-090",
@@ -859,7 +948,8 @@
       "text": "Together, design one weekly ritual you could actually keep — when, where, and what makes it feel like yours.",
       "soften": "Each suggest one small weekly idea and pick a favorite.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures sitting cross-legged facing each other on a rug, a shared open notebook between them; one draws three small circles on the page while the other points at one, then a fourth circle appears that both touch at once. @keyframes ritual: 0-25% three circles sketch in one by one, 25-50% a hand points at the middle circle and it pulses, 50-75% a fourth circle draws itself and both hands meet over it, 75-100% the four circles settle into a ring that glows warmly and resets. 5.5s ease-in-out infinite, soft candle light, deep plum background, no lettering."
     },
     {
       "id": "closer-091",
@@ -869,7 +959,8 @@
       "text": "Build a tiny gratitude jar moment: each write or speak three specific things from the past week and place them in a shared list.",
       "soften": "Each name two things you appreciated this week.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes seated at a table, a small jar glyph at center (100,60), each hand group placing a folded-note path into the jar via translateY keyframes at 0%, 33%, 66% (staggered 0.4s delay); notes stack via translateY(-8 units) per deposit; warm amber jar glow pulses scale(1.05) at each deposit; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-092",
@@ -879,7 +970,8 @@
       "text": "Do a love-language translation round: each person says 'I love you' in the way the other most easily receives it.",
       "soften": "Each offer one gesture that matches the other's style.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: mirrored pair, left figure extends a hand group offering a heart-path glyph, right figure receives with both hands cupped at chest (transform-origin 100,55); @keyframes love-lang: 0%/100% heart at giver's palm, 40% heart translates along arc to receiver's hands (bezier through 130,30), 60% receiver's hands close around it (scale(0.9)), 85% heart pulses warm glow; 3.5s, ease-in-out, loop resets at giver's palm."
     },
     {
       "id": "closer-093",
@@ -889,7 +981,8 @@
       "text": "The rewrite round: each picks one sentence from any argument this month and says what you WISH you'd said instead. The other just nods.",
       "soften": "Each share one sentence of redo and receive it kindly.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes, a crossed-out speech-bubble glyph above each (static), then @keyframes rewrite: 0% red X glyph on bubble, 25% bubble fades, 35% new bubble with check glyph fades in at same position, 55% partner's head group nods (rotate(6deg) at neck pivot 100,40), 80% both bubbles glow warm gold; 3.8s, ease-in-out, loop resets to crossed-out state."
     },
     {
       "id": "closer-094",
@@ -900,7 +993,8 @@
       "soften": "Each name one goal and one supporting action.",
       "together": true,
       "timebox": 300,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: facing pair, a horizontal timeline bar at top depleting via stroke-dashoffset over 5min (300s mapped to 4s loop); each figure has a goal-glyph (mountain path) at their chest; @keyframes checkin: 0% timeline full, both goal-glyphs pulse; 25%/50%/75% support-glyph (hand-on-shoulder path) appears on partner, 100% timeline empty, both goal-glyphs bloom (scale(1.2)); 4s, linear timeline with ease-in-out glyphs, seamless."
     },
     {
       "id": "closer-095",
@@ -909,7 +1003,8 @@
       "level": 2,
       "text": "What small daily ritual already makes the house feel more like home?",
       "soften": "Name the small daily ritual that already makes the house feel more like home. Thank whoever built it.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: house silhouette at frame center (path), two small figures at doorway; a steam-path from a mug on a side-table rises via translateY(-15 units) opacity fade keyframes 0-60% repeating; warm window-light rect pulses scaleY(1.1) at 2s interval; figures' head groups tilt toward each other (rotate(±4deg) at neck) in sync with light pulse; 3s, ease-in-out, seamless domestic loop."
     },
     {
       "id": "closer-096",
@@ -918,7 +1013,8 @@
       "level": 2,
       "text": "How do you know you're in a good headspace for a deeper conversation?",
       "soften": "Describe your signals for a good headspace for deeper talk.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two profiles facing, a thought-bubble glyph above each containing a calm-wave path (sinusoidal); @keyframes headspace: 0% waves turbulent (high amplitude), 40% waves smooth to gentle rolls (amplitude halves), 60% a check-glyph blooms in each bubble, 80% both figures' shoulders drop (translateY(3 units) relax), 100% matches 0% turbulence; 3.6s, ease-in-out, loop resets on the exhale frame."
     },
     {
       "id": "closer-097",
@@ -927,7 +1023,8 @@
       "level": 2,
       "text": "What is one value you hope never gets negotiated away between you?",
       "soften": "Name one value you hope never gets negotiated away between you. Put it on the record out loud.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes, a golden thread-path connecting their chest centers (bezier through 100,50); @keyframes value-thread: 0%/100% thread taut straight line, 30% external force pulls thread into a wide arc (control point 100,20), thread snaps back elastic (ease-out) by 50%, 70% both figures lean into the thread (rotate(±3deg) at hip pivots), thread glows warm; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "closer-098",
@@ -936,7 +1033,8 @@
       "level": 2,
       "text": "Talk about inventing an anniversary that isn't on the calendar — a private date that only the two of you celebrate.",
       "soften": "Invent a private anniversary that isn't on the calendar, and say how you'd celebrate it. Pick a date that means something small and true.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: calendar-grid rect at left (static), two figures at right; a custom-date glyph (heart + star) appears on a blank grid cell at 20% via scale(0→1) pop, both figures turn toward it (head rotate(±8deg) at neck), 50% they clink imaginary glasses (hand paths translateX to meet at 100,60), 80% the date glyph glows and floats up (translateY(-20 units) fade); 4s, ease-in-out, loop resets calendar to blank."
     },
     {
       "id": "closer-099",
@@ -945,7 +1043,8 @@
       "level": 2,
       "text": "Discuss how each of you best learns the other's love dialect when it isn't obvious.",
       "soften": "Discuss how each of you learns the other's love dialect when it isn't obvious. Ask for translations; offer yours.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two seated figures, a dialect-map metaphor: each has a unique glyph-set floating near them (music-note, book, coffee-cup, touch-hand); @keyframes learn-dialect: 0% glyphs orbit own figure, 35% one glyph from each set crosses to the other (translate along arc), 60% receiver's glyph-set incorporates the new glyph (scale pop), 85% both figures nod in recognition; 3.8s, ease-in-out, loop resets orbits."
     },
     {
       "id": "closer-100",
@@ -954,7 +1053,8 @@
       "level": 2,
       "text": "Share what a future-home negotiation would need to include so both of you feel heard.",
       "soften": "Name three needs each for a future-home negotiation where both feel heard.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two figures before a house-frame path (dashed outline), each holds a brick-glyph; @keyframes negotiate-home: 0% bricks at sides, 25% both step forward placing bricks onto frame base (translateY to 85,70), 50% frame solidifies (stroke-dashoffset fills), 70% a door-path appears at center, both turn toward it (head rotate), 90% warm light spills from door (radial gradient scale); 4.2s, ease-in-out, loop resets to empty frame."
     }
   ]
 }

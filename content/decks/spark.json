@@ -12,7 +12,8 @@
       "text": "What's the most-played song in your head this week? Sing the chorus, badly, right now.",
       "soften": "Hum it, no words needed.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes facing at (60,70) and (140,70), one head tilted back with an open-mouth singing shape, the other laughing with hand on knee; @keyframes badKaraoke rocks the singer 0-4s: torso sways 4 units side-to-side (0-45%), jaw drops 3 units on each chorus beat at 1.2s/2.8s/4.4s, listener's shoulders shake 2 units in silent laughter (30-70%), both reset at 4s ease-in-out, loop seamless."
     },
     {
       "id": "spark-002",
@@ -22,7 +23,8 @@
       "text": "Give the other person a hand massage for 60 seconds. No talking allowed — only hands.",
       "timebox": 60,
       "soften": "30 seconds, one hand.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: side-by-side seated silhouettes, giver at (120,70) with hand path massaging receiver's extended hand at (80,70), wrist pivot at (115,65); @keyframes handMassage 60s loop: slow kneading circles 3 units (0-45%), pressure builds to 6 units with thumb pressing palm center (45-80%), receiver's fingers curl 2 units in response (55-90%), final gentle stroke 2 units down fingers at 95%, ease-in-out throughout."
     },
     {
       "id": "spark-003",
@@ -31,7 +33,8 @@
       "level": 1,
       "text": "What's a tiny thing I do that you secretly find adorable but have never said out loud?",
       "soften": "Name one tiny thing I do that you secretly find adorable. Whisper-level is fine; specifics are the gift.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two close-facing silhouettes at (70,65) and (130,65), speaker's hand gestures small at chest (75,58), listener's head tilts 5 degrees with a slow smile curve; @keyframes tinyAdorable 4.2s: speaker's hand traces a 4-unit arc (0-50%), listener's smile widens 3 units at 2.1s mark, a shared glance dart 2 units between eyes at 3.5s, both settle into warm stillness at 4s, ease-in-out loop."
     },
     {
       "id": "spark-004",
@@ -42,7 +45,8 @@
       "timebox": 90,
       "together": true,
       "soften": "First to blink just says 'you win' in a dramatic movie-trailer voice.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes at (60,90) and (140,90) locked in gaze, eye-line dash between (65,72) and (135,72); @keyframes stareDown 4s: zero motion 0-35% (pure tension), first blink at 38% triggers loser's runway lap — 12-unit stride arc around couch curve at y=100 (40-80%), winner strikes a 3-unit pose at center (85-95%), both return to stare at 4s, ease-in-out loop."
     },
     {
       "id": "spark-005",
@@ -52,7 +56,8 @@
       "text": "Describe your dream Sunday in exactly three words. No explaining.",
       "soften": "Describe your dream Sunday in three words. No explaining — 'pancakes, hammock, you' is a complete answer.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch shape at y=85, (55,75) and (145,75), each with a thought-bubble cloud at (55,40) and (145,40) containing three tiny icon shapes; @keyframes dreamSunday 4.5s: bubbles form sequentially at 0.8s/1.8s/2.8s with 3-unit pop scale, icons pulse 1.2x at each word (1.5s/2.5s/3.5s), both figures nod 2 units at 4s, bubbles fade at 4.2s, ease-in-out loop."
     },
     {
       "id": "spark-006",
@@ -62,7 +67,8 @@
       "text": "If we could teleport anywhere for the next 48 hours, where are we eating breakfast tomorrow morning?",
       "soften": "If we teleported anywhere for 48 hours, where are we eating breakfast tomorrow? One place, one dish.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at (60,70) and (140,70) with a curved map path between them, a glowing fork icon at path midpoint (100,55); @keyframes teleportBreakfast 4.8s: map line draws 0-30%, fork glows 1.5x pulse at 1.5s, both figures lean 4 units toward center (35-65%), a coffee steam swirl rises 8 units at 3s, they clink imaginary cups 3 units at 4s, ease-in-out loop."
     },
     {
       "id": "spark-007",
@@ -73,7 +79,8 @@
       "timebox": 45,
       "speak": "While you dance, say the first thing you remember about our first kiss.",
       "soften": "Sway together for 20 seconds, no song.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes embraced at center (100,75), offset foot paths showing slow dance sway; @keyframes slowDance 4.5s: bodies sway 5 units left-right on 1.5s period (0-45%), an embarrassed grin widens 3 units on one face at 2.2s, dip motion 6 units down at 3.2s with recovery at 3.8s, final close hold 2 units at 4.3s, ease-in-out seamless loop."
     },
     {
       "id": "spark-008",
@@ -82,7 +89,8 @@
       "level": 1,
       "text": "What did you think about me the very first time we met? Honesty pays better than flattery.",
       "soften": "What did you think of me the very first time we met? Honest beats flattering; kind beats both.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two close silhouettes at (70,65) and (130,65), speaker's hand over heart (75,58), listener's head tilted with a soft smile; @keyframes firstMeeting 4.4s: speaker's hand presses 3 units (0-40%), a memory spark line 4 units connects their eyes at 1.8s, listener's smile blooms 4 units at 2.5s, both lean 3 units closer at 3.5s, warm pause at 4s, ease-in-out loop."
     },
     {
       "id": "spark-009",
@@ -93,7 +101,8 @@
       "timebox": 120,
       "together": true,
       "soften": "One word each. The other person gets to ask why.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes at (65,70) and (135,70), each speaking in turn with hand-on-chest gesture; @keyframes weeklyAppreciation 5s: speaker one gestures 4 units (0-35%), listener nods 3 units at 1.8s, roles swap at 2.5s with second speaker gesturing 4 units (35-70%), both smile 3 units wide at 4s, hands meet in center clasp 2 units at 4.5s, ease-in-out loop."
     },
     {
       "id": "spark-010",
@@ -103,7 +112,8 @@
       "text": "Impressions battle: imitate the other person. Best impression wins a wildcard — swap any dare tonight, no cost.",
       "together": true,
       "soften": "Just pick which impression face they make most.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes at (60,80) and (140,80), one striking an exaggerated impression pose with arms wide, the other doubled over laughing; @keyframes impressionBattle 4s: impression face contorts 4 units at 0.8s/2.0s/3.2s, laugher's torso folds 6 units at each peak, wildcard spark shape pulses at center (100,50) at 3.6s, both reset grinning at 4s, ease-in-out loop."
     },
     {
       "id": "spark-011",
@@ -113,7 +123,8 @@
       "text": "What's a tradition we should invent? Ours, nobody else's, starting this week.",
       "soften": "Invent one tiny tradition that's ours, starting this week. Small beats grand; scheduled beats vague.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing across a low table, warm amber glow from a single candle path at center (100,70); female hand group reaches forward transform-origin at wrist (85,95), male hand group mirrors at (115,95); @keyframes pledge: 0%/100% both hands hover translateY(0), 35% fingertips meet at center (translateX ±12 units), 50% hold contact with a subtle pulse (scale 1.02), 70% hands withdraw slowly; candle flame path flickers via rotate(±3deg) and scaleY(0.9,1.1) continuous; 3.6s, ease-in-out, loop resets at the hover frame."
     },
     {
       "id": "spark-012",
@@ -122,7 +133,8 @@
       "level": 1,
       "text": "Feed the other person a bite of anything within arm's reach. Eye contact required.",
       "soften": "Pretend-feed them. Air bites.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: seated pair at intimate distance, female silhouette offering a small morsel from fingertips transform-origin at thumb-index pivot (92,68); male head group leans forward slightly, transform-origin at neck (108,55), eyes locked via static gaze lines; @keyframes feed: 0%/100% offering hand at rest translateY(0), 25% hand travels forward translateX(14 units) translateY(-6 units), 40% his lips part and receive (mouth path scaleY 1.3), 55% chew cycle jaw rotate(4deg) at hinge, 75% her hand withdraws with a lingering brush translateX(-8 units); warm bronze palette, 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-013",
@@ -132,7 +144,8 @@
       "bomb": true,
       "text": "Kiss them somewhere you haven't kissed them in a long time. Take your time finding the spot.",
       "soften": "Kiss their forehead and tell them one thing you're proud of them for.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 130: reclining female silhouette, male figure kneeling beside her, his head group transform-origin at neck pivot (110,50) exploring; her torso static, one shoulder bare; @keyframes seek-kiss: 0%/100% his lips at her collarbone (translateX 0), 20% translateX(-18 units) translateY(-10 units) tracing jawline, 40% translateX(-30 units) translateY(-18 units) temple kiss hold, 55% translateX(-22 units) translateY(-8 units) cheek, 70% translateX(-10 units) translateY(4 units) wrist, 85% translateX(4 units) translateY(12 units) fingertip brush; each contact pauses 8% with a soft glow pulse (opacity 0.6→1); 4s, ease-in-out, loop resets at collarbone."
     },
     {
       "id": "spark-014",
@@ -142,7 +155,8 @@
       "bomb": true,
       "text": "Whisper in their ear the thing you've been wanting tonight. Not the plan — the feeling.",
       "soften": "Whisper the feeling you want tonight — one word is enough. Feelings over plans.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 110: side-by-side silhouettes on a couch, male head group leans to her ear transform-origin at neck (95,48); female ear zone highlighted with a warm amber halo path; @keyframes whisper: 0%/100% neutral pose, 15% his head rotates -12deg translateX(-8 units) mouth at her ear, 30% breath visualization: three concentric arc paths fade in sequence (opacity 0.4→0.1, scale 0.8→1.2) representing the unspoken feeling, 55% she turns slightly rotate(6deg) receiving, 70% his hand finds her knee (translateX 10 units), 85% both settle into quiet closeness; deep burgundy accents, 3.8s, ease-in-out, loop resets on the breath arcs fading."
     },
     {
       "id": "spark-015",
@@ -154,7 +168,8 @@
       "timebox": 60,
       "together": true,
       "soften": "Just hold the back-to-back for 30 seconds.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated back-to-back, spine paths aligned, contact along the full back line; @keyframes shared-breath: 0%/100% neutral, 15% both torso groups expand scaleY(1.04) at center pivot (100,75) — first inhale, 28% hold, 35% contract scaleY(0.97) — first exhale, 45% expand — second inhale, 58% hold, 65% contract — second exhale, 75% expand — third inhale, 88% hold with a subtle heart-glow pulse at spine center (scale 1.1, opacity 0.7), 95% contract — third exhale; warm sienna palette, 4.2s, ease-in-out, loop resets seamlessly at neutral."
     },
     {
       "id": "spark-016",
@@ -164,7 +179,8 @@
       "text": "Do one small act of service for them right now, without being asked — and make it about their comfort, not your credit.",
       "timebox": 90,
       "soften": "Tell them what you WOULD do, and schedule it for tomorrow.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 130: female silhouette reading, male figure moves quietly — his hand group transform-origin at wrist (75,85) adjusts a blanket over her shoulders; @keyframes tend: 0%/100% his hand at rest on his knee, 20% rises translateY(-22 units) translateX(15 units), 35% blanket edge path lifts (translateY -8 units), 50% drapes smoothly over her shoulder path (bezier curve animates control points), 65% his hand smooths the fabric (small translateX ±3 units), 80% withdraws with a lingering fingertip trace; rich chocolate and gold tones, 3.5s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-017",
@@ -173,7 +189,8 @@
       "level": 1,
       "text": "What is the silliest thing they've done lately that still makes you smile when you think about it?",
       "soften": "Name the silliest thing they've done lately that still makes you smile. Re-enactment optional, encouraged.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette mid-laugh, head thrown back rotate(15deg) at neck pivot (100,50), one hand at her chest; male silhouette watching her, his head group tilted with warm affection rotate(-5deg); @keyframes shared-laugh: 0%/100% her laugh pose at peak, 20% settles into quiet smile (head rotate 5deg), 40% he mirrors with a chuckle (his shoulders bounce translateY ±2 units), 60% both lean toward center (translateX ∓8 units), 80% a small spark glyph pulses between them (scale 0→1.2→0, warm gold); 3s, ease-in-out, loop resets at her laugh peak."
     },
     {
       "id": "spark-018",
@@ -182,7 +199,8 @@
       "level": 1,
       "text": "Tell them one small discovery you've made about them in the past month that felt like a fun surprise.",
       "soften": "Share one small discovery about them this month that felt like a fun surprise. Surprises can be tiny.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: male silhouette turning a book page, female figure leans in to observe, her head group transform-origin at neck (105,52); @keyframes discover: 0%/100% she watches from slight distance, 25% leans closer translateX(-12 units) translateY(-4 units), 40% her fingertip taps his forearm (translateX 6 units), 55% he pauses page-turn (hand group freezes mid-motion), 70% both share a micro-expression — eyebrows lift via small path translateY(-2 units), 85% he resumes reading, she settles back; burnt sienna and amber, 3.4s, ease-in-out, loop resets at the watch pose."
     },
     {
       "id": "spark-019",
@@ -191,7 +209,8 @@
       "level": 1,
       "text": "What easy laugh do you two fall into that always feels like home?",
       "soften": "Name an easy laugh you two fall into that always feels like home. Trigger it on purpose once.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: pair on a couch tangled comfortably, female legs draped over his lap; @keyframes home-laugh: 0%/100% quiet closeness, 18% a silent trigger — her shoulders shake translateY(±3 units fast steps), 30% his chest joins (translateY ±2 units delayed 0.15s), 45% both heads turn toward each other (rotate ∓8deg at neck pivots), 60% foreheads nearly touch (translateX ∓4 units), 75% a warm ripple expands from contact point (circle path stroke-dashoffset animate), 90% settle into aftermath glow; deep gold and warm umber, 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-020",
@@ -200,7 +219,8 @@
       "level": 1,
       "text": "Share a tiny moment from this week when being around them just felt lighter.",
       "soften": "Share a tiny moment this week when being around them felt lighter. Ordinary light counts.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: mundane kitchen scene — female silhouette at counter, male figure passes behind, hand group transform-origin at wrist (115,78) rests on her lower back for a beat; @keyframes light-moment: 0%/100% separate paths, 20% he approaches translateX(-18 units), 35% contact — his palm flat on her back (scaleY 1.05 pressure pulse), 50% she leans back into it (torso rotate 3deg at hip pivot 100,85), 65% breath sync visualized: two faint arc paths pulse in unison at spine center, 80% he continues past (translateX 12 units), trailing fingertips brush linger; warm bronze and dark honey, 3.3s, ease-in-out, loop resets at separation."
     },
     {
       "id": "spark-021",
@@ -209,7 +229,8 @@
       "level": 1,
       "text": "What playful side of them do you hope never goes away?",
       "soften": "Name a playful side of them you hope never goes away. Say it like a preservation order.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, female hand group brushing a loose strand from male cheek, wrist pivot (85,55); @keyframes gentle-brush: 0%/100% translateX(0) rotate(0deg), 40% translateX(-14 units) rotate(-8deg) fingertips tracing jawline, 60% hand lingers at ear (translateY(-3 units)), 85% withdraws along same arc; 3.2s, ease-in-out, loop resets as fingers leave skin."
     },
     {
       "id": "spark-022",
@@ -218,7 +239,8 @@
       "level": 1,
       "text": "Name one ordinary thing they do that still feels quietly charming to you.",
       "soften": "Name one ordinary thing they do that still feels quietly charming. Charming beats grand.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: male silhouette at a kitchen counter pouring coffee, female silhouette leaning on the doorframe watching; his hand group transform-origin at wrist (110,65) tilting pot translateX ±4 units in a slow pour rhythm; her head group rotate(±3deg) at neck pivot tracking the stream; @keyframes quiet-charm: 0%/100% pour tilt 0deg, 25% -12deg stream flows, 50% +2deg pause, 75% -10deg resumes; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-023",
@@ -228,7 +250,8 @@
       "text": "Thirty-second silly face-off: make each other laugh without a single word.",
       "soften": "Share one goofy expression and see if it lands.",
       "timebox": 30,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes knee-to-knee, both head groups transform-origin at jaw pivots; @keyframes silent-laugh: 0%/100% mouths closed neutral, 15% female mouth opens wide (scaleY 1.4) male squints (rotate(-4deg) eye paths), 30% roles swap via crossfade keyframes, 45% both mouth paths scaleY 1.6 simultaneous, 60% heads tilt back translateY(-6 units) shoulders shake translateY ±2 units fast steps; 2.8s, ease-in-out, loop resets at neutral faces."
     },
     {
       "id": "spark-024",
@@ -237,7 +260,8 @@
       "level": 1,
       "text": "Offer a quick high-five, then hold on for three extra seconds just to make it awkward-sweet.",
       "soften": "Give a normal high-five and a smile.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 100: two standing silhouettes side-by-side, right arms raised, hand paths meeting at frame center; @keyframes held-highfive: 0%/100% hands apart translateX(0), 20% palms meet with a subtle scale(1.08) pop at contact, 20-80% hold frozen — interlocked finger paths pulse opacity 0.9-1.0 every 0.6s, 90% release along entry arc; 3.4s, ease-in-out, loop resets on separation matching frame 0."
     },
     {
       "id": "spark-025",
@@ -247,7 +271,8 @@
       "text": "Swap seats for a full minute. Notice what shifts when you see the room from their side.",
       "soften": "Trade places for a few seconds and comment on it.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two chair silhouettes facing, figure groups swap seats via translateX keyframes — male group (pivot 75,70) 0% left chair, 50% translateX(50 units) right chair, female group (pivot 125,70) mirrors opposite; @keyframes seat-swap: 0%/100% original seats, 30% both rising (translateY(-10 units)), 50% crossed paths mid-air, 70% settling new seats, 90% heads turn toward each other rotate(±12deg); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-026",
@@ -257,7 +282,8 @@
       "text": "Lean over and whisper one genuine compliment like it's a secret.",
       "speak": "I've been noticing this about you and it makes me happy.",
       "soften": "Say one nice thing out loud in a normal voice.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette leaning close to seated male, her head group transform-origin at neck (115,50); @keyframes whispered-compliment: 0%/100% upright, 25% translateX(-8 units) rotate(-6deg) lips near his ear, 35-75% hold frozen — a tiny heart glyph pulses at her lips (scale 1-1.15, opacity cycle), his ear path warms (fill amber glow), 90% pulls back smiling; 3.6s, ease-in-out, loop resets as heart fades."
     },
     {
       "id": "spark-027",
@@ -266,7 +292,8 @@
       "level": 1,
       "text": "Offer a playful shoulder bump or gentle nudge, then stay close for a beat longer than usual.",
       "soften": "Give a light friendly bump and smile.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes shoulder-to-shoulder, female right shoulder group transform-origin at (105,60); @keyframes playful-nudge: 0%/100% neutral stance, 18% her shoulder translatesX(6 units) bumping his, his torso absorbs translateX(2 units) counter-move, 28% she stays leaned in translateX(4 units) hold, 55% second lighter nudge translateX(3 units), 80% both settle closer than start (gap -4 units); 3s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-028",
@@ -277,7 +304,8 @@
       "text": "Plant a soft, quick kiss on their cheek or the corner of their mouth, then pull back just enough to catch their reaction.",
       "speak": "Couldn't resist.",
       "soften": "Blow a playful air kiss instead.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette standing over seated male, her head group pivot (100,45); @keyframes cheek-kiss: 0%/100% upright, 30% translateY(18 units) rotate(8deg) lips touch his cheek at (95,55), 40% hold contact (lip path scaleY 0.6), 55% pull back translateY(-6 units) pause watching, his cheek glyph blooms warm amber (radial gradient pulse), 80% she smiles rotate(-4deg) jaw; 3.2s, ease-in-out, loop resets at start pose."
     },
     {
       "id": "spark-029",
@@ -288,7 +316,8 @@
       "text": "Whisper one thing you find attractive about them right now, low enough that only they can hear.",
       "speak": "This is one of the things that pulls me toward you.",
       "soften": "Say the same thing in a normal quiet voice.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes close, female head group pivot (110,50) leaning to his ear; @keyframes low-whisper: 0%/100% neutral, 22% translateX(-10 units) rotate(-10deg) lips at his ear canal, 22-68% frozen intimate hold — her breath glyph (small ellipse) pulses scale 0.8-1.2 at his ear, his eyelid paths lower to half-mast (scaleY 0.4), 85% she withdraws with a lingering rotate(4deg) smile; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-030",
@@ -299,7 +328,8 @@
       "text": "Press foreheads together for ten seconds, eyes closed. Just breathe in the quiet.",
       "soften": "Rest your forehead near theirs for a few seconds.",
       "timebox": 10,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes foreheads touching at frame center (98,62), both eye paths closed (arc paths scaleY 0); @keyframes forehead-breath: 0%/100% contact hold, 25% chests rise translateY(-3 units) simultaneous, 50% exhale translateY(2 units) subtle, 75% second rise, a shared breath-ring glyph at contact point expands scale(1.3) opacity fade per cycle; 10s linear breath, ease-in-out chest, loop seamless."
     },
     {
       "id": "spark-031",
@@ -309,7 +339,8 @@
       "text": "Together, try to name five tiny things you both enjoy doing in the same room without needing a plan.",
       "soften": "Each name two easy shared things you like.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated side by side on a couch, transform-origin at each hip pivot (60,85) and (140,85); @keyframes shared-list: 0%/100% both torsos upright rotate(0deg), 20% left head tilts toward right (rotate(-6deg) at neck pivot (60,55)), 40% right head tilts toward left (rotate(6deg) at neck pivot (140,55)), 60% both lean in slightly (translateX ±4 units), a small spark glyph pulses between them at 30%/50%/70% (scale 1→1.3), 80% both settle back; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-032",
@@ -320,7 +351,8 @@
       "soften": "Share a short hand squeeze and one kind word each.",
       "together": true,
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing each other, left hand group at right shoulder (wrist pivot (120,55)), right hand group at left hand (wrist pivot (80,65)); @keyframes squeeze-turn: 0%/100% left hand squeezes (scale(0.85) at fingers) while right hand rests, 35% both hands release, 50% right hand squeezes left hand (scale(0.85)), 85% both release; a tiny heart glyph blooms at each squeeze peak (opacity 0→1→0, scale 0.5→1.2); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-033",
@@ -330,7 +362,8 @@
       "text": "Create a quick two-item 'fun menu' together: two small playful things you could do before the day ends.",
       "soften": "Each suggest one light idea and pick a favorite.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes leaning over a low table center, transform-origin at hip pivots (70,80) and (130,80); @keyframes fun-menu: 0%/100% both upright, 25% left slides a card glyph toward center (translateX 18 units), 45% right slides a card glyph toward center (translateX -18 units), 60% both cards glow (stroke pulse), 75% both lean back satisfied; card glyphs are simple rounded rects, no text; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-034",
@@ -341,7 +374,8 @@
       "soften": "Copy one silly face the other makes.",
       "together": true,
       "timebox": 20,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes mirroring, transform-origin at spine center (100,70) shared; @keyframes mirror-break: 0%/100% perfect mirror poses (left arm up, right arm up symmetric), 30% micro-asymmetry enters (left shoulder rotate 3deg), 50% asymmetry grows (right hip translateX 4 units), 65% both head groups snap into laugh pose (rotate(10deg) at neck, jaw paths open), 80% shared burst glyph expands between them; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-035",
@@ -350,7 +384,8 @@
       "level": 1,
       "text": "What is the easiest way they can make you smile on a regular day?",
       "soften": "Name the easiest way they can make you smile on a regular day. Then let them do it once, now.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: one reclining silhouette, other seated beside, transform-origin at seated hip (150,85); @keyframes easy-smile: 0%/100% seated figure hand rests on reclining forearm (wrist pivot (110,70)), 25% fingers brush upward (translateY -8 units, rotate(5deg) at knuckles), 40% reclining head group tilts (rotate(-8deg) at neck pivot (90,50)), jaw opens into smile path, 60% seated figure withdraws hand slow, 80% both settle; warm glow pulse at smile moment; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-036",
@@ -359,7 +394,8 @@
       "level": 1,
       "text": "Share one small thing you're looking forward to doing with them soon.",
       "soften": "Share one small thing you're looking forward to doing with them soon. Soon counts; specific counts more.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a porch swing, shared transform-origin at swing pivot (100,20); @keyframes forward-glance: 0%/100% gentle swing translateX ±6 units rotate(±3deg), 30% both head groups turn toward horizon (rotate(12deg) at neck pivots), 50% a small star glyph rises from between them (translateY -30 units, opacity fade), 70% heads return to each other, swing continues; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-037",
@@ -368,7 +404,8 @@
       "level": 1,
       "text": "What light touch or gesture from them always feels friendly and welcome?",
       "soften": "Name a light touch or gesture from them that always feels friendly and welcome. Request one now, kindly.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: close side-view two torsos, left hand group hovering near right upper arm (wrist pivot (125,60)); @keyframes welcome-touch: 0%/100% hand at rest 10 units away, 30% hand drifts in (translateX -8 units), fingers flatten (scaleY 0.6), 45% palm makes contact, a warm ripple ring expands from contact point (stroke-dashoffset animate), 65% hand lingers, 80% slow withdraw; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-038",
@@ -377,7 +414,8 @@
       "level": 1,
       "text": "Name a silly shared joke or reference that still works on both of you.",
       "soften": "Name a silly shared joke that still works on both of you. Deploy it once, deadpan.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes, transform-origin at each neck pivot (70,55) and (130,55); @keyframes inside-joke: 0%/100% neutral, 20% left head tilts (rotate(-8deg)), right eye path squints (scaleY 0.4), 40% both jaw paths open into silent laugh (keyframe sync), 55% a shared spiral glyph spins between them (rotate 0→720deg, scale pulse), 75% heads reset, spiral fades; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-039",
@@ -386,7 +424,8 @@
       "level": 1,
       "text": "Talk about the kind of easy evening that leaves both of you feeling recharged instead of drained.",
       "soften": "Describe an easy evening that leaves you both recharged instead of drained. Steal its recipe for Friday.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a large floor cushion, transform-origin at hip pivots (75,95) and (125,95); @keyframes recharge-eve: 0%/100% both leaning back relaxed, 25% a book glyph on left knee opens (rotateX 0→90deg simulated via scaleY), 45% a mug glyph on right side steams (two wisp paths translateY -15 units, opacity fade), 65% both shift closer (translateX ±5 units), shoulders drop (translateY 3 units), 80% a soft pulse ring emanates from center; 4.2s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-040",
@@ -395,7 +434,8 @@
       "level": 1,
       "text": "Share what 'playful' looks like between you when no one else is around.",
       "soften": "Describe what 'playful' looks like between you in private. One example, told with a smile.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a private nook, transform-origin shared center (100,70); @keyframes private-play: 0%/100% close embrace, 20% left lifts right hand in goofy salute (arm rotate(-40deg) at shoulder, wrist rotate(30deg)), 40% right counters with exaggerated bow (torso rotate(25deg) at hip), 60% both collapse into silent laugh (head groups rotate ±12deg, jaw paths open), 80% settle back into embrace, a tiny key glyph locks at center (rotate(-15deg) at 90%); 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-041",
@@ -404,7 +444,8 @@
       "level": 1,
       "text": "What is one sleep habit of theirs that you find quietly endearing?",
       "soften": "Share one sleep habit of theirs you find quietly endearing. Snoring gets fond points.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes curled together in bed, female head on male chest, his arm draped over her shoulder (transform-origin at his shoulder pivot (110,45)); @keyframes sleep-habit: 0%/100% his hand rests still, 30% fingers trace a slow spiral on her arm (rotate ±8deg at wrist pivot (125,55)), 55% she shifts closer (translateY(-4 units) at hip pivot), 80% his thumb resumes slow circles; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-042",
@@ -413,7 +454,8 @@
       "level": 1,
       "text": "Tell them your current comfort-food craving and whether you'd share it with them.",
       "soften": "Name your current comfort-food craving, and whether you'd share it. Sharing terms negotiable and delicious.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at a kitchen counter, shared bowl between them, her hand and his hand both reaching for a spoon (transform-origin at wrist pivots (85,75) and (115,75)); @keyframes comfort-crave: 0%/100% spoons touch mid-air, 40% hers withdraws letting him taste first (translateX(-6 units)), 65% he offers it back (translateX(8 units)), 85% both laugh (head groups rotate ±4deg); 3.2s, ease-in-out, loop resets on the shared touch."
     },
     {
       "id": "spark-043",
@@ -422,7 +464,8 @@
       "level": 1,
       "text": "What secret talent of yours have they still not fully seen in action?",
       "soften": "Name a secret talent of yours they haven't fully seen in action. Book a tiny demonstration.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette center stage, male silhouette seated watching, her hand group raised in a flourish (transform-origin at wrist pivot (95,65)); @keyframes secret-talent: 0%/100% pose held, 25% her fingers cascade a card-fan motion (rotate sequence -15deg to 15deg in 0.3s steps), 50% she catches an invisible object mid-air (hand snaps shut, scale(0.8)), 75% she bows (torso rotate(12deg) at hip pivot (100,90)); 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-044",
@@ -431,7 +474,8 @@
       "level": 1,
       "text": "If you two had a couple-superhero name, what would it be and what would your power be?",
       "soften": "Invent your couple-superhero name and power. One power each; paperwork optional.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side by side striking a heroic pose, capes suggested by trailing path curves (transform-origin at hip pivots (85,95) and (115,95)); @keyframes superhero-duo: 0%/100% fists on hips, 30% both chests expand (scaleX(1.05) on torso groups), 55% they high-five mid-air (hand paths meet at center, translateY(-18 units)), 80% shared grin (head groups tilt toward each other ±6deg); 3s, ease-in-out, loop resets on the high-five apex."
     },
     {
       "id": "spark-045",
@@ -440,7 +484,8 @@
       "level": 1,
       "text": "What future pet name for a possible animal companion keeps popping into your head?",
       "soften": "Pitch a future pet name for a possible animal companion. Bad puns get extra credit.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a couch, imaginary pet between them — her hands cradle an invisible small form (transform-origin at her wrist pivots (90,80) and (110,80)); @keyframes pet-name-dream: 0%/100% gentle rocking (translateY ±3 units), 35% she lifts the phantom pet to eye level (translateY(-14 units)), 60% he leans in to kiss its head (his head group translateX(-8 units), rotate(8deg)), 85% both smile at the empty space; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-046",
@@ -449,7 +494,8 @@
       "level": 1,
       "text": "Share one thing you think your friends would say is 'so you two' if they watched a regular evening at home.",
       "soften": "Name one thing friends would call 'so you two' watching a regular evening at home. Quoting them is encouraged.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a sofa lit by warm window light, her head on his shoulder, his fingers tracing her forearm (transform-origin at his wrist pivot (120,55)); @keyframes so-you-two: 0%/100% slow trace up (translateY(-10 units)), 45% she turns to kiss his jaw (her head rotate(-10deg) at neck pivot (95,40)), 70% he catches her chin and pulls her closer (his arm translateX(-6 units)), 90% shared quiet laugh; 3.4s, ease-in-out, loop resets on the trace restart."
     },
     {
       "id": "spark-047",
@@ -458,7 +504,8 @@
       "level": 1,
       "text": "What song would you put on a playlist that is secretly about them?",
       "soften": "Name one song for a secret playlist about them. Hum the chorus if words fail.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes sharing earbuds, a floating music-note glyph pulsing between them (transform-origin at center (100,60)); @keyframes secret-playlist: 0%/100% note pulses scale(1) opacity(0.6), 30% she taps his chest where the song lives (her hand translateX(12 units), scale(1.1) on tap), 55% he presses her hand to his heart (his hand covers hers, translateY(-4 units)), 80% both close eyes (eyelid paths scaleY(0.1)); 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-048",
@@ -467,7 +514,8 @@
       "level": 1,
       "text": "Describe the dream-house detail you would give them a tour of first.",
       "soften": "Name the dream-house detail you'd tour first. One room, one feature, total confidence.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a sunlit doorway of a dream home, her hand gestures to a room beyond (transform-origin at her shoulder pivot (85,40)); @keyframes dream-house-tour: 0%/100% arm extends (rotate(-20deg)), 40% he steps through the threshold behind her (his group translateX(15 units)), 65% she turns and he catches her waist (his arms wrap, translateX keyframes), 85% spin together in the new room (both groups rotate(12deg) around center); 4s, ease-in-out, loop resets on the doorway frame."
     },
     {
       "id": "spark-049",
@@ -476,7 +524,8 @@
       "level": 1,
       "text": "The inside joke that still works when things are tense: deploy it right now, on purpose.",
       "soften": "Deploy your best inside joke right now, on purpose, especially if things feel tense. Rescue missions count.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes mid-argument tension, shoulders tight, then her hand flashes a silly sign — thumb to nose, fingers wiggling (transform-origin at her wrist pivot (95,70)); @keyframes inside-joke-deploy: 0%/100% tension pose, 25% her hand snaps up (translateY(-18 units), finger paths rotate sequence), 45% he freezes then cracks (his head rotate(8deg), jaw path opens), 65% both collapse laughing (torso groups translateY(8 units) rotate(10deg)); 3s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-050",
@@ -485,7 +534,8 @@
       "level": 1,
       "text": "Brainstorm three pet names for each other. Vote on the most ridiculous one — it sticks for the night.",
       "soften": "Suggest one playful pet name and see if it sticks for a minute.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing each other, each holding up three invisible name-cards (hand groups at (80,65) and (120,65)); @keyframes pet-name-vote: 0%/100% cards presented, 20% she reveals first (her hand rotates card forward rotateX(-90deg) simulated by scaleY(0.1)), 40% he counters (his hand same), 60% both burst laughing at a ridiculous one (head groups tilt back rotate(-12deg)), 85% they shake on the winner (hands meet at center); 3.6s, ease-in-out, loop resets on the handshake."
     },
     {
       "id": "spark-051",
@@ -494,7 +544,8 @@
       "level": 1,
       "text": "Take a quick selfie together right now — serious face first, then the real smile.",
       "soften": "Suggest a single candid photo if a selfie feels like too much.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes close, shoulders touching at frame center; phone rectangle between them at (100,55); @keyframes selfie-dual: 0%/100% neutral faces, 20% both head groups rotate(-5deg) stiff serious, 45% heads snap rotate(12deg) wide genuine smiles, 65% phone glyph flashes shutter pulse (scale 1.2); 3s, ease-in-out, loop resets on neutral matching frame 0."
     },
     {
       "id": "spark-052",
@@ -504,7 +555,8 @@
       "text": "Take a hand-holding lap around the room — no destination, just the walk.",
       "soften": "Hold hands while standing still for twenty seconds.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes side by side, hand groups joined at (100,85); @keyframes hand-hold-lap: 0%/100% at start pose, 33% translateX(-25 units) both figures walking left, 66% translateX(25 units) walking right, hip groups sway translateY(±3 units) opposite phase; fingers interlaced static throughout; 4s, linear, seamless loop."
     },
     {
       "id": "spark-053",
@@ -514,7 +566,8 @@
       "text": "Reveal one tiny secret talent with a ten-second demonstration, no matter how useless.",
       "soften": "Tell them about a small skill without the demo.",
       "timebox": 15,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: left silhouette seated, right silhouette standing; standing figure arm group raises at shoulder pivot (140,55) demonstrating a quirky skill; @keyframes secret-talent: 0%/100% arm down, 15% rotate(-40deg) elbow, 35% rotate(20deg) wrist flick, 55% seated head group tilts rotate(10deg) delighted; 2.8s, ease-in-out, loop resets on arm returning."
     },
     {
       "id": "spark-054",
@@ -523,7 +576,8 @@
       "level": 1,
       "text": "Start a compliment-battle: trade genuine compliments back and forth until one of you laughs or runs out.",
       "soften": "Give two sincere compliments and stop.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two facing silhouettes, chest groups at (70,75) and (130,75); head groups alternate forward lean via rotate at neck pivots; @keyframes compliment-battle: 0%/100% neutral, 18% left leans forward rotate(-12deg) speaking, 36% right leans rotate(-12deg) responding, 54% left laughs rotate(8deg), 72% right laughs rotate(8deg); heart glyph blooms at frame center 40% and 80%; 3.8s, ease-in-out, seamless."
     },
     {
       "id": "spark-055",
@@ -532,7 +586,8 @@
       "level": 1,
       "text": "Invent a brand-new inside joke in under a minute — a word, a face, a reference only the two of you will ever get.",
       "soften": "Suggest a silly shared phrase and see if it lands.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two close silhouettes, forehead paths nearly touching at (100,55); @keyframes inside-joke-born: 0%/100% slight separation, 20% heads tilt rotate(±6deg) conspiratorial, 45% both burst rotate(-15deg) synchronized laughter, 70% foreheads press translateY(-2 units) intimate; spark glyph pulses between them at 50%; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-056",
@@ -541,7 +596,8 @@
       "level": 1,
       "text": "Queue a three-song mini playlist for them right now and play the first track if possible.",
       "soften": "Name one song that makes you think of them.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: left silhouette holds phone at (60,50), right silhouette leans in; phone screen glyph glows; @keyframes playlist-gift: 0%/100% phone dark, 25% screen pulses warm amber, 50% right head group tilts rotate(10deg) pleased, 70% left hand group swipes translateX(-15 units) next track, 85% both head groups nod rotate(-5deg) sync; 3.6s, ease-in-out, seamless."
     },
     {
       "id": "spark-057",
@@ -550,7 +606,8 @@
       "level": 1,
       "text": "Quick 'what would our friends say' round: guess the comment they'd make about you two.",
       "soften": "Share one light guess about how friends see you two.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch, hip groups at (60,90) and (140,90); imaginary friend-group silhouettes faded at frame edges; @keyframes friends-guess: 0%/100% both facing forward, 30% heads turn toward each other rotate(±15deg) sharing a look, 55% both laugh rotate(-10deg), 80% lean back relax translateY(4 units); 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-058",
@@ -561,7 +618,8 @@
       "text": "Shower-together daydream, out loud: describe the most playful, steamy-but-still-fun version without leaving the room.",
       "speak": "If we were in there right now I'd pull you closer like this.",
       "soften": "Describe a cozy shared bath or long rinse in lighter terms.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 160: two standing silhouettes under a shower-head path at (100,15); water droplets falling via translateY keyframes; @keyframes shower-daydream: 0%/100% gentle proximity, 25% torsos press translateX(±8 units) steamy embrace, 50% right hand group traces left silhouette side translateX(12 units), 75% foreheads touch rotate(±5deg) breath sync; droplet density doubles 40-60%; 4s, ease-in-out, seamless."
     },
     {
       "id": "spark-059",
@@ -572,7 +630,8 @@
       "text": "Lean in and whisper one thing you find attractive about them in this exact moment, then stay close for three extra seconds.",
       "speak": "Right now it's this about you that I can't ignore.",
       "soften": "Say the same thing at normal volume with a smile.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two close silhouettes, right figure leans into left at neck pivot (110,50); @keyframes whisper-attractive: 0%/100% slight gap, 20% right head translates (-8, -4 units) toward left ear, 45% hold intimate 45-70%, left head group rotates(6deg) receiving, 85% right pulls back translate(6,3 units) catching reaction; warm glow glyph pulses at contact point 30-65%; 3.8s, ease-in-out, seamless."
     },
     {
       "id": "spark-060",
@@ -582,7 +641,8 @@
       "text": "Cook or assemble something tiny together in the next five minutes — even if it's just toast or a snack plate.",
       "soften": "Suggest making a simple snack side by side.",
       "timebox": 300,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures side by side at a kitchen counter, one slicing something small on a board while the other arranges pieces on a plate; a five-minute ring drawn faintly in the corner begins to fill. @keyframes tinySnack: 0-25% the knife slices once and two pieces appear on the board, 25-50% the plate arrangement grows piece by piece, 50-75% the ring fills halfway and one figure offers a piece to the other's mouth, 75-100% the other bites, the ring completes and everything resets. 3s ease-in-out infinite, warm kitchen amber light, deep plum shadows, no lettering."
     },
     {
       "id": "spark-061",
@@ -591,7 +651,8 @@
       "level": 1,
       "text": "Show me your best 'future pet' voice — name delivery and all, for a fictional animal.",
       "soften": "Ask what they would name a future pet.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette facing another, mouth path open in exaggerated vowel shapes; @keyframes pet-voice: 0%/100% jaw closed (rotate 0deg at hinge), 25% jaw drops (rotate -18deg), 50% jaw wide with tongue path curling (rotate 10deg), 75% snaps shut with a pop glyph burst; head tilts alternate (rotate ±5deg at neck) each cycle; 2.8s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-062",
@@ -602,7 +663,8 @@
       "soften": "Each add one song that feels like the two of you.",
       "together": true,
       "timebox": 300,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated, a floating playlist rect between them; @keyframes build-list: 0%/100% rect empty, six track rows fade in sequentially at 8% intervals via opacity keyframes, each row pulses (scale 1.05) on entry; figures tap the air (hand translateX ±8 units) in sync with row pulses; a heart glyph blooms at center when row 6 lands; 5s, ease-in-out, loop restarts as rows cascade out."
     },
     {
       "id": "spark-063",
@@ -612,7 +674,8 @@
       "text": "Design each other's superhero ENTRY: the walk, the pose, the one-liner. Perform both. Judge brutally.",
       "soften": "Each suggest a power and combine them into one fun identity.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 160: two silhouettes on a runway line; @keyframes hero-entry: 0%/100% both at rest, 15% figure A strides (hip translateX 22 units, torso rotate -4deg), 30% power pose (arms up rotate -35deg at shoulder), 45% figure B mirrors, 60% both strike final pose together, a star glyph spins at center; 4s, ease-in-out, loop resets as they step back to start."
     },
     {
       "id": "spark-064",
@@ -622,7 +685,8 @@
       "text": "Take a two-photo series together: one 'serious couple' pose and one completely broken, laughing version.",
       "soften": "Take one casual photo together.",
       "together": true,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes before a camera rect; @keyframes photo-two: 0%/100% pose one — stiff, shoulders back, 35% shutter flash glyph pulses, 50% pose two — both collapsed laughing (torsos rotate 15deg, heads thrown back, hand paths wiping eyes), 85% second flash; camera lens aperture path scales 1.3 on each flash; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-065",
@@ -633,7 +697,8 @@
       "soften": "Assemble a simple snack together.",
       "together": true,
       "timebox": 300,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a stove counter, pan group between them; @keyframes team-cook: 0%/100% pan empty, 15% ingredient A drops (translateY 14 units), 30% figure A stirs (wrist rotate ±14deg), 45% ingredient B drops, 60% figure B flips (pan rotate 180deg at handle pivot), 80% both lean over steam wisps (opacity pulse); 4.2s, ease-in-out, loop resets as pan clears."
     },
     {
       "id": "spark-066",
@@ -643,7 +708,8 @@
       "text": "Pet-name draft day: each nominates two, the other votes, and the winner becomes official vocabulary for a month.",
       "soften": "Each offer two pet-name ideas and pick a favorite.",
       "together": true,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, speech bubbles with name glyphs between them; @keyframes draft-names: 0%/100% bubbles empty, 20% four name glyphs pop in pairs (scale 0→1), 45% figure A points to one (hand translateX 10 units), 60% figure B nods (head rotate 10deg), 75% winner glyph glows gold (opacity pulse), 90% both thumbs-up; 3.8s, ease-in-out, loop resets as bubbles clear."
     },
     {
       "id": "spark-067",
@@ -654,7 +720,8 @@
       "soften": "Walk a few steps together while holding hands.",
       "together": true,
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 160: two silhouettes hand-linked (wrist groups overlapping), walking a path; @keyframes hand-tour: 0%/100% at start, 25% pause at point A (figure A hand detaches, points translateX 14 units), 50% resume walk, 75% pause at point B (figure B points), 100% back to start; hip translateX loops 28 units per segment; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-068",
@@ -663,7 +730,8 @@
       "level": 1,
       "text": "What comfort food would you want waiting for you after a long day?",
       "soften": "Name the comfort food you'd want waiting after a long day. Bonus points if it's already cookable tonight.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette in a chair, a steaming bowl on a side table; @keyframes comfort-crave: 0%/100% bowl distant, 30% bowl slides close (translateX -18 units), steam paths rise (translateY -20 units, opacity fade), 55% figure leans forward (hip rotate 8deg), inhales (chest scaleY 1.04), 80% bowl retreats; 3.5s, ease-in-out, loop resets."
     },
     {
       "id": "spark-069",
@@ -672,7 +740,8 @@
       "level": 1,
       "text": "Morning person, night person, or chaos person — where do you land this week?",
       "soften": "Morning person, night person, or chaos person — where do you land this week? This week only; next week gets a recount.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette, three icon glyphs cycling — sun, moon, lightning; @keyframes chrono-type: 0%/100% sun glyph at center (rotate 360deg over 4s), 33% crossfade to moon (scale pulse), 66% crossfade to lightning (jagged path animate), figure head tilts toward each (rotate ±6deg at neck) in sync; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-070",
@@ -681,7 +750,8 @@
       "level": 1,
       "text": "The most recent photo of you two that still makes you smile: show them, and say why that exact frame.",
       "soften": "Show them your favorite recent photo of you two and say why that exact frame. Phones allowed; scrolling back is the game.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures leaning together over a glowing phone screen, a rounded photo frame floating above it containing two abstract silhouettes mid-laugh; small sparkle motes rise from the frame as one figure points at it and the other covers a smile. @keyframes thatFrame: 0-30% the frame rises and brightens, 30-55% the pointing hand circles one corner of it, 55-80% the second figure's smile widens and the motes multiply, 80-100% the frame settles warm and the motes fade, seamless reset. 4s ease-in-out infinite, deep plum room, warm phone glow, no lettering."
     },
     {
       "id": "spark-071",
@@ -690,7 +760,8 @@
       "level": 1,
       "text": "If you could add one silly rule to the house for a day, what would it be?",
       "soften": "Add one silly house rule for a day. Enforce it with total, unserious authority.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch group, one raises a finger in a playful decree pose (arm path rotate(-25deg) at shoulder pivot); @keyframes silly-rule: finger pulses scale 1→1.15→1 at 2.8s ease-in-out, the other figure's head tilts (rotate 4deg) with a delayed 0.3s phase, a small star glyph near the raised hand twinkles opacity 0→1→0; loop resets seamlessly."
     },
     {
       "id": "spark-072",
@@ -699,7 +770,8 @@
       "level": 1,
       "text": "What song instantly improves your mood when it comes on?",
       "soften": "Name the song that instantly improves your mood. Play thirty seconds, minimum volume of commitment.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: two silhouettes relaxed, a music-note glyph group floats between them; @keyframes mood-lift: notes translateY in a gentle arc (-12 units peak) over 3.2s ease-in-out with staggered delays (0, 0.4s, 0.8s), both torsos sway translateX ±3 units synced to the middle note, warm coral fill on notes pulses with each arc apex; seamless loop at the lowest note position."
     },
     {
       "id": "spark-073",
@@ -708,7 +780,8 @@
       "level": 1,
       "text": "Talk about the dream-house tour you would give each other — which room first and why.",
       "soften": "Give each other the dream-house tour: which room first, and why. Interiors by imagination only.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 150: two standing silhouettes side by side, an implied doorway rect at frame left; @keyframes house-tour: the pair rotates as a group around a center pivot (100,110) through three angles (-6deg, 0deg, +6deg) over 4s ease-in-out with 1.2s holds at each pose, a soft golden path sweeps across the floor line translateX 0→80 units matching the rotation; loop resets at the center pose."
     },
     {
       "id": "spark-074",
@@ -717,7 +790,8 @@
       "level": 1,
       "text": "Discuss what kind of pet energy (or plant energy) would actually fit your real life together.",
       "soften": "Discuss what pet energy (or plant energy) would actually fit your real life together. Honesty about watering schedules encouraged.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a rug, a small pet-like blob path and a potted-plant path between them; @keyframes pet-plant: blob bounces translateY -8 units at 1.5s intervals (3s loop, ease-out bounce), plant leaves rotate ±5deg at base pivot staggered 0.2s, both figures lean forward translateY -4 units when the blob peaks; warm terracotta and sage palette; seamless reset at blob rest."
     },
     {
       "id": "spark-075",
@@ -726,7 +800,8 @@
       "level": 1,
       "text": "Share what 'gossip about us' from friends would make you both laugh the hardest.",
       "soften": "Invent the friend-gossip about you two that would make you both laugh hardest. Deliver it in a scandalized whisper.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes laughing, heads thrown back (rotate 12deg at neck pivots), a speech-bubble path between them with three dot-glyphs; @keyframes shared-gossip: dots pulse scale sequentially 0.8→1.3→0.8 over 2.6s ease-in-out, torsos rock translateY ±5 units synced to the middle pulse, warm rose glow behind the bubble brightens at each peak; loop resets at the first dot."
     },
     {
       "id": "spark-076",
@@ -735,7 +810,8 @@
       "level": 1,
       "text": "The inside joke you cannot explain to anyone else: retell it badly until you are both laughing again.",
       "soften": "Retell your unexplainable inside joke badly, on purpose, until you're both laughing again. Accuracy forbidden.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 130: two silhouettes facing, one gestures with both hands (arm paths rotate ±15deg at shoulders), the other mirrors with a 0.5s delay; @keyframes bad-retell: gesture hands trace a figure-8 translateX ±10 translateY ±6 over 3.4s ease-in-out, mirrored figure follows phase-shifted, a small spark glyph bursts at hand-crossings; warm amber sparks; seamless loop at figure-8 center."
     },
     {
       "id": "spark-077",
@@ -744,7 +820,8 @@
       "level": 1,
       "text": "Tell them about a nostalgic song that instantly pulls up a shared memory.",
       "soften": "Tell them about a nostalgic song that instantly pulls up a shared memory. Play the first ten seconds if you can.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 130: two silhouettes close, a vinyl-record glyph spins at frame center (rotate 360deg over 4s linear); @keyframes nostalgia-song: record spins continuous, both figures sway translateX ±4 units at half the record tempo (2s ease-in-out), a waveform path behind the record pulses amplitude synced to their sway; warm sepia and gold; loop resets at record 0deg and sway center."
     },
     {
       "id": "spark-078",
@@ -753,7 +830,8 @@
       "level": 1,
       "text": "What tiny anniversary of an inside joke or silly moment do you think deserves a celebration?",
       "soften": "Name a tiny anniversary of an inside joke or silly moment that deserves celebrating. Put a pin in it.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes clinking tiny cup paths, a confetti-burst group above; @keyframes tiny-anniversary: cups translateY -6 units clink at 1.2s (ease-out), confetti particles (8 small circles) explode translateY -20→40 units over 1.8s ease-out stagger 0.1s, figures lean in translateX ±3 units on clink; warm champagne gold confetti; 3.5s seamless reset at cups resting."
     },
     {
       "id": "spark-079",
@@ -762,7 +840,8 @@
       "level": 1,
       "text": "Share one favorite memory that still feels like it belongs on a highlight reel of the two of you.",
       "soften": "Share one favorite memory that belongs on your highlight reel. Director's commentary encouraged.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a soft embrace, a film-reel glyph at frame top; @keyframes highlight-reel: reel frames advance via opacity swap (3 frames, 1.1s each, ease-in-out), the pair's pose shifts subtly with each frame (translateX ±2, rotate ±2deg), warm projector-light cone from the reel sweeps across them; 3.6s loop resets at first frame and neutral pose."
     },
     {
       "id": "spark-080",
@@ -771,7 +850,8 @@
       "level": 1,
       "text": "What would your ideal midnight snack run look like if you could design every detail?",
       "soften": "Design your ideal midnight snack run, every detail. Budget: none. Judgment: suspended.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures walking under a street lamp toward a glowing corner store, one gesturing broadly at an imagined spread while the other laughs; floating above them, small abstract shapes assemble into a snack plate (a cup, a round item, a wedge) as if being designed in the air. @keyframes midnightRun: 0-30% the cup shape drops into place, 30-55% the round item and wedge orbit in, 55-80% both figures point at the assembled plate and it glows, 80-100% the shapes scatter into sparks and reset. 5s ease-in-out infinite, deep plum night, warm storefront and lamp glow, no lettering."
     },
     {
       "id": "spark-081",
@@ -780,7 +860,8 @@
       "level": 1,
       "text": "If you could vote on a future vacation right now, what destination would get your ballot?",
       "soften": "Cast your ballot for a future vacation destination, one each. Campaign speeches of thirty seconds allowed.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: silhouettes at a kitchen table, spinning globe center transform-origin (100,70); @keyframes dream-spin: 0%/100% globe rotateY(0deg), 25% rotateY(90deg) as left figure points translateX(12 units), 50% rotateY(180deg) right figure leans forward translateY(-8 units), 75% rotateY(270deg) both heads tilt toward each other rotate(±3deg); warm dim kitchen light; 5s, linear globe with ease-in-out figures, seamless loop."
     },
     {
       "id": "spark-082",
@@ -789,7 +870,8 @@
       "level": 1,
       "text": "What is one small thing from today that already feels worth remembering?",
       "soften": "Name one small thing from today already worth remembering. Tiny counts; tiny is the genre.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a couch, small glowing token between them transform-origin (100,75); @keyframes memory-gift: 0%/100% token scale(1) opacity(0.6), 20% scale(1.3) opacity(1) as left figure hand offers translateX(10 units), 45% right figure receives translateX(-10 units) token moves to their chest, 70% both heads turn toward token rotate(±5deg) warm pulse scale(1.1); 3.5s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-083",
@@ -799,7 +881,8 @@
       "text": "One-sentence love letter: write or speak the single sentence that captures how you feel right now.",
       "speak": "If I only got one sentence it would be this.",
       "soften": "Share one short appreciative sentence.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: facing silhouettes, single floating line glyph between mouths transform-origin (100,60); @keyframes one-sentence: 0%/100% line scaleX(0.2) opacity(0.4), 15% scaleX(1) opacity(1) as left head tilts rotate(-3deg), 35% right head receives rotate(3deg) line glows warmer, 60% both heads lower translateY(4 units) line softens scaleX(0.6), 85% line dissolves; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-084",
@@ -808,7 +891,8 @@
       "level": 1,
       "text": "Offer a karaoke-for-one moment: sing four lines of any song, seriously or terribly, no judgment allowed.",
       "soften": "Hum a few bars or quote the lyrics instead.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette standing at center transform-origin (100,80) microphone stand static, other seated transform-origin (60,85); @keyframes karaoke-solo: 0%/100% standing figure arms wide translateY(0), 25% head throws back rotate(8deg) at neck pivot, 50% seated figure claps hands scale(1.2) translateY(-6 units), 75% standing figure bows translateY(12 units) rotate(10deg), 90% both laugh heads tilt toward each other; warm golden spotlight; 4.5s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-085",
@@ -817,7 +901,8 @@
       "level": 1,
       "text": "Thumb-war tournament, best of three. Winner picks the next tiny activity.",
       "soften": "Do one friendly thumb war and laugh about it.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes elbows on table, hands clasped center transform-origin (100,60); @keyframes thumb-war: 0%/100% both thumb paths rotate(0deg), 15% left thumb rotate(-18deg) presses, 30% right thumb rotate(22deg) counters, 45% left wins rotate(-25deg) right hand lifts translateY(-8 units), 60% reset clasp, 75% right thumb rotate(25deg) presses, 90% left yields; warm dim lamplight; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-086",
@@ -826,7 +911,8 @@
       "level": 1,
       "text": "Midnight-snack-run fantasy: describe the perfect late-night food mission the two of you would take.",
       "soften": "Name one snack you wish you had right now.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: silhouettes walking night street, shared bag transform-origin (100,90); @keyframes midnight-run: 0%/100% both stride translateX(0) legs alternate, 25% left figure points ahead translateX(10 units) head rotate(-5deg), 50% right figure mirrors translateX(-10 units) rotate(5deg), 75% both stop hip groups translateY(-4 units) share bite, bag scales scale(1.15) warm glow; 5s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-087",
@@ -836,7 +922,8 @@
       "text": "Hide a short handwritten note somewhere in the room. They get two minutes to find it — write a second one if they fail.",
       "soften": "Write a one-line note and hand it over instead.",
       "timebox": 120,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette hides small rect note at (40,80), other searches transform-origin (160,80); @keyframes hide-seek: 0%/100% note opacity(0) at hide spot, 15% hider arm extends translateX(-15 units) note appears opacity(1), 35% hider returns, 50% seeker head scans rotate(±8deg) translateX(-20 units), 70% seeker finds note translateX(-30 units) scale(1.3), 85% both read together heads close rotate(±3deg); warm soft room glow; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-088",
@@ -845,7 +932,8 @@
       "level": 1,
       "text": "Offer a two-truths-and-a-lie about your day and let them guess the lie.",
       "soften": "Share two true things about your day.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: facing silhouettes, three statement bubbles at top center transform-origin (100,30); @keyframes two-truths: 0%/100% all bubbles opacity(0.3), 20% bubble one scale(1.2) opacity(1) left figure speaks head rotate(-4deg), 40% bubble two pops scale(1.2) right figure nods, 60% bubble three pops scale(1.2) left figure grins rotate(3deg), 80% right figure points at bubble three rotate(10deg) guess, 95% correct bubble glows warm; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "spark-089",
@@ -857,7 +945,8 @@
       "speak": "Make a wish with me even if it's just a streetlight.",
       "soften": "Look out the window together for a short quiet moment.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: silhouettes at window frame (80,30)-(120,110), night sky beyond; @keyframes stargaze: 0%/100% both heads tilted up rotate(-12deg) at neck pivots transform-origin (90,45) and (110,45), 25% left points translateX(8 units) star glyph pulses at (130,35), 50% right points translateX(-8 units) star at (70,40), 75% plane glyph translates across top translateX(-60→60 units) both track heads rotate(±6deg), 90% wish glyph blooms center transform-origin (100,50) scale pulse; warm indoor glow spills out; 6s, ease-in-out figures with linear plane, seamless loop."
     },
     {
       "id": "spark-090",
@@ -868,7 +957,8 @@
       "text": "Lean in and create a brand-new secret handshake that includes one surprisingly soft or sweet gesture at the end.",
       "speak": "This part is only ours.",
       "soften": "Invent a simple two-move handshake.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures leaning toward each other, hands meeting in the space between - a sequence of small hand shapes traced one after another by a dotted trail (clasp, wrist-turn, tap), ending in a soft cupped gesture where one hand cradles the other's cheek. @keyframes secretHandshake: 0-20% the clasp forms, 20-40% the wrist-turn, 40-55% the tap, 55-75% the trail glows and the cupped gesture rises, 75-100% the cheek cradle holds warm and everything fades to a reset. 4s ease-in-out infinite, deep plum room, warm amber rim light, no lettering."
     },
     {
       "id": "spark-091",
@@ -877,7 +967,8 @@
       "level": 1,
       "text": "Cooking competition, lite version: each invent a ridiculous three-ingredient snack and present it like a contest entry.",
       "soften": "Suggest one silly snack idea together.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes at a low table, each with a small plate silhouette group; female hand group transform-origin at wrist (55,95) placing a whimsical snack tower (three rect paths stacked, rotate ±3deg stagger) via translateY(-18 units) keyframe at 35%, male mirror at (145,95) placing a messy bowl group translateY(-16 units) at 42%; a judge-glyph (tiny star) pops above the taller tower at 55%; warm amber fill #C87B3E on snacks, deep umber #3D2B1F silhouettes; 3.2s ease-in-out, loop resets as both hands withdraw to rest."
     },
     {
       "id": "spark-092",
@@ -888,7 +979,8 @@
       "soften": "Pile a couple of pillows and sit in the nest together.",
       "together": true,
       "timebox": 300,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 160: two silhouettes kneeling inside a pillow-fort arch (four curved rect paths forming a dome, fill #4A3728 opacity 0.7); shared blanket group draped over the arch (translateY ±4 units breathing keyframe); their torso groups lean toward center (rotate ±6deg at hip pivots 100,110) meeting at 50% with a soft glow circle (fill #E8A87C, scale 0→1.2) pulsing between them; 4s ease-in-out, seamless loop on the glow fade."
     },
     {
       "id": "spark-093",
@@ -898,7 +990,8 @@
       "text": "Build a four-step secret handshake ending in something ridiculous — jazz hands, finger guns, your choice — then perform it for no one.",
       "soften": "Invent a short two- or three-step handshake.",
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: facing silhouettes standing, four-step handshake chain — male right hand (wrist pivot 85,75) slap → female left hand (115,75) slap → both fists bump (translateX ±8 units) → jazz-hands flare (finger paths rotate ±25deg stagger); @keyframes hs: 0%/100% idle, 20% slap contact, 40% fist bump, 60% jazz-hands peak (scale 1.15), 80% settle; warm caramel #D49B5A on contact flashes, deep cocoa #2E1F15 bodies; 2.8s ease-in-out, loop resets at idle."
     },
     {
       "id": "spark-094",
@@ -909,7 +1002,8 @@
       "soften": "Do a ten-second stick-figure portrait each.",
       "together": true,
       "timebox": 120,
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: side-by-side seated silhouettes, each with a sketchpad rect (fill #3A2A1E) and charcoal-stick path; female hand group (wrist 65,100) draws male portrait via translateX keyframes 0-45% (stroke-dashoffset on face contour path), male mirrors at (135,100) 10-55%; at 60% both pads rotate toward center (rotate ±15deg at pad centers) revealing silly stick-figure paths (scale 0→1 pop); shared laugh glyph (two arc paths) pulses at 70%; 3.6s ease-in-out, loop resets on pad rotate-back."
     },
     {
       "id": "spark-095",
@@ -920,7 +1014,8 @@
       "soften": "Rest your feet near each other for a shorter stretch.",
       "together": true,
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch line (bezier path fill #2D1E16), legs extended toward each other; female foot group (ankle pivot 95,85) traces a slow spiral translateX ±6 translateY ±4 rotate ±5deg continuous; male foot group (105,85) mirrors with 0.8s delay; at 50% ankles touch (paths intersect) and a warm spark glyph (fill #F0B86E, scale pulse 1→1.4) blooms; 2.4s ease-in-out, seamless loop on spiral phase."
     },
     {
       "id": "spark-096",
@@ -929,7 +1024,8 @@
       "level": 1,
       "text": "What future vacation idea keeps sneaking into your daydreams?",
       "soften": "Share the future vacation idea that keeps sneaking into your daydreams. Daydreams are ballots too.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a balcony rail (horizontal line y=40), gazing at a horizon glow (radial gradient #3D2B1F→#C87B3E centered at 100,20); female head group (neck pivot 85,55) rotates -8deg→4deg scanning, male (115,55) mirrors; a suitcase silhouette group (rect + handle) slides in translateX(-30 units) at 30%, out at 70%; firefly particles (tiny circles fill #F5D49E) drift up y -40→-80 units staggered; 4.2s ease-in-out, loop resets on horizon pulse."
     },
     {
       "id": "spark-097",
@@ -938,7 +1034,8 @@
       "level": 1,
       "text": "Morning playlist, evening playlist, or chaos playlist — which one are you today?",
       "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today? The playlist can change hourly, like weather.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: two reclining silhouettes sharing earbud cords (two bezier paths from a central device rect at 100,90 to each ear); waveform glyphs (three rect bars) pulse at device center scaleY 0.3→1.2 synced to a 3-bar loop; female head sways translateX ±4 rotate ±3deg at neck (85,50) on beat 0%, 33%, 66%; male (115,50) mirrors with 0.4s delay; warm gold #E8B87C waveforms, deep walnut #2B1D12 bodies; 3s linear waveform with ease-in-out sway, seamless."
     },
     {
       "id": "spark-098",
@@ -947,7 +1044,8 @@
       "level": 1,
       "text": "What small comfort would make tonight feel like an automatic win?",
       "soften": "Name one small comfort that would make tonight an automatic win. Then go get it.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: single silhouette in a favorite chair (high-back path fill #3A271A), a mug steam group (three wisp paths translateY -20→-40 units opacity fade) rising from a side table; a weighted-blanket rect (fill #4A3728) drapes over legs, its corner lifting translateY(-6 units) at 40% as the figure shifts; a tiny book silhouette (rect + spine) slides into hand (wrist 90,100) translateX(-12 units) at 55%; amber glow #D49B5A from mug, umber #24180F figure; 3.8s ease-in-out, loop resets on shift settle."
     },
     {
       "id": "spark-099",
@@ -956,7 +1054,8 @@
       "level": 1,
       "text": "Talk about the perfect blanket-fort movie night — film, snacks, and non-negotiable rules.",
       "soften": "Plan the perfect blanket-fort movie night: film, snacks, non-negotiable rules. Fort construction counts as cardio.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 160: fort interior — four pillow-wall paths forming a cozy dome (fill #3D2B1F opacity 0.8), string-light paths (bezier chains, tiny circle bulbs fill #F5D49E) crisscrossing overhead; two silhouettes reclined on a blanket ellipse, a laptop rect (fill #1A120A) between them playing a film (screen rect stroke-dashoffset sweep); their heads tilt toward screen (neck pivots 85,70 / 115,70 rotate ±5deg); shared popcorn bowl (hemisphere path) passes hand-to-hand translateX ±15 units at 45%; 4.5s ease-in-out, loop resets on bowl return."
     },
     {
       "id": "spark-100",
@@ -965,7 +1064,8 @@
       "level": 1,
       "text": "Discuss a mystery date-night plan where one of you designs everything and the other only knows the dress code.",
       "soften": "Plan a mystery hour together: one of you designs it, the other only learns the dress code. Small plans, big reveal.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a doorway threshold (vertical frame paths x=60 and x=140); one figure (planner) holds a folded-map rect (fill #C87B3E) handing it over via translateX(18 units) at wrist pivot (70,80) keyframe 40%; the other (surprise) receives, head tilts rotate(8deg) at neck (130,55) as the map unfolds (scaleX 0.1→1, rotateY 90→0deg) at 55%; a mystery-glyph (question-mark path fill #E8A87C) floats above the map pulsing scale 0.8→1.3; warm umber #2E1F15 figures, gold accents; 3.5s ease-in-out, loop resets on map refold."
     }
   ]
 }
