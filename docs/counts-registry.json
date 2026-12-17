@@ -40,33 +40,35 @@
   },
   "artStaged": {
     "present": true,
-    "webp": 195,
+    "webp": 600,
     "byPrefix": {
-      "EXA": 10,
-      "EXB": 17,
-      "EXC": 8,
-      "EXD": 13,
-      "EXE": 1,
-      "EXH": 13,
-      "EXI": 33,
-      "EXJ": 47,
-      "EXK": 25,
-      "EXL": 28
+      "EXA": 50,
+      "EXB": 50,
+      "EXC": 50,
+      "EXD": 50,
+      "EXE": 50,
+      "EXF": 50,
+      "EXG": 50,
+      "EXH": 50,
+      "EXI": 50,
+      "EXJ": 50,
+      "EXK": 50,
+      "EXL": 50
     },
     "registry": {
       "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",
       "generatedFrom": {
-        "commit": "fa9f17f",
+        "commit": "2769182",
         "corpusSrc": "C:/tmp/ember-art-full-recovery"
       },
       "totals": {
-        "cards": 1800,
-        "staged": 195,
+        "cards": 1820,
+        "staged": 600,
         "corpus": 195,
         "stagedNotInDecks": [],
         "corpusNotInDecks": []
       },
-      "stagedCards": 195
+      "stagedCards": 600
     }
   },
   "tests": {
