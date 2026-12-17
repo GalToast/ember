@@ -1,9 +1,11 @@
 # Minigames: real gameplay inside Ember
 
-The twelve games in `content/games.json` are **timed instructions**, not games: a countdown, up to two
-prompt lines, a warm closing line. `src/lib/closer.ts` runs them through one stage machine
-(`intro → running → reveal → warm`) and `Closer.svelte` renders it. There is no state to win, lose, choose,
-hide, or reveal. That is the whole gap.
+Six of the twelve games in `content/games.json` are now **minigames** (`kind: "minigame"`): A Life, Cascade,
+Signal, Blind Draw, Hot & Cold and Trade — each a structured run (goal → announced acts → per-beat feedback →
+named win/lose) with its own pure reducer under `src/lib/minigames/`. The other six
+(`hold-thought`, `compliment-rally`, `one-thing`, `in-sync`, `slow-dance`, `anchor`) are still timed-instruction
+prompt-games run through the `src/lib/closer.ts` stage machine (`intro → running → reveal → warm`); they have
+no state to win, lose, choose, hide, or reveal. (Measured against `origin/ci/journey-gate` @ 176ed19, 2026-12-17.)
 
 This document defines what a legitimate Ember minigame is, specifies three of them, and records the rails
 every one of them must honour. Code lands in `src/lib/minigames/` behind the same entry point the twelve
@@ -240,8 +242,8 @@ itself:
 | 1 | **Cascade** | (new) | matching taps under a shrinking clock; splits become anchors | **SHIPPED `dd181a1`** |
 | 2 | **Signal** | mirror, whisper | hidden dials, pass-the-phone, prediction scoring | **SHIPPED** |
 | 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | **SHIPPED** |
-| 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | spec needed |
-| 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | **specified** |
+| 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | **SHIPPED** (`src/lib/minigames/hot-cold.ts`) |
+| 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | **SHIPPED** (`src/lib/minigames/trade.ts`, 2026-12-17 restructure) |
 | 6 | **Stack** | slow-dance, in-sync | alternating taps, shared tower, timing | spec needed |
 
 That leaves the twelve placeholders reduced to zero, and six games that each pass the four tests above.
@@ -253,26 +255,31 @@ That leaves the twelve placeholders reduced to zero, and six games that each pas
   bypasses — an invisible dead end. `CLOSER_LEAVE` returns straight to `returnTo`. The journey caught it.
 - A game opened from the hub returns **to the hub**; a game opened from the night returns to the night.
 - Persistence is `localStorage` only; the reducer stays pure and every rule is asserted in
-  `tests/cascade.test.mjs` (36 assertions, two of which caught real bugs in the first version).
+  `tests/cascade.test.mjs` (47 assertions at 176ed19, two of which caught real bugs in the first version).
 
 ## Status
 
 | game | state |
 |---|---|
-| **A Life** | **shipped** — 51 reducer assertions + 30 journey assertions; two veils, 14 chapters, endings, the record |
-| **Cascade** | **shipped** — 36 reducer assertions + 12 journey assertions; matching under a shrinking clock, splits become anchors |
-| Signal | **shipped** — 32 reducer assertions, 17 journey assertions; the veil renders no readouts and no ranges |
-| Blind Draw | **shipped** — 34 reducer assertions, 17 journey assertions; A's stroke is absent from the DOM during copy |
-| the twelve prompt-games | still live; retired one per replacement above |
+| **A Life** | **shipped** — 75 reducer assertions (`tests/life.test.mjs`) + 31 journey assertions; two veils, 14 chapters, endings, the record |
+| **Cascade** | **shipped** — 47 reducer assertions + 17 journey assertions; three acts, stake (safe/bold), beat, win/lose |
+| **Signal** | **shipped** — 37 reducer assertions + 17 journey assertions; 4 rounds, goal 12, narrowing hints, win/lose |
+| **Blind Draw** | **shipped** — 78 reducer assertions + 28 journey assertions; 3-shape run, glimpses 3→2→1, 4-read goal, drawer-judged bands, win/lose; A's stroke absent from the DOM during copy |
+| **Hot & Cold** | **shipped** — 69 reducer assertions + 51 journey assertions; shared tap pocket, 3 rounds, hider rung stake, win/lose |
+| **Trade** | **shipped** — 73 reducer assertions + 20 journey assertions; 3 rounds, secret values, 3 acts with shrinking negotiation clocks (60s→45s→30s), goal 16 combined points, win/lose |
+| the six prompt-games | still live (`hold-thought`, `compliment-rally`, `one-thing`, `in-sync`, `slow-dance`, `anchor`); retired one per replacement above |
 
-### Known gap in A Life: content depth
+*Counts re-measured 2026-12-17 by running the six unit suites at `176ed19`; journey counts from the same tip's
+journey suites.*
 
-Fifteen chapters of events across fourteen chapter-slots means a second life starts to feel familiar. A
-whole-life game wants **40–60** events with stage-specific texture (a first flat, a diagnosis, a parent's
-funeral, a grandchild) before replay is genuinely different. That is writing, not engineering, and it is the
-single highest-value thing to add to this mode.
+### A Life: content depth
 
-### What the two shipped games prove
+`life.ts` now ships **60 events** (measured 2026-12-17, `EVENTS.length === 60`) spread across 14 chapter-slots,
+so a second life no longer repeats only the first fifteen. Replay variety is still governed by how many
+events are reachable per age/chapter; more stage-specific texture (a first flat, a diagnosis, a parent's
+funeral, a grandchild) remains the single highest-value writing task for this mode.
+
+### What the shipped games prove
 
 - A minigame renders **instead of** the prompt runner (`GameDef.kind === 'minigame'`).
 - It needs its own leave action: `CLOSER_SKIP` routes to a stage minigames bypass — `CLOSER_LEAVE` returns to
