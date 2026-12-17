@@ -111,6 +111,7 @@
       <button class="btn btn-primary" onclick={seal} disabled={!canSeal} data-testid="seed-seal">
         Seal it <Icon name="pass" size={15} />
       </button>
+      {#if !canSeal}<p class="dim small" role="status" data-testid="seed-seal-hint">Write at least four characters to seal it.</p>{/if}
       <button class="btn btn-ghost back" onclick={onClose} data-testid="seed-back">Not tonight</button>
     {/if}
   </div>

@@ -260,6 +260,8 @@
   .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
   .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
   .text {
+    /* long card text is worth selecting to re-read or share (audit #11) */
+    user-select: text; -webkit-user-select: text;
     font-family: var(--font-display);
     font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
     font-weight: 580; letter-spacing: -0.01em; line-height: 1.16; text-wrap: pretty;
