@@ -22,11 +22,31 @@ function check(name, cond, detail = '') {
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // ---- Condition-driven waits -------------------------------------------------
+  const waitPos = async (prefix, ms = 5000) => {
+    await page.waitForFunction((p) => (document.querySelector('.pos')?.textContent || '').trim().startsWith(p), prefix, { timeout: ms }).catch(() => {});
+  };
+  const waitBrowseText = async (testid, ms = 5000) => {
+    await page.waitForFunction((t) => !!document.querySelector(`[data-testid="${t}"]`), testid, { timeout: ms }).catch(() => {});
+  };
+  const waitBrowseTextChange = async (testid, prev, ms = 8000) => {
+    await page.waitForFunction(([t, p]) => {
+      const el = document.querySelector(`[data-testid="${t}"]`);
+      return !!el && (el.textContent || '') !== p;
+    }, [testid, prev], { timeout: ms }).catch(() => {});
+  };
+  const waitRetiredCount = async (want, ms = 8000) => {
+    await page.waitForFunction((w) => {
+      try {
+        return (JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0) === w;
+      } catch { return false; }
+    }, want, { timeout: ms }).catch(() => {});
+  };
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
-  await page.waitForTimeout(300);
+  await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 10000 });
 
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
   await page.getByTestId('browse-open').click();
@@ -37,7 +57,7 @@ function check(name, cond, detail = '') {
   // next-50 A14 (round-4 #7 remainder): deck chips are ONE scroller row with a real peek,
   // not a wrapped multi-row block eating first-card space. Measured at 360px.
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !!document.querySelector('.deckrow'), null, { timeout: 8000 }).catch(() => {});
   const chipRow = await page.evaluate(() => {
     const row = document.querySelector('.deckrow');
     if (!row) return null;
@@ -58,7 +78,7 @@ function check(name, cond, detail = '') {
   check('deck row edge peek >= 20px or fully fits', !!chipRow && (chipRow.scrollW <= chipRow.clientW || (!!chipRow.edge && chipRow.rowRight - chipRow.edge.left >= 20)), chipRow ? `edgeSlice=${chipRow.edge ? Math.round(chipRow.rowRight - chipRow.edge.left) : 'none'}px scrollW=${chipRow.scrollW} clientW=${chipRow.clientW}` : 'no row');
   check('first deck chip fully visible', !!chipRow && !!chipRow.first && chipRow.first.right <= chipRow.rowRight + 1, chipRow && chipRow.first ? `firstRight=${Math.round(chipRow.first.right)} rowRight=${Math.round(chipRow.rowRight)}` : 'no row');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => !!document.querySelector('.deckrow'), null, { timeout: 8000 }).catch(() => {});
 
   // 2. Default deck renders a card
   const cardText = await page.getByTestId('browse-card').textContent();
@@ -67,17 +87,17 @@ function check(name, cond, detail = '') {
 
   // 3. Deck switching works and resets position
   await page.locator('.dchip', { hasText: 'Inferno' }).click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.querySelectorAll('.dchip.adult.on').length >= 1, null, { timeout: 8000 }).catch(() => {});
   const infernoText = await page.getByTestId('browse-card').textContent();
   check('inferno deck loads', !!infernoText && infernoText.length > 10);
   check('adult deck chip styled', await page.locator('.dchip.adult.on').count() >= 1);
 
   // 4. Next/prev navigation with wraparound
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Next' }).click();
-  await page.waitForTimeout(150);
+  await waitPos('2');
   check('next advances', (await page.locator('.pos').textContent() || '').trim().startsWith('2'));
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Prev' }).click();
-  await page.waitForTimeout(150);
+  await waitPos('1');
   check('prev returns', (await page.locator('.pos').textContent() || '').trim().startsWith('1'));
 
   // 5. Soften toggle renders the softer variant
@@ -85,7 +105,7 @@ function check(name, cond, detail = '') {
   if (await softenBtn.isEnabled()) {
     const before = await page.getByTestId('browse-card').textContent();
     await softenBtn.click();
-    await page.waitForTimeout(150);
+  await waitBrowseTextChange('browse-card', before);
     const after = await page.getByTestId('browse-card').textContent();
     check('soften changes text', before !== after);
     await page.getByTestId('browse-controls').locator('button', { hasText: 'Back up' }).click();
@@ -96,7 +116,7 @@ function check(name, cond, detail = '') {
   // 6. Never-again retirement persists to localStorage
   const cardId1 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Never again' }).click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => (document.querySelector('[data-testid="browse-card"]')?.textContent || '').includes('retired'), null, { timeout: 8000 }).catch(() => {});
   check('retire marks card', (await page.getByTestId('browse-card').textContent() || '').includes('retired'));
   const cardId2 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement persisted', cardId2 === cardId1 + 1, `${cardId1} -> ${cardId2}`);
@@ -104,21 +124,21 @@ function check(name, cond, detail = '') {
   // reload and confirm it survived
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // reload with no completed night lands on splash-first
-  await page.waitForTimeout(300);
+  await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 10000 });
   await page.getByTestId('browse-open').click();
-  await page.waitForTimeout(300);
+  await waitBrowseText('browse');
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
 
   // 7. Restore un-retires
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Restore' }).click();
-  await page.waitForTimeout(200);
+  await waitRetiredCount(cardId1);
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('restore un-retires', restored === cardId1, `${restored} == ${cardId1}`);
 
   // 8. Close returns to setup; night state untouched (no ember.night key created)
   await page.getByTestId('browse-close').click();
-  await page.waitForTimeout(200);
+  await page.getByTestId('start').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('close returns to setup', await page.getByTestId('start').count() === 1);
   const night = await page.evaluate(() => localStorage.getItem('ember.night'));
   check('browse never touches night state', night === null, String(night));
