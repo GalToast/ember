@@ -83,7 +83,7 @@ check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled(
 // create a room: you just made it, so it opens
 await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
-await page.waitForTimeout(500);
+await page.waitForFunction(() => document.querySelector('[data-testid="signal-room"]') || document.querySelector('[data-testid="rooms-error"]'), null, { timeout: 8000 }).catch(() => {});
 // `create()` catches a failure into `error` and renders it at data-testid="rooms-error" (Rooms.svelte:287).
 // The journey never read that element, so a room that could NOT be created surfaced as a 30 s
 // Playwright timeout on getByTestId('signal-room') with no clue WHY — the red line was
@@ -102,7 +102,7 @@ check('the room shows its code, so it can be read aloud', /^[A-Z2-9]{4}$/.test(r
 
 // leaving the room returns to the hub, and the room is in the list
 await page.getByTestId('signal-room-exit').click();
-await page.waitForTimeout(300);
+await page.getByTestId('games-hub').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 check('leaving the room returns to the hub', (await page.getByTestId('signal-room').count()) === 0 && (await page.getByTestId('games-hub').count()) === 1);
 const list = page.getByTestId('rooms-list');
 check('the room is in the list after leaving', (await list.count()) === 1);
@@ -121,7 +121,7 @@ check('presence line renders for the room', (await page.getByTestId(`room-presen
 
 // it survives leaving the hub and coming back (this is the async promise)
 await page.getByTestId('games-close').click();
-await page.waitForTimeout(200);
+await page.getByTestId('games-open').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
 check('the room is still there after leaving', (await page.locator('[data-testid^="room-open-"]').count()) >= 1);
@@ -143,7 +143,7 @@ check('and keeps its code', ((await page.locator('[data-testid^="room-open-"] .c
   check('every room offers a share affordance', Boolean(shareId), shareId);
   const code = (shareId || '').replace('room-share-', '');
   await page.getByTestId(shareId).click();
-  await page.waitForTimeout(300);
+await page.getByTestId('rooms-shared').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   check('the copied link carries the room code as a deep link', clip.includes(`room=${code}`), clip);
   check('and it is an absolute URL that can be sent', /^https?:\/\//.test(clip), clip);
@@ -155,7 +155,7 @@ const roomTestId = await page.locator('[data-testid^="room-leave-"]').first().ge
 if (roomTestId) {
   const code = roomTestId.replace('room-leave-', '');
   await page.getByTestId(roomTestId).click();
-  await page.waitForTimeout(300);
+await page.waitForFunction((c) => document.querySelectorAll(`[data-testid="room-open-${c}"]`).length === 0, code, { timeout: 8000 }).catch(() => {});
   check('leaving removes that room from the list', (await page.getByTestId(`room-open-${code}`).count()) === 0);
 }
 
@@ -166,7 +166,7 @@ if (roomTestId) {
 // is most likely to squeeze a control under the 44 px floor — so it belongs in this loop, not in a comment.
 for (const [w, h, label] of [[320, 568, 'narrow phone'], [780, 360, 'landscape'], [1280, 800, 'desktop']]) {
   await page.setViewportSize({ width: w, height: h });
-  await page.waitForTimeout(150);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   // the earlier steps left the room list empty, so make one; it opens immediately
   if ((await page.locator('[data-testid^="room-open-"]').count()) === 0) {
     await page.getByTestId('rooms-new').click();
@@ -186,7 +186,7 @@ for (const [w, h, label] of [[320, 568, 'narrow phone'], [780, 360, 'landscape']
   await page.getByTestId('signal-room-set').scrollIntoViewIfNeeded();
   check(`${label}: the room's primary action is reachable`, await page.getByTestId('signal-room-set').isVisible());
   await page.getByTestId('signal-room-exit').click();
-  await page.waitForTimeout(200);
+await page.getByTestId('signal-room').waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
 }
 await page.setViewportSize({ width: 390, height: 844 });
 
