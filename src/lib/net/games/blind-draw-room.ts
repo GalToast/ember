@@ -22,7 +22,7 @@
  *
  * Pure: no DOM, no transport, no clock.
  */
-import { WORDS, type Point, type Stroke } from '../../minigames/blind-draw.ts';
+import { WORDS, GOAL_READS, type Point, type Stroke } from '../../minigames/blind-draw.ts';
 import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
 
 export type Band = 'not it' | 'close' | 'you read my hand';
@@ -210,6 +210,33 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
   const total = all.reduce((n, r) => n + r.points, 0);
 
   return { roundIndex: current, phase: done ? 'end' : phase, mine, round, rounds: all, total, done, iAmDrawer };
+}
+
+/**
+ * The run's shared target: this many reads across three shapes to win.
+ * The band is public, so both seats compute the same total.
+ */
+export const BLIND_DRAW_GOAL = GOAL_READS;
+
+/** Did the pair reach the goal — the band total is public, so both seats compute the same number. */
+export function blindDrawOutcome(view: BlindDrawView): 'won' | 'lost' {
+  return view.total >= BLIND_DRAW_GOAL ? 'won' : 'lost';
+}
+
+/** The payoff line for the end screen: total reads against the goal. */
+export function blindDrawGoalLine(view: BlindDrawView): string {
+  const won = blindDrawOutcome(view) === 'won';
+  if (won) return `You read each other — ${view.total} of ${BLIND_DRAW_GOAL}.`;
+  return `${view.total} of ${BLIND_DRAW_GOAL} reads — not this time.`;
+}
+
+/** How many times each band was awarded across the run. */
+export function blindDrawTally(view: BlindDrawView): Record<Band, number> {
+  const tally: Record<Band, number> = { 'not it': 0, close: 0, 'you read my hand': 0 };
+  for (const r of view.rounds) {
+    if (r.band) tally[r.band] += 1;
+  }
+  return tally;
 }
 
 /** One line per state, written for the person who is not looking at the other phone. */

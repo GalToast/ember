@@ -19,7 +19,7 @@
  *
  * Pure: no DOM, no transport, no clock. The clock lives in the surface, because async Trade has none.
  */
-import { PROMPTS, ROUNDS, type Prompt } from '../../minigames/trade.ts';
+import { PROMPTS, ROUNDS, GOAL_POINTS, type Prompt } from '../../minigames/trade.ts';
 import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
 
 export interface Send {
@@ -253,6 +253,35 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
   const mineTotal = all.reduce((n, rv) => n + (rv.myValue ?? 0), 0);
 
   return { roundIndex: current, phase: done ? 'end' : phase, mine, first, round, rounds: all, mineTotal, done };
+}
+
+/**
+ * The run's shared target: bank this many points over three rounds to win.
+ * Each seat scores its own agreed prompts from its own private ranking.
+ */
+export const TRADE_GOAL = GOAL_POINTS;
+
+/** Did this seat reach the goal — its own total, because the partner's ranking (and thus their total) never crosses the wire. */
+export function tradeOutcome(view: TradeView): 'won' | 'lost' {
+  return view.mineTotal >= TRADE_GOAL ? 'won' : 'lost';
+}
+
+/** The payoff line for the end screen: your total against the goal. */
+export function tradeGoalLine(view: TradeView): string {
+  const won = tradeOutcome(view) === 'won';
+  if (won) return `You banked ${view.mineTotal} of ${TRADE_GOAL} — you did it.`;
+  return `You banked ${view.mineTotal} of ${TRADE_GOAL} — ${TRADE_GOAL - view.mineTotal} short, not this time.`;
+}
+
+/** How the run played out: agreed / expired / free (not yet played) rounds. */
+export function tradeTally(view: TradeView): { agreed: number; expired: number; free: number } {
+  let agreed = 0;
+  let expired = 0;
+  for (const rv of view.rounds) {
+    if (rv.outcome === 'agreed') agreed++;
+    else if (rv.outcome === 'expired') expired++;
+  }
+  return { agreed, expired, free: ROUNDS - agreed - expired };
 }
 
 /** One line for the waiting states — never a countdown when the game is async. */

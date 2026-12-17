@@ -7,6 +7,7 @@
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
 import {
   project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, wordFor, ROUNDS,
+  blindDrawOutcome, blindDrawGoalLine, blindDrawTally,
 } from '../../src/lib/net/games/blind-draw-room.ts';
 
 let pass = 0, fail = 0;
@@ -85,6 +86,64 @@ const afterReveal = project(B.events, 'b');
 check('after the reveal the copier sees what they were copying', afterReveal.rounds[0].shape?.length === 3, afterReveal.rounds[0].shape);
 check('the reveal carries the shape (append-only wire)', afterReveal.rounds[0].shape?.[0]?.x === 0.5, afterReveal.rounds[0].shape?.[0]);
 check('the band survives the reveal', afterReveal.rounds[0].band === 'close', afterReveal.rounds[0].band);
+
+// ---- end state: play a full run to 'end' -----------------------------------
+{
+  // round 0 already judged 'close' (total 1); play rounds 1 and 2 to a verdict
+  const shapeB = [{ x: 0.2, y: 0.4 }, { x: 0.8, y: 0.6 }];
+  const copyA = [{ x: 0.25, y: 0.35 }, { x: 0.75, y: 0.65 }];
+
+  // round 1: drawer is B; B draws, A copies, B judges 'you read my hand'
+  for (const x of setShape(1, shapeB)) await B.send(x.type, x.payload);
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('round 1 B draws (waits), A copies', vb.phase === 'waiting' && vb.mine === false && va.phase === 'copy' && va.mine === true, { a: va.phase, b: vb.phase });
+
+  await A.send(...Object.values(sendCopy(1, copyA)));
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('round 1 A copied, B judges', va.phase === 'waiting' && vb.phase === 'judge' && vb.mine === true, { a: va.phase, b: vb.phase });
+
+  for (const x of judgeCopy(1, 'you read my hand', shapeB)) await B.send(x.type, x.payload);
+  await sync();
+
+  // round 2: drawer is A; A draws, B copies, A judges 'close'
+  const shapeA = [{ x: 0.5, y: 0.3 }, { x: 0.5, y: 0.7 }];
+  const copyB2 = [{ x: 0.5, y: 0.35 }, { x: 0.5, y: 0.65 }];
+  for (const x of setShape(2, shapeA)) await A.send(x.type, x.payload);
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('round 2 A draws (waits), B copies', va.phase === 'waiting' && va.mine === false && vb.phase === 'copy' && vb.mine === true, { a: va.phase, b: vb.phase });
+
+  await B.send(...Object.values(sendCopy(2, copyB2)));
+  await sync();
+  va = project(A.events, 'a');
+  check('round 2 B copied, A judges', va.phase === 'judge' && va.mine === true, va.phase);
+
+  for (const x of judgeCopy(2, 'close', shapeA)) await A.send(x.type, x.payload);
+  await sync();
+
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('end phase reached on both phones', va.phase === 'end' && va.done === true && vb.phase === 'end' && vb.done === true, { a: va.phase, b: vb.phase });
+
+  // shared total: round 0 close(1) + round 1 you read my hand(2) + round 2 close(1) = 4 -> won
+  check('shared total exposed on both seats', va.total === 4 && vb.total === 4, { a: va.total, b: vb.total });
+  check('blindDrawOutcome won at goal', blindDrawOutcome(va) === 'won' && blindDrawOutcome(vb) === 'won');
+  check('goal line names total and goal', blindDrawGoalLine(va).includes('4 of 4'), blindDrawGoalLine(va));
+  check('tally records the bands', blindDrawTally(va).close === 2 && blindDrawTally(va)['you read my hand'] === 1, JSON.stringify(blindDrawTally(va)));
+}
+
+// ---- outcome helper covers both branches directly --------------------------
+{
+  const wonView = { total: 5, rounds: [] };
+  const lostView = { total: 3, rounds: [] };
+  check('blindDrawOutcome won at/above goal', blindDrawOutcome(wonView) === 'won');
+  check('blindDrawOutcome lost below goal', blindDrawOutcome(lostView) === 'lost');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

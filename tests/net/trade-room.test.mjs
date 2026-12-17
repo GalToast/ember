@@ -5,7 +5,7 @@
  * seat ranks privately, and only the pick is ever published. The assertions that matter are the privacy ones.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine } from '../../src/lib/net/games/trade-room.ts';
+import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally } from '../../src/lib/net/games/trade-room.ts';
 import { ROUNDS } from '../../src/lib/minigames/trade.ts';
 
 let pass = 0; let fail = 0;
@@ -110,6 +110,60 @@ check("the OTHER seat's secrets arrive as tombstones, never as payloads", otherS
 check('only picks and reveals are public', /"pick"/.test(wire));
 
 check('the game is three rounds', ROUNDS === 3);
+
+// ---- end state: play a full run to 'end' -----------------------------------
+{
+  // round 0 expired (p01 vs p08), round 1 agreed (p05) but its result is still showing;
+  // turn the page to reach round 2 before playing it
+  await A.send(...Object.values(turnPage(1)));
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('turning to round 2', va.roundIndex === 2 && va.phase === 'rank' && vb.phase === 'rank', { a: va.roundIndex, b: vb.roundIndex });
+
+  await A.send(...Object.values(sendRanking(2, rankA)));
+  await B.send(...Object.values(sendRanking(2, rankB)));
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('round 2 asks both to pick (rankings recorded)', va.phase === 'pick' && vb.phase === 'pick' && va.round.myRanking[0] === 'p01', { a: va.phase, b: vb.phase });
+
+  for (const x of sendPick(2, 'p01')) await A.send(x.type, x.payload);
+  for (const x of sendPick(2, 'p01')) await B.send(x.type, x.payload);
+  await sync();
+  va = project(A.events, 'a');
+  check('round 2 your pick is in, theirs not yet visible', va.round.myPick === 'p01' && va.round.theirPick === null, { mine: va.round.myPick, theirs: va.round.theirPick });
+
+  // round 2's first revealer is 'a'; publish both
+  await A.send(...Object.values(publishPickAs('a', 2, 'p01')));
+  await B.send(...Object.values(publishPickAs('b', 2, 'p01')));
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('round 2 both picks visible after publish', va.round.myPick === 'p01' && va.round.theirPick === 'p01', { mine: va.round.myPick, theirs: va.round.theirPick });
+  check('round 2 agreed', va.rounds[2].outcome === 'agreed' && vb.rounds[2].outcome === 'agreed', { a: va.rounds[2].outcome, b: vb.rounds[2].outcome });
+
+  // turn the page on the last round -> the run is done
+  await A.send(...Object.values(turnPage(2)));
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('end phase reached on both phones', va.phase === 'end' && va.done === true && vb.phase === 'end' && vb.done === true, { a: va.phase, b: vb.phase });
+
+  // outcome + totals + goal line, per seat (each scores its own private ranking)
+  check('tradeOutcome derived per seat', tradeOutcome(va) === 'lost' && tradeOutcome(vb) === 'lost', { a: tradeOutcome(va), b: tradeOutcome(vb) });
+  check('your total exposed', va.mineTotal === 12 && vb.mineTotal === 6, { a: va.mineTotal, b: vb.mineTotal });
+  check('goal line names total and goal', tradeGoalLine(va).includes('12 of 16') && tradeGoalLine(vb).includes('6 of 16'), { a: tradeGoalLine(va), b: tradeGoalLine(vb) });
+  check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, free: 0 }), JSON.stringify(tradeTally(va)));
+}
+
+// ---- outcome helper covers both branches directly --------------------------
+{
+  const wonView = { mineTotal: 20, rounds: [] };
+  const lostView = { mineTotal: 10, rounds: [] };
+  check('tradeOutcome won at/above goal', tradeOutcome(wonView) === 'won');
+  check('tradeOutcome lost below goal', tradeOutcome(lostView) === 'lost');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -19,6 +19,10 @@
     pointsFor,
     PROMPT_COUNT,
     type TradeView,
+    tradeOutcome,
+    tradeGoalLine,
+    tradeTally,
+    TRADE_GOAL,
   } from '../lib/net/games/trade-room';
   import { PROMPTS, ROUNDS } from '../lib/minigames/trade';
   import { RoomClient } from '../lib/net/transport';
@@ -122,13 +126,16 @@
 <div class="troom" data-testid="trade-room" data-phase={view.phase} data-round={view.roundIndex}>
   <header class="top">
     <button class="exit" type="button" data-testid="trade-room-exit" onclick={onclose}>Back</button>
+    <h1>Trade</h1>
     <span class="code" data-testid="trade-room-code">{code}</span>
     <span class="meta">{view.done ? 'the tally' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="trade-room" energy={view.phase === 'resolved' ? 0.5 : 0.72} />
 
-  <p class="line" data-testid="trade-room-line" aria-live="polite">{waitingLine(view)}</p>
+  {#if view.phase !== 'end'}
+    <p class="line" data-testid="trade-room-line" aria-live="polite">{waitingLine(view)}</p>
+  {/if}
 
   {#if view.phase === 'rank'}
     <p class="sub">Most wanted at the top. Nobody sees this list — not even after the reveal.</p>
@@ -163,6 +170,17 @@
     <button class="primary" type="button" disabled={busy} data-testid="trade-room-next" onclick={next}>
       {view.roundIndex + 1 < ROUNDS ? 'Next round' : 'Finish the run'}
     </button>
+  {:else if view.phase === 'end'}
+    <div class="panel" data-testid="trade-room-end">
+      <p class="outcome" data-testid="trade-room-end-outcome">{tradeOutcome(view) === 'won' ? 'You did it' : 'Not this time'}</p>
+      <p class="line" data-testid="trade-room-end-goal-line">{tradeGoalLine(view)}</p>
+      <p class="tally" data-testid="trade-room-end-tally">{tradeTally(view).agreed} agreed · {tradeTally(view).expired} ran out · {tradeTally(view).free} not yet played</p>
+      <p class="score" data-testid="trade-room-end-score">your total {view.mineTotal}</p>
+      <p class="sub" data-testid="trade-room-end-their-total">their total is their own secret — it never crossed the wire</p>
+      <div class="actions">
+        <button class="primary" type="button" data-testid="trade-room-again" onclick={onclose}>Again</button>
+      </div>
+    </div>
   {:else}
     <p class="sub" data-testid="trade-room-waiting">waiting on them</p>
     <button class="ghost" type="button" disabled={busy} data-testid="trade-room-refresh" onclick={() => void refresh()}>Check again</button>
@@ -207,5 +225,6 @@
   .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

@@ -16,6 +16,10 @@
     BANDS,
     type BlindDrawView,
     type Band,
+    blindDrawOutcome,
+    blindDrawGoalLine,
+    blindDrawTally,
+    BLIND_DRAW_GOAL,
   } from '../lib/net/games/blind-draw-room';
   import type { Point, Stroke } from '../lib/minigames/blind-draw';
   import { RoomClient } from '../lib/net/transport';
@@ -159,6 +163,7 @@
 <div class="bdroom" data-testid="blind-draw-room" data-phase={view.phase} data-round={view.roundIndex}>
   <header class="top">
     <button class="exit" type="button" data-testid="blind-draw-room-exit" onclick={onclose}>Back</button>
+    <h1>Blind Draw</h1>
     <span class="code" data-testid="blind-draw-room-code">{code}</span>
     <span class="meta">{view.done ? 'the run' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
@@ -169,7 +174,9 @@
     {roleLine(view)}
     <span class="word" data-testid="blind-draw-room-word">· {view.round.word}</span>
   </p>
-  <p class="line" data-testid="blind-draw-room-line" aria-live="polite">{waitingLine(view)}</p>
+  {#if view.phase !== 'end'}
+    <p class="line" data-testid="blind-draw-room-line" aria-live="polite">{waitingLine(view)}</p>
+  {/if}
 
   {#if canDraw}
     <div
@@ -206,6 +213,16 @@
           {band}
         </button>
       {/each}
+    </div>
+  {:else if view.phase === 'end'}
+    <div class="panel" data-testid="blind-draw-room-end">
+      <p class="outcome" data-testid="blind-draw-room-end-outcome">{blindDrawOutcome(view) === 'won' ? 'You read each other' : 'Not this time'}</p>
+      <p class="line" data-testid="blind-draw-room-end-goal-line">{blindDrawGoalLine(view)}</p>
+      <p class="tally" data-testid="blind-draw-room-end-tally">{BANDS.map((b) => `${b}: ${blindDrawTally(view)[b]}`).join(' · ')}</p>
+      <p class="score" data-testid="blind-draw-room-end-score">your total {view.total} of {BLIND_DRAW_GOAL}</p>
+      <div class="actions">
+        <button class="primary" type="button" data-testid="blind-draw-room-again" onclick={onclose}>Again</button>
+      </div>
     </div>
   {:else}
     <p class="sub" data-testid="blind-draw-room-waiting">nothing to do on this phone yet</p>
@@ -253,5 +270,6 @@
   .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>
