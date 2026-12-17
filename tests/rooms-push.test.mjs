@@ -7,6 +7,7 @@
  * (this boot has none) — appends must still succeed.
  */
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +19,14 @@ const check = (name, ok, detail) => {
   else { fail++; console.log(`FAIL  ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`); }
 };
 
-const PORT = 8797;
+async function freePort() {
+  return new Promise((resolve) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+
+const PORT = Number(process.env.ROOM_TEST_PORT) || await freePort();
 const STORE = mkdtempSync(join(tmpdir(), 'ember-rooms-push-'));
 const BASE = `http://127.0.0.1:${PORT}`;
 const proc = spawn(process.execPath, ['server/rooms.mjs'], {

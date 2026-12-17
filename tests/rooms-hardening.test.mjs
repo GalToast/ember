@@ -3,6 +3,7 @@
  * endpoints + boot TTL sweep (expired room FILES deleted, not just skipped).
  */
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +15,14 @@ const check = (name, ok, detail) => {
   else { fail++; console.log(`FAIL  ${name}${detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`); }
 };
 
-const PORT = 8799;
+async function freePort() {
+  return new Promise((resolve) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+
+const PORT = Number(process.env.ROOM_TEST_PORT) || await freePort();
 const STORE = mkdtempSync(join(tmpdir(), 'ember-rooms-harden-'));
 const BASE = `http://127.0.0.1:${PORT}`;
 
