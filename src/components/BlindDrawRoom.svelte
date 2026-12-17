@@ -260,7 +260,7 @@
   .canvas.show { cursor: default; }
   .canvas svg { width: 100%; height: 100%; display: block; }
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .ink.theirs { stroke: rgba(255,255,255,0.45); }
+  .ink.theirs { stroke: var(--ink-theirs); }
   .ink.yours { stroke: var(--ember); }
   .bands { display: flex; flex-direction: column; gap: 8px; }
   .band { min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }

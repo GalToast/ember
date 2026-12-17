@@ -303,10 +303,10 @@
   .hint { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
 
   .kpen { fill: none; stroke: var(--ember-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .canvas { flex: 1; min-height: 240px; width: 100%; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: none; }
-  .canvas.copy { border-color: rgba(255, 107, 53, 0.35); }
+  .canvas { flex: 1; min-height: 240px; width: 100%; border-radius: 16px; border: 1px solid var(--hairline); background: var(--panel-tint); touch-action: none; }
+  .canvas.copy { border-color: var(--glow-warm); }
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .ink.theirs { stroke: rgba(255, 255, 255, 0.4); stroke-dasharray: 3 2; }
+  .ink.theirs { stroke: var(--ink-theirs); stroke-dasharray: 3 2; }
   .ink.yours { stroke: var(--ember); }
   .canvas-wrap { position: relative; flex: 1; display: flex; min-height: 240px; }
   .canvas-wrap .canvas { flex: 1; }
@@ -318,7 +318,7 @@
     margin: -60px 0 0 -60px;
     pointer-events: none;
     border-radius: 999px;
-    background: radial-gradient(closest-side, rgba(255, 196, 107, 0.85), rgba(255, 107, 53, 0.28) 55%, transparent 78%);
+    background: radial-gradient(closest-side, var(--glimpse-ink), var(--glow-warm-mid) 55%, transparent 78%);
     transform: scale(calc(0.55 + var(--w) * 0.45));
     opacity: calc(0.25 + var(--w) * 0.6);
     transition: transform 60ms linear, opacity 60ms linear;
@@ -329,10 +329,10 @@
     background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
   .glimpse:disabled { opacity: 0.45; cursor: default; }
   .flashing { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold, #ffc46b); }
-  .ink.glimpse-ink { stroke: rgba(255, 196, 107, 0.85); stroke-dasharray: 3 2; }
+  .ink.glimpse-ink { stroke: var(--glimpse-ink); stroke-dasharray: 3 2; }
   .legend { margin: 2px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--ink-dim); }
   .key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
-  .key.theirs { border-top-style: dashed; border-color: rgba(255, 255, 255, 0.45); }
+  .key.theirs { border-top-style: dashed; border-color: var(--ink-theirs-key); }
   .key.yours { border-color: var(--ember); }
   .best { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
   .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
