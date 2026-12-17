@@ -110,7 +110,7 @@
   <div class="closer-inner">
   {#if stage === 'intro'}
     <div class="closer-card" data-testid="closer-intro">
-      <h2 class="game-name">{def.name}</h2>
+      <h1 class="game-name">{def.name}</h1>
       <p class="intro-line">{def.intro}</p>
 
       {#if def.touch}

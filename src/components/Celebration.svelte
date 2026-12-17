@@ -133,7 +133,7 @@
   <canvas class="ember-canvas" bind:this={canvas} aria-hidden="true"></canvas>
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
-    <h2 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h2>
+    <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if recap}
       <!-- recap slice 2: the same counted sentences as pause, reconciled with the reducer.
@@ -257,7 +257,7 @@
     box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
-  h2 { font-size: clamp(28px, 5.6vmin, 52px); }
+  h1 { font-size: clamp(28px, 5.6vmin, 52px); }
   .stat {
     font-size: clamp(13px, 1.7vmin, 16px);
     letter-spacing: 0.08em;
