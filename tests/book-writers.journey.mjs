@@ -30,9 +30,9 @@ const check = (name, ok, detail) => {
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
 await page.reload({ waitUntil: 'networkidle' });
-await page.waitForTimeout(300);
+await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
 await stepThroughSplash(page); // splash-first boot: cleared storage lands on the splash
-await page.waitForTimeout(300);
+await page.locator('input').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
 
 await page.getByTestId('name-a').fill('Fred');
 await page.getByTestId('name-b').fill('Christen');
@@ -47,9 +47,9 @@ check('no night entry while the night is still running', beforeEnd === null, bef
 // end the night: arm, then confirm
 await page.getByTestId('dock-more').click();
 await page.locator('.icon-btn.end').first().click({ timeout: 5000 });
-await page.waitForTimeout(250);
+await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 await page.getByTestId('end-confirm-yes').click({ timeout: 5000 });
-await page.waitForTimeout(600);
+await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.book') || '[]').length >= 1; } catch { return false; } }, null, { timeout: 10000 }).catch(() => {});
 
 const raw = await page.evaluate(() => localStorage.getItem('ember.book'));
 const book = raw ? JSON.parse(raw) : [];
@@ -60,9 +60,9 @@ check('the entry is a night with a card count', book[0]?.kind === 'night' && (bo
 // After ending a night the app lands on the closing screen, not setup — a reload returns to setup
 // (with the resume chip), which is where the record link lives.
 await page.reload({ waitUntil: 'networkidle' });
-await page.waitForTimeout(400);
+await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
 await stepThroughSplash(page); // reload before the night is booked lands on splash-first
-await page.waitForTimeout(300);
+await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 await page.getByTestId('record-open').click({ timeout: 8000 });
 await page.getByTestId('record').waitFor({ timeout: 8000 });
 const kept = (await page.getByTestId('record-book').textContent()) || '';
