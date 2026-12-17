@@ -35,11 +35,17 @@ async function stageState(page) {
   });
 }
 
-async function tapStage(page) {
+async function tapStage(page, expects = 'shown') {
   const box = await page.getByTestId('stage').boundingBox();
   if (!box) return false;
   await page.mouse.click(box.x + Math.max(10, box.width * 0.06), box.y + box.height * 0.45);
-  await page.waitForTimeout(500); // CSS opacity transition is 0.3s
+  // Wait for the transition to reach the state the caller asserts. Waiting for
+  // 'settled' was wrong: before the fade starts, opacity is still 1 (settled).
+  await page.waitForFunction((mode) => {
+    const d = document.querySelector('[data-testid="dock"]');
+    const o = d ? parseFloat(getComputedStyle(d).opacity) : -1;
+    return mode === 'shown' ? o > 0.9 : o < 0.5;
+  }, expects, { timeout: 5000 }).catch(() => {});
   return true;
 }
 
@@ -54,19 +60,20 @@ async function tapStage(page) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.locator('input').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page);
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="stage"], .cardzone'), null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // no-op on play
-  await page.waitForTimeout(300);
+  await page.locator('.cardzone').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
   // enter stage mode via the topbar toggle
   await page.getByRole('button', { name: 'Fullscreen' }).click();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o < 0.5; }, null, { timeout: 5000 }).catch(() => {});
   let s = await stageState(page);
   check('stage mode entered', s.stageMode, JSON.stringify(s));
   check('chrome faded in stage mode', s.dockOpacity > 0 && s.dockOpacity < 0.5, `opacity=${s.dockOpacity}`);
@@ -75,21 +82,21 @@ async function tapStage(page) {
   check('peek starts off', !s.peek);
 
   // tap stage -> chrome back, and STAYS back (no 2.5s expiry)
-  check('stage tap lands', await tapStage(page));
+  check('stage tap lands', await tapStage(page, 'shown'));
   s = await stageState(page);
   check('tap restores chrome (peek on)', s.peek && s.dockOpacity > 0.9, `peek=${s.peek} opacity=${s.dockOpacity}`);
-  await page.waitForTimeout(2700); // longer than the old 2.5s auto-hide
+  await page.waitForTimeout(2700); // KEPT ON PURPOSE: proves peek PERSISTS past the old 2.5s auto-hide - only elapsed time can show something does not happen
   s = await stageState(page);
   check('peek persists past the old 2.5s expiry', s.peek && s.dockOpacity > 0.9, `peek=${s.peek} opacity=${s.dockOpacity}`);
 
   // tap again -> fade back
-  check('second stage tap lands', await tapStage(page));
+  check('second stage tap lands', await tapStage(page, 'faded'));
   s = await stageState(page);
   check('second tap fades chrome again', !s.peek && s.dockOpacity < 0.5, `peek=${s.peek} opacity=${s.dockOpacity}`);
 
   // exit stage mode cleanly
   await page.getByRole('button', { name: 'Fullscreen' }).click();
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
   s = await stageState(page);
   check('stage mode exited', !s.stageMode && !s.peek, JSON.stringify(s));
 
