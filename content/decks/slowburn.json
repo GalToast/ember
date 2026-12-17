@@ -11,7 +11,8 @@
       "level": 3,
       "text": "Describe our best kiss in detail. The other person is not allowed to interrupt until you're finished.",
       "soften": "Describe our best kiss in detail, uninterrupted. Details are compliments; take your time.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, female head group pivot at neck (100,55), male at (100,55); @keyframes best-kiss: 0%/100% heads apart translateX(±12 units), 30% heads tilt (rotate(∓8deg)) lips touch at frame center, hold 30-70% as female hand group rises to cup his jaw (translateY(-10 units) at wrist pivot (110,65)), male hand mirrors on her waist; 4s, ease-in-out, loop resets on the first separation."
     },
     {
       "id": "slowburn-002",
@@ -21,7 +22,8 @@
       "timebox": 60,
       "text": "Kiss them like you mean it, then pull away first. That's the whole dare.",
       "soften": "Three short kisses with eye contact between each.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: standing silhouettes close, female head pivot (95,50), male (105,50); @keyframes pull-away: 0%/100% lips sealed, 25% female head withdraws translateX(-14 units) rotate(6deg) breaking contact first, 35-55% hold space between them as her hand group traces his jawline (translateY ±4 units), 65% male head follows (translateX(8 units)) chasing; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-003",
@@ -32,7 +34,8 @@
       "text": "Trace their collarbone with one fingertip, unhurried.",
       "speak": "While you do, say what you were thinking the first time you saw them tonight.",
       "soften": "Trace their forearm instead.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: side-view female silhouette reclined, male seated beside; @keyframes trace-collarbone: 0%/100% male finger group at wrist pivot (85,55) resting on her shoulder, 20% index finger path slides along her collarbone translateX(18 units) keyframes at 20%, 40%, 60%, 80% tracing the curve, 90% finger lifts clear translateY(-8 units); her head group turns slightly rotate(5deg) tracking the touch; 4.5s, ease-in-out, loop resets on the lift."
     },
     {
       "id": "slowburn-004",
@@ -41,7 +44,8 @@
       "level": 3,
       "text": "What do you think about when we're apart? Be specific — moments, not summaries.",
       "soften": "Share one specific moment you think about when we're apart. Moments over summaries; small is plenty.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes back-to-back with slight gap, female at left, male at right; @keyframes apart-thoughts: 0%/100% both static, 25% female head rotates rotate(-15deg) over shoulder toward him, 35% male head mirrors rotate(15deg), 50% both turn back as thought-bubble glyphs pulse above each head (opacity stagger 50%, 65%), no contact; 4s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-005",
@@ -52,7 +56,8 @@
       "timebox": 60,
       "text": "Mutual gaze, one minute, zero words. Whoever speaks first pays a kiss toll.",
       "soften": "Thirty seconds, eyes allowed to close.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: seated pair knees touching, heads at (95,45) and (105,45); @keyframes mutual-gaze: 0%/100% eye-line paths aligned, 20% female head micro-tilt rotate(-3deg), 40% male head matches rotate(3deg), 60% both hold zero rotation locked gaze, 80% female blinks (eye path scaleY(0.1) 80-82%), male holds; 3s, ease-in-out, loop resets on the blink."
     },
     {
       "id": "slowburn-006",
@@ -63,7 +68,8 @@
       "text": "Slow dance with no music. Pick the tempo with your bodies, not your words.",
       "speak": "Halfway through, whisper what you want tonight — the feeling, not the plan.",
       "soften": "Just sway, no dare beyond that.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: standing embrace, transform-origin hips (100,85); @keyframes silent-dance: 0%/100% neutral pose, 25% both torsos sway translateX(±6 units) rotate(∓3deg), 50% female head rests on his shoulder (translateY(4 units) rotate(10deg) at neck pivot), his chin atop her head, 75% sway reverses; whisper glyph pulses at her lips 55%; 5s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-007",
@@ -72,7 +78,8 @@
       "level": 3,
       "text": "When was the last time you felt genuinely wanted by me? What was I doing right?",
       "soften": "Recall the last time you felt genuinely wanted by me, and what I was doing right. Credit given precisely.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: seated close, female hand on his chest over heart; @keyframes wanted-memory: 0%/100% hand flat, 30% fingers spread translateX(±3 units) pressing gently, 50% male hand covers hers (wrist pivot (95,60) translateY(-6 units)), 70% both hands hold as her head tilts rotate(-5deg) toward him; 4s, ease-in-out, loop resets on hand spread."
     },
     {
       "id": "slowburn-008",
@@ -83,7 +90,8 @@
       "text": "Kiss their neck for thirty seconds — slow enough that they close their eyes. Breathe them in at the curve.",
       "speak": "While you do, tell them the moment this week you were proudest of them.",
       "soften": "Forehead kiss plus the compliment.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: side-view female neck exposed, male head group pivot at neck (110,55); @keyframes neck-kiss: 0%/100% lips at jaw hinge, 20% mouth path slides down neck translateY(16 units) keyframes every 15% along curve, 50% lips linger at collarbone curve hold 50-75%, his hand group on her waist translateX(±4 units) breathing sync; 4.5s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-009",
@@ -93,7 +101,8 @@
       "together": true,
       "text": "Trade answers: what makes you feel wanted — the chase, the being-taken-care-of, or something you have never named?",
       "soften": "Trade answers: what makes you feel wanted — the chase, being taken care of, or something unnamed? Name your flavor.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes angled toward each other, knees near; @keyframes trade-wanted: 0%/100% neutral, 25% female head tilts rotate(-8deg) speaking, speech-wave glyph pulses, 50% male head tilts rotate(8deg) listening, 65% roles reverse, 80% both lean in translateX(∓5 units) as a shared heart-glyph blooms center (scale 0→1); 4.8s, ease-in-out, loop resets on bloom fade."
     },
     {
       "id": "slowburn-010",
@@ -104,7 +113,8 @@
       "timebox": 120,
       "text": "Silence and skin: two minutes of touch with no talking. Describe nothing, ask nothing, just pay attention.",
       "soften": "One minute, hands only above the shoulder.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: reclined embrace silhouettes, full body contact; @keyframes silence-skin: 0%/100% still, 20% female hand traces his spine translateY(-14 units) from waist to shoulder, 40% his hand mirrors on her side, 60% both hands hold at nape and hip, 80% micro-shifts translateX(±2 units) breathe-sync only; 6s, ease-in-out, seamless reset on the still frame."
     },
     {
       "id": "slowburn-011",
@@ -115,7 +125,8 @@
       "text": "Describe out loud what you feel happening in your own body while they rest a hand on your heart. Full sentences. They just listen.",
       "speak": "They repeat back the last sentence you said before you stop.",
       "soften": "Describe one sensation, one sentence.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated close, one hand group resting on the other's chest at heart center (transform-origin wrist pivot 95,85); @keyframes heart-hand: 0%/100% translateY(0) scale(1), 30% translateY(-3 units) scale(1.02) as the hand presses gently, 55% hold while the chest silhouette expands subtly (scaleY 1.03 at torso pivot 100,80) simulating a deep breath, 80% hand lifts slightly (translateY(-6 units)) palm hovering; 4s, ease-in-out, seamless loop reset at the hover frame."
     },
     {
       "id": "slowburn-012",
@@ -124,7 +135,8 @@
       "level": 3,
       "text": "Finish this: 'the moment I knew I was done for was…' Fill in every detail you remember.",
       "soften": "Finish this: 'the moment I knew I was done for was…' Fill in the details you remember. Approximate is allowed.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: facing silhouettes knees touching, a single fingertip trace group from one chin down the other's throat to collarbone (transform-origin finger tip 105,55); @keyframes memory-trace: 0%/100% translateY(0) opacity(0), 15% opacity(1) translateY(8 units) starting at chin, 45% translateY(28 units) resting at collarbone with a 20% hold, 70% opacity(0) translateY(35 units) fading off skin; 3.5s, ease-in-out, loop resets invisible at zero opacity."
     },
     {
       "id": "slowburn-013",
@@ -135,7 +147,8 @@
       "text": "Kiss a slow line down their neck, unhurried, whispering at every pause what that spot does to you.",
       "timebox": 180,
       "soften": "Three slow kisses, three true things.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: reclining silhouette with head turned, second silhouette kneeling beside, lip group transform-origin at mouth center (100,50); @keyframes neck-kiss-line: 0%/100% translateY(0) rotate(0), 20% translateY(10 units) rotate(-3deg) lips pressing at jaw hinge, 40% translateY(22 units) rotate(-6deg) at neck curve, 60% translateY(34 units) rotate(-8deg) at collarbone dip, each kiss point holds 8% frozen; 4s, ease-in-out, loop resets as lips lift from final point."
     },
     {
       "id": "slowburn-014",
@@ -145,7 +158,8 @@
       "bomb": true,
       "text": "Name the curiosity you have never brought up — the one that sneaks in when you watch their mouth. Say it out loud.",
       "soften": "Name the curiosity you haven't brought up — the one that sneaks in watching their mouth. Say it small and out loud.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two profiles inches apart, a single breath-particle group drifting between mouths (transform-origin particle center 100,60); @keyframes unspoken: 0%/100% translateX(0) scale(0.6) opacity(0.3), 25% translateX(-8 units) scale(1) opacity(0.8) as particles gather near the listener's lips, 55% translateX(6 units) scale(1.2) opacity(0.5) drifting back, 80% scale(0.4) opacity(0) dissolving; 3.8s, ease-in-out, seamless loop on the dissolve."
     },
     {
       "id": "slowburn-015",
@@ -157,7 +171,8 @@
       "timebox": 120,
       "text": "For sixty seconds, describe their body out loud using only words you would want whispered back to you.",
       "soften": "One sentence each, whispered.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: standing silhouettes embraced, one hand group tracing the other's side from waist to shoulder (transform-origin fingertip 110,90); @keyframes body-whisper: 0%/100% translateY(0) rotate(0), 35% translateY(-24 units) rotate(4deg) fingertips climbing the ribs, 50% hold at shoulder blade with a subtle pulse (scale 1.02 at hand pivot), 75% translateY(-6 units) rotate(-2deg) thumb brushing the neck; 4.2s, ease-in-out, loop resets as hand settles at waist."
     },
     {
       "id": "slowburn-016",
@@ -169,7 +184,8 @@
       "speak": "Describe what you want to do next — starting every sentence with 'I want'. You don't have to do it yet.",
       "timebox": 120,
       "soften": "Trace their hand instead. Same rule.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: facing silhouettes, one index fingertip hovering at the other's lip center (transform-origin tip 100,62); @keyframes near-miss: 0%/100% translateY(0) scale(1), 18% translateY(-3 units) scale(0.95) lip parts slightly, 28% translateY(2 units) scale(1.05) fingertip pulls back, 45% repeat second approach, 62% repeat third, 78% translateY(-8 units) scale(1) finally pressing lip to fingertip hold 15%; 3.6s, ease-in-out, seamless loop on the hold."
     },
     {
       "id": "slowburn-017",
@@ -178,7 +194,8 @@
       "level": 3,
       "text": "Tell them about the last time a simple look from them made the air feel heavier.",
       "soften": "Tell them about the last time a simple look from them made the air feel heavier. Heavy air is a compliment.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes across a small table or counter, gaze-line group connecting their eyes (transform-origin each pupil 85,50 and 115,50); @keyframes heavy-look: 0%/100% stroke-dashoffset(100) opacity(0.2), 20% stroke-dashoffset(0) opacity(0.9) line draws taut between them, 55% hold with a subtle thickness pulse (stroke-width 1.5 to 2.2), 80% stroke-dashoffset(100) opacity(0.2) line retracts; 4s, ease-in-out, loop resets on the retracted line."
     },
     {
       "id": "slowburn-018",
@@ -187,7 +204,8 @@
       "level": 3,
       "text": "What is one quiet way they pull you in that still catches you off guard?",
       "soften": "Share one quiet way they pull you in that still catches you off guard. Off-guard beats grand.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: one silhouette turning away slightly, the other's hand group catching their wrist from behind (transform-origin thumb base 120,75); @keyframes quiet-pull: 0%/100% translateX(0) rotate(0), 30% translateX(-12 units) rotate(-5deg) fingers closing around wrist, 55% hold with a gentle tug (translateX -3 units more), 75% thumb strokes the inner wrist (small rotate ±2deg at thumb pivot), 90% grip softens translateX(0); 3.8s, ease-in-out, seamless loop on the release."
     },
     {
       "id": "slowburn-019",
@@ -196,7 +214,8 @@
       "level": 3,
       "text": "Share a memory of a kiss that lingered longer than it needed to and why it stayed with you.",
       "soften": "Share a memory of a kiss that lingered longer than needed, and why it stayed with you. Lingering is the genre.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: lip-to-lip silhouettes frozen in a long kiss, a glow-ring group expanding from the contact point (transform-origin kiss center 100,60); @keyframes lingering: 0%/100% scale(0.8) opacity(0.2), 25% scale(1.4) opacity(0.6) first wave, 50% scale(1) opacity(0.3) contracting, 75% scale(1.6) opacity(0.7) second slower wave, 100% fade; 5s, ease-in-out, loop resets on the fade matching frame 0."
     },
     {
       "id": "slowburn-020",
@@ -205,7 +224,8 @@
       "level": 3,
       "text": "Describe the kind of tension you most want to build between you tonight.",
       "soften": "Describe the kind of tension you'd most like to build tonight — distance, pause, or nearness. One kind, done well.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes sitting close but not touching, a tension-thread group spanning the gap between their nearest hands (transform-origin each fingertip 90,85 and 110,85); @keyframes build-tension: 0%/100% stroke-dasharray(4,8) stroke-dashoffset(0) opacity(0.3), 40% stroke-dasharray(2,4) stroke-dashoffset(12) opacity(0.7) thread tightens and vibrates, 70% stroke-dasharray(1,2) stroke-dashoffset(20) opacity(0.9) nearly solid, 90% hold; 4.5s, ease-in-out, loop resets on the loose thread."
     },
     {
       "id": "slowburn-021",
@@ -214,7 +234,8 @@
       "level": 3,
       "text": "When did you most recently feel that slow pull of wanting them closer without rushing?",
       "soften": "Recall when you most recently felt that slow pull to want them closer, unhurried. Stay in the memory a moment.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, hip-to-hip distance 18 units, transform-origin at each chest center (85,70) and (115,70); @keyframes slow-pull: 0%/100% translateX(0), 40% torsos lean inward translateX(±6 units) with head groups rotating 4° toward each other at neck pivots, 55% hold the lean while a faint amber glow pulse (opacity 0.15→0.35) blooms between them, 80% ease back; 4s, ease-in-out, seamless loop resets on the exhale frame."
     },
     {
       "id": "slowburn-022",
@@ -223,7 +244,8 @@
       "level": 3,
       "text": "What small detail about the way they kiss or lean in makes you want to stay right there?",
       "soften": "Name one small detail in how they kiss or lean in that makes you want to stay right there. Staying is the point.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: close profile of two faces 6 units apart, male head group pivot at (95,55), female at (105,55); @keyframes kiss-detail: 0%/100% static, 30% male head tilts rotate(-5°) lips brush female cheek, 45% female jaw rotates 3° into the touch, a single warm particle (scale 0.8→1.2, opacity 0→0.4→0) rises from the contact point, 70% hold; 3.5s, ease-in-out, loop resets as particle fades."
     },
     {
       "id": "slowburn-023",
@@ -233,7 +255,8 @@
       "text": "Sixty-second gaze hold: sit close, eyes open, no words — just the quiet pull between you.",
       "soften": "Hold soft eye contact for twenty seconds while smiling.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes knees touching, eye-level aligned, transform-origin at each brow center (88,50) and (112,50); @keyframes gaze-hold: 0%/100% pupils centered, 20% pupils dilate (scale 1.15) locked on each other, 60% a subtle breath ripple (translateY ±1.5 units on both torsos, staggered 0.3s) while gaze holds unwavering, 85% slow blink sync (rotateX 12° at brow pivots); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-024",
@@ -243,7 +266,8 @@
       "text": "Sync your breathing with theirs for one full minute while your foreheads rest together.",
       "soften": "Share a few slow breaths while sitting close.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: foreheads touching at center (100,55), both torsos tilted 8° inward, transform-origin at each heart center (90,75) and (110,75); @keyframes sync-breath: 0%/100% neutral, 25% chests expand translateY(-3 units) scaleY(1.04) in perfect unison, 50% hold expanded, 75% exhale translateY(2.5 units) scaleY(0.97) together, a warm haze ring (stroke-dashoffset) pulses once per cycle at the contact point; 4.2s, linear breath with ease-in-out chests, seamless loop."
     },
     {
       "id": "slowburn-025",
@@ -253,7 +277,8 @@
       "text": "Invite silence-with-touch: no words for ninety seconds while you keep continuous light contact — hands, arms, or resting close.",
       "soften": "Stay quietly connected with a hand hold for thirty seconds.",
       "timebox": 90,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: side-by-side silhouettes, continuous contact — left hand resting on right forearm (contact pivot 105,82), transform-origin at each shoulder (70,65) and (130,65); @keyframes silence-touch: 0%/100% still, 30% micro-shift: left thumb traces slow arc (rotate ±6° at wrist pivot 95,80) while right fingers flex (scaleY 0.9→1.05), 55% both torsos settle translateY(1.5 units) deeper into lean, 80% breath sync ripple; 5s, ease-in-out, seamless loop on the settle."
     },
     {
       "id": "slowburn-026",
@@ -263,7 +288,8 @@
       "text": "Lean in and offer a slow kiss that lasts at least ten seconds, then stay close enough to share breath afterward.",
       "speak": "I could stay right here with you all night.",
       "soften": "Give a soft, unhurried kiss and linger nearby.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: faces 2 units apart, lips nearly touching, transform-origin at each lip center (96,62) and (104,62); @keyframes slow-kiss: 0%/100% anticipation hold, 15% lips meet (translateX ∓3 units) and seal, 55% hold the kiss while a shared breath glyph (two interleaved arcs, opacity 0.2→0.5) expands between them, 80% lips part 1 unit, stay close enough for warm exhale overlap (translateY ±0.5 units), 100% reset; 4.5s, ease-in-out, loop resets on the parting breath."
     },
     {
       "id": "slowburn-027",
@@ -274,7 +300,8 @@
       "speak": "I've been thinking about this exact moment.",
       "soften": "Pause close for a few breaths before a gentle kiss.",
       "timebox": 30,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: lips suspended 3 units apart, transform-origin at each mouth corner (94,60) and (106,60); @keyframes near-kiss: 0%/100% frozen gap, 25% tension builds — both jaw groups rotate -2° (opening slightly), a golden shimmer line (stroke-dasharray) traces the gap, 50% hold the electric pause, 70% close distance (translateX ∓4 units) lips meet soft, 90% linger; 3.8s, ease-in-out, seamless loop resets at the first shimmer."
     },
     {
       "id": "slowburn-028",
@@ -284,7 +311,8 @@
       "text": "Offer a trail of three unhurried kisses along their jaw or neck while keeping your hands soft and still.",
       "speak": "Every time I get this close I want to linger longer.",
       "soften": "Place one slow kiss on their cheek and stay near.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette reclined, male beside her, his hand group static on bed (pivot 70,85), his head group animates; @keyframes three-kisses: 0%/100% start at jaw hinge (110,52), 18% kiss 1 lands (head translateY 6 units, rotate 8° at neck), 36% lift, 42% kiss 2 at jaw midpoint (translateY 8 units), 60% lift, 66% kiss 3 under ear (translateY 10 units, rotate 12°), 88% lift and hover; 4s, ease-in-out, loop resets as head returns to jaw hinge."
     },
     {
       "id": "slowburn-029",
@@ -294,7 +322,8 @@
       "text": "Pull them into a quiet embrace and stay there long enough for the rest of the room to fade, breathing together.",
       "speak": "This is my favorite place to be.",
       "soften": "Share a warm, unhurried hug.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: full embrace, torsos pressed, transform-origin at shared center (100,75); @keyframes room-fade: 0%/100% arms locked, 20% squeeze deepens (scale 1.03 at center, both arm paths rotate -4° at shoulder pivots), 50% hold while a vignette shadow (radial gradient opacity 0→0.3) expands from edges to center leaving only the embrace lit, 80% vignette holds, breath ripple (translateY ±2 units) continues; 5s, ease-in-out, seamless loop on the squeeze."
     },
     {
       "id": "slowburn-030",
@@ -303,7 +332,8 @@
       "level": 3,
       "text": "Kissing game: trade slow kisses, each one lasting longer than the last, up to five total.",
       "soften": "Share three soft kisses with a short pause between each.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: seated facing, transform-origin at each lip center; @keyframes kiss-cascade: 0%/100% neutral, 10% kiss 1 brief (translateX ∓2 units, 0.3s hold), 22% kiss 2 longer (∓3 units, 0.6s), 38% kiss 3 (∓4 units, 1s), 58% kiss 4 (∓5 units, 1.4s), 82% kiss 5 deepest (∓6 units, 2s), each kiss leaves a fading warm ring (opacity 0.4→0, scale 1→1.5) at contact; 4.8s, ease-in-out per kiss, loop resets as ring 5 fades."
     },
     {
       "id": "slowburn-031",
@@ -313,7 +343,8 @@
       "text": "Hold their face gently while you kiss them like you have all the time in the world.",
       "speak": "I never get tired of the way you feel this close.",
       "soften": "Cup their face for a single soft kiss.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, female hand group cupping male face transform-origin at wrist pivots (65,55) and (135,55); @keyframes slow-kiss: 0%/100% translateY(0) heads apart 18 units, 40% heads meet lips touching (translateX ±8 units), 55% hold deep kiss with subtle lip press scale(1.02), 80% slow parting translateX ∓6 units lingering; 4.2s, ease-in-out, seamless loop on the hold frame."
     },
     {
       "id": "slowburn-032",
@@ -325,7 +356,8 @@
       "speak": "I want you to feel how much I've been holding back.",
       "soften": "Share a long, close kiss while holding them firmly.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: standing embrace silhouettes pressed chest-to-chest, male hip group transform-origin (100,75), female hip group (100,72); @keyframes deep-press: 0%/100% translateX(0) slight gap 4 units, 35% torsos merge gap 0 translateX(3 units) deep kiss heads tilted, 50% hold pressure with hip micro-translateY ±1 unit breathing sync, 85% retreat 2 units not separating; 3.8s, ease-in-out, loop resets on the retreat pause."
     },
     {
       "id": "slowburn-033",
@@ -336,7 +368,8 @@
       "soften": "Hold hands and soft eye contact for twenty seconds.",
       "together": true,
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: face-to-face seated silhouettes knees touching, eye paths locked (no rotation keyframes), hand groups on each other's knee transform-origin (70,95)/(130,95); @keyframes gaze-hold: 0%/100% translateY(0) static pose, 15% thumb stroke translateX(4 units) on knee, 45% palm flatten translateX(0) pressure hold, 70% fingers interlace translateX(-3 units) squeeze, 90% release to start; 60s real-time mapped to 4s loop, linear gaze, ease-in-out touch."
     },
     {
       "id": "slowburn-034",
@@ -347,7 +380,8 @@
       "soften": "Share ten slow breaths together while close.",
       "together": true,
       "timebox": 90,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes foreheads touching, eye paths closed (static), arm groups wrapped low on backs transform-origin shoulders (55,65)/(145,65); @keyframes breath-sync: 0%/100% torsos neutral, 25% inhale translateY(-2 units) chests expand scaleY(1.03), 50% hold contact zero gap, 75% exhale translateY(2 units) scaleY(0.97), 90% pause; 3.6s, ease-in-out, seamless loop on the shared breath cycle."
     },
     {
       "id": "slowburn-035",
@@ -358,7 +392,8 @@
       "soften": "Hold the almost-kiss distance for thirty seconds.",
       "together": true,
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: seated silhouettes lips 6 units apart, tension glyph (thin arc path) between mouths pulsing opacity; @keyframes almost-kiss: 0%/100% gap 6 units arc at 0.3 opacity, 20% gap 4 units arc 0.6, 45% gap 2 units arc 0.9 near-contact, 65% hold 2 units arc 1.0 peak tension, 85% gap 5 units arc 0.4 retreat; 4s, ease-in-out, loop resets on the retreat breath."
     },
     {
       "id": "slowburn-036",
@@ -368,7 +403,8 @@
       "text": "Trade five slow kisses, alternating who leads, and after the last one stay pressed close in silence for thirty seconds.",
       "soften": "Share three soft kisses and a short quiet hold.",
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes trading kiss lead, head groups alternating transform-origin neck pivots (85,55)/(115,55); @keyframes five-kisses: 0%/100% heads neutral, 8% kiss 1 lead A translateX(10 units), 18% part, 28% kiss 2 lead B translateX(-10 units), 38% part, 48% kiss 3 A, 58% part, 68% kiss 4 B, 78% part, 88% kiss 5 mutual translateX(±7 units), 95% hold pressed 30s mapped to 5% loop; 5s, ease-in-out each phase, seamless."
     },
     {
       "id": "slowburn-037",
@@ -377,7 +413,8 @@
       "level": 3,
       "text": "Talk about the kind of kiss that makes time feel slower for both of you.",
       "soften": "Talk about the kind of kiss that makes time feel slower for both of you. Then do a slow-motion sample.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: profile silhouettes sharing slow kiss, lip paths meeting at center; @keyframes time-slow: 0%/100% lips touch gentle, 30% deepen translateY(-1 unit) lip press scale(1.03), 50% hold with subtle pulse scale(1.01) 0.5Hz, 70% linger parting translateY(1 unit) slow, 90% breath share gap 3 units; 4.5s, ease-in-out, loop resets on the linger as if time stretches."
     },
     {
       "id": "slowburn-038",
@@ -386,7 +423,8 @@
       "level": 3,
       "text": "Share what builds the best tension between you — distance, nearness, or the almost-touch.",
       "soften": "Share what builds your best tension — distance, nearness, or the almost-touch. Almost usually wins; vote with evidence.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: three micro-poses crossfade via opacity — distance (gap 20 units), nearness (gap 4 units hands reaching), almost-touch (gap 1 unit fingertips trembling); @keyframes tension-modes: 0%/100% distance 33%, 33% nearness 33%, 66% almost-touch 34%, each pose holds 1.2s with fingertip tremble translateX ±0.5 units at 12Hz; 3.6s, ease-in-out crossfade, loop cycles through the spectrum."
     },
     {
       "id": "slowburn-039",
@@ -395,7 +433,8 @@
       "level": 3,
       "text": "Discuss a quiet moment of attraction from the past week that neither of you mentioned at the time.",
       "soften": "Recall a quiet moment of attraction from this past week neither of you mentioned. Unmentioned moments make the best confessions.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side-by-side not touching, memory glyph (faint spiral) rising between them from a shared moment coordinate (100,80); @keyframes quiet-memory: 0%/100% spiral at 0.1 opacity base, 25% spiral expands scale(1.5) opacity 0.4 as heads turn toward each other rotate(±8deg), 50% peak recall opacity 0.7 hands lift toward contact translateX(±6 units), 75% fade spiral contracts; 4s, ease-in-out, loop on the fade."
     },
     {
       "id": "slowburn-040",
@@ -404,7 +443,8 @@
       "level": 3,
       "text": "What small, specific thing do you both want more of when the night turns slow and close?",
       "soften": "Name one small, specific thing you both want more of when the night turns slow and close. Specific beats romantic.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: night scene silhouettes close on a low surface, single want-glyph (small warm orb) at (100,95) growing; @keyframes night-want: 0%/100% orb radius 3 opacity 0.3, 20% radius 5 opacity 0.5 torsos lean translateX(±3 units), 50% radius 9 opacity 0.8 hands find contact translateX(±8 units), 75% radius 7 opacity 0.6 hold, 90% settle radius 4; 4s, ease-in-out, seamless on the settle."
     },
     {
       "id": "slowburn-041",
@@ -413,7 +453,8 @@
       "level": 3,
       "text": "Tell them about a shower or bath fantasy you've had that involves both of you and plenty of warm water.",
       "soften": "Share a shower or bath fantasy involving both of you and plenty of warm water. Warmth first; imagination does the rest.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: steam-filled silhouette scene, two reclining figures in a wide tub suggested by curved tile paths at frame edges; water-line path static at y=90; female torso group transform-origin at hip pivot (100,75) with slow rise/settle translateY ±4 units 0-50% as his arm group sweeps water across her shoulder via rotate(±12deg) at shoulder pivot (140,65); steam glyphs (opacity pulse, stagger 0.3s) drift upward throughout; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-042",
@@ -422,7 +463,8 @@
       "level": 3,
       "text": "What is one scent of theirs that immediately pulls up a close memory?",
       "soften": "Name one scent of theirs that immediately pulls up a close memory. Scent reports are love letters.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: close female silhouette reclined, male head group at her neck transform-origin at chin pivot (90,45); @keyframes scent-drift: his nose path presses to her pulse point (translateX 6 units) 0-35%, a translucent plume path (three wisp curves) scales from 0 to 1.2 at 40-70% while her head group rotates back (rotate(5deg)) in surrender, 80% plume fades, he lifts; 3s, ease-in-out, loop resets as the first wisp reappears at her skin."
     },
     {
       "id": "slowburn-043",
@@ -431,7 +473,8 @@
       "level": 3,
       "text": "Describe how you would undress them with your eyes first if you had a full minute to just look.",
       "soften": "Describe how you'd undress them with your eyes given a full minute to look. Looking is allowed to be the whole act.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: standing male silhouette at right, female at left; his head group transform-origin at eye pivot (110,45) locked facing her (zero rotation keyframes — the still gaze is the spec); a virtual scan line (dashed path, stroke-dashoffset animate) sweeps down her torso silhouette from y=30 to y=110 over 0-60%, each major curve (collarbone, breast, hip) catching a brief scale(1.05) highlight at 15%, 35%, 55%; 4s, linear scan with ease-in-out highlights, loop resets scan to top."
     },
     {
       "id": "slowburn-044",
@@ -440,7 +483,8 @@
       "level": 3,
       "text": "Share a waking-up-together fantasy — the light, the temperature, the first touch.",
       "soften": "Share a waking-up-together fantasy — the light, the temperature, the first touch. Morning details, told slowly.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two side-by-side supine silhouettes on a bed rectangle (y=85), dawn light suggested by a gradient rect at top; her hand group reaches across the sheet gap via translateX keyframes 0-50% (14 units), 55% fingertips brush his ribs (translateX 18 units), his torso group inhales (scaleY(1.03) at rib pivot (95,70)) 60-80% as her hand settles palm-flat; 4.2s, ease-in-out, loop resets as her hand withdraws to the sheet edge."
     },
     {
       "id": "slowburn-045",
@@ -449,7 +493,8 @@
       "level": 3,
       "text": "What kind of thunderstorm-and-candles atmosphere makes you want to stay in and get closer?",
       "soften": "Describe the thunderstorm-and-candles mood that makes you want to stay in, closer.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: interior silhouettes, window rect at left with rain streak paths (translateY loop, 1.2s linear); two figures on a sofa group transform-origin at shared hip center (100,85); candle glyph at center pulses scale 1→1.15 (opacity sync) throughout; @keyframes storm-pull: her torso leans into him translateX(-6 units) 0-40%, his arm wraps (rotate(-18deg) at shoulder) 45-80%, both head groups tilt to the window at lightning flash frames (scale pulse on candle) 30% and 75%; 4s, ease-in-out, loop resets on the lean."
     },
     {
       "id": "slowburn-046",
@@ -458,7 +503,8 @@
       "level": 3,
       "text": "Tell them one place on your body that always softens when their hands spend time there.",
       "soften": "Tell them one place on your body that always softens when their hands spend time there. Point it out; hands can investigate kindly.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette supine, male hand group at her lower back transform-origin at wrist pivot (95,95); @keyframes soft-spot: hand translates slow circles translateX ±5, translateY ±4 0-55%, at 60% fingers splay (scaleX(1.2) on finger paths) and press slightly deeper (translateY 3 units), her hip group bucks upward translateY(-5 units) 62-75% as a warm-glow ring (stroke-dasharray pulse) expands at the contact point; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-047",
@@ -467,7 +513,8 @@
       "level": 3,
       "text": "What slow kitchen moment between you still feels quietly charged when you remember it?",
       "soften": "Recall a slow kitchen moment between you that still feels quietly charged. Ordinary rooms, charged moments — retell one.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: kitchen counter silhouette at y=90, two figures at counter; her back to counter, his hip group transform-origin at (95,65) pressed close; @keyframes kitchen-charge: his hand on her waist rotates inward (rotate(-10deg) at wrist) 0-45%, a coffee mug glyph on counter steams (opacity pulse stagger) throughout; at 55% her head snaps up (rotate(-8deg) at neck) and his thumb traces her hip bone (translateX 4 units on thumb path) 60-85%; 3.4s, ease-in-out, loop resets as mug steam fades."
     },
     {
       "id": "slowburn-048",
@@ -476,7 +523,8 @@
       "level": 4,
       "text": "Describe the most lingering way you want to be touched right after a shared shower while skin is still warm.",
       "soften": "Describe the most lingering way you want to be touched right after a shared shower, skin still warm. Warm skin, slow hands, no rushing the cooldown.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two damp silhouettes standing, towel rect draped over her shoulders; his hand group transform-origin at palm pivot (100,80) starts at her wet hair (translateY -10 units), @keyframes post-shower: hand slides down neck to shoulder 0-30% (translateY 18 units), lingers at collarbone 35-65% (zero translate, finger paths pulse scale 1.02), continues down arm to wrist 70-95% (translateY 30 units), her head group tilts back (rotate(6deg)) throughout; 4s, ease-in-out, loop resets at hair."
     },
     {
       "id": "slowburn-049",
@@ -487,7 +535,8 @@
       "speak": "Stay right here. I like the weight of you.",
       "soften": "Invite a side-by-side lean with an arm around them.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: seated male silhouette, female figure straddling his lap facing him, hip group transform-origin at (100,78); @keyframes lap-minute: her weight settles translateY 0→6 units 0-15% (ease-in), his arm groups wrap her waist (rotate(-15deg) at shoulder pivots) 20-55%, both head groups rest forehead-to-forehead (rotate(4deg) at necks) 55-90% with a shared breath ring (stroke-dashoffset sync) pulsing at center; 60s real-time mapped to 4s loop, ease-in-out, seamless reset as foreheads part."
     },
     {
       "id": "slowburn-050",
@@ -497,7 +546,8 @@
       "text": "Offer a slow kitchen dance to whatever music is already playing, or to silence, keeping continuous light contact.",
       "speak": "Move with me for a little while. Nothing else matters right now.",
       "soften": "Sway together for twenty seconds in the kitchen.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures swaying in a kitchen, one's arms looped around the other's neck, hips pressed, gentle continuous contact; a stove's soft light and a window's blue dusk behind them; abstract rings pulse outward from their feet with the beat (no glyphs). @keyframes kitchenDance: 0-25% they sway left, the contact line glows along shoulders and hips, 25-50% sway right, the rings widen, 50-75% a slow dip where their foreheads meet, 75-100% they rise and settle as the rings fade, seamless reset. 8s ease-in-out infinite, warm amber kitchen light, deep plum shadows, no lettering."
     },
     {
       "id": "slowburn-051",
@@ -508,7 +558,8 @@
       "speak": "I've been wanting to do this without rushing.",
       "soften": "Offer a short, gentle hair touch or shoulder stroke.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: seated silhouette at right, second silhouette behind at left with hand group reaching to their hair, wrist pivot (110,45); @keyframes hair-fingers: 0%/100% rotate(0deg) translateY(0) fingers at crown, 30% rotate(-12deg) translateY(-6 units) combing back, 60% rotate(8deg) translateY(4 units) fingertips at nape, 85% rotate(-4deg) translateY(-2 units) slow return; hair path strands sway via secondary keyframes translateX ±3 units at 15% delay; 3.5s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-052",
@@ -518,7 +569,8 @@
       "text": "Whisper one private secret or desire into the space just beside their ear while your hand rests lightly on them.",
       "speak": "I keep thinking about this when you're close.",
       "soften": "Share the same thought at a soft normal volume.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes side-on, left figure head group tilted toward right ear (rotate(-6deg) at neck pivot (75,50)), right hand group resting on left shoulder (transform-origin (80,65)); @keyframes whisper-lean: 0%/100% translateX(0), 40% translateX(-3 units) head presses closer, 55% hand group scale(1.05) pressure deepens, 70% translateX(2 units) slight pull back; a breath glyph pulses at the ear (opacity 0.3→0.7) synced to 3s ease-in-out loop."
     },
     {
       "id": "slowburn-053",
@@ -527,7 +579,8 @@
       "level": 3,
       "text": "Dry them off or help with post-shower skin care using slow, deliberate hands if the setting allows.",
       "soften": "Offer a soft towel-handed shoulder rub or lotion on their arms.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: standing silhouette at right damp skin suggested by highlight paths, left silhouette behind with two hand groups — towel rect at (95,55) and lotion bottle at (105,100); @keyframes post-shower-care: 0%/100% towel group translateY(0) at shoulders, 25% translateY(18 units) down the back, 50% towel fades, lotion group translateX(-8) translateY(-12) to arms, 75% hand group rotate(-15deg) at wrist pivot (90,85) massaging lotion in; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-054",
@@ -537,7 +590,8 @@
       "text": "Feed them a grape or berry from your fingers. Wait for them to take it.",
       "speak": "Taste this. I want to watch.",
       "soften": "Hand them a small bite in a regular way.",
-      "love": "gifts"
+      "love": "gifts",
+      "art_spec": "SVG viewBox 0 0 200 120: face-on pair, left hand group at (85,65) holding a small ellipse berry, fingers curled (static), right head group mouth open path at (115,62); @keyframes finger-feed: 0%/100% berry at fingers, 35% right head translateX(-6) translateY(-3) mouth reaches, 45% berry transfers (opacity swap to mouth group), 60% right head chews (jaw path rotate(4deg)), 80% left hand withdraws translateX(8); 3s, ease-in-out, loop resets berry to fingers."
     },
     {
       "id": "slowburn-055",
@@ -547,7 +601,8 @@
       "text": "Midnight-kitchen-encounter frame: you both just ended up here, the house is quiet, and neither of you is ready to say goodnight yet.",
       "speak": "I was hoping I'd find you still awake.",
       "soften": "Share a quiet 'I'm glad you're still up' moment in the kitchen.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: dim kitchen rect at background, two silhouettes at counter center (100,85), fridge glow rect at left emitting warm gradient; @keyframes midnight-kitchen: 0%/100% both static weight on heels, 20% left leans right translateX(4) rotate(3deg), 40% right leans left translateX(-4) rotate(-3deg), 60% both shift inward translateX ±2 units hips nearly touching, 80% settle; a steam glyph from mug at (90,75) rises translateY(-15) opacity fade; 4.5s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-056",
@@ -559,7 +614,8 @@
       "speak": "If we stayed in this feeling long enough I'd start undressing you with my hands next.",
       "soften": "Spend a minute close and heated without changing anything about clothing.",
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a living room frame, both clothed; @keyframes home-alone-tease: 0%/100% standing apart, 15% left steps close translateX(12) hand hovers at right hip (wrist pivot (110,78)), 30% right mirrors step translateX(-10) hand at left waist, 45% both freeze — hip groups micro-rock translateY ±2 units, 65% hands withdraw, 80% step back; shirt hem paths flutter translateY ±3 units on the freeze; 4s, ease-in-out, loop resets."
     },
     {
       "id": "slowburn-057",
@@ -570,7 +626,8 @@
       "speak": "Let me take the day off you for a minute.",
       "soften": "Give a short shoulder squeeze or neck rub.",
       "timebox": 90,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: seated silhouette at right, standing silhouette behind at left with two hand groups; @keyframes melting-massage: 0%/100% hands at shoulders (95,55) and (105,55), 25% translateY(18) down upper arms, 50% translateY(35) to elbows, 70% translateY(48) to wrists, 85% finger groups interlace at (100,92) scale(1.1) squeeze pulse, 95% hold; arm paths of seated figure relax rotate(-5deg) at shoulder pivots delayed; 4s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-058",
@@ -579,7 +636,8 @@
       "level": 3,
       "text": "Dance to nothing — no music, just the rhythm you invent together while staying in contact.",
       "soften": "Sway in place for a few breaths while holding on.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes embraced, hip pivots (95,85) and (105,85), no music glyphs; @keyframes silent-dance: 0%/100% weight centered, 20% both sway left translateX(-4) rotate(-3deg), 40% sway right translateX(5) rotate(3deg), 60% micro-circle hips translateX ±2 translateY ±1 rotate ±2deg, 80% return center; torsos counter-sway delayed 10%; shoulder contact point (100,60) static throughout; 4.2s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-059",
@@ -590,7 +648,8 @@
       "text": "Shower-and-steam fantasy, out loud: describe the water, the heat, and exactly how you'd pull them under with you.",
       "speak": "I'd get in first and wait for you like this.",
       "soften": "Describe a warm shared bath in softer detail.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: shower stall rect at right with steam path opacity gradient, two silhouettes — one inside at (70,80), one at door (130,80) stepping in; @keyframes shower-steam-fantasy: 0%/100% door figure poised, 25% translateX(-20) entering, 45% both under water — hip groups press translateX ±3, steam paths swell scaleY(1.3), 70% inside figure pulls other closer translateX(-6) rotate(4deg), 90% hold; water droplet glyphs fall translateY(30) continuous; 4s, ease-in-out, loop resets at door threshold."
     },
     {
       "id": "slowburn-060",
@@ -601,7 +660,8 @@
       "speak": "You fit here better than anywhere else.",
       "soften": "Give a short standing hug from the side.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: one figure standing behind another, arms wrapped around their middle, chin resting near the shoulder; both silhouettes breathe in sync - chest lines expand and contract together; a single minute-ring drawn as a thin arc slowly completes around them. @keyframes oneMinute: 0-25% the front figure's shoulders rise with an inhale, 25-50% both exhale and settle closer, 50-75% the ring arc passes halfway and the chin nestles, 75-100% the ring closes and a warm glow spreads before a seamless reset. 10s ease-in-out infinite, deep plum room, low amber light, no lettering."
     },
     {
       "id": "slowburn-061",
@@ -611,7 +671,8 @@
       "text": "Trace slow shapes on their palm or wrist while telling them one thing you love about their hands.",
       "speak": "These hands do more to me than you know.",
       "soften": "Hold their hand and mention one thing you like about it.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated side by side, one hand group tracing slow spirals on the other's palm via translateX/translateY keyframes at wrist pivot (95,85); @keyframes palm-trace: 0%/100% translate(0,0), 25% translate(-8,6), 50% translate(4,-10), 75% translate(-6,-4), easing ease-in-out, 4s seamless loop; warm dark palette #2a1810/#8b4a3c/#d4a574, subtle glow on contact point."
     },
     {
       "id": "slowburn-062",
@@ -621,7 +682,8 @@
       "text": "Candles-and-low-light reset: dim what you can, sit close, and spend one minute only noticing each other's presence.",
       "soften": "Turn down one light and sit quietly near each other.",
       "timebox": 60,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes close on a couch, ambient candle group at frame left flickering via opacity keyframes 0.3-0.7 at 1.2s intervals; @keyframes candle-reset: 0%/100% opacity(0.5), 50% opacity(0.9), 2.4s ease-in-out; figures static in quiet pose, transform-origin at hip centers (90,85) and (110,85); warm dark palette #1a0f0a/#6b3424/#c9a06b, candle glow radial gradient."
     },
     {
       "id": "slowburn-063",
@@ -632,7 +694,8 @@
       "soften": "Trade one-minute gentle shoulder rubs.",
       "together": true,
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing, one giving shoulder massage via hand groups at shoulder pivots (65,55) and (135,55); @keyframes melt-massage: 0%/100% rotate(0deg), 33% rotate(-12deg) thumbs pressing in, 66% rotate(8deg) palms gliding out, 2.8s ease-in-out, receiver torso static; warm dark palette #25140d/#7a3e2e/#e0b882, subtle contact highlights."
     },
     {
       "id": "slowburn-064",
@@ -642,7 +705,8 @@
       "text": "Create a shared shower-or-bath fantasy in three sentences each, then decide which details you both want to keep.",
       "soften": "Each share one cozy water-related image involving both of you.",
       "together": true,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a shower frame suggested by vertical water lines (stroke-dashoffset animation 1.5s linear), facing each other; @keyframes fantasy-talk: speech bubble glyphs pulse opacity at 20%, 50%, 80% from each mouth, 3.6s ease-in-out; warm dark palette #151018/#5a3d4e/#c49bd6, steam mist overlay opacity 0.15."
     },
     {
       "id": "slowburn-065",
@@ -653,7 +717,8 @@
       "soften": "Sway together for thirty seconds.",
       "together": true,
       "timebox": 120,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes slow-dancing in kitchen suggested by counter line at y=110, hip groups transform-origin (95,78) and (105,78); @keyframes kitchen-sway: 0%/100% translateY(0) rotate(0deg), 50% translateY(-4) rotate(-1.5deg), 3.2s ease-in-out seamless; warm dark palette #1e120a/#8c5a2b/#f0c87a, soft amber rim light."
     },
     {
       "id": "slowburn-066",
@@ -664,7 +729,8 @@
       "soften": "Share a side-by-side lean and one quiet wish.",
       "together": true,
       "timebox": 120,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes alternating lap-sit poses, hip group transform-origin (100,80); @keyframes lap-trade: 0%/100% figure A seated on B (translateY(0)), 50% crossfade to figure B on A via opacity swap and translateY(6) settle, 4s ease-in-out; whisper glyph pulses at 25%/75%; warm dark palette #22100c/#9b4d2a/#f5d09e."
     },
     {
       "id": "slowburn-067",
@@ -676,7 +742,8 @@
       "soften": "Spend two minutes close and phone-free with softer contact.",
       "together": true,
       "timebox": 300,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a bed suggested by horizontal line at y=105, phone silhouettes at frame edges fading out via opacity keyframes 1-0 at 0-15%; @keyframes home-alone: 0%/100% close embrace translateX(0), 33% gentle rock translateX(-5), 66% quiet pause hold, 5s ease-in-out seamless; warm dark palette #180e10/#6d2f3a/#d89db8, dim lamp glow radial gradient."
     },
     {
       "id": "slowburn-068",
@@ -685,7 +752,8 @@
       "level": 3,
       "text": "Talk about the kind of post-shower or late-night skin-to-skin energy that feels most comforting to both of you.",
       "soften": "Talk about the post-shower, late-night skin-to-skin energy that feels most comforting to both of you. Comfort is the headline; closeness is the method.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes post-shower suggested by water droplet paths on skin (translateY 20 units over 2s linear loop), seated close; @keyframes skin-talk: speech bubbles alternate opacity at 30%/70%, 4s ease-in-out; warm dark palette #1a1418/#5e4a6b/#c8b0d9, steam haze overlay, damp skin highlights."
     },
     {
       "id": "slowburn-069",
@@ -694,7 +762,8 @@
       "level": 3,
       "text": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary.",
       "soften": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary, for you. Charged ordinary is the best kind.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: kitchen silhouette suggested by counter line at y=110, two figures at hallway threshold; @keyframes charged-moment: 0%/100% slight lean translateX(2), 40% pause hold eye-contact (head groups rotate ±3deg at neck pivots), 80% micro-shift closer translateX(6), 3.8s ease-in-out; warm dark palette #1f1208/#7d4622/#e8b86c, doorway light spill gradient."
     },
     {
       "id": "slowburn-070",
@@ -703,7 +772,8 @@
       "level": 3,
       "text": "Discuss the difference between a quick kiss and the kind that rearranges the rest of the evening.",
       "soften": "Discuss the difference between a quick kiss and the kind that rearranges the rest of the evening. Name tonight's preferred category.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in a kiss pose, head groups transform-origin at neck pivots (92,52) and (108,52); @keyframes kiss-types: 0%/100% quick peck (translateX(0) hold 15%), 35% deepening (translateX(-8) rotate(4deg) hold 40%), 85% lingering (translateX(-4) rotate(-2deg) slow drift), 5s ease-in-out seamless; warm dark palette #230f12/#8a303d/#f2a8b8, breath mist particles."
     },
     {
       "id": "slowburn-071",
@@ -712,7 +782,8 @@
       "level": 3,
       "text": "Talk about scent, skin, and the small physical details that make you feel most at home with each other.",
       "soften": "Talk about scent, skin, and the small physical details that make you feel most at home with each other. Inventory your favorite details.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on her side, male hand group tracing her collarbone and shoulder blade, wrist pivot (70,65); @keyframes scent-trace: 0%/100% translateX(0) rotate(0deg), 25% translateX(22 units) rotate(8deg) slow arc along clavicle, 55% fingers pause at her scent-hollow (translateY(-3 units)), 75% continue down the arm translateX(35 units); palette #2d1b1b #5c3a2e #c47a5c; 3.5s, ease-in-out, loop resets at the collarbone start."
     },
     {
       "id": "slowburn-072",
@@ -723,7 +794,8 @@
       "speak": "I want to learn this part of you again.",
       "soften": "Trace a short gentle line on their arm while they watch.",
       "timebox": 45,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette reclining eyes closed, male hand group at her forearm, transform-origin at his wrist pivot (55,75); @keyframes blind-map: 0%/100% translateX(0) rotate(0deg) fingertips at wrist, 30% translateX(18 units) rotate(-5deg) slow crawl up the forearm, 50% rotate(6deg) mapping the inner elbow crease, 75% translateX(28 units) reaching the shoulder curve; palette #1e1414 #3d2424 #9d5a4a; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-073",
@@ -733,7 +805,8 @@
       "text": "Offer a shared blanket or throw and pull them in so you are both under it for a quiet minute.",
       "soften": "Drape a blanket around both of you for a short moment.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side by side under a draped blanket path (bezier arch from (30,40) to (170,40) sagging to (100,55)); both torso groups share a subtle breathe keyframe: 0%/100% translateY(0), 50% translateY(-1.5 units); blanket group mimics with translateY(-2 units) scaleY(1.02); @keyframes blanket-hold: 3.8s, ease-in-out, loop resets on the exhale."
     },
     {
       "id": "slowburn-074",
@@ -743,7 +816,8 @@
       "text": "Whisper the first thing you would do if you woke up before them and wanted to start the day close.",
       "speak": "I'd stay right here and wait for you to notice.",
       "soften": "Share a soft morning-together wish out loud.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette on her back waking, male silhouette propped on one elbow beside her, his hand group resting on her ribs (wrist pivot (85,70)); @keyframes morning-first: 0%/100% translateX(0) rotate(0deg), 40% translateX(-10 units) rotate(-8deg) hand sliding up her side, 65% pause at her heart (translateY(-4 units)), 85% fingers curl gently (scale(0.92) on fingertip paths); palette #1a1010 #3a2020 #b86a4a; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-075",
@@ -753,7 +827,8 @@
       "text": "One-minute 'look at me like we're already alone' pause — wherever you are, whatever the distance.",
       "soften": "Share a longer-than-usual look with a smile.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two face silhouettes at any distance — a street, a room, a kitchen — head groups locked in gaze, transform-origin at eye centers (90,65) and (110,65); @keyframes alone-look: 0%/100% rotate(0deg), 20% micro-tilt rotate(1.5deg) as the world narrows, 55% hold steady zero motion, 85% slow blink via scaleY(0.15) on upper lid paths; palette #1c0f0f #3a1a1a #a8523a; 3.6s, ease-in-out, loop resets on the blink."
     },
     {
       "id": "slowburn-076",
@@ -762,7 +837,8 @@
       "level": 3,
       "text": "Tell them about a time a simple cheek touch with their thumb stayed with you longer than expected.",
       "soften": "Tell them about a thumb brush on your cheek that stayed with you. Small change, big interest.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: female face silhouette turned slightly, male thumb path pressing her cheekbone, transform-origin at his thumb base (115,62); @keyframes thumb-memory: 0%/100% translateX(0) scaleY(1), 35% translateX(-6 units) scaleY(1.15) thumb dragging slow across the apple, 55% hold pressure (rotate(3deg) on cheek path), 80% lift away translateY(-8 units); palette #1e1212 #402222 #c87a5a; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-077",
@@ -771,7 +847,8 @@
       "level": 3,
       "text": "What is one physical feature of theirs you could appreciate out loud for a full minute?",
       "soften": "Appreciate one physical feature of theirs out loud for a full minute. Timed admiration is a legitimate love language.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette standing, male silhouette kneeling behind her, his hand group tracing one chosen feature — her spine from nape to lumbar, wrist pivot (100,45); @keyframes feature-worship: 0%/100% translateY(0) rotate(0deg), 25% translateY(35 units) rotate(-4deg) slow descent, 50% fingers splay at each vertebra (scaleX(1.1) on fingertip group), 75% continue to the curve of her waist; palette #1a0e0e #3c1e1e #d48a5c; 4.2s, ease-in-out, loop resets at the nape."
     },
     {
       "id": "slowburn-078",
@@ -780,7 +857,8 @@
       "level": 3,
       "text": "Describe the lazy-Sunday-morning energy you most want to wake up inside together.",
       "soften": "Describe the lazy-Sunday-morning energy you most want to wake up inside together. No alarms were harmed.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes tangled in sheets, morning light suggested by a warm gradient rect (opacity 0.15 #e8a87a); both torso groups share a lazy breathe keyframe: 0%/100% translateY(0), 50% translateY(-2 units); her hand on his chest moves independent — @keyframes lazy-drift: 0% translateX(0), 60% translateX(-8 units) rotate(-6deg) slow wander, 100% back; 5s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-079",
@@ -789,7 +867,8 @@
       "level": 3,
       "text": "What does it feel like when they watch you get ready and you notice?",
       "soften": "Describe being watched while you get ready, and noticing it.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette at a mirror (vertical rect at x=140, scaleX(-1) reflection group opacity 0.4), male silhouette behind her watching, his head group transform-origin at (165,55); @keyframes watched-dress: 0%/100% rotate(0deg), 30% rotate(-5deg) his gaze tracking her hand lifting to her hair, 55% her reflection catches his eyes (reflection head group rotate(3deg)), 80% she pauses mid-motion feeling seen; palette #151010 #351a1a #c07040; 3.8s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-080",
@@ -798,7 +877,8 @@
       "level": 3,
       "text": "Share a late-night whisper you've held back that still wants to be said.",
       "soften": "Share a late-night whisper you've held back that still wants to be said. Whispers count double after midnight.",
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures lying close in the dark, one propping up on an elbow, mouth near the other's ear; a held-back thought drawn as a small knot of light at the speaker's chest that loosens into a thin thread crossing to the listener's ear. @keyframes lateWhisper: 0-30% the knot tightens and pulses, 30-60% the thread extends slowly, 60-85% the listener's eyes close and their hand finds the speaker's, 85-100% the thread dissolves into warm sparks and the frame resets. 6s ease-in-out infinite, near-black plum room, faint amber window light, no lettering."
     },
     {
       "id": "slowburn-081",
@@ -807,7 +887,8 @@
       "level": 3,
       "text": "Where along your collarbone or neck do fingertips feel the most electric?",
       "soften": "Point to where along your collarbone or neck fingertips feel most electric. A guided tour, fingertip-paced.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female torso silhouette turned slightly, collarbone and neck paths highlighted with a warm accent stroke; @keyframes fingertip-trace: 0%/100% finger group at jaw hinge (140,35), 25% translate along a bezier to collarbone notch (118,52), 50% pause with a subtle scale(1.02) pulse at the notch, 75% trace continues to opposite collarbone far edge (92,55), 95% lifts away (translateY(-18 units)); 3.5s, ease-in-out, loop resets as fingers return to jaw."
     },
     {
       "id": "slowburn-082",
@@ -817,7 +898,8 @@
       "text": "Drape a coat over their shoulders and walk the room or hallway together, your arm steadying them.",
       "speak": "I've got you. Stay close.",
       "soften": "Drape a blanket or sweater around their shoulders for a moment.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 220 140: two standing silhouettes side-by-side, left figure draped-coat group over right figure shoulders (transform-origin at coat collar center (110,45)); @keyframes coat-walk: 0%/100% both hip groups translateX(0), 30% synchronized step translateX(18 units) with coat group rotating ±3deg at collar pivot, 60% right hand group rests on left waist (translateX(8 units)), 85% pause in step, coat settles (rotate(0deg)); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-083",
@@ -828,7 +910,8 @@
       "speak": "Tell me if you want me to keep going.",
       "soften": "Give a short, gentle back stroke instead.",
       "timebox": 45,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: prone female silhouette, male hand group at base of spine (transform-origin wrist pivot (95,95)); @keyframes spine-rise: 0%/100% translateY(0) fingers at sacrum, 40% translateY(-38 units) sliding up the spine path to shoulder blades, 45-70% hold with eye-contact glyph pulsing between heads (opacity cycle 0.3-0.7), 85% hand descends; 3.8s, ease-in-out, loop resets at sacrum."
     },
     {
       "id": "slowburn-084",
@@ -838,7 +921,8 @@
       "text": "Kiss game with ice: hold a cube between lips or fingers, trace a cool path, warm it with a kiss.",
       "speak": "Cold first… then me.",
       "soften": "Skip the ice and offer a single warm kiss.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes, ice-cube glyph (small rect with crisp corners) held between lips of left figure; @keyframes ice-kiss: 0%/100% cube at lip center, 20% cube transfers to right fingertip group (translateX(22 units)), 45% fingertip traces a cool curve down jaw to collarbone (bezier keyframes), 65% right figure leans in, lips group translateX(6 units) warming the traced path, 90% cube melts (scale(0) opacity 0); 3.2s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-085",
@@ -849,7 +933,8 @@
       "speak": "Let me take my time with you.",
       "soften": "Give a short shoulder rub without lotion.",
       "timebox": 120,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: seated female silhouette, male hand group with lotion-sheen path at shoulders (transform-origin wrist (105,55)); @keyframes candle-massage: 0%/100% hands at shoulder tops, 25% translateY(18 units) slow knead down upper back, 50% cross to opposite shoulder via translateX(12 units), 75% hands move to her open palms (translateY(22 units) translateX(-14 units)), 95% fingers interlace and squeeze once (scale(0.95) at interlace); 4s, ease-in-out, loop resets at shoulder tops."
     },
     {
       "id": "slowburn-086",
@@ -859,7 +944,8 @@
       "text": "Stand behind them while they pretend to cook or stand at a counter and leave three slow shoulder kisses.",
       "speak": "You look good even when you're not trying.",
       "soften": "Give one soft kiss on the shoulder from the side.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: female silhouette at counter stance, male behind with chin near her shoulder (head group transform-origin neck (155,45)); @keyframes shoulder-kisses: 0%/100% lips 10 units from shoulder, 20% translateX(-8 units) first kiss lands, 35% lift, 45% second kiss lower on blade, 60% lift, 70% third kiss at spine-top, 85% head rests chin-down (rotate(8deg)), 100% reset; 3.6s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-087",
@@ -870,7 +956,8 @@
       "speak": "Just breathe with me.",
       "soften": "Share a shorter forehead-to-forehead moment.",
       "timebox": 30,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 180 140: two silhouettes seated forehead-to-forehead, nose tips touching; @keyframes breath-sync: 0%/100% both chest paths scaleY(1.0), 25% left chest scaleY(1.12) inhale, right follows at 30% scaleY(1.12), 50% both hold expanded, 65% left exhale scaleY(0.95), right at 70%, 90% both settle; eye paths stay open (static) or closed (rotate(90deg) at lid pivot) per variant; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-088",
@@ -880,7 +967,8 @@
       "text": "Dress them for the next part of the evening — choose one item and help them into it slowly.",
       "speak": "I want to be the one who puts this on you.",
       "soften": "Hand them one item and help with a sleeve or button.",
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 160: standing female silhouette, male hand group holding a garment (coat/shirt path) at hanger height; @keyframes dress-slow: 0%/100% garment at shoulder level, 20% left sleeve guided onto arm (translateX(-10 units) rotate(-15deg) at sleeve cuff), 45% right sleeve same mirrored, 65% garment body lowered over torso (translateY(22 units)), 80% button/fastener glyph pulses at center front (opacity cycle), 95% hands smooth the fabric down sides (translateY(10 units) on hip groups); 4.2s, ease-in-out, seamless."
     },
     {
       "id": "slowburn-089",
@@ -891,7 +979,8 @@
       "speak": "I've been wanting to do this without rushing.",
       "soften": "Offer a short, gentle hair touch.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: seated female silhouette, male figure behind, her hair paths loose; @keyframes hair-service: 0%/100% his hand group at crown (95,30), 20% fingers comb translateY(25 units) through hair mass, 40% brush glyph appears in hand (opacity 1), strokes repeat at 45%, 60%, 75% with translateX ±6 units across scalp, 90% brush fades, fingers remain combing slow to 100%; 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-090",
@@ -901,7 +990,8 @@
       "text": "Goodnight-kiss ritual right now: the kind that says the day is done and you're still choosing each other.",
       "speak": "This is the kiss I want ending our nights.",
       "soften": "Share a soft, unhurried goodnight-style kiss.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two figures standing in a doorway at night, one's hand cradling the other's cheek, foreheads nearly touching; a small lamp behind them and a slow crescent of warm light that closes like a day ending. @keyframes goodnight: 0-30% they lean in and the crescent light begins to close, 30-60% the kiss lands and the crescent nearly completes, 60-85% they linger as a soft glow wraps their shoulders, 85-100% the light settles into a single dot and resets seamlessly. 5s ease-in-out infinite, deep plum hallway, warm amber lamp, no lettering."
     },
     {
       "id": "slowburn-091",
@@ -912,7 +1002,8 @@
       "text": "Shower-steam-kiss-adjacent moment: describe or enact the heat of kissing just outside a steamy bathroom door, close enough to feel the warmth.",
       "speak": "I'd pull you in before the steam even clears.",
       "soften": "Share a warm, close kiss with a softer steam fantasy.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes close beside a vertical steam-cloud rect at frame right, warm amber glow bleeding left; female silhouette leaning into male, both head groups transform-origin at neck pivots (95,55) and (105,55); @keyframes steam-kiss: 0%/100% translateX(0), 30% translateX(-4 units) heads tilt toward contact, 45% lips paths meet at center line and hold 45-65%, steam-cloud opacity pulses scale(1.05) in sync, 75% heads retreat to start; 3.6s, ease-in-out, seamless loop reset at the parting."
     },
     {
       "id": "slowburn-092",
@@ -924,7 +1015,8 @@
       "speak": "We've been waiting for this room all day.",
       "soften": "Create a shorter 'just us' pause with lower heat.",
       "timebox": 180,
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: hotel door silhouette at frame left with a warm key-light spill across the floor; two figures inside, female hip group transform-origin at (100,80) sinking onto male lap, male torso static; @keyframes door-close: 0%/100% door rect translateX(0), 15% door slams translateX(-180 units) and light spill snaps off, 20-85% figures shift closer via female hip translateY(-8 units) and male arm group wraps translateX(6 units), 90% light spill fades back in warm; 4s, ease-in-out, loop resets on the light return."
     },
     {
       "id": "slowburn-093",
@@ -934,7 +1026,8 @@
       "text": "Hold their hand and stroke your thumb slowly across their skin for a full minute without speaking.",
       "soften": "Hold hands with a few gentle thumb strokes.",
       "timebox": 60,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two hand silhouettes intertwined at center, female thumb path over male hand back, transform-origin at thumb base pivot (100,62); @keyframes thumb-stroke: 0%/100% rotate(0deg) translateY(0), 25% rotate(-6deg) translateY(4 units) thumb slides down toward wrist, 50% rotate(4deg) translateY(-3 units) thumb slides up toward knuckles, 75% returns to center; his finger paths curl micro-scale(1.02) at 50%; 3s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-094",
@@ -945,7 +1038,8 @@
       "soften": "Trade one-minute gentle massages.",
       "together": true,
       "timebox": 240,
-      "love": "service"
+      "love": "service",
+      "art_spec": "SVG viewBox 0 0 200 140: reclining female silhouette, male hand group warming lotion between palms at (95,95) then moving to shoulder (95,45), hip (95,105), wrist (65,75) in sequence; @keyframes lotion-ritual: 0-18% hands rub together at center (translateX ±3 units fast), 18-35% translateY(-50 units) to shoulder stroke translateX ±8 units, 35-52% translateY(60 units) to hip stroke, 52-70% translateX(-30 units) translateY(-30 units) to wrist, 70-85% hands hover offering; 4.2s, ease-in-out, loop resets at the offer gesture."
     },
     {
       "id": "slowburn-095",
@@ -956,7 +1050,8 @@
       "soften": "Share a shorter blanket cocoon.",
       "together": true,
       "timebox": 180,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes wrapped in a shared blanket path (rounded rect with soft corners) enclosing both, transform-origin at blanket center (100,70); @keyframes burrito-cuddle: 0%/100% blanket scale(1), 30% blanket scale(1.03) tightening via scaleX(1.05), figures press closer (hip groups translateX ±4 units), 60% blanket pulses scale(1.01) as a shared breath glyph rises from center, 85% blanket relaxes scale(0.98); 4s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-096",
@@ -967,7 +1062,8 @@
       "soften": "Each share one appreciative sentence with a soft touch.",
       "together": true,
       "timebox": 180,
-      "love": "words"
+      "love": "words",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing, female hand group touching her own collarbone (95,42) then male hand touching her jaw (105,38), alternating; @keyframes feature-turn: 0-30% female hand translateY ±3 units on collarbone, speech-wave glyph pulses at her lips, 35-65% male hand translateX ±4 units on her jaw, his speech-wave glyph pulses, 70-100% both hands rest on each other's features simultaneously; 3.8s, ease-in-out, loop resets at dual contact."
     },
     {
       "id": "slowburn-097",
@@ -977,7 +1073,8 @@
       "text": "Create a shared slow-hug contest: hold a hug for at least ten full seconds, then see if you both want to double it.",
       "soften": "Share one lingering hug of any length.",
       "together": true,
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes in a standing embrace, arm groups wrapped, transform-origin at shoulder pivots (85,55) and (115,55); @keyframes slow-hug: 0%/100% translateY(0), 20% torsos press translateX(6 units) toward center, 40% hold with a double-pulse scale(1.01) at 50% and 60% marking the ten-second beats, 70% torsos ease back translateX(-4 units), 85% arms loosen slightly; 4s, ease-in-out, loop resets on the gentle release."
     },
     {
       "id": "slowburn-098",
@@ -986,7 +1083,8 @@
       "level": 3,
       "text": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day.",
       "soften": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day. Choose tonight's ending deliberately.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at day's end, male head group transform-origin at neck pivot (105,55); @keyframes goodnight-kiss: 0%/100% heads apart, 25% heads tilt translateX(-5 units) toward contact, 40% lips meet for a quick peck (translateX(0) hold 5%), 55% heads linger translateY(-3 units) a slow deep kiss hold 55-75%, 85% forehead-to-forehead pause; 3.6s, ease-in-out, seamless loop."
     },
     {
       "id": "slowburn-099",
@@ -995,7 +1093,8 @@
       "level": 3,
       "text": "Share what lazy-Sunday-morning energy needs in order to stay unbroken.",
       "soften": "Share what lazy-Sunday energy needs to stay unbroken.",
-      "love": "time"
+      "love": "time",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes tangled in a soft sheet path, warm morning light glyph at top edge; female head on male chest, male arm group draped over her; @keyframes lazy-morning: 0%/100% static pose, 30% her hand traces up his arm translateY(-12 units), 50% he stirs rotate(3deg) at shoulder and pulls her closer translateX(-5 units), 70% shared slow breath glyph rises from between them, 90% settle back to sleep pose; 4.4s, ease-in-out, loop resets imperceptibly."
     },
     {
       "id": "slowburn-100",
@@ -1004,7 +1103,8 @@
       "level": 3,
       "text": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen.",
       "soften": "Discuss your small rituals — hair, hands, shoulders — that make moments feel chosen. Name yours.",
-      "love": "touch"
+      "love": "touch",
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side by side, female hand group in his hair (transform-origin wrist (95,38)), male hand on her shoulder (transform-origin wrist (105,48)); @keyframes ritual-touch: 0-25% her fingers comb translateX ±6 units through hair, 30-55% his thumb strokes translateY ±4 units on shoulder, 60-85% both hands move simultaneously in mirrored rhythm, 90% hands rest palms flat; 3.8s, ease-in-out, seamless loop."
     }
   ]
 }
