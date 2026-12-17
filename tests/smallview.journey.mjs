@@ -21,6 +21,50 @@ function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
   if (!cond) fail++;
 }
+  // ---- Condition-driven waits -------------------------------------------------
+  const waitMounted = async (pg, ms = 10000) => {
+    await pg.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: ms }).catch(() => {});
+  };
+  const waitConsentVisible = async (pg, ms = 8000) => {
+    await pg.waitForFunction(() => !!document.querySelector('[data-testid="adult-consent"]'), null, { timeout: ms }).catch(() => {});
+  };
+  const waitStartEnabled = async (pg, ms = 8000) => {
+    await pg.waitForFunction(() => {
+      const b = document.querySelector('[data-testid="start"]');
+      return !!b && !b.disabled;
+    }, null, { timeout: ms }).catch(() => {});
+  };
+  // The card animates in: the surface exists BEFORE the prompt/meta boxes reach
+  // their final position. Measuring too early caught the card mid-flight
+  // (metaBottom=170 vs promptTop=168 -> a fake -2px overlap that the old
+  // 800ms sleep hid). Wait for the geometry to stop moving before measuring.
+  const waitLayoutStable = async (pg, ms = 12000) => {
+    // 1. webfonts: a fallback->webfont swap reflows the prompt (metaBottom moved
+    //    162 -> 170 in a failing run) - the layout is not final until fonts land.
+    await pg.evaluate(() => document.fonts?.ready).catch(() => {});
+    // 2. no running finite animations/transitions (the card animates in)
+    await pg.waitForFunction(() => {
+      const running = document.getAnimations().filter((a) => {
+        if (a.playState !== 'running') return false;
+        const timing = a.effect?.getTiming?.();
+        return !(timing && timing.iterations === Infinity);
+      });
+      return running.length === 0;
+    }, null, { timeout: 6000, polling: 50 }).catch(() => {});
+    // 3. and the measured geometry must hold still for ~500ms
+    await pg.waitForFunction(() => {
+      const p = document.querySelector('.textscroll')?.getBoundingClientRect();
+      const m = document.querySelector('.meta')?.getBoundingClientRect();
+      const now = [p?.top, p?.height, m?.top, m?.height].join(',');
+      if (window.__svGeomLast === now) window.__svGeomStable = (window.__svGeomStable || 0) + 1;
+      else { window.__svGeomLast = now; window.__svGeomStable = 0; }
+      return window.__svGeomStable >= 10;
+    }, null, { timeout: ms, polling: 50 }).catch(() => {});
+  };
+  const waitPlaySurface = async (pg, ms = 15000) => {
+    await pg.locator('.cardzone').waitFor({ state: 'visible', timeout: ms }).catch(() => {});
+    await waitLayoutStable(pg);
+  };
 
 async function stepThroughSplash(page) {
   const el = page.getByTestId('begin').first();
@@ -37,15 +81,15 @@ async function stepThroughSplash(page) {
   const ctxA = await browserA.newContext({ viewport: viewportA });
   const pageA = await ctxA.newPage();
   await pageA.goto(BASE, { waitUntil: 'networkidle' });
-  await pageA.waitForTimeout(400);
+  await waitMounted(pageA);
   await stepThroughSplash(pageA);
 
   await pageA.getByTestId('name-a').fill('Fred');
   await pageA.getByTestId('name-b').fill('Christen');
-  await pageA.waitForTimeout(120);
+  await waitConsentVisible(pageA);
   const adultConsentA = pageA.getByTestId('adult-consent');
   if (await adultConsentA.count()) await adultConsentA.check();
-  await pageA.waitForTimeout(120);
+  await waitStartEnabled(pageA);
   const startBtnA = pageA.getByTestId('start');
   check('(a) start button enabled after consent', !(await startBtnA.isDisabled()));
 
@@ -76,18 +120,18 @@ async function stepThroughSplash(page) {
   const ctxB = await browserB.newContext({ viewport: viewportB });
   const pageB = await ctxB.newPage();
   await pageB.goto(BASE, { waitUntil: 'networkidle' });
-  await pageB.waitForTimeout(400);
+  await waitMounted(pageB);
   await stepThroughSplash(pageB);
 
   await pageB.getByTestId('name-a').fill('Fred');
   await pageB.getByTestId('name-b').fill('Christen');
-  await pageB.waitForTimeout(120);
+  await waitConsentVisible(pageB);
   const adultConsentB = pageB.getByTestId('adult-consent');
   if (await adultConsentB.count()) await adultConsentB.check();
-  await pageB.waitForTimeout(120);
+  await waitStartEnabled(pageB);
   const startBtnB = pageB.getByTestId('start');
   if (await startBtnB.isEnabled()) await startBtnB.click();
-  await pageB.waitForTimeout(800);
+  await waitPlaySurface(pageB);
 
   const cardB = pageB.locator('[data-testid="card"]');
   check('(b) card rendered after night start', await cardB.count() > 0);
@@ -139,18 +183,18 @@ async function stepThroughSplash(page) {
   const ctxC = await browserC.newContext({ viewport: viewportC });
   const pageC = await ctxC.newPage();
   await pageC.goto(BASE, { waitUntil: 'networkidle' });
-  await pageC.waitForTimeout(400);
+  await waitMounted(pageC);
   await stepThroughSplash(pageC);
 
   await pageC.getByTestId('name-a').fill('Fred');
   await pageC.getByTestId('name-b').fill('Christen');
-  await pageC.waitForTimeout(120);
+  await waitConsentVisible(pageC);
   const adultConsentC = pageC.getByTestId('adult-consent');
   if (await adultConsentC.count()) await adultConsentC.check();
-  await pageC.waitForTimeout(120);
+  await waitStartEnabled(pageC);
   const startBtnC = pageC.getByTestId('start');
   if (await startBtnC.isEnabled()) await startBtnC.click();
-  await pageC.waitForTimeout(800);
+  await waitPlaySurface(pageC);
 
   const cardC = pageC.locator('[data-testid="card"]');
   check('(c) card rendered at 360x740 baseline', await cardC.count() > 0);
