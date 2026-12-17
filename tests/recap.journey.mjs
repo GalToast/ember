@@ -51,7 +51,7 @@ async function fresh(page) {
     return b && !b.hasAttribute('disabled');
   }, null, { timeout: 15000 });
   await page.getByTestId('start').click();
-  await page.waitForTimeout(400);
+  await page.locator('.cardzone, [data-testid="next"]').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   if (await page.getByTestId('begin').count()) await page.getByTestId('begin').click();
   await page.getByTestId('card').waitFor({ state: 'visible', timeout: 10000 });
   check('first card is dealt', true);
@@ -75,7 +75,7 @@ async function fresh(page) {
       return b && !b.hasAttribute('disabled');
     }, null, { timeout: 15000 });
     await page.getByTestId('next').click();
-    await page.waitForTimeout(500);
+    { const prev = await page.locator('[data-testid="card"]').first().innerText().catch(() => ''); await page.waitForFunction((p) => { const el = document.querySelector('[data-testid="card"]'); return !!el && (el.innerText || '').trim() !== p; }, prev.trim(), { timeout: 10000 }).catch(() => {}); }
   }
   await page.getByTestId('pause').click();
   await page.getByTestId('pause-overlay').waitFor({ state: 'visible', timeout: 5000 });
@@ -96,7 +96,7 @@ async function fresh(page) {
   check('kept chips are pickable buttons', (await chips.first().evaluate((el) => el.tagName)) === 'BUTTON');
   const firstChipText = (await chips.first().textContent() || '').trim();
   await chips.first().click();
-  await page.waitForTimeout(200);
+await page.waitForFunction(() => { try { const k = JSON.parse(localStorage.getItem('ember.night') || '{}').keeper; return typeof k === 'string' && k.length > 0; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
   check('picked chip is pressed', (await chips.first().getAttribute('aria-pressed')) === 'true');
   const keeperLine = page.getByTestId('pause-keeper-line');
   check('keeper line appears after pick', (await keeperLine.count()) === 1);
@@ -105,11 +105,11 @@ async function fresh(page) {
   const persistedKeeper = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper);
   check('keeper id persisted on the night record', typeof persistedKeeper === 'string' && persistedKeeper.length > 0, String(persistedKeeper));
   await page.getByTestId('pause-keeper-clear').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.night') || '{}').keeper == null; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
   check('clear removes the keeper', (await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper ?? null)) === null);
   check('cleared chip is unpressed', (await chips.first().getAttribute('aria-pressed')) === 'false');
   await chips.first().click();
-  await page.waitForTimeout(200);
+await page.waitForFunction(() => { try { const k = JSON.parse(localStorage.getItem('ember.night') || '{}').keeper; return typeof k === 'string' && k.length > 0; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
   check('keeper re-picked before finale', typeof (await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper)) === 'string');
   check('pause exit is still one tap (primary resume present)', (await page.getByTestId('pause-resume').count()) === 1);
   await page.getByTestId('pause-resume').click();
