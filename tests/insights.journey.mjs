@@ -40,24 +40,24 @@ const seedNights = [
   }, seedNights);
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  await page.getByTestId('start').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="card"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
   // UX-8: seeded nights mean Start lands on the late splash
   await stepThroughSplash(page);
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="card"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
   // end immediately (landing → finish)
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.waitForTimeout(300);
+  await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.getByTestId('finish').click();
-  await page.waitForTimeout(500);
+  await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
 
   check('celebration shows', await page.getByTestId('celebration').count() === 1);
   check('insights panel present (4 nights)', await page.getByTestId('insights').count() === 1);
@@ -75,21 +75,21 @@ const seedNights = [
   await page2.evaluate(() => localStorage.clear());
   await page2.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page2); // splash-first boot/reload (sweep)
-  await page2.waitForTimeout(300);
+  await page2.getByTestId('start').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   await page2.locator('input').nth(0).fill('A');
   await page2.locator('input').nth(1).fill('B');
   await acceptAdultConsent(page2);
   await page2.getByTestId('start').click();
-  await page2.waitForTimeout(300);
+  await page2.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="card"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page2);
-  await page2.waitForTimeout(400);
+  await page2.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="card"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
   // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
   await page2.getByTestId('dock-more').click();
   await page2.locator('.icon-btn.end').click();
   await page2.getByTestId('end-confirm-yes').click();
-  await page2.waitForTimeout(300);
+  await page2.getByTestId('finish').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page2.getByTestId('finish').click();
-  await page2.waitForTimeout(500);
+  await page2.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   check('no insights on first-ever night', await page2.getByTestId('insights').count() === 0);
 
   check('zero console/page errors', errors.length === 0, errors[0] || '');
