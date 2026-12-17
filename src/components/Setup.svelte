@@ -500,6 +500,17 @@
                first-night splash, at the worst possible moment, and never restated. It lives here
                too — behind the tap, not on the first screen, because 320x568 spends its whole
                zero-scroll budget on the names and the vibe. -->
+          <li class="more-help-li" data-testid="more-help"><strong>What the shortcuts do</strong>
+            <ul class="more-help-list">
+              <li><strong>Play a game</strong> - spin the wheel, shoot, and play the closeness games.</li>
+              <li><strong>Browse decks</strong> - flip through any deck without starting a night.</li>
+              <li><strong>Pass the phone</strong> - private cards each player reads alone.</li>
+              <li><strong>Write a card</strong> - your own cards, dealt into every mode.</li>
+              <li><strong>the record</strong> - what you two have kept: counted, never scored.</li>
+              <li><strong>Privacy &amp; data</strong> - export, import, or delete everything Ember stores.</li>
+              <li><strong>Plant a wish</strong> - each of you writes one wish the other won't see; it arrives tonight as a card.</li>
+            </ul>
+          </li>
           <li><strong>The contract</strong> — skipping is always free, and ending warm is the only rule.</li>
         </ul>
       </details>
@@ -532,6 +543,7 @@
       <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
     </button>
   </div>
+
 </div>
 
 <style>
@@ -740,6 +752,7 @@
   }
   /* Measured 2026-11-25: the safety disclosure rendered 297x24 — the smallest target in the app
      and the only way into the consent rails. 44px floor, same as every other control. */
+  .more-help-list { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
   .rails-d > summary {
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     min-height: 44px; padding-block: 8px; cursor: pointer;
@@ -907,6 +920,10 @@
   /* UX pass 2026-12-15: un-clipped. The single horizontal scroller cut the last entries mid-word
      (measured: 'Priva…' at 390px) behind a fade. A small wrap keeps every entry whole and visible
      at phone widths — no mask, no horizontal scroll. */
+  .more-help summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12.5px; list-style: none; }
+  .more-help summary::-webkit-details-marker { display: none; }
+  .more-help ul { margin: 0 0 8px; padding-left: 18px; text-align: left; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
+  .more-help li strong { color: var(--ink); }
   .more {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; width: min(92vw, 560px);
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
