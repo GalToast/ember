@@ -252,9 +252,10 @@
   .tower-canvas { width: 100%; height: auto; aspect-ratio: 600 / 400; background: rgb(255 255 255 / 0.04); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 0.6em; touch-action: none; }
   .height-meter { position: absolute; top: 6px; left: 8px; font-size: 0.8em; opacity: 0.8; }
   .tray { display: flex; gap: 0.6rem; }
-  .tray-block { width: 54px; height: 34px; border-radius: 0.35em; border: 1px solid rgb(255 255 255 / 0.25); display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: rgb(255 255 255 / 0.75); }
+  .tray-block { width: 54px; min-height: 44px; border-radius: 0.35em; border: 1px solid rgb(255 255 255 / 0.25); display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: rgb(255 255 255 / 0.75); }
   .tray-block.next { box-shadow: 0 0 0 2px rgb(255 255 255 / 0.7); }
   .tray-block:active { cursor: grabbing; }
+  .tray-block:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .actions button, .ghost { padding: 0.55em 1em; min-height: 44px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(255 255 255 / 0.08); color: inherit; cursor: pointer; font-size: 0.95em; }
   .actions button:disabled { opacity: 0.45; cursor: default; }
