@@ -26,31 +26,45 @@ function check(name, cond, detail = '') {
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+const cardText = async () => {
+  try {
+    return ((await page.locator('[data-testid="card"]').first().innerText()) || '').trim();
+  } catch {
+    return '';
+  }
+};
+// Wait for the dealt card to actually change: the old sleep hoped the swap had landed.
+const waitCardChange = async (prev, ms = 10000) => {
+  await page.waitForFunction((p) => {
+    const el = document.querySelector('[data-testid="card"]');
+    return !!el && (el.innerText || '').trim() !== p;
+  }, prev, { timeout: ms }).catch(() => {});
+};
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  await page.getByTestId('start').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="card"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
 
   // 1. mute toggle exists on the play topbar and round-trips
   // UX-8: seeded nights mean Start lands on the late splash
   await stepThroughSplash(page);
-  await page.waitForTimeout(500);
+  await page.getByTestId('mute').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   check('mute button present', await page.getByTestId('mute').count() === 1);
   await page.getByTestId('mute').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => localStorage.getItem('ember.muted') === '1', null, { timeout: 5000 }).catch(() => {});
   const mutedStored = await page.evaluate(() => localStorage.getItem('ember.muted'));
   check('mute persisted to localStorage', mutedStored === '1', String(mutedStored));
   await page.getByTestId('mute').click();
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => localStorage.getItem('ember.muted') !== '1', null, { timeout: 5000 }).catch(() => {});
   const unmuted = await page.evaluate(() => localStorage.getItem('ember.muted'));
   check('unmute persisted', unmuted === '0' || unmuted === null, String(unmuted));
 
@@ -66,7 +80,7 @@ function check(name, cond, detail = '') {
   for (let i = 0; i < 8; i++) {
     if (!(await page.getByTestId('next').count())) break;
     await page.getByTestId('next').click();
-    await page.waitForTimeout(180);
+    { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
     drew++;
   }
   check('8 rapid draws with sounds wired, zero errors', drew >= 5 && errors.length === 0, `drew=${drew}`);
@@ -79,7 +93,7 @@ function check(name, cond, detail = '') {
       check('timed card rendered timer ring', true);
     } else {
       await page.getByTestId('next').click().catch(() => {});
-      await page.waitForTimeout(150);
+      { const prev = await cardText(); await page.getByTestId('next').click().catch(() => {}); await waitCardChange(prev); }
     }
   }
   check('timer card reachable in 30 draws', timerSeen);
@@ -89,9 +103,9 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.waitForTimeout(300);
+  await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.getByTestId('finish').click();
-  await page.waitForTimeout(500);
+  await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   check('celebration reached (swell fired without error)', await page.getByTestId('celebration').count() === 1);
 
   check('zero console/page errors overall', errors.length === 0, errors[0] || '');
