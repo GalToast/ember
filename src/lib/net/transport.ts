@@ -9,8 +9,8 @@
  *   - `loopback` — rooms live in this process. Pass-the-phone, and the harness the seat-privacy tests use.
  *   - `http`     — the store in server/rooms.mjs. Async is a GET with ?since=N; realtime adds an SSE nudge.
  */
-import { noteStorageWrite } from '../storage-health';
-import { noteFailure } from '../diagnostics';
+import { noteStorageWrite } from '../storage-health.ts';
+import { noteFailure } from '../diagnostics.ts';
 import {
   createRoom,
   join as joinSeat,

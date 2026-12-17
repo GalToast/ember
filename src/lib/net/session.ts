@@ -10,10 +10,10 @@
  * Nothing downstream knows which one it got. That is the point: a game asks for a RoomClient, and whether the
  * other person is across the room or across the country is a deployment detail.
  */
-import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport';
-import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity';
-import { createIdentityWriteQueue } from './identity-write-queue';
-import { noteStorageWrite } from '../storage-health';
+import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport.ts';
+import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity.ts';
+import { createIdentityWriteQueue } from './identity-write-queue.ts';
+import { noteStorageWrite } from '../storage-health.ts';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
