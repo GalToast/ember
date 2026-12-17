@@ -54,20 +54,20 @@ check('solo turn line is self-addressed', (await page.locator('.tower-pull .turn
   const bannerText = ((await banner.textContent()) || '').trim();
   check('banner carries the prompt text + skill', bannerText.includes('name what shakes') && bannerText.includes('name-the-tension'), bannerText.slice(0, 80));
   await page.getByRole('button', { name: /Done with this/ }).click();
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => { const s = localStorage.getItem('ember.practice.v1'); try { return !!s && JSON.parse(s).prompts.length === 0; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
   const stored = await page.evaluate(() => localStorage.getItem('ember.practice.v1'));
   check('dismiss removes prompt from storage', !!stored && JSON.parse(stored).prompts.length === 0, stored);
 }
 
 // select -> journal appears; fill it (dampens pull, never persisted as text)
 await page.locator('.tower-pull .block.legal').first().click();
-await page.waitForTimeout(200);
+await page.waitForFunction(() => ((document.querySelector('.tower-pull .face-text')?.textContent || '').trim().length > 20), null, { timeout: 5000 }).catch(() => {});
 const journal = page.getByTestId('tower-journal');
 check('journal input appears on select (solo)', await journal.isVisible());
 const faceText = await page.locator('.tower-pull .face-text').textContent().catch(() => '');
 check('face panel shows the prompt on select', !!faceText && faceText.trim().length > 20, faceText?.slice(0, 40));
 await journal.fill('this one shakes a bit');
-await page.waitForTimeout(300); // layout settles after journal appears
+await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // layout settles after journal appears
 
 // hold-pull resolves (placement or collapse — either is a real outcome)
 const pullBtn = page.getByRole('button', { name: /Hold to pull|Let go to pull/ }).first();
@@ -75,9 +75,17 @@ await pullBtn.scrollIntoViewIfNeeded();
 const box = await pullBtn.boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.mouse.down();
-await page.waitForTimeout(600);
+await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is part of the pull gesture input
 await page.mouse.up();
-await page.waitForTimeout(400);
+await page.waitForFunction(() => {
+  const el = document.querySelector('.tower-pull .bar-fill');
+  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+  const built = m ? Number(m[1]) : 0;
+  const pile = document.querySelector('.tower-pull .fall-pile');
+  const fellVisible = !!pile && pile.offsetParent !== null;
+  const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
+  return built > 0 || fellVisible || fell;
+}, null, { timeout: 10000 }).catch(() => {});
 const after = ((await page.locator('.tower-pull .turn-line').textContent()) || '').trim();
 const builtAfter = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
   const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
@@ -92,7 +100,7 @@ const admit = page.getByRole('button', { name: /That was shaky/ });
 check('post-pull admit toggle appears', await admit.isVisible().catch(() => false));
 if (await admit.isVisible().catch(() => false)) {
   await admit.click();
-  await page.waitForTimeout(200);
+  await page.getByRole('button', { name: /That was shaky/ }).waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
   check('admit consumed (button clears)', !(await page.getByRole('button', { name: /That was shaky/ }).isVisible().catch(() => false)));
 }
 
@@ -100,7 +108,7 @@ if (await admit.isVisible().catch(() => false)) {
 // short drag snaps back (priced scrape) without consuming the pull -----------
 {
   await page.getByRole('button', { name: /^Redeal$/ }).click();
-  await page.waitForTimeout(300);
+  await page.locator('.tower-pull .block.legal').first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
   const blk = page.locator('.tower-pull .block.legal').first();
   await blk.scrollIntoViewIfNeeded();
   const bb = await blk.boundingBox();
@@ -110,7 +118,11 @@ if (await admit.isVisible().catch(() => false)) {
   await page.mouse.down();
   for (let i = 1; i <= 6; i++) await page.mouse.move(cx + (bb.width * 0.3 * i) / 6, cy);
   await page.mouse.up();
-  await page.waitForTimeout(350);
+await page.waitForFunction(() => {
+  const el = document.querySelector('.tower-pull .bar-fill');
+  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+  return (m ? Number(m[1]) : 0) === 0;
+}, null, { timeout: 8000 }).catch(() => {});
   const builtAfterShort = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
     const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
     return m ? Number(m[1]) : 0;
@@ -123,9 +135,17 @@ if (await admit.isVisible().catch(() => false)) {
   await page.mouse.move(cx2, cy2);
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) await page.mouse.move(cx2 + (bb2.width * 0.9 * i) / 10, cy2);
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(250); // KEPT ON PURPOSE: pause while the drag is held - part of the gesture
   await page.mouse.up();
-  await page.waitForTimeout(450);
+await page.waitForFunction(() => {
+  const el = document.querySelector('.tower-pull .bar-fill');
+  const m = (el?.getAttribute('style') || '').match(/width:\s*(\d+)%/);
+  const built = m ? Number(m[1]) : 0;
+  const pile = document.querySelector('.tower-pull .fall-pile');
+  const fellVisible = !!pile && pile.offsetParent !== null;
+  const fell = /fell/.test(document.querySelector('.tower-pull .turn-line')?.textContent || '');
+  return built > 0 || fellVisible || fell;
+}, null, { timeout: 10000 }).catch(() => {});
   const builtAfterLong = await page.locator('.tower-pull .bar-fill').first().evaluate((el) => {
     const m = (el.getAttribute('style') || '').match(/width:\s*(\d+)%/);
     return m ? Number(m[1]) : 0;
