@@ -10,9 +10,6 @@
   import CardMeta from './CardMeta.svelte';
 
   let cardEl = $state<HTMLElement | null>(null);
-  /* UI audit 2026-12-10 #11: the only gesture guidance said "swipe" on every device, including
-     desktop where swipe does not exist. Pointer capability picks the honest sentence. */
-  const coarsePointer = typeof matchMedia === 'undefined' ? true : matchMedia('(pointer: coarse)').matches;
 
   let {
     card,
@@ -21,8 +18,6 @@
     names = { a: '', b: '' },
     safeword = '',
     landing = false,
-    /** first-night teaching (round-5 #2): the swipe tip shows only while the gesture is still novel */
-    firstNight = false,
     /** command card: the night's request token is being spent — golden flash */
     command = false,
     paused = false,
@@ -42,7 +37,6 @@
     names?: { a: string; b: string };
     safeword?: string;
     landing?: boolean;
-    firstNight?: boolean;
     command?: boolean;
     hideBadge?: boolean;
     award?: boolean;
@@ -481,8 +475,7 @@
     .card :global(header.meta) { grid-column: 1 / -1; grid-row: 1; }
     .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
     aside.speak { grid-column: 2; grid-row: 2; max-height: none; }
-    .timer, .swipe-tip, .safeword { grid-column: 1 / -1; }
-    .swipe-tip { display: none; }
+    .timer, .safeword { grid-column: 1 / -1; }
     .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
     .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
   }
@@ -634,7 +627,6 @@
     color: var(--ink);
   }
 
-  .swipe-tip { font-size: clamp(12px, 1.5vmin, 13px); letter-spacing: 0.06em; color: var(--ink-dim); }
   /* UI audit 2026-12-10 #19: the app sets user-select:none globally (game feel), which also locked
      the card text, the speak line and the safeword — a couple who wants the safeword in their own
      notes cannot select it, and selection-based AT cannot read it. Card content opts back in. */

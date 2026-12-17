@@ -1163,7 +1163,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     {:else}
     <div class="cardzone">
       {#key card.id}
-        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} firstNight={persisted.nights.length === 0} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
+        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
       {/key}
     </div>
     {/if}
