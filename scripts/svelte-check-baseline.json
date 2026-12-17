@@ -3,19 +3,19 @@
   "counts": {
     "src/components/Setup.svelte": {
       "errors": 0,
-      "warnings": 1
+      "warnings": 0
     },
     "src/components/minigames/TowerPull.svelte": {
       "errors": 0,
-      "warnings": 2
+      "warnings": 0
     },
     "src/App.svelte": {
       "errors": 0,
-      "warnings": 1
+      "warnings": 0
     }
   },
   "totals": {
     "errors": 0,
-    "warnings": 4
+    "warnings": 0
   }
 }

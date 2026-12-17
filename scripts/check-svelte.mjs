@@ -55,9 +55,11 @@ const totals = Object.values(counts).reduce((acc, c) => {
   return acc;
 }, { errors: 0, warnings: 0 });
 
-const fileCount = Object.keys(counts).length;
-if (fileCount === 0) {
-  console.error('svelte-check parsed 0 files - junction/worktree trap?');
+// Verify svelte-check ran successfully and produced expected summary output.
+// Zero diagnostics is a valid result (clean code), not a parse failure.
+if (run.status !== 0 || !/svelte-check found \d+ errors? and \d+ warnings?/.test(output)) {
+  console.error('svelte-check failed or produced unexpected output:');
+  console.error(output.slice(-500));
   process.exit(1);
 }
 

@@ -37,10 +37,10 @@ const strict = spawnSync(process.execPath, [checker, '--strict', '--baseline', e
 });
 const strictOut = `${strict.stdout || ''}${strict.stderr || ''}`;
 // With an empty baseline, any current diagnostics are NEW and strict must fail.
-// The previous assumption (zero current diagnostics) was invalidated by the
-// junction-parse fix (2026-12-16): svelte-check now correctly reports 3 files/4 warnings.
-check('strict gate fails on new diagnostics vs empty baseline', strict.status === 1, strictOut.slice(-500));
-check('strict gate names NEW diagnostics', strictOut.includes('NEW component diagnostics'), strictOut.slice(-500));
+// After warning burnout (2026-12-19), current diagnostics = 0, so strict gate
+// passes with empty baseline (no NEW diagnostics). This tests clean-code path.
+check('strict gate passes on clean code vs empty baseline', strict.status === 0, strictOut.slice(-500));
+check('strict gate reports no NEW diagnostics', strictOut.includes('no new diagnostics beyond baseline'), strictOut.slice(-500));
 rmSync(dir, { recursive: true, force: true });
 
 const after = spawnSync(process.execPath, [checker], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });

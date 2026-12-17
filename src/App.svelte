@@ -998,7 +998,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 <Mesh />
 
 {#snippet gatePrompt()}
-  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" onkeydown={gateTrap}>
+  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
     <p>Cards at level 7 and up need a safeword first — a word either of you can say to stop everything, no questions asked.</p>
     <label class="sg-field">Your safeword
