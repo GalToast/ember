@@ -69,7 +69,7 @@
   <div class="glass panel" data-testid="seed-setup">
     {#if step === 'handoff'}
       <div class="crown"><Icon name="pass" size={26} /></div>
-      <h2 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Pass the phone.</h2>
+      <h1 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Pass the phone.</h1>
       <p class="dim">
         {sealedBy === 'a' ? (names.a || 'They') : (names.b || 'They')} sealed one thing.
         {(sealedBy === 'a' ? names.b : names.a) || 'They'} get the phone next — whatever was just
@@ -80,7 +80,7 @@
     {:else}
       <div class="crown"><Icon name="heart" size={26} /></div>
       <p class="who dim">{holderName}'s turn — {otherName} can't see this screen.</p>
-      <h2 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Plant one thing.</h2>
+      <h1 class="display" tabindex="-1" bind:this={headingEl} data-testid="seed-heading">Plant one thing.</h1>
       <p class="dim small" id="seed-wish-hint">
         One thing you want more of. It arrives tonight as a card {otherName} reads out loud —
         without your name on it. They find out it was you at the end.
@@ -111,6 +111,7 @@
       <button class="btn btn-primary" onclick={seal} disabled={!canSeal} data-testid="seed-seal">
         Seal it <Icon name="pass" size={15} />
       </button>
+      {#if !canSeal}<p class="dim small" role="status" data-testid="seed-seal-hint">Write at least four characters to seal it.</p>{/if}
       <button class="btn btn-ghost back" onclick={onClose} data-testid="seed-back">Not tonight</button>
     {/if}
   </div>
@@ -126,7 +127,7 @@
     box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.1);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
-  h2 { font-size: clamp(26px, 5vmin, 46px); }
+  h1 { font-size: clamp(26px, 5vmin, 46px); }
   .who { font-size: clamp(12px, 1.6vmin, 14px); letter-spacing: 0.1em; text-transform: uppercase; }
   .small { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.5; max-width: 46ch; }
   .field { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }

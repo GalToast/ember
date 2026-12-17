@@ -81,6 +81,34 @@
     warmth = 0;
   };
 
+  // Keyboard pen (audit 2026-12-17 #26): the canvas is role=application, so a screen
+  // reader's own keys are suspended - it must be operable from the keyboard. Arrows move
+  // a visible pen, Space starts/lifts the stroke, Shift = fine step.
+  let kx = $state(0.5), ky = $state(0.5), penDown = $state(false), keyboardActive = $state(false);
+  const keyPoint = () => ({ x: kx, y: ky });
+  const onCanvasKey = (ev: KeyboardEvent) => {
+    if (round.phase !== 'draw' && round.phase !== 'copy') return;
+    const step = ev.shiftKey ? 0.02 : 0.06;
+    let moved = false;
+    if (ev.key === 'ArrowLeft') { kx = Math.max(0, kx - step); moved = true; }
+    else if (ev.key === 'ArrowRight') { kx = Math.min(1, kx + step); moved = true; }
+    else if (ev.key === 'ArrowUp') { ky = Math.max(0, ky - step); moved = true; }
+    else if (ev.key === 'ArrowDown') { ky = Math.min(1, ky + step); moved = true; }
+    else if (ev.key === ' ' || ev.key === 'Enter') {
+      keyboardActive = true;
+      if (!penDown) { penDown = true; draft = [keyPoint()]; }
+      else penDown = false;
+      ev.preventDefault(); return;
+    } else if (ev.key === 'Escape') { penDown = false; ev.preventDefault(); return; }
+    else return;
+    ev.preventDefault();
+    keyboardActive = true;
+    if (moved && penDown) {
+      draft = addPoint(draft, keyPoint());
+      if (round.phase === 'copy' && round.a) warmth = warmthAt(round.a, keyPoint());
+    }
+  };
+
   const doneDraw = () => {
     round = submitDraw(round, draft);
     draft = [];
@@ -123,12 +151,14 @@
       class="canvas"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas"
+      data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
       onpointerdown={down}
       onpointermove={move}
       onpointerup={up}
       onpointercancel={up}
+      onkeydown={onCanvasKey}
     >
+      {#if keyboardActive}<circle class="kpen" cx={kx * 100} cy={ky * 100} r="2.4" />{/if}
       <polyline class="ink" points={path} />
     </svg>
     <button class="primary" type="button" data-testid="blind-draw-done-draw" disabled={draft.length < 2} onclick={doneDraw}>Done</button>
@@ -158,16 +188,18 @@
         class="canvas copy"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas"
+        data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
         onpointerdown={down}
         onpointermove={move}
         onpointerup={up}
         onpointercancel={up}
+        onkeydown={onCanvasKey}
       >
         {#if glimpsing(round) && round.a}
           <!-- A's line, visible ONLY inside a spent glimpse and never otherwise before the reveal -->
           <polyline class="ink glimpse-ink" data-testid="blind-draw-glimpse-ink" points={aPath} />
         {/if}
+        {#if keyboardActive}<circle class="kpen" cx={kx * 100} cy={ky * 100} r="2.4" />{/if}
         <polyline class="ink" points={path} />
       </svg>
       <!-- THE WARMTH FIELD. It used to be an SVG circle in this stretched viewBox, which turned it into a
@@ -236,6 +268,7 @@
   .word { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 27px); }
   .hint { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
 
+  .kpen { fill: none; stroke: var(--ember-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .canvas { flex: 1; min-height: 240px; width: 100%; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: none; }
   .canvas.copy { border-color: rgba(255, 107, 53, 0.35); }
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

@@ -360,7 +360,7 @@
         <li class="room" class:mine={mine(s)} data-testid="room-{s.code}">
           <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
             <span class="code">{s.code}</span>
-            <span class="game">{s.game === 'unknown' ? 'a game' : s.game}</span>
+            <span class="game">{s.game === 'unknown' ? 'a game' : (TWO_PHONE_GAMES.find((g) => g.id === s.game)?.name ?? s.game)}</span>
             <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if s.yourTurn === true}<span class="unread-pill" data-testid="rooms-unread-{s.code}" aria-hidden="true"></span>{/if}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
             <span class="presence" data-testid="room-presence-{s.code}">{presenceLine(s)}</span>
           </button>

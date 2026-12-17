@@ -49,6 +49,17 @@
     else if (g.phase === 'seek') g = seek(g, p);
   };
 
+  // Keyboard path (audit 2026-12-17 #26): the field is one focusable surface with
+  // continuous coordinates, so full parity needs a cursor UI that does not exist yet.
+  // Enter/Space activates the CENTRE - a real, playable choice - and the label says so.
+  const onFieldKey = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    const p = { x: 0.5, y: 0.5 };
+    if (g.phase === 'hide' && round?.difficulty) g = hide(g, p);
+    else if (g.phase === 'seek') g = seek(g, p);
+  };
+
   const hiderName = $derived(g.hider === 0 ? (names.a || 'player one') : (names.b || 'player two'));
   const seekerName = $derived(g.hider === 0 ? (names.b || 'player two') : (names.a || 'player one'));
 </script>
@@ -92,7 +103,7 @@
       {/each}
     </div>
     <p class="prompt">{round?.difficulty ? 'Now tap the spot.' : 'A tight spot is hard to survive and pays more.'}</p>
-    <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to hide a spot">
+    <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or press enter to use the middle">
       {#if round?.hidden}
         <span class="hidden-mark" data-testid="hot-cold-hidden"></span>
       {/if}
@@ -119,7 +130,7 @@
       {/if}
       <span class="taps">{g.tapsLeft} taps left</span>
     </p>
-    <div class="field" data-testid="hot-cold-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to search">
+    <div class="field" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search, or press enter to search the middle">
       {#each round?.guesses ?? [] as guess, i}
         <span
           class="guess heat-{heatFor(guess.distance)}"

@@ -143,7 +143,7 @@
 <div class="hub" class:loopback={isLoopback()} data-testid="games-hub">
   <header class="hub-head">
     <div class="hub-title">
-      <h2>Play a game.</h2>
+      <h1>Play a game.</h1>
       <p class="dim">Same night. Different moves.</p>
     </div>
     <button class="x" onclick={onclose} data-testid="games-close" aria-label="Back">✕</button>
@@ -352,7 +352,7 @@
     max-width: 760px;
     margin-inline: auto;
   }
-  .hub-head h2 {
+  .hub-head h1 {
     margin: 0;
     font-size: clamp(24px, 4.4vmin, 40px);
     letter-spacing: -0.01em;

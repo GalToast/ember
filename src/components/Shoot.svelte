@@ -421,7 +421,7 @@
 
   {#if !roundDone}
     <div class="shoot-hud">
-      <div class="shot-counter" data-testid="shot-counter">
+      <div class="shot-counter" data-testid="shot-counter" aria-live="polite">
         <span>{shotCount}</span> / <span>{shotsToRoundEnd(mode)}</span>
       </div>
       <p class="hud-hint">tap a target to shoot</p>

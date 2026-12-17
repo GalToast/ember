@@ -154,11 +154,11 @@
   {:else if g.phase === 'play' && picked}
     <div class="panel">
       <p class="who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>
-      <p class="played" data-testid="trade-played">{picked.text}</p>
+      <p class="played" role="status" data-testid="trade-played">{picked.text}</p>
         {#if round?.scored}
-          <p class="worth-line" data-testid="trade-took">it was worth {round.scored.a} to you and {round.scored.b} to them</p>
+          <p class="worth-line" role="status" data-testid="trade-took">it was worth {round.scored.a} to you and {round.scored.b} to them</p>
         {:else if round?.outcome === 'expired'}
-          <p class="worth-line dim" data-testid="trade-took">the clock ran out — this one scored nothing for either of you</p>
+          <p class="worth-line dim" role="status" data-testid="trade-took">the clock ran out — this one scored nothing for either of you</p>
         {/if}
       <button class="primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
         {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
@@ -226,6 +226,6 @@
   @media (max-height: 480px) and (min-width: 640px) {
     .trade { gap: 6px; padding: 8px 14px; }
     .panel { margin-top: 0; }
-    .mv { min-width: 44px; min-height: 40px; }
+    .mv { min-width: 44px; min-height: 44px; }
   }
 </style>

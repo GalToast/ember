@@ -110,7 +110,7 @@
   <div class="closer-inner">
   {#if stage === 'intro'}
     <div class="closer-card" data-testid="closer-intro">
-      <h2 class="game-name">{def.name}</h2>
+      <h1 class="game-name">{def.name}</h1>
       <p class="intro-line">{def.intro}</p>
 
       {#if def.touch}
@@ -153,7 +153,7 @@
 
   {:else if stage === 'reveal'}
     <div class="closer-card" data-testid="closer-reveal">
-      <p class="reveal-text" data-testid="closer-reveal-text">{revealText(game, round)}</p>
+      <p class="reveal-text" role="status" data-testid="closer-reveal-text">{revealText(game, round)}</p>
       <!-- Done moves to the warm close line, never straight out: the peak-end line
            always comes before the way back. -->
       <button class="btn btn-primary" onclick={onclose} data-testid="closer-done">Done</button>
@@ -161,7 +161,7 @@
 
   {:else if stage === 'close'}
     <div class="closer-card" data-testid="closer-close">
-      <p class="warm-line" data-testid="closer-warm-line">{warmLine(game)}</p>
+      <p class="warm-line" role="status" data-testid="closer-warm-line">{warmLine(game)}</p>
       <button class="btn btn-primary" onclick={onclose} data-testid="closer-back">{backlabel}</button>
     </div>
   {/if}

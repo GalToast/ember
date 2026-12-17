@@ -96,6 +96,18 @@
     });
   };
 
+  // Keyboard path (audit 2026-12-17 #26): Enter/Space uses the CENTRE of the field.
+  const onFieldKey = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    const p = { x: 0.5, y: 0.5 };
+    if (view.phase === 'hide' && view.mine) draft = p;
+    else if (view.phase === 'seek' && view.mine) void act(async () => {
+      const send = sendGuess(view.roundIndex, p);
+      await sendOrThrow(send);
+    });
+  };
+
   const hideIt = () =>
     act(async () => {
       if (!draft) return;
@@ -147,14 +159,14 @@
         </button>
       {/each}
     </div>
-    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to hide a spot">
+    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or press enter to use the middle">
       {#if draft}<span class="mark draft" style="left:{draft.x * 100}%; top:{draft.y * 100}%"></span>{/if}
     </div>
     <button class="primary" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
   {:else if view.phase === 'seek'}
     <p class="line" data-testid="hot-cold-room-band">{lastBand ? bandLine(lastBand) : 'tap the board to start'}</p>
     <p class="taps">{view.round.tapsLeft} of {MAX_TAPS} taps left</p>
-    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to search" class:wait={!view.mine}>
+    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search, or press enter to search the middle" class:wait={!view.mine}>
       {#each view.round.guesses as g, i (i)}
         <span class="mark guess" data-testid="hot-cold-room-guess-{i}" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
       {/each}

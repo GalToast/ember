@@ -493,7 +493,8 @@
     display: flex;
     align-items: center;
     font-size: 11.5px;
-    color: rgba(255, 255, 255, 0.42);
+    /* measured 2026-12-17: rgba(255,255,255,.42) = ~3.9:1, below AA */
+    color: var(--ink-dim);
   }
 
   .mx-decks > summary {
@@ -569,8 +570,9 @@
 
   .mx-legend {
     margin: 0;
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.42);
+    font-size: 11px;
+    /* measured 2026-12-17: rgba(255,255,255,.42) on the dark surface = ~3.9:1, below AA */
+    color: var(--ink-dim);
     letter-spacing: 0.02em;
   }
 

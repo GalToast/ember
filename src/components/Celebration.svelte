@@ -1,5 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import { MODES } from '../lib/game.svelte';
+  /** Internal mode ids leaked into copy ('mixup'); always show the display name. */
+  const modeName = (m: string) => MODES.find((x) => x.id === m)?.name ?? m;
   import { onMount } from 'svelte';
   import type { Seed } from '../lib/seeds';
 
@@ -116,7 +119,7 @@
     const who = `${names.a || 'You'} & ${names.b || 'them'}`;
     const lines = [`Ember — ${who}`, ''.padEnd(30, '~'), ''];
     for (const n of history) {
-      lines.push(`${n.date} — ${n.cards} cards — ${n.mode}`);
+      lines.push(`${n.date} — ${n.cards} cards — ${modeName(n.mode)}`);
     }
     lines.push('', `${nights} night${nights === 1 ? '' : 's'}, ${totalCards} cards.`, 'Say them out loud.');
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
@@ -133,7 +136,7 @@
   <canvas class="ember-canvas" bind:this={canvas} aria-hidden="true"></canvas>
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
-    <h2 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h2>
+    <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if recap}
       <!-- recap slice 2: the same counted sentences as pause, reconciled with the reducer.
@@ -221,7 +224,7 @@
       <div class="history">
         <div class="h-label dim">your nights</div>
         {#each recent as n (n.date + n.mode)}
-          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
+          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {modeName(n.mode)}</span>
         {/each}
       </div>
     {/if}
@@ -257,7 +260,7 @@
     box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
-  h2 { font-size: clamp(28px, 5.6vmin, 52px); }
+  h1 { font-size: clamp(28px, 5.6vmin, 52px); }
   .stat {
     font-size: clamp(13px, 1.7vmin, 16px);
     letter-spacing: 0.08em;

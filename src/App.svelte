@@ -307,6 +307,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const kind = c.type === 'ice' ? 'warm-up' : c.type;
     cardAnnounce = `New ${kind} card. Heat ${c.level} of 10.`;
   });
+  // Screen changes swap whole components; when the focused control unmounts, focus
+  // falls to <body> and a keyboard/screen-reader user is stranded (audit 2026-12-17 #21).
+  // Move focus to the new screen's h1 ONLY when nothing else already took it - the
+  // safeword gate and the dialogs manage their own focus and must win.
+  $effect(() => {
+    void screen;
+    void tick().then(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const heading = document.querySelector<HTMLElement>('#app h1');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+  });
   let soft = $state(false);
   // UX-10(C) (audit 2026-11-10): stage mode — what the 'fullscreen for the TV' button
   // always promised. Fullscreen + a .stage-mode class on the app root; CSS fades the
@@ -358,12 +373,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
    * behave like the dialog it is: focus the first action on open, keep Tab inside, Escape closes and
    * returns focus to the star that opened it (2026-11-25).
    */
-  function dialogFocus(node: HTMLElement) {
+  function dialogFocus(node: HTMLElement, opts: { close: () => void; restore?: () => void } = { close: () => {} }) {
     const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
     const first = node.querySelector<HTMLElement>(sel);
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); relOpen = false; relStar?.focus(); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); opts.close(); opts.restore?.(); return; }
       if (e.key !== 'Tab') return;
       const items = [...node.querySelectorAll<HTMLElement>(sel)].filter((el) => !el.hasAttribute('disabled'));
       if (!items.length) return;
@@ -374,6 +389,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     node.addEventListener('keydown', onKey);
     return { destroy() { node.removeEventListener('keydown', onKey); } };
   }
+  // The dock's overflow sheet is the same kind of panel as the release popover and now
+  // gets the same treatment: a real modal dialog with focus inside and Escape to close
+  // (2026-12-17, audit item 2).
+  let dockMoreEl = $state<HTMLButtonElement | null>(null);
+  // The end-of-night confirm asks a destructive question after its trigger unmounted
+  // (the sheet closes first). Landing focus on the SAFE choice is what Privacy's delete
+  // arm already does (audit item 41).
+  let endKeepEl = $state<HTMLButtonElement | null>(null);
+  $effect(() => {
+    if (endArmed) void tick().then(() => endKeepEl?.focus());
+  });
   // UX-2 (audit 2026-11-10): 'End the night' is the most destructive action on the dock and
   // sat 22px from Next with no confirmation — one mis-tap ended the night. Arm-to-confirm:
   // first tap asks, second tap (or the confirm pill) ends. No modal — a dialog in bed
@@ -1180,7 +1206,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <Icon name="skip" /> <span class="lbl">Skip</span>
         </button>
         {#if relOpen && night.release && night.release.state === 'held'}
-          <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus>
+          <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus={{ close: () => (relOpen = false), restore: () => relStar?.focus() }}>
             <p class="rel-h dim">{(night.release.holder === 'a' ? names.a : names.b) || 'They'} hold{names.a || names.b ? 's' : ''} the release</p>
             {#if night.release.holder === night.turn}
               <button class="btn btn-ghost" onclick={giftRelease} data-testid="release-gift">Gift it — they decide</button>
@@ -1194,9 +1220,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-primary" onclick={next} data-testid="next">
           {commanding ? 'Done' : 'Next'} <Icon name="pass" />
         </button>
-        <button class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
+        <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
-          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-label="More actions">
+          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-label="More actions" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
             <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
@@ -1212,7 +1238,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
-            <button class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
+            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
           </div>
         {/if}
       {/if}
@@ -1225,7 +1251,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <!-- UI audit 2026-12-10 #9: the night's economy (request tokens, the release) had no
                on-device explanation — only title tooltips, which do not exist on touch. The pause
                screen is the night's manual: the dock legend lives here, at zero play-screen cost. -->
-          <p class="pause-legend dim">your dock — soften · skip · never again · request · games · next · end</p>
+          <p class="pause-legend dim">your dock — soften · skip · games · next · more (request, never again, end)</p>
           <div class="pause-recap" data-testid="pause-recap">
             {#if recapArc}
               <svg class="heat-arc" viewBox="0 0 280 44" preserveAspectRatio="none" role="img" aria-label={`heat across ${recapArc.points.length} card${recapArc.points.length === 1 ? '' : 's'} tonight`} data-testid="pause-heat-arc" data-points={recapArc.points.length}>
@@ -1672,8 +1698,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        gate decides — if card-fit/tap-targets go red, the hidden-label status quo
        stands with a third measurement behind it. */
     .dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
-    .dock .btn-ghost .lbl { font-size: 9px; line-height: 1.1; letter-spacing: 0.01em; }
-    .dock .retire .lbl { font-size: 8px; }
+    .dock .btn-ghost .lbl { font-size: 10px; line-height: 1.1; letter-spacing: 0.01em; }
+    .dock .retire .lbl { font-size: 10px; }
     .dock .btn-primary { padding: 10px 14px; }
     /* the separation survives as a divider, not as 14px of dead space */
     .dock .retire { margin-left: 6px; }
