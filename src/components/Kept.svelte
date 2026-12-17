@@ -167,7 +167,7 @@
       <ul>
         {#each book as entry (entry.at + entry.title)}
           <li>
-            <span class="kind">{entry.kind}</span>
+            <span class="kind">{({ night: 'a night', game: 'a game', life: 'a life' } as Record<string, string>)[entry.kind] ?? entry.kind}</span>
             <span class="title">{entry.title}</span>
             {#if entry.note}<span class="note"> — {noteText(entry.note)}</span>{/if}
           </li>

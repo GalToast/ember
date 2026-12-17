@@ -1,5 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import { MODES } from '../lib/game.svelte';
+  /** Internal mode ids leaked into copy ('mixup'); always show the display name. */
+  const modeName = (m: string) => MODES.find((x) => x.id === m)?.name ?? m;
   import { onMount } from 'svelte';
   import type { Seed } from '../lib/seeds';
 
@@ -116,7 +119,7 @@
     const who = `${names.a || 'You'} & ${names.b || 'them'}`;
     const lines = [`Ember — ${who}`, ''.padEnd(30, '~'), ''];
     for (const n of history) {
-      lines.push(`${n.date} — ${n.cards} cards — ${n.mode}`);
+      lines.push(`${n.date} — ${n.cards} cards — ${modeName(n.mode)}`);
     }
     lines.push('', `${nights} night${nights === 1 ? '' : 's'}, ${totalCards} cards.`, 'Say them out loud.');
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
@@ -221,7 +224,7 @@
       <div class="history">
         <div class="h-label dim">your nights</div>
         {#each recent as n (n.date + n.mode)}
-          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
+          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {modeName(n.mode)}</span>
         {/each}
       </div>
     {/if}
