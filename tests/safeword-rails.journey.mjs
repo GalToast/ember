@@ -31,15 +31,15 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
-await page.waitForTimeout(400);
+await page.locator('input').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
 await stepThroughSplash(page);
-await page.waitForTimeout(300);
+await page.getByTestId('mode-extreme').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 
 // Pick Extreme (auto-lifts ceiling to 8 → level>=7 cards in pool → safeword required)
 await page.getByTestId('mode-extreme').click({ timeout: 8000 });
-await page.waitForTimeout(400);
+await page.getByTestId('adult-consent').waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
 await acceptAdultConsent(page);
-await page.waitForTimeout(300);
+await page.getByTestId('safeword-hint').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 
 const hintVisible = await page.getByTestId('safeword-hint').isVisible().catch(() => false);
 check('safeword hint shows (required + missing)', hintVisible);
@@ -49,12 +49,12 @@ check('rails section VISIBLE at 600px height while safeword required (the bug)',
 
 // Open the disclosure and use the field like a person would
 await page.getByTestId('rails').locator('summary').click();
-await page.waitForTimeout(300);
+await page.getByTestId('safeword-input').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 const input = page.getByTestId('safeword-input');
 check('safeword input visible after opening rails', await input.isVisible());
 await input.click();
 await page.keyboard.type('ember');
-await page.waitForTimeout(300);
+await page.waitForFunction(() => document.querySelector('[data-testid="safeword-input"]')?.value === 'ember' && !document.querySelector('[data-testid="safeword-hint"]'), null, { timeout: 5000 }).catch(() => {});
 const val = await input.inputValue();
 check('safeword input accepts typing', val === 'ember', val);
 const hintAfter = await page.getByTestId('safeword-hint').count();
