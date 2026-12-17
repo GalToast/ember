@@ -25,15 +25,15 @@ const check = (name, cond, detail) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.waitForTimeout(500);
+  await page.locator('[data-testid="name-a"]').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   await page.locator('[data-testid="name-a"]').fill('Fred');
   await page.locator('input[placeholder="Their name"]').fill('Christen');
-  await page.waitForTimeout(600);
+  await page.locator('[data-testid="mode-extreme"]').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.locator('[data-testid="mode-extreme"]').click();
-  await page.waitForTimeout(800);
+  await page.locator('[data-testid="adult-consent"]').waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
   const consent = page.locator('[data-testid="adult-consent"]');
   if (await consent.count()) await consent.check();
-  await page.waitForTimeout(600);
+  await page.locator('[data-testid="safeword-hint"]').waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
 
   const hintShown = await page.waitForFunction(() =>
     !!document.querySelector('[data-testid="safeword-hint"]'), null, { timeout: 10000 })
@@ -46,7 +46,7 @@ const check = (name, cond, detail) => {
 
   // Path A (the user path #8449): follow the hint as presented.
   await page.locator('[data-testid="safeword-hint"]').click();
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => document.querySelector('details.rails-d')?.hasAttribute('open'), null, { timeout: 5000 }).catch(() => {});
   const railsOpen1 = await page.evaluate(() =>
     document.querySelector('details.rails-d')?.hasAttribute('open') ?? false);
   check('PATH A: hint opens the safety rails', railsOpen1, `was=${railsOpen0}`);
@@ -62,7 +62,7 @@ const check = (name, cond, detail) => {
   // Path B (regression): manual rails open still works.
   if (!railsOpen1) await page.locator('details.rails-d summary').click();
   await input.fill('').catch(() => {});
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelector('[data-testid="safeword-input"]')?.value === '', null, { timeout: 5000 }).catch(() => {});
   let typedB = false;
   try {
     await input.click({ timeout: 2500 });
