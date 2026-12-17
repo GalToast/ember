@@ -110,3 +110,9 @@ need the drag's own settled signal, not a fixed hold time — read the component
 | safeword-gate | 10 | `e78e7d1` |
 | insights | 10 | `4a15298` |
 | reducer-safeword (unit) | RNG-dependent setup | `21cfac3` |
+
+## Local probe gotchas (2026-12-17)
+
+- **tower-rooms needs `VITE_ROOMS_URL` in the build.** Without it the app silently falls back to `loopbackTransport` (in-memory + localStorage, per browser context), so the second phone's deep-link join can never see the first phone's room - phone B hangs on its 45s wait and the suite looks "env red". Build the probe preview with `VITE_ROOMS_URL=http://127.0.0.1:8891` (room store via `npm run rooms`) and verify the URL is in the bundle (`grep 8891 dist/assets/*.js`) before trusting any tower-rooms result.
+- **card-art-treatment needs its own APK-mode preview.** It self-SKIPs (exit 3) on the PWA battery; run `vite build --mode apk` + `vite preview --port 4403` and `BASE=http://127.0.0.1:4403`. Staged art must exist at `art-local/*.webp` (gitignored - worktrees need it symlinked from the main checkout).
+- **Two annotated fixed waits remain by policy** (`// KEPT ON PURPOSE`): strikeout's 800ms absence-proof hold and tower-rooms' 600ms hold-pull gesture (the hold's duration IS the interaction). Any other `waitForTimeout` in a journey suite is a gap.
