@@ -54,6 +54,15 @@
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.4);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* Ink stroke semantic tokens — tokenized from Blind Draw raw rgba values (2026-12-17) */
+  --ink-theirs: rgba(255, 255, 255, 0.42);
+  --ink-theirs-key: rgba(255, 255, 255, 0.45);
+  --glimpse-ink: rgba(255, 196, 107, 0.85);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --panel-tint: rgba(255, 255, 255, 0.03);
+  --glow-warm: rgba(255, 107, 53, 0.35);
+  --glow-warm-mid: rgba(255, 107, 53, 0.28);
+
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
 }
