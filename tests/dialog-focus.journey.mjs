@@ -27,20 +27,20 @@ page.on('pageerror', (e) => errors.push(e.message));
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
 await stepThroughSplash(page);
-await page.waitForTimeout(600);
+await page.getByTestId('name-a').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 await page.getByTestId('name-a').fill('Ava');
 await page.getByTestId('name-b').fill('Ben');
 // Adult consent renders only for adult vibes (mixup includes adult decks).
 await page.getByTestId('mode-mixup').click();
-await page.waitForTimeout(400);
+await page.getByTestId('adult-consent').waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
 await page.getByTestId('adult-consent').check();
 await page.getByTestId('start').click();
-await page.waitForTimeout(1500);
+await page.getByTestId('dock').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
 check('play reached', await page.getByTestId('card-announce').textContent().then((t) => !!t?.trim()).catch(() => false));
 
 // --- Release dialog: focus-in on open, Tab trap, Escape + restore.
 await page.getByTestId('release').click();
-await page.waitForTimeout(500);
+await page.getByTestId('release-pop').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 check('release pop opened', await page.getByTestId('release-pop').isVisible().catch(() => false));
 const inPop = () => page.evaluate(() => {
   const pop = document.getElementById('release-pop');
@@ -54,7 +54,7 @@ for (let i = 0; i < 6; i++) {
 }
 check('Tab cycles INSIDE release dialog (trap)', trapped);
 await page.keyboard.press('Escape');
-await page.waitForTimeout(400);
+await page.getByTestId('release-pop').waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
 const closed = await page.getByTestId('release-pop').isVisible().catch(() => false);
 check('Escape closes release dialog', !closed);
 const restored = await page.evaluate(() =>
@@ -63,7 +63,7 @@ check('Escape restores focus to the release star', restored);
 
 // --- Dock more-sheet: opens/closes via toggle (characterization).
 await page.getByTestId('dock-more').click();
-await page.waitForTimeout(400);
+await page.getByTestId('dock-sheet').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 check('dock sheet opens', await page.getByTestId('dock-sheet').isVisible().catch(() => false));
 const focusInSheet = await page.evaluate(() => {
   const sh = document.querySelector('[data-testid="dock-sheet"]');
@@ -71,7 +71,7 @@ const focusInSheet = await page.evaluate(() => {
 });
 console.log(`  NOTE dock-sheet focus-in on open: ${focusInSheet} (gap candidate — see board note)`);
 await page.getByTestId('dock-more').click();
-await page.waitForTimeout(300);
+await page.getByTestId('dock-sheet').waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
 check('dock sheet closes via toggle', !(await page.getByTestId('dock-sheet').isVisible().catch(() => false)));
 
 check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
