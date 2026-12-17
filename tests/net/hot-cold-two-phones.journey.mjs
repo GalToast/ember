@@ -49,8 +49,9 @@ check('a room can be created with its game', /^[A-Z2-9]{4}$/.test(created || '')
 for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   // the app only persists an identity once it creates or joins something, so make it do that from the UI
   await page.getByTestId('rooms-new').click();
+  await page.getByTestId('rooms-new-signal').waitFor({ state: 'visible', timeout: 8000 });
   await page.getByTestId('rooms-new-signal').click();
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('ember.identity.v1') || 'null')?.id, null, { timeout: 8000 });
   await page.evaluate(async ({ code, seat }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity after creating a room');
@@ -79,13 +80,13 @@ check('phone B is not asked to hide', (await B.getByTestId('hot-cold-room').getA
 await A.getByTestId('hot-cold-room-rung-close').click();
 const box = await A.getByTestId('hot-cold-room-field').boundingBox();
 await A.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.7);
-await A.waitForTimeout(150);
+await A.waitForTimeout(150); // KEPT ON PURPOSE: pointer-gesture settle; the click has no observable post-state before hide
 await A.getByTestId('hot-cold-room-hide').click();
-await A.waitForTimeout(1200);
+await A.waitForFunction(() => document.querySelector('[data-testid="hot-cold-room"]')?.getAttribute('data-phase') !== 'hide', null, { timeout: 15000 });
 check('phone A waits after hiding', (await A.getByTestId('hot-cold-room').getAttribute('data-phase')) !== 'hide');
 
 // ---- B seeks, and never sees the spot ---------------------------------------------------
-await B.waitForTimeout(1500);
+await B.waitForFunction(() => document.querySelector('[data-testid="hot-cold-room"]')?.getAttribute('data-phase') === 'seek', null, { timeout: 15000 });
 const bPhase = await B.getByTestId('hot-cold-room').getAttribute('data-phase');
 check('phone B is offered the search', bPhase === 'seek', bPhase);
 const bText = (await B.getByTestId('hot-cold-room').textContent()) || '';
@@ -94,15 +95,18 @@ check("B'S SCREEN HOLDS NO SPOT MARKER BEFORE A GUESS", (await B.getByTestId('ho
 
 const bbox = await B.getByTestId('hot-cold-room-field').boundingBox();
 await B.mouse.click(bbox.x + bbox.width * 0.85, bbox.y + bbox.height * 0.15);
-await B.waitForTimeout(1500);
+await B.waitForFunction(() => document.querySelector('[data-testid="hot-cold-room-guess-0"]') !== null, null, { timeout: 15000 });
 check('the guess appears on B as a marker', (await B.getByTestId('hot-cold-room-guess-0').count()) === 1);
 
 // ---- A answers -------------------------------------------------------------------------
-await A.waitForTimeout(1500);
+await A.waitForFunction(() => document.querySelector('[data-testid="hot-cold-room"]')?.getAttribute('data-phase') === 'adjudicate', null, { timeout: 15000 });
 check('phone A is asked to answer the tap', (await A.getByTestId('hot-cold-room').getAttribute('data-phase')) === 'adjudicate', await A.getByTestId('hot-cold-room').getAttribute('data-phase'));
 await A.getByTestId('hot-cold-room-answer').click();
-await A.waitForTimeout(1500);
-await B.waitForTimeout(1500);
+await B.waitForFunction(() => {
+  const el = document.querySelector('[data-testid="hot-cold-room-band"]');
+  const t = (el?.textContent || '').trim();
+  return t.length > 0 && /cold|freezing|warm|hot|found/i.test(t);
+}, null, { timeout: 15000 });
 const band = await B.getByTestId('hot-cold-room-band').textContent();
 check('phone B receives a band, not a bearing', /cold|freezing|warm|hot|found/i.test(band || ''), band);
 

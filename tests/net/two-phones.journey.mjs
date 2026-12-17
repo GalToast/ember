@@ -95,7 +95,7 @@ await setDial(A, 'heat', 9);
 await setDial(A, 'pace', 2);
 await setDial(A, 'closeness', 4);
 await A.getByTestId('signal-room-set').click();
-await A.waitForTimeout(1200);
+await A.waitForFunction(() => document.querySelector('[data-testid="signal-room"]')?.getAttribute('data-phase') === 'waiting-on-them', null, { timeout: 15000 });
 // the stored turn is what the home screen reads between sessions: after A sets, it must say B's move
 {
   // propagation is asynchronous (SSE), so poll rather than sample once: the claim is "eventually it says B's move"
@@ -108,7 +108,7 @@ await A.waitForTimeout(1200);
   for (let i = 0; i < 20; i++) {
     storedB = await readTurn();
     if (storedB === 'b') break;
-    await B.waitForTimeout(250);
+    await B.waitForTimeout(250); // KEPT ON PURPOSE: polling cadence for store propagation, not a UI settle
   }
   check("B's stored room says it is B's move (the home screen can answer it)", storedB === 'b', storedB);
 }
@@ -116,7 +116,7 @@ await A.waitForTimeout(1200);
 check('phone A now waits for B to read it', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await A.getByTestId('signal-room').getAttribute('data-phase'));
 
 // ---- B sees the handover, WITHOUT the target ---------------------------------------------
-await B.waitForTimeout(1500);
+await B.waitForFunction(() => document.querySelector('[data-testid="signal-room"]')?.getAttribute('data-phase') === 'guess', null, { timeout: 15000 });
 const bPhase = await B.getByTestId('signal-room').getAttribute('data-phase');
 check('phone B is offered the read', bPhase === 'guess', bPhase);
 check('phone B is given two dials, marked as given', (await B.locator('[data-testid^="signal-room-given-"]').count()) === 2);
@@ -132,15 +132,22 @@ check('but the prompt is, so they know what is being read', bText.length > 40);
 // ---- B reads it --------------------------------------------------------------------------
 await setDial(B, 'closeness', 3);
 await B.getByTestId('signal-room-guess').click();
-await B.waitForTimeout(1200);
+await B.waitForFunction(() => document.querySelector('[data-testid="signal-room"]')?.getAttribute('data-phase') === 'waiting-on-them', null, { timeout: 15000 });
 check('phone B waits for the reveal', (await B.getByTestId('signal-room').getAttribute('data-phase')) === 'waiting-on-them', await B.getByTestId('signal-room').getAttribute('data-phase'));
 
 // ---- A reveals ---------------------------------------------------------------------------
-await A.waitForTimeout(1500);
+await A.waitForFunction(() => document.querySelector('[data-testid="signal-room"]')?.getAttribute('data-phase') === 'reveal', null, { timeout: 15000 });
 check('phone A is offered the reveal once B has read it', (await A.getByTestId('signal-room').getAttribute('data-phase')) === 'reveal', await A.getByTestId('signal-room').getAttribute('data-phase'));
 await A.getByTestId('signal-room-reveal').click();
-await A.waitForTimeout(1500);
-await B.waitForTimeout(1500);
+await Promise.all([
+  A.waitForFunction(() => /round 1/.test(document.querySelector('[data-testid="signal-room-history"]')?.textContent || ''), null, { timeout: 15000 }),
+  B.waitForFunction(() => /round 1/.test(document.querySelector('[data-testid="signal-room-history"]')?.textContent || ''), null, { timeout: 15000 }),
+]);
+// roles swap only after the reveal lands on both phones - wait for the phase flip, not a fixed sleep
+await Promise.all([
+  A.waitForFunction(() => document.querySelector('[data-testid="signal-room"]')?.getAttribute('data-phase') === 'waiting-on-them', null, { timeout: 15000 }),
+  B.waitForFunction(() => document.querySelector('[data-testid="signal-room"]')?.getAttribute('data-phase') === 'psychic', null, { timeout: 15000 }),
+]);
 
 // ---- both phones agree -------------------------------------------------------------------
 const aHist = (await A.getByTestId('signal-room-history').textContent()) || '';
@@ -159,7 +166,7 @@ check('and phone A is waiting on it', aNext === 'waiting-on-them', aNext);
 {
   const link = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await link.goto(`${BASE}/?nodemo&staticDev=1&room=${code}`, { waitUntil: 'networkidle' });
-  await link.waitForTimeout(1200);
+  await link.waitForFunction(() => document.querySelector('[data-testid="games-hub"]') || document.querySelector('[data-testid="hub-room-error"]'), null, { timeout: 15000 });
   // this third phone has never joined, so the honest outcome is the hub with a plain message — never a broken screen
   check('a room link lands on the hub, not the splash', (await link.getByTestId('games-hub').count()) === 1);
   const told = await link.getByTestId('hub-room-error').count();

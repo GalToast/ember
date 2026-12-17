@@ -34,9 +34,9 @@ check('a blind-draw room can be created', /^[A-Z2-9]{4}$/.test(code || ''), code
 for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   // the app only persists an identity when it creates something, so make it do that from the UI first
   await page.getByTestId('rooms-new').click();
-  await page.waitForTimeout(200);
+  await page.getByTestId('rooms-new-signal').waitFor({ state: 'visible', timeout: 8000 });
   await page.getByTestId('rooms-new-signal').click();
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('ember.identity.v1') || 'null')?.id, null, { timeout: 8000 });
   await page.evaluate(async ({ code, seat, store }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity');
@@ -55,7 +55,7 @@ const draw = async (page, fx, fy) => {
   await page.mouse.down();
   for (let i = 0; i < 8; i++) await page.mouse.move(box.x + box.width * (fx + i * 0.04), box.y + box.height * (fy + i * 0.03));
   await page.mouse.up();
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(150); // KEPT ON PURPOSE: pointer-gesture settle (stroke registration is not observable); the gesture's duration IS the interaction
 };
 
 check('the drawer is asked to draw', (await A.getByTestId('blind-draw-room').getAttribute('data-phase')) === 'draw');
@@ -66,8 +66,7 @@ check('both phones show the SAME word', wordA === wordB && wordA.length > 3, { w
 
 await draw(A, 0.3, 0.3);
 await A.getByTestId('blind-draw-room-done').click();
-await A.waitForTimeout(1200);
-await B.waitForTimeout(1200);
+await B.waitForFunction(() => document.querySelector('[data-testid="blind-draw-room"]')?.getAttribute('data-phase') === 'copy', null, { timeout: 15000 });
 check('the copier is offered the copy', (await B.getByTestId('blind-draw-room').getAttribute('data-phase')) === 'copy', await B.getByTestId('blind-draw-room').getAttribute('data-phase'));
 check("THE COPIER'S SCREEN HAS NO TRACE OF THE SHAPE", (await B.locator('[data-testid="blind-draw-room-compare"]').count()) === 0);
 const leaked = await B.evaluate(async ({ code, store }) => {
@@ -78,14 +77,12 @@ check('THE STROKE ARRIVES AS A TOMBSTONE, NOT A PAYLOAD', leaked === 0, leaked);
 
 await draw(B, 0.32, 0.32);
 await B.getByTestId('blind-draw-room-done').click();
-await B.waitForTimeout(1200);
-await A.waitForTimeout(1200);
+await A.waitForFunction(() => document.querySelector('[data-testid="blind-draw-room"]')?.getAttribute('data-phase') === 'judge', null, { timeout: 15000 });
 check('the drawer is asked to judge', (await A.getByTestId('blind-draw-room').getAttribute('data-phase')) === 'judge', await A.getByTestId('blind-draw-room').getAttribute('data-phase'));
 check('the drawer sees both lines', (await A.locator('[data-testid="blind-draw-room-compare"] polyline').count()) === 2);
 check('all three bands are offered', (await A.locator('[data-testid^="blind-draw-room-band-"]').count()) === 3);
 await A.getByTestId('blind-draw-room-band-close').click();
-await A.waitForTimeout(1400);
-await B.waitForTimeout(1400);
+await B.waitForFunction(() => /close/.test(document.querySelector('[data-testid="blind-draw-room-history"]')?.textContent || ''), null, { timeout: 15000 });
 const histB = (await B.getByTestId('blind-draw-room-history').textContent()) || '';
 check('the verdict reaches the copier with no machine score', /close/.test(histB) && !/%/.test(histB), histB.replace(/\s+/g, ' ').slice(0, 90));
 check('the round is in both histories', (await A.locator('[data-testid="blind-draw-room-history"] .hrow').count()) >= 1);

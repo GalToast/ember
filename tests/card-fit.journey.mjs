@@ -28,7 +28,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  await page.getByTestId('start').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   // Seed both global and live night state so the night is never empty
   await page.evaluate(() => {
     localStorage.setItem('ember.v1', JSON.stringify({
@@ -56,14 +56,21 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   });
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(500);
+  await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   // Resume the night (proven pattern from verify-ember-p1p2.mjs): target the VISIBLE BUTTON,
   // not a text node — the setup copy also contains the word 'tonight'.
   const resume = page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
   check('resume offer visible', await resume.count() > 0);
   if (await resume.count()) await resume.click();
   await page.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(400);
+await page.evaluate(() => document.fonts?.ready).catch(() => {});
+await page.waitForFunction(() => {
+  const c = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+  const t = document.querySelector('.textscroll')?.getBoundingClientRect();
+  const now = [c?.bottom, t?.bottom, t?.height].join(',');
+  if (window.__cfLast === now) window.__cfStable = (window.__cfStable || 0) + 1; else { window.__cfLast = now; window.__cfStable = 0; }
+  return window.__cfStable >= 10;
+}, null, { timeout: 10000, polling: 50 }).catch(() => {});
 
   // Check the card is visible and has the expected content
   const card = page.locator('[data-testid="card"]');
@@ -141,11 +148,18 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
   });
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.waitForTimeout(500);
+  await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   const resume2 = page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first();
   if (await resume2.count()) await resume2.click();
   await page.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(400);
+await page.evaluate(() => document.fonts?.ready).catch(() => {});
+await page.waitForFunction(() => {
+  const c = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
+  const t = document.querySelector('.textscroll')?.getBoundingClientRect();
+  const now = [c?.bottom, t?.bottom, t?.height].join(',');
+  if (window.__cfLast === now) window.__cfStable = (window.__cfStable || 0) + 1; else { window.__cfLast = now; window.__cfStable = 0; }
+  return window.__cfStable >= 10;
+}, null, { timeout: 10000, polling: 50 }).catch(() => {});
   const ringCardClass = (await page.locator('[data-testid="card"]').first().getAttribute('class')) || '';
   check('ring-form card is not texty', !ringCardClass.includes('texty'), ringCardClass);
   const ringMetrics = await page.evaluate(() => {

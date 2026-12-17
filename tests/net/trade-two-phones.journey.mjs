@@ -45,7 +45,7 @@ check('a trade room can be created', /^[A-Z2-9]{4}$/.test(created || ''), create
 for (const [page, seat] of [[A, 'a'], [B, 'b']]) {
   await page.getByTestId('rooms-new').click();
   await page.getByTestId('rooms-new-signal').click();
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('ember.identity.v1') || 'null')?.id, null, { timeout: 10000 });
   await page.evaluate(async ({ code, seat }) => {
     const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
     if (!id?.id) throw new Error('no identity');
@@ -70,32 +70,31 @@ check('phone A can reorder privately', (await A.locator('[data-testid^="trade-ro
 const ids = await A.locator('[data-testid^="trade-room-up-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('trade-room-up-', '')));
 await A.getByTestId(`trade-room-up-${ids[2]}`).click();
 await A.getByTestId(`trade-room-up-${ids[2]}`).click();
-await A.waitForTimeout(200);
+await A.waitForFunction((id) => document.querySelector(`[data-testid^="trade-room-up-"]`)?.getAttribute('data-testid') === `trade-room-up-${id}`, ids[2], { timeout: 5000 });
 await A.getByTestId('trade-room-rank-done').click();
-await A.waitForTimeout(900);
+await A.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'pick', null, { timeout: 10000 });
 check('ranking moves A to the pick', (await A.getByTestId('trade-room').getAttribute('data-phase')) === 'pick', await A.getByTestId('trade-room').getAttribute('data-phase'));
 const aPick = ids[2];
 await A.getByTestId(`trade-room-pick-${aPick}`).click();
-await A.waitForTimeout(900);
+await A.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'waiting', null, { timeout: 10000 });
 check('A waits after picking', (await A.getByTestId('trade-room').getAttribute('data-phase')) === 'waiting', await A.getByTestId('trade-room').getAttribute('data-phase'));
 
 // ---- B ranks and picks the SAME prompt ----------------------------------------------------
 await B.getByTestId('trade-room-rank-done').click();
-await B.waitForTimeout(900);
+await B.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'pick', null, { timeout: 10000 });
 await B.getByTestId(`trade-room-pick-${aPick}`).click();
-await B.waitForTimeout(1200);
 
 // ---- A opens (first revealer alternates: round 0 is A) -----------------------------------
-await A.waitForTimeout(1000);
+await A.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'reveal', null, { timeout: 15000 });
 check('A is offered the publish once both picks are in', (await A.getByTestId('trade-room').getAttribute('data-phase')) === 'reveal', await A.getByTestId('trade-room').getAttribute('data-phase'));
 await A.getByTestId('trade-room-publish').click();
-await A.waitForTimeout(1200);
-
-await B.waitForTimeout(1200);
+await B.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'reveal', null, { timeout: 15000 });
 check('B is offered the publish after A', (await B.getByTestId('trade-room').getAttribute('data-phase')) === 'reveal', await B.getByTestId('trade-room').getAttribute('data-phase'));
 await B.getByTestId('trade-room-publish').click();
-await A.waitForTimeout(1500);
-await B.waitForTimeout(1500);
+await Promise.all([
+  A.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'resolved', null, { timeout: 15000 }),
+  B.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-phase') === 'resolved', null, { timeout: 15000 }),
+]);
 
 // ---- both agree the round is settled, and each scores from their OWN list ------------------
 const aHist = (await A.getByTestId('trade-room-history').textContent()) || '';
@@ -104,8 +103,10 @@ const bHist = (await B.getByTestId('trade-room-history').textContent()) || '';
 check('the outcome is on screen, not jumped past', (await A.getByTestId('trade-room').getAttribute('data-phase')) === 'resolved' && (await B.getByTestId('trade-room').getAttribute('data-phase')) === 'resolved');
 check('both phones name the outcome', (await A.getByTestId('trade-room-outcome').count()) === 1 && (await B.getByTestId('trade-room-outcome').count()) === 1);
 await B.getByTestId('trade-room-next').click();
-await A.waitForTimeout(1300);
-await B.waitForTimeout(1300);
+await Promise.all([
+  A.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-round') === '1', null, { timeout: 15000 }),
+  B.waitForFunction(() => document.querySelector('[data-testid="trade-room"]')?.getAttribute('data-round') === '1', null, { timeout: 15000 }),
+]);
 check('one phone turns the page and BOTH advance', (await A.getByTestId('trade-room').getAttribute('data-round')) === '1' && (await B.getByTestId('trade-room').getAttribute('data-round')) === '1', { a: await A.getByTestId('trade-room').getAttribute('data-round'), b: await B.getByTestId('trade-room').getAttribute('data-round') });
 
 check('both phones show round 1 as agreed', /r1\s*agreed/.test(aHist.replace(/\s+/g, ' ')) && /r1\s*agreed/.test(bHist.replace(/\s+/g, ' ')), { aHist, bHist });

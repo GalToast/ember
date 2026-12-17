@@ -26,7 +26,7 @@ function check(name, cond, detail) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.querySelectorAll('button, input').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // splash-first boot
   check('loads without console/page errors', errors.length === 0, errors[0] || '');
 
@@ -39,7 +39,7 @@ function check(name, cond, detail) {
   }
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(400);
+await page.locator('[data-testid="card"] .text').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
 
   // 2. play to a card, then advance twice and assert a resume offer exists
   for (let guard = 0; guard < 4; guard++) {
@@ -48,7 +48,7 @@ function check(name, cond, detail) {
     await page.keyboard.press('Space').catch(() => {});
     const anyBtn = page.locator('button:visible').first();
     if (await anyBtn.count()) await anyBtn.click();
-    await page.waitForTimeout(350);
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="card"]').length > 0, null, { timeout: 3000 }).catch(() => {});
   }
   const firstCard = await page.locator('[data-testid="card"] .text').first().textContent().catch(() => null);
   check('a card was dealt', !!firstCard, (firstCard || '').slice(0, 40));
@@ -58,7 +58,7 @@ function check(name, cond, detail) {
   const beforeText = firstCard;
   if (await nextBtn.count()) {
     await nextBtn.click();
-    await page.waitForTimeout(350);
+await page.waitForFunction((before) => { const el = document.querySelector('[data-testid="card"] .text'); return el && (el.textContent || '').trim() !== before; }, beforeText, { timeout: 8000 }).catch(() => {});
     const secondText = await page.locator('[data-testid="card"] .text').first().textContent();
     check('advance deals a different card (no immediate repeat)', secondText !== beforeText, `${(secondText || '').slice(0, 30)}`);
   } else {
@@ -69,7 +69,7 @@ function check(name, cond, detail) {
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2 - 140, box.y + box.height / 2, { steps: 6 });
       await page.mouse.up();
-      await page.waitForTimeout(400);
+      await page.waitForFunction((before) => { const el = document.querySelector('[data-testid="card"] .text'); return el && (el.textContent || '').trim() !== before; }, beforeText, { timeout: 8000 }).catch(() => {});
     }
   }
 
@@ -86,7 +86,7 @@ function check(name, cond, detail) {
   // 5. reload -> quick-continue prompt, then continue and assert NO repeats
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(600);
+  await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   const resumeVisible = await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).count();
   check('offer to resume after reload', resumeVisible > 0, `${resumeVisible} visible button(s)`);
   // ROUND-4 #8 (2026-12-12): with a resumable night present, the new-night form must be
@@ -96,15 +96,15 @@ function check(name, cond, detail) {
   check('new-night names collapsed by default', !(await page.getByTestId('names').isVisible()));
   if ((await freshToggle.count()) > 0) {
     await freshToggle.click();
-    await page.waitForTimeout(300);
+    await page.getByTestId('names').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     check('toggle reveals new-night form', await page.getByTestId('names').isVisible());
     await freshToggle.click();
-    await page.waitForTimeout(300);
+    await page.getByTestId('names').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     check('toggle re-collapses new-night form', !(await page.getByTestId('names').isVisible()));
   }
   if (resumeVisible > 0) {
     await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().click();
-    await page.waitForTimeout(600);
+    await page.locator('[data-testid="card"] .text').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
     const resumedCard = await page.locator('[data-testid="card"] .text').first().textContent().catch(() => null);
     check('resume returns to play without errors', !errors.some((e) => e.includes('pageerror')), errors[0] || '');
     const liveIds = await page.evaluate(() => {

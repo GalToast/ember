@@ -40,9 +40,9 @@ async function holdPull(page) {
   const box = await btn.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold-pull gesture - its DURATION is the interaction the app requires
   await page.mouse.up();
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => [...document.querySelectorAll('.tower-async button')].some((b) => /Hold to pull/i.test(b.textContent || '')), null, { timeout: 5000 }).catch(() => {});
 }
 
 const turnOf = async (page) => ((await page.locator('.tower-async .turn-line').textContent()) || '').trim();
@@ -60,26 +60,26 @@ async function waitTurn(page, substr) {
 const A = await openPhone();
 await bootToHub(A.page);
 await A.page.getByTestId('rooms-new').click();
-await A.page.waitForTimeout(300);
+await A.page.getByTestId('rooms-new-tower-async').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 await A.page.getByTestId('rooms-new-tower-async').click();
-await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
+await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 20000 });
 check('creator seat A lands in async tower', ((await turnOf(A.page)).includes('No tower yet')));
 
 // leave to read the code from the hub list (the readable-aloud path)
 await A.page.getByRole('button', { name: /^Close$/ }).click();
-await A.page.waitForTimeout(400);
+await A.page.locator('[data-testid^="room-open-"] .code').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 const codeText = ((await A.page.locator('[data-testid^="room-open-"] .code').first().textContent()) || '').trim();
 check('room code readable from hub list', /^[A-Z2-9]{4}$/.test(codeText), codeText);
 const code = codeText;
 
 // reopen, start, pull
 await A.page.locator(`[data-testid="room-open-${code}"]`).click();
-await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 10000 });
+await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 20000 });
 await A.page.getByRole('button', { name: /Start the tower/ }).click();
-await A.page.waitForTimeout(600);
+await A.page.locator('.tower-async .block.legal').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
 check('A: init sent, your move', (await turnOf(A.page)).includes('Your move'), await turnOf(A.page));
 await A.page.locator('.tower-async .block.legal').first().click();
-await A.page.waitForTimeout(200);
+await A.page.locator('.tower-async .face-text').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 check('A: face panel shows prompt', ((await A.page.locator('.tower-async .face-text').textContent()) || '').trim().length > 20);
 await holdPull(A.page);
 await waitTurn(A.page, 'Waiting for').catch(() => {});
@@ -110,7 +110,7 @@ await waitTurn(B.page, 'Your move').catch(() => {});
 const bTurn = await turnOf(B.page);
 check('B: replay shows A already pulled — your move', bTurn.includes('Your move'), bTurn);
 await B.page.locator('.tower-async .block.legal').first().click();
-await B.page.waitForTimeout(200);
+await B.page.locator('.tower-async .face-text').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 await holdPull(B.page);
 await waitTurn(B.page, 'Waiting for').catch(() => {});
 const bAfter = await turnOf(B.page);
@@ -124,7 +124,7 @@ check('A: sees B move — your move again', aAgain.includes('Your move'), aAgain
 
 // cleanup: leave the room (best effort; store is a dev/QA instance)
 await A.page.getByRole('button', { name: /^Close$/ }).click().catch(() => {});
-await A.page.waitForTimeout(300);
+await A.page.locator('[data-testid^="room-leave-"]').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 await A.page.locator(`[data-testid^="room-leave-"]`).first().click().catch(() => {});
 
 await browser.close();

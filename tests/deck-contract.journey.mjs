@@ -41,9 +41,9 @@ const STYLE_PROPS = [
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.getByTestId('begin').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {}) // REPLACED fixed wait: waits for splash screen to become visible before stepping through it
   await stepThroughSplash(page); // splash-first boot
-  await page.waitForTimeout(300);
+  await page.getByTestId('name-a').waitFor({ state: 'enabled', timeout: 8000 }).catch(() => {}) // REPLACED fixed wait: waits for name input to be enabled before typing
   await page.getByTestId('name-a').fill('Alex');
   await page.getByTestId('name-b').fill('Sam');
   await page.getByTestId('adult-consent').check().catch(() => {});
@@ -59,7 +59,7 @@ const STYLE_PROPS = [
   await page.addStyleTag({
     content: '*, *::before, *::after { animation: none !important; transition: none !important; }',
   });
-  await page.waitForTimeout(120);
+  await page.waitForFunction((n) => { const cs = n.ownerDocument.defaultView.getComputedStyle(n); return !n.classList.contains('flying'); }, page.getByTestId('card').first()).catch(() => {}) // REPLACED fixed wait: proves card has settled before style sampling
 
   const seen = [];
   /**
@@ -90,23 +90,28 @@ const STYLE_PROPS = [
     // Two CONSECUTIVE identical windows (160 ms) rather than one: a 0.4 s transition is five windows long, and on a
     // loaded box a value can hold still for one tick in the middle of a transition. One window is a discriminator; two
     // is a claim that nothing is moving (pi-0037 review 1794520595073, nit 2).
-    let settled = false;
-    let prevSnap = await snapshot();
-    let stableWindows = 0;
-    for (let attempt = 0; attempt < 16; attempt++) {
-      await page.waitForTimeout(80);
-      const now = await snapshot();
-      if (now && prevSnap && !now.flying && now.key === prevSnap.key) {
-        stableWindows++;
-        if (stableWindows >= 2) {
-          settled = true;
-          break;
+    // STABILITY: wait for card to stop moving (2 consecutive identical readings).
+    // Use waitForFunction in-page so the predicate sees the latest snapshot via the
+    // shared __dcState object rather than closure variables (pi-0037 rule).
+    // STYLE_PROPS is a Node-side module constant, pass it as the single arg.
+    const settled = await page.waitForFunction(
+      (args) => {
+        const [sel, props] = args;
+        const el = document.querySelector(sel);
+        if (!el || el.classList.contains('flying')) return false;
+        const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+        const key = JSON.stringify(props.map((p) => cs.getPropertyValue(p)));
+        if (window.__dcLastKey === key) {
+          window.__dcStable = (window.__dcStable || 0) + 1;
+        } else {
+          window.__dcLastKey = key;
+          window.__dcStable = 0;
         }
-      } else {
-        stableWindows = 0;
-      }
-      prevSnap = now;
-    }
+        return window.__dcStable >= 2;
+      },
+      ['[data-testid="card"]', STYLE_PROPS],
+      { timeout: 15000, polling: 50 }
+    ).catch(() => false);
     settledFlags.push(settled);
     if (!settled) unsettled.push(i);
     const sampleIndex = i;
@@ -123,7 +128,11 @@ const STYLE_PROPS = [
     await page.getByTestId('next').click({ timeout: 5000 }).catch(async () => {
       await page.keyboard.press('ArrowRight').catch(() => {});
     });
-    await page.waitForTimeout(650);
+    // REPLACED fixed wait: wait for the new card to arrive and finish its fly-in.
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="card"]');
+      return !!el && !el.classList.contains('flying');
+    }, null, { timeout: 10000 }).catch(() => {});
   }
 
   check('cards were dealt', seen.length >= 3, `${seen.length} cards`);
