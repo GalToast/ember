@@ -226,6 +226,6 @@
   @media (max-height: 480px) and (min-width: 640px) {
     .trade { gap: 6px; padding: 8px 14px; }
     .panel { margin-top: 0; }
-    .mv { min-width: 44px; min-height: 40px; }
+    .mv { min-width: 44px; min-height: 44px; }
   }
 </style>
