@@ -9,6 +9,7 @@
  */
 
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,7 +26,18 @@ const check = (name, ok, detail) => {
   }
 };
 
-const PORT = 8795;
+// 8795 is the documented dev PHP API port (`php -S 127.0.0.1:8795 -t .`;
+// Vite proxies /api* there). Never hardcode it: a lane with PHP on that port
+// makes waitForServer() see a PHP 404 as "server boots", then POSTs would hit
+// PHP ('Not found: /room') -> JSON.parse SyntaxError + Node crash. Bind an
+// ephemeral port (or ROOM_TEST_PORT when set explicitly) instead.
+async function freePort() {
+  return new Promise((resolve) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+const PORT = Number(process.env.ROOM_TEST_PORT) || await freePort();
 const STORE = mkdtempSync(join(tmpdir(), 'ember-rooms-privacy-'));
 const BASE = `http://127.0.0.1:${PORT}`;
 
