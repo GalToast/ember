@@ -61,7 +61,7 @@ check('the two objectives differ (deliberate tension)', objA !== objB, `${objA} 
 check('player one\'s objective is gone from the DOM', (await page.getByTestId('life-obj-a').count()) === 0);
 
 await page.getByTestId('life-begin').click();
-await page.waitForTimeout(250);
+await page.waitForFunction(() => { const el = document.querySelector('[data-testid="life"]'); return el && el.getAttribute('data-phase') === 'decide'; }, null, { timeout: 8000 }).catch(() => {});
 check('the life begins on a chapter', (await page.getByTestId('life').getAttribute('data-phase')) === 'decide');
 
 // ---- play it out: both partners choose, close, advance ------------------------------
@@ -80,13 +80,13 @@ for (let i = 0; i < 30; i++) {
     await page.getByTestId('life-b-' + (split ? 1 : 0)).click();
     await page.getByTestId('life-close-chapter').click();
     chapters++;
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => { const el = document.querySelector('[data-testid="life"]'); return el && el.getAttribute('data-phase') === 'chapter'; }, null, { timeout: 5000 }).catch(() => {});
   } else if (phase === 'chapter') {
     sawOutcome = true;
     const meters = await page.getByTestId('life-res-closeness').textContent();
     check('the chapter shows the shared meters', /^\d+$/.test((meters || '').trim()), meters);
     await page.getByTestId('life-next').click();
-    await page.waitForTimeout(120);
+    await page.waitForFunction(() => { const el = document.querySelector('[data-testid="life"]'); return el && el.getAttribute('data-phase') !== 'chapter'; }, null, { timeout: 5000 }).catch(() => {});
   } else {
     break;
   }
@@ -106,7 +106,7 @@ if (endPhase === 'end') {
   check('both secret objectives are revealed at the end', objectives === 2, objectives);
   check('the record asks one question', ((await page.getByTestId('life-question').textContent()) || '').trim().endsWith('?'));
   await page.getByTestId('life-again').click();
-  await page.waitForTimeout(200);
+  await page.getByTestId('life-obj-a').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('another life returns to the veils', (await page.getByTestId('life-obj-a').count()) === 1);
 }
 
@@ -122,7 +122,7 @@ if (endPhase === 'end') {
   if (showedCarry) {
     check('and offers one-tap forget', (await page.getByTestId('life-carry-clear').count()) === 1);
     await page.getByTestId('life-carry-clear').click();
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => localStorage.getItem('ember:life:carry') === null, null, { timeout: 5000 }).catch(() => {});
     check('forgetting wipes the table', (await page.evaluate(() => localStorage.getItem('ember:life:carry'))) === null);
     check('and the line disappears', (await page.getByTestId('life-carry').count()) === 0);
   }
