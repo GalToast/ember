@@ -39,7 +39,7 @@ async function fresh(page, { mode = 'mixup', heat = 6, custom = null, nights = n
   // Always tap the vibe: first load now preselects only NON-ADULT decks (audit
   // 2026-12-14 #4), so the vibe tap is what brings the adult decks + consent gate in.
   await page.getByTestId(`mode-${mode}`).click();
-  await page.waitForTimeout(120);
+  await page.getByTestId('heat-matrix-track').waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
   // The <select> is gone (2026-11-28): the matrix rail is the ONE edge control, so the test drives the real
   // slider. Keyboard is the deterministic way in — pointer drags are covered by setup-item1.
   const rail = page.getByTestId('heat-matrix-track');
@@ -68,7 +68,7 @@ async function start(page, opts = {}) {
   await setSafeword(page);
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(350);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
   const splash = page.getByTestId('begin');
   if (await splash.count()) await splash.click();
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
@@ -127,7 +127,7 @@ const timedCard = [{
   await page.getByTestId('adult-consent').check();
   await setSafeword(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(350);
+  await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
   if (await page.getByTestId('begin').count()) await page.getByTestId('begin').click();
   await page.waitForSelector('[data-testid="dock"]');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
@@ -161,11 +161,11 @@ const timedCard = [{
   await page.getByTestId('pause').click();
   const pausedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('pause overlay is visible', await page.getByTestId('pause-overlay').isVisible());
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(2200); // KEPT ON PURPOSE: only real elapsed time can prove the paused timer does NOT decrement
   const stillPaused = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('timer does not decrement while paused', pausedAt === stillPaused, `${pausedAt} -> ${stillPaused}`);
   await page.getByTestId('pause-resume').click();
-  await page.waitForTimeout(1300);
+  await page.waitForFunction((p) => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining < p, pausedAt, { timeout: 8000 }).catch(() => {});
   const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('timer resumes after pause', resumed < pausedAt, `${pausedAt} -> ${resumed}`);
   await page.reload({ waitUntil: 'networkidle' });
@@ -214,14 +214,14 @@ const timedCard = [{
   check('diagnostics says storage available', /Storage available: yes/.test((await page.getByTestId('diag-storage').textContent()) || ''));
   await page.evaluate(() => localStorage.setItem('ember.counters', JSON.stringify({ nightsStarted: 0, nightsCompleted: 0, nightsAbandoned: 0, lastCardReached: 0, returningSessions: 0, coachSeen: 0, coachDismissed: 0, strikeToggles: 0, installPromptShown: 0, installAccepted: 0 })));
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page).catch(() => {});
   await page.getByTestId('privacy-open').click();
   await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
   check('comprehension line absent at zero counters', (await page.getByTestId('diag-comprehension').count()) === 0);
   await page.evaluate(() => localStorage.setItem('ember.counters', JSON.stringify({ nightsStarted: 1, nightsCompleted: 1, nightsAbandoned: 0, lastCardReached: 3, returningSessions: 0, coachSeen: 2, coachDismissed: 1, strikeToggles: 3, installPromptShown: 1, installAccepted: 0 })));
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page).catch(() => {});
   await page.getByTestId('privacy-open').click();
   await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
@@ -237,7 +237,7 @@ const timedCard = [{
     localStorage.setItem('ember.v1', JSON.stringify(p));
   });
   await page.getByTestId('privacy-import').setInputFiles(exportPath);
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => { const n = JSON.parse(localStorage.getItem('ember.v1') || '{}').names; return !!n && n.a === 'Fred' && n.b === 'Christen'; }, null, { timeout: 8000 }).catch(() => {});
   const restoredNames = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').names);
   check('import restores private data', restoredNames.a === 'Fred' && restoredNames.b === 'Christen', JSON.stringify(restoredNames));
   check('import preserves raw scalar stores', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === '1'));
@@ -248,7 +248,7 @@ const timedCard = [{
   check('delete arm says it cannot be undone', /can('t|not) be undone|cannot be undone/i.test(armedText), armedText.trim().slice(0, 120));
   check('delete arm points at Export first', /export/i.test(armedText), armedText.trim().slice(0, 120));
   await page.getByTestId('privacy-delete-confirm').click();
-  await page.waitForTimeout(300);
+  await page.getByTestId('privacy-delete').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   // Post-delete the app may immediately re-create EMPTY defaults (fresh identity/book);
   // the privacy guarantee is content, not key-count: no nights, names, rooms or counters survive.
   check('delete-all clears every Ember store', await page.evaluate(() => {
