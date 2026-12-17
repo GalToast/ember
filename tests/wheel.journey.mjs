@@ -65,16 +65,16 @@ const SEGMENT_OUTCOME = {
   });
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  await page.getByTestId('name-a').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   // Explicit Mixup tap: first load now preselected the non-adult subset only
   // (audit 2026-12-14 #4); the wheel's full segment set needs adult consent.
   await page.getByTestId('mode-mixup').click();
-  await page.waitForTimeout(120);
+  await page.getByTestId('adult-consent').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
-  await page.waitForTimeout(500);
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 8000 }).catch(() => {});
   await stepThroughSplash(page);
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
 
@@ -213,13 +213,13 @@ const SEGMENT_OUTCOME = {
     sessionStorage.clear();
   });
   await rm.reload({ waitUntil: 'networkidle' });
-  await rm.waitForTimeout(400);
+  await rm.getByTestId('name-a').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await stepThroughSplash(rm); // splash-first boot
   await rm.getByTestId('name-a').fill('Fred');
   await rm.getByTestId('name-b').fill('Christen');
   await acceptAdultConsent(rm);
   await rm.getByTestId('start').click();
-  await rm.waitForTimeout(500);
+  await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 8000 }).catch(() => {});
   await stepThroughSplash(rm);
   await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
   await rm.getByTestId('games-open').click();
@@ -264,14 +264,14 @@ const SEGMENT_OUTCOME = {
     await ls.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await ls.reload({ waitUntil: 'networkidle' });
     await stepThroughSplash(ls);
-    await ls.waitForTimeout(400);
+    await ls.getByTestId("name-a").waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
     await ls.getByTestId('name-a').fill('Fred');
     await ls.getByTestId('name-b').fill('Christen');
     await ls.getByTestId('mode-mixup').click();
-    await ls.waitForTimeout(120);
+    await ls.getByTestId("adult-consent").waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
     await acceptAdultConsent(ls);
     await ls.getByTestId('start').click();
-    await ls.waitForTimeout(500);
+    await ls.waitForSelector('[data-testid="dock"]', { state: "visible", timeout: 8000 }).catch(() => {});
     await stepThroughSplash(ls);
     await ls.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
     await ls.getByTestId('games-open').click();
