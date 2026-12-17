@@ -42,7 +42,7 @@ async function main() {
   // Clear storage so we land on splash → setup (no persisted night)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForSelector('[data-testid="begin"]', { state: 'visible', timeout: 15000 });
 
   // Click the "We're ready" button to move from splash to setup
   await page.click('[data-testid="begin"]');
@@ -50,6 +50,39 @@ async function main() {
 
   // ---- Track element reference ------------------------------------------------
   const track = page.getByTestId('heat-matrix-track');
+  // ---- Condition-driven waits -------------------------------------------------
+  // Each one waits for the state the NEXT assertion reads, instead of sleeping a
+  // fixed amount and hoping the DOM had caught up.
+  const waitEdge = async (expected, ms = 5000) => {
+    await page.waitForFunction((v) => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === String(v), expected, { timeout: ms }).catch(() => {});
+  };
+  const waitEdgeMid = async (ms = 5000) => {
+    await page.waitForFunction(() => {
+      const v = Number(document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow'));
+      return v === 5 || v === 6;
+    }, null, { timeout: ms }).catch(() => {});
+  };
+  const waitChip = async (id, pressed, ms = 5000) => {
+    await page.waitForFunction(([tid, want]) => document.querySelector(`[data-testid="matrix-row-${tid}"]`)?.getAttribute('aria-pressed') === want, [id, pressed], { timeout: ms }).catch(() => {});
+  };
+  const waitCount = async (want, ms = 10000) => {
+    await page.waitForFunction((w) => {
+      const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
+      return !!b && Number(b.textContent) === w;
+    }, want, { timeout: ms }).catch(() => {});
+  };
+  const waitCountAbove = async (prev, ms = 15000) => {
+    await page.waitForFunction((p) => {
+      const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
+      return !!b && Number(b.textContent) > p;
+    }, prev, { timeout: ms }).catch(() => {});
+  };
+  const waitCountBelow = async (prev, ms = 15000) => {
+    await page.waitForFunction((p) => {
+      const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
+      return !!b && Number(b.textContent) < p;
+    }, prev, { timeout: ms }).catch(() => {});
+  };
 
   // ---- 1. Slider ARIA fundamentals ------------------------------------------
   check('slider has role=aria', (await track.getAttribute('role')) === 'slider');
@@ -79,7 +112,7 @@ async function main() {
   // Home -> edge 1 (settled-state assert: count must DROP below the edge-6 value)
   await track.focus();
   await page.keyboard.press('Home');
-  await page.waitForTimeout(350);
+  await waitEdge(1);
   check('Home closes edge to 1', (await getAriaNow()) === 1, String(await getAriaNow()));
   const awakeAt1 = Number(await getAwakeNow());
   check('eligible-count drops at edge 1 vs edge 6', awakeAt1 > 0 && awakeAt1 < awakeAt6, `edge1=${awakeAt1} edge6=${awakeAt6}`);
@@ -87,26 +120,26 @@ async function main() {
   // End -> edge 10
   await track.focus();
   await page.keyboard.press('End');
-  await page.waitForTimeout(120);
-  check('End opens the whole box to edge 10', await getAriaNow(), '10');
+  await waitEdge(10);
+  check('End opens the whole box to edge 10', (await getAriaNow()) === 10, String(await getAriaNow()));
 
   // ArrowRight x5 from edge 10 should stay at 10
   await track.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(120);
-  check('ArrowRight at 10 clamps to 10', await getAriaNow(), '10');
+  await waitEdge(10);
+  check('ArrowRight at 10 clamps to 10', (await getAriaNow()) === 10, String(await getAriaNow()));
 
   // ArrowLeft x5 from edge 10 -> edge 5
   await track.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
-  await page.waitForTimeout(120);
-  check('five ArrowLeft from 10 lands on 5', await getAriaNow(), '5');
+  await waitEdge(5);
+  check('five ArrowLeft from 10 lands on 5', (await getAriaNow()) === 5, String(await getAriaNow()));
 
   // ArrowRight x5 from edge 5 -> edge 10
   await track.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(120);
-  check('five ArrowRight from 5 restores edge 10', await getAriaNow(), '10');
+  await waitEdge(10);
+  check('five ArrowRight from 5 restores edge 10', (await getAriaNow()) === 10, String(await getAriaNow()));
 
   // ---- 3. Pointer drag also moves heatCeiling --------------------------------
   {
@@ -118,17 +151,17 @@ async function main() {
 
     // Tap visible start -> edge 1
     await page.mouse.click(inner.left + 2, inner.y);
-    await page.waitForTimeout(120);
-    check('pointer tap at visible start selects edge 1', await edgeOf(), '1');
+    await waitEdge(1);
+    check('pointer tap at visible start selects edge 1', (await edgeOf()) === 1, String(await edgeOf()));
 
     // Tap visible end -> edge 10
     await page.mouse.click(inner.right - 2, inner.y);
-    await page.waitForTimeout(120);
-    check('pointer tap at visible end selects edge 10', await edgeOf(), '10');
+    await waitEdge(10);
+    check('pointer tap at visible end selects edge 10', (await edgeOf()) === 10, String(await edgeOf()));
 
     // Tap middle -> mid-scale
     await page.mouse.click(inner.left + (inner.right - inner.left) * 0.5, inner.y);
-    await page.waitForTimeout(120);
+    await waitEdgeMid();
     const mid = await edgeOf();
     check('pointer tap at middle lands mid-scale', mid === 5 || mid === 6, String(mid));
 
@@ -136,8 +169,8 @@ async function main() {
     await track.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft'); // clamp to 1
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight'); // 1 + 5 = 6
-    await page.waitForTimeout(120);
-    check('edge restored to 6 after pointer checks', await edgeOf(), '6');
+    await waitEdge(6);
+    check('edge restored to 6 after pointer checks', (await edgeOf()) === 6, String(await edgeOf()));
   }
 
   // ---- 4. Live-region summary + eligible-count update consistently ------------
@@ -148,7 +181,7 @@ async function main() {
   // At edge 10
   await track.focus();
   await page.keyboard.press('End');
-  await page.waitForTimeout(120);
+  await waitEdge(10);
   const mxSummary10 = await getSummaryNow();
   check('live region has content at edge 10', mxSummary10.length > 0, mxSummary10.slice(0, 60));
 
@@ -167,7 +200,7 @@ async function main() {
   const disclosure = page.getByTestId('decks-disclosure');
   await disclosure.scrollIntoViewIfNeeded();
   await disclosure.locator('summary').click();
-  await page.waitForTimeout(250);
+  await page.getByTestId('matrix-row-inferno').waitFor({ state: 'visible', timeout: 5000 });
   check('decks disclosure opens, chips visible', await page.getByTestId('matrix-row-inferno').isVisible());
 
   // Check that each chip has aria-pressed (distinguishes on/off state)
@@ -192,22 +225,26 @@ async function main() {
   await acceptAdultConsent(page);
   const eligibleBefore = Number(await eligible1.textContent());
   await infernoChip.click({ timeout: 5000 });
-  await page.waitForTimeout(350);
+  await waitChip('inferno', 'true');
+  await waitCountAbove(eligibleBefore);
   check('inferno chip pressed after consent toggle', (await infernoChip.getAttribute('aria-pressed')) === 'true' && !(await infernoChip.getAttribute('class')).includes('off'));
   const eligibleInfernoOn = Number(await eligible1.textContent());
   check('eligible-count rises with inferno on', eligibleInfernoOn > eligibleBefore, `${eligibleBefore} -> ${eligibleInfernoOn}`);
   await infernoChip.click({ timeout: 5000 });
-  await page.waitForTimeout(350);
+  await waitChip('inferno', 'false');
+  await waitCount(eligibleBefore);
   check('inferno chip restored to off state', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
   check('eligible-count restored after inferno off', Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
 
   // Spark toggle both ways (non-adult, always available)
   await sparkChip.click({ timeout: 5000 });
-  await page.waitForTimeout(350);
+  await waitChip('spark', 'false');
+  await waitCountBelow(eligibleBefore);
   check('spark chip off after toggle', (await sparkChip.getAttribute('aria-pressed')) === 'false' && (await sparkChip.getAttribute('class')).includes('off'));
   check('eligible-count drops with spark off', Number(await eligible1.textContent()) < eligibleBefore, await eligible1.textContent());
   await sparkChip.click({ timeout: 5000 });
-  await page.waitForTimeout(350);
+  await waitChip('spark', 'true');
+  await waitCount(eligibleBefore);
   check('spark chip restored on', (await sparkChip.getAttribute('aria-pressed')) === 'true' && Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
 
   // ---- 6. Eligible-count is consistent with slider position -------------------
@@ -216,12 +253,13 @@ async function main() {
   // measured 90 in the failing run — assert strictly-between, not a magic number).
   await track.focus();
   await page.keyboard.press('End');
-  await page.waitForTimeout(350);
+  await waitEdge(10);
+  await waitCount(300);
   const awakeAt10 = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
   check('eligible-count at edge 10 = all selected cards (300)', (await getAriaNow()) === 10 && awakeAt10 === 300, `edge=${await getAriaNow()} awake=${awakeAt10}`);
   await track.focus();
   await page.keyboard.press('Home');
-  await page.waitForTimeout(350);
+  await waitEdge(1);
   const awakeAt1b = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
   check('eligible-count at edge 1 is settled level-1 subset', (await getAriaNow()) === 1 && awakeAt1b > 0 && awakeAt1b < awakeAt10, `edge1=${awakeAt1b}`);
 
