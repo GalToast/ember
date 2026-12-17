@@ -205,7 +205,7 @@
   {/if}
 
   {#if landedSegment}
-    <p class="wheel-landed" data-testid="wheel-landed">{landedSegment.label}</p>
+    <p class="wheel-landed" role="status" data-testid="wheel-landed">{landedSegment.label}</p>
     {#if promise}
       <p class="wheel-promise" data-testid="wheel-promise">{promise}</p>
     {/if}

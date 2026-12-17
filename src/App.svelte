@@ -307,6 +307,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const kind = c.type === 'ice' ? 'warm-up' : c.type;
     cardAnnounce = `New ${kind} card. Heat ${c.level} of 10.`;
   });
+  // Screen changes swap whole components; when the focused control unmounts, focus
+  // falls to <body> and a keyboard/screen-reader user is stranded (audit 2026-12-17 #21).
+  // Move focus to the new screen's h1 ONLY when nothing else already took it - the
+  // safeword gate and the dialogs manage their own focus and must win.
+  $effect(() => {
+    void screen;
+    void tick().then(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const heading = document.querySelector<HTMLElement>('#app h1');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+  });
   let soft = $state(false);
   // UX-10(C) (audit 2026-11-10): stage mode — what the 'fullscreen for the TV' button
   // always promised. Fullscreen + a .stage-mode class on the app root; CSS fades the
