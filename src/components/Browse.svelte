@@ -250,7 +250,7 @@
     position: absolute; top: 10px; right: 14px;
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 11px; border-radius: var(--r-pill);
-    font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
     color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a);
   }
   .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
@@ -277,7 +277,7 @@
     background: rgba(255, 179, 92, 0.07); border-left: 2px solid var(--ember-soft);
     text-align: left;
   }
-  .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(9px, 1.2vmin, 11px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
+  .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(10.5px, 1.3vmin, 12px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
   .speak p { font-family: var(--font-display); font-style: italic; font-size: clamp(15px, 2.3vmin, 23px); color: var(--ink); }
   .retirednote { font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim); }
   .controls { display: flex; gap: clamp(8px, 1.6vmin, 14px); justify-content: center; flex-wrap: wrap; }

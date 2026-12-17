@@ -50,6 +50,8 @@
   // readers — and ONE tap permanently removed the card. First tap arms it and names
   // the card; the button then asks Sure? like Privacy's delete and the end-night arm.
   let armedDelete = $state<string | null>(null);
+  // Discard is arm-to-confirm like Delete: a half-written card must not vanish on one tap (audit #38).
+  let discardArmed = $state(false);
   function remove(id: string) {
     if (armedDelete === id) armedDelete = null;
     cards = cards.filter((c) => c.id !== id);
@@ -175,7 +177,7 @@
       {/each}
       {#if validation.ok}<div class="okline" role="status">ready — dealt into every mode from tonight</div>{/if}
       <div class="erow">
-        <button class="mini" onclick={() => (draft = null)}>Discard</button>
+        <button class="mini" class:armed={discardArmed} onclick={() => { if (!discardArmed) { discardArmed = true; setTimeout(() => (discardArmed = false), 4000); return; } discardArmed = false; draft = null; }}>{discardArmed ? 'Sure? Discard' : 'Discard'}</button>
         <button class="mini save" onclick={save} disabled={!validation.ok} data-testid="custom-save">Add to Our Deck</button>
       </div>
     </div>
