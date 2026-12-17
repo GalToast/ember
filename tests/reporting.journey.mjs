@@ -28,7 +28,7 @@ function check(name, cond, detail) {
 async function beginNight(page) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(400);
+  await page.locator('input[data-testid^="name-"]').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   // ITEM 1 (2026-11-20): the setup name fields are now labelled as players, so their
   // placeholders changed from the ambiguous "First name" to "Your name"/"Their name".
   // The selector follows the stable data-testid instead of the placeholder copy.
@@ -38,7 +38,7 @@ async function beginNight(page) {
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await stepThroughSplash(page);
-  await page.waitForTimeout(600);
+  await page.locator('.cardzone').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
 }
 
 (async () => {
@@ -61,15 +61,16 @@ async function beginNight(page) {
 
   // ---- 3. deal two more cards: 3 dealt, the finale must say 3 ----
   for (let i = 0; i < 2; i++) {
+    const prev = await page.locator('[data-testid="card"]').first().innerText().catch(() => '');
     await page.getByTestId('next').click();
-    await page.waitForTimeout(300);
+    await page.waitForFunction((p) => { const el = document.querySelector('[data-testid="card"]'); return !!el && (el.innerText || '').trim() !== p; }, prev.trim(), { timeout: 10000 }).catch(() => {});
   }
   const dealt = 3;
 
   // ---- 4. reload mid-night: the night must survive (CRITIQUES #1) ----
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
-  await page.waitForTimeout(600);
+  await page.getByText(/Resume your night/i).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   const resumeOffered = await page.getByText(/Resume your night/i).count();
   check('reload mid-night offers "Resume your night"', resumeOffered > 0, `${resumeOffered} matches`);
 
@@ -77,22 +78,22 @@ async function beginNight(page) {
   // Resume so we are on the play screen with the same persisted night.
   if (resumeOffered) {
     await page.getByText(/Resume your night/i).first().click();
-    await page.waitForTimeout(600);
+    await page.getByTestId('stage').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   }
-  { const dm = page.getByTestId('dock-more'); if (await dm.count()) { await dm.click(); await page.waitForTimeout(150); } }
+  { const dm = page.getByTestId('dock-more'); if (await dm.count()) { await dm.click(); await page.locator('button[aria-label="End the night"]').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}); } }
   const endBtn = page.locator('button[aria-label="End the night"]');
   if (await endBtn.count()) {
     await endBtn.click();
-    await page.waitForTimeout(300);
+    await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     const yes = page.getByTestId('end-confirm-yes');
     if (await yes.count()) await yes.click();
-    await page.waitForTimeout(700);
+    await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   }
   const finish = page.getByTestId('finish');
   if (await finish.count()) {
     check('warm landing card is dealt before the finale', true);
     await finish.click();
-    await page.waitForTimeout(900);
+    await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
   }
   check('finale renders', (await page.getByTestId('celebration').count()) === 1);
 
