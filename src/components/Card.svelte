@@ -682,6 +682,16 @@
     box-shadow: var(--shadow-card), 0 0 34px rgba(220, 40, 70, 0.16);
   }
 
+  /* 2026-12-18 (pi-main, ported from eca58af): hot-card rim breathes (opacity-only, cheap). */
+  @keyframes heatbreath { from { opacity: 0.65; } to { opacity: 1; } }
+  .card[data-level="7"]::after, .card[data-level="8"]::after,
+  .card[data-level="9"]::after, .card[data-level="10"]::after {
+    animation: heatbreath 4s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card[data-level="7"]::after, .card[data-level="8"]::after,
+    .card[data-level="9"]::after, .card[data-level="10"]::after { animation: none; }
+  }
   /* heat-responsive glow: the card's ambient light intensifies with the level */
   .card[data-level="7"],
   .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }

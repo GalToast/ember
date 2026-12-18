@@ -90,6 +90,14 @@ const newEntries = Object.entries(counts).filter(([file, c]) => {
   return c.errors > prior.errors || c.warnings > prior.warnings;
 });
 console.log(`svelte-check advisory: ${totals.errors} errors / ${totals.warnings} warnings across ${Object.keys(counts).length} files`);
+// 2026-12-18 (pi-main): a zero-file scan is a BROKEN scan, not a clean one - another lane ran
+// this from /tmp and got '0 errors across 0 files' with a success exit. Refuse it.
+// Guard: if no per-file diagnostics were parsed, only accept when svelte-check itself reported a clean 0/0 summary.
+const cleanZero = /svelte-check found 0 errors? and 0 warnings?/.test(output);
+if (Object.keys(counts).length === 0 && !cleanZero) {
+  console.error('svelte-check scanned ZERO files - run it from the repo root; refusing to report success.');
+  process.exit(1);
+}
 if (newEntries.length) {
   console.error('NEW component diagnostics:');
   for (const [file, c] of newEntries) console.error(`  ${file}: ${c.errors} error(s), ${c.warnings} warning(s)`);

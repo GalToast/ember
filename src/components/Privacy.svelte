@@ -70,7 +70,8 @@
     const url = location.href;
     navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
   }
-  let secure = $state(localStorage.getItem('ember.secure') === '1');
+  // B4 follow-through: a failed secure-flag read is a storage failure like any other.
+  let secure = $state((() => { try { return localStorage.getItem('ember.secure') === '1'; } catch { noteStorageWrite(false); return false; } })());
   let comp = $state(parseCounters(localStorage.getItem('ember.counters')));
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
