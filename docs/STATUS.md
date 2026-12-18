@@ -4,26 +4,24 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=3ccece3 -->
-<!-- status:as-of=2026-12-18T04:10:15Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":63,"unit":98,"net":15}} -->
+<!-- status:head=925ae20 -->
+<!-- status:as-of=2026-12-18T05:55:00Z -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":65,"unit":100,"net":15}} -->
 
-## State now — 2026-12-18 (measured at `3ccece3`, 04:03Z)
+## State now — 2026-12-18 (measured at `925ae20`, 05:55Z)
 
-- **HEAD `3ccece3`** — release 10 landing (wave 2: app error boundary + recovery screen #21, docs
-  consolidation #47 with `docs/audits/INDEX.md`, in-room reset protocol #1, Stack 90s win journey
-  #2 via `?stackTestClock=1`, journey deflake #41) on top of release 9 (`45b66fa`). Branch
-  `ci/journey-gate`; `master` at the same commit (status-doc commit on top). **Live:** release-9
-  deploy run `50213546513` published `45b66fa` (assets `index-Cdpq9vNT.js` / CSS
-  `index-DaR9NuHW.css`, `sw.js` `CACHE='ember-592fe0a1fd'`). **Release 10 deploy run `50221737266`
-  completed success and published `3ccece3`:** live Pages serves `assets/index-B439Xs-b.js` + CSS
-  `assets/index-CXGaHVR-.css`, and `sw.js` is `CACHE='ember-8c1cdc7151'` with `BUILD_ASSETS`
-  `["assets/index-B439Xs-b.js","assets/index-CXGaHVR-.css"]`.
+- **HEAD `925ae20`** — release 11 landing (wave 3: App split slice 1 #17, art loading #25, two-phone
+  browser journey #4, Stack polish + one-time coach line #5/#6, minigame keyboard/viewport/motion
+  audits #15/#31/#32) on top of release 10 (`3ccece3`). Branch `ci/journey-gate`; `master` at the
+  same commit (status-doc commit on top). **Live:** release-10 deploy run `50221737266` published
+  `3ccece3` (assets `index-B439Xs-b.js` / CSS `index-CXGaHVR-.css`, `sw.js`
+  `CACHE='ember-8c1cdc7151'`). Release-11 deploy run `50235773549` was queued at snapshot time —
+  check `gh run list --repo GalToast/ember --branch master --limit 1`.
   23:46Z 2026-12-17).
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 600, corpus 195; 0 staged/corpus cards outside decks.
 - **Staged art: 800 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk).
-- **Suites: 63 journey files, 98 unit suites, 15 net suites** (`npm test` unit chain: 102 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
+- **Suites: 65 journey files, 100 unit suites, 15 net suites** (`npm test` unit chain: 102 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
   `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
   imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).
@@ -45,6 +43,12 @@ Release 10 (wave 2) at `3ccece3`: `AppRoot.svelte` Svelte boundary + global erro
   so Trade/Blind Draw `Again` restarts the same room for both phones (net 33 new checks); M2 adds
   `?stackTestClock=1` seam + full 153-beat win journey (23/0); Q0 deflaked 6 journey files (landing
   fixed the offline SW wait to await cached index.html); reports in `docs/audits/2026-12-18/`.
+Release 11 (wave 3) at `925ae20`: App.svelte split slice 1 (`lazy-screens.svelte.ts` + `app-wheel.ts`,
+  1703 lines), PERF0 art-loading attrs + contract test + first-card measurement (`4517 ms` clean boot,
+  `CLS 0`; PWA art stays APK-only per A4), top-level `two-phone-rooms.journey.mjs` (26/0 locally),
+  Stack beat cue/tiered feedback/`haptics.tap()` + one-time coach line across all 7 minigames,
+  `minigame-keyboard.journey.mjs` (91/0) + 320×568/844×390 and motion audit receipts; reports in
+  `docs/audits/2026-12-18/` (`LANDING-RELEASE-11.md`). `npm test` 104 suites pass locally.
   Stack minigame spec drafted at `docs/stack-minigame-spec.md` (not implemented yet).
 
 ## Landed 2026-12-15 (historical; newest last unless noted)

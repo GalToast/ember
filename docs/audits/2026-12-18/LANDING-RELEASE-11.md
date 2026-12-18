@@ -56,4 +56,4 @@ with an isolated ephemeral port + explicit `--strictPort` + env-matched build ve
   two-phone-rooms PASS (26/0 with env build + store).
 - `npm test` → **ALL 104 UNIT SUITES PASS in 224.1s** on the merged landing build (after stamping dist/sw.js post env-build; one earlier run hit a Windows Node/libuv assertion in tower-async-core under the 05:xx load average ~30, single-suite rerun passed 8/8, and the full chain then passed clean).
 - Landing cleanup: killed two orphaned `tests/stack.test.mjs` processes (pids 4720/2896, dead Pi bash parents from ~00:24Z, ~4.4 CPU-hours each) reported on the switchboard; posted + acked the switchboard load-hog/census messages.
-- Also merged `docs/improvements-50-20261218` + `docs/delegation-plan-50-20261218.md`? (already landed in release 10) and renamed `tests/minigame-keyboard.journey.mjs` from minigame-a11y to fix the `--only=a11y` filter contract.
+- Renamed `tests/minigame-keyboard.journey.mjs` from minigame-a11y to fix the `--only=a11y` filter contract in `journey-runner-filter.test.mjs`.
