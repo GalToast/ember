@@ -42,6 +42,7 @@ const ALLOWLIST = new Set([
   'src/components/Rooms.svelte',
   'src/components/SeedSetup.svelte',
   'src/components/Setup.svelte',
+  'src/components/setup/SetupHeader.svelte', // carries forward Setup's existing name-limit status region
   'src/components/Shoot.svelte',
   'src/components/SignalRoom.svelte',
   'src/components/TradeRoom.svelte',
