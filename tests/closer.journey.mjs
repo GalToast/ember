@@ -113,9 +113,23 @@ function check(name, cond, detail = '') {
   check('the night is back, dock visible', await page.getByTestId('dock').count() === 1);
   check('hub closed', await page.getByTestId('games-hub').count() === 0);
 
-  // ---- Test 5: the comfort pick is the way in -----------------------------
+  // ---- Test 5: the comfort pick is the way in (anchor closing ritual at END) ----
   console.log('\n--- Test 5: the comfort pick is the way in ---');
-  await openGame('anchor');
+  // D5: anchor is the closing ritual, reached from END, not from the games hub.
+  await page.getByTestId('dock-more').click();
+  await page.locator('.icon-btn.end').click();
+  await page.getByTestId('end-confirm-yes').click();
+  await page.waitForFunction(
+    () => !!document.querySelector('[data-testid="finish"], [data-testid="closer-skip-intro"], [data-testid="closer-comfort"]'),
+    null,
+    { timeout: 15000, polling: 50 },
+  );
+  // Warm landing may sit before the ritual; its finish button is the second END.
+  const finish = page.getByTestId('finish');
+  if (await finish.count()) await finish.first().click({ timeout: 15000 });
+  await page.waitForSelector('[data-testid="closer-comfort"]', { state: 'visible', timeout: 15000 });
+  const ritualGame = await page.getByTestId('closer-screen').getAttribute('data-game');
+  check('closing ritual opens anchor', ritualGame === 'anchor', `game=${ritualGame}`);
   check('comfort pick visible', await page.getByTestId('closer-comfort').count() === 1);
   check('no separate Begin button for a touch game', await page.getByTestId('closer-begin').count() === 0);
   await page.getByTestId('closer-comfort-hands').click();
@@ -128,8 +142,16 @@ function check(name, cond, detail = '') {
   check('comfort not persisted to the night', comfortPersisted === false);
   await page.getByTestId('closer-skip').click();
   await page.waitForSelector('[data-testid="closer-close"]', { state: 'visible', timeout: 10000 });
+  const finishLabel = ((await page.getByTestId('closer-back').textContent()) || '').trim();
+  check('closing ritual primary button finishes the night', /Finish the night/.test(finishLabel), finishLabel);
   await page.getByTestId('closer-back').click();
-  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+  await page.waitForSelector('[data-testid="celebration"]', { state: 'visible', timeout: 15000 });
+  check('finishing the closing ritual logs the night', (await page.getByTestId('celebration').count()) === 1);
+  const comfortAfter = await page.evaluate(() => (localStorage.getItem('ember.night') || '').includes('comfort'));
+  check('comfort not persisted after the night is logged', comfortAfter === false);
+  // Tests 6-7 need a live night again: Celebration's "Keep going" opens one.
+  await page.getByRole('button', { name: 'Keep going' }).click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
 
   // ---- Test 6: one phone, no outside calls -------------------------------
   console.log('\n--- Test 6: one phone, no outside calls ---');
