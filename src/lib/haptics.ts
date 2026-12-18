@@ -7,6 +7,16 @@
 //   bomb   : 10+10ms — spice bomb dealt
 //   landed : 18ms  — wheel lands on its segment
 //   tap    :  6ms  — light minigame tap (Stack beat taps)
+
+export const HAPTIC_MS = {
+  deal: 10,
+  next: 12,
+  skip: 8,
+  bomb: 10,
+  bombGap: 18,
+  landed: 18,
+  tap: 6,
+} as const;
 //
 // Rule: vibrate() honors the same mute switch as audio (ember.muted), read
 // directly so this module stays rune-free for esbuild-bundled tests.
@@ -21,18 +31,18 @@ function vibrate(ms: number) {
 
 export const haptics = {
   /** fired when a fresh card is dealt in (card-art treatment: the draw lands) */
-  deal: () => vibrate(10),
+  deal: () => vibrate(HAPTIC_MS.deal),
   /** fired when a card flies out toward "next" */
-  next: () => vibrate(12),
+  next: () => vibrate(HAPTIC_MS.next),
   /** fired when a card flies out toward "skip" */
-  skip: () => vibrate(8),
+  skip: () => vibrate(HAPTIC_MS.skip),
   /** double 10ms pulse when a fresh spice bomb is dealt */
   bomb: () => {
-    vibrate(10);
-    setTimeout(() => vibrate(10), 18);
+    vibrate(HAPTIC_MS.bomb);
+    setTimeout(() => vibrate(HAPTIC_MS.bomb), HAPTIC_MS.bombGap);
   },
   /** fired when the wheel lands on its segment (fired when the wheel lands on its segment) */
-  landed: () => vibrate(18),
+  landed: () => vibrate(HAPTIC_MS.landed),
   /** light minigame tap (Stack beat taps) */
-  tap: () => vibrate(6),
+  tap: () => vibrate(HAPTIC_MS.tap),
 };

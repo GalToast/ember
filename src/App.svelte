@@ -18,7 +18,7 @@ import { GAMES } from './lib/closer';
   import { roomFromUrl } from './lib/net/deeplink';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
-import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
+import { swell, isMuted, setMuted, loadMuted } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
@@ -482,7 +482,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* best effort */ }
   }
 
-  function next() { haptic(10); dispatch({ type: 'NEXT' }); }
+  function next() { haptics.next(); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -507,7 +507,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function skip() {
     if (skips <= 0) return;
-    haptic(14);
+    haptics.skip();
     dispatch({ type: 'SKIP' });
   }
 
