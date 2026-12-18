@@ -513,6 +513,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     };
   });
 
+  $effect(() => {
+    if (dockMoreOpen) {
+      const sheet = document.querySelector('[data-testid="dock-sheet"]');
+      if (sheet) {
+        const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
+        const first = sheet.querySelector<HTMLElement>(sel);
+        first?.focus();
+      }
+    }
+  });
+
   function skip() {
     if (skips <= 0) return;
     haptic(14);
@@ -1141,7 +1152,35 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         </button>
         <button class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
-          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-label="More actions">
+          <div
+            class="more-sheet"
+            data-testid="dock-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More actions"
+            onkeydown={(e) => {
+              if (e.key === 'Escape') {
+                dockMoreOpen = false;
+                const moreBtn = document.querySelector('[data-testid="dock-more"]') as HTMLElement;
+                if (moreBtn) moreBtn.focus();
+                return;
+              }
+              if (e.key !== 'Tab') return;
+              const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
+              const items = [...e.currentTarget.querySelectorAll<HTMLElement>(sel)].filter(
+                (el) => !el.hasAttribute('disabled')
+              );
+              if (!items.length) return;
+              const i = items.indexOf(document.activeElement as HTMLElement);
+              if (e.shiftKey && (i <= 0)) {
+                e.preventDefault();
+                items[items.length - 1].focus();
+              } else if (!e.shiftKey && (i === items.length - 1)) {
+                e.preventDefault();
+                items[0].focus();
+              }
+            }}
+          >
             <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
@@ -1358,7 +1397,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
   .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
-  .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
+  .stage-hint { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 86px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; max-width: min(88vw, 420px); }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
     .stage.stage-mode .cardzone :global(.card) { width: min(90vw, 1120px); }
