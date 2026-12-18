@@ -157,6 +157,25 @@ check('the game is three rounds', ROUNDS === 3);
   check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, free: 0 }), JSON.stringify(tradeTally(va)));
 }
 
+// ---- reset: the again button — both seats fresh, same room, game actually playable
+{
+  await A.send('reset', {});
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('the reset starts a fresh run: phase is rank, not end', va.phase === 'rank' && vb.phase === 'rank', { a: va.phase, b: vb.phase });
+  check('the fresh round is round 0', va.roundIndex === 0 && vb.roundIndex === 0, { a: va.roundIndex, b: vb.roundIndex });
+  check('the tally is zeroed', va.mineTotal === 0 && vb.mineTotal === 0 && va.rounds.every((r) => r.outcome === null), { a: va.mineTotal, b: vb.mineTotal });
+  check('no stale pick or value leaks into the new round', va.round.myPick === null && vb.round.myPick === null && va.round.myRanking.length === 0, { mineA: va.round.myPick, mineB: vb.round.myPick });
+  check('the first revealer still alternates for the fresh round', va.first === 'a' && vb.first === 'a', { a: va.first, b: vb.first });
+
+  // and the fresh run is really playable, not just fresh-looking
+  await A.send(...Object.values(sendRanking(0, rankA)));
+  await sync();
+  va = project(A.events, 'a');
+  check('the new round is playable — the ranker is asked to pick', va.phase === 'pick', va.phase);
+}
+
 // ---- outcome helper covers both branches directly --------------------------
 {
   const wonView = { mineTotal: 20, rounds: [] };

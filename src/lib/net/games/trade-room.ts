@@ -20,10 +20,10 @@
  * Pure: no DOM, no transport, no clock. The clock lives in the surface, because async Trade has none.
  */
 import { PROMPTS, ROUNDS, GOAL_POINTS, type Prompt } from '../../minigames/trade.ts';
-import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface Send {
-  type: RoomEvent['type'];
+  type: GameEventType;
   payload: unknown;
 }
 
@@ -133,6 +133,7 @@ interface Acc {
 }
 
 export function project(events: RoomEvent[], seat: Seat): TradeView {
+  events = liveEvents(events); // events before the last reset are history, never the round
   const rounds = new Map<number, Acc>();
   let maxRound = 0;
   const at = (r: number): Acc => {

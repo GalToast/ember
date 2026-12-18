@@ -23,7 +23,7 @@
  * Pure: no DOM, no transport, no clock.
  */
 import { WORDS, GOAL_READS, type Point, type Stroke } from '../../minigames/blind-draw.ts';
-import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export type Band = 'not it' | 'close' | 'you read my hand';
 
@@ -46,7 +46,7 @@ export function bandValue(band: Band): number {
 }
 
 export interface Send {
-  type: RoomEvent['type'];
+  type: GameEventType;
   payload: unknown;
 }
 
@@ -129,6 +129,7 @@ interface Acc {
 }
 
 export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
+  events = liveEvents(events); // events before the last reset are history, never the round
   const rounds = new Map<number, Acc>();
   for (const e of events) {
     const p = e.payload;

@@ -137,6 +137,22 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
   check('tally records the bands', blindDrawTally(va).close === 2 && blindDrawTally(va)['you read my hand'] === 1, JSON.stringify(blindDrawTally(va)));
 }
 
+// ---- reset: the again button — both seats fresh, same room, game actually playable
+{
+  await A.send('reset', {});
+  await sync();
+  va = project(A.events, 'a');
+  vb = project(B.events, 'b');
+  check('the reset starts a fresh run: the drawer is asked to draw', va.phase === 'draw' && va.roundIndex === 0 && va.done === false && vb.phase === 'waiting' && vb.roundIndex === 0 && vb.total === 0, { a: va.phase, b: vb.phase, totalA: va.total, totalB: vb.total });
+  check('no stale stroke, copy or band leaks into the new round', vb.round.shape === null && vb.round.copy === null && vb.round.band === null && vb.rounds[0].shape === null, vb.round);
+
+  // and the fresh run is really playable: the drawer draws again
+  for (const x of setShape(0, heartA)) await A.send(x.type, x.payload);
+  await sync();
+  vb = project(B.events, 'b');
+  check('the new round is playable — the copier is asked to copy', vb.phase === 'copy' && vb.mine === true, vb.phase);
+}
+
 // ---- outcome helper covers both branches directly --------------------------
 {
   const wonView = { total: 5, rounds: [] };
