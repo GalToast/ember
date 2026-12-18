@@ -4,7 +4,7 @@
  * running the generator's logic imports? No — it runs the generator as a child
  * process (the same entry point lanes use) and asserts the emitted invariants.
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 let failed = 0;
@@ -15,6 +15,15 @@ const ok = (name, cond, detail = '') => {
     console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`);
   }
 };
+
+// Isolation: the generator writes docs/art-registry.json in-place. Snapshot the tracked
+// file and restore it on exit so running the suite in a checkout without art-local (CI,
+// review worktrees) cannot clobber the committed 800-staged registry down to 0.
+const REG_PATH = 'docs/art-registry.json';
+const original = existsSync(REG_PATH) ? readFileSync(REG_PATH) : null;
+process.on('exit', () => {
+  if (original !== null) writeFileSync(REG_PATH, original);
+});
 
 const run = spawnSync(process.execPath, ['scripts/build-art-registry.mjs'], { encoding: 'utf8' });
 ok('generator exits 0', run.status === 0, (run.stderr || '').trim().slice(0, 160));
