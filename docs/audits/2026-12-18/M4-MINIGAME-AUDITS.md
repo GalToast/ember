@@ -8,12 +8,12 @@
 
 ---
 
-## 1. Keyboard / focus journey (#31) — `tests/minigame-a11y.journey.mjs`
+## 1. Keyboard / focus journey (#31) — `tests/minigame-keyboard.journey.mjs`
 
 Auto-discovered CI journey, top level of `tests/`, run with:
 
 ```
-BASE=http://127.0.0.1:4237 timeout 90 node tests/minigame-a11y.journey.mjs
+BASE=http://127.0.0.1:4237 timeout 90 node tests/minigame-keyboard.journey.mjs
 ```
 
 Result: **MINIGAME A11Y JOURNEY PASS — 91 ok, 0 fail, 0 page errors, 0 console errors** (exit 0). Every check below ran against the live build for all 7 minigames, each opened from the Games Hub and exited back to it.
@@ -123,8 +123,8 @@ No game has an overflow or focus-trap defect; no page errors or console errors w
 
 ## Conclusion
 
-- `tests/minigame-a11y.journey.mjs`: PASS (91 ok, 0 fail).
+- `tests/minigame-keyboard.journey.mjs`: PASS (91 ok, 0 fail).
 - `tests/minigame-audit.mjs`: 0 hard defects; all overflow/begin-viewport/motion-reduced receipts PASS; 20 non-hard findings (fonts + default-motion presence + Blind Draw keyboard gap).
-- Files added (tests/docs only): `tests/minigame-a11y.journey.mjs`, `tests/minigame-audit.mjs`, `docs/audits/2026-12-18/M4-MINIGAME-AUDITS.md`. No `src/`, `package.json`, STATUS/counts, or other worktrees touched.
+- Files added (tests/docs only): `tests/minigame-keyboard.journey.mjs`, `tests/minigame-audit.mjs`, `docs/audits/2026-12-18/M4-MINIGAME-AUDITS.md`. No `src/`, `package.json`, STATUS/counts, or other worktrees touched.
 
 **GOAL: MET** — M4 ticket #15 / #31 / #32 audits complete and passing on the current build; residual bugs listed above with exact file/line/testid for follow-up.

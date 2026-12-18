@@ -14,7 +14,7 @@
  * for that game (the failure is never hidden); per-game try/catch keeps the run
  * going so every game is examined. Exit code 1 unless every check passes.
  *
- * Run: BASE=http://127.0.0.1:4237 timeout 90 node tests/minigame-a11y.journey.mjs
+ * Run: BASE=http://127.0.0.1:4237 timeout 90 node tests/minigame-keyboard.journey.mjs
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';

@@ -131,6 +131,8 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/live-region-policy.test.mjs'],
   [...STRIP, 'tests/repo-root-hygiene.test.mjs'],
   ['tests/copy-lint.test.mjs'],
+  ['tests/art-loading.test.mjs'],
+  [...STRIP, 'tests/minigame-coach.test.mjs'],
 ];
 
 /**
