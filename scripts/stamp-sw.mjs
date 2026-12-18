@@ -23,6 +23,7 @@ import { join, relative } from 'node:path';
 const DIST = 'dist';
 const SW = join(DIST, 'sw.js');
 const PLACEHOLDER = "const CACHE = 'ember-build'";
+const ASSETS_PLACEHOLDER = 'const BUILD_ASSETS = [];';
 
 const files = [];
 (function walk(dir) {
@@ -43,5 +44,12 @@ if (!src.includes(PLACEHOLDER)) {
   console.error('           stamp is the only place the real cache name is decided.');
   process.exit(1);
 }
-writeFileSync(SW, src.replace(PLACEHOLDER, `const CACHE = 'ember-${h}'`));
+if (!src.includes(ASSETS_PLACEHOLDER)) {
+  console.error(`stamp-sw: FAIL — assets placeholder (${ASSETS_PLACEHOLDER}) not found in ${SW}.`);
+  process.exit(1);
+}
+const stamped = src
+  .replace(PLACEHOLDER, `const CACHE = 'ember-${h}'`)
+  .replace(ASSETS_PLACEHOLDER, `const BUILD_ASSETS = ${JSON.stringify(hashable)};`);
+writeFileSync(SW, stamped);
 console.log(`stamp-sw: CACHE = ember-${h} (${hashable.length} asset names hashed)`);

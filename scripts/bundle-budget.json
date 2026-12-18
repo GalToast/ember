@@ -1,0 +1,17 @@
+{
+  "_comment": "PWA/perf baseline (wave-0 #24). Thresholds are set with small headroom over the 2026-12-18 measured build (scripts/check-bundle-budget.mjs reports the actuals each run). Raise a threshold only in a commit that says why; the numbers are a regression tripwire, not a target. See docs/audits/2026-12-18/P0-PWA.md for measured sizes.",
+  "initialJsMaxBytes": 240000,
+  "largestChunkMaxBytes": 660000,
+  "budgets": {
+    "indexJs": { "filePattern": "^index-.*\\.js$", "maxBytes": 240000, "headroom": "+50kB over 187,687 measured" },
+    "largestChunk": { "maxBytes": 660000, "headroom": "+25kB over 625,908 measured" }
+  },
+  "measured": {
+    "builtAt": "2026-12-18",
+    "initialIndexJsBytes": 187687,
+    "initialIndexCssBytes": 76728,
+    "totalJsBytes": 2098249,
+    "totalCssBytes": 171257,
+    "largestChunk": { "file": "extreme-o0vqMn5x.js", "bytes": 625908 }
+  }
+}
