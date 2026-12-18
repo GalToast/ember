@@ -298,6 +298,10 @@
       </label>
       <input id="name-b" data-testid="name-b" type="text" class="p2" placeholder="Their name" maxlength="14" aria-label="Their name (player two)" bind:value={names.b} />
     </div>
+    {#if names.a.length >= 14 || names.b.length >= 14}
+      <!-- #12 (2026-12-18): the 14-char maxlength truncated silently - say why typing stops. -->
+      <p class="name-limit" role="status" data-testid="name-limit">Names are limited to 14 characters.</p>
+    {/if}
   </section>
 
 
@@ -1178,4 +1182,5 @@
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
     .more > .browse-btn { scroll-snap-align: start; }
   }
+  .name-limit { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
 </style>

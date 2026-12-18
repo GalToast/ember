@@ -60,13 +60,14 @@
     index = 0;
     soft = false;
   }
-  function announceNav() {
+  function announceNav(wrapped = '') {
     const c = cards[index];
-    announcement = c ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '';
+    announcement = (wrapped ? wrapped + '. ' : '') + (c ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '');
     cardEl?.focus();
   }
-  function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } announceNav(); }
-  function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } announceNav(); }
+  // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
+  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
+  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {

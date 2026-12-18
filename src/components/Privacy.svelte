@@ -44,7 +44,9 @@
     const url = location.href;
     navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
   }
-  let secure = $state(localStorage.getItem('ember.secure') === '1');
+  // 2026-12-18 (pi-main): every write here is guarded, but this read was not - in a
+  // storage-restricted context getItem can throw and take the whole screen down at init.
+  let secure = $state((() => { try { return localStorage.getItem('ember.secure') === '1'; } catch { return false; } })());
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
   const nativePrivacy = () => (window as unknown as { EmberPrivacy?: NativePrivacy }).EmberPrivacy;
