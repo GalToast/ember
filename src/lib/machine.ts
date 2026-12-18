@@ -59,6 +59,16 @@ export type Event =
   | { type: 'END' }
   | { type: 'HOME' }
   | { type: 'PTP_EXIT' }
+  // pass-the-phone flow (task #343): the App no longer mutates the night for
+  // these — PTP_START/PTP_NEXT deal a private card, PTP_DONE flips the turn
+  // once and passes the phone, PTP_HANDOFF_DONE deals the next private card
+  // (or returns to setup when the flow is not active), PTP_END leaves the flow
+  // and ends the night.
+  | { type: 'PTP_START' }
+  | { type: 'PTP_NEXT' }
+  | { type: 'PTP_DONE' }
+  | { type: 'PTP_HANDOFF_DONE' }
+  | { type: 'PTP_END' }
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }
@@ -110,6 +120,8 @@ export interface State {
   night: NightState;
   persisted: Persisted;
   stageMode: boolean;
+  /** pass-the-phone flow flag (task #343): spans private -> handoff -> private. */
+  ptp: boolean;
 }
 
 // ---- Initial state factory ----
@@ -140,6 +152,7 @@ export function createInitialState(): State {
     night,
     persisted,
     stageMode: false,
+    ptp: false,
   };
 }
 

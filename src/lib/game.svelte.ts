@@ -1,4 +1,6 @@
-import type { Card, Deck, DeckId } from './schema';
+import type { Card, DeckId } from './schema';
+/** A deck of cards — defined here because schema.ts only exports Card/DeckId types. */
+export interface Deck { cards: Card[] }
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';

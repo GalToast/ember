@@ -87,8 +87,8 @@ function check(name, cond, detail) {
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.waitForTimeout(600);
-  const resumeVisible = await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).count();
-  check('offer to resume after reload', resumeVisible > 0, `${resumeVisible} visible button(s)`);
+  const resumeAfterReload = await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).count();
+  check('offer to resume after reload', resumeAfterReload > 0, `${resumeAfterReload} visible button(s)`);
   // ROUND-4 #8 (2026-12-12): with a resumable night present, the new-night form must be
   // collapsed behind a disclosure so Resume is the single primary path on setup.
   const freshToggle = page.getByTestId('fresh-form-toggle');
@@ -102,7 +102,7 @@ function check(name, cond, detail) {
     await page.waitForTimeout(300);
     check('toggle re-collapses new-night form', !(await page.getByTestId('names').isVisible()));
   }
-  if (resumeVisible > 0) {
+  if (resumeAfterReload > 0) {
     await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().click();
     await page.waitForTimeout(600);
     const resumedCard = await page.locator('[data-testid="card"] .text').first().textContent().catch(() => null);

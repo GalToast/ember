@@ -55,6 +55,82 @@ function wheelDrawOpts(
   };
 }
 
+/**
+ * Deal a private card for pass-the-phone (task #343).
+ * Unlike advanceNight, this does NOT flip the turn — PTP_DONE flips it.
+ * All the deal mutations (count, drawIndex, seen, loveCounts, cardId) are atomic.
+ * A level>=7 card with no safeword is HELD in night.gatedCard (never counted,
+ * never seen, never the cardId); SET_SAFEWORD releases it as the private card.
+ */
+function dealPrivateCard(state: State): State {
+  // ---- seeded authorship (same as advanceNight) ----
+  const nextCardNumber = state.night.drawIndex + 1;
+  const seed = dueSeed(state.night.seeds, nextCardNumber);
+  if (seed) {
+    const seeded = seedToCard(seed, nextCardNumber);
+    const seeds = (state.night.seeds ?? []).map((s) =>
+      s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s,
+    );
+    const night: NightState = {
+      ...state.night,
+      seeds,
+      drawIndex: nextCardNumber,
+      seen: [...state.night.seen, seeded.id],
+      cardId: seeded.id,
+      count: state.night.count + 1,
+      loveCounts: { ...state.night.loveCounts },
+      // turn is NOT flipped here — PTP_DONE flips it
+    };
+    trackLove(night, seeded);
+
+    return {
+      ...state,
+      screen: { type: 'private', card: seeded, turn: state.night.turn },
+      night,
+      ptp: true,
+    };
+  }
+
+  const c = draw(
+    state.night.mode,
+    state.night.decks,
+    state.persisted.retired,
+    state.night,
+    undefined,
+    state.persisted.custom ?? [],
+  );
+  if (!c) return endNight(state);
+
+  // Safeword gate (P0), private path — same rule as the reducer-held night
+  // card: a level>=7 private card cannot deal until the word is set.
+  if (c.level >= NEGOTIATION_GATE && !(state.night.safeword ?? '').trim()) {
+    // Held in night.gatedCard (never persisted as cardId, never rendered).
+    // Not counted, not seen, not dealt; SET_SAFEWORD releases it.
+    return {
+      ...state,
+      night: { ...state.night, gatedCard: c },
+    };
+  }
+
+  const night: NightState = {
+    ...state.night,
+    count: state.night.count + 1,
+    drawIndex: state.night.drawIndex + 1,
+    seen: [...state.night.seen, c.id],
+    cardId: c.id,
+    loveCounts: { ...state.night.loveCounts },
+    // turn is NOT flipped here — PTP_DONE flips it
+  };
+  trackLove(night, c);
+
+  return {
+    ...state,
+    screen: { type: 'private', card: c, turn: state.night.turn },
+    night,
+    ptp: true,
+  };
+}
+
 function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
@@ -206,7 +282,8 @@ export function reducer(state: State, event: Event): State {
   if (
     state.night.gatedCard &&
     (event.type === 'NEXT' || event.type === 'SKIP' || event.type === 'KEEP_PLAYING' ||
-      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN')
+      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN' ||
+      event.type === 'PTP_START' || event.type === 'PTP_NEXT' || event.type === 'PTP_HANDOFF_DONE')
   ) {
     return state;
   }
@@ -315,11 +392,56 @@ export function reducer(state: State, event: Event): State {
       // the reducer refuses outside 'play' — so "Leave private mode" was a dead
       // button on the handoff screen (passthephone.journey: "exit returns to play").
       // This is the same advance as NEXT, but reachable from handoff/private, and it
-      // counts the public card it deals.
+      // counts the public card it deals. ptp is cleared because the flow ends.
       return advanceNight({
         ...state,
+        ptp: false,
         night: { ...state.night, count: state.night.count + 1 },
       });
+
+    // ---- pass-the-phone (task #343) -----------------------------------------
+    // The private card lives in the SCREEN (type: 'private'), never in NightState.
+    // State.ptp is the flow flag spanning private -> handoff -> private.
+    // The turn flips ONLY in PTP_DONE (not in the deal).
+    case 'PTP_START': {
+      // Enter the flow and deal the FIRST private card to the current turn holder.
+      // No public draw first.
+      if (state.ptp) return state;
+      return dealPrivateCard({ ...state, ptp: true });
+    }
+
+    case 'PTP_NEXT': {
+      // Deal the next private card (the deal's mutations: count, drawIndex,
+      // seen, loveCounts, cardId, and the deal) as ONE transition.
+      // Turn does NOT flip here — PTP_DONE flips it.
+      if (!state.ptp) return state;
+      return dealPrivateCard(state);
+    }
+
+    case 'PTP_DONE': {
+      // The private card has been read; the phone passes to the other player.
+      // Flip night.turn exactly once, keep cardId, go to handoff.
+      if (!state.ptp || state.screen.type !== 'private') return state;
+      const flippedTurn = state.night.turn === 'a' ? 'b' : 'a';
+      return {
+        ...state,
+        screen: { type: 'handoff', turn: flippedTurn, ptp: true },
+        night: { ...state.night, turn: flippedTurn },
+      };
+    }
+
+    case 'PTP_HANDOFF_DONE': {
+      // The handoff's continue: if the flow is not active, return to setup
+      // (identity-safe); otherwise deal the next private card.
+      if (!state.ptp) return { ...state, screen: { type: 'setup' } };
+      return dealPrivateCard(state);
+    }
+
+    case 'PTP_END': {
+      // Leave the flow: ptp = false, no private card, end the night.
+      if (!state.ptp) return state;
+      return endNight({ ...state, ptp: false });
+    }
 
     case 'GATE_STAY_UNDER': {
       // The gate's second door: keep tonight under level 7 without setting a
@@ -333,8 +455,10 @@ export function reducer(state: State, event: Event): State {
         ...state,
         night: { ...state.night, gatedCard: null, heatCeiling: 6 },
       };
+      // Pass-the-phone (task #343): the next deal is a private card
+      // (dealPrivateCard), not a public advanceNight deal.
       const except = state.screen.type === 'play' ? state.screen.card : undefined;
-      const next = advanceNight(lowered, except);
+      const next = state.ptp ? dealPrivateCard(lowered) : advanceNight(lowered, except);
       if (next.screen.type === 'celebrate') {
         return {
           ...next,
@@ -374,10 +498,37 @@ export function reducer(state: State, event: Event): State {
       if (!word) return state;
       const gated = state.night.gatedCard;
       if (!gated) return { ...state, night: { ...state.night, safeword: word } };
-      // Release the held card with the same bookkeeping advanceNight would have
-      // done. Count is NOT incremented again: the caller that drew it (NEXT /
+      // Release the held card with the same bookkeeping advanceNight would have done.
+      // Count is NOT incremented again: the caller that drew it (NEXT /
       // START_NIGHT / …) already counted it at hold time.
       const wasSoft = state.night.softenNext ?? false;
+      // Pass-the-phone (task #343): the released card becomes the private card
+      // of the turn holder — counted, seen, dealt, with love (the private
+      // path never counted it at hold) — and the turn does NOT flip
+      // (PTP_DONE flips it). Without the ptp branch the release would land
+      // the card on a public play screen.
+      if (state.ptp) {
+        const night: NightState = {
+          ...state.night,
+          safeword: word,
+          gatedCard: null,
+          count: state.night.count + 1,
+          drawIndex: state.night.drawIndex + 1,
+          seen: [...state.night.seen, gated.id],
+          cardId: gated.id,
+          turn: state.night.turn,
+          lastType: gated.type,
+          typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
+          softenNext: false,
+          timeRemaining: wasSoft ? undefined : gated.timebox,
+        };
+        trackLove(night, gated);
+        return {
+          ...state,
+          screen: { type: 'private', card: gated, turn: state.night.turn },
+          night,
+        };
+      }
       const night: NightState = {
         ...state.night,
         safeword: word,

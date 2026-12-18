@@ -32,7 +32,7 @@
     lazyLoading[key] = true;
     try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
   }
-  import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode } from './lib/game.svelte';
+  import { drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -45,7 +45,6 @@ import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
-  import { NEGOTIATION_GATE } from './lib/schema';
   import { refreshWaitingRooms } from './lib/net/session';
 
   const persisted = $state(load());
@@ -66,10 +65,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       screenState = { type: 'closer', ...closerState, needsReveal: closerNeedsReveal };
     } else if (screen === 'wheel' && wheelState) {
       screenState = { type: 'wheel', ...wheelState };
+    } else if (screen === 'private' && privateCard) {
+      // The private screen carries the private card (reducer-owned since task #343).
+      screenState = { type: 'private', card: privateCard, turn: night.turn };
+    } else if (screen === 'handoff') {
+      // The handoff screen carries the turn it flipped to and the flow flag.
+      screenState = { type: 'handoff', turn: night.turn, ptp: true };
     } else {
       screenState = { type: screen } as Screen;
     }
-    const state: State = { screen: screenState, night, persisted, stageMode };
+    const state: State = { screen: screenState, night, persisted, stageMode, ptp };
     const next = reducer(state, event);
     // Write back: screen string + play payloads
     screen = next.screen.type as typeof screen;
@@ -167,6 +172,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       count = next.night.count;
       skips = next.night.skips;
     }
+    // Write back: the private screen carries the private card (reducer-owned
+    // since task #343). Outside the private screen the mirror clears, so a
+    // handoff or a play screen never renders a stale private card.
+    if (next.screen.type === 'private') {
+      privateCard = next.screen.card;
+      // The reducer's private deal counted the card (count += 1); record the
+      // session counter for it, the same way the play-screen card does.
+      countNow((s) => recordCardSeen(count, s));
+    } else {
+      privateCard = null;
+    }
     // Write back: persisted. The reducer appends to `nights` in endNight() and
     // saves it, but the component kept its pre-night array — so the finale said
     // "night #0 of yours" the run after a night had been saved, and every
@@ -182,6 +198,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // the celebrate transition: the reducer CLEARS the night there, and re-saving
     // it would resurrect a ghost night the couple already finished.
     if (next.night !== state.night && next.screen.type !== 'celebrate') persistNight();
+    // ptp is the reducer's flow flag (task #343); mirror it.
+    ptp = next.ptp;
     stageMode = next.stageMode;
   }
   let names = $state(persisted.names);
@@ -201,10 +219,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // the consent gate (hasAdultDeck → start disabled until the box is checked).
   let decks = $state<DeckId[]>(defaultDecksForMode('mixup'));
   let safeword = $state('');
-  // Safeword gate (P0): a held PRIVATE card awaiting the word. The reducer-held
-  // night card lives in night.gatedCard; pass-the-phone draws happen here in App,
-  // so their hold lives here. gateCardNow drives the prompt in both worlds.
-  let gatePrivate = $state<Card | null>(null);
+  // Safeword gate (P0): a held card awaiting the word lives in night.gatedCard
+  // (the reducer owns the hold since task #343); gateCardNow drives the prompt.
   let gateWord = $state('');
   let gateEndArmed = $state(false);
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
@@ -411,7 +427,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const recapLine = $derived(recapStats(night));
   const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
-  const gateCardNow = $derived(night.gatedCard ?? gatePrivate);
+  const gateCardNow = $derived(night.gatedCard ?? null);
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
 
   function persistNight() {
@@ -594,7 +610,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // written by the couple rather than dealt to them, so they survive begin()
     // and are cleared from pre-night storage the moment the night owns them.
     night.gatedCard = null;
-    gatePrivate = null;
     gateWord = '';
     gateEndArmed = false;
     night.seeds = pendingSeeds.map((s) => ({ ...s }));
@@ -614,36 +629,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   // ---- pass-the-phone flow ----
+  // task #343: the flow's night mutations moved onto the reducer. startPtp is
+  // PTP_START (enters the flow, deals the first private card); the deal's
+  // bookkeeping (count, drawIndex, seen, cardId, love) is atomic in the
+  // reducer's dealPrivateCard, so nextPrivate/finishPrivate are gone. PTP_DONE
+  // flips the turn once and passes the phone; PTP_HANDOFF_DONE deals the next
+  // private card (or returns to setup when the flow is not active); PTP_END
+  // leaves the flow and ends the night. A level>=7 private card is held in
+  // night.gatedCard (never in gatePrivate) and SET_SAFEWORD/GATE_STAY_UNDER
+  // release it in the reducer.
   function startPtp() {
-    ptp = true;
-    nextPrivate(); // first private card goes to the turn holder (a) directly — no public draw first
-  }
-
-  function nextPrivate() {
-    const c = draw(mode, decks, persisted.retired, night, undefined);
-    if (!c) { end(); return; }
-    // Safeword gate (P0) for the private path — same rule as the reducer-held
-    // night card: a level>=7 private card cannot deal until the word is set.
-    // Held in gatePrivate (never persisted as cardId, never rendered) until then.
-    if (c.level >= NEGOTIATION_GATE && !safeword.trim()) {
-      gatePrivate = c;
-      gateWord = '';
-      gateEndArmed = false;
-      return;
-    }
-    finishPrivate(c);
-  }
-
-  function finishPrivate(c: Card) {
-    privateCard = c;
-    count += 1;
-    countNow((s) => recordCardSeen(count, s));
-    night.drawIndex += 1;
-    night.seen = [...night.seen, c.id];
-    trackLove(night, c);
-    night.cardId = c.id;
-    persistNight();
-    screen = 'private';
+    dispatch({ type: 'PTP_START' });
   }
 
   function confirmGate() {
@@ -653,43 +649,31 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // Set the App-local word BEFORE dispatch/persist: persistNight copies it
     // into night.safeword, and dispatch's own persist must not revert it.
     safeword = word;
-    if (gatePrivate) {
-      const held = gatePrivate;
-      gatePrivate = null;
-      night.safeword = word;
-      persistNight();
-      finishPrivate(held);
-      gateWord = '';
-      return;
-    }
+    // The reducer holds the level>=7 card in night.gatedCard and SET_SAFEWORD
+    // releases it as the private card (pass-the-phone) or play card.
     dispatch({ type: 'SET_SAFEWORD', word });
     gateWord = '';
   }
 
   function stayUnderGate() {
     gateEndArmed = false;
-    if (gatePrivate) {
-      // Private path equivalent: lower the ceiling locally + on the night,
-      // persist, then re-draw — draw() filters by ceiling, so the held
-      // level>=7 card cannot reappear; an empty pool ends via nextPrivate's own path.
-      gatePrivate = null;
-      gateWord = '';
-      heatCeiling = 6;
-      night.heatCeiling = 6;
-      persistNight();
-      nextPrivate();
-      return;
-    }
+    // The reducer's GATE_STAY_UNDER lowers the ceiling, clears the hold, and
+    // deals the next card from the shallower pool (a private card in the
+    // pass-the-phone flow).
     dispatch({ type: 'GATE_STAY_UNDER' });
   }
 
   function gateEnd() {
     if (!gateEndArmed) { gateEndArmed = true; return; }
     gateEndArmed = false;
-    if (gatePrivate) {
-      // Private gate from setup never dealt anything: abandon back to setup
-      // (the night was cleared at ptp entry; nothing was persisted past it).
-      gatePrivate = null;
+    if (night.gatedCard && !ptp) {
+      // Public-path gate: the night is live, so "End the night" ends it.
+      end();
+      return;
+    }
+    if (night.gatedCard) {
+      // Private-path gate: abandon back to setup (the flow never dealt
+      // anything past the hold; nothing was persisted past it).
       gateWord = '';
       ptp = false;
       privateCard = null;
@@ -701,24 +685,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   function privateDone() {
-    // the private card has been read; the phone passes; the other player gets theirs
-    privateCard = null;
-    night.turn = night.turn === 'a' ? 'b' : 'a';
-    // keep cardId pointing at the last dealt card so an interruption here resumes into the handoff
-    persistNight();
-    screen = 'handoff';
+    dispatch({ type: 'PTP_DONE' });
   }
 
   function handoffDone() {
-    if (!ptp) { screen = 'setup'; return; }
-    nextPrivate();
+    dispatch({ type: 'PTP_HANDOFF_DONE' });
   }
 
-  function endPtp() {
-    // leaving pass-the-phone: back to normal play (tokens/skips/skips carry over)
-    ptp = false;
-    privateCard = null;
-    end();
+  async function endPtp() {
+    // leaving pass-the-phone: PTP_END leaves the flow (ptp=false) and ends
+    // the night through the reducer's endNight path.
+    await loadDecks(['spark', 'closer']);
+    dispatch({ type: 'PTP_END' });
+    keep('night', 'A night of cards', { cards: count });
+    unlockScreen();
+    swell();
   }
 
   async function resume() {
@@ -1038,7 +1019,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
       <button class="btn primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
-        <button class="btn ghost" onclick={() => { ptp = false; privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
+        <button class="btn ghost" onclick={() => dispatch({ type: 'PTP_EXIT' })} data-testid="ptp-exit">Leave private mode</button>
         <button class="btn ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
       </div>
     </div>

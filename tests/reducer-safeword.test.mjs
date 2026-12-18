@@ -161,7 +161,9 @@ async function main() {
   // Source-level: the gate is wired where the UI can reach it.
   const app = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
   ok('App dispatches SET_SAFEWORD', app.includes("dispatch({ type: 'SET_SAFEWORD', word })"));
-  ok('App gates the private draw on NEGOTIATION_GATE', app.includes("c.level >= NEGOTIATION_GATE && !safeword.trim()"));
+  // The private-path draw gate moved onto the reducer with task #343 (dealPrivateCard).
+  const reducerSrc = await readFile(path.join(ROOT, 'src/lib/reducer.ts'), 'utf8');
+  ok('reducer gates the private draw on NEGOTIATION_GATE', reducerSrc.includes('c.level >= NEGOTIATION_GATE'));
   const setup = await readFile(path.join(ROOT, 'src/components/Setup.svelte'), 'utf8');
   ok('Setup exposes the safeword field', setup.includes('data-testid="safeword-input"'));
 }
