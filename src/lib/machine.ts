@@ -46,7 +46,17 @@ export type ShootStage = 'camera' | 'fallback' | 'card';
 
 export type Event =
   | { type: 'START' }
-  | { type: 'START_NIGHT' }
+  | {
+      type: 'START_NIGHT';
+      silent?: boolean;
+      mode?: NightState['mode'];
+      decks?: NightState['decks'];
+      heatCeiling?: NightState['heatCeiling'];
+      adultConsent?: NightState['adultConsent'];
+      safeword?: NightState['safeword'];
+      seeds?: NightState['seeds'];
+      seen?: NightState['seen'];
+    }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
   | { type: 'NEXT' }
   | { type: 'KEEP_PLAYING' }

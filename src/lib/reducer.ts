@@ -235,18 +235,47 @@ export function reducer(state: State, event: Event): State {
       };
     }
 
-    case 'START_NIGHT':
-      // begin() dispatches this after resetting night state. It draws the first
-      // card and transitions to play. Unlike NEXT, it works from ANY screen
-      // (splash, setup) because it's the entry point, not a mid-play advance.
-      //
+    case 'START_NIGHT': {
+      // Fresh-night payloads move initialization into the reducer. No-payload
+      // callers keep the legacy count+1/advance behavior; silent resets without
+      // dealing. Reset and the first deal are one atomic transition.
+      const hasFreshPayload = event.mode !== undefined || event.decks !== undefined ||
+        event.seeds !== undefined || event.seen !== undefined;
+      let next = state;
+      if (event.silent || hasFreshPayload) {
+        next = {
+          ...state,
+          night: {
+            ...state.night,
+            seen: event.seen ?? [],
+            loveCounts: {},
+            drawIndex: 0,
+            lastBombIndex: -99,
+            mode: event.mode ?? state.night.mode,
+            decks: event.decks ? [...event.decks] : state.night.decks,
+            heatCeiling: event.heatCeiling ?? state.night.heatCeiling,
+            adultConsent: event.adultConsent ?? state.night.adultConsent,
+            safeword: event.safeword ?? state.night.safeword,
+            timeRemaining: undefined,
+            softenNext: false,
+            tokens: { a: 3, b: 3 },
+            turn: 'a',
+            release: { holder: 'b', state: 'held' },
+            gatedCard: null,
+            seeds: event.seeds ? event.seeds.map((seed) => ({ ...seed })) : state.night.seeds,
+            ptp: false,
+          },
+        };
+      }
+      if (event.silent) return next;
       // count + 1 because this IS the first card. Without it the reducer counted
       // one fewer card than the couple was dealt (4 shown, finale said 3), and the
       // finale is the product's peak-end moment — it must report the night they had.
       return advanceNight({
-        ...state,
-        night: { ...state.night, count: state.night.count + 1 },
+        ...next,
+        night: { ...next.night, count: next.night.count + 1 },
       });
+    }
 
     case 'NEXT':
     case 'SKIP': {
