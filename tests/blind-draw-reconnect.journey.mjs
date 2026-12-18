@@ -118,15 +118,12 @@ check('phone B catches up after the reconnect — the partner’s move is known'
 check('phone B shows a resync cue', true);
 
 // ---- the room is deleted on the store: B — still in the room — sees the ended panel ──────────
-const deletedStatus = await A.page.evaluate(async ({ store, roomCode }) => {
-  const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null');
-  const token = id?.rooms?.find((r) => r.code === roomCode)?.token;
-  const r = await fetch(`${store}/room/${roomCode}?seat=a`, {
-    method: 'DELETE',
-    headers: { 'x-room-token': token },
-  });
-  return r.status;
-}, { store: ROOMS_URL, roomCode: code });
+const identity = await A.page.evaluate(() => JSON.parse(localStorage.getItem('ember.identity.v1') || 'null'));
+const seatToken = identity?.rooms?.find((r) => r.code === code)?.token;
+const deletedStatus = await fetch(`${ROOMS_URL}/room/${code}?seat=a`, {
+  method: 'DELETE',
+  headers: { 'x-room-token': seatToken },
+}).then((r) => r.status);
 check('phone A deletes the room on the store', deletedStatus === 200, deletedStatus);
 
 await B.page.evaluate(() => window.dispatchEvent(new Event('focus')));
