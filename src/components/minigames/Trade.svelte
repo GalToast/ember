@@ -1,5 +1,6 @@
 <script lang="ts">
   // Trade — three prompts each, ranked in private, then sixty seconds to agree on one.
+  import CoachLine from './CoachLine.svelte';
   //
   // The order of the screen is the mechanic: while one player ranks, the other's order is not in the DOM; the
   // negotiation only opens when both are committed. The clock is real, and expiry has a STATED outcome rather
@@ -81,6 +82,7 @@
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
       <h1>Trade</h1>
+      <CoachLine gameId="trade" />
       <p class="rule">Three prompts each, ranked alone in the order you would actually want them. Then a shrinking clock to agree on one: 60s, 45s, 30s.</p>
       <p class="hint">Together you bank what the shared prompt is worth to each of you — reach {GOAL_POINTS} over three rounds to do it. If the clock runs out, the round plays the prompt you both ranked highest and nobody scores it. That is the rule, not a punishment.</p>
       <button class="primary mg-primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CoachLine from './CoachLine.svelte';
   import {
     initStack,
     beginStack,
@@ -7,7 +8,10 @@
     closingLine,
     BEAT_COUNTS,
     STACK_MAX_TOWER,
+    STACK_ACTS,
+    stackBeatTarget,
   } from '../../lib/minigames/stack.ts';
+  import { haptics } from '../../lib/haptics.ts';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -67,15 +71,31 @@
     return () => { delete w.__emberStackTestClock; };
   });
 
-  const feedback = $derived.by(() => {
+  const feedbackTier = $derived.by(() => {
+    const last = stack.beats.at(-1);
+    if (!last) return 'neutral';
+    if (last.together) return 'perfect';
+    if (last.aIn || last.bIn) return 'together';
+    return 'miss';
+  });
+
+  const feedbackText = $derived.by(() => {
     const last = stack.beats.at(-1);
     if (!last) return '';
-    if (last.together) return `together +${last.delta}`;
+    if (last.together) return `perfect +${last.delta}`;
     if (last.aIn || last.bIn) return `+${last.delta}`;
     return `miss ${last.delta}`;
   });
   const beatsInAct = $derived(BEAT_COUNTS[stack.actIndex]);
   const shownBeat = $derived(Math.min(stack.beatIndex + 1, beatsInAct));
+  // Beat cue: intensity (0..1) at the current visual ring tied to the next stackBeatTarget.
+  const beatCue = $derived.by(() => {
+    if (stack.phase !== 'run') return 0;
+    const act = STACK_ACTS[stack.actIndex];
+    const target = stackBeatTarget(stack.actIndex, Math.min(stack.beatIndex, BEAT_COUNTS[stack.actIndex] - 1));
+    const span = Math.max(1, act.intervalMs * 0.7);
+    return Math.max(0, Math.min(1, 1 - Math.abs(stack.t - target) / span));
+  });
 </script>
 
 <div class="stack" data-testid="stack" data-phase={stack.phase}>
@@ -87,6 +107,7 @@
   {#if stack.phase === 'intro'}
     <main class="panel mg-panel" data-testid="stack-intro">
       <h1>Stack</h1>
+      <CoachLine gameId="stack" />
       <p class="goal">
         Keep the tower standing for ninety seconds. Tap the beat — together earns a bonus.
       </p>
@@ -112,17 +133,18 @@
       </div>
 
       <p class="beat" data-testid="stack-beat">Beat {shownBeat} of {beatsInAct}</p>
+      <div class="beat-cue" data-testid="stack-beat-cue" data-beat-p={beatCue.toFixed(2)} style={`--beat-p: ${beatCue.toFixed(3)}`} aria-hidden="true"></div>
 
       <div class="taps">
-        <button class="tap-btn" type="button" data-testid="stack-tap-a" onclick={() => (stack = tap(stack, 'a', stack.t))}>
+        <button class="tap-btn" type="button" data-testid="stack-tap-a" onclick={() => { stack = tap(stack, 'a', stack.t); haptics.tap(); }}>
           Tap A
         </button>
-        <button class="tap-btn" type="button" data-testid="stack-tap-b" onclick={() => (stack = tap(stack, 'b', stack.t))}>
+        <button class="tap-btn" type="button" data-testid="stack-tap-b" onclick={() => { stack = tap(stack, 'b', stack.t); haptics.tap(); }}>
           Tap B
         </button>
       </div>
 
-      <p class="feedback" role="status" aria-live="polite" data-testid="stack-feedback">{feedback}</p>
+      <p class={`feedback ${feedbackTier}`} role="status" aria-live="polite" data-testid="stack-feedback">{feedbackText}</p>
     </main>
   {:else}
     <main class="panel mg-panel" data-testid="stack-end">
@@ -158,7 +180,7 @@
   .outcome { font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
   .goal { margin: 0; text-align: center; font-size: 12.5px; letter-spacing: 0.06em; color: var(--ink-dim); max-width: 34ch; }
   .best { margin: 0; font-size: 13px; color: var(--ink-dim); }
-  .tower-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+  .tower-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
   .tower { width: min(100%, 320px); height: 22px; border-radius: 999px; border: 1px solid var(--edge-strong); background: var(--glass); overflow: hidden; }
   .tower-fill { height: 100%; background: linear-gradient(90deg, var(--ember), var(--ember-soft)); transition: width var(--motion-fast) linear; }
   .tower-text { font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
@@ -167,9 +189,24 @@
   .tap-btn { min-height: 52px; min-width: 120px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background var(--motion-fast) ease; }
   .tap-btn:hover { background: var(--glass); }
   .feedback { margin: 0; min-height: 18px; font-size: 13px; color: var(--ink-dim); }
+.beat-cue {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--ember);
+  background: transparent;
+  pointer-events: none;
+  opacity: calc(0.25 + 0.75 * var(--beat-p));
+  transform: scale(calc(0.8 + 0.55 * var(--beat-p)));
+}
   .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .ghost { min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
     .tower-fill, .tap-btn { transition: none; }
+    .beat-cue { transform: none; opacity: 0.5; }
   }
 </style>

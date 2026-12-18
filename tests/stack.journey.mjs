@@ -32,6 +32,7 @@ check('stack opens on intro', (await page.getByTestId('stack').getAttribute('dat
 check('intro has an h1 heading', (await page.locator('h1').count()) === 1);
 
 check('production page has no test clock hook', await page.evaluate(() => !('__emberStackTestClock' in window)));
+check('first-time coach line shown in Stack intro', (await page.getByTestId('coach-line-stack').count()) === 1 && /tap the beat/i.test((await page.getByTestId('coach-line-stack').textContent()) || ''));
 await page.getByTestId('stack-begin').click();
 check('begin moves to run', (await page.getByTestId('stack').getAttribute('data-phase')) === 'run');
 check('run shows an act heading', /Act 1 of 3/.test((await page.getByTestId('stack-act').textContent()) || ''));
@@ -43,7 +44,14 @@ const towerAttrs = await page.getByTestId('stack-tower').evaluate((el) => ({
 }));
 check('tower is a progressbar with aria values', towerAttrs.role === 'progressbar' && towerAttrs.now === '8' && towerAttrs.min === '0' && towerAttrs.max === '12', towerAttrs);
 check('feedback region is role=status aria-live=polite', await page.getByTestId('stack-feedback').evaluate((el) => el.getAttribute('role') === 'status' && el.getAttribute('aria-live') === 'polite'));
-check('text floor: no visible text under 12px in stack', await page.locator('[data-testid="stack"] *').evaluateAll((els) => els.every((el) => !el.textContent.trim() || parseFloat(getComputedStyle(el).fontSize) >= 12)));
+const tierClass = (await page.getByTestId('stack-feedback').getAttribute('class')) || '';
+check('feedback has tiered class (perfect|together|miss|neutral)', /(?:perfect|together|miss|neutral)/.test(tierClass), tierClass);
+check('beat cue present with numeric phase 0..1', await page.evaluate(() => {
+  const el = document.querySelector('[data-testid="stack-beat-cue"]');
+  const p = el?.getAttribute('data-beat-p');
+  return !!el && p !== null && Number(p) >= 0 && Number(p) <= 1;
+}));
+check('no text under 12px in stack', await page.locator('[data-testid="stack"] *').evaluateAll((els) => els.every((el) => !el.textContent.trim() || parseFloat(getComputedStyle(el).fontSize) >= 12)));
 
 // let it lose: 8 missed beats in act 1 = ~6.2 s
 await page.getByTestId('stack-end').waitFor({ timeout: 15000 });

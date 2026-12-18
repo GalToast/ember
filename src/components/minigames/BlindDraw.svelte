@@ -1,5 +1,6 @@
 <script lang="ts">
   // Blind Draw — one phone, one shape, two people who cannot see each other's hand.
+  import CoachLine from './CoachLine.svelte';
   //
   // Player A draws the shape; the phone is handed over behind a veil; B draws the same shape seeing only a
   // WARMTH field — a glow that grows near A's line and fades away from it. A's stroke is never rendered while
@@ -158,6 +159,7 @@
   {#if round.phase === 'intro'}
     <div class="panel mg-panel">
       <h1>Blind Draw</h1>
+      <CoachLine gameId="minddraw" />
       <p class="rule">One of you draws the shape. The other copies it without ever seeing it — only warmth.</p>
       <p class="word" data-testid="blind-draw-word">{round.word}</p>
       <p class="hint">Three shapes, three acts: 3 glimpses, then 2, then 1. After each copy the drawer says how close it landed — bank {GOAL_READS} reads together to win the run. Hand the phone to whoever draws first.</p>

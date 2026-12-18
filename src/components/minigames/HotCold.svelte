@@ -1,5 +1,6 @@
 <script lang="ts">
   // Hot & Cold — one hides a spot, the other searches by warmth.
+  import CoachLine from './CoachLine.svelte';
   //
   // The hider's point lives in the reducer, but the SEEK screen must not render it: the journey asserts the
   // marker is absent from the DOM, not merely invisible. Warmth is a word plus a glow, never colour alone.
@@ -81,6 +82,7 @@
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
       <h1>Hot &amp; Cold</h1>
+      <CoachLine gameId="hotcold" />
       <p class="rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
       <p class="hint">{ROUNDS} rounds, taking turns hiding. You get {MAX_TAPS} taps to find it.</p>
       <button class="primary mg-primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>

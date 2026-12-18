@@ -1,5 +1,6 @@
 <script lang="ts">
   // A Life — one shared life, decided twice per chapter.
+  import CoachLine from './CoachLine.svelte';
   //
   // The screen order IS the mechanic: each partner reads their own secret objective behind a veil, then the
   // chapters alternate between a private choice and a public consequence. Nothing on this surface shows the
@@ -120,6 +121,7 @@
 
   {#if life.phase === 'intro' || veil !== 'open'}
     <div class="veil" data-testid="life-veil-{veil}">
+      <CoachLine gameId="life" />
       <p class="who">{veil === 'a' ? (names.a || 'Player one') : veil === 'b' ? (names.b || 'Player two') : ''}</p>
       <p class="label">your objective for this life — read it, then hide it</p>
       <p class="obj" data-testid="life-obj-{veil}">{veil === 'b' ? life.objectives.b.text : life.objectives.a.text}</p>

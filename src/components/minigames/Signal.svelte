@@ -1,5 +1,6 @@
 <script lang="ts">
   // Signal v3 — one of you MEANS something, the other reads it.
+  import CoachLine from './CoachLine.svelte';
   //
   // The app is no longer the oracle (an outside critique's sharpest point: if the app holds the answer, the
   // pair are co-guessing a stranger). Each round one player sets the three dials to mean what they think the
@@ -63,6 +64,7 @@
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
       <h1>Signal</h1>
+      <CoachLine gameId="signal" />
       <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets two of those dials and has to read the rest.</p>
       <p class="hint">You take turns being the one who is read. Only the dials they were not shown are scored.</p>
       <button class="primary mg-primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
