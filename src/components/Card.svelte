@@ -431,6 +431,11 @@
     z-index: 1;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
   }
+  /* v6 heat rim warmth (ported d004155): deck identity + heat intensity (hybrid). */
+  .card[data-level="6"]::after, .card[data-level="7"]::after, .card[data-level="8"]::after,
+  .card[data-level="9"]::after, .card[data-level="10"]::after {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, var(--ember));
+  }
 
   .text {
     font-family: var(--font-display);
@@ -442,6 +447,9 @@
     overflow-wrap: break-word;
     width: 100%;
   }
+  /* v6 posture (ported d004155): italic at heat >= 6 (Fraunces has no slant axis). */
+  .card[data-level="6"] .text, .card[data-level="7"] .text, .card[data-level="8"] .text,
+  .card[data-level="9"] .text, .card[data-level="10"] .text { font-style: italic; }
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.
      The `local` gradient trick painted a band across the first line instead (visible as a dark
      rectangle behind the opening words), because `local` positions relative to the scroll origin.
@@ -692,6 +700,11 @@
     .card[data-level="7"]::after, .card[data-level="8"]::after,
     .card[data-level="9"]::after, .card[data-level="10"]::after { animation: none; }
   }
+  /* low-heat ambient glow (ported d004155): extend the ladder down so calm cards still feel lit. */
+  .card[data-level="1"], .card[data-level="2"] { box-shadow: var(--shadow-card), 0 0 14px rgba(255, 179, 92, 0.10); }
+  .card[data-level="3"], .card[data-level="4"] { box-shadow: var(--shadow-card), 0 0 22px rgba(255, 179, 92, 0.14); }
+  .card[data-level="5"], .card[data-level="6"] { box-shadow: var(--shadow-card), 0 0 26px rgba(255, 122, 61, 0.14); }
+
   /* heat-responsive glow: the card's ambient light intensifies with the level */
   .card[data-level="7"],
   .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }
