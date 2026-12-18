@@ -5,6 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "journey": "node scripts/journey-one.mjs",
+    "check:disk": "node scripts/disk-guard.mjs",
+    "prebuild": "node scripts/disk-guard.mjs",
+    "worktrees:prune": "node scripts/worktree-prune.mjs",
+    "check:hygiene": "node scripts/check-worker-hygiene.mjs",
+    "roster:check": "node scripts/roster-refresh.mjs --check",
+    "release-notes": "node scripts/release-notes.mjs",
     "build": "vite build",
     "build:apk": "vite build --mode apk",
     "preview": "vite preview --host 127.0.0.1",
