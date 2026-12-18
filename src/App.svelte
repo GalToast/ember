@@ -6,6 +6,9 @@
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { tick } from 'svelte';
+  import { dialogFocus } from './lib/app-focus';
+  import { createWakeLockController } from './lib/app-wakelock';
+  import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
   import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
@@ -324,8 +327,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let relStar = $state<HTMLButtonElement | null>(null);
   // W4 (top50-v2 #7): first-deal economy coach - one dim line under the topbar on the
   // first night ever; the dismissal flag persists in localStorage (ember.coach.economy.v1).
-  let coachShown = $state(false);
-  try { coachShown = localStorage.getItem('ember.coach.economy.v1') === '1'; } catch { /* private mode */ }
+  let coachShown = $state(readEconomyCoachSeen());
   // Comprehension: count the coach actually being seen (once per mount), not just dismissed.
   let coachCounted = $state(false);
   $effect(() => {
@@ -337,32 +339,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function dismissCoach() {
     bumpComprehension('coachDismissed');
     coachShown = true;
-    try { localStorage.setItem('ember.coach.economy.v1', '1'); } catch { /* private mode */ }
+    markEconomyCoachDismissed();
   }
 
-  /**
-   * The release popover is a DECISION panel (gift it / keep it), but it was a bare div: no role, no
-   * label for a screen reader, no focus move on open, no Escape, and focus was left wherever it had
-   * been — so a keyboard or screen-reader user opened a panel and stayed outside it. This makes it
-   * behave like the dialog it is: focus the first action on open, keep Tab inside, Escape closes and
-   * returns focus to the star that opened it (2026-11-25).
-   */
-  function dialogFocus(node: HTMLElement, opts: { close: () => void; restore?: () => void } = { close: () => {} }) {
-    const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
-    const first = node.querySelector<HTMLElement>(sel);
-    first?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); opts.close(); opts.restore?.(); return; }
-      if (e.key !== 'Tab') return;
-      const items = [...node.querySelectorAll<HTMLElement>(sel)].filter((el) => !el.hasAttribute('disabled'));
-      if (!items.length) return;
-      const i = items.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey && (i <= 0)) { e.preventDefault(); items[items.length - 1].focus(); }
-      else if (!e.shiftKey && (i === items.length - 1)) { e.preventDefault(); items[0].focus(); }
-    };
-    node.addEventListener('keydown', onKey);
-    return { destroy() { node.removeEventListener('keydown', onKey); } };
-  }
+  // dialogFocus (modal focus trap) lives in ./lib/app-focus.ts (#17 slice 2).
   // The dock's overflow sheet is the same kind of panel as the release popover and now
   // gets the same treatment: a real modal dialog with focus inside and Escape to close
   // (2026-12-17, audit item 2).
@@ -410,7 +390,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     persisted.retired = persisted.retired.filter((x) => x !== id);
     save(persisted);
   }
-  let wakeLock: { release: () => Promise<void> } | null = null;
+  const wakeLock = createWakeLockController();
 
   // Phase 1 state-machine wiring: the night's initial shape comes from the typed
   // factory in lib/machine.ts so the Screen/NightState types have one source of truth.
@@ -482,13 +462,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     }
   }
 
-  async function lockScreen() {
-    try { wakeLock = (await navigator.wakeLock.request('screen')) as typeof wakeLock; } catch { /* best effort */ }
-  }
-  async function unlockScreen() {
-    try { await wakeLock?.release(); } catch { /* fine */ }
-    wakeLock = null;
-  }
   async function goFullscreen() {
     // UX-10(C): the toggle is driven by OUR state, not document.fullscreenElement — the
     // fullscreen API can fail or lose its element (headless runners, iOS Safari) and a
@@ -601,7 +574,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function begin(silent = false) {
     unlockAudio();
-    lockScreen();
+    void wakeLock.lock();
     // fresh night: reset in-memory engine state (seen cards, love balance, tokens)
     night.seen = [];
     night.loveCounts = {};
@@ -780,7 +753,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     }
     await loadDecks(savedDecks);
     unlockAudio();
-    lockScreen();
+    void wakeLock.lock();
     mode = n.mode;
     decks = savedDecks;
     safeword = n.safeword || '';
@@ -866,13 +839,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     await loadDecks(['spark', 'closer']);
     dispatch({ type: 'END' });
     keep('night', 'A night of cards', { cards: count });
-    unlockScreen();
+    void wakeLock.unlock();
     swell();
   }
 
   function home() {
     dispatch({ type: 'HOME' });
-    unlockScreen();
+    void wakeLock.unlock();
     resumeAvailable = loadNight();
   }
 
@@ -1033,7 +1006,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onPtp={async () => {
       if (!canBeginNight()) return;
       await loadDecksForMode(mode); await loadDecks(decks);
-      clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp();
+      clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); startPtp();
     }}
   />
   {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
@@ -1274,7 +1247,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // With no night running, the shoot round OPENS one: it begins silently (no card
       // yet) and the round's payoff card becomes the night's first card. That keeps the
       // night tally honest - the card is dealt by the reducer's own draw path.
-      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
       dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
     }}
     onclose={() => { screen = gamesFrom === 'play' ? 'play' : 'setup'; }}
@@ -1283,7 +1256,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the wheel OPENS one: it begins silently (no card yet)
       // so a card segment has a night to land in. Same rule as the shoot round.
-      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
