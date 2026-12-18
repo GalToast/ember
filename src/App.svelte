@@ -5,40 +5,14 @@
   import CardView from './components/Card.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
-  import type { Component } from 'svelte';
   import { tick } from 'svelte';
-
-  // Bundle A-slice (round-4 #14): secondary screens load on first visit instead of
-  // riding the first-paint chunk. Eager path stays: Mesh/Setup/Splash/Card/Icon.
-  // The $effect below starts the load the moment the reducer lands on a lazy
-  // screen; branches render a quiet Loading line until the chunk resolves.
-  type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record';
-  const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<any> }>> = {
-    browse: () => import('./components/Browse.svelte'),
-    custom: () => import('./components/CustomDeck.svelte'),
-    private: () => import('./components/PrivateCard.svelte'),
-    celebrate: () => import('./components/Celebration.svelte'),
-    seed: () => import('./components/SeedSetup.svelte'),
-    games: () => import('./components/GamesHub.svelte'),
-    shoot: () => import('./components/Shoot.svelte'),
-    closer: () => import('./components/Closer.svelte'),
-    wheel: () => import('./components/Wheel.svelte'),
-    privacy: () => import('./components/Privacy.svelte'),
-    record: () => import('./components/Kept.svelte'),
-  };
-  let lazyComp = $state<Partial<Record<LazyKey, Component<any>>>>({});
-  let lazyLoading = $state<Partial<Record<LazyKey, boolean>>>({});
-  async function loadLazy(key: LazyKey) {
-    if (lazyComp[key] || lazyLoading[key]) return;
-    lazyLoading[key] = true;
-    try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
-  }
+  import { LAZY_LOADERS, lazyComp, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
+  import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
   import { draw, drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, trackLove, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
   import { roomFromUrl } from './lib/net/deeplink';
-  import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
 import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
@@ -950,25 +924,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
    * couple sees is exactly what can land.
    */
   function wheelPool(): WheelSegment[] {
-    const base = eligibleSegments({
+    return wheelPoolFor({
       heatCeiling: night.heatCeiling ?? heatCeiling,
-      adultUnlocked: (night.adultConsent ?? adultConsent)
-        && hasAdultDeck(night.decks),
+      adultUnlocked: (night.adultConsent ?? adultConsent) && hasAdultDeck(night.decks),
+      live: nightLive(),
     });
-    const live = nightLive();
-    // Pass the phone and End the Night both need a night to act on.
-    return base.filter((s) => live || (s.id !== 'H11' && s.id !== 'H14'));
   }
 
-  function wheelSegment(): WheelSegment | null {
-    if (!wheelState?.landedId) return null;
-    return WHEEL_SEGMENTS.find((s) => s.id === wheelState!.landedId) ?? null;
-  }
+  function wheelSegment(): WheelSegment | null { return wheelSegmentFor(wheelState?.landedId); }
 
-  function wheelPromise(): string {
-    const seg = wheelSegment();
-    return seg ? WHEEL_PROMISE[seg.id] : '';
-  }
+  function wheelPromise(): string { return wheelPromiseFor(wheelState?.landedId); }
 
   function wheelAccept(types?: string[]) {
     const seg = wheelSegment();

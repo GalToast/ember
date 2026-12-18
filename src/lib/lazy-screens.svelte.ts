@@ -1,0 +1,31 @@
+import type { Component } from 'svelte';
+
+/**
+ * Lazy secondary-screen registry (extracted from App.svelte, #17 slice).
+ * Bundle A-slice: secondary screens load on first visit instead of riding the
+ * first-paint chunk. Eager path stays Mesh/Setup/Splash/Card/Icon in App.
+ */
+export type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record';
+
+export const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<any> }>> = {
+  browse: () => import('../components/Browse.svelte'),
+  custom: () => import('../components/CustomDeck.svelte'),
+  private: () => import('../components/PrivateCard.svelte'),
+  celebrate: () => import('../components/Celebration.svelte'),
+  seed: () => import('../components/SeedSetup.svelte'),
+  games: () => import('../components/GamesHub.svelte'),
+  shoot: () => import('../components/Shoot.svelte'),
+  closer: () => import('../components/Closer.svelte'),
+  wheel: () => import('../components/Wheel.svelte'),
+  privacy: () => import('../components/Privacy.svelte'),
+  record: () => import('../components/Kept.svelte'),
+};
+
+export const lazyComp = $state<Partial<Record<LazyKey, Component<any>>>>({});
+export const lazyLoading = $state<Partial<Record<LazyKey, boolean>>>({});
+
+export async function loadLazy(key: LazyKey) {
+  if (lazyComp[key] || lazyLoading[key]) return;
+  lazyLoading[key] = true;
+  try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
+}
