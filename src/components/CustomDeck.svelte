@@ -37,6 +37,14 @@
     validation = validateCustom(draft, cards.filter((c) => c.id !== draft!.id));
   }
 
+  function useExample() {
+    if (!draft) return;
+    draft.text = 'Hold their hand and look them in the eye while you say one thing you have never said out loud.';
+    draft.soften = 'Say it with no rush — just eye contact.';
+    draft.speak = 'I am glad this is us.';
+    revalidate();
+  }
+
   function save() {
     if (!draft || !validation.ok) return;
     const i = cards.findIndex((c) => c.id === draft!.id);
@@ -61,7 +69,7 @@
     const blob = new Blob([JSON.stringify({ id: 'custom', name: 'Our Deck', adult: true, cards }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'our-deck.json';
+    a.download = 'ember-custom-deck.json';
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -123,7 +131,7 @@
     {/if}
 
     <div class="io">
-      <button class="mini" onclick={exportDeck} disabled={cards.length === 0}>Export deck</button>
+      <button class="mini" onclick={exportDeck} disabled={cards.length === 0}>Export my cards</button>
       {#if cards.length === 0}<span class="dim">Write a card first — then it can travel.</span>{/if}
       <button class="mini" onclick={() => fileInput?.click()}>Import deck</button>
       <input type="file" accept="application/json" bind:this={fileInput} onchange={importDeck} style="display:none" />
@@ -144,8 +152,10 @@
           bind:value={draft.text}
           oninput={revalidate}
           data-testid="custom-text"
+          aria-describedby={validation.errors.length ? validation.errors.map((_, i) => `custom-err-${i}`).join(' ') : undefined}
         ></textarea>
       </label>
+      <button type="button" class="ghost" data-testid="custom-example" onclick={useExample}>Try an example</button>
       {#if draft.type === 'dare' || draft.type === 'challenge'}
         <label class="field" for="custom-soften-input">
           <span>Softer variant (required)</span>
@@ -157,6 +167,7 @@
             bind:value={draft.soften}
             oninput={revalidate}
             data-testid="custom-soften"
+            aria-describedby={validation.errors.length ? validation.errors.map((_, i) => `custom-err-${i}`).join(' ') : undefined}
           />
         </label>
       {/if}
@@ -172,8 +183,8 @@
           data-testid="custom-speak"
         />
       </label>
-      {#each validation.errors as e (e)}
-        <div class="err" role="status">· {e}</div>
+      {#each validation.errors as e, i (e)}
+        <p class="err" id={`custom-err-${i}`} role="alert" aria-live="polite">{e}</p>
       {/each}
       {#if validation.ok}<div class="okline" role="status">ready — dealt into every mode from tonight</div>{/if}
       <div class="erow">
@@ -217,6 +228,7 @@
   .err { color: var(--p2); font-size: 13px; }
   .okline { color: var(--good); font-size: 14px; font-weight: 700; }
   .erow { display: flex; gap: 10px; justify-content: flex-end; }
+  .ghost { min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 12px; align-self: start; }
   .io { display: flex; gap: 10px; align-items: center; justify-content: center; }
   .mini { min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }
   .mini.save { background: linear-gradient(135deg, #ff7a3d, #ff5273); color: #fff; border-color: transparent; }
