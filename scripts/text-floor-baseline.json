@@ -1,0 +1,51 @@
+{
+  "src/components/BlindDrawRoom.svelte": [
+    "11"
+  ],
+  "src/components/GamesHub.svelte": [
+    "11",
+    "11",
+    "11.5"
+  ],
+  "src/components/HotColdRoom.svelte": [
+    "10.5",
+    "11"
+  ],
+  "src/components/minigames/BlindDraw.svelte": [],
+  "src/components/minigames/Cascade.svelte": [
+    "10",
+    "11",
+    "11"
+  ],
+  "src/components/minigames/HotCold.svelte": [
+    "10.5",
+    "11"
+  ],
+  "src/components/minigames/Life.svelte": [
+    "10",
+    "11",
+    "11",
+    "11"
+  ],
+  "src/components/minigames/Signal.svelte": [
+    "11",
+    "11",
+    "11",
+    "11.5",
+    "11.5"
+  ],
+  "src/components/minigames/Stack.svelte": [],
+  "src/components/minigames/TowerPhysics.svelte": [],
+  "src/components/minigames/TowerPull.svelte": [],
+  "src/components/minigames/TowerPullAsync.svelte": [],
+  "src/components/minigames/Trade.svelte": [],
+  "src/components/SignalRoom.svelte": [
+    "11",
+    "11",
+    "11.5"
+  ],
+  "src/components/TradeRoom.svelte": [
+    "11",
+    "11"
+  ]
+}

@@ -102,6 +102,7 @@ jobs:
           npm run check:svelte -- --strict
           npm run lint
           npm run counts:check
+          node scripts/check-status.mjs || echo "::warning::docs/STATUS.md drift (non-blocking; live art staging moves counts)"
           npm test
       # Room store wiring: set the repository variable VITE_ROOMS_URL (Settings >
       # Variables) once a store is hosted. Unset = empty env = loopback, exactly

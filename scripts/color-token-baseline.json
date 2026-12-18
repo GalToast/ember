@@ -1,0 +1,154 @@
+{
+  "src/App.svelte": {
+    "hex": 10,
+    "rgb": 13
+  },
+  "src/components/AdultMotion.svelte": {
+    "hex": 6,
+    "rgb": 1
+  },
+  "src/components/BlindDrawRoom.svelte": {
+    "hex": 3,
+    "rgb": 2
+  },
+  "src/components/Browse.svelte": {
+    "hex": 11,
+    "rgb": 18
+  },
+  "src/components/Card.svelte": {
+    "hex": 0,
+    "rgb": 39
+  },
+  "src/components/CardArt.svelte": {
+    "hex": 21,
+    "rgb": 6
+  },
+  "src/components/CardMeta.svelte": {
+    "hex": 7,
+    "rgb": 3
+  },
+  "src/components/Celebration.svelte": {
+    "hex": 5,
+    "rgb": 8
+  },
+  "src/components/Closer.svelte": {
+    "hex": 0,
+    "rgb": 0
+  },
+  "src/components/CustomDeck.svelte": {
+    "hex": 7,
+    "rgb": 3
+  },
+  "src/components/DeckWatermark.svelte": {
+    "hex": 0,
+    "rgb": 0
+  },
+  "src/components/EmberThread.svelte": {
+    "hex": 0,
+    "rgb": 0
+  },
+  "src/components/GamesHub.svelte": {
+    "hex": 3,
+    "rgb": 0
+  },
+  "src/components/HeatMatrix.svelte": {
+    "hex": 23,
+    "rgb": 24
+  },
+  "src/components/HotColdRoom.svelte": {
+    "hex": 10,
+    "rgb": 4
+  },
+  "src/components/Icon.svelte": {
+    "hex": 0,
+    "rgb": 0
+  },
+  "src/components/Kept.svelte": {
+    "hex": 10,
+    "rgb": 25
+  },
+  "src/components/Mesh.svelte": {
+    "hex": 0,
+    "rgb": 0
+  },
+  "src/components/minigames/BlindDraw.svelte": {
+    "hex": 3,
+    "rgb": 0
+  },
+  "src/components/minigames/Cascade.svelte": {
+    "hex": 10,
+    "rgb": 6
+  },
+  "src/components/minigames/HotCold.svelte": {
+    "hex": 8,
+    "rgb": 13
+  },
+  "src/components/minigames/Life.svelte": {
+    "hex": 12,
+    "rgb": 6
+  },
+  "src/components/minigames/Signal.svelte": {
+    "hex": 6,
+    "rgb": 2
+  },
+  "src/components/minigames/Stack.svelte": {
+    "hex": 0,
+    "rgb": 0
+  },
+  "src/components/minigames/TowerPhysics.svelte": {
+    "hex": 5,
+    "rgb": 9
+  },
+  "src/components/minigames/TowerPull.svelte": {
+    "hex": 16,
+    "rgb": 16
+  },
+  "src/components/minigames/TowerPullAsync.svelte": {
+    "hex": 12,
+    "rgb": 9
+  },
+  "src/components/minigames/Trade.svelte": {
+    "hex": 9,
+    "rgb": 3
+  },
+  "src/components/Privacy.svelte": {
+    "hex": 2,
+    "rgb": 0
+  },
+  "src/components/PrivateCard.svelte": {
+    "hex": 4,
+    "rgb": 9
+  },
+  "src/components/Rooms.svelte": {
+    "hex": 3,
+    "rgb": 4
+  },
+  "src/components/SeedSetup.svelte": {
+    "hex": 0,
+    "rgb": 3
+  },
+  "src/components/Setup.svelte": {
+    "hex": 14,
+    "rgb": 37
+  },
+  "src/components/Shoot.svelte": {
+    "hex": 1,
+    "rgb": 3
+  },
+  "src/components/SignalRoom.svelte": {
+    "hex": 5,
+    "rgb": 1
+  },
+  "src/components/Splash.svelte": {
+    "hex": 0,
+    "rgb": 2
+  },
+  "src/components/TradeRoom.svelte": {
+    "hex": 5,
+    "rgb": 2
+  },
+  "src/components/Wheel.svelte": {
+    "hex": 2,
+    "rgb": 0
+  }
+}

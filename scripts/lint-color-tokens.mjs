@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+/**
+ * Lint raw colour tokens in Svelte files.
+ *
+ * Finds raw hex #RRGGBB / #RGB and raw rgb()/rgba() literals NOT inside
+ * var() or token definitions. Reports count per file.
+ *
+ * Usage:
+ *   node scripts/lint-color-tokens.mjs                -- report counts against baseline
+ *   node scripts/lint-color-tokens.mjs --write-baseline  -- write current counts as baseline
+ *
+ * Default: exit 0 when no file exceeds its baseline (no new raw colours).
+ * Fails (exit 1) when any file's raw-colour count EXCEEDS its baseline.
+ */
+
+import { readdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+
+const ROOT = 'C:/tmp/ember-g0-wt';
+
+// ---------------------------------------------------------------------------
+// Helpers: detect if a colour match is inside var() or token context
+// ---------------------------------------------------------------------------
+
+function isInsideVar(text, pos) {
+  let depth = 0;
+  for (let i = pos - 1; i >= 0; i--) {
+    const ch = text[i];
+    if (ch === ')') depth++;
+    else if (ch === '(') {
+      depth--;
+      if (depth <= 0 && /var\b/.test(text.substring(Math.max(0, i - 2), i + 1))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isRawHex(text, match) {
+  return !isInsideVar(text, match.index + match[0].length);
+}
+
+function isRawRgb(text, match) {
+  return !isInsideVar(text, match.index + match[0].length);
+}
+
+// ---------------------------------------------------------------------------
+// Scanning
+// ---------------------------------------------------------------------------
+
+function scanFile(filePath) {
+  const content = readFileSync(filePath, 'utf-8');
+  const results = { hex: 0, rgb: 0 };
+
+  // Match raw hex colours: # followed by exactly 3 or 6 hex digits
+  const hexRegex = /#([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)/g;
+  let hexMatch;
+  while ((hexMatch = hexRegex.exec(content)) !== null) {
+    if (isRawHex(content, hexMatch)) {
+      results.hex++;
+    }
+  }
+
+  // Match raw rgb()/rgba() — but NOT inside var()
+  const rgbRegex = /rgba?\(\s*[^)]*\)/g;
+  let rgbMatch;
+  while ((rgbMatch = rgbRegex.exec(content)) !== null) {
+    if (isRawRgb(content, rgbMatch)) {
+      results.rgb++;
+    }
+  }
+
+  return results;
+}
+
+function findSourceFiles() {
+  const files = [];
+  function walk(dir) {
+    try {
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = dir + '/' + entry.name;
+        if (entry.isDirectory()) {
+          walk(fullPath);
+        } else if (entry.name.endsWith('.svelte')) {
+          if (entry.name === 'app.css') continue;
+          files.push(fullPath);
+        }
+      }
+    } catch (e) {
+      // skip inaccessible dirs
+    }
+  }
+  walk(ROOT + '/src');
+  return files;
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+const args = process.argv.slice(2);
+const writeBaseline = args.includes('--write-baseline');
+const baselinePath = ROOT + '/scripts/color-token-baseline.json';
+
+const srcFiles = findSourceFiles();
+
+// --- Write baseline ---
+if (writeBaseline) {
+  const baseline = {};
+  for (const file of srcFiles) {
+    const rel = file.replace(ROOT + '/', '');
+    const counts = scanFile(file);
+    baseline[rel] = counts;
+  }
+  writeFileSync(baselinePath, JSON.stringify(baseline, null, 2), 'utf-8');
+  console.log('Baseline written to ' + baselinePath + ' for ' + Object.keys(baseline).length + ' files.');
+  process.exit(0);
+}
+
+// --- Load baseline ---
+let baseline = {};
+try {
+  baseline = JSON.parse(readFileSync(baselinePath, 'utf-8'));
+} catch (e) {
+  console.error('ERROR: Cannot read baseline from ' + baselinePath);
+  process.exit(1);
+}
+
+// --- Scan and check ---
+let exitCode = 0;
+const offenders = [];
+
+for (const file of srcFiles) {
+  const rel = file.replace(ROOT + '/', '');
+  const counts = scanFile(file);
+  const baselineCounts = baseline[rel] || { hex: 0, rgb: 0 };
+
+  const hexExceeds = counts.hex > (baselineCounts.hex || 0);
+  const rgbExceeds = counts.rgb > (baselineCounts.rgb || 0);
+
+  if (hexExceeds || rgbExceeds) {
+    exitCode = 1;
+    offenders.push({
+      file: rel,
+      hexCount: counts.hex,
+      baselineHex: baselineCounts.hex || 0,
+      rgbCount: counts.rgb,
+      baselineRgb: baselineCounts.rgb || 0,
+    });
+  }
+}
+
+// Print per-file counts
+console.log('=== Per-file raw colour counts ===');
+for (const file of srcFiles) {
+  const rel = file.replace(ROOT + '/', '');
+  const counts = scanFile(file);
+  const baselineCounts = baseline[rel] || { hex: 0, rgb: 0 };
+  console.log(rel + ': hex=' + counts.hex + ' (base:' + (baselineCounts.hex || 0) + ') rgb=' + counts.rgb + ' (base:' + (baselineCounts.rgb || 0) + ')');
+}
+
+if (offenders.length > 0) {
+  console.error('\nFAIL: ' + offenders.length + ' file(s) exceed raw-colour baseline:');
+  for (const o of offenders) {
+    console.error('  - ' + o.file + ': hex ' + o.hexCount + ' > ' + o.baselineHex + ', rgb ' + o.rgbCount + ' > ' + o.baselineRgb);
+  }
+}
+
+// Pure parse function for testing: returns 'ok' if no raw colours, lists them otherwise
+function parseColour(rawString) {
+  const results = { hex: 0, rgb: 0 };
+
+  const hexRegex = /#([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)/g;
+  let hexMatch;
+  while ((hexMatch = hexRegex.exec(rawString)) !== null) {
+    if (isRawHex(rawString, hexMatch)) {
+      results.hex++;
+    }
+  }
+
+  const rgbRegex = /rgba?\(\s*[^)]*\)/g;
+  let rgbMatch;
+  while ((rgbMatch = rgbRegex.exec(rawString)) !== null) {
+    if (isRawRgb(rawString, rgbMatch)) {
+      results.rgb++;
+    }
+  }
+
+  if (results.hex === 0 && results.rgb === 0) return 'ok';
+  return 'found raw hex=' + results.hex + ' rgb=' + results.rgb;
+}
+
+// Export for test import (ESM default + named)
+export { scanFile, findSourceFiles, parseColour };
+
+process.exit(exitCode);
