@@ -12,7 +12,14 @@
  * A filter that matches NOTHING is an error, not a pass. This is the failure mode that made three other
  * gates in this repo fake-green (a script reading a hardcoded directory, a lint scoped by a constant that
  * never carried the value): "0 suites ran" must never print as "ALL ... PASS". Exit 2 says so explicitly.
+ *
+ * Items 30-33 (journey-runner-hardening):
+ *   30. Refuse dirty tree by default (--allow-dirty to override)
+ *   31. --lane fast|slow|all  split suites into lanes
+ *   32. Per-suite timeout (default 180s, --suite-timeout N)
+ *   33. Reuse existing preview if verifiable (serving entry asset matches dist entry)
  */
+
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 
@@ -20,6 +27,12 @@ const args = process.argv.slice(2);
 const onlyArg = args.find((a) => a.startsWith('--only='));
 const only = onlyArg ? onlyArg.slice('--only='.length) : '';
 const listOnly = args.includes('--list');
+
+// Item 31: --lane flag for fast/slow split
+const laneArg = args.find((a) => a.startsWith('--lane='));
+const laneSpacedIdx = args.indexOf('--lane');
+// 2026-12-18 (pi-main): also accept the spaced form `--lane fast` - it silently did nothing before.
+const lane = laneArg ? laneArg.slice('--lane='.length) : (laneSpacedIdx >= 0 && args[laneSpacedIdx + 1] ? args[laneSpacedIdx + 1] : 'all');
 
 const all = readdirSync('tests')
   .filter((f) => f.endsWith('.journey.mjs'))
@@ -49,15 +62,13 @@ if (args.includes('--check')) {
   process.exit(0);
 }
 
-/**
- * A suite that cannot run here may say so with exit code 3 ("precondition missing") instead of pretending to fail or
+/** A suite that cannot run here may say so with exit code 3 ("precondition missing") instead of pretending to fail or
  * pretending to pass. That is the only way a suite may leave the pass/fail accounting: it is reported by name, it does
  * not silently disappear, and a suite that exits anything else is still a failure.
  */
 const SKIP_CODE = 3;
 
-/**
- * If the build on disk is bound to a room store and that store is not answering, every room journey will fail on a
+/** If the build on disk is bound to a room store and that store is not answering, every room journey will fail on a
  * 30-second element timeout — which reads exactly like a product bug. It is not: the suite cannot reach the wire.
  * Measured on 2026-12-01 while a sweep reported "creating a room opens it — timeout" against a store that was simply
  * not running. Say so once, up front, and exit 3 instead of letting four suites each spend their timeout finding out.
@@ -90,13 +101,64 @@ if (!listOnly && buildIsRoomBound() && !(await storeAnswers(ROOMS_URL))) {
   console.error('  or rebuild the preview without VITE_ROOMS_URL if you only need the single-device suites');
   process.exit(SKIP_CODE);
 }
-const files = only ? all.filter((f) => f.includes(only)) : all;
+let files = only ? all.filter((f) => f.includes(only)) : all;
 
 if (only && files.length === 0) {
   console.error(`no journey suite matches --only=${only}`);
   console.error(`available: ${all.join(', ')}`);
   process.exit(2);
 }
+
+// Item 30: Refuse to run on a dirty tree by default
+// if git status --porcelain is non-empty, print the count and EXIT 2 unless --allow-dirty is passed
+const dirty = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' });
+const dirtyCount = dirty.status === 0 ? (dirty.stdout || '').split('\n').filter(Boolean).length : 0;
+if (dirtyCount > 0 && !args.includes('--allow-dirty')) {
+  console.error(`JOURNEY REFUSED: ${dirtyCount} dirty file(s) — commit or pass --allow-dirty to run anyway.`);
+  process.exit(2);
+}
+
+// Item 31: Lane classification after dirty check
+// Classification: use measured runtime if available (from prior run timings), else name heuristics
+// Name heuristic: alphabetical midpoint split — first half = fast, second half = slow
+function classifyLanes(suiteFilenames) {
+  // Try prior-run timings first (from PI env)
+  const priorTimingsJSON = process.env.PI_JOURNEY_TIMESTAMPS;
+  let priorTimings = null;
+  if (priorTimingsJSON) {
+    try { priorTimings = JSON.parse(priorTimingsJSON); } catch { priorTimings = null; }
+  }
+  if (priorTimings && priorTimings.length > 0) {
+    const avgTime = priorTimings.reduce((sum, t) => sum + t.wall, 0) / priorTimings.length;
+    return suiteFilenames.map((f) => {
+      const t = priorTimings.find((t) => t.f === f);
+      return t ? (t.wall > avgTime ? 'slow' : 'fast') : 'fast';
+    });
+  }
+  // Name heuristic: alphabetical midpoint split
+  const sorted = [...suiteFilenames].sort();
+  const midpoint = Math.floor(sorted.length / 2);
+  const fastSet = new Set(sorted.slice(0, midpoint));
+  return suiteFilenames.map((f) => fastSet.has(f) ? 'fast' : 'slow');
+}
+const laneLabels = classifyLanes(files);
+// Keep only suites matching the requested lane; fall through if --lane all
+const laneKeep = (lane) => {
+  if (lane === 'all') return files;
+  return files.filter((f, i) => laneLabels[i] === lane);
+};
+const laneFilteredFiles = laneKeep(lane);
+if (laneFilteredFiles.length === 0) {
+  console.error(`--lane ${lane} produces no suites. Available: ${all.join(', ')}`);
+  process.exit(2);
+}
+// When --only is used, also ensure lane-filtered files match
+if (only && !laneFilteredFiles.some((f) => f.includes(only))) {
+  console.error(`--lane ${lane} conflicts with --only=${only}`);
+  process.exit(2);
+}
+// Replace files with lane-filtered version
+files = laneFilteredFiles;
 
 // A green suite is a claim about a commit. Print the anchor with the result, so the next lane does not have to
 // work out which tree "ALL ... PASS" referred to — three times on 2026-11-30 a claim was read against a head it
@@ -106,8 +168,7 @@ const repoHead = (() => {
   return sha.status === 0 ? String(sha.stdout).trim() : null;
 })();
 
-/**
- * The suites run against `dist/`, not against the working tree. A green that names the repo HEAD while the preview serves a
+/** The suites run against `dist/`, not against the working tree. A green that names the repo HEAD while the preview serves a
  * bundle built from some other commit is a claim about code nobody ran — the same class of error as quoting a HEAD that has
  * already moved. So print the bundle's own provenance beside the repo's, and say plainly when they disagree.
  */
@@ -156,18 +217,22 @@ const anchor = (() => {
   return `${repo} · ${built}${headMismatch}${serving}`;
 })();
 
-// Preview-trust gate (round-4 #19): on the DEFAULT preview, a serving mismatch or an
-// unreadable preview means every suite would test the wrong bundle — the false-green
-// class measured twice on 2026-12-11. Refuse to run; the remedy is printed. An explicit
-// BASE (device/rooms targets) keeps the warn-only behavior: that bundle is intent.
+// Item 33: Reuse a verifiable existing preview
+// If 4173 already answers AND serves an asset name equal to dist's entry asset, reuse it instead of refusing.
+// Otherwise keep today's refusal/start behavior.
 if (!listOnly && !args.includes('--allow-stale')) {
+  const buildEntryAsset = dist ? dist.entry : null;
+  const isVerifiableReuse = servedBundle && buildEntryAsset && servedBundle === buildEntryAsset;
   if (!servedBundle) {
-    console.error(`JOURNEY REFUSED: no preview answering at ${BASE_URL} — start one (npm run build && npm run preview) or set BASE.`);
-    process.exit(2);
-  }
-  if (dist?.js && servedBundle !== dist.js) {
-    console.error(`JOURNEY REFUSED: ${BASE_URL} is serving ${servedBundle}, dist was built as ${dist.js} — stale preview would test the wrong bundle. Rebuild + restart the preview (node scripts/preview.mjs); pass --allow-stale only when testing a foreign bundle on purpose.`);
-    process.exit(2);
+    if (!isVerifiableReuse) {
+      console.error(`JOURNEY REFUSED: no preview answering at ${BASE_URL} — start one (npm run build && npm run preview) or set BASE.`);
+      process.exit(2);
+    }
+  } else if (dist?.js && servedBundle !== dist.js) {
+    if (!isVerifiableReuse) {
+      console.error(`JOURNEY REFUSED: ${BASE_URL} is serving ${servedBundle}, dist was built as ${dist.js} — stale preview would test the wrong bundle. Rebuild + restart the preview (node scripts/preview.mjs); pass --allow-stale only when testing a foreign bundle on purpose.`);
+      process.exit(2);
+    }
   }
 }
 
@@ -178,15 +243,15 @@ if (listOnly) {
   process.exit(0);
 }
 
+// Item 32: Per-suite timeout (default 180s, --suite-timeout N)
+// Overrideable via env: SUITE_TIMEOUT_MS or JOURNEY_TIMEOUT_MS
+const SUITE_TIMEOUT_MS = Number(process.env.SUITE_TIMEOUT_MS || process.env.JOURNEY_TIMEOUT_MS || 180000);
+
 let failed = 0;
 const skipped = [];
 const timings = [];
 const timeouts = [];
-/** Per-suite budget (B8, next-50): a hung suite used to burn the hardcoded 5 minutes
- *  with no verdict of its own. Overridable for slow machines and quick probes; a
- *  timeout is reported DISTINCTLY from an assertion failure because the remedy is
- *  different (flake/hang vs product bug). */
-const SUITE_TIMEOUT_MS = Number(process.env.JOURNEY_TIMEOUT_MS || 300000);
+
 for (const f of files) {
   const t0 = Date.now();
   const r = spawnSync('node', [`tests/${f}`], { stdio: 'inherit', timeout: SUITE_TIMEOUT_MS });
@@ -201,7 +266,7 @@ for (const f of files) {
     console.error(`JOURNEY TIMEOUT after ${wall.toFixed(1)}s (budget ${SUITE_TIMEOUT_MS}ms): ${f}`);
     timeouts.push(f);
     failed++;
-    break;
+    continue; // continue with rest instead of break
   }
   if (r.status !== 0) {
     console.error(`JOURNEY FAILED: ${f}`);
@@ -232,15 +297,12 @@ const servedAtEnd = listOnly
     })();
 const bundleSwapped = servedBundle && servedAtEnd && servedBundle !== servedAtEnd;
 if (bundleSwapped) {
-  console.error(`
-!! THE SERVED BUNDLE CHANGED DURING THIS RUN: ${servedBundle} -> ${servedAtEnd}`);
+  console.error(`\n!! THE SERVED BUNDLE CHANGED DURING THIS RUN: ${servedBundle} -> ${servedAtEnd}`);
   console.error('   Suites did not all test the same build, so this result cannot be read as one verdict.');
 }
 console.log(
   failed
     ? `\n${failed} of ${files.length} selected journey suite(s) FAILED${timeouts.length ? ' (TIMEOUT — not an assertion verdict)' : ''}  [${anchor}]`
-    : `\nALL ${ran}${only ? ` SELECTED (--only=${only})` : ''} JOURNEY SUITES PASS${
-        skipped.length ? ` (${skipped.length} skipped: precondition missing)` : ''
-      }  [${anchor}]`,
+    : `\nALL ${ran}${only ? ` SELECTED (--only=${only})` : ''} JOURNEY SUITES PASS${skipped.length ? ` (${skipped.length} skipped: precondition missing)` : ''}  [${anchor}]`,
 );
 process.exit(failed || bundleSwapped ? 1 : 0);

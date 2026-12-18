@@ -290,6 +290,7 @@
     padding: 0.5rem 1rem 0;
   }
   .tower-launch button {
+    min-height: 44px; /* 2026-12-18 (pi-main): tap-targets journey measured 200x40 - below the floor */
     padding: 0.55em 1.1em;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 0.3);

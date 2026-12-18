@@ -965,6 +965,16 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
+  /* 2026-12-18 (pi-main): the global .btn:disabled opacity 0.35 left the start button at a measured
+     2.78:1 - fading text and background together can never reach AA (even 0.6 gives 3.55:1).
+     Disabled keeps its meaning through a muted surface and no gradient, while the label stays
+     readable (ink-dim on a faint plate). */
+  .start-btn:disabled {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--ink-dim);
+    box-shadow: none;
+  }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
   .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
   @media (min-height: 661px) {

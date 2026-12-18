@@ -55,7 +55,9 @@
        a 38% band still ended 77px below the prompt top at 138px, because the elements above the
        prompt have px minimums — hence the px-capped clamp). The motif now textures header + art
        zone only; prompt text sits on clean ground. Measured by card-fit journey. */
-    opacity: 0.05;
+    /* 2026-12-18 (pi-main): 0.05 measured ~1.08:1 against the card - invisible, the exact thing
+       the 2026-11-30 comment said it was fixing. 0.10 is the smallest step that actually shows. */
+    opacity: 0.10;
     pointer-events: none;
     z-index: 0;
   }

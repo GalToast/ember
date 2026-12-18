@@ -452,11 +452,7 @@
   /* v6 heat rim warmth (task #368 answer 1: HYBRID material - deck identity + heat intensity).
      The deck tint stays the base; above heat 6 the rim blends toward the ember warm, so heat
      tightens and warms the rim on top of the deck's identity. */
-  .card[data-level="6"]::after,
-  .card[data-level="7"]::after,
-  .card[data-level="8"]::after,
-  .card[data-level="9"]::after,
-  .card[data-level="10"]::after {
+  .card:is([data-level="6"], [data-level="7"], [data-level="8"], [data-level="9"], [data-level="10"])::after {
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, var(--ember));
   }
   .type {
@@ -487,11 +483,7 @@
   }
   /* v6 posture (task #368 answer 2): italic at heat >= 6 - a threshold, because the Fraunces
      variable has no slant axis; cooler cards stay upright. */
-  .card[data-level="6"] .text,
-  .card[data-level="7"] .text,
-  .card[data-level="8"] .text,
-  .card[data-level="9"] .text,
-  .card[data-level="10"] .text { font-style: italic; }
+  .card:is([data-level="6"], [data-level="7"], [data-level="8"], [data-level="9"], [data-level="10"]) .text { font-style: italic; }
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.
      The `local` gradient trick painted a band across the first line instead (visible as a dark
      rectangle behind the opening words), because `local` positions relative to the scroll origin.
@@ -732,12 +724,9 @@
   /* low-heat ambient glow (main lane 2026-12-18): extends the 7-10 ladder below DOWN to 1-6 so a
      calm card still feels lit from within instead of flat. Values checked in the rendered app:
      0 0 22px rgba(255,179,92,.14) at heat 3 reads warm without shouting. */
-  .card[data-level="1"],
-  .card[data-level="2"] { box-shadow: var(--shadow-card), 0 0 14px rgba(255, 179, 92, 0.10); }
-  .card[data-level="3"],
-  .card[data-level="4"] { box-shadow: var(--shadow-card), 0 0 22px rgba(255, 179, 92, 0.14); }
-  .card[data-level="5"],
-  .card[data-level="6"] { box-shadow: var(--shadow-card), 0 0 26px rgba(255, 122, 61, 0.14); }
+  .card:is([data-level="1"], [data-level="2"]) { box-shadow: var(--shadow-card), 0 0 14px rgba(255, 179, 92, 0.10); }
+  .card:is([data-level="3"], [data-level="4"]) { box-shadow: var(--shadow-card), 0 0 22px rgba(255, 179, 92, 0.14); }
+  .card:is([data-level="5"], [data-level="6"]) { box-shadow: var(--shadow-card), 0 0 26px rgba(255, 122, 61, 0.14); }
 
   /* heat-responsive glow: the card's ambient light intensifies with the level */
   .card[data-level="7"],
