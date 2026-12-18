@@ -221,7 +221,7 @@
   }
   .exit:hover { color: var(--ink); }
   .meters { display: flex; align-items: center; gap: 14px; }
-  .act { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .act { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold, #ffc46b); }
   .chain { font-size: 13px; color: var(--ink-dim); }
   .beat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
   .beat-line { margin: 0; font-size: 15px; color: var(--ink-dim); max-width: 30ch; }
@@ -262,7 +262,7 @@
 
   .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
   .hand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
-  .who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
+  .who { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
   .opt {
     /* 44px floor, 132px ceiling: six panels of one short phrase at 320 used to read as empty boxes */
     flex: 1;

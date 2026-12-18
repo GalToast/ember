@@ -155,7 +155,7 @@
 </div>
 
 <style>
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 40ch; font-size: 15px; line-height: 1.45; }
@@ -174,7 +174,7 @@
   .val { font-size: 20px; color: var(--ink); }
   .dial input[type='range'] { width: 100%; height: 44px; accent-color: var(--ember); }
   .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-dim); }
-  .given { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+  .given { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 
   .reveal { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; }
   .row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
@@ -183,7 +183,7 @@
   .rn { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
   .vals { font-size: 18px; font-weight: 700; word-spacing: 0.28em; }
   .pts { font-size: 13px; color: var(--ink-dim); }
-  .row.head .vals, .row.head .pts { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
+  .row.head .vals, .row.head .pts { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
   .gap { margin: 6px 0 0; font-size: 15px; text-align: center; }
 
   .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }

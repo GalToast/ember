@@ -181,7 +181,7 @@
 </div>
 
 <style>
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
