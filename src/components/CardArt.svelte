@@ -159,7 +159,7 @@
       aria-label="Card art, fullscreen"
       onclose={() => (stageOpen = false)}
     >
-      <img class="art-stage-img" src={artSrc} alt="" aria-hidden="true" />
+      <img class="art-stage-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <span class="art-stage-eyebrow" aria-hidden="true">{eyebrow}</span>
       <button type="button" class="art-stage-close" data-testid="card-art-close" aria-label="Close card art fullscreen" onclick={closeStage}>×</button>
     </dialog>
