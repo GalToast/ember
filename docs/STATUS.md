@@ -5,16 +5,18 @@ switchboard within one hour on 2026-11-29, all of them true when posted and two 
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
 <!-- status:head=45b66fa -->
-<!-- status:as-of=2026-12-18T02:59:00Z -->
+<!-- status:as-of=2026-12-18T03:08:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":62,"unit":98,"net":14}} -->
 
-## State now — 2026-12-18 (measured at `45b66fa`, 02:59Z)
+## State now — 2026-12-18 (measured at `45b66fa`, 03:08Z)
 
 - **HEAD `45b66fa`** — release 9 landing (wave 1: A Life +40 events, shared minigame CSS + motion tokens,
   room export/delete + ops runbook, CustomDeck polish) on top of release 8 (`ada7916`, wave 0).
-  Branch `ci/journey-gate`; `master` at the same commit. Deploy run for `ada7916` (50212627276)
-  was in progress and the wave-1 run (50213546513) queued when this snapshot was written; check
-  `gh run list --repo GalToast/ember --branch master --limit 1` for the live run/hash.
+  Branch `ci/journey-gate`; `master` at the same commit (status-doc commit `5c37796` on top).
+  **Live:** release-8 deploy run `50212627276` (`ada7916`) and release-9 deploy run `50213546513`
+  (`45b66fa`) both succeeded; the Pages site serves `assets/index-Cdpq9vNT.js` + CSS
+  `assets/index-DaR9NuHW.css`, and `sw.js` is `CACHE='ember-592fe0a1fd'` with `BUILD_ASSETS`
+  limited to those two entry files (saveData no-prefetch restored).
   triggered by this push — check `gh run list --repo GalToast/ember --branch master --limit 1`; the previous
   live run was 50184239346 (`assets/index-GDsFGEVx.js`).
   23:46Z 2026-12-17).
