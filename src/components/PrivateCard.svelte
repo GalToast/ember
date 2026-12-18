@@ -170,4 +170,22 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     box-shadow: none; font-weight: 600;
   }
+
+
+  @media (max-height: 480px) {
+    /* 2026-12-18 (pi-main): port of Card.svelte's landscape layout (audit #10). */
+    .pcard {
+      width: min(96vw, 760px);
+      aspect-ratio: auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      column-gap: 14px; row-gap: 6px; align-items: start;
+      padding: 8px 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .pcard .pc-meta { grid-column: 1 / -1; grid-row: 1; }
+    .pcard .pc-text { grid-column: 1; grid-row: 2; min-height: 0; }
+  }
 </style>

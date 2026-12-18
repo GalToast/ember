@@ -287,4 +287,26 @@
   .btn.retire.on { color: var(--p2); border-color: var(--p2); }
   .btn.primary { background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent; box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
   .btn:disabled { opacity: 0.4; }
+
+
+  @media (max-height: 480px) {
+    /* 2026-12-18 (pi-main): port of Card.svelte's landscape layout (audit #7). A 172px-tall
+       column cannot hold meta + prompt + speak; landscape has 760px of width doing nothing. */
+    .wrap { overflow-y: auto; } /* let the page scroll instead of squeezing the card to 18px */
+    .bcard {
+      width: min(96vw, 760px);
+      flex: none;
+      min-height: 70vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      column-gap: 14px; row-gap: 6px; align-items: start;
+      padding: 8px 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .bcard .meta { grid-column: 1 / -1; grid-row: 1; }
+    .bcard .text { grid-column: 1; grid-row: 2; min-height: 0; }
+    .bcard .speak { grid-column: 2; grid-row: 2; max-height: none; }
+  }
 </style>
