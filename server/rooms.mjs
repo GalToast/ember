@@ -457,16 +457,24 @@ function randomCode() {
 }
 
 // Graceful shutdown: containers and test harnesses stop us with a signal.
-// Closing the listener first avoids the libuv teardown assertion on Windows.
+// Use server.closeAllConnections() (Node 18.2+) to avoid libuv teardown assertion on Windows.
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
-    // Close live SSE responses FIRST: their 25s ping intervals keep the event loop
-    // alive, which suppresses the unref'd force-exit below (the seat-auth RC=124 hang).
-    for (const set of streams.values()) {
-      for (const res of set) {
-        try { res.end(); } catch { /* already closed */ }
+    // Close all connections idiomatically (Node 18.2+), with graceful fallback.
+    try {
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      } else if (typeof server.closeIdleConnections === 'function') {
+        server.closeIdleConnections();
+      } else {
+        // Fallback: manual close (pre-Node 18.2)
+        for (const set of streams.values()) {
+          for (const res of set) {
+            try { res.end(); } catch { /* already closed */ }
+          }
+        }
       }
-    }
+    } catch { /* ignore closeAllConnections errors */ }
     streams.clear();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 300).unref();
