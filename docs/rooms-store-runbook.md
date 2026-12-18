@@ -1,15 +1,22 @@
 # Room store runbook (the funnel-facing server)
 
-Last verified 2026-12-16 (push delivery proof, room R7DQ).
+Last verified 2026-12-18 (cutover to `ember-work` code, 139 rooms loaded,
+push active, `deploy/rooms-smoke.mjs` PASS).
 
 ## What runs
 
 - Process: `node --experimental-strip-types --no-warnings server/rooms.mjs`
   launched by `C:/Users/HP/ember-rooms-data/start-room-store.cmd`
   (cwd `C:/Users/HP/ember-rooms-live`, log `C:/tmp/ember-rooms-store.log`).
-- Env: `ROOM_PORT=8891`, `ROOM_STORE=C:/Users/HP/ember-rooms-data`
-  (one JSON per room code), VAPID keys from `ember-rooms-data/vapid.env`
-  (canonical pair; the public half is the `VITE_VAPID_PUBLIC` repo var).
+- Live tree `C:/Users/HP/ember-rooms-live` is populated from
+  `C:/Users/HP/repos/ember-work` (2026-12-18): `server/rooms.mjs`,
+  `src/lib/net/room.ts`, and a minimal `node_modules` that includes
+  `web-push` (push stays enabled; no "web-push is unavailable" warning).
+- Env: `ROOM_HOST=127.0.0.1`, `ROOM_PORT=8891`,
+  `ROOM_STORE=C:/Users/HP/ember-rooms-data` (one JSON per room code;
+  canonical data, backed up under `ember-rooms-data/backups/`), VAPID keys
+  from `ember-rooms-data/vapid.env` (canonical pair; the public half is the
+  `VITE_VAPID_PUBLIC` repo var).
 - Exposure: Tailscale Funnel `https://laptop-2qk2tqap.tail044567.ts.net`
   proxies to `127.0.0.1:8891` (`tailscale serve status` shows the mapping).
 - A second stale node process may squat on another port (historically
@@ -24,22 +31,32 @@ gate worktree had the route since `e83723b`. The launcher's cwd checkout
 
 ## Restart recipe (safe)
 
-1. Sync code: `cp` gate `server/rooms.mjs` (+ `server/room.ts` if it
-   changed) into `C:/Users/HP/ember-rooms-live/server/`. Verify with
+1. Sync code: copy `server/rooms.mjs` and `src/lib/net/room.ts` from
+   `C:/Users/HP/repos/ember-work` into the same paths under
+   `C:/Users/HP/ember-rooms-live/`. Keep the minimal `node_modules` in
+   place (it supplies `web-push`). Verify with
    `grep -c "parts\[2\] === 'subscribe'"` ≥ 1.
 2. Identify the listener exactly:
    `netstat -ano -p TCP | grep ':8891 ' | grep LISTENING` → PID; verify
    cmdline contains `server/rooms.mjs` before touching it.
 3. Stop that PID only. Relaunch via `start-room-store.cmd`.
 4. Verify: log shows `[rooms] listening ... rooms=N` with N > 0 (store
-   loaded from disk), then route probe:
-   `POST /room/<code>/subscribe` with a dummy body → **401** = route
-   alive (token-gated). 404 = still stale code.
+   loaded from disk), then route probe: `POST /room/<code>/subscribe` with
+   `{"seat":"a","senderId":"probe","subscription":{"endpoint":"https://example.invalid/x","keys":{"p256dh":"k","auth":"a"}}}`
+   → **401** = route alive (token-gated); a body without seat/senderId
+   returns 400 before the token check. 404 = still stale code.
 5. End-to-end: subscribe a real device, send a partner move, confirm a
    `NotificationRecord` tagged `ember-<CODE>` in
    `adb dumpsys notification`.
 
 ## Notes
+
+- 2026-12-18 cutover: the stale chain serving `C:/Users/HP/repos/ember`
+  (PIDs 15520/41096/46716: `nohup` → supervisor → old `server/rooms.mjs`)
+  was stopped, and the store was relaunched via `start-room-store.cmd`.
+  Before restart, the 12 real rooms from `repos/ember/.rooms` were merged
+  into `ember-rooms-data` (backup `backups/20261218-pre-reconcile/`); the
+  store now loads 139 rooms.
 
 - Room state survives restarts (JSON files in ROOM_STORE); tokens are
   hashed at rest (`seatTokenHashes`), subscriptions persist with the room.

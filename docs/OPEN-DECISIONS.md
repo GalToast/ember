@@ -78,10 +78,13 @@ calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next
   the mint receipt), cleared-storage honest fallback in the room UI, assertions in `tests/net/seat-auth.test.mjs`
   (`tmp/fanout-20261218-3/d3-seat-recovery-main-repair.md`; default TTL `ROOM_RESEAT_TTL_MS`, see `docs/seat-recovery.md`;
   `d3-seat-recovery.md` is stale).
-- **D4 — rooms durability, both tracks.** Adopted; execution blocked — live tree `C:/Users/HP/ember-rooms-live`
-  is empty (verified), restart fails without repopulate; repopulate + restart sequences with ownership locked.
-  S21 cutover waits on the phone hostname; the laptop funnel retires only after
-  `deploy/rooms-smoke.mjs` passes.
+- **D4 — rooms durability, both tracks.** Adopted; laptop track **executed 2026-12-18**: live tree
+  `C:/Users/HP/ember-rooms-live` repopulated from `ember-work` (`server/rooms.mjs`, `src/lib/net/room.ts`, minimal
+  `node_modules` with `web-push`), data dir backed up (`backups/20261218-pre-reconcile/`) and merged with the 12
+  rooms from `repos/ember/.rooms` (139 JSON total), stale `repos/ember` supervisor chain stopped, store relaunched
+  from `start-room-store.cmd` (`listening ... rooms=139`, push active, no VAPID warning); `deploy/rooms-smoke.mjs`
+  PASS on the funnel URL and watchdog check rc 0 (see `docs/rooms-store-runbook.md`). S21 cutover waits on the phone
+  hostname; the laptop funnel retires only after `deploy/rooms-smoke.mjs` passes against the phone host.
 - **D5 — prompt games.** Implemented uncommitted (fanout-3 prompt-games slice): `one-thing` retired from
   `content/games.json`, `compliment-rally` converted to a minigame (tally + best-line reveal), `anchor` added as the
   closing ritual at END; hub prompt-tier filter excludes `closingRitual` games. `hold-thought` status follows the
