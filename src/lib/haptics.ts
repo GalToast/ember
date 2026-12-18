@@ -6,6 +6,7 @@
 //   skip   :  8ms  — card flies toward skip
 //   bomb   : 10+10ms — spice bomb dealt
 //   landed : 18ms  — wheel lands on its segment
+//   tap    :  6ms  — light minigame tap (Stack beat taps)
 //
 // Rule: vibrate() honors the same mute switch as audio (ember.muted), read
 // directly so this module stays rune-free for esbuild-bundled tests.
@@ -32,4 +33,6 @@ export const haptics = {
   },
   /** fired when the wheel lands on its segment (fired when the wheel lands on its segment) */
   landed: () => vibrate(18),
+  /** light minigame tap (Stack beat taps) */
+  tap: () => vibrate(6),
 };

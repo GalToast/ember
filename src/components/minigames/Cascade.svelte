@@ -2,6 +2,7 @@
   // Cascade — both partners tap their own half. Matching keeps the chain alive; a split costs a
   // thread and is remembered (fragments → anchors). See src/lib/minigames/cascade.ts for the rules
   // and docs/minigames.md for the design.
+  import CoachLine from './CoachLine.svelte';
   //
   // Rules that matter in this file:
   //  - the two halves are SEPARATE tap targets, so neither partner can see the other's choice first
@@ -132,6 +133,7 @@
   {#if run.phase === 'intro'}
     <div class="stage mg-panel intro">
       <h1>Cascade</h1>
+      <CoachLine gameId="cascade" />
       <p class="rule">
         One screen, two thumbs. You each get the same two choices — <b>tap the same one</b> and the
         chain grows. Split, and a thread snaps.
