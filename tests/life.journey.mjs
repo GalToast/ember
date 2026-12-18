@@ -2,8 +2,9 @@
  * A Life — played to the record, not inspected.
  *
  * Proves the surface carries the mechanics: the two objective veils (no objective visible at the same time),
- * the paired debrief per chapter, the shared meters, the forced chapter when a resource runs out, and the
- * record with its exposures and the objectives revealed. The rules themselves live in tests/life.test.mjs.
+ * the paired debrief per chapter, the hidden ledger (no resource numbers on screen), the forced chapter when a
+ * resource runs out, and the record with its exposures and the objectives revealed. The rules themselves live in
+ * tests/life.test.mjs.
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
@@ -83,8 +84,9 @@ for (let i = 0; i < 30; i++) {
     await page.waitForFunction(() => { const el = document.querySelector('[data-testid="life"]'); return el && el.getAttribute('data-phase') === 'chapter'; }, null, { timeout: 5000 }).catch(() => {});
   } else if (phase === 'chapter') {
     sawOutcome = true;
-    const meters = await page.getByTestId('life-res-closeness').textContent();
-    check('the chapter shows the shared meters', /^\d+$/.test((meters || '').trim()), meters);
+    check('the chapter hides the shared numbers', (await page.locator('[data-testid^="life-res-"]').count()) === 0);
+    const outcomeText = ((await page.getByTestId('life-outcome').textContent()) || '').trim();
+    check('the chapter still says what happened', /chose|split|said anything/i.test(outcomeText), outcomeText);
     await page.getByTestId('life-next').click();
     await page.waitForFunction(() => { const el = document.querySelector('[data-testid="life"]'); return el && el.getAttribute('data-phase') !== 'chapter'; }, null, { timeout: 5000 }).catch(() => {});
   } else {
@@ -100,6 +102,8 @@ check('the life reaches its record', endPhase === 'end', endPhase);
 if (endPhase === 'end') {
   check('the record names the years', /\d{2}–\d{2}/.test(((await page.getByTestId('life-years').textContent()) || '').trim()));
   check('the record carries an epilogue', ((await page.getByTestId('life-epilogue').textContent()) || '').length > 20);
+  const recordText = ((await page.getByTestId('life-record').textContent()) || '').trim();
+  check('the record hides the resource numbers', (await page.locator('[data-testid^="life-res-"]').count()) === 0 && !/\b(friction|closeness|energy|money)\s+\d/i.test(recordText) && !/\bof 10\b/.test(recordText), recordText.slice(0, 160));
   const exposures = await page.getByTestId('life-exposure').count();
   check('the record carries at least one computed exposure', exposures >= 1, exposures);
   const objectives = await page.getByTestId('life-objective').count();

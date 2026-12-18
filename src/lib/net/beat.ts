@@ -144,3 +144,31 @@ export function judgeTap(localAt: number, origin: number, n: number, intervalMs:
 export function toleranceIsFair(toleranceMs: number, measuredErrorMs: number): boolean {
   return toleranceMs > measuredErrorMs * 2;
 }
+
+/**
+ * One clock probe sample: when the phone sent, when the store stamped its reply, and when the phone heard back.
+ */
+export interface ClockSample {
+  clientAt: number;
+  storeAt: number;
+  receivedAt: number;
+}
+
+/**
+ * Pick the best clock offset from several round-trip probe samples.
+ *
+ * A probe replies with the store's clock at the instant it answered, echoing the client's local send time.
+ * Assuming the request and the reply legs take the same time, the store stamped at the midpoint of the
+ * round trip, so `offset = storeAt - (clientAt + receivedAt) / 2`. The shortest round trip bounds the
+ * error tightest, so that sample wins. No usable sample means zero offset.
+ */
+export function probeOffset(samples: ClockSample[]): number {
+  let best: { rtt: number; offset: number } | null = null;
+  for (const s of samples) {
+    if (!Number.isFinite(s.clientAt) || !Number.isFinite(s.storeAt) || !Number.isFinite(s.receivedAt)) continue;
+    const rtt = Math.max(0, s.receivedAt - s.clientAt);
+    const offset = s.storeAt - (s.clientAt + s.receivedAt) / 2;
+    if (best === null || rtt < best.rtt) best = { rtt, offset };
+  }
+  return best ? best.offset : 0;
+}

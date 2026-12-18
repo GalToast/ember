@@ -15,9 +15,7 @@
     carryFrom,
     mergeCarry,
     carryLine,
-    RESOURCES,
     type LifeState,
-    type Resource,
   } from '../../lib/minigames/life';
   import EmberThread from '../EmberThread.svelte';
   import { noteStorageWrite } from '../../lib/game.svelte';
@@ -78,16 +76,6 @@
 
   const bothIn = $derived(life.taps.a !== null && life.taps.b !== null);
   const profile = $derived(life.phase === 'end' ? profileOf(life) : null);
-
-  const resLabel: Record<Resource, string> = {
-    closeness: 'closeness',
-    friction: 'friction',
-    energy: 'energy',
-    money: 'money',
-  };
-  const resIcon: Record<Resource, string> = { closeness: '♥', friction: '⚡', energy: '◐', money: '◈' };
-  const tone = (r: Resource, v: number) =>
-    r === 'friction' ? (v >= 7 ? 'bad' : v <= 3 ? 'good' : 'mid') : v >= 7 ? 'good' : v <= 2 ? 'bad' : 'mid';
 
   const tap = (who: 'a' | 'b', opt: 0 | 1) => {
     life = tapLife(life, who, opt);
@@ -175,15 +163,6 @@
   {:else if life.phase === 'chapter'}
     <div class="outcome" data-testid="life-outcome">
       <p class="line">{life.lastOutcome}</p>
-      <div class="meters">
-        {#each RESOURCES as r}
-          <div class="meter {tone(r, life.resources[r])}">
-            <span class="ic" aria-hidden="true">{resIcon[r]}</span>
-            <span class="val" data-testid="life-res-{r}">{life.resources[r]}</span>
-            <span class="nm">{resLabel[r]}</span>
-          </div>
-        {/each}
-      </div>
       {#if life.forcedNext === 'burnout'}<p class="forced">You have nothing left. Next chapter is not yours to choose.</p>{/if}
       {#if life.forcedNext === 'broke'}<p class="forced">The money is gone. Next chapter is not yours to choose.</p>{/if}
       <button class="primary" type="button" data-testid="life-next" onclick={advance}>Next chapter</button>
@@ -192,15 +171,6 @@
     <div class="record" data-testid="life-record">
       <p class="years" data-testid="life-years">{profile.years}</p>
       <p class="epilogue" data-testid="life-epilogue">{life.epilogue}</p>
-      <div class="meters">
-        {#each RESOURCES as r}
-          <div class="meter {tone(r, profile.resources[r])}">
-            <span class="ic" aria-hidden="true">{resIcon[r]}</span>
-            <span class="val">{profile.resources[r]}</span>
-            <span class="nm">{resLabel[r]}</span>
-          </div>
-        {/each}
-      </div>
       <h2>What this life says</h2>
       {#each profile.exposures as e}
         <p class="exposure" data-testid="life-exposure">{e}</p>
@@ -247,14 +217,6 @@
   .primary { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: default; }
   .primary.wide { width: 100%; }
-
-  .meters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .meter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
-  .meter .ic { font-size: 13px; color: var(--ink-dim); }
-  .meter .val { font-size: 20px; font-weight: 700; }
-  .meter .nm { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
-  .meter.good .val { color: var(--good, #7ec98a); }
-  .meter.bad .val { color: var(--p2, #ff3d6e); }
 
   .record { display: flex; flex-direction: column; gap: 8px; }
   .years { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
