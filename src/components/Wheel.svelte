@@ -175,7 +175,7 @@
           dominant-baseline="middle"
           font-size="16"
           font-weight="700"
-          fill="var(--ink)"
+          fill="var(--bg)"
           style="pointer-events: none;"
           aria-hidden="true"
         >
