@@ -1,202 +1,201 @@
 # Stack — alternating taps, shared tower, timing
 
-**Replaces:** `slow-dance` + `in-sync` (group: togetherness)  
-**Players:** 2, one device  
-**Duration:** 90 seconds  
-**Kind:** minigame
+**Replaces:** `slow-dance` + `in-sync` (both removed from `content/games.json`; total games 12 → 11)
+**Players:** 2, one device · **Run:** 90 s (3 acts × 30 s) · **Kind:** `minigame`
+**Status:** implementation spec (corrected 2026-12-18; supersedes the draft landed in `a1243dd`)
 
-## Why it replaces slow-dance + in-sync
+This spec follows `docs/minigames.md`: a run template (goal → announced acts → per-beat feedback →
+named win/lose), a pure reducer, no `Date.now()` inside the reducer, and the shared rules for
+leave/again, reduced motion, 12px text floor and headings.
 
-`slow-dance` (90 s, "A soft pulse sets the sway. Hold each other and move at 60 BPM.") is a single-player timing game with no decision space and no hidden state — the player simply holds a beat. `in-sync` (30 s, "Both phones show a shared 3-2-1 countdown. Tap when you feel the moment.") is two‑player but uses separate devices and has no shared state either — each phone counts independently.
+## 1. Why it replaces slow-dance + in-sync
 
-**Stack** gives both games a shared mechanic: two players, one device, alternating taps on a **shared tower**. The tower is the decision space — each successful tap builds it, each miss erodes it. The tension of *whose turn it is* and *whether the tower holds* creates the game. Timing windows narrow across three acts, so the pressure escalates just as in `slow-dance`, but now the pair must coordinate across turns.
+`slow-dance` and `in-sync` are both single-moment timing instructions in the `togetherness` group —
+they ask the couple to feel a beat, but there is no state to win, lose, choose or remember.
+**Stack** keeps their soul (a shared pulse, moving together) and gives it the run template: a
+**shared tower** that two players keep standing by tapping the beat together across three acts
+that get faster. Decisions are real (when to tap, how tight), feedback is per beat, the end is a
+named win/lose, and "Again" is a rematch.
 
-## Exact rules
+## 2. Rules (single source of truth)
 
-**Run structure** — three acts, each 30 s. The timer runs shared across the whole run; taps from any act draw from the same tower budget.
+The clock starts at Begin and runs continuously (no pauses). `t` is milliseconds since run start.
 
-| Act | Duration | BPM (click interval) | Tolerance (ms) | Tower start | Tower penalty for miss |
+| Act | Window | BPM | Beat interval (ms) | Tolerance | Miss penalty |
 |---|---|---|---|---|---|
-| 1 | 30 s | 80 BPMSteady (750 ms) | ±120 ms | 10 levels | –1 level |
-| 2 | 30 s | 104 BPMPush (577 ms) | ±90 ms | 10 levels | –2 levels |
-| 3 | 30 s | 128 BPMHold on (469 ms) | ±60 ms | 10 levels | –3 levels |
+| 1 | 0 – 30 000 | 80 | 750 | ±120 ms | −1 |
+| 2 | 30 000 – 60 000 | 104 | 577 | ±90 ms | −2 |
+| 3 | 60 000 – 90 000 | 128 | 469 | ±60 ms | −3 |
 
-**Goal:** Keep the tower from reaching 0 levels across all three acts. If the tower survives to the end of act 3, the pair **wins**. If it hits 0, they **lose**.
+- **Tower:** starts at **8** levels; minimum 0; maximum **12** (cap). It carries across acts.
+- **Beats:** in each act, beat *k* (k = 0, 1, 2, …) targets `actStart + (k + 1) × interval`.
+  A beat is resolved when `t` passes `target + tolerance` (or earlier once both players have
+  tapped, see below). The number of beats per act is whatever fits in 30 000 ms
+  (act 1: 40, act 2: 51, act 3: 63; the last target must be < act end).
+- **Tapping:** each player (A, B) may tap once per beat. A tap is **early** if it lands before
+  `target − tolerance` → that beat's tap counts as a miss for that player; it is ignored for the
+  next beat. Taps outside the current beat window after it resolved go to the next beat.
+- **Beat scoring (resolved once per beat):**
+  - player in tolerance → **+1** tower (per player; both in tolerance → +2 total)
+  - **together bonus:** both A and B in tolerance on the same beat → **+1** extra
+  - **miss (whole beat):** neither player in tolerance → **−penalty** for the act (once per beat,
+    not doubled)
+  - one player in, one out → +1 only (no penalty)
+  - tower changes are applied in order, clamped to `[0, 12]`; a together beat resets nothing by
+    itself (no other state depends on streaks), streaks are only recorded.
+- **Together streak:** consecutive beats where both players were in tolerance; `bestTogether`
+  is the max. Shown on the end screen; **not** part of win/lose.
+- **Lose:** tower reaches **0** at any moment (resolution stops immediately; remaining beats are
+  not played).
+- **Win:** reach `t ≥ 90 000` with tower > 0 after the last beat of act 3 resolves.
+- **End:** `phase: 'end'`, `outcome(state)` returns `'won'` / `'lost'` / `'running'`.
+- **Edge cases:** `tick` with `dtMs ≤ 0` is a no-op; `tap` outside `run` is a no-op; second tap
+  by the same player in one beat is ignored; `tick` may skip multiple beats at once (resolves
+  them in order with no taps). Deterministic: all time comes from `tick(t)` / `tap(..., atMs)`.
 
-**Tap flow:**
+## 3. Reducer — `src/lib/minigames/stack.ts` (pure, no DOM, no storage)
 
-1. **Act begins.** A beat click sounds. The tower shows its current level (10 at start of act).
-2. **Player A taps.** Tap is recorded against the current beat’s click. If within tolerance, the tower gains **+1 level**. If outside tolerance, the tower loses the act’s penalty.
-3. **Player B taps.** Same rule, same beat. The tower accumulates gains/losses from both players.
-4. **Beat resolves.** If both tapped within tolerance on the same beat, a **"together"** bonus of +1 level is awarded (stacking is capped at the act’s start level + 2).
-5. **Next beat.** The interval follows the act’s BPM. The process repeats until 30 s elapse.
-6. **Act ends.** The tower level carries over to the next act (un-capped at 10, but cannot exceed the start level of the next act + 2).
-
-**Missed / early tap behavior:**
-- A tap outside the tolerance window is a **miss**: the tower loses the act’s penalty count, and no gain is awarded.
-- A tap **early** (before the click) is recorded but counts as a miss unless it falls within the tolerance window relative to the upcoming click.
-- Two consecutive misses by the **same player** do not immediately end the game, but the tower level is decremented accordingly.
-- If the tower reaches 0 at any point, the game immediately transitions to the **lose** state — remaining beats are not played.
-
-**Edge cases:**
-- If a player fails to tap before the beat expires, their tap is recorded as `null` for that beat — no gain, no extra penalty beyond the normal miss rule.
-- The tower cannot go below 0; if a penalty would take it below 0, it stays at 0 and the game ends in a loss.
-- Deterministic: the reducer receives timestamps **passed in** from the caller; `Date.now()` is never used inside the reducer. Seeded replay is supported by passing a deterministic time series.
-
-## Reducer design
-
-**State shape** (pure, no DOM, no storage):
-
-```typescript
-export interface TowerLevel {
-  act: 1 | 2 | 3;
-  levels: number; // 0–10, carries across acts, capped at start-of-act+2
-}
-
-export interface BeatRecord {
-  index: number;
-  aTapMs: number | null;   // time of player A's tap relative to act start
-  bTapMs: number | null;   // time of player B's tap relative to act start
-  aInTolerance: boolean;
-  bInTolerance: boolean;
-  togetherBonus: boolean;
-}
-
+```ts
+export type StackPhase = 'intro' | 'run' | 'end';
+export type Seat = 'a' | 'b';
+export interface BeatResult { index: number; aIn: boolean; bIn: boolean; together: boolean; delta: number; }
 export interface StackState {
-  phase: 'intro' | 'run' | 'result';
-  t: number; // ms since run start, passed in from caller
-  actIndex: 0 | 1 | 2; // which act we're in (0=act1, 1=act2, 2=act3)
-  actStartT: number; // ms when current act began
-  tower: number; // current level (0–10)
-  beats: BeatRecord[];
-  streak: number; // consecutive beats with together bonus
-  best: number; // best streak so far
-  missedThisAct: number; // for the "two consecutive misses" tracking
-  won: boolean;
-  lost: boolean;
+  phase: StackPhase;
+  t: number;                 // ms since run start (0 during intro; clamped to 90000 at end)
+  actIndex: 0 | 1 | 2;
+  beatIndex: number;         // next beat to resolve in the current act
+  tower: number;             // 0..12
+  maxTower: number;
+  taps: { a: number | null; b: number | null }; // offsets (ms) from the current beat's target
+  togetherStreak: number;
+  bestTogether: number;
+  beats: BeatResult[];
+  outcome: 'running' | 'won' | 'lost';
 }
+export const STACK_GOAL_MS = 90_000;
+export const STACK_START_TOWER = 8;
+export const STACK_MAX_TOWER = 12;
+export const STACK_ACTS = [
+  { startMs: 0,     endMs: 30_000, intervalMs: 750, toleranceMs: 120, penalty: 1 },
+  { startMs: 30_000, endMs: 60_000, intervalMs: 577, toleranceMs: 90,  penalty: 2 },
+  { startMs: 60_000, endMs: 90_000, intervalMs: 469, toleranceMs: 60,  penalty: 3 },
+] as const;
+export function initStack(seed = 0): StackState;      // intro; deterministic seed kept for parity with other games
+export function beginStack(state: StackState): StackState; // -> run, t=0, act 0, beat 0, tower=8
+export function tap(state: StackState, seat: Seat, atMs: number): StackState; // stores offset to current beat target
+export function tick(state: StackState, dtMs: number): StackState; // advances t; resolves beats/acts; may end run
+export function outcome(state: StackState): 'running' | 'won' | 'lost';
+export function closingLine(state: StackState): string; // e.g. "The tower stood 9 high — best together streak 6."
 ```
 
-**Exported helpers** (all pure — no $state, no DOM):
+`tap(state, seat, atMs)` takes an **absolute** `atMs` (ms since run start) and internally converts
+to the beat offset, so the UI can simply call `tap(s, 'a', state.t)` on pointer/keyboard. The UI is
+responsible for ticking the clock (one `requestAnimationFrame` loop calling `tick(s, dt)`). No
+randomness is needed; `seed` exists only so `initStack` matches the signature style of the other
+minigames.
 
-| Helper | Signature | Description |
+`closingLine` templates:
+- win: `The tower stood {tower} high — best together streak {best}.`
+- lose: `The tower fell in act {act} — best together streak {best}.`
+(never a verdict word; the verdict lives in `stack-outcome`)
+
+## 4. UI — `src/components/minigames/Stack.svelte`
+
+Layout for 360×780 portrait: top bar (Back `stack-exit`, title), `<h1>Stack</h1>` on intro; act
+heading during run; centered tower meter; beat cue; two large tap buttons (A left / B right);
+status line; end panel.
+
+| phase | data-testid | elements |
 |---|---|---|
-| `initStack()` | → `StackState` | Reset state to intro, tower=10, actIndex=0 |
-| `beginStack(state)` | → `StackState` | Transition to `'run'`, set actStartT, reset beats |
-| `tap(state, player: 'a' | 'b', at: number)` | → `StackState` | Record a tap at `at` ms since act start; returns new state |
-| `resolveBeat(state)` | → `StackState` | Judge the current beat, update tower, streak, best, missedThisAct; advance to next beat or end act |
-| `tick(state, dtMs: number)` | → `StackState` | Advance `t` by `dtMs`, resolve any beats whose click has passed, advance act or end run |
-| `outcome(state)` | → `'win' \| 'lose' \| 'running'` | Return result after the run ends |
-| `closingLine(state)` | → `string` | A peak‑end line, never a verdict — e.g. `"The tower stood at 3 levels."` |
+| intro | `stack` (`data-phase="intro"`), `stack-intro` | `<h1>Stack</h1>`, goal line (`Keep the tower standing for 90 seconds. Tap the beat — together earns a bonus.`), `stack-begin` button |
+| run | `stack-run`, `stack-act` (`<h2>` `Act 1 of 3`), `stack-tower` (`role="progressbar"` `aria-valuemin="0"` `aria-valuemax="12"` `aria-valuenow={tower}`), `stack-tower-level`, `stack-beat` (`Beat 4`), buttons `stack-tap-a` / `stack-tap-b` (real `<button type="button">`, ≥44px), `stack-feedback` (`role="status" aria-live="polite"`, e.g. `together +3`, `miss −2`, `+1`) | tower meter + tap buttons |
+| end | `stack-end`, `stack-outcome` (`<h2>` `You kept it standing` / `The tower fell`), `stack-goal-line` (`tower {tower} of {maxTower}`), `stack-best`, `stack-again` (`Again` → `beginStack`, back **in play**), `stack-exit` (`Back` → onclose) | end panel |
 
-**Scoring / win-lose:**
-- **Win:** `t >= 90000` (90 s total) **and** `tower > 0` after the final beat of act 3.
-- **Lose:** `tower === 0` at any point, or `t >= 90000` with `tower === 0`.
-- **Best streak:** the longest consecutive beat run where `togetherBonus` was true; displayed in the closing line.
+- **a11y:** real buttons for taps; `stack-tower` progressbar; `stack-feedback` polite live region;
+  `stack-outcome` is a heading; text ≥ 12px; focus rings come from the global `:focus-visible` rule.
+- **reduced motion:** when `prefers-reduced-motion: reduce`, no pulse/scale transitions on the
+  meter or beat ring — the meter updates instantly and the beat cue is a static highlight; the
+  reducer/logic is unchanged.
+- **leave:** `stack-exit` available in every phase (`onclose`), matching the other minigames.
+- **house rules:** all colours from `app.css` tokens (no raw hex/rgba in the component); no
+  intervals left running after unmount (clear the rAF/timer on destroy).
 
-## UI / a11y
+## 5. Wiring checklist
 
-**Layout concept** — 360 × 780 px portrait. Centered tower meter at top, beat indicator below, tap zones for player A (left) and player B (right).
-
-**Phases and data-testids:**
-
-| Phase | data-testid | UI |
-|---|---|---|
-| `intro` | `stack-intro` | `<h1>Stack</h1>` `<p>` alternating taps keep the tower standing. 3 acts, 30 s each. tap together for bonus.`</p>` `<button data-testid="stack-begin">Begin</button>` |
-| `run` | `stack-run` | `<h2 data-testid="stack-act">Act 1 of 3</h2>` `<div data-testid="stack-tower" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow={tower}>` `<span data-testid="stack-tower-level">{tower}</span>` `<p data-testid="stack-beat">Beat {beatIndex + 1} of {totalBeats}</p>` `<div data-testid="stack-tap-a" role="button" tabindex="0" aria-label="Player A tap (left)">` `<div data-testid="stack-tap-b" role="button" tabindex="0" aria-label="Player B tap (right)">` |
-| `result` | `stack-result` | `<p data-testid="stack-outcome">{outcome}</p>` `<p data-testid="stack-best">{best} together streak</p>` `<button data-testid="stack-again" onclick={again}>Again</button>` `<button data-testid="stack-exit" onclick={exit}>Back</button>` |
-
-**Accessibility:**
-- `role=status` `aria-live="polite"` region announcing phase changes and tower updates.
-- **12px text floor** — no element uses font-size below 12 px (enforced by the style sheet).
-- **Reduced motion:** if `prefers-reduced-motion` is set, the tower level animates instantly (no smooth transition); beat intervals are still played but without the contracting-ring effect.
-- **Touch + keyboard:** tap zones are min 44 × 44 px. Keyboard (Enter/Space) triggers the tap for the active player. Focus moves A → B across beats.
-
-## Test plan
-
-### Unit assertions (~35)
-
-1. `initStack()` returns state with `phase: 'intro'`, `tower: 10`, `actIndex: 0`, `t: 0`, `beats: []`.
-2. `beginStack(initStack())` transitions to `phase: 'run'`, sets `actIndex: 0`, `actStartT: 0`.
-3. `tap(state, 'a', 100)` records `aTapMs: 100`, `bTapMs: null`, in `run` phase; ignores if `phase !== 'run'`.
-4. `tap(state, 'b', 200)` records `bTapMs: 200`, marks beat for resolution.
-5. `resolveBeat(state)` with both taps in tolerance → `tower: 11` → clamped to `10`, `streak: 1`, `best: 1`, `missedThisAct: 0`.
-6. `resolveBeat(state)` with player A outside tolerance → `tower: 9` (penalty 1), `missedThisAct: 1`, `streak: 0`.
-7. `resolveBeat(state)` with both outside tolerance → `tower: 8` (penalty 2), `missedThisAct: 2`.
-8. `resolveBeat(state)` with two consecutive misses → `missedThisAct: 2`; a third tap resets it to 0.
-9. `tick(state, 750)` in act 1 advances one beat at 80 BPM; `tick(state, 577)` in act 2 at 104 BPM.
-10. `tick(state, 469)` in act 3 at 128 BPM advances one beat.
-11. After 30 s of act 1 (`tick` cumulative 9000 ms), `actIndex` advances to 1, tower carries over.
-12. `outcome(state)` with `tower > 0` after act 3 → `'win'`.
-13. `outcome(state)` with `tower === 0` after act 3 → `'lose'`.
-14. `closingLine(state)` with `best: 5` → `"The best streak was 5 together."`.
-15. `closingLine(state)` with `best: 0` → `"You never landed a together. Which one of you was early?"`.
-16. `tap` outside tolerance with `phase: 'intro'` → no state change (no-op).
-17. Tower cannot go below 0: penalty when `tower: 1` reduces to `0`; game ends in loss on next `outcome` check.
-18. Deterministic replay: same seed of timestamps produces identical state sequence.
-19. `tick` with `dtMs = 0` returns state unchanged.
-20. `tick` with negative `dtMs` clamps `t` to `max(0, t + dtMs)`.
-21. `tap` when `taps[player]` already recorded for current beat → no-op (one tap per player per beat).
-22. `resolveBeat` when no taps recorded → `tower` unchanged, `missedThisAct` incremented.
-23. Together bonus +1 when both in tolerance on same beat, capped at `startLevel + 2` for the act.
-24. Act 2 start: tower level carries from act 1, cannot exceed `carryover + 2` at start of act 2.
-25. Act 3 start: same carryover rule, with act 2's level.
-26. `pushWindow` / push mechanic not used in Stack (kept simple: only tap/tollerance/resolve).
-27. `beatIndex` wraps after totalBeats limit (e.g., 12 beats per act × 3 acts = 36 max).
-28. `best` is `Math.max(prevBest, newStreak)` after each beat.
-29. `missedThisAct` resets to 0 on a successful together beat.
-30. Single-player edge: `tap(state, 'a', ...)` with no player B tap still resolves the beat with B's data as `null`.
-31. `outcome` returning `'running'` when `t < 90000` and `tower > 0`.
-32. `outcome` returning `'lose'` when tower hits 0 mid-act (remaining ticks are no-ops).
-33. `outcome` returning `'lose'` when `t >= 90000` and `tower === 0`.
-34. Data-testid `stack-tower` always has `aria-valuenow` matching the current `tower` value.
-35. Keyboard `Enter` on player A's zone triggers `tap(state, 'a', ...)` same as pointer down.
-
-### Journey checks (full run)
-
-36. **Full run to end:** Starting from intro, tapping in tolerance across all beats through 90 s → outcome `'win'`, closing line shows best streak.
-37. **Again → back in play:** From result, pressing Again returns to intro, state resets via `initStack()`.
-38. **Exit:** From result, pressing Exit returns to the games hub; no hidden-state leak (state is not persisted beyond the session).
-39. **Reduced motion:** With `prefers-reduced-motion`, tower level updates instantly; animation frames are suppressed but logic unchanged.
-40. **Two consecutive misses by same player:** After two misses, `missedThisAct: 2`; a successful together beat resets it to 0.
-
-## Wiring checklist
-
-| File | Action |
+| file | change |
 |---|---|
-| `src/lib/minigames/stack.ts` | Create — reducer, types, exported helpers (init/begin/tap/resolve/tick/outcome/closingLine) |
-| `src/components/minigames/Stack.svelte` | Create — intro/run/result phases, data-testids, h1/h2 headings, role=status aria-live, 12px text floor, reduced-motion fallback, touch + keyboard |
-| `content/games.json` | Add `stack` entry: `kind: "minigame"`, `group: "togetherness"`, `players: 2`, `seconds: 90`, intro/warm lines matching spec |
-| `src/lib/closer.ts` | Add `'stack'` to `GAME_IDS` array; the registry derivation will pick it up from games.json |
-| `src/lib/closer.ts GAME_LIST` | No manual edit needed — derived from games.json on import |
-| `App.svelte` (branch) | Wire `stack` kind so the games hub renders `Stack.svelte` instead of the prompt runner |
-| `docs/minigames.md` | Add Stack row to the status table (replace slow-dance + in-sync entries) |
-| `docs/counts-registry.json` | Regen via `scripts/count-registry.mjs` after games.json edit |
+| `src/lib/minigames/stack.ts` | create reducer (above) |
+| `src/components/minigames/Stack.svelte` | create component (above) |
+| `content/games.json` | remove `slow-dance` and `in-sync` entries; add `stack`: `{ "id":"stack","name":"Stack","group":"togetherness","kind":"minigame","players":2,"seconds":90, "intro":"Two players, one tower. Tap the beat together and keep it standing for ninety seconds.", "warm":"Steady hands.", ... }` (match existing minigame entry shape) |
+| `src/lib/closer.ts` | add `'stack'` wherever minigame ids are listed (`GAME_IDS` / kind map — follow `trade`/`hot-cold`) |
+| `src/App.svelte` | route `kind === 'minigame'` id `stack` to `Stack.svelte` (follow the `trade`/`hot-cold` branch) |
+| `docs/minigames.md` | row 6 Stack → SHIPPED; update the "six games" tail to seven; add Stack to status table with test counts |
+| `docs/counts-registry.json` | regenerate via `npm run counts` (game/test counts change) |
+| tests | any test asserting 12 games or listing `slow-dance`/`in-sync` ids must be updated (grep `slow-dance`, `in-sync`, games length 12) |
 
-## Implementation slices (3–5, in order)
+## 6. Test plan
 
-1. **Slice 1 — Core reducer.** `stack.ts` with `initStack`, `beginStack`, `tap`, `resolveBeat`, `tick`, `outcome`, `closingLine`. Unit tests pass (assertions 1–35).
-2. **Slice 2 — UI shell.** `Stack.svelte` with intro/run/result phases, tower meter, data-testids, basic a11y (role=status, 12px floor). Manual play-through: taps record, tower changes, acts advance.
-3. **Slice 3 — Timing & acts.** BPM-driven beat clock (80 → 104 → 128 bpm), three 30 s acts, tower carryover, win/lose detection. End-to-end: full 90 s run produces win or loss.
-4. **Slice 4 — a11y & edge cases.** `prefers-reduced-motion` fallback, keyboard support (Enter/Space), 44 px tap zones, reduced-motion animation suppression, tower-0 immediate stop.
-5. **Slice 5 — Integration.** Add `stack` to `content/games.json`, add to `GAME_IDS`, wire in `App.svelte`, regenerate counts registry, update `docs/minigames.md`.
+**Unit — `tests/stack.test.mjs` (~34 assertions, node:test style like `trade.test.mjs`):**
+1. `initStack()` → phase `intro`, tower 8, t 0, actIndex 0, beatIndex 0.
+2. `tap` on intro is a no-op.
+3. `beginStack` → phase `run`, t 0, tower 8, beats [].
+4. `tap(s,'a',750)` stores offset 0 for beat 0; second `tap(s,'a',760)` same beat ignored.
+5. `tap` after act boundary assigns to the correct act's beat.
+6. Early tap (offset < −tol) counts as miss for that beat.
+7. `tick(s, 750+120+1)` resolves beat 0 with no taps: tower 8−1 = 7, act 1 penalty 1.
+8. Both in tolerance → tower +3 (cap 12 respected: from 11 → 12).
+9. One in tolerance → +1, no penalty.
+10. Both out of tolerance → tower −penalty.
+11. Together streak increments on together beats, resets on any non-together beat; best keeps max.
+12. `tick` over multiple beats resolves each in order.
+13. Act rollover: after 30 000 ms actIndex 1, interval 577, tolerance 90, penalty 2.
+14. Act rollover at 60 000 ms → actIndex 2, interval 469, tolerance 60, penalty 3.
+15. Tower carries across acts.
+16. Tower floors at 0; a penalty that would go below 0 leaves 0 and sets outcome `lost`.
+17. Hitting 0 mid-run freezes (further `tick`s are no-ops, outcome stays `lost`).
+18. Reaching 90 000 with tower > 0 → outcome `won`, further ticks no-op.
+19. `outcome` is `running` before end with tower > 0.
+20. `tick` with dt ≤ 0 is a no-op.
+21. Same tap/tick sequence twice → identical state (determinism).
+22. `tap` before tolerance window of next beat is early (miss) and does not credit the beat.
+23. Beat count per act: act 1 = 40 beats, act 2 = 51, act 3 = 63 (targets < act end).
+24. Cap at 12 never exceeded.
+25. `closingLine` includes tower and best (won/lost templates).
+26. `maxTower` tracks highest tower reached.
+27–34. Direct branch checks: each tolerance boundary (±tol exactly = in, ±tol+1 = out), penalty
+        values per act, last-beat-before-end handling, `beginStack` after end resets cleanly.
 
-## Top risks
+**Journey — `tests/stack.journey.mjs` (with preview; follow `trade.journey.mjs`):**
+- hub lists Stack → open → intro has `<h1>Stack</h1>` → `stack-begin` → `run`.
+- tap A/B on beat (drive via `stack-tap-a/b`; loop with page.waitForTimeout aligned to interval)
+  → tower changes and `stack-feedback` announces `+1/+3/miss`.
+- lose path: no taps → tower falls → `stack-end` outcome + goal line + best.
+- win path (or shortened deterministic path if timing makes 90 s too slow for CI — cap by
+  clicking in tolerance on every beat for 90 s; if too slow, mark separate slow journey) →
+  `stack-end`, outcome, `stack-best`.
+- `stack-again` returns to `run` (in play, phase run, tower 8); `stack-exit` → hub.
+- a11y checks: `stack-tower` has role progressbar + aria-valuenow matching text; `stack-feedback`
+  has role=status; text sizes ≥ 12px; no page errors.
 
-- **Timing drift:** BPM‑driven intervals must be deterministic and match the spec exactly; a off‑by‑1 ms tolerance shift changes win/lose outcomes.
-- **Tower carryover logic:** carryover + 2 capping is easy to mis‑specify at act boundaries; wrong capping makes the game too easy or too hard.
-- **Together bonus stacking:** the "both in tolerance on same beat" check must not double‑count if taps are recorded slightly offset; the reducer must use the *same* beat's tolerance window.
-- **Reduced‑motion interaction:** suppressing CSS transitions does not break the reducer, but if the UI relies on visual cues for tolerance, the a11y fallback must still convey the result.
-- **Touch vs keyboard parity:** ensuring Enter/Space on a player's zone produces the same reducer state as a pointer tap.
+## 7. Implementation slices
 
-## Open questions (≤4, for owner)
+1. **S1 — reducer + unit tests** (pure, ~1 file + 1 test): the scoring table in §2, tests 1–34.
+2. **S2 — component shell**: phases/testids/buttons/a11y/reduced-motion + rAF tick loop; manual play.
+3. **S3 — wiring**: games.json swap, closer.ts, App.svelte, docs/minigames.md, counts regen.
+4. **S4 — journey**: `tests/stack.journey.mjs`, a11y/journey pass, frame-audit addition.
 
-1. **Tower start level:** should all acts start at 10, or should the first act begin at a lower level to make the game more approachable? *(owner to decide)*
-2. **Together bonus cap:** the cap is `startLevel + 2` per act — should the `+2` be a fixed constant or scale with the act (e.g., `+1` act 1, `+2` act 2, `+3` act 3)? *(owner to decide)*
-3. **Total beat count per act:** 12 beats at 80 BPM fits ~30 s (12 × 750 ms = 9 s + inter-beat gaps). Should the beat count be fixed or variable to fill exactly 30 s? *(owner to decide)*
-4. **Closing line phrasing:** should the closing line name the final tower level, the best streak, or both? The template says "never a verdict", but the exact format is design‑level. *(owner to decide)*
+## 8. Risks
 
----
+- Timing logic off-by-one at window edges → unit tests pin exact ±tol boundaries.
+- rAF throttling in background tabs drifts `t`; use elapsed-clock deltas and consider capping dt
+  (e.g. ≤ 250 ms per tick) — document if done.
+- 90 s journey runtime in CI → keep the journey quick by testing lose path + a shorter
+  deterministic win path via injected ticks if the component allows a test hook (follow existing
+  patterns; do not add production-only backdoors).
+- games.json roster swap (2→1) may break tests hardcoding 12 games — grep before wiring.
 
-**File location:** `docs/stack-minigame-spec.md` (260 lines)  
-**Commit:** `git add docs/stack-minigame-spec.md && git commit -m "docs(games): Stack minigame implementation spec"`
+## 9. Open owner questions (defaults chosen above)
+1. Tower start/max (**default 8 / 12**) — tune for feel.
+2. Miss penalty per act (**default −1 / −2 / −3**) and whether both-missed is once per beat (yes).
+3. Together bonus **+1** on top of two taps (default yes).
+4. Closing lines wording (defaults in §3) — owner can reword.
