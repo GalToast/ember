@@ -19,7 +19,7 @@ import { stepThroughSplash } from './lib/splash.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
-const ROOMS_URL = process.env.ROOMS_URL ?? 'http://127.0.0.1:8898';
+const ROOMS_URL = process.env.ROOMS_URL ?? 'http://127.0.0.1:8891';
 let pass = 0, fail = 0;
 const check = (n, ok, d) => {
   ok ? pass++ : fail++;
