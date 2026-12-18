@@ -143,10 +143,10 @@
   const spendGlimpse = () => (round = useGlimpse(round));
 </script>
 
-<div class="bd" data-testid="blind-draw" data-phase={round.phase}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
-    <span class="stage">{round.phase === 'intro' ? 'before you start' : round.phase === 'end' ? 'the result' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `${act.label} · shape ${round.roundIndex + 1} of ${RUN_ROUNDS}`}</span>
+<div class="bd mg-shell" data-testid="blind-draw" data-phase={round.phase}>
+  <header class="top mg-top">
+    <button class="exit mg-exit" type="button" data-testid="blind-draw-exit" onclick={onclose}>Back</button>
+    <span class="stage mg-meta">{round.phase === 'intro' ? 'before you start' : round.phase === 'end' ? 'the result' : round.phase === 'judge' ? 'your judgment' : round.phase === 'reveal' ? 'the reveal' : `${act.label} · shape ${round.roundIndex + 1} of ${RUN_ROUNDS}`}</span>
   </header>
 
   <EmberThread id="blind-draw" energy={round.phase === 'intro' ? 0.32 : round.phase === 'reveal' || round.phase === 'end' ? 0.32 : 0.78} />
@@ -156,12 +156,12 @@
   {/if}
 
   {#if round.phase === 'intro'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <h1>Blind Draw</h1>
       <p class="rule">One of you draws the shape. The other copies it without ever seeing it — only warmth.</p>
       <p class="word" data-testid="blind-draw-word">{round.word}</p>
       <p class="hint">Three shapes, three acts: 3 glimpses, then 2, then 1. After each copy the drawer says how close it landed — bank {GOAL_READS} reads together to win the run. Hand the phone to whoever draws first.</p>
-      <button class="primary" type="button" data-testid="blind-draw-begin" onclick={begin}>Start</button>
+      <button class="primary mg-primary" type="button" data-testid="blind-draw-begin" onclick={begin}>Start</button>
     </div>
   {:else if round.phase === 'draw'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
@@ -182,9 +182,9 @@
       {#if keyboardActive}<circle class="kpen" cx={kx * 100} cy={ky * 100} r="2.4" />{/if}
       <polyline class="ink" points={path} />
     </svg>
-    <button class="primary" type="button" data-testid="blind-draw-done-draw" disabled={draft.length < 2} onclick={doneDraw}>Done</button>
+    <button class="primary mg-primary" type="button" data-testid="blind-draw-done-draw" disabled={draft.length < 2} onclick={doneDraw}>Done</button>
   {:else if round.phase === 'veil'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="who">Pass the phone</p>
       <p class="rule">The shape is hidden. Whoever copies picks it up now.</p>
       <button class="primary" type="button" data-testid="blind-draw-veil" onclick={() => (round = { ...round, phase: 'copy' })}>It is hidden, pass it on</button>
@@ -237,7 +237,7 @@
         ></div>
       {/if}
     </div>
-    <button class="primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
+    <button class="primary mg-primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
   {:else if round.phase === 'judge'}
     <p class="score" data-testid="blind-draw-score" role="status" aria-live="polite">{round.band || '—'}</p>
     <p class="line" data-testid="blind-draw-line" role="status" aria-live="polite">Judge what you see</p>
@@ -246,14 +246,14 @@
       <polyline class="ink yours" points={round.b ? toSvgPoints(round.b) : ''} />
     </svg>
     <div class="actions">
-        <button class="primary" type="button" data-testid="blind-draw-band-notit" onclick={() => (round = judgeCopy(round, 'not it'))}>Not it</button>
-        <button class="primary" type="button" data-testid="blind-draw-band-close" onclick={() => (round = judgeCopy(round, 'close'))}>Close</button>
-        <button class="primary" type="button" data-testid="blind-draw-band-youreadmyhand" onclick={() => (round = judgeCopy(round, 'you read my hand'))}>You read my hand</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-band-notit" onclick={() => (round = judgeCopy(round, 'not it'))}>Not it</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-band-close" onclick={() => (round = judgeCopy(round, 'close'))}>Close</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-band-youreadmyhand" onclick={() => (round = judgeCopy(round, 'you read my hand'))}>You read my hand</button>
         <p class="best" data-testid="blind-draw-best">the drawer decides — you drew it, so you are the judge</p>
       {#if round.attempt < 1}
-        <button class="primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
       {/if}
-      <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
+      <button class="ghost mg-ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
     </div>
   {:else if round.phase === 'reveal'}
     <p class="score" data-testid="blind-draw-verdict" role="status" aria-live="polite">{verdictLine(round.band)}</p>
@@ -271,9 +271,9 @@
     {/if}
     <div class="actions">
       {#if round.attempt < 1}
-        <button class="primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
       {/if}
-      <button class="primary" type="button" data-testid="blind-draw-next" onclick={advanceRun}>{round.roundIndex + 1 < RUN_ROUNDS ? `Next shape (${round.roundIndex + 2} of ${RUN_ROUNDS})` : 'See the result'}</button>
+      <button class="primary mg-primary" type="button" data-testid="blind-draw-next" onclick={advanceRun}>{round.roundIndex + 1 < RUN_ROUNDS ? `Next shape (${round.roundIndex + 2} of ${RUN_ROUNDS})` : 'See the result'}</button>
       <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New run</button>
     </div>
   {:else if round.phase === 'end'}
@@ -282,20 +282,15 @@
       <p class="line" data-testid="blind-draw-goal-line">{goalLine(round)}</p>
       <p class="best" data-testid="blind-draw-bank">{outcome.total} / {outcome.goal} reads across {RUN_ROUNDS} shapes</p>
       <div class="actions">
-        <button class="primary" type="button" data-testid="blind-draw-again" onclick={newRound}>Again</button>
-        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-again" onclick={newRound}>Again</button>
+        <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
       </div>
     </div>
   {/if}
 </div>
 
 <style>
-  .bd { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
-  .stage { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
@@ -342,9 +337,7 @@
   .line { margin: 0; text-align: center; font-size: 15px; max-width: 34ch; align-self: center; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.4; cursor: default; }
-  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .bd { gap: 6px; padding: 8px 14px; }

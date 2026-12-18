@@ -64,9 +64,9 @@
   const seekerName = $derived(g.hider === 0 ? (names.b || 'player two') : (names.a || 'player one'));
 </script>
 
-<div class="hc" data-testid="hot-cold" data-phase={g.phase}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="hot-cold-exit" onclick={onclose}>Back</button>
+<div class="hc mg-shell" data-testid="hot-cold" data-phase={g.phase}>
+  <header class="top mg-top">
+    <button class="exit mg-exit" type="button" data-testid="hot-cold-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="hot-cold-meta">
       {g.phase === 'intro'
         ? 'before you start'
@@ -79,11 +79,11 @@
   <EmberThread id="hot-cold" energy={g.phase === 'seek' ? 0.78 : g.phase === 'hide' ? 0.5 : 0.32} />
 
   {#if g.phase === 'intro'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <h1>Hot &amp; Cold</h1>
       <p class="rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
       <p class="hint">{ROUNDS} rounds, taking turns hiding. You get {MAX_TAPS} taps to find it.</p>
-      <button class="primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>
+      <button class="primary mg-primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>
     </div>
   {:else if g.phase === 'hide'}
     <p class="who">{hiderName} hides</p>
@@ -109,17 +109,17 @@
       {/if}
     </div>
     <button
-      class="primary"
+      class="primary mg-primary"
       type="button"
       data-testid="hot-cold-hide-done"
       disabled={!round?.hidden}
       onclick={() => (g = confirmHide(g))}
     >Hidden, pass it on</button>
   {:else if g.phase === 'veil'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="who">Pass the phone</p>
       <p class="rule">{seekerName} searches now. The spot is hidden.</p>
-      <button class="primary" type="button" data-testid="hot-cold-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
+      <button class="primary mg-primary" type="button" data-testid="hot-cold-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
     </div>
   {:else if g.phase === 'seek'}
     <p class="who">{seekerName} searches</p>
@@ -161,30 +161,26 @@
       {/each}
       <span class="catch" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%; width:{FOUND_RADIUS * 200}%"></span>
     </div>
-    <button class="primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
+    <button class="primary mg-primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
     </button>
   {:else if g.phase === 'end'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
       <p class="big" data-testid="hot-cold-taps">{score(g).found} / {ROUNDS}</p>
       <p class="of">found · {g.tapsLeft} taps left</p>
       <p class="line" data-testid="hot-cold-closing">{closingLine(g)}</p>
-      <div class="actions">
-        <button class="primary" type="button" data-testid="hot-cold-again" onclick={restart}>Again</button>
-        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+      <div class="actions mg-actions">
+        <button class="primary mg-primary" type="button" data-testid="hot-cold-again" onclick={restart}>Again</button>
+        <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
       </div>
     </div>
   {/if}
 </div>
 
 <style>
-  .hc { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 34ch; font-size: 12.5px; color: var(--ink-dim); }
@@ -221,11 +217,8 @@
   .big { margin: 0; font-size: clamp(46px, 12vmin, 76px); font-weight: 800; line-height: 1; }
   .of { margin: -4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.4; cursor: default; }
-  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .hc { gap: 6px; padding: 8px 14px; }

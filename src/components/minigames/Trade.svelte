@@ -64,10 +64,10 @@
   const outcome = $derived(outcomeOf(g));
 </script>
 
-<div class="trade" data-testid="trade" data-phase={g.phase}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="trade-exit" onclick={onclose}>Back</button>
-    <span class="meta" data-testid="trade-meta">
+<div class="trade mg-shell" data-testid="trade" data-phase={g.phase}>
+  <header class="top mg-top">
+    <button class="exit mg-exit" type="button" data-testid="trade-exit" onclick={onclose}>Back</button>
+    <span class="meta mg-meta" data-testid="trade-meta">
       {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the result' : `${act.label} · round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
@@ -79,11 +79,11 @@
   {/if}
 
   {#if g.phase === 'intro'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <h1>Trade</h1>
       <p class="rule">Three prompts each, ranked alone in the order you would actually want them. Then a shrinking clock to agree on one: 60s, 45s, 30s.</p>
       <p class="hint">Together you bank what the shared prompt is worth to each of you — reach {GOAL_POINTS} over three rounds to do it. If the clock runs out, the round plays the prompt you both ranked highest and nobody scores it. That is the rule, not a punishment.</p>
-      <button class="primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>
+      <button class="primary mg-primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'rank'}
     <p class="who" data-testid="trade-who">{g.ranker === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} ranks</p>
@@ -117,14 +117,14 @@
     {/if}
 
     <button
-      class="primary"
+      class="primary mg-primary"
       type="button"
       data-testid="trade-commit"
       disabled={g.draft.length === 0}
       onclick={() => (g = commitRank(g.draft.length ? g : completeDraft(g)))}
     >Lock my order</button>
   {:else if g.phase === 'veil'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="who">Pass the phone</p>
       <p class="rule">Player one's order is hidden. Player two ranks now.</p>
       <button class="primary" type="button" data-testid="trade-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
@@ -148,7 +148,7 @@
       </div>
     </div>
 
-    <button class="primary" type="button" data-testid="trade-open" onclick={() => (g = openNegotiation(g))}>
+    <button class="primary mg-primary" type="button" data-testid="trade-open" onclick={() => (g = openNegotiation(g))}>
       {sameTop(g) ? 'You picked the same — play it' : 'Start talking (60s)'}
     </button>
 
@@ -164,7 +164,7 @@
       </div>
     {/if}
   {:else if g.phase === 'play' && picked}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>
       <p class="played" role="status" data-testid="trade-played">{picked.text}</p>
         {#if round?.scored}
@@ -173,33 +173,28 @@
           <p class="worth-line dim" role="status" data-testid="trade-took">the clock ran out — this one scored nothing for either of you</p>
         {/if}
       <p class="hint" data-testid="trade-progress">banked {gp.total} of {gp.goal}</p>
-      <button class="primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
+      <button class="primary mg-primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
         {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
       </button>
     </div>
   {:else if g.phase === 'end'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <h2 class="outcome" data-testid="trade-outcome">{outcome === 'won' ? 'You did it' : 'Not this time'}</h2>
       <p class="line" data-testid="trade-goal-line">{goalLine(g)}</p>
       <p class="counts" data-testid="trade-counts">{t.free} · {t.agreed} · {t.expired}</p>
       <p class="of">free · agreed · ran out</p>
       <p class="took" data-testid="trade-tally">you took {t.tookA} · they took {t.tookB}</p>
       <p class="line" data-testid="trade-closing">{closingLine(g)}</p>
-      <div class="actions">
-        <button class="primary" type="button" data-testid="trade-again" onclick={start}>Again</button>
-        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+      <div class="actions mg-actions">
+        <button class="primary mg-primary" type="button" data-testid="trade-again" onclick={start}>Again</button>
+        <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
       </div>
     </div>
   {/if}
 </div>
 
 <style>
-  .trade { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
-  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
@@ -235,10 +230,7 @@
   .counts { margin: 0; font-size: clamp(34px, 9vmin, 56px); font-weight: 800; line-height: 1; }
   .of { margin: -4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.4; cursor: default; }
-  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .trade { gap: 6px; padding: 8px 14px; }

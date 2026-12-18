@@ -50,9 +50,9 @@
   const set = (dial: Dial, value: number) => (g = setDial(g, dial, value));
 </script>
 
-<div class="sig" data-testid="signal" data-phase={g.phase}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
+<div class="sig mg-shell" data-testid="signal" data-phase={g.phase}>
+  <header class="top mg-top">
+    <button class="exit mg-exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="signal-meta">
       {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
@@ -61,11 +61,11 @@
   <EmberThread id="signal" energy={g.phase === 'intro' || g.phase === 'end' ? 0.32 : g.phase === 'reveal' ? 0.5 : 0.78} />
 
   {#if g.phase === 'intro'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <h1>Signal</h1>
       <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets two of those dials and has to read the rest.</p>
       <p class="hint">You take turns being the one who is read. Only the dials they were not shown are scored.</p>
-      <button class="primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
+      <button class="primary mg-primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'psychic'}
     <p class="who" data-testid="signal-who">{nameOf(psychic)} means</p>
@@ -83,12 +83,12 @@
         </label>
       {/each}
     </div>
-    <button class="primary" type="button" data-testid="signal-commit-psychic" onclick={() => (g = commitPsychic(g))}>That is what it means</button>
+    <button class="primary mg-primary" type="button" data-testid="signal-commit-psychic" onclick={() => (g = commitPsychic(g))}>That is what it means</button>
   {:else if g.phase === 'veil'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="who">Pass the phone</p>
       <p class="rule">{nameOf(guesser)} reads {nameOf(psychic)} now. Your dials are hidden.</p>
-      <button class="primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, hand it over</button>
+      <button class="primary mg-primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, hand it over</button>
     </div>
   {:else if g.phase === 'guess'}
     <p class="who" data-testid="signal-who">{nameOf(guesser)} reads {nameOf(psychic)}</p>
@@ -116,7 +116,7 @@
         {/if}
       {/each}
     </div>
-    <button class="primary" type="button" data-testid="signal-commit-guess" onclick={() => (g = commitGuess(g))}>That is what I read</button>
+    <button class="primary mg-primary" type="button" data-testid="signal-commit-guess" onclick={() => (g = commitGuess(g))}>That is what I read</button>
   {:else if g.phase === 'reveal'}
     <p class="prompt small" data-testid="signal-reveal-prompt">{currentPrompt(g)}</p>
     <div class="reveal" data-testid="signal-reveal">
@@ -135,30 +135,26 @@
         <p class="gap" data-testid="signal-gap">{gapLine(g)}</p>
       {/if}
     </div>
-    <button class="primary" type="button" data-testid="signal-next" onclick={() => (g = nextRound(g, seed))}>
+    <button class="primary mg-primary" type="button" data-testid="signal-next" onclick={() => (g = nextRound(g, seed))}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the reading' : 'Next prompt'}
     </button>
   {:else if g.phase === 'end'}
-    <div class="panel">
+    <div class="panel mg-panel">
       <p class="outcome" data-testid="signal-outcome">{won(g) ? 'You read each other' : 'Not enough landed'}</p>
       <p class="big" data-testid="signal-headline">{goalPoints(g)}</p>
       <p class="of">of a goal of {GOAL}</p>
       <p class="line" data-testid="signal-closing">{closingLine(g)}</p>
-      <div class="actions">
-        <button class="primary" type="button" data-testid="signal-again" onclick={start}>Again</button>
-        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+      <div class="actions mg-actions">
+        <button class="primary mg-primary" type="button" data-testid="signal-again" onclick={start}>Again</button>
+        <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
       </div>
     </div>
   {/if}
 </div>
 
 <style>
-  .sig { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); min-height: 100%; box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .panel { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 40ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 38ch; font-size: 12.5px; color: var(--ink-dim); }
@@ -192,10 +188,7 @@
   .big { margin: 0; font-size: clamp(52px, 14vmin, 88px); font-weight: 800; line-height: 1; }
   .of { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .sig { gap: 6px; padding: 8px 14px; }

@@ -130,7 +130,7 @@
   <EmberThread id="cascade" energy={run.phase === 'intro' ? 0.32 : run.phase === 'result' ? 0.32 : 0.78} />
 
   {#if run.phase === 'intro'}
-    <div class="stage intro">
+    <div class="stage mg-panel intro">
       <h1>Cascade</h1>
       <p class="rule">
         One screen, two thumbs. You each get the same two choices — <b>tap the same one</b> and the
@@ -178,7 +178,7 @@
       <p class="beat-verdict">{run.lastBeat.matched ? 'the same' : 'not the same'}</p>
     </div>
   {:else if run.phase === 'result' && finish}
-    <div class="stage result">
+    <div class="stage mg-panel result">
       <p class="outcome" data-testid="cascade-outcome">{run.won ? 'You did it' : 'It broke'}</p>
       <p class="big" data-testid="cascade-best">{run.best}</p>
       <p class="sub">longest chain</p>
@@ -186,9 +186,9 @@
       {#if finish.anchors.length}
         <p class="anchor" data-testid="cascade-anchor">{anchorLine(finish.anchors)}</p>
       {/if}
-      <div class="actions">
+      <div class="actions mg-actions">
         <button class="begin" type="button" data-testid="cascade-again" onclick={start}>Again</button>
-        <button class="exit2" type="button" onclick={onclose}>Back to the games</button>
+        <button class="exit2 mg-ghost" type="button" onclick={onclose}>Back to the games</button>
       </div>
     </div>
   {/if}
@@ -234,7 +234,6 @@
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
   .bead.on { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
 
-  .stage { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; justify-content: center; flex: 1; }
   h1 { margin: 0; font-size: clamp(26px, 6vmin, 38px); }
   .rule { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
   .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
@@ -285,17 +284,6 @@
   .big { margin: 0; font-size: clamp(52px, 14vmin, 96px); line-height: 1; font-weight: 800; }
   .sub { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
-  .exit2 {
-    min-height: 52px;
-    padding: 0 18px;
-    border-radius: 14px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink-dim);
-    font: inherit;
-    cursor: pointer;
-  }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .cascade { gap: 8px; padding: 10px 16px; }
