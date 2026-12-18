@@ -49,7 +49,9 @@ async function shellVisible(page, timeoutMs) {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await stepThroughSplash(page); // first-night splash; safe no-op otherwise
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 });
-    await page.waitForTimeout(2500); // let the SW cache shell + assets
+    // state-based: wait until the SW has actually populated at least one cache,
+    // instead of assuming a fixed settle window.
+    await page.waitForFunction(async () => (await caches.keys()).length > 0, null, { timeout: 20000 });
     check('service worker is controlling the page online', true);
 
     const cacheCount = await page.evaluate(async () => (await caches.keys()).length).catch(() => 0);

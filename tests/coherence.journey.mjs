@@ -112,8 +112,17 @@ async function driveToResult(page) {
   await page.getByTestId('games-game-cascade').click();
   await page.getByTestId('cascade').waitFor({ timeout: 15000 });
   await page.getByTestId('cascade-exit').click();
-  await page.waitForTimeout(1200);
-  const afterExit = await nightCount(page);
+  // state-based: poll the night count until it reads stable across two
+  // samples, so a late card dealt on exit can't hide behind a fixed sleep.
+  let exitCount = await nightCount(page);
+  let stable = 0;
+  const exitDeadline = Date.now() + 8000;
+  while (stable < 2 && Date.now() < exitDeadline) {
+    await page.waitForTimeout(250);
+    const c = await nightCount(page);
+    if (c === exitCount) stable++; else { stable = 0; exitCount = c; }
+  }
+  const afterExit = exitCount;
   check('early exit deals no card', afterExit === afterAward, `${afterAward} -> ${afterExit}`);
 
   check('zero page errors', errors.length === 0, errors.join(' | ').slice(0, 200));

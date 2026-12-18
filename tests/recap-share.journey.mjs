@@ -55,7 +55,9 @@ const seed = (page) => page.evaluate(() => {
   const btn = p1.locator('[data-testid="record-share"]');
   check('share button present', await btn.count() === 1);
   await btn.click();
-  await p1.waitForTimeout(1200);
+  // state-based: the stubbed share sets window.__shared; wait for that,
+  // not a fixed clock.
+  await p1.waitForFunction(() => !!window.__shared, null, { timeout: 10000 });
   const shared = await p1.evaluate(() => {
     const s = window.__shared;
     if (!s) return null;

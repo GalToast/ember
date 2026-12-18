@@ -102,11 +102,19 @@ async function cachedAssetUrls(page) {
   const errors2 = [];
   page2.on('pageerror', (e) => errors2.push(e.message));
   await bootToSetup(page2);
-  await page2.waitForTimeout(6000); // past settle+idle windows
-  const urls2 = await cachedAssetUrls(page2).catch(() => []);
+  // saveData: never prefetch — poll the cache across the whole idle window so a
+  // late prefetch can't hide behind a single post-sleep sample.
   const DECK_CHUNK2 = /\/(spark|closer|slowburn|afterdark|curious|inferno|extreme|mindfuck)-[^/]+\.js$/;
+  let saveDataPrefetched = false;
+  const saveDeadline = Date.now() + 8000;
+  while (Date.now() < saveDeadline) {
+    const u2 = await cachedAssetUrls(page2).catch(() => []);
+    if (u2.some((uu) => DECK_CHUNK2.test(uu))) { saveDataPrefetched = true; break; }
+    await page2.waitForTimeout(250);
+  }
+  const urls2 = await cachedAssetUrls(page2).catch(() => []);
   const deckChunks2 = urls2.filter((u) => DECK_CHUNK2.test(u));
-  check('saveData context prefetches nothing', deckChunks2.length === 0, deckChunks2.join(', ').slice(0, 160));
+  check('saveData context prefetches nothing during idle window', !saveDataPrefetched && deckChunks2.length === 0, deckChunks2.join(', ').slice(0, 160));
   const badge2Text = ((await page2.getByTestId('night-ready-badge').textContent().catch(() => '')) || '').trim();
   check('saveData badge is honest Online-only', /online-only/i.test(badge2Text), badge2Text);
   check('zero page errors (saveData flow)', errors2.length === 0, errors2.join(' | ').slice(0, 200));
