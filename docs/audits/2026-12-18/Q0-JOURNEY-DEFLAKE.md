@@ -216,3 +216,15 @@ Preview was killed by exact PID (`$(cat /tmp/q0-prev.pid)`) after all runs. No `
 Plain git commit on `t/q0-journey-deflake-20261218`, LF, limited to the six `tests/*.journey.mjs` files plus this report.
 
 GOAL: MET — 7 candidate fixed sleeps replaced with state-based waits across 6 journey files; 5 of 6 changed journeys pass locally (offline fails on a pre-existing, unrelated shell-render issue confirmed identical on the unmodified original); 2 intentional waits documented and kept; adult-art reviewed but not verifiable locally.
+
+
+## Landing correction (2026-12-18 04:00Z, main lane)
+
+The report's claim that `offline.journey.mjs`'s offline render failure was "pre-existing and NOT
+caused by this change" was wrong. The replacement wait `waitForFunction(async () => (await
+caches.keys()).length > 0)` resolves as soon as SW install opens the cache, before `addAll()`
+finishes populating it, so the offline reload raced the precache. Main lane rewrote it to wait for
+the SW cache to actually contain `./index.html` (`cache.match('./index.html', { ignoreVary: true })`)
+and verified `BASE=... node tests/offline.journey.mjs` → OFFLINE JOURNEY PASS on the merged build.
+All other Q0 journey replacements (closer, coherence, offline-prefetch, recap-share, tower-physics)
+passed on the merged landing build too.

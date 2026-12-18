@@ -1,6 +1,8 @@
 /**
- * Stack — played against the built bundle. Losing path only (8 missed beats ≈ 6.2 s);
- * the 90 s win path is covered by tests/stack.test.mjs at the reducer level.
+ * Stack — played against the built bundle:
+ *   - losing path on the real clock (8 missed beats ≈ 6.2 s);
+ *   - full 90 s winning run via the opt-in ?stackTestClock=1 manual clock seam, tapping
+ *     the real A/B buttons on every beat for all 3 acts (39+51+63 = 153 beats).
  * Run: BASE=http://127.0.0.1:4173 node tests/stack.journey.mjs
  */
 import { chromium } from 'playwright';
@@ -29,6 +31,7 @@ await page.getByTestId('stack').waitFor({ timeout: 15000 });
 check('stack opens on intro', (await page.getByTestId('stack').getAttribute('data-phase')) === 'intro');
 check('intro has an h1 heading', (await page.locator('h1').count()) === 1);
 
+check('production page has no test clock hook', await page.evaluate(() => !('__emberStackTestClock' in window)));
 await page.getByTestId('stack-begin').click();
 check('begin moves to run', (await page.getByTestId('stack').getAttribute('data-phase')) === 'run');
 check('run shows an act heading', /Act 1 of 3/.test((await page.getByTestId('stack-act').textContent()) || ''));
@@ -56,6 +59,62 @@ check('again resets the tower to 8', (await page.getByTestId('stack-tower').getA
 await page.getByTestId('stack-exit').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
 check('exit returns to the hub', (await page.getByTestId('games-hub').count()) === 1);
+
+// Full 90 s winning run via the opt-in manual clock seam, tapping the real A/B buttons.
+const page2 = await b.newPage({ viewport: { width: 390, height: 844 } });
+const errors2 = [];
+page2.on('pageerror', (e) => errors2.push(String(e)));
+await page2.goto(`${BASE}/?nodemo&staticDev=1&stackTestClock=1`, { waitUntil: 'networkidle' });
+await stepThroughSplash(page2);
+await page2.getByTestId('games-open').click();
+await page2.getByTestId('games-hub').waitFor({ timeout: 15000 });
+await page2.getByTestId('games-game-stack').click();
+await page2.getByTestId('stack').waitFor({ timeout: 15000 });
+await page2.getByTestId('stack-begin').click();
+await page2.waitForFunction(() => !!window.__emberStackTestClock, null, { timeout: 5000 });
+const winState = await page2.evaluate(async () => {
+  const api = window.__emberStackTestClock;
+  const STARTS = [0, 30000, 60000];
+  const INTERVALS = [750, 577, 469];
+  const COUNTS = [39, 51, 63];
+  const GOAL = 90000;
+  const click = (sel) => {
+    const el = document.querySelector(sel);
+    if (!el) throw new Error('missing ' + sel);
+    el.click();
+  };
+  let guard = 0;
+  let togetherBeats = 0;
+  while (guard++ < 600) {
+    const st = api.state();
+    if (st.phase === 'end' || st.outcome !== 'running') break;
+    if (st.beatIndex >= COUNTS[st.actIndex]) {
+      const boundary = st.actIndex < 2 ? STARTS[st.actIndex + 1] : GOAL;
+      const delta = boundary - st.t;
+      if (delta > 0) api.advance(delta);
+      else api.advance(1);
+      await Promise.resolve();
+      continue;
+    }
+    const target = STARTS[st.actIndex] + (st.beatIndex + 1) * INTERVALS[st.actIndex];
+    if (target > st.t) api.advance(target - st.t);
+    click('[data-testid="stack-tap-a"]');
+    click('[data-testid="stack-tap-b"]');
+    togetherBeats++;
+    await Promise.resolve();
+  }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return { ...api.state(), togetherBeats, guard };
+});
+await page2.getByTestId('stack-end').waitFor({ state: 'visible', timeout: 5000 });
+check('win run finished inside reducer in all 3 acts', winState.phase === 'end' && winState.outcome === 'won' && winState.t === 90000 && winState.guard < 500, winState);
+check('win run tapped real buttons on every beat', winState.togetherBeats === 153 && winState.beats === 153, winState);
+check('win run raised tower to max 12 and a 153 together streak', winState.tower === 12 && winState.bestTogether === 153, winState);
+check('end heading names the win', /You kept it standing/.test((await page2.getByTestId('stack-outcome').textContent()) || ''), await page2.getByTestId('stack-outcome').textContent());
+check('closing line carries tower + best streak', /The tower stood 12 high.*best together streak 153/i.test((await page2.getByTestId('stack-goal-line').textContent()) || ''), await page2.getByTestId('stack-goal-line').textContent());
+check('best streak shown on win', /153/.test((await page2.getByTestId('stack-best').textContent()) || ''), await page2.getByTestId('stack-best').textContent());
+check('win page has zero page errors', errors2.length === 0, errors2.join(' | '));
+await page2.close();
 
 await b.close();
 console.log(`\n${fail === 0 ? 'STACK JOURNEY PASS' : 'STACK JOURNEY FAIL'} (${pass} ok, ${fail} fail)`);

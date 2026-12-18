@@ -38,6 +38,7 @@ const ALLOWLIST = new Set([
   'src/components/minigames/TowerPullAsync.svelte',
   'src/components/minigames/Trade.svelte',
   'src/components/Privacy.svelte',
+  'src/components/RecoveryScreen.svelte',
   'src/components/Rooms.svelte',
   'src/components/SeedSetup.svelte',
   'src/components/Setup.svelte',

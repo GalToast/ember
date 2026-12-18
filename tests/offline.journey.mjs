@@ -49,9 +49,16 @@ async function shellVisible(page, timeoutMs) {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await stepThroughSplash(page); // first-night splash; safe no-op otherwise
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 });
-    // state-based: wait until the SW has actually populated at least one cache,
-    // instead of assuming a fixed settle window.
-    await page.waitForFunction(async () => (await caches.keys()).length > 0, null, { timeout: 20000 });
+    // state-based: wait until the SW cache actually holds the shell document. caches.keys()
+    // alone is too early — install opens the cache before addAll() populates it, so a fast
+    // wait let the offline reload race the precache (Q0's original replacement flaked offline).
+    await page.waitForFunction(async () => {
+      for (const key of await caches.keys()) {
+        const cache = await caches.open(key);
+        if (await cache.match('./index.html', { ignoreVary: true })) return true;
+      }
+      return false;
+    }, null, { timeout: 20000 });
     check('service worker is controlling the page online', true);
 
     const cacheCount = await page.evaluate(async () => (await caches.keys()).length).catch(() => 0);

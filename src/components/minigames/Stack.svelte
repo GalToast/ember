@@ -11,6 +11,12 @@
 
   let { onclose }: { onclose: () => void } = $props();
 
+  // Test-only manual clock seam: ?stackTestClock=1 disables the rAF loop and exposes
+  // window.__emberStackTestClock so a journey can advance the 90 s run deterministically
+  // while still tapping the real A/B buttons. Production behavior is identical when absent.
+  const urlParams = new URLSearchParams(window.location.search);
+  const testClock = urlParams.get('stackTestClock') === '1';
+
   let stack = $state(initStack());
   let rafId: number | null = null;
   let lastTs = 0;
@@ -27,13 +33,38 @@
   }
 
   $effect(() => {
-    if (stack.phase !== 'run' || stack.outcome !== 'running') return;
+    if (testClock || stack.phase !== 'run' || stack.outcome !== 'running') return;
     lastTs = performance.now();
     rafId = requestAnimationFrame(runLoop);
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
       rafId = null;
     };
+  });
+
+  $effect(() => {
+    if (!testClock) return;
+    type StackTestClock = {
+      advance(ms: number): void;
+      state(): { t: number; actIndex: number; beatIndex: number; phase: string; outcome: string; tower: number; bestTogether: number; beats: number };
+    };
+    const w = window as unknown as { __emberStackTestClock?: StackTestClock };
+    w.__emberStackTestClock = {
+      advance(ms) { stack = tick(stack, ms); },
+      state() {
+        return {
+          t: stack.t,
+          actIndex: stack.actIndex,
+          beatIndex: stack.beatIndex,
+          phase: stack.phase,
+          outcome: stack.outcome,
+          tower: stack.tower,
+          bestTogether: stack.bestTogether,
+          beats: stack.beats.length,
+        };
+      },
+    };
+    return () => { delete w.__emberStackTestClock; };
   });
 
   const feedback = $derived.by(() => {
