@@ -4,14 +4,17 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=a832218 -->
-<!-- status:as-of=2026-12-18T02:36:00-06:00 -->
+<!-- status:head=45b66fa -->
+<!-- status:as-of=2026-12-18T02:59:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":62,"unit":98,"net":14}} -->
 
-## State now — 2026-12-18 (measured at `a832218`, 02:36Z)
+## State now — 2026-12-18 (measured at `45b66fa`, 02:59Z)
 
-- **HEAD `a832218`** — release 8 landing (wave 0: G0 guardrails + D0 devex + P0 PWA + C0 copy lint + art-registry
-  merge from `997b043`). Branch `ci/journey-gate`; `master` at the same commit. Live Pages deploy is the run
+- **HEAD `45b66fa`** — release 9 landing (wave 1: A Life +40 events, shared minigame CSS + motion tokens,
+  room export/delete + ops runbook, CustomDeck polish) on top of release 8 (`ada7916`, wave 0).
+  Branch `ci/journey-gate`; `master` at the same commit. Deploy run for `ada7916` (50212627276)
+  was in progress and the wave-1 run (50213546513) queued when this snapshot was written; check
+  `gh run list --repo GalToast/ember --branch master --limit 1` for the live run/hash.
   triggered by this push — check `gh run list --repo GalToast/ember --branch master --limit 1`; the previous
   live run was 50184239346 (`assets/index-GDsFGEVx.js`).
   23:46Z 2026-12-17).
@@ -29,9 +32,10 @@ they were read. A message decays; this file is regenerated from measured facts a
   `docs/stack-minigame-spec.md` now matches shipped rules); wave 0 at `a832218` (G0 guardrails: color-token/
   text-floor baselines, registry-completeness + live-region allowlist + root-md tests; D0 devex: disk-guard,
   worker-hygiene, journey-one, release-notes, roster-refresh, worktree-prune; P0: bundle budget, manifest
-  icons/meta, SW build-asset precache + offline journey; C0: lint-copy rules + tests). Wave 1 in flight:
-  M1 shared minigame CSS/motion tokens, R1 room delete/export + store ops, CustomDeck polish, A Life content
-  depth (`docs/audits/2026-12-18/`).
+  icons/meta, SW build-asset precache + offline journey; C0: lint-copy rules + tests). Wave 1 landed at `45b66fa`:
+  A Life 100 events (20/stage), shared `minigame-shared.css` + motion tokens, room Export/Delete UI +
+  `docs/rooms-store-ops.md`, CustomDeck Try-example/inline-alert validation/export polish; reports and
+  landing notes in `docs/audits/2026-12-18/` (`LANDING-RELEASE-8.md`, `LANDING-RELEASE-9.md`).
   full-run journeys; `docs/minigames.md` status/counts); `docs/audits/2026-12-17/` holds the worker reports;
   Stack minigame spec drafted at `docs/stack-minigame-spec.md` (not implemented yet).
 
