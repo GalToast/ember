@@ -1,6 +1,6 @@
 import { mount } from 'svelte';
 import './app.css';
-import App from './App.svelte';
+import AppRoot from './AppRoot.svelte';
 import { watchServiceWorkerUpdate, type SwRegistrationLike } from './lib/sw-update';
 
 // Install path: capture the deferred install prompt at boot — the browser fires
@@ -34,7 +34,7 @@ try {
   }
 } catch { /* private mode or unavailable native bridge */ }
 
-const app = mount(App, { target: document.getElementById('app')! });
+const app = mount(AppRoot, { target: document.getElementById('app')! });
 
 // Hand the screen over from the first-paint skeleton (index.html #boot) once Svelte has mounted.
 // Fade then remove: a hard remove flashes against the app's own enter animation.
