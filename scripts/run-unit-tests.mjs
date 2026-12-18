@@ -125,6 +125,7 @@ export const UNIT_TESTS = [
   ['tests/room-store-backup.test.mjs'],
   ['tests/staging-queue.test.mjs'],
   [...STRIP, 'tests/status-md.test.mjs'],
+  ['tests/copy-lint.test.mjs'],
 ];
 
 /**
