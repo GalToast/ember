@@ -167,10 +167,6 @@
 
     <!-- THE CONTROL: a real slider rail, 44px tall. Dragging anywhere on the rail sets the edge, and the
          rail is the only thing that eats pointer events. -->
-    <div class="mx-railhead">
-      <span class="mx-railname">Heat ceiling</span>
-      <span class="mx-railval" data-testid="heat-rail-value">{heatCeiling} of 10</span>
-    </div>
     <div
       class="mx-rail"
       bind:this={track}
@@ -192,11 +188,11 @@
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
             <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
       </div>
-    </div>
-    <div class="mx-scale" aria-hidden="true">
-      <div class="mx-scale-inner">
+      <span class="mx-railhead" aria-hidden="true">Heat ceiling</span>
+      <span class="mx-railval" data-testid="heat-rail-value">{heatCeiling} of 10</span>
+      <span class="mx-scale" aria-hidden="true">
         {#each Array(10) as _, i}<span style="left:{(i + 1) * 10}%">{i + 1}</span>{/each}
-      </div>
+      </span>
     </div>
   </div>
 
@@ -316,18 +312,16 @@
     box-shadow: 0 0 0 3px rgba(255, 217, 168, 0.55), 0 0 20px rgba(255, 122, 61, 0.9);
   }
   /* Kick item 4: the rail had ARIA but no VISIBLE label or scale. */
-  .mx-railhead {
-    display: flex; justify-content: space-between; align-items: baseline;
-    padding-left: 82px; box-sizing: border-box;
-    font-size: 11px; color: var(--ink-dim, #a49bb8);
-  }
-  .mx-railname { letter-spacing: 0.02em; }
-  .mx-railval { color: var(--ink, #f2efff); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .mx-scale { padding-left: 82px; box-sizing: border-box; height: 12px; margin-top: -6px; }
-  .mx-scale-inner { position: relative; height: 100%; font-size: 9px; color: var(--ink-dim, #a49bb8); }
-  .mx-scale-inner span { position: absolute; top: 0; transform: translateX(-50%); }
-  /* compact has zero rail padding (inner === outer), so the label/scale must follow it. */
-  .mx.compact .mx-railhead, .mx.compact .mx-scale { padding-left: 0; }
+  /* Kick item 4: visible label + 1-10 scale, overlaid INSIDE the existing 44px rail so the
+     320x568@1.3 fold budget does not regress (measured +38.2px when they were in flow). */
+  .mx-railhead, .mx-railval { position: absolute; top: -2px; font-size: 9px; pointer-events: none; }
+  .mx-railhead { left: 84px; color: var(--ink-dim, #a49bb8); letter-spacing: 0.02em; }
+  .mx-railval { right: 2px; color: var(--ink, #f2efff); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mx-scale { position: absolute; left: 82px; right: 0; bottom: -1px; height: 9px; font-size: 7px; color: var(--ink-dim, #a49bb8); pointer-events: none; }
+  .mx-scale span { position: absolute; transform: translateX(-50%); }
+  /* compact has zero rail padding (inner === outer), so the overlays must follow it. */
+  .mx.compact .mx-railhead { left: 2px; }
+  .mx.compact .mx-scale { left: 0; }
   .mx-plane {
     position: absolute;
     top: 0;
