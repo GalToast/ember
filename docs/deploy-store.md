@@ -1,7 +1,7 @@
 # Shipping the room store
 
 The store (`server/rooms.mjs`) is the only piece of Ember that needs to live somewhere other than a phone. It is
-one Node file with no dependencies, it persists to JSON files, and it serves both play modes:
+one Node file with no required dependencies, it persists to JSON files, and it serves both play modes:
 
 - `GET /room/:code?since=N` — async catch-up (a couple plays days apart)
 - `GET /room/:code/stream` — SSE, for when you are both on
@@ -36,6 +36,30 @@ mistake worth naming twice. Set `ROOM_STORE=/data`.
 Loopback (`?rooms` unset) keeps the whole feature working on one device — two seats, one phone, real privacy
 between them because the redaction is at the wire, not the UI. This is what a couple testing the app should use
 until a store exists, and it is what the journeys run against.
+
+## Web Push (move alerts)
+
+The async "your move" ping is optional Web Push, on top of a hosted store. It needs no paid service and no
+credentials you do not already hold — delivery rides the phone's browser push service (Chrome/Android is FCM),
+and the VAPID key pair is self-generated and free:
+
+```bash
+npx web-push generate-vapid-keys   # print the public key, keep the private key machine-local
+```
+
+| where | what |
+|---|---|
+| build var `VITE_VAPID_PUBLIC` | the PUBLIC key, baked into the app (repo variable; the canonical one is `CANONICAL_VAPID` in `scripts/verify-live.mjs`). Without it the client hides the opt-in toggle entirely. |
+| server env `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | the key pair the store signs with. Unset = push dormant: subscriptions are still stored, nothing is transmitted. The private half lives in a machine-local env file (e.g. `ember-rooms-data/vapid.env`), never committed. |
+| `web-push` (npm, declared in `package.json`) | the sender. A bare checkout without `node_modules` still boots and still stores; the server logs a one-time warning that pings are NOT sent until `npm install` provides it. |
+
+Known gap, flag to the owner: the container path (`Dockerfile`, option 2) copies `package.json` but never
+installs dependencies, so an image built as-is runs push-dormant even with VAPID keys set — until its Dockerfile
+adds a `RUN npm i --omit=dev` step. The systemd/VPS path (option 1) works from any checkout where `npm install`
+was run.
+
+Opt-in is per-couple, in the Rooms UI ("Notify me on my turn"), and the room store only pings the OTHER seat —
+the sender never gets a notification for their own move.
 
 ## Deploying
 

@@ -59,18 +59,27 @@ function rateLimited(req) {
 
 // Web Push (async your-move pings). VAPID keys come from the environment; without
 // them subscriptions are still stored (a later deploy can start sending) but
-// nothing is transmitted. Generate with: npx web-push generate-vapid-keys
+// nothing is transmitted. Generate with: npx web-push generate-vapid-keys.
+// Keys set but the `web-push` module missing (bare checkout, no node_modules)
+// is the same no-op, logged once so nobody mistakes "stored" for "sent".
 const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY ?? '';
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY ?? '';
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT ?? 'mailto:ember@example.com';
 let webPushPromise = null;
+let webPushWarned = false;
 function loadWebPush() {
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) return Promise.resolve(null);
   webPushPromise ??= import('web-push').then((m) => {
     const wp = m.default ?? m;
     wp.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
     return wp;
-  }).catch(() => null);
+  }).catch((e) => {
+    if (!webPushWarned) {
+      webPushWarned = true;
+      console.warn(`[rooms] VAPID keys are set but web-push is unavailable (${String(e?.message ?? e)}): subscriptions stay stored, pings are NOT sent until 'npm install' provides web-push.`);
+    }
+    return null;
+  });
   return webPushPromise;
 }
 

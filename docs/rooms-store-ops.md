@@ -17,7 +17,7 @@ node --experimental-strip-types --no-warnings server/rooms.mjs
 | `ROOM_STORE` | `./.rooms` | Directory of per-room JSON files (one file per room code). |
 | `ROOM_TTL_MS` | `2592000000` (30 days) | Rooms stale longer than this are dropped by the boot sweep. |
 | `ROOM_RATE_LIMIT_PER_MIN` | `120` | Per-IP write rate limit (`0` disables for local dev/tests). |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | unset | Web Push keys; unset = push dormant. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | unset | Web Push keys; unset = push dormant (subscriptions still stored, nothing sent). With keys set the server also needs the `web-push` npm module installed; missing = one-time `[rooms]` warning and pings not sent. Push setup: `docs/deploy-store.md` § Web Push. |
 | `VITE_ROOMS_URL` | unset (build-time) | Frontend room-store origin. Unset = loopback (phones don't sync). |
 
 ## Data, backup, retention

@@ -98,6 +98,9 @@ try {
   check('unsubscribe accepted', un.status === 200, un.status);
   const file3 = JSON.parse(readFileSync(join(STORE, `${code}.json`), 'utf8'));
   check('subscription removed from persisted room', (file3.subscriptions?.a ?? []).length === 0);
+} catch (e) {
+  console.error(e);
+  process.exitCode = 1;
 } finally {
   await new Promise((resolve) => {
     proc.once('exit', resolve);
@@ -105,5 +108,53 @@ try {
     setTimeout(resolve, 3000).unref();
   });
 }
+
+// VAPID configured but the web-push module unavailable (bare checkout / no
+// node_modules): the server must still boot, keep storing subscriptions, and
+// append events — pings just are not transmitted, logged once rather than
+// faked. A second, VAPID-flavoured boot pins that no-op (top50-v2 #49 /
+// R5 #38: never leave a dormant path that claims to send).
+{
+  const PORT2 = await freePort();
+  const STORE2 = mkdtempSync(join(tmpdir(), 'ember-rooms-push-vapid-'));
+  const proc2 = spawn(process.execPath, ['server/rooms.mjs'], {
+    env: {
+      ...process.env,
+      ROOM_PORT: String(PORT2), ROOM_HOST: '127.0.0.1', ROOM_STORE: STORE2,
+      VAPID_PUBLIC_KEY: 'BPubKey', VAPID_PRIVATE_KEY: 'f8akePrivateKeyForTestOnly', VAPID_SUBJECT: 'mailto:test@example.com',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  try {
+    check('server boots with VAPID keys set', await (async () => {
+      for (let i = 0; i < 50; i++) {
+        try { const r = await fetch(`http://127.0.0.1:${PORT2}/room/ZZZZ?seat=a`); if (r.status) return true; } catch { /* not up */ }
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return false;
+    })());
+    const created2 = await (await fetch(`http://127.0.0.1:${PORT2}/room`, { method: 'POST', body: '{}' })).json();
+    const a2 = await (await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/join`, {
+      method: 'POST', body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }),
+    })).json();
+    const sub2 = await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/subscribe`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': a2.token },
+      body: JSON.stringify({ seat: 'a', senderId: 'phone-a', subscription: SUB }),
+    });
+    check('subscribe still accepted with VAPID set', sub2.status === 200, sub2.status);
+    const ev2 = await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/events`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': a2.token },
+      body: JSON.stringify({ senderId: 'phone-a', event: { seat: 'a', type: 'say', payload: { text: 'hi' } } }),
+    });
+    check('event append works while send path is a no-op', ev2.status === 200, ev2.status);
+  } finally {
+    await new Promise((resolve) => {
+      proc2.once('exit', resolve);
+      proc2.kill();
+      setTimeout(resolve, 3000).unref();
+    });
+  }
+}
+
 console.log(fail === 0 ? `\nROOMS PUSH PASS (${pass} checks)` : `\n${fail} FAILED of ${pass + fail}`);
 process.exitCode = fail === 0 ? 0 : 1;
