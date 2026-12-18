@@ -17,6 +17,7 @@
     "lint:fit": "node scripts/lint-fit.mjs",
     "lint": "npm run lint:decks && npm run lint:games && npm run lint:fit",
     "check": "node scripts/check-types.mjs",
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
     "check:types": "node scripts/check-types.mjs",
     "check:types:update": "node scripts/check-types.mjs --update-baseline",
     "check:svelte": "node scripts/check-svelte.mjs",

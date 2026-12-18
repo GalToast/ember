@@ -10,6 +10,8 @@
 // built filenames makes every deploy its own cache, so activate purges on every deploy.
 // The placeholder below is what the SOURCE carries; only dist/sw.js is stamped.
 const CACHE = 'ember-build';
+// Stamped by scripts/stamp-sw.mjs with every emitted dist file name (excluding sw.js).
+const BUILD_ASSETS = [];
 // Hashed assets are immutable per build, so a stale entry is harmless — but an UNBOUNDED set is
 // not. Keep the most recent assets and drop the rest; shell entries are exempt.
 const MAX_ASSETS = 60;
@@ -23,10 +25,33 @@ async function pruneAssets(cacheName) {
   const excess = assets.length - MAX_ASSETS;
   for (let i = 0; i < excess; i++) await cache.delete(assets[i]);
 }
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+/**
+ * Pre-cache the shell AND every built asset so a cold offline reload actually boots.
+ *
+ * The shell-only list cannot name the entry chunks (hashed at build time). stamp-sw.mjs
+ * rewrites BUILD_ASSETS below with every emitted file name in dist/. On install we cache
+ * them all, so an offline reload of index.html can resolve the entry JS/CSS and its
+ * dynamic chunks. Best-effort per file: a missing icon must not block the shell.
+ */
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-1024.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(SHELL).catch(() => {});
+    const scope = self.registration.scope;
+    await Promise.all(
+      BUILD_ASSETS.map(async (f) => {
+        try {
+          const abs = new URL(f, scope).href;
+          const res = await fetch(abs, { cache: 'reload' });
+          if (res.ok) await c.put(new Request(abs), res.clone());
+        } catch {
+          /* best-effort: one missing file must not block install */
+        }
+      }),
+    );
+  })());
   self.skipWaiting();
 });
 
@@ -52,7 +77,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then((c) => c.put('./index.html', copy));
           return res;
         })
-        .catch(() => caches.match('./index.html')),
+        .catch(() => caches.match('./index.html', { ignoreVary: true })),
     );
     return;
   }
@@ -78,7 +103,7 @@ self.addEventListener('fetch', (e) => {
 
   // hashed assets: cache-first (a new build brings new filenames)
   e.respondWith(
-    caches.match(e.request).then(
+    caches.match(e.request, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(e.request).then((res) => {
