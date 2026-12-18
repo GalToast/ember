@@ -75,9 +75,10 @@
   /** whose beat it is — lights that end of the thread, dims the other */
   const turn = $derived(round.turn ?? null);
 
-  // Tap is a mechanic of two games only (hot-cold and in-sync). On every other game a
-  // Tap button would be a control that does nothing, which is worse than no control.
-  const TAP_GAMES: GameId[] = ['hot-cold', 'in-sync'];
+  // Tap is a mechanic of hot-cold only in the prompt-runner; the other tap games own
+  // their own screens (Stack has its own tap buttons). A Tap button that does nothing
+  // is worse than no control.
+  const TAP_GAMES: GameId[] = ['hot-cold'];
   const canTap = $derived(TAP_GAMES.includes(game));
 </script>
 

@@ -28,15 +28,15 @@ console.log('F1: GAMES keys match GameId union');
 // 2026-11-30: four real minigames (life, signal, blind-draw, cascade) joined the
 // original twelve timed prompts. The list is the roster of playable entries, not
 // just prompts; this baseline tracks that roster and must move when a game lands.
-assert.strictEqual(GAME_IDS.length, 12, 'GAMES should have 12 entries (6 games + 6 prompts)');
+assert.strictEqual(GAME_IDS.length, 11, 'GAMES should have 11 entries (7 games + 4 prompts)');
 assert.strictEqual(GAME_LIST.length, GAME_IDS.length, 'GAME_LIST should cover the full roster');
-assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 6, 'six real games should be registered');
-assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 6, 'six prompts should remain');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind === 'minigame').length, 7, 'seven real games should be registered');
+assert.strictEqual(GAME_LIST.filter((g) => g.kind !== 'minigame').length, 4, 'four prompts should remain');
 // Verify every GameId value appears as a key
 for (const id of GAME_IDS) {
   assert.ok(id in GAMES, `GameId ${id} missing from GAMES keys`);
 }
-console.log('ok   all 16 GameId values present as GAMES keys (4 games + 12 prompts)');
+console.log('ok   all 11 GameId values present as GAMES keys (7 games + 4 prompts)');
 
 console.log('F2: makeRound produces valid CloserRound for all games');
 for (const id of GAME_IDS) {
@@ -74,23 +74,16 @@ for (const id of GAME_IDS) {
 }
 console.log('ok   tick decrements and flips stage at 0 for all games');
 
-console.log('F4: revealText for reveal-staged games');
-for (const id of ['in-sync']) {
-  const round = makeRound(id);
+console.log('F4: revealText (no reveal-staged game remains after in-sync was replaced by Stack)');
+{
+  assert.strictEqual(GAME_LIST.filter((g) => g.needsReveal).length, 0, 'no game is reveal-staged any more');
+  const round = makeRound('trade');
   round.result = 'test result';
-  const rt = revealText(id, round);
-  assert.strictEqual(rt, 'test result', `${id}: revealText should return the result string`);
-  console.log(`ok   ${id}: revealText works`);
+  assert.strictEqual(revealText('trade', round), 'test result', 'explicit result is returned when present');
+  const fallback = makeRound('trade');
+  assert.strictEqual(revealText('trade', fallback), GAMES.trade.warm, 'no result -> warm line');
+  console.log('ok   revealText: explicit result + warm fallback');
 }
-// Test without result set
-for (const id of ['in-sync']) {
-  const round = makeRound(id);
-  // result is undefined
-  const rt = revealText(id, round);
-  // Should fall back to the game's warm line or a default
-  console.log(`ok   ${id}: revealText returns fallback when no result`);
-}
-console.log('ok   revealText works for all reveal-staged games');
 
 console.log('F5: warmLine non-empty for every game');
 for (const id of GAME_IDS) {
@@ -98,7 +91,7 @@ for (const id of GAME_IDS) {
   assert.ok(wl.length > 0, `${id}: warmLine should be non-empty`);
   console.log(`ok   ${id}: warmLine = "${wl}"`);
 }
-console.log('ok   warmLine non-empty for all 16 roster entries');
+console.log('ok   warmLine non-empty for all 11 roster entries');
 
 console.log('F6: pickGames(n, false) returns only players:1 games');
 {

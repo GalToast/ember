@@ -33,8 +33,7 @@ export const GAME_IDS = [
   'compliment-rally',
   'one-thing',
   'hot-cold',
-  'in-sync',
-  'slow-dance',
+  'stack',
   'anchor',
 ] as const;
 
@@ -158,14 +157,11 @@ export function tick(game: GameId, round: CloserRound): { round: CloserRound; st
   return { round: next };
 }
 
-/** Build the reveal text for reveal-staged games (pure; no device I/O). */
+/** Reveal text for reveal-staged games (pure; no device I/O). No reveal-staged game currently
+ *  ships (in-sync was replaced by Stack), so this falls back to the warm line unless a round
+ *  carries an explicit result. */
 export function revealText(game: GameId, round: CloserRound): string {
-  switch (game) {
-    case 'in-sync':
-      return round.result || 'Close enough to count as one.';
-    default:
-      return GAMES[game].warm;
-  }
+  return round.result || GAMES[game].warm;
 }
 
 /** The warm line to show at close (peak-end). */

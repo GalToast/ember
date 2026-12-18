@@ -17,6 +17,7 @@ import BlindDraw from '../../components/minigames/BlindDraw.svelte';
 import Signal from '../../components/minigames/Signal.svelte';
 import HotCold from '../../components/minigames/HotCold.svelte';
 import Trade from '../../components/minigames/Trade.svelte';
+import Stack from '../../components/minigames/Stack.svelte';
 
 export interface MinigameEntry {
   /** the component owns its own stages (intro / run / result) and reports its own exit;
@@ -33,6 +34,7 @@ export const MINIGAMES: Partial<Record<GameId, MinigameEntry>> = {
   signal: { component: Signal, reducer: 'src/lib/minigames/signal.ts' },
   'hot-cold': { component: HotCold, reducer: 'src/lib/minigames/hot-cold.ts' },
   trade: { component: Trade, reducer: 'src/lib/minigames/trade.ts' },
+  stack: { component: Stack, reducer: 'src/lib/minigames/stack.ts' },
 };
 
 export function minigameFor(id: GameId): MinigameEntry | null {

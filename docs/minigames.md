@@ -1,9 +1,9 @@
 # Minigames: real gameplay inside Ember
 
-Six of the twelve games in `content/games.json` are now **minigames** (`kind: "minigame"`): A Life, Cascade,
-Signal, Blind Draw, Hot & Cold and Trade — each a structured run (goal → announced acts → per-beat feedback →
-named win/lose) with its own pure reducer under `src/lib/minigames/`. The other six
-(`hold-thought`, `compliment-rally`, `one-thing`, `in-sync`, `slow-dance`, `anchor`) are still timed-instruction
+Seven of the eleven games in `content/games.json` are now **minigames** (`kind: "minigame"`): A Life, Cascade,
+Signal, Blind Draw, Hot & Cold, Trade and Stack — each a structured run (goal → announced acts → per-beat feedback →
+named win/lose) with its own pure reducer under `src/lib/minigames/`. The other four
+(`hold-thought`, `compliment-rally`, `one-thing`, `anchor`) are still timed-instruction
 prompt-games run through the `src/lib/closer.ts` stage machine (`intro → running → reveal → warm`); they have
 no state to win, lose, choose, hide, or reveal. (Measured against `origin/ci/journey-gate` @ 176ed19, 2026-12-17.)
 
@@ -244,9 +244,9 @@ itself:
 | 3 | **Blind Draw** | blind-build | blind stroke against a warmth field | **SHIPPED** |
 | 4 | **Hot & Cold** | hot-cold | hidden point, proximity search, rounds | **SHIPPED** (`src/lib/minigames/hot-cold.ts`) |
 | 5 | **Trade** | yes-and, hand-stack | hidden hands, rank + timed negotiation | **SHIPPED** (`src/lib/minigames/trade.ts`, 2026-12-17 restructure) |
-| 6 | **Stack** | slow-dance, in-sync | alternating taps, shared tower, timing | spec needed |
+| 6 | **Stack** | slow-dance, in-sync | alternating taps, shared tower, timing | **SHIPPED** (`src/lib/minigames/stack.ts`, `Stack.svelte`, 2026-12-18) |
 
-That leaves the twelve placeholders reduced to zero, and six games that each pass the four tests above.
+That leaves the twelve placeholders reduced to zero, and seven games that each pass the four tests above.
 
 ## What Cascade proved about the frame
 
@@ -267,7 +267,8 @@ That leaves the twelve placeholders reduced to zero, and six games that each pas
 | **Blind Draw** | **shipped** — 78 reducer assertions + 28 journey assertions; 3-shape run, glimpses 3→2→1, 4-read goal, drawer-judged bands, win/lose; A's stroke absent from the DOM during copy |
 | **Hot & Cold** | **shipped** — 69 reducer assertions + 51 journey assertions; shared tap pocket, 3 rounds, hider rung stake, win/lose |
 | **Trade** | **shipped** — 73 reducer assertions + 20 journey assertions; 3 rounds, secret values, 3 acts with shrinking negotiation clocks (60s→45s→30s), goal 16 combined points, win/lose |
-| the six prompt-games | still live (`hold-thought`, `compliment-rally`, `one-thing`, `in-sync`, `slow-dance`, `anchor`); retired one per replacement above |
+| **Stack** | **shipped** — 66 reducer assertions (`tests/stack.test.mjs`) + `tests/stack.journey.mjs`; 3 acts × 30 s (80/104/128 BPM), tower 8→12, together bonus +3, win/lose |
+| the four prompt-games | still live (`hold-thought`, `compliment-rally`, `one-thing`, `anchor`); retired one per replacement above |
 
 *Counts re-measured 2026-12-17 by running the six unit suites at `176ed19`; journey counts from the same tip's
 journey suites.*

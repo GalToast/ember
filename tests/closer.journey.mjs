@@ -14,8 +14,8 @@
  *  8. A reveal game shows its payoff, and Done moves on to the warm close.
  *  9. Zero console/page errors.
  *
- * The reveal check uses in-sync (30s) — the shortest reveal game — so the suite stays
- * honest without waiting out a 90-second round.
+ * Test 7 checks the Stack minigame opens from the hub on its own surface (and exits
+ * back to the hub). The reveal stage has no game left after in-sync became Stack.
  */
 
 import { createRequire } from 'node:module';
@@ -145,27 +145,18 @@ function check(name, cond, detail = '') {
   await page.getByTestId('closer-back').click();
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
 
-  // ---- Test 7: a reveal game shows its payoff ----------------------------
-  console.log('\n--- Test 7: a reveal game shows its payoff ---');
-  // The hub closes the moment a game opens, so read the chip BEFORE navigating.
+  // ---- Test 7: the new Stack minigame opens from the hub ------------------
+  console.log('\n--- Test 7: Stack opens from the hub ---');
   await page.getByTestId('games-open').click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
-  // Ask the question of a game that HAS a two-phone surface. `in-sync` carries players:2 in content/games.json but no
-  // room screen exists for it (only Signal, Hot & Cold and Trade have one), and the badge is derived from the screens
-  // that exist — so asserting the badge on in-sync tests a wish, not the hub. See the note in the receipt; whether
-  // In Sync should get a two-phone screen (or drop players:2) is a product call, not a test's.
   const twoPhone = (await page.getByTestId('games-game-hot-cold').textContent()) || '';
   check('hub marks a two-phone game', /two phones/.test(twoPhone), twoPhone.replace(/\s+/g, ' ').trim());
-  await page.getByTestId('games-game-in-sync').click();
-  await page.waitForSelector('[data-testid="closer-screen"]', { state: 'visible', timeout: 10000 });
-  await page.getByTestId('closer-begin').click();
-  await page.waitForSelector('[data-testid="closer-reveal"]', { state: 'visible', timeout: 45000 });
-  check('reveal stage reached', (await stage()) === 'reveal', `stage=${await stage()}`);
-  const reveal = (await page.getByTestId('closer-reveal-text').textContent()) || '';
-  check('reveal text shown', reveal.trim().length > 0, reveal.slice(0, 60).trim());
-  await page.getByTestId('closer-done').click();
-  await page.waitForSelector('[data-testid="closer-close"]', { state: 'visible', timeout: 10000 });
-  check('Done moves to the warm close', (await stage()) === 'close', `stage=${await stage()}`);
+  await page.getByTestId('games-game-stack').click();
+  await page.waitForSelector('[data-testid="stack"]', { state: 'visible', timeout: 10000 });
+  check('Stack opens its own surface, not the prompt runner', (await page.getByTestId('stack-intro').count()) === 1 && (await page.getByTestId('closer-screen').count()) === 0);
+  await page.getByTestId('stack-exit').click();
+  await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+  check('Stack exit returns to the night (hub closed)', (await page.getByTestId('dock').count()) === 1 && (await page.getByTestId('games-hub').count()) === 0);
 
   // ---- Test 8: zero errors ------------------------------------------------
   console.log('\n--- Test 8: zero errors ---');
