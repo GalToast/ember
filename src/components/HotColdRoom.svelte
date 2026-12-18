@@ -92,6 +92,15 @@
     });
   };
 
+  // Keyboard path for the two role="button" field divs: a keyboard activation has no
+  // coordinates, so Enter/Space places at the CENTER of the field (documented limitation).
+  const onFieldKey = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    onField({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 } as PointerEvent);
+  };
+
   const hideIt = () =>
     act(async () => {
       if (!draft) return;
@@ -143,14 +152,14 @@
         </button>
       {/each}
     </div>
-    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to hide a spot">
+    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot">
       {#if draft}<span class="mark draft" style="left:{draft.x * 100}%; top:{draft.y * 100}%"></span>{/if}
     </div>
     <button class="primary" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
   {:else if view.phase === 'seek'}
     <p class="line" data-testid="hot-cold-room-band">{lastBand ? bandLine(lastBand) : 'tap the board to start'}</p>
     <p class="taps">{view.round.tapsLeft} of {MAX_TAPS} taps left</p>
-    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} role="button" tabindex="0" aria-label="tap to search" class:wait={!view.mine}>
+    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search" class:wait={!view.mine}>
       {#each view.round.guesses as g, i (i)}
         <span class="mark guess" data-testid="hot-cold-room-guess-{i}" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
       {/each}

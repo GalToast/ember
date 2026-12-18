@@ -153,6 +153,7 @@
   <svg
     class="wheel"
     viewBox="0 0 350 350"
+    role="img"
     aria-label="the naughty wheel"
     data-testid="wheel-svg"
   >

@@ -22,6 +22,8 @@
   let index = $state(0);
   let soft = $state(false);
   let undoRetireId = $state<string | null>(null);
+  let announcement = $state('');
+  let cardEl = $state<HTMLElement>();
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   // one-time on mount: if cards have been retired, open on the most recent one
@@ -58,8 +60,13 @@
     index = 0;
     soft = false;
   }
-  function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } }
-  function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } }
+  function announceNav() {
+    const c = cards[index];
+    announcement = c ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '';
+    cardEl?.focus();
+  }
+  function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } announceNav(); }
+  function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } announceNav(); }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
@@ -95,6 +102,7 @@
     </div>
     <span class="dim pos">{index + 1} / {cards.length}</span>
   </header>
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="browse-announce">{announcement}</p>
 
   <nav class="deckrow" data-testid="browse-decks">
     {#each ALL_DECKS as id (id)}
@@ -109,6 +117,8 @@
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
       data-testid="browse-card"
+      tabindex="-1"
+      bind:this={cardEl}
     >
       {#if shown.bomb && !isSoft}
         <div class="badge"><Icon name="bomb" size={14} /> SPICE BOMB</div>
@@ -192,11 +202,11 @@
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
-    font-size: clamp(11px, 1.5vmin, 13px); font-weight: 600;
+    font-size: clamp(12px, 1.5vmin, 13px); font-weight: 600;
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     transition: all 0.2s var(--spring);
   }
-  .dchip .count { font-size: 11px; font-weight: 400; }
+  .dchip .count { font-size: 12px; font-weight: 400; }
   .dchip.on {
     background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
     border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
@@ -236,11 +246,11 @@
     position: absolute; top: 10px; right: 14px;
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 11px; border-radius: var(--r-pill);
-    font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
     color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a);
   }
   .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
-  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.4vmin, 12px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.5vmin, 13px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
   .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
@@ -261,9 +271,9 @@
     background: rgba(255, 179, 92, 0.07); border-left: 2px solid var(--ember-soft);
     text-align: left;
   }
-  .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(9px, 1.2vmin, 11px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
+  .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.4vmin, 13px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
   .speak p { font-family: var(--font-display); font-style: italic; font-size: clamp(15px, 2.3vmin, 23px); color: var(--ink); }
-  .retirednote { font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim); }
+  .retirednote { font-size: clamp(12px, 1.5vmin, 13px); color: var(--ink-dim); }
   .controls { display: flex; gap: clamp(8px, 1.6vmin, 14px); justify-content: center; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 7px;

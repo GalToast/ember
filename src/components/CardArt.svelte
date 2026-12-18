@@ -253,10 +253,17 @@
     height: auto;
     display: block;
     object-fit: contain;
-    animation: art-kenburns 12s ease-in-out infinite alternate;
+    animation: art-kenburns 8s ease-in-out infinite alternate;
   }
   @keyframes art-kenburns {
-    to { transform: scale(1.08) translate(-1.5%, 1%); }
+    to { transform: scale(1.04) translate(-1%, 1%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art-img { animation: none; }
+    .band path { animation: none; stroke-dashoffset: 0; }
+    .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
+    .art-ember { display: none; }
+    .art-frame { transition: none; transform: none !important; }
   }
   .art-pips {
     position: absolute;

@@ -540,7 +540,7 @@
     display: flex;
     align-items: center;
     font-size: 11.5px;
-    color: rgba(255, 255, 255, 0.42);
+    color: var(--ink-dim, #a49bb8);
   }
 
   .mx-decks > summary {
@@ -616,8 +616,8 @@
 
   .mx-legend {
     margin: 0;
-    font-size: 10px;
-    color: rgba(255, 255, 255, 0.42);
+    font-size: 12px;
+    color: var(--ink-dim, #a49bb8);
     letter-spacing: 0.02em;
   }
   .mx-key i {

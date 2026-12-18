@@ -30,6 +30,8 @@
   let drawing = $state(false);
   let error = $state('');
   let busy = $state(false);
+  let kdrawing = $state(false);
+  let kcrosshair: Point = $state({ x: 0.5, y: 0.5 });
 
   const refresh = async () => {
     try {
@@ -92,6 +94,32 @@
   };
   const onUp = () => (drawing = false);
 
+  // Keyboard path: arrow keys move a crosshair, Space/Enter stamps a stroke at the crosshair position
+  const onKeyDown = (ev: KeyboardEvent) => {
+    if (ev.key === 'ArrowUp') {
+      kcrosshair = { x: kcrosshair.x, y: Math.max(0, kcrosshair.y - 0.05) };
+      ev.preventDefault();
+    } else if (ev.key === 'ArrowDown') {
+      kcrosshair = { x: kcrosshair.x, y: Math.min(1, kcrosshair.y + 0.05) };
+      ev.preventDefault();
+    } else if (ev.key === 'ArrowLeft') {
+      kcrosshair = { x: Math.max(0, kcrosshair.x - 0.05), y: kcrosshair.y };
+      ev.preventDefault();
+    } else if (ev.key === 'ArrowRight') {
+      kcrosshair = { x: Math.min(1, kcrosshair.x + 0.05), y: kcrosshair.y };
+      ev.preventDefault();
+    } else if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!canDraw || kdrawing) return;
+      kdrawing = true;
+      draft = [...draft, kcrosshair];
+      // Announce position for screen readers
+      const posEl = document.getElementById('bdrd-kpos') as HTMLElement;
+      if (posEl) posEl.textContent = `stroke at (${(kcrosshair.x * 100).toFixed(1)}%, ${(kcrosshair.y * 100).toFixed(1)}%)`;
+      setTimeout(() => { kdrawing = false; }, 100);
+    }
+  };
+
   /** the drawer draws the word; the copier draws blind */
   const canDraw = $derived((view.phase === 'draw' || view.phase === 'copy') && view.mine);
 
@@ -153,11 +181,13 @@
       onpointermove={onMove}
       onpointerup={onUp}
       onpointerleave={onUp}
+      onkeydown={onKeyDown}
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {#if draft.length > 1}<polyline class="ink" points={toPath(draft)} />{/if}
       </svg>
     </div>
+    <div id="bdrd-kpos" role="status" aria-live="polite" class="kpos-live" data-testid="blind-draw-room-kpos">—</div>
     <button class="primary" type="button" disabled={draft.length < 2 || busy} data-testid="blind-draw-room-done" onclick={finish}>
       {view.phase === 'draw' ? 'That is my shape' : 'That is my copy'}
     </button>

@@ -421,14 +421,14 @@
 
   {#if !roundDone}
     <div class="shoot-hud">
-      <div class="shot-counter" data-testid="shot-counter">
+      <div class="shot-counter" data-testid="shot-counter" role="status" aria-live="polite">
         <span>{shotCount}</span> / <span>{shotsToRoundEnd(mode)}</span>
       </div>
       <p class="hud-hint">tap a target to shoot</p>
     </div>
   {:else if stage !== 'card'}
     <div class="shoot-round-end" data-testid="shoot-round-end">
-      <p>round complete</p>
+      <p role="status">round complete</p>
       <button class="btn btn-primary" onclick={onroundend} data-testid="continue-btn">
         Continue <Icon name="pass" />
       </button>
