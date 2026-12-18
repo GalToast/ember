@@ -25,7 +25,7 @@ Base: origin/master `ecc1ab9` (release 12). Landing branch `land/wave5-20261218`
 ## Verification
 - Types, Svelte strict (0/0), colour lint, text-floor, build, SW/chunk/bundle checks: PASS.
 - UI1: icon-haptics 14/0; Stack 26/0, Trade 50/0, Blind Draw 39/0, Wheel PASS, audio-catches PASS.
-- R4 Blind Draw reconnect: 21/0; existing Blind Draw 39/0. The first deploy shard exposed a browser `page.evaluate(fetch)` failure; the journey now uses Node fetch for the store DELETE and was re-verified **21/0** in the landing with an isolated env build.
+- R4 Blind Draw reconnect: 21/0; existing Blind Draw 39/0. The first deploy shard exposed a browser `page.evaluate(fetch)` failure and a local-only 8898 default; the journey now uses Node fetch for the store DELETE and defaults to CI’s 8891 store (local verification uses an explicit 8898 override), re-verified **21/0** in the landing.
 - A2: consent-release PASS (longer bounded run), install-card PASS, rooms 48/0, reporting PASS,
   resume-consent PASS; final landing install-card PASS.
 - Full unit chain: **ALL 105 UNIT SUITES PASS in 96.3s** on the final landing build.
