@@ -369,7 +369,7 @@
         "dirty-talk",
         "power-play"
       ],
-      "text": "Each names three filthy things you want done to you tonight. Draw one. Do it immediately. No veto.",
+      "text": "Each names three filthy fantasies they want acted out tonight. Pull one from the pile. Do it immediately. No veto.",
       "soften": "Each writes one dirty thing on a slip. Draw. Do that one thing for ten minutes.",
       "together": true,
       "love": "words",
@@ -934,7 +934,7 @@
       "tags": [
         "dirty-talk"
       ],
-      "text": "Share the filthiest thing you want done to you at 3am when the house is silent and nobody can hear you scream.",
+      "text": "Share the filthiest fantasy you want acted out at 3am when the house is silent and nobody can hear you scream.",
       "soften": "Share the filthiest thing you want done to you at 3am when the house is silent. Silence is part of the fantasy; volume negotiated by walls.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: dark room silhouettes on bed, moonlight rect; @keyframes silent-3am: 0%/100% still, 15% hand explores (translateX ±6), 30% mouth on neck, 45% fingers enter (translateX 14), 60% hip grind ±5, 75% silent come (torso shudder rotate ±2), 90% afterglow glow; 3.8s, ease-in-out, seamless loop."

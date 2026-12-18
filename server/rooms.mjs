@@ -135,9 +135,11 @@ async function loadAll() {
       if (!room.seatTokenHashes?.a && !room.seatTokenHashes?.b && (room.seats?.a || room.seats?.b)) {
         room.seats = {};
         room.seatTokenHashes = {};
+        room.reSeatTokens = {};
         await persist(room);
       } else {
         room.seatTokenHashes = room.seatTokenHashes ?? {};
+        room.reSeatTokens = room.reSeatTokens && typeof room.reSeatTokens === 'object' ? room.reSeatTokens : {};
       }
       rooms.set(room.code, room);
     } catch {
@@ -243,6 +245,55 @@ function codeMatches(a, b) {
   return timingSafeEqual(A, B);
 }
 
+// ---- Re-seat tokens (D3, 2026-12-18) ----
+// A current seat-holder (the host on the other phone, or the same seat reclaiming
+// itself) can mint a single-use, short-TTL token so a phone that lost its storage
+// can take a seat back. Minting never touches the seat's regular token hash: the
+// old device keeps working until the new device claims, and the claim rotates it.
+const RESEAT_TTL_MS = Number(process.env.ROOM_RESEAT_TTL_MS ?? 15 * 60 * 1000);
+
+function reSeatStore(room) {
+  // A plain object, NOT a Map: rooms are persisted with JSON.stringify, and a Map
+  // serializes as {} — every pending re-seat token would vanish across a restart.
+  if (!room.reSeatTokens || typeof room.reSeatTokens !== 'object') room.reSeatTokens = {};
+  return room.reSeatTokens;
+}
+
+/** Mint a host-authenticated, single-use, short-TTL re-seat token.
+ *  The requester must present a valid current seat token for either seat (proof of
+ *  hosthood). Only the sha256 hash is stored; the receipt is { token } and no PII.
+ */
+function mintReSeatToken(room, seat, presentedCurrentToken) {
+  if (!seatTokenOk(room, 'a', presentedCurrentToken) && !seatTokenOk(room, 'b', presentedCurrentToken)) {
+    throw new Error('seat token required');
+  }
+  if (!room.seats?.[seat]) throw new Error('seat is not held');
+  const store = reSeatStore(room);
+  const now = Date.now();
+  for (const [hash, entry] of Object.entries(store)) {
+    if (!entry || !(entry.expiresAt > now)) delete store[hash];
+  }
+  const token = randomBytes(24).toString('base64url');
+  store[tokenHash(token)] = { seat, expiresAt: now + RESEAT_TTL_MS };
+  return token;
+}
+
+/** Claim a re-seat token: consume it, reassign the seat to senderId, and issue a
+ *  fresh regular seat token. The previous seat token dies with the rotation.
+ */
+function claimReSeatToken(room, token, senderId) {
+  const store = reSeatStore(room);
+  const hash = tokenHash(token);
+  const entry = store[hash];
+  if (!entry) return { ok: false, reason: 'invalid re-seat token' };
+  delete store[hash];
+  if (!entry.expiresAt || !(entry.expiresAt > Date.now())) return { ok: false, reason: 're-seat token expired' };
+  if (entry.seat !== 'a' && entry.seat !== 'b') return { ok: false, reason: 'invalid re-seat token' };
+  room.seats = { ...(room.seats ?? {}), [entry.seat]: senderId };
+  const fresh = issueSeatToken(room, entry.seat);
+  return { ok: true, seat: entry.seat, token: fresh };
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const parts = url.pathname.split('/').filter(Boolean);
@@ -296,7 +347,7 @@ const server = createServer(async (req, res) => {
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
-      const { seatTokenHashes, subscriptions: _s, ...mine } = room;
+      const { seatTokenHashes, reSeatTokens, subscriptions: _s, ...mine } = room;
       return json(res, 200, { exportedAt: new Date().toISOString(), room: mine });
     }
 
@@ -325,6 +376,41 @@ const server = createServer(async (req, res) => {
       await persist(out.room);
       broadcast(code);
       return json(res, 200, { seat, token: fresh, room: redactFor(out.room, seat) });
+    }
+
+    /** Host-approved re-seat token mint.
+     *  A current seat-holder (either seat) presents a valid seat token via header
+     *  x-room-token or body.token. The re-seat token is single-use, short TTL,
+     *  stored as a sha256 hash under room.reSeatTokens. Receipt is { token } only.
+     */
+    if (req.method === 'POST' && parts[2] === 'reseat-mint') {
+      const body = await readBody(req).catch(() => ({}));
+      const seat = body?.seat;
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      const presented = req.headers['x-room-token'] ?? body?.token ?? null;
+      try {
+        const token = mintReSeatToken(room, seat, presented);
+        await persist(room);
+        broadcast(code);
+        return json(res, 200, { token });
+      } catch (e) {
+        const msg = String(e?.message ?? e);
+        return json(res, msg === 'seat token required' ? 401 : 400, { error: msg });
+      }
+    }
+
+    /** Claim a re-seat token, releasing the old seat and assigning it to the new senderId.
+     *  The re-seat token is consumed (single-use).
+     *  On success a fresh regular seat token is issued for the new holder.
+     */
+    if (req.method === 'POST' && parts[2] === 'reseat-claim') {
+      const { token, senderId } = await readBody(req);
+      if (!token || !senderId) return json(res, 400, { error: 'token and senderId required' });
+      const result = claimReSeatToken(room, String(token), senderId);
+      if (!result.ok) return json(res, 400, { error: result.reason });
+      await persist(room);
+      broadcast(code);
+      return json(res, 200, { seat: result.seat, token: result.token });
     }
 
     // POST /room/:code/events { senderId, event }
@@ -446,7 +532,7 @@ const server = createServer(async (req, res) => {
 function redactFor(room, seat) {
   // viewFor is the single redaction implementation; the server must never hand out the raw log.
   // Token hashes are server-held credentials — strip them from every view/persist echo.
-  const { seatTokenHashes, subscriptions: _subs, ...safe } = viewFor(room, seat);
+  const { seatTokenHashes, reSeatTokens, subscriptions: _subs, ...safe } = viewFor(room, seat);
   return safe;
 }
 

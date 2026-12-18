@@ -13,11 +13,12 @@
 import type { Card, DeckId } from './schema';
 import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop } from './game.svelte';
-export { loadAllDecks, cardWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
+export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
-import { makeRound } from './closer';
+import { makeRound, ANCHOR_ID } from './closer';
+import { firstNightDrawOpts, isFirstNight } from './first-night';
 import { WHEEL_SEGMENTS, eligibleSegments, pickSegment } from './wheel';
 import type { WheelSegment } from './wheel';
 
@@ -142,29 +143,21 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   };
 }
 
-function endNight(state: State): State {
-  // Warm landing: one final gentle card before the celebration (peak-end rule)
-  if (!state.night.landing) {
-    const w = drawWarmLanding(state.night.decks, state.persisted.retired);
-    if (w) {
-      // UI audit 2026-12-10 #4: the landing state's dock offered ONLY "End the night warm", while
-      // swipe/NEXT silently kept the night going — an escape the UI hid and a dock that understated
-      // the available actions. The escape is now a labeled button, and it exists only when it is
-      // true: the probe runs the SAME draw path advanceNight uses (except the landing card), so a
-      // couple is never offered "Keep playing" on an exhausted deck — in that case NEXT would fall
-      // through to the celebration and the label would be a lie.
-      const probe = probeKeepPlaying(
-        state.night.mode,
-        state.night.decks,
-        state.persisted.retired,
-        state.night,
-        w,
-        state.persisted.custom ?? [],
-      );
-      return { ...state, screen: playScreen(w, false, true, Boolean(probe)), night: { ...state.night, landing: true } };
-    }
-  }
+/** D5: the closing ritual screen — anchor (touch comfort pick intact) at END. */
+function closingRitualScreen(state: State): Screen {
+  return {
+    type: 'closer',
+    game: ANCHOR_ID,
+    stage: 'intro',
+    round: makeRound(ANCHOR_ID, { turn: state.night.turn }),
+    needsReveal: false,
+    returnTo: { type: 'setup' },
+    closing: true,
+  };
+}
 
+/** The finale transition: log the night, clear the saved night, show the celebration. */
+function finishNight(state: State): State {
   // Capture final state before clearing
   const finalTokens: Tokens = { ...(state.night.tokens ?? { a: 0, b: 0 }) };
   const finalLoves = { ...(state.night.loveCounts ?? {}) };
@@ -198,6 +191,36 @@ function endNight(state: State): State {
     night: { ...state.night, landing: false },
     persisted: { ...state.persisted, nights },
   };
+}
+
+function endNight(state: State): State {
+  // D5: already inside the closing ritual — END finishes the night, never restarts it.
+  if (state.screen.type === 'closer' && state.screen.closing) return finishNight(state);
+  // Warm landing: one final gentle card before the celebration (peak-end rule)
+  if (!state.night.landing) {
+    const w = drawWarmLanding(state.night.decks, state.persisted.retired);
+    if (w) {
+      // UI audit 2026-12-10 #4: the landing state's dock offered ONLY "End the night warm", while
+      // swipe/NEXT silently kept the night going — an escape the UI hid and a dock that understated
+      // the available actions. The escape is now a labeled button, and it exists only when it is
+      // true: the probe runs the SAME draw path advanceNight uses (except the landing card), so a
+      // couple is never offered "Keep playing" on an exhausted deck — in that case NEXT would fall
+      // through to the celebration and the label would be a lie.
+      const probe = probeKeepPlaying(
+        state.night.mode,
+        state.night.decks,
+        state.persisted.retired,
+        state.night,
+        w,
+        state.persisted.custom ?? [],
+      );
+      return { ...state, screen: playScreen(w, false, true, Boolean(probe)), night: { ...state.night, landing: true } };
+    }
+  }
+
+  // D5: the closing ritual sits between the landing (or the deck's end) and the
+  // finale. Its close stage calls CLOSER_CLOSE -> finishNight — the night is logged only then.
+  return { ...state, screen: closingRitualScreen(state) };
 }
 
 // ---- The reducer ----
@@ -271,10 +294,24 @@ export function reducer(state: State, event: Event): State {
       // count + 1 because this IS the first card. Without it the reducer counted
       // one fewer card than the couple was dealt (4 shown, finale said 3), and the
       // finale is the product's peak-end moment — it must report the night they had.
-      return advanceNight({
+      const started: State = {
         ...next,
         night: { ...next.night, count: next.night.count + 1 },
-      });
+      };
+      // D6: a first night opens on a card at the couple's OWN ceiling — the highest
+      // level their selected decks hold at or under it, never a fixed gentle default.
+      // Seen cards (the focusCustom test hook seeds the whole base deck) are not
+      // drawable, so they must not set the floor either.
+      if (isFirstNight(state.persisted)) {
+        const cards = (started.night.decks ?? []).flatMap((id) => DECKS[id]?.cards ?? []);
+        const opts = firstNightDrawOpts(cards, started.night.heatCeiling ?? DEFAULT_HEAT_CEILING, {
+          struck: started.night.strikeOut ?? [],
+          retired: state.persisted.retired,
+          seen: started.night.seen ?? [],
+        });
+        if (opts) return advanceNight(started, undefined, opts);
+      }
+      return advanceNight(started);
     }
 
     case 'NEXT':
@@ -563,16 +600,23 @@ export function reducer(state: State, event: Event): State {
       // The warm line ALWAYS comes before the exit: from 'run' or 'reveal' this moves
       // to the close stage, and only the close stage's button actually leaves. That
       // ordering is the peak-end rule enforced in one place instead of by convention.
+      // D5: when the round is the END closing ritual, leaving the close stage is the
+      // finale transition (finishNight), never a generic returnTo.
       if (state.screen.type !== 'closer') return state;
-      if (state.screen.stage === 'close') return { ...state, screen: state.screen.returnTo };
+      if (state.screen.stage === 'close') {
+        if (state.screen.closing) return finishNight(state);
+        return { ...state, screen: state.screen.returnTo };
+      }
       return { ...state, screen: { ...state.screen, stage: 'close' } };
     }
 
     case 'CLOSER_LEAVE': {
       // A minigame owns its own stages (intro / run / result), so the prompt runner's close stage
       // never renders for it and CLOSER_SKIP would land on invisible markup. A minigame's peak-end
-      // line is its own result screen; leaving is therefore a direct return.
+      // line is its own result screen; leaving is therefore a direct return. A closing ritual is
+      // never a minigame; if it somehow reaches here, finish the night rather than skip the finale.
       if (state.screen.type !== 'closer') return state;
+      if (state.screen.closing) return finishNight(state);
       return { ...state, screen: state.screen.returnTo };
     }
 

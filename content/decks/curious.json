@@ -395,7 +395,7 @@
       "tags": [
         "dirty-talk"
       ],
-      "text": "Talk about the difference between 'curious' and 'ready' and how you both like to signal when something new feels exciting.",
+      "text": "Talk about what separates 'curious' from 'ready' for each of you, and how you both show the difference when something new feels exciting.",
       "soften": "Talk about the difference between 'curious' and 'ready' for you, and how you like to signal each. Signals get practiced here, kindly.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, both head groups tilted in listening pose (rotate(±5deg) at neck pivots); speech-bubble glyphs with soft-curve tails pulse opacity 0.3→1→0.3 staggered 0.8s apart; a subtle bridge line between their chest centers brightens (stroke-width 1→3) each bubble; @keyframes curious-talk: 3.8s ease-in-out infinite, loop resets on first bubble."
@@ -474,7 +474,7 @@
       "tags": [
         "dirty-talk"
       ],
-      "text": "What position or posture have you been dying to be put in, just to feel what it does to you?",
+      "text": "What position or posture have you been dying to be put in, just to feel the shape of it on your body?",
       "soften": "Name one position or posture you've been dying to feel, just to learn what it does to you. Trying once, slowly, beats imagining forever.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: single silhouette posed on all fours, hip group transform-origin (100,85); @keyframes posture-ache: 0%/100% translateY(0) rotate(0deg), 35% translateY(-6 units) rotate(4deg) arching up, 65% translateY(3 units) rotate(-2deg) pressing down, hold 65-85%, 4s ease-in-out; wrist groups static, knees planted, warm dark palette #1f1212 #7b3f3f #bc8f8f"
@@ -879,7 +879,7 @@
       "tags": [
         "dirty-talk"
       ],
-      "text": "Talk about the difference between a fantasy that stays hot in your head and one you'd actually beg to try.",
+      "text": "Talk about what a fantasy that stays hot in your head costs you versus one you'd actually beg to try, and which one scares you more.",
       "soften": "Talk about fantasy-stays-in-head vs would-beg-to-try, for you. Both kinds welcome here.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two face-to-face silhouettes, torso groups transform-origin at (95,65) and (105,65); a ghosted fantasy silhouette overlays each (opacity 0.25, scale 0.9); @keyframes fantasy-drift: 0%/100% translateX(-8 units) opacity 0.2, 50% translateX(8 units) opacity 0.35 alternating per figure; their real hands touch at frame center, finger paths interlaced static; warm dark palette #251414 #452020 #904a2a #d48850; 3.4s ease-in-out seamless"
@@ -1882,7 +1882,7 @@
         "dirty-talk"
       ],
       "bomb": true,
-      "text": "Worship ritual: head to toe. One body part per round. You kiss, lick, suck, tell them what it does to you.",
+      "text": "Worship ritual: head to toe. One body part per round. You kiss, lick, suck, tell them exactly how it feels to give them that.",
       "speak": "'Your thighs. Strong. Soft. I could stay here.'",
       "soften": "Pick three body parts. Spend 5 minutes each worshipping with hands and mouth only.",
       "love": "words",

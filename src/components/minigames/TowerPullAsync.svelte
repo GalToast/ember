@@ -1,8 +1,8 @@
 <script lang="ts">
   // TowerPullAsync — play-by-notification surface over the tower-async protocol.
-  // The move log is persisted as one blob (localStorage per room code for the
-  // prototype; rooms-store blob wiring is the follow-up slice — stated plainly
-  // in the UI). Both seats replay the same log through the same engine.
+  // The move log is saved on this device as one blob per room code when no room
+  // store is connected; with a room store, both phones share the log and the
+  // partner gets a ping. Both seats replay the same log through the same engine.
   import { onDestroy } from 'svelte';
   import {
     appendMove,
@@ -357,7 +357,7 @@
   <p class="hint">
     {client
       ? 'Two phones, whenever. Moves save to your room; your partner gets a ping.'
-      : `Prototype storage: this device only (room code “${code}”).`}
+      : `Saved on this device only (room code “${code}”).`}
   </p>
 </section>
 

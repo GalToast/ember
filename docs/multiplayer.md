@@ -40,8 +40,8 @@ sha256 hash and strips it from every view. Poll, stream, and event append all re
 header; the SSE stream takes it as a query param because `EventSource` cannot set headers) — knowing the
 four-letter code and asking for `?seat=<partner>` returns 401, and reclaiming a seat requires its current
 token (which rotates on reclaim). The tradeoff is deliberate: a phone that loses its local record has lost
-the token too, so the seat stays held until the room expires — the recovery flow remains the open decision
-in `docs/seat-recovery.md`, now with the token as its obvious carrier.
+the token too, so the seat stays held until the room expires — the recovery flow is now resolved by D3 (A2
+host re-seat token), as documented in `docs/seat-recovery.md`.
 
 ## What is built and proven (`src/lib/net/room.ts`, `tests/net/room.test.mjs`, 38 assertions)
 
@@ -99,78 +99,25 @@ phones change what is possible:
 | **Trade** | `games/trade-room.ts` + `TradeRoom.svelte` | adapter 24 · two-phone 12 |
 | **Blind Draw** | `games/blind-draw-room.ts` + `BlindDrawRoom.svelte` | adapter 25 · two-phone 12 |
 
-## Where the room version must differ from one phone — stated, not drifted
+## Seat recovery (D3 decision, 2026-12-18)
 
-**Trade's expired round has no fallback, and cannot have one.**
+**The gap:** a phone that loses its local record (cache clear, reinstall, new device) cannot reclaim its seat — the store
+identifies seats by device id, so a cleared cache/reinstall orphans the old seat and the room answers *"seat a is taken"**.
+For a couple who keeps one room for weeks this matters.
 
-On one phone, an expired Trade round still plays the prompt that both players ranked highest in common
-(`fallbackPick` in `src/lib/minigames/trade.ts`), so "the night never dead-ends". The room version shows the expiry and
-moves on. That looks like drift and is not: computing that fallback requires **both private rankings on one device**,
-which is the single thing this version exists to prevent. The one-phone engine can do it because the phone already holds
-both tables; the room cannot, and asking the seats to publish rankings to enable it would undo the game.
+**D3 decision:** A2 = host-authenticated, single-use, short-TTL re-seat token.
 
-So the room's expiry costs the round's value and says so, instead of substituting a shared pick. If a future revision
-wants the one-phone behaviour here, it needs a rule that leaks ONE CELL (e.g. "you ranked their pick 5th") rather than
-the list — a real design change with its own privacy argument, not a port.
+- **A2. Host re-seat:** The current seat-holder can mint a re-seat token via `POST /room/:code/reseat-mint`. The token:
+  - Is single-use: consumed on claim
+  - Has a short TTL: 24 hours from mint (expires after)
+  - Contains no PII: the mint receipt is just the token string
+  - Stores only its sha256 hash: never the plaintext token in room state or views
+  - Allows a stranded phone to reclaim the seat via `POST /room/:code/reseat-claim`
+- **A1. Honest copy fallback:** If a seat can't be recovered (no valid re-seat token), the UI shows honest copy:
+  "If a seat can't be recovered (storage cleared, token expired), start a new room — the honest fallback. No false
+  promise that a seat can always be reclaimed." This is the fallback state when no host action happens.
 
-## Tested on real phones (2026-12-01)
-
-Both games' whole point is two devices, so a Chromium pair is evidence with a caveat. First real session:
-**OnePlus 7T Pro (USB) + Samsung S23 (wireless adb)**, both on Chrome, Blind Draw played end to end — draw, blind copy,
-judge, reveal, next round with the roles swapped.
-
-**How they were wired (repeatable):**
-
-```
-ANDROID_ADB_SERVER_PORT=5038 ADB=C:/Users/HP/repos/platnew/platform-tools/adb.exe \
-  node scripts/phone-pair.mjs --open [--room=ABCD]
-```
-
-That reverses both ports on every attached device, asks each PHONE to fetch the app, and reports per-device pass/fail
-(non-zero exit if any fails). It exists because the manual version cost two debugging rounds — see below.
-
-Underneath it is still:
-
-```
-adb reverse tcp:4173 tcp:4173      # app (vite preview)
-adb reverse tcp:8891 tcp:8891      # the room store
-am start -a android.intent.action.VIEW -d "http://127.0.0.1:4173/?nodemo&staticDev=1"
-```
-
-`adb reverse` is the trick: it tunnels each phone's loopback to this box over the existing adb link, so **no wifi
-routing and no LAN IP** are involved. It is also where the first hour went:
-
-- **`localhost` is not `127.0.0.1` on Android.** Chrome on the S23 resolved `localhost` to `::1`, and adb reverse binds
-  IPv4 only → `ERR_CONNECTION_REFUSED`, while `curl localhost` on the same phone worked (IPv4). Use `127.0.0.1`.
-- **A wireless adb transport silently drops its reverses** when it reconnects. `adb reverse --list` is the check; the
-  probes returning 000 are the symptom.
-- **The origin must stay stable.** `localhost` and `127.0.0.1` are different storage origins, so switching lost the
-  phone's room binding and its device identity. In production this is one fixed origin.
-- **`svc power stayon true`** on both, or the screens lock mid-game.
-
-**Games played on hardware (2026-12-01):** Blind Draw (full round, both roles), Hot & Cold (hide, seek, answer), and
-Signal (commit dials, read the hidden one, reveal). **Trade is still browser-only.** Signal also confirmed the phone can
-rotate to landscape mid-game without losing the round.
-
-**What only a real phone found:**
-
-1. a copier in a room with **no events at all** was told *"waiting for them to judge"* — a judgement that could not
-   exist yet. `waiting` is three states and the copy must say which (fixed, with a test).
-2. the judge screen said **"you are drawing"** while asking for a verdict (fixed).
-3. the status line was printed **twice** in the waiting panel (fixed).
-
-**A room link now works on the phone that has never seen it.** `?room=ABCD` used to answer *"that room is not on this
-phone any more"* — on exactly the phone the link was meant for. The router now joins the room (free seat, then
-remembered), and the journey `tests/net/room-link-join.journey.mjs` fails without the fix (verified by reverting it:
-the surface never appears) and passes with it. Two bugs had to be fixed for one feature: refusing instead of joining,
-then asking for seat `a` first — held by the creator — and reporting *"that room is full"*.
-
-**The gap it exposed (open, decision doc: `docs/seat-recovery.md`):** a phone that loses its local record cannot reclaim its seat — the store identifies seats
-by device id, so a cleared cache/reinstall orphans the old seat and the room answers *"seat a is taken"*. For a couple
-who keeps one room for weeks this matters. Options: a reclaim token in the room link, or letting a seat whose sender is
-absent be taken over after a timeout. **Not decided — it is a product call about how much history a stranger with the
-code could inherit.** Seat tokens (above) sharpen this by design: loss of the local record also loses the credential,
-so any recovery flow must carry a reclaim path that does not reopen code-only access.
+**Related:** `docs/seat-recovery.md` — detailed decision document; `server/rooms.mjs` — re-seat token endpoint implementation.
 
 Gates: `npm run test:rooms` (adapters, no store needed) and **`npm run qa:rooms`** (the six two-phone journeys; it
 refuses to run unless a store answers *and* the build carries `VITE_ROOMS_URL` — without both the app silently falls

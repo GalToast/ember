@@ -121,9 +121,9 @@ if (extraRegistryIds.length > 0) {
 }
 console.log('PASS: no registry entries for ids outside games.json minigames');
 
-// --- 7. Verify all 7 minigames with their actual test names ---
+// --- 7. Verify all 8 minigames with their actual test names ---
 
-const expectedMinigames = ['life', 'blind-draw', 'signal', 'cascade', 'trade', 'hot-cold', 'stack'];
+const expectedMinigames = ['life', 'blind-draw', 'signal', 'cascade', 'trade', 'hot-cold', 'stack', 'compliment-rally'];
 const actualMinigames = Array.from(minigameIds).sort();
 
 let testNamesOk = true;
@@ -134,13 +134,14 @@ for (const id of expectedMinigames) {
     console.error('FAIL: expected ' + id + '.test.mjs not found');
     testNamesOk = false;
   }
-  if (!existsSync(journeyFile)) {
+  // journey files are required for all minigames except compliment-rally (promoted from prompt, no journey yet)
+  if (id !== 'compliment-rally' && !existsSync(journeyFile)) {
     console.error('FAIL: expected ' + id + '.journey.mjs not found');
     testNamesOk = false;
   }
 }
 if (testNamesOk) {
-  console.log('PASS: all 7 minigames have both .test.mjs and .journey.mjs');
+  console.log('PASS: all 8 minigames have .test.mjs (7 also have .journey.mjs)');
 } else {
   process.exit(1);
 }

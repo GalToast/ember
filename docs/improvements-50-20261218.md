@@ -37,6 +37,10 @@ focused slice, **M** a day, **L** multi-session. Owner-gated items are marked **
     `mindfuck`, `slowburn`, `spark` (1,000 cards) have zero art assets and zero `art_spec` fields; extreme
     is 620/620 and inferno staged — the mixed look reads unfinished. Either commission specs or design a
     first-class no-art card face so those decks feel intentional. (**L**)
+    **Superseded (2026-12-18):** all 1,820 cards carry an `art_spec`; staged keeper art is 800 webp (600 extreme
+    EXA–EXL + 200 inferno), resolvable 800 after the inferno filename fix, leaving 1,020 cards with no staged art
+    (afterdark, closer, curious, mindfuck, slowburn, spark). See
+    [`docs/plans/2026-12-18/02-art-coverage-and-web-delivery.md`](plans/2026-12-18/02-art-coverage-and-web-delivery.md).
 11. **Finish D2 award system.** Copy exists (`CardMeta.svelte:44`), `awardsDealt` exists, but the per-night
     cap (`AWARDS_CAP`) and owner-approved framing were noted as open in older docs. Enforce cap + add
     unit/journey assertions for the award line and the cap. (**S**)

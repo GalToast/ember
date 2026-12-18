@@ -38,7 +38,7 @@ const YOU = /\b(you|your)\b/i;
 function scan(decks) {
   const cards = [];
   for (const d of decks) for (const c of d.cards || []) cards.push({ deck: d.id, ...c });
-  const out = { cards: cards.length, dupText: [], mojibake: [], blank: [], ws: [], placeholder: [], caps: [], dupSpeak: [], third: [], vswitch: [], dup5: 0 };
+  const out = { cards: cards.length, dupText: [], mojibake: [], blank: [], ws: [], placeholder: [], caps: [], dupSpeak: [], third: [], vswitch: [], dup5: 0, softenOver: 0 };
 
   const texts = new Map();
   for (const c of cards) {
@@ -70,6 +70,7 @@ function scan(decks) {
     for (const s of seen) g.set(s, (g.get(s) || 0) + 1);
   }
   for (const n of g.values()) if (n > 1) out.dup5++;
+  for (const c of cards) if (c.soften && String(c.soften).length > String(c.text ?? '').length) out.softenOver++;
   return out;
 }
 
@@ -78,7 +79,7 @@ const loadDir = (dir) => readdirSync(dir).filter(f => f.endsWith('.json')).map(f
 // ---------- the real corpus ----------
 const real = scan(loadDir(REAL_DECKS));
 console.log(`corpus: ${real.cards} cards — dupText=${real.dupText.length} mojibake=${real.mojibake.length} blank=${real.blank.length} ws=${real.ws.length} placeholder=${real.placeholder.length} caps=${real.caps.length} dupSpeak=${real.dupSpeak.length}`);
-console.log(`review: third=${real.third.length} vswitch=${real.vswitch.length} dup5=${real.dup5}`);
+console.log(`review: third=${real.third.length} vswitch=${real.vswitch.length} dup5=${real.dup5} softenOver=${real.softenOver}`);
 
 ok('corpus: no normalized duplicate texts', real.dupText.length === 0, JSON.stringify(real.dupText.slice(0, 3)));
 ok('corpus: no mojibake/replacement chars', real.mojibake.length === 0, real.mojibake.slice(0, 5).join(','));
@@ -93,6 +94,9 @@ ok('F3 duplicate speak values <= 2 (can go down, not up)', real.dupSpeak.length 
 ok('F1 third-person narration count <= 7 post-rewrite (= the 7 documented regex false positives; see fix plan)', real.third.length <= 7, `now ${real.third.length}`);
 ok('F1 voice-switch soften count <= 1 post-rewrite', real.vswitch.length <= 1, `now ${real.vswitch.length}`);
 ok('F2 repeated 5-gram distinct count <= 424 (post-rewrite baseline; was 411 pre-rewrite)', real.dup5 <= 424, `now ${real.dup5}`);
+
+// F6 soften longer than text: review counter ceiling 280 (current 280, can go down not up)
+ok('F6 soften longer than text <= 280 (ceiling; can go down, not up)', real.softenOver <= 280, `now ${real.softenOver}`);
 
 // ---------- fixture mutation proofs ----------
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'deck-text-quality-'));

@@ -11,7 +11,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,6 +131,55 @@ try {
   check('legacy seat can be reclaimed fresh (released on load)', legJoin.status === 200 && typeof legJoin.body.token === 'string', legJoin.body);
   const legView = await get(`/room/${LEGACY_CODE}?seat=a&since=0`, legJoin.body.token);
   check('legacy log survives migration', JSON.stringify(legView.body).includes('LEGACY-SECRET'), legView.body.events);
+
+  // --- A2 re-seat token: cleared-storage recovery (D3, 2026-12-18) ---
+  {
+    const mintNoAuth = await post(`/room/${code}/reseat-mint`, { seat: 'a' });
+    check('re-seat-mint without a seat token is 401', mintNoAuth.status === 401, mintNoAuth.body);
+    const mintWrong = await post(`/room/${code}/reseat-mint`, { seat: 'a' }, 'not-the-token');
+    check('re-seat-mint with a wrong token is 401', mintWrong.status === 401, mintWrong.body);
+    const mintBadSeat = await post(`/room/${code}/reseat-mint`, { seat: 'x' }, tokNow);
+    check('re-seat-mint with a bad seat is 400', mintBadSeat.status === 400, mintBadSeat.body);
+
+    const mintRes = await post(`/room/${code}/reseat-mint`, { seat: 'a' }, tokNow);
+    check('re-seat-mint with the current seat token is 200', mintRes.status === 200, mintRes.body);
+    const reSeatToken = mintRes.body.token;
+    check('mint receipt is { token } only (no PII or hashes)',
+      Object.keys(mintRes.body).join(',') === 'token' && typeof reSeatToken === 'string' && reSeatToken.length >= 32,
+      { keys: Object.keys(mintRes.body) });
+    const storedRaw = readFileSync(path.join(storeDir, `${code}.json`), 'utf8');
+    check('re-seat token is stored hash-only (no plaintext on disk)',
+      !storedRaw.includes(reSeatToken) && storedRaw.includes(sha256(reSeatToken)),
+      { hasPlaintext: storedRaw.includes(reSeatToken) });
+
+    const viewWithOldToken = await get(`/room/${code}?seat=a&since=0`, tokNow);
+    check('minting does not kill the current seat token', viewWithOldToken.status === 200, viewWithOldToken.body);
+    check('poll response leaks no re-seat token or store',
+      !JSON.stringify(viewWithOldToken.body).includes(reSeatToken) && !('reSeatTokens' in viewWithOldToken.body), viewWithOldToken.body);
+
+    const claimRes = await post(`/room/${code}/reseat-claim`, { token: reSeatToken, senderId: 'dev-a-new' });
+    check('re-seat-claim with a valid token is 200', claimRes.status === 200, claimRes.body);
+    const newToken = claimRes.body.token;
+    check('claim returns seat and a fresh regular token only',
+      Object.keys(claimRes.body).sort().join(',') === 'seat,token' && claimRes.body.seat === 'a' &&
+      typeof newToken === 'string' && newToken.length >= 32 && newToken !== tokNow && newToken !== reSeatToken,
+      { keys: Object.keys(claimRes.body), seat: claimRes.body.seat });
+    check('new seat token works for the seat view', (await get(`/room/${code}?seat=a&since=0`, newToken)).status === 200);
+    check('old seat token is dead after re-seat claim', (await get(`/room/${code}?seat=a&since=0`, tokNow)).status === 401);
+
+    const exp = await get(`/room/${code}/export?seat=a`, newToken);
+    check('export strips seat-token hashes and re-seat tokens',
+      exp.status === 200 && !('seatTokenHashes' in (exp.body.room ?? {})) && !('reSeatTokens' in (exp.body.room ?? {})),
+      { keys: Object.keys(exp.body.room ?? {}) });
+
+    const secondClaim = await post(`/room/${code}/reseat-claim`, { token: reSeatToken, senderId: 'dev-x-other' });
+    check('re-seat token is single-use (second claim is 400)', secondClaim.status === 400, secondClaim.body);
+    const bogusClaim = await post(`/room/${code}/reseat-claim`, { token: 'bogus-reseat-token', senderId: 'dev-x-other' });
+    check('bogus re-seat token is 400', bogusClaim.status === 400, bogusClaim.body);
+    const missingClaim = await post(`/room/${code}/reseat-claim`, { token: reSeatToken });
+    check('re-seat-claim without senderId is 400', missingClaim.status === 400, missingClaim.body);
+  }
+
 } finally {
   child.kill('SIGTERM');
   await new Promise((r) => child.once('exit', r));

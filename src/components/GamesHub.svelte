@@ -33,6 +33,7 @@
   import type { Seat } from '../lib/net/room';
   import { GAME_LIST } from '../lib/closer';
   import type { GameDef } from '../lib/closer';
+  import { firstNightSuggestion } from '../lib/first-night';
 
   let {
     onplay,
@@ -40,10 +41,13 @@
     onwheel,
     onclose,
     initialRoom,
+    firstNight = false,
   }: {
     onplay: (g: GameDef) => void;
     /** a room to open as soon as the hub mounts — the ?room=CODE deep link */
     initialRoom?: string | null;
+    /** D6: no completed night yet — mark the first-night suggestion without reordering */
+    firstNight?: boolean;
     onshoot: () => void;
     onwheel: () => void;
     onclose: () => void;
@@ -52,6 +56,8 @@
   const rows: GameDef[] = GAME_LIST;
   /** the tier that has a mechanic; roster order, so A Life stays first */
   const realGames = $derived(rows.filter((g) => g.kind === 'minigame'));
+  /** D6: the first-night suggestion id, or null — never re-orders the roster */
+  const firstNightPick = $derived(firstNightSuggestion(rows, firstNight));
 
   const groups = [
     { id: 'closeness', label: 'Closeness' },
@@ -191,7 +197,7 @@
                The hub now says what this build can and cannot do instead of selling a room that
                can never meet a second phone. -->
           <p class="room-note" role="status" data-testid="hub-room-note">
-            Two phones need a room store this build doesn't have — the games below need nothing.
+            Two phones need a room store this build doesn't have — the games here need nothing.
           </p>
         {/if}
         <Rooms onopen={(code) => void openRoom(code)} />
@@ -206,19 +212,19 @@
         <section>
           <h3>Games</h3>
           <div class="rack">
-            <button class="game" onclick={onshoot} data-testid="games-shoot">
+            <button class="game" onclick={onshoot} data-testid="games-shoot" title="Tap what you see. The camera is optional.">
               <span class="chip-name">Shoot</span>
               <span class="chip-meta">camera optional</span>
               <span class="chip-intro">Tap what you see. The camera is optional.</span>
             </button>
-            <button class="game" onclick={onwheel} data-testid="games-wheel">
+            <button class="game" onclick={onwheel} data-testid="games-wheel" title="It picks. It tells you what it picked. You decide.">
               <span class="chip-name">Spin the wheel</span>
               <span class="chip-meta">you decide</span>
               <span class="chip-intro">It picks. It tells you what it picked. You decide.</span>
             </button>
             {#each realGames as g (g.id)}
-              <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
-                <span class="chip-name">{g.name}</span>
+              <button class="game" class:first-pick={g.id === firstNightPick} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
+                <span class="chip-name">{g.name}{#if g.id === firstNightPick}<span class="chip-badge" data-testid="games-first-night">Start here</span>{/if}</span>
                 <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
                 <span class="chip-intro">{g.intro}</span>
               </button>
@@ -227,7 +233,7 @@
         </section>
 
         {#each groups as group (group.id)}
-          {@const prompts = byGroup(group.id).filter((g) => g.kind !== 'minigame')}
+          {@const prompts = byGroup(group.id).filter((g) => g.kind !== 'minigame' && !g.closingRitual)}
           {#if prompts.length}
             <section>
               <h3>{group.label}</h3>
@@ -250,13 +256,13 @@
     <div class="hub-fade" aria-hidden="true"></div>
   {/if}
 
-  <!-- Tower Pull prototype (Jenga redesign GD-B/C/D): hot-seat test build, not on the roster yet.
-       Promotion path: games.json + GAME_IDS + registry + journey once the loop earns it. -->
+  <!-- Tower table: four tower modes on the hub (Tower Pull hot-seat, Practice Tower solo,
+       Tower Pull — async one-device log, Gravity Tower physics). Each opens in its own veil. -->
   <div class="tower-launch">
-    <button type="button" onclick={() => (towerOpen = true)}>Tower Pull — prototype</button>
-    <button type="button" onclick={() => (soloOpen = true)}>Practice Tower — solo</button>
+    <button type="button" onclick={() => (towerOpen = true)}>Tower Pull</button>
+    <button type="button" onclick={() => (soloOpen = true)}>Practice Tower</button>
     <button type="button" onclick={() => (asyncOpen = true)}>Tower Pull — async</button>
-    <button type="button" onclick={() => (gravOpen = true)}>Gravity Tower — prototype</button>
+    <button type="button" onclick={() => (gravOpen = true)}>Gravity Tower</button>
   </div>
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
@@ -443,6 +449,21 @@
     cursor: pointer;
     text-align: left;
     transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
+  }
+  .game.first-pick { border-color: var(--ember); }
+  .chip-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+    background: color-mix(in srgb, var(--ember) 14%, transparent);
+    color: var(--ember);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: middle;
   }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.97); }

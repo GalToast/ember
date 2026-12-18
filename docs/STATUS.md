@@ -4,13 +4,26 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=3eec1ba -->
-<!-- status:as-of=2026-12-18T08:37:00Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":69,"unit":102,"net":17}} -->
+<!-- status:head=e731ff5 -->
+<!-- status:as-of=2026-12-18T22:08:00Z -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"resolvable":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":69,"unit":104,"net":17}} -->
 
-## State now — 2026-12-18 (measured at `3eec1ba`, 08:30Z)
+## State now — 2026-12-18 (measured at `e731ff5`, 22:08Z)
 
-- **HEAD `3eec1ba`** — release 14 landing (wave 6: R5 #38 push decision + #343 fresh-night reducer
+- **Working tree HEAD `e731ff5`** — branch `work/next-20261218` (S21 store docs, Cascade/Pulse two-phone
+  rooms, A Life hidden numbers). **Uncommitted on this HEAD:** slices A–F, the fanout-2 wave (art-resolve,
+  copy-tagline, deck-weights, finale-share, spine-awards — reports in `tmp/fanout-20261218-2/`), and the
+  completed fanout-3 wave (reports in `tmp/fanout-20261218-3/`); 73 modified tracked files and 12
+  untracked at this pass (2026-12-18). None of it is merged; no build or preview receipt exists for
+  any of it. Journey receipt on the working tree: 12 closing-ritual-migrated journeys + `custom` pass
+  on :4199 (`tmp/fanout-20261218-3/journey-logs-clean/`; `tests/first-night.test.mjs` 82 assertions
+  PASS).
+- **Blockers at this pass (2026-12-18):** (1) **Live rooms tree `C:/Users/HP/ember-rooms-live` is empty**
+  (verified) — a store restart fails without repopulating it first (D4). (2) **TV end-to-end
+  receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships
+  only if it lands. (3) Disk on C is ~7.0 GB free of 476 GB (99% used, `df -h /c`) — still below the
+  `scripts/disk-guard.mjs` 8 GiB floor, so build, preview, and visual snapshots are gated.
+- **Last release deploy `3eec1ba`** — release 14 landing (wave 6: R5 #38 push decision + #343 fresh-night reducer
   initialization) on top of release 13 (`140cb8c`). Branch `ci/journey-gate`; `master` at the same
   commit (status-doc commit on top). **Live:** release-13 deploy run `50251238197` published `140cb8c`
   (assets `index-Ce3DVbgl.js` / CSS `index-CFVtb0TR.css`, `sw.js` `CACHE='ember-f2946ac7a2'`).
@@ -19,9 +32,9 @@ they were read. A message decays; this file is regenerated from measured facts a
   `CACHE='ember-ca0f3d83d9'` with `BUILD_ASSETS` `["assets/index-CFVtb0TR.css","assets/index-D1ppKf5J.js"]`.
   The release includes the R5 push decision and atomic fresh-night reducer initialization.
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
-  coverage 620 cards. Art registry totals: cards 1820, staged 600, corpus 195; 0 staged/corpus cards outside decks.
+  coverage 620 cards. Art registry totals: cards 1820, staged 800, resolvable 800, corpus 195; 0 staged/corpus cards outside decks.
 - **Staged art: 800 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk).
-- **Suites: 69 journey files, 102 unit suites, 17 net suites** (`npm test` unit chain: 106 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
+- **Suites: 69 journey files, 104 unit suites, 17 net suites** (`npm test` unit chain: 108 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
   `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
   imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).
@@ -49,7 +62,7 @@ Release 11 (wave 3) at `925ae20`: App.svelte split slice 1 (`lazy-screens.svelte
   Stack beat cue/tiered feedback/`haptics.tap()` + one-time coach line across all 7 minigames,
   `minigame-keyboard.journey.mjs` (91/0) + 320×568/844×390 and motion audit receipts; reports in
   `docs/audits/2026-12-18/` (`LANDING-RELEASE-11.md`). `npm test` 104 suites pass locally.
-  Stack minigame spec drafted at `docs/stack-minigame-spec.md` (not implemented yet).
+  Stack minigame implementation landed at `02eefd9` (spec: `docs/stack-minigame-spec.md`).
 
 ## Landed 2026-12-15 (historical; newest last unless noted)
 
@@ -72,10 +85,10 @@ node scripts/check-status.mjs       # drift guard: fails if this doc lies
 
 ## Drift guard
 
-`node scripts/check-status.mjs` reads the `status:head=` and `status:counts=` markers above and fails when the head is not an ancestor of `origin/ci/journey-gate` or the counts disagree
-with `count-registry.mjs`. Unit tests: `node --experimental-strip-types --no-warnings tests/status-md.test.mjs`
-(fixture-based logic + tolerant live-marker check). Add `tests/status-md.test.mjs` to
-`scripts/run-unit-tests.mjs`'s `UNIT_TESTS` when it lands.
+`node scripts/check-status.mjs` reads the `status:head=` and `status:counts=` markers above and fails when the head is not an ancestor of `HEAD`, when the counts disagree
+with `count-registry.mjs`, when a local markdown link in `README.md` or `docs/plans/**` is broken, or when prose counts drift from the registry (README deck table/total, BLUEPRINT cards row, stale count tokens
+outside `## History`). Unit tests: `node --experimental-strip-types --no-warnings tests/status-md.test.mjs`
+(fixture-based logic + tolerant live-marker check); the suite is in `scripts/run-unit-tests.mjs` `UNIT_TESTS`.
 
 ## Open threads
 
@@ -83,6 +96,11 @@ with `count-registry.mjs`. Unit tests: `node --experimental-strip-types --no-war
   (`docs/rooms-store-s21.md`; cutover waits on the phone setup), realtime rounds → abandon on silence
   (Cascade + Pulse two-phone modes built 2026-12-18; `docs/realtime-games.md`), A Life → hidden numbers
   (implemented).
+- **Team decision record D1–D10** (2026-12-18, [`docs/plans/2026-12-18/07-decisions.md`](plans/2026-12-18/07-decisions.md)):
+  per-decision current status — implemented-uncommitted / in-progress / deferred — is recorded in
+  [`docs/OPEN-DECISIONS.md`](OPEN-DECISIONS.md) §4. Fanout-3 (#415–#420) is complete and uncommitted on
+  `e731ff5`; D5's closing ritual moved the end-of-night flow (journeys migrated via `tests/lib/closing.mjs`),
+  and D9 (#375) / D10 (#376) are not started. Full journey suite (57 of 69) not run this pass.
 - Deploy gate: `gh run list --repo GalToast/ember --branch master --limit 1` — the last Pages run is the
   authoritative "what's live" number; the bundle hash above is what it shipped.
 
@@ -194,9 +212,9 @@ Two traps worth knowing before you run anything:
 
 | # | decision | owner | state |
 |---|---|---|---|
-| 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the 600-card extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | **landed** — master deployed 2026-12-17 (live `index-GDsFGEVx.js`); historical gate note: **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
-| 2 | ~~R1 landing~~ **LANDED `3318929`** — vibes are the only selector, deck chips behind one 44 px disclosure, a fixed vibe renders `deck fixed by this vibe` instead of seven disabled chips | Fred authorized | 19/19 journey suites pass (415.6 s, exit 0) against `index-YVkthsTg.js`; measured: locked 320×568 fits (Start bottom 489, warning readable), opened 390×844 adds 50 px and still does not scroll, chip height 44 px |
-| 3 | **E (limits-first)** — needs a per-card content tag across 1,400 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
+| 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the 620-card extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | **landed** — master deployed 2026-12-17 (live `index-GDsFGEVx.js`); historical gate note: **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
+| 2 | ~~R1 landing~~ **LANDED `3318929`** — vibes are the only selector, deck chips behind one 44 px disclosure, a fixed vibe renders `deck fixed by this vibe` instead of disabled deck chips | Fred authorized | 19/19 journey suites pass (415.6 s, exit 0) against `index-YVkthsTg.js`; measured: locked 320×568 fits (Start bottom 489, warning readable), opened 390×844 adds 50 px and still does not scroll, chip height 44 px |
+| 3 | **E (limits-first)** — needs a per-card content tag across 1,820 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
 | 4 | **ROLI v0.3.0 ship** | Fred | artifacts deleted (verified: not in the phone archive either); a cold Rust rebuild wants 10–15 GB against ~7 GB free |
 
 ## Where the knowledge lives

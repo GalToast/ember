@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -55,9 +56,7 @@ const seedNights = [
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await page.getByTestId('finish').click();
-  await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  await finishToCelebration(page).catch(() => {});
 
   check('celebration shows', await page.getByTestId('celebration').count() === 1);
   check('insights panel present (4 nights)', await page.getByTestId('insights').count() === 1);
@@ -87,9 +86,7 @@ const seedNights = [
   await page2.getByTestId('dock-more').click();
   await page2.locator('.icon-btn.end').click();
   await page2.getByTestId('end-confirm-yes').click();
-  await page2.getByTestId('finish').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await page2.getByTestId('finish').click();
-  await page2.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  await finishToCelebration(page2).catch(() => {});
   check('no insights on first-ever night', await page2.getByTestId('insights').count() === 0);
 
   check('zero console/page errors', errors.length === 0, errors[0] || '');

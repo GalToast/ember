@@ -1,12 +1,14 @@
 # Ember
 
-A couples party game for one phone and a TV. Truth, dare, challenges, ice breakers, and conversation cards that escalate from laughs to heat — built to get two people sitting down, wrapped around each other, actually talking.
+Get close. A couples party game — played best tangled up together. Truth, dare, challenge and conversation cards that escalate from laughs to heat, played offline, built to get two people actually talking.
+
+The phone is the deck; fullscreen gives you a stage; the two of you are the whole point. Voice and copy rules: [docs/ux-copy-rules.md](docs/ux-copy-rules.md).
 
 **Live: https://galtoast.github.io/ember/** — installable PWA, plays offline, zero backend for everything single-device: cards, decks, nights and the games all run on the phone, nothing leaves it. Android APK via Capacitor (sideloaded). Two-phone rooms are the one exception and need a small store you host yourself — see [Two phones](#two-phones).
 
 ## The decks
 
-1,400 cards across seven decks (+ your own):
+1,820 cards across eight decks (+ your own):
 
 | Deck | Heat | Cards | What it is |
 |---|---|---|---|
@@ -16,10 +18,11 @@ A couples party game for one phone and a TV. Truth, dare, challenges, ice breake
 | After Dark | 18+ | 150 | explicit — sex exploration, all invitation |
 | Curious | 18+ | 150 | kink exploration for two curious people |
 | Inferno | 18+ | 200 | all spice bombs, hardcore — you were warned (literally) |
-| Extreme | 18+ | 600 | levels 7-10 only — the deck that begins where the others stop |
+| Extreme | 18+ | 620 | levels 7-10 only — the deck that begins where the others stop |
+| Mindfuck | 18+ | 400 | psychological: narration, naming, and mind games over pure touch |
 | **Our Deck** | yours | ∞ | cards you write in-app, dealt into every mode |
 
-Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (the hot decks) · **Inferno** (all bombs, warning screen before entry) · **Extreme** (the 600-card level 7-10 deck; choosing it lifts the heat ceiling to 7 so it never opens empty) · **Pass-the-Phone** (private cards each player reads alone).
+Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (the hot decks) · **Inferno** (all bombs, warning screen before entry) · **Extreme** (the 620-card level 7-10 deck; choosing it lifts the heat ceiling to 8 so it never opens empty) · **Mindfuck** (the 400-card level 8-10 deck; choosing it lifts the heat ceiling to 8) · **Pass-the-Phone** (private cards each player reads alone).
 
 ## Mechanics
 
@@ -46,8 +49,8 @@ Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (
 
 ## Two phones
 
-Three games also play across two phones, because their whole point is information one of you holds and the other
-doesn't:
+Six games also play across two phones — Signal, Hot & Cold, Trade, Blind Draw, Cascade, and Pulse. Three of them
+are built on information one of you holds and the other doesn't:
 
 | Game | What is hidden | Who holds it |
 |---|---|---|
@@ -59,6 +62,9 @@ The app used to hold all three of those things itself, which meant a couple was 
 holds them, and **the other phone is never sent them** — secrets are redacted at the wire, not hidden in the UI, so
 reading your partner's answer out of a devtools panel is not possible. Asking for your partner's seat by name
 gets a 401: each seat's view needs the token issued when it joined, so the four-letter code alone reads nothing.
+
+Blind Draw, Cascade, and Pulse share the room protocol without a hidden-information split, and **Tower Pull —
+async** also plays through a room across two phones.
 
 Rooms come in two flavours from the same protocol: **realtime** (both on, events arrive as they happen) and **async**
 (take your move when you can; the home screen says "your move" or "waiting on Wren"). A room is a four-letter code
@@ -75,7 +81,7 @@ the wrong phone: your secret. It serves the same room differently to each seat, 
 
 Self-host it — `docker compose up -d --build`, or the systemd unit in `deploy/` — then build with
 `VITE_ROOMS_URL=https://your-host`. Full detail, including what a deployment must not get wrong: `docs/deploy-store.md`.
-Why Cascade and Pulse cannot join this list: `docs/realtime-games.md`.
+Why Cascade and Pulse are not hidden-information games: `docs/realtime-games.md`.
 
 ## Content-as-code
 
@@ -147,7 +153,7 @@ npm run qa:rooms -- --spawn-store  # start a private store on a temp dir, kill i
 itself when nothing is serving, and never kills a preview or store it did not start.
 
 The "what are we skipping" (limits-first) idea and what it would cost — a per-card content tag across
-1,400 cards — is costed in [`docs/content-tags.md`](docs/content-tags.md).
+1,820 cards — is costed in [`docs/content-tags.md`](docs/content-tags.md).
 
 The setup screen's layout contract — why it fits one screen, what was removed to get there, the three
 rejected designs and the seven layout traps — is in [`docs/setup-surface.md`](docs/setup-surface.md).

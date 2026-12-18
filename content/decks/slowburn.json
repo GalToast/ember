@@ -1081,7 +1081,7 @@
       "deck": "slowburn",
       "type": "topic",
       "level": 3,
-      "text": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day.",
+      "text": "Talk about what a quick goodnight kiss misses that the slow kind gives back, and which one you want tonight.",
       "soften": "Talk about the difference between a quick goodnight kiss and the kind that rewrites the end of the day. Choose tonight's ending deliberately.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at day's end, male head group transform-origin at neck pivot (105,55); @keyframes goodnight-kiss: 0%/100% heads apart, 25% heads tilt translateX(-5 units) toward contact, 40% lips meet for a quick peck (translateX(0) hold 5%), 55% heads linger translateY(-3 units) a slow deep kiss hold 55-75%, 85% forehead-to-forehead pause; 3.6s, ease-in-out, seamless loop."

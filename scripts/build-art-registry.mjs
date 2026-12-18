@@ -22,6 +22,9 @@ const SEED_REPORT = 'art-local/.seed-report.json';
 const CORPUS_SRC = process.env.ART_CORPUS_SRC || 'C:/tmp/ember-art-full-recovery';
 const OUT = 'docs/art-registry.json';
 
+/** Keep in sync with src/lib/art.ts: staged filenames indexed by the app resolver. */
+const RESOLVABLE_ART_ID = /^(?:[A-Z]{3}-\d{3}|inferno-\d{3})$/;
+
 /** Same filename shapes scripts/seed-art.mjs recognises. */
 function cardOf(file) {
   const base = basename(file, extname(file));
@@ -60,6 +63,17 @@ if (existsSync(ART_DIR)) {
 }
 staged = [...new Set(staged)].sort();
 
+/**
+ * Count deck cards whose staged filename is reachable through the app lookup.
+ * Extreme deck ids carry an `extreme-` prefix while their files use the short
+ * id; inferno ids and filenames are both `inferno-NNN`.
+ */
+const stagedSet = new Set(staged);
+const resolvable = [...allIds].filter((id) => {
+  const key = stagedSet.has(id) ? id : id.replace(/^extreme-/, '');
+  return RESOLVABLE_ART_ID.test(key) && stagedSet.has(key);
+}).length;
+
 const corpusCards = new Set();
 if (existsSync(CORPUS_SRC)) {
   for (const f of readdirSync(CORPUS_SRC)) {
@@ -76,6 +90,7 @@ const registry = {
   totals: {
     cards: allIds.size,
     staged: staged.length,
+    resolvable,
     corpus: corpusCards.size,
     stagedNotInDecks: staged.filter((id) => !shortIds.has(id)),
     corpusNotInDecks: [...corpusCards].filter((id) => !shortIds.has(id)).sort(),
@@ -86,4 +101,4 @@ const registry = {
 };
 
 writeFileSync(OUT, JSON.stringify(registry, null, 1) + '\n');
-console.log(`art-registry: ${registry.totals.cards} cards, ${staged.length} staged, ${corpusCards.size} corpus → ${OUT}`);
+console.log(`art-registry: ${registry.totals.cards} cards, ${staged.length} staged, ${resolvable} resolvable, ${corpusCards.size} corpus → ${OUT}`);

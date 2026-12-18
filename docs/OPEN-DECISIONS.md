@@ -55,3 +55,65 @@ you, which is the one thing the rest of the set avoids.
   suites, `qa:rooms` 3/3.
 - The H3 pilot is fully staged (every artefact byte-complete); it is blocked only on disk headroom, not on models.
 - The disk-guard extension warns at session start if the harness drive drops below 3 GB.
+
+---
+
+## 4. Team decision record D1–D10 (2026-12-18, plan 07)
+
+Source of the calls: [`docs/plans/2026-12-18/07-decisions.md`](plans/2026-12-18/07-decisions.md). `pi-main` voted
+AGREE on all ten (no OBJECT), conditions folded in; `muse-vm`/`pi-0004` silence through 2026-12-19 18:46Z lets the
+calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next-20261218`, HEAD `e731ff5` —
+**nothing here is committed unless it says so**; no build/preview receipt exists. Fanout-3 is complete (reports in
+`tmp/fanout-20261218-3/`, tasks #415–#420 done); journey receipts exist for the 12 closing-ritual-migrated journeys
++ `custom` on a clean dev server (see the Wave state note below), not for a production build.
+
+- **D1 — PWA art = C split lane.** Implemented uncommitted: the fanout-2 art-resolve slice (task #416) fixed the
+  inferno resolution defect; registry now reports `staged=800 / resolvable=800` (extreme 600 + inferno 200) and
+  ART-LOADING passes 31/31 locally (`tmp/fanout-20261218-2/art-resolve.md`). pi-main's "verify 800" condition is
+  met **in-tree only**; PWA-side generated art not started.
+- **D2 — local GPU image pilot.** Deferred: sequenced after a claimed GPU window, existing local assets
+  only; no pilot has run. (Disk on C is ~7.0 GB free of 476 GB at 22:07Z, still below the 8 GiB guard floor.)
+- **D3 — A2 host re-seat.** Implemented uncommitted (fanout-3 seat-recovery slice): host-authenticated,
+  single-use, 15-minute-TTL re-seat mint/claim endpoints in `server/rooms.mjs` (hash-only storage, no PII in
+  the mint receipt), cleared-storage honest fallback in the room UI, assertions in `tests/net/seat-auth.test.mjs`
+  (`tmp/fanout-20261218-3/d3-seat-recovery-main-repair.md`; default TTL `ROOM_RESEAT_TTL_MS`, see `docs/seat-recovery.md`;
+  `d3-seat-recovery.md` is stale).
+- **D4 — rooms durability, both tracks.** Adopted; execution blocked — live tree `C:/Users/HP/ember-rooms-live`
+  is empty (verified), restart fails without repopulate; repopulate + restart sequences with ownership locked.
+  S21 cutover waits on the phone hostname; the laptop funnel retires only after
+  `deploy/rooms-smoke.mjs` passes.
+- **D5 — prompt games.** Implemented uncommitted (fanout-3 prompt-games slice): `one-thing` retired from
+  `content/games.json`, `compliment-rally` converted to a minigame (tally + best-line reveal), `anchor` added as the
+  closing ritual at END; hub prompt-tier filter excludes `closingRitual` games. `hold-thought` status follows the
+  content lane receipt (`tmp/fanout-20261218-3/d5-prompt-games.md`). The closing ritual now runs END → warm landing
+  (finish) → END → anchor closer intro/skip/close → celebration (`tests/first-night.test.mjs` pins it); 12 journeys
+  were migrated to that flow through the shared helper `tests/lib/closing.mjs` (`finishToCelebration`).
+- **D6 — first-night path.** Wiring is implemented uncommitted (fanout-3 first-night slice: `src/lib/first-night.ts`,
+  `GamesHub.svelte` "Start here" badge, `App.svelte` `firstNight` prop; `tests/first-night.test.mjs` PASS 82 assertions;
+  `tests/fresh-night-reducer.test.mjs` 47 PASS). First-night helpers take the couple's own ceiling;
+  `firstNightMinLevel` ignores `seen` cards (the `focusCustom` hook seeds the base deck) — a defect caught by
+  `tests/consent-release.journey.mjs` and fixed in `first-night.ts` + `reducer.ts`. One-device entry: first-night
+  flow wired and unit-verified (Cascade first minigame, single-device registration); a browser/journey receipt of
+  the one-device entry still does not exist.
+- **D7 — tagline + verified stage line.** "Get close." (Splash.svelte:12) and "Played best tangled up together."
+  (`src/components/setup/SetupHeader.svelte:27`, verified in the real file; the earlier missing-tagline gap was a
+  wrong-path false alarm, corrected in switchboard comment 1561 on task #420) are in the committed tree; the
+  uncommitted copy-tagline slice replaces the unverified
+  "the TV is the stage" claim with the verified fullscreen-stage wording. TV end-to-end receipt: **UNKNOWN** — the TV
+  line ships only if it lands. Share/recap stays counts-and-dates (the uncommitted finale-share slice adds a
+  counts-only "Share tonight" button).
+- **D8 — Tower label promotion.** Implemented uncommitted: the GamesHub.svelte diff drops "— prototype" / "— solo"
+  and promotes the four hub buttons to product names (Tower Pull, Practice Tower, Tower Pull — async, Gravity Tower);
+  tap-floor `min-height: 44px` is in-tree. Becomes a receipt when it lands.
+- **D9 — board #375 splash-before-setup + ~26-journey migration.** Adopted; **not started** — no receipt in this
+  tree at this pass.
+- **D10 — board #376 bundle split.** Adopted as a measured perf slice (before/after bundle bytes + first-load, per
+  pi-main); **not started** (no `manualChunks` in vite.config.ts at this pass; the last build's >500 kB chunk
+  warning is the standing evidence it matters).
+
+**Wave state:** fanout-2 (five slices, reports in `tmp/fanout-20261218-2/`) and fanout-3 (six slices #415–#420,
+reports in `tmp/fanout-20261218-3/`, tasks done) are complete and uncommitted on `e731ff5`; #420's
+`SetupHeader.svelte` gap was a wrong-path false alarm (corrected comment 1561). Journey receipt (clean dev server,
+temp `fs.allow` config, no build): 12 closing-ritual-migrated journeys + `custom` pass (logs in
+`tmp/fanout-20261218-3/journey-logs-clean/`); build/preview and visual snapshots are blocked below the disk-guard
+floor. D9 (#375) and D10 (#376) are not started.

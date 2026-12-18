@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -78,8 +79,7 @@ async function endNight(page) {
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.getByTestId('finish').click();
-  await page.waitForSelector('[data-testid="celebration"]', { state: 'visible', timeout: 10000 });
+  await finishToCelebration(page);
 }
 
 const timedCard = [{
@@ -312,8 +312,7 @@ const timedCard = [{
   check('cancel keeps the wheel open', await page.getByTestId('wheel-screen').count() === 1);
   await page.getByTestId('wheel-accept').click();
   await page.getByTestId('wheel-end-yes').click();
-  if (await page.getByTestId('finish').count()) await page.getByTestId('finish').click();
-  await page.waitForSelector('[data-testid="celebration"]');
+  await finishToCelebration(page);
 
   // Inclusive celebration totals.
   await page.evaluate(() => { localStorage.clear(); });

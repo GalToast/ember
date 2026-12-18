@@ -41,6 +41,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { stepThroughSplash } from '../lib/splash.mjs';
+import { finishToCelebration } from '../lib/closing.mjs';
 import { comparePng } from './compare.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4246';
@@ -143,9 +144,7 @@ async function newPage(context) {
     await page.getByTestId('dock-more').click();
     await page.locator('.icon-btn.end').click();
     await page.getByTestId('end-confirm-yes').click();
-    const finish = page.getByTestId('finish');
-    if (await finish.count()) await finish.click();             // finish warm landing
-    await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 10000 });
+    await finishToCelebration(page, { timeout: 10000 });        // warm landing -> closing ritual -> celebration
     await snap(page, 'celebration');                            // celebration / finale recap
     await page.close();
   }

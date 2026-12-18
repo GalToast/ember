@@ -121,7 +121,8 @@
   },
   "src/components/Rooms.svelte": {
     "hex": 3,
-    "rgb": 4
+    "rgb": 4,
+    "fallbacks": 2
   },
   "src/components/SeedSetup.svelte": {
     "hex": 0,

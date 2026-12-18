@@ -32,13 +32,15 @@
   } from '../../lib/minigames/trade';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(3);
   let g: TradeState = $state(initTrade());
+  let awardedRun = -1;
 
   const start = () => {
     seed = Math.floor(Math.random() * 1e6);
+    awardedRun = -1;
     g = beginTrade(initTrade(), seed);
   };
 
@@ -63,6 +65,13 @@
   const act = $derived(actForRound(g.roundIndex));
   const gp = $derived(goalProgress(g));
   const outcome = $derived(outcomeOf(g));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (g.phase !== 'end' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
+  });
 </script>
 
 <div class="trade mg-shell" data-testid="trade" data-phase={g.phase}>
@@ -212,8 +221,8 @@
 
   .rack { display: flex; flex-direction: column; gap: 8px; }
   .worth { display: inline-block; margin-left: 8px; font-size: 12px; font-style: normal; letter-spacing: 0.06em;
-    text-transform: uppercase; color: var(--gold, #ffc46b); }
-  .worth-line { margin: 0; font-size: 14px; color: var(--gold, #ffc46b); }
+    text-transform: uppercase; color: var(--gold); }
+  .worth-line { margin: 0; font-size: 14px; color: var(--gold); }
   .worth-line.dim { color: var(--ink-dim); }
   .took { margin: 2px 0 0; font-size: 14px; color: var(--ink-dim); }
   .chip { min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -227,7 +236,7 @@
   .mini.top { color: var(--ink); font-weight: 700; }
 
   .played { margin: 0; font-size: clamp(19px, 4.4vmin, 26px); max-width: 30ch; }
-  .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
   .outcome { margin: 0; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
   .counts { margin: 0; font-size: clamp(34px, 9vmin, 56px); font-weight: 800; line-height: 1; }
   .of { margin: -4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }

@@ -30,13 +30,17 @@
   } from '../../lib/minigames/hot-cold';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let g: GameState = $state(initGame());
+  let awardedRun = -1;
 
   const round = $derived(g.rounds[g.roundIndex] ?? null);
   const last = $derived(round?.guesses[round.guesses.length - 1] ?? null);
-  const restart = () => (g = beginGame(initGame()));
+  const restart = () => {
+    awardedRun = -1;
+    g = beginGame(initGame());
+  };
 
   const pointFrom = (el: HTMLElement, ev: PointerEvent): Point => {
     const r = el.getBoundingClientRect();
@@ -63,6 +67,13 @@
 
   const hiderName = $derived(g.hider === 0 ? (names.a || 'player one') : (names.b || 'player two'));
   const seekerName = $derived(g.hider === 0 ? (names.b || 'player two') : (names.a || 'player one'));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (g.phase !== 'end' || awardedRun === g.roundIndex) return;
+    awardedRun = g.roundIndex;
+    oncomplete?.();
+  });
 </script>
 
 <div class="hc mg-shell" data-testid="hot-cold" data-phase={g.phase}>
@@ -166,6 +177,7 @@
     <button class="primary mg-primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
     </button>
+
   {:else if g.phase === 'end'}
     <div class="panel mg-panel">
       <p class="outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
@@ -192,7 +204,7 @@
   .band { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 26px); display: flex; align-items: baseline; justify-content: center; gap: 12px; }
   .delta { font-size: 12px; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p2, #ff3d6e); }
   .delta.good { color: var(--good, #7ec98a); }
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .band .taps { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
 
   .rungs { display: flex; gap: 8px; width: 100%; }
@@ -204,7 +216,7 @@
   .field.hide { cursor: cell; }
   .field.reveal { cursor: default; min-height: 220px; }
 
-  .hidden-mark { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 999px; border: 2px solid var(--gold, #ffc46b); background: rgba(255, 196, 107, 0.25); }
+  .hidden-mark { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 999px; border: 2px solid var(--gold); background: rgba(255, 196, 107, 0.25); }
   .guess { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.5); }
   /* heat is a size AND a tone: the band word on screen carries the meaning, this carries the feel */
   .guess.heat-5, .guess.heat-4 { background: rgba(255, 107, 53, 0.9); border-color: rgba(255, 196, 107, 0.9); }

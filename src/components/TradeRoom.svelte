@@ -298,7 +298,7 @@
   .rmoves button:disabled { opacity: 0.3; cursor: not-allowed; }
   .pickbtn { width: 100%; min-height: 52px; text-align: left; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
   .outcome { margin: 4px 0 0; text-align: center; font-size: 17px; }
-  .worth { margin: 0; text-align: center; font-size: 13px; color: var(--gold, #ffc46b); }
+  .worth { margin: 0; text-align: center; font-size: 13px; color: var(--gold); }
   .hrow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: 12px; color: var(--ink-dim); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); }
   .score { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
   .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }

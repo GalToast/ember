@@ -65,6 +65,7 @@
       "totals": {
         "cards": 1820,
         "staged": 800,
+        "resolvable": 800,
         "corpus": 195,
         "stagedNotInDecks": [],
         "corpusNotInDecks": []
@@ -74,7 +75,7 @@
   },
   "tests": {
     "journey": 69,
-    "unit": 102,
+    "unit": 104,
     "net": 17
   }
 }

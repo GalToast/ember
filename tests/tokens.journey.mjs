@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -77,7 +78,7 @@ function check(name, cond, detail = '') {
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.getByTestId('token-finale').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await page.getByTestId('finish').click();
+  await finishToCelebration(page).catch(() => {});
   await page.getByTestId('token-finale').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   const finale = await page.getByTestId('token-finale').count();
   check('unspent-token finale shows', finale === 1);

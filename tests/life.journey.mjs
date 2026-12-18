@@ -109,6 +109,13 @@ if (endPhase === 'end') {
   const objectives = await page.getByTestId('life-objective').count();
   check('both secret objectives are revealed at the end', objectives === 2, objectives);
   check('the record asks one question', ((await page.getByTestId('life-question').textContent()) || '').trim().endsWith('?'));
+  const bookRaw = await page.evaluate(() => localStorage.getItem('ember.book'));
+  let book = [];
+  try { book = bookRaw ? JSON.parse(bookRaw) : []; } catch { book = []; }
+  const lifeEntry = Array.isArray(book) ? book.find((e) => e && e.kind === 'life') : null;
+  check('the finished life lands in the book', !!lifeEntry, bookRaw);
+  check('the book entry is titled A Life', lifeEntry?.title === 'A Life', JSON.stringify(lifeEntry));
+  check('the book entry carries chapter counts', !!lifeEntry && Number(lifeEntry?.counts?.chapters) > 0, JSON.stringify(lifeEntry?.counts));
   await page.getByTestId('life-again').click();
   await page.getByTestId('life-obj-a').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('another life returns to the veils', (await page.getByTestId('life-obj-a').count()) === 1);
