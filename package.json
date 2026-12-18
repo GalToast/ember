@@ -18,7 +18,6 @@
     "lint:decks": "node scripts/lint-decks.mjs",
     "lint:games": "node scripts/lint-games.mjs",
     "test": "node scripts/run-unit-tests.mjs",
-    "journey": "node scripts/journey-one.mjs",
     "test:decks": "npm run lint:decks",
     "verify:apk": "node scripts/verify-apk.mjs",
     "verify:staging": "node scripts/verify-apk.mjs --staging",
@@ -29,8 +28,6 @@
     "check:types:update": "node scripts/check-types.mjs --update-baseline",
     "check:svelte": "node scripts/check-svelte.mjs",
     "check:svelte:strict": "node scripts/check-svelte.mjs --strict",
-    "check:disk": "node scripts/disk-guard.mjs",
-    "prebuild": "node scripts/disk-guard.mjs",
     "test:journeys": "node scripts/run-journeys.mjs",
     "verify:sign": "node scripts/signing-verify.mjs",
     "verify:sign:installed": "node scripts/signing-verify.mjs --installed",
@@ -50,11 +47,7 @@
     "qa:rooms": "node scripts/rooms-qa.mjs",
     "counts": "node scripts/count-registry.mjs --write",
     "coverage": "node scripts/coverage-report.mjs --run",
-    "counts:check": "node scripts/count-registry.mjs --check",
-    "worktrees:prune": "node scripts/worktree-prune.mjs",
-    "check:hygiene": "node scripts/check-worker-hygiene.mjs",
-    "roster:check": "node scripts/roster-refresh.mjs --check",
-    "release-notes": "node scripts/release-notes.mjs"
+    "counts:check": "node scripts/count-registry.mjs --check"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

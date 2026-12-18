@@ -94,6 +94,8 @@ if (isMain) {
     const arr = d.free_refs;
     if (addIdx !== -1) { if (!arr.includes(ref)) arr.push(ref); }
     else { const i = arr.indexOf(ref); if (i !== -1) arr.splice(i, 1); }
+    d.counts = d.counts || {};
+    d.counts.free_refs = arr.length;
     atomicWrite(rosterPath, JSON.stringify(d, null, 2) + '\n');
     const verb = addIdx !== -1 ? 'add' : 'remove';
     console.log(`roster-refresh: ${verb} ${ref} — timestamped backup ${bak}`);
