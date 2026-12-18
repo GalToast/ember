@@ -27,6 +27,7 @@
     onskip,
     onleave,
     oncomplete,
+    onrecord,
     backlabel = 'Back to the night',
     names = { a: '', b: '' },
   }: {
@@ -44,6 +45,8 @@
     onleave?: () => void;
     /** D2: a minigame completed (natural end) — App deals the answer card */
     oncomplete?: () => void;
+    /** D5: A Life book entry — called once per completed life */
+    onrecord?: (counts: Record<string, number>) => void;
     /** where the exit button says it goes — the night, or the games hub */
     backlabel?: string;
   } = $props();
@@ -86,7 +89,7 @@
     <!-- A minigame owns its own stages, timer and result screen. The prompt runner below would box a
          mechanic into a card layout, so it is bypassed entirely. Dispatch is data (minigames/registry),
          not an if-chain: two lanes adding two games must not edit the same line. -->
-    <MiniGame onclose={() => (onleave ?? onskip)()} {oncomplete} {names} />
+    <MiniGame onclose={() => (onleave ?? onskip)()} {oncomplete} {onrecord} {names} />
 {:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
   <!-- the ember thread, here as the connector the round hangs from: p1 on the left,

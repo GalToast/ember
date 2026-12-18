@@ -30,13 +30,17 @@
   } from '../../lib/minigames/hot-cold';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let g: GameState = $state(initGame());
+  let awardedRun = -1;
 
   const round = $derived(g.rounds[g.roundIndex] ?? null);
   const last = $derived(round?.guesses[round.guesses.length - 1] ?? null);
-  const restart = () => (g = beginGame(initGame()));
+  const restart = () => {
+    awardedRun = -1;
+    g = beginGame(initGame());
+  };
 
   const pointFrom = (el: HTMLElement, ev: PointerEvent): Point => {
     const r = el.getBoundingClientRect();
@@ -63,6 +67,13 @@
 
   const hiderName = $derived(g.hider === 0 ? (names.a || 'player one') : (names.b || 'player two'));
   const seekerName = $derived(g.hider === 0 ? (names.b || 'player two') : (names.a || 'player one'));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (g.phase !== 'end' || awardedRun === g.roundIndex) return;
+    awardedRun = g.roundIndex;
+    oncomplete?.();
+  });
 </script>
 
 <div class="hc mg-shell" data-testid="hot-cold" data-phase={g.phase}>
@@ -166,6 +177,7 @@
     <button class="primary mg-primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
     </button>
+
   {:else if g.phase === 'end'}
     <div class="panel mg-panel">
       <p class="outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>

@@ -32,12 +32,14 @@
   } from '../../lib/minigames/signal';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(4);
+  let awardedRun = -1;
   let g: SignalState = $state(initSignal(4));
 
   const start = () => {
+    awardedRun = -1;
     seed = Math.floor(Math.random() * 1e6);
     g = beginSignal(initSignal(seed), seed);
   };
@@ -49,6 +51,13 @@
   const hidden = $derived(hiddenForRound(g.roundIndex));
 
   const set = (dial: Dial, value: number) => (g = setDial(g, dial, value));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (g.phase !== 'end' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
+  });
 </script>
 
 <div class="sig mg-shell" data-testid="signal" data-phase={g.phase}>

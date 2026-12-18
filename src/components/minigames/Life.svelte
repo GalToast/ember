@@ -20,7 +20,7 @@
   import EmberThread from '../EmberThread.svelte';
   import { noteStorageWrite } from '../../lib/game.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   // BETWEEN LIVES (D1): a COUNTS table in localStorage — never which way either of you went. The intro shows
   // what carries over and offers to wipe it; the record says when it was used.
@@ -47,6 +47,7 @@
   let veil = $state<Veil>('a');
   let seed = $state(4);
   let life: LifeState = $state(beginLife(4, loadCarry()));
+  let awardedRun = -1;
 
   // When a life ends, add its split counts to the table and deal the next life with it.
   //
@@ -68,9 +69,26 @@
     }
   });
 
+  // Fire oncomplete once per natural completion (phase === 'end'), not on newLife/restart
+  $effect(() => {
+    if (life.phase !== 'end' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
+  });
+
+  // Fire onrecord once per natural completion for the book entry (keep 'life')
+  $effect(() => {
+    if (life.phase !== 'end' || awardedRun !== seed) return;
+    if (!profile) return;
+    const carryCounts = carryFrom(life.decisions);
+    const counts = { chapters: profile.chapters, ...carryCounts };
+    onrecord?.(counts);
+  });
+
   const newLife = () => {
     seed = Math.floor(Math.random() * 1e6);
     veil = 'a';
+    awardedRun = -1;
     life = beginLife(seed);
   };
 

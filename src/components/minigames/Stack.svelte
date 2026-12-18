@@ -13,7 +13,7 @@
   } from '../../lib/minigames/stack.ts';
   import { haptics } from '../../lib/haptics.ts';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, oncomplete, onrecord }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void } = $props();
 
   // Test-only manual clock seam: ?stackTestClock=1 disables the rAF loop and exposes
   // window.__emberStackTestClock so a journey can advance the 90 s run deterministically
@@ -86,6 +86,7 @@
     if (last.aIn || last.bIn) return `+${last.delta}`;
     return `miss ${last.delta}`;
   });
+
   const beatsInAct = $derived(BEAT_COUNTS[stack.actIndex]);
   const shownBeat = $derived(Math.min(stack.beatIndex + 1, beatsInAct));
   // Beat cue: intensity (0..1) at the current visual ring tied to the next stackBeatTarget.
@@ -95,6 +96,22 @@
     const target = stackBeatTarget(stack.actIndex, Math.min(stack.beatIndex, BEAT_COUNTS[stack.actIndex] - 1));
     const span = Math.max(1, act.intervalMs * 0.7);
     return Math.max(0, Math.min(1, 1 - Math.abs(stack.t - target) / span));
+  });
+
+  let seed = 0;
+  let awardedRun = -1;
+
+  const start = () => {
+    seed = Math.floor(Math.random() * 1e6);
+    awardedRun = -1;
+    stack = beginStack(stack);
+  };
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (stack.phase !== 'end' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
   });
 </script>
 
@@ -111,7 +128,7 @@
       <p class="goal">
         Keep the tower standing for ninety seconds. Tap the beat — together earns a bonus.
       </p>
-      <button class="primary" type="button" data-testid="stack-begin" onclick={() => (stack = beginStack(stack))}>Begin</button>
+      <button class="primary" type="button" data-testid="stack-begin" onclick={start}>Begin</button>
     </main>
   {:else if stack.phase === 'run'}
     <main class="panel mg-panel" data-testid="stack-run">
@@ -154,7 +171,7 @@
       <p class="goal" data-testid="stack-goal-line">{closingLine(stack)}</p>
       <p class="best" data-testid="stack-best">Best together streak: {stack.bestTogether}</p>
       <div class="actions mg-actions">
-        <button class="primary" type="button" data-testid="stack-again" onclick={() => (stack = beginStack(stack))}>Again</button>
+        <button class="primary" type="button" data-testid="stack-again" onclick={start}>Again</button>
         <button class="ghost" type="button" data-testid="stack-exit" onclick={onclose}>Back</button>
       </div>
     </main>

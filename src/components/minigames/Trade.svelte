@@ -32,13 +32,15 @@
   } from '../../lib/minigames/trade';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(3);
   let g: TradeState = $state(initTrade());
+  let awardedRun = -1;
 
   const start = () => {
     seed = Math.floor(Math.random() * 1e6);
+    awardedRun = -1;
     g = beginTrade(initTrade(), seed);
   };
 
@@ -63,6 +65,13 @@
   const act = $derived(actForRound(g.roundIndex));
   const gp = $derived(goalProgress(g));
   const outcome = $derived(outcomeOf(g));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (g.phase !== 'end' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
+  });
 </script>
 
 <div class="trade mg-shell" data-testid="trade" data-phase={g.phase}>

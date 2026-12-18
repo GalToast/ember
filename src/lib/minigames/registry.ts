@@ -21,8 +21,9 @@ import Stack from '../../components/minigames/Stack.svelte';
 
 export interface MinigameEntry {
   /** the component owns its own stages (intro / run / result) and reports its own exit;
-   *  oncomplete (D2) fires once when a run reaches its natural end — never on exit */
-  component: Component<{ onclose: () => void; oncomplete?: () => void; names?: { a: string; b: string } }>;
+   *  oncomplete (D2) fires once when a run reaches its natural end — never on exit
+   *  onrecord (D5) fires once for A Life book entry — only used by Life */
+  component: Component<{ onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } }>;
   /** the pure reducer module, for docs and for tests that want to name it */
   reducer: string;
 }

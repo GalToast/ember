@@ -14,6 +14,7 @@
  * is empty for PWA by construction), so this source pin is the coverage.
  */
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 
 let failed = 0;
 const ok = (name, cond, detail = '') => {
@@ -57,6 +58,69 @@ ok(
   imgs.length >= 1 && imgs.every((t) => /\bloading="lazy"/.test(t)),
   `found ${imgs.length} img(s): ${imgs.join(' | ').slice(0, 200)}`,
 );
+
+// Resolver contract: exercise the real src/lib/art.ts against a mocked APK
+// manifest so inferno filenames cannot silently regress behind the Vite alias.
+const artSource = readFileSync(new URL('../src/lib/art.ts', import.meta.url), 'utf8');
+const artImport = /import\s*\{\s*ART\s+as\s+ART_MODULE\s*\}\s*from\s*['"]@art-manifest['"];?/;
+const instrumentedArt = artSource.replace(
+  artImport,
+  'const ART_MODULE = globalThis.__EMBER_TEST_ART__;',
+);
+ok('art resolver can be exercised with a mocked APK manifest', instrumentedArt !== artSource);
+
+const compiledArt = ts.transpileModule(instrumentedArt, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+});
+ok('art resolver transpiles', !compiledArt.diagnostics?.length,
+  compiledArt.diagnostics?.map((d) => d.messageText).join('; '));
+
+const load = (id) => async () => ({ default: `test://${id}` });
+globalThis.__EMBER_TEST_ART__ = {
+  '../../art-local/EXA-001.webp': load('EXA-001'),
+  '../../art-local/inferno-001.webp': load('inferno-001'),
+  '../../art-local/inferno-200.webp': load('inferno-200'),
+  '../../art-local/not-a-card.webp': load('not-a-card'),
+};
+try {
+  const artModule = { exports: {} };
+  new Function('exports', 'module', 'require', compiledArt.outputText)(
+    artModule.exports,
+    artModule,
+    (id) => { throw new Error(`unexpected import in resolver test: ${id}`); },
+  );
+  const art = artModule.exports;
+
+  ok('upper-case staged id resolves (EXA-001)', art.hasArt('EXA-001'));
+  ok('extreme-prefixed deck id resolves (extreme-EXA-001)', art.hasArt('extreme-EXA-001'));
+  ok('inferno card id resolves (inferno-001)', art.hasArt('inferno-001'));
+  ok('inferno card id resolves (inferno-200)', art.hasArt('inferno-200'));
+  ok('unrelated staged filename does not resolve', !art.hasArt('not-a-card'));
+  ok('other deck card id does not resolve', !art.hasArt('curious-001'));
+  ok('unstaged inferno card id does not resolve', !art.hasArt('inferno-999'));
+  ok('inferno resolver returns the staged asset',
+    await art.artUrl('inferno-001') === 'test://inferno-001');
+} finally {
+  delete globalThis.__EMBER_TEST_ART__;
+}
+
+// Registry contract: the committed registry must retain all 800 staged entries
+// and report that every staged frame is reachable through the resolver.
+const registry = JSON.parse(
+  readFileSync(new URL('../docs/art-registry.json', import.meta.url), 'utf8'),
+);
+const staged = new Set(registry.staged);
+ok('registry staged total is 800', registry.totals.staged === 800, String(registry.totals.staged));
+ok('registry resolvable total is 800', registry.totals.resolvable === 800, String(registry.totals.resolvable));
+ok('registry retains 800 unique staged entries', staged.size === 800, String(staged.size));
+ok('all 200 inferno deck ids resolve to staged entries',
+  registry.decks.inferno.ids.length === 200 && registry.decks.inferno.ids.every((id) => staged.has(id)));
+ok('all 600 staged extreme deck ids resolve to staged entries',
+  registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 600);
+const resolvableCount = Object.values(registry.decks)
+  .flatMap((deck) => deck.ids)
+  .filter((id) => staged.has(id) || staged.has(id.replace(/^extreme-/, ''))).length;
+ok('resolver count over registry deck ids is 800', resolvableCount === 800, String(resolvableCount));
 
 console.log(failed ? `\nART-LOADING FAIL (${failed})` : '\nART-LOADING PASS');
 process.exit(failed ? 1 : 0);

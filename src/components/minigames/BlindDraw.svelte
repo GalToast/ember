@@ -37,12 +37,13 @@
   } from '../../lib/minigames/blind-draw';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let round: Round = $state(initRound(Math.floor(Math.random() * 1000)));
   let draft: Stroke = $state([]);
   let drawing = $state(false);
   let warmth = $state(0);
+  let awardedRun = -1;
 
   const path = $derived(toSvgPoints(draft));
   const aPath = $derived(round.a ? toSvgPoints(round.a) : '');
@@ -57,6 +58,7 @@
     round = beginRun(Math.floor(Math.random() * 1000));
     draft = [];
     warmth = 0;
+    awardedRun = -1;
   };
 
   const begin = () => {
@@ -142,6 +144,13 @@
   });
 
   const spendGlimpse = () => (round = useGlimpse(round));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (round.phase !== 'end' || awardedRun === round.seed) return;
+    awardedRun = round.seed;
+    oncomplete?.();
+  });
 </script>
 
 <div class="bd mg-shell" data-testid="blind-draw" data-phase={round.phase}>
