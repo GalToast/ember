@@ -133,6 +133,7 @@ export const UNIT_TESTS = [
   ['tests/copy-lint.test.mjs'],
   ['tests/art-loading.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
+  [...STRIP, 'tests/icon-haptics.test.mjs'],
 ];
 
 /**
