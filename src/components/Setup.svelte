@@ -377,6 +377,13 @@
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   {#if !resumeLabel || showFreshForm || resumeConsentPending}
+  {#if warn}
+    <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
+      <Icon name="warning" size={18} />
+      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
+    </div>
+  {/if}
+
   <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())}>
     {#if adultSelected}
       <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
@@ -423,12 +430,6 @@
     {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
     {#if safewordRequired && !safeword.trim()}<p class="start-reason" data-testid="safeword-hint" role="status">Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</p>{/if}
   </div>
-  {/if}
-  {#if warn}
-    <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
-      <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
-    </div>
   {/if}
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
        single biggest reason a phone user had to scroll past the primary action. They keep every
