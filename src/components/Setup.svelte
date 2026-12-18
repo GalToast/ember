@@ -141,7 +141,6 @@
   // disclosure with explicit precedence copy, because both sets chose content and both
   // offered Inferno — setMode overwrites `decks`, toggleDeck edits it: two controls, one
   // state, no stated order. The vibe tiles now own that order and say so.
-  let advancedOpen = $state(false);
   const vibeDecks = $derived(decksFor(mode));
   // A first-load selection is the vibe's NON-ADULT default (audit 2026-12-14 #4):
   // that is still "Tonight:", not "Your decks" — overrides differ from BOTH the
@@ -217,9 +216,7 @@
     const t = setTimeout(() => schedulePrefetchDecksIdle(ids), 1500);
     return () => clearTimeout(t);
   });
-  $effect(() => {
-    if (advancedOpen) void loadAllDecks();
-  });
+  
 </script>
 
 <div class="wrap enter" use:landAtTop>
@@ -310,7 +307,7 @@
   <section class="picker" data-testid="modes">
     <div class="phead">
       <span class="sec-label">Pick a vibe</span>
-      <span class="dim tiny">the vibe picks your decks</span>
+      <span class="dim tiny">the vibe picks your decks - tap a deck in the matrix to override</span>
     </div>
       <!-- VIBES AS A STRIP (2026-11-28): the 2x2 tile grid cost 215px of a 746px screen — the single
            biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
@@ -356,7 +353,7 @@
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact />
   </div>
   {/if}
 
@@ -672,42 +669,6 @@
      flex/grid row built for pills: as a flex item the matrix was squashed to min-content and rendered at
      ~138 CSS px on the phone — cells became slivers and labels clipped. It is a block that stretches. */
   .decks { display: block; width: 100%; max-width: 100%; }
-  .dchip {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 6px 12px; border-radius: var(--r-pill); min-height: 36px; font-size: clamp(11px, 1.5vmin, 13px);
-    font-weight: 600;
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
-    transition: all 0.2s var(--spring);
-  }
-  .dchip:active { transform: scale(0.96); }
-  .dchip:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .dchip .count { font-size: 11px; font-weight: 400; }
-  /* S23 play-test defect 2b (2026-11-10): `.off` used to be opacity:0.3, which reads as
-     DISABLED/AVAILABLE-NO rather than DESELECTED. Measured on device: the Inferno chip had
-     enabled=true, clickable=true, checked=false - it was fully tappable, just not selected,
-     and it looked broken next to five orange neighbours. A toggle must look unselected, not
-     unavailable: dim the SURFACE only, keep the label at full contrast and the border intact. */
-  .dchip.off {
-    background: rgba(255, 255, 255, 0.02);
-    border-color: var(--edge);
-    color: var(--ink-dim);
-    opacity: 1;
-  }
-  .dchip.off .count { opacity: 0.75; }
-  .dchip.on {
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
-    border-color: var(--ember);
-    color: var(--ink);
-    box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
-  }
-  .dchip.adult:not(.off) { border-color: rgba(255, 82, 115, 0.45); }
-  .dchip.adult.on { border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 82, 115, 0.2); }
-  /* ITEM 1: the Inferno vibe owns the Inferno deck, so its chips are locked while that
-     vibe is active. The ACTIVE chip keeps full contrast (it is the current choice, locked);
-     only the unselected ones dim. */
-  .dchip:disabled { cursor: not-allowed; }
-  .dchip:disabled.off { opacity: 0.45; }
-
   /* ITEM 1: the deck summary line under the vibe tiles. */
   .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
   .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }

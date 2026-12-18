@@ -26,7 +26,6 @@
     onToggle,
     locked = false,
     compact = false,
-    decksCollapsed = false,
     libraryTotal,
   }: {
     heatCeiling: HeatLevel;
@@ -43,7 +42,6 @@
      *  collapses behind one disclosure. The chips keep their handler and testids — fine control survives
      *  behind a link (which is what pi-0037's falsifier asked for) — but nothing on the bare screen
      *  competes with the vibes for the "you can select things here" shape. */
-    decksCollapsed?: boolean;
     /** Static whole-library card count from DECK_META (lint-pinned to disk). Overrides
      *  the loaded-decks sum so the counter stays true before every deck is fetched;
      *  the eligible (awake) number still comes from the loaded model. */
@@ -197,42 +195,10 @@
          remove, moved one tap deeper. So there is no control here at all: the deck line above already says
          which deck the vibe picked. -->
     <p class="mx-locked" data-testid="decks-locked">deck fixed by this vibe</p>
-  {:else if compact && decksCollapsed}
-    <details class="mx-decks" data-testid="decks-disclosure">
-      <summary><span>Decks</span></summary>
-      <div class="mx-chips" role="group" aria-label="Decks in play">
-        {#each rows as row (row.id)}
-          <button
-            type="button"
-            class="mx-chip"
-            class:off={!row.on}
-            data-testid="matrix-row-{row.id}"
-            aria-pressed={row.on}
-            onclick={() => onToggle(row.id as DeckId)}
-            style="--c:var(--deck-{row.id}); --bands:{Math.max(3, Math.min(6, Math.round(row.total / 100) + 2))}"
-          >
-            <i aria-hidden="true"></i>{row.name}{#if row.on && row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
-          </button>
-        {/each}
-      </div>
-    </details>
-  {:else if compact}
-    <div class="mx-chips" role="group" aria-label="Decks in play">
-      {#each rows as row (row.id)}
-        <button
-          type="button"
-          class="mx-chip"
-          class:off={!row.on}
-          data-testid="matrix-row-{row.id}"
-          aria-pressed={row.on}
-          onclick={() => onToggle(row.id as DeckId)}
-          style="--c:var(--deck-{row.id}); --bands:{Math.max(3, Math.min(6, Math.round(row.total / 100) + 2))}"
-        >
-          <i aria-hidden="true"></i>{row.name}{#if row.on && row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
-        </button>
-      {/each}
-    </div>
   {/if}
+  <!-- 2026-12-18 (pi-main): the compact deck chips (and their disclosure) were removed - the matrix rows
+       are the single override surface. No fallback message here: when no vibe is fixed the decks are
+       freely editable above, so 'deck fixed by this vibe' would be a lie. -->
 
   <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
@@ -556,20 +522,7 @@
   .mx-decks > summary::-webkit-details-marker { display: none; }
   .mx-decks > summary::after { content: '▾'; font-size: 9px; opacity: 0.7; }
   .mx-decks[open] > summary::after { content: '▴'; }
-  .mx-decks > .mx-chips { margin-top: 4px; }
-
-  .mx-chips {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-    /* UI audit 2026-12-10 #7: the chip row clips at the right edge with no affordance — a couple
-       cannot see that more decks live behind the clip. Same mask grammar as Setup's rail row. */
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
-  }
-  .mx-chips::-webkit-scrollbar { display: none; }
+  
   .mx-chip {
     flex: 0 0 auto;
     display: inline-flex;
