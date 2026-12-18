@@ -380,6 +380,8 @@
     { id: 'hot-cold', name: 'Hot & Cold' },
     { id: 'trade', name: 'Trade' },
     { id: 'blind-draw', name: 'Blind Draw' },
+    { id: 'cascade', name: 'Cascade' },
+    { id: 'pulse', name: 'Pulse' },
     { id: 'tower-async', name: 'Tower Pull (async)' },
   ];
   const share = async (code: string) => {
@@ -560,6 +562,9 @@
   {:else}
     <p class="empty" data-testid="rooms-empty">
       Nothing on the go. Open a room and read the four letters to them, or type theirs.
+    </p>
+    <p class="empty" role="status" aria-live="polite" data-testid="rooms-seat-recovery-note">
+      If a seat can’t be recovered (storage cleared, token expired), start a new room — the honest fallback. No false promise that a seat can always be reclaimed.
     </p>
   {/if}
 

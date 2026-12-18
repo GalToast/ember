@@ -80,6 +80,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/hot-cold.test.mjs'],
   [...STRIP, 'tests/stack.test.mjs'],
   [...STRIP, 'tests/trade.test.mjs'],
+  [...STRIP, 'tests/compliment-rally.test.mjs'],
   ['tests/near-dupe-gate.test.mjs'],
   ['tests/tower-room-replay.test.mjs'],
   [...STRIP, 'tests/tower-async.test.mjs'],
@@ -134,6 +135,7 @@ export const UNIT_TESTS = [
   ['tests/art-loading.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
   [...STRIP, 'tests/icon-haptics.test.mjs'],
+  [...STRIP, 'tests/first-night.test.mjs'],
   [...STRIP, 'tests/fresh-night-reducer.test.mjs'],
 ];
 

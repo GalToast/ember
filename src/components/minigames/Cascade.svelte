@@ -221,7 +221,7 @@
   }
   .exit:hover { color: var(--ink); }
   .meters { display: flex; align-items: center; gap: 14px; }
-  .act { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .act { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
   .chain { font-size: 13px; color: var(--ink-dim); }
   .beat { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
   .beat-line { margin: 0; font-size: 15px; color: var(--ink-dim); max-width: 30ch; }
@@ -230,7 +230,7 @@
   .mark { font-size: 24px; color: var(--p2, #ff3d6e); }
   .mark.same { color: var(--good, #7ec98a); }
   .beat-verdict { margin: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .chain b { color: var(--ink); font-size: 16px; }
   .thread { display: inline-flex; gap: 6px; }
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
@@ -239,7 +239,7 @@
   h1 { margin: 0; font-size: clamp(26px, 6vmin, 38px); }
   .rule { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
   .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
-  .anchor { margin: 0; max-width: 40ch; font-size: 13px; color: var(--gold, #ffc46b); }
+  .anchor { margin: 0; max-width: 40ch; font-size: 13px; color: var(--gold); }
 
   .begin {
     min-height: 52px;
@@ -281,7 +281,7 @@
   .opt.picked { border-color: var(--ember); background: rgba(255, 107, 53, 0.16); }
   /* the stake is part of the decision, so it is on the button, not in a legend */
   .stake { display: block; margin-top: 4px; font-size: 10px; font-style: normal; letter-spacing: 0.12em;
-    text-transform: uppercase; color: var(--gold, #ffc46b); }
+    text-transform: uppercase; color: var(--gold); }
 
   .big { margin: 0; font-size: clamp(52px, 14vmin, 96px); line-height: 1; font-weight: 800; }
   .sub { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }

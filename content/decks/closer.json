@@ -741,7 +741,7 @@
       "deck": "closer",
       "type": "topic",
       "level": 2,
-      "text": "Talk about the difference between being busy together and actually feeling close.",
+      "text": "Talk about what separates 'busy together' from actually feeling close, and where the line is for you.",
       "soften": "Talk about the difference between being busy together and feeling close. Point to this week's best example of each, if any.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a small table, phone-glyphs face-down beside each, a warm thread-path connecting their wrists; @keyframes busy-vs-close: 0%/100% thread taut warm #c88, 30% phones glow faint (opacity 0.3) thread slackens scaleY(0.6), 55% phones darken thread tightens scaleY(1.2) color deepens #a66, 80% both heads turn toward each other (rotate ±6deg at necks); 3.8s, ease-in-out, loop resets on the turn."

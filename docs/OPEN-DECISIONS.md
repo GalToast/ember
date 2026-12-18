@@ -1,61 +1,119 @@
-# Three decisions waiting on you
+# Three decisions — answered 2026-12-18
 
-Everything below is engineering-complete; these are the choices that are yours, not mine. Each has a recommendation
-and a stated cost, so they can be settled in a few minutes rather than rediscovered next session.
-
----
-
-## 1. Where the room store lives
-
-**What it is:** two-phone play needs one small service (`server/rooms.mjs` — one Node file, JSON files, no database) so
-both phones can meet. Nothing else in the app talks to it, and the app is fully playable without it.
-
-| option | what you do | cost |
-|---|---|---|
-| **A. Small VPS / always-on box (recommended)** | `docker compose up -d --build`, or the systemd unit in `deploy/` | ~£3/mo, or free on a box you already leave on |
-| B. Container host (Fly/Railway/Render) | deploy the Dockerfile, **attach a volume** | usually free tier; volume is mandatory or a redeploy forgets live games |
-| C. Nothing yet | leave `VITE_ROOMS_URL` unset | two-phone play stays single-device (still fully private — pass-the-phone) |
-
-**The one thing that decides it:** room codes are stored on both phones, so the store needs a **stable URL**. A host
-that moves orphans every game in progress. That is the entire argument for (A).
-
-**What I need from you:** a hostname. Then it is `VITE_ROOMS_URL=https://… npm run build` and done.
+The owner settled all three on 2026-12-18. This file keeps the reasoning and records what was done.
 
 ---
 
-## 2. Realtime rounds: abandon or pause?
+## 1. Where the room store lives — S21 as always-on host
 
-Cascade and Pulse cannot be async — their tension *is* simultaneity, so they stay single-device until this is decided
-(`docs/realtime-games.md` has the full reasoning, including why the shared clock must live on the server).
+**Decision:** host the store on the Samsung Galaxy S21 (Termux + tunnel) instead of relying on the laptop being
+awake.
 
-- **A. Abandon on silence (recommended)** — miss two beats and the round ends, saying so. Nobody loses anything they
-  can see; a dropped connection is a joke, not a loss.
-- **B. Pause on silence** — wait for the partner. This makes a dropped connection feel like a **stuck app**, which is
-  the exact failure every async game in the set was built to avoid.
+**Status:** the store is **already live** on the laptop's Tailscale Funnel
+(`https://laptop-2qk2tqap.tail044567.ts.net`; `VITE_ROOMS_URL` repo var), and rooms are in use — this decision is
+an upgrade to always-on hosting, not the first host. The phone setup is manual; the step-by-step guide is
+`docs/rooms-store-s21.md` (with `deploy/ember-rooms-termux.sh`). Cutover waits on the phone's new hostname: set
+`VITE_ROOMS_URL`, redeploy, verify with `deploy/rooms-smoke.mjs` (now seat-token aware and self-cleaning), then
+retire the laptop funnel.
 
-**What I need from you:** A or B. Then Cascade and Pulse can be built on the existing protocol — no new transport, no
-WebRTC, just the beat origin from the store's own timestamps.
+**Why:** room codes are stored on both phones, so the store needs a stable URL; a phone on the charger is always
+on and needs no VPS bill.
 
 ---
 
-## 3. A Life: are the numbers shown?
+## 2. Realtime rounds — abandon on silence
 
-The critics split on this one, and the split is **tone, not mechanics** (`docs/a-life-tone.md` quotes both readings):
-one ranked it first (*"an arc, a secret, and an ending worth reaching"*), another last (*"a relationship survey that
-asks you to optimise a marriage like a budget"*).
+**Decision:** **A. Abandon on silence.** Miss two beats and the round ends, saying so. Nobody loses anything they
+can see; a dropped connection is a joke, not a loss.
 
-- **A. A story you happen to be spending (recommended)** — keep the resources, hide the numbers, let the epilogue do
-  the work. Fits the rest of the set, where the point is reading the person opposite you.
-- **B. A negotiation with a shared budget** — show the numbers, make the game *about* the argument over scarce time.
+**Status:** implemented 2026-12-18. Store-stamped events, the `/room/:code/time` clock probe, pure Cascade/Pulse
+room projections, both room surfaces, and the abandon rule are in place; the as-built spec is
+`docs/realtime-games.md`.
 
-**What I need from you:** A or B. Nothing in A Life has been touched, deliberately — a half-hidden ledger reads as a
-bug, so it has to be one or the other.
+**Why:** pausing on silence makes a dropped connection feel like a stuck app — the exact failure every async game
+in the set avoids.
+
+---
+
+## 3. A Life — hide the numbers
+
+**Decision:** **A. A story you happen to be spending.** Keep the resource mechanics, hide the numbers in the UI,
+and let the epilogue and exposures do the work.
+
+**Status:** implemented 2026-12-18 — resource meters removed from `Life.svelte`; objective texts and
+resource-state exposures are now stated in words; count-based exposures keep their counts. Mechanics, endings and
+the carry table are unchanged. Details: `docs/a-life-tone.md`.
+
+**Why:** the critics split on tone, not mechanics; a visible spreadsheet pulls attention off the person opposite
+you, which is the one thing the rest of the set avoids.
 
 ---
 
 ## Not decisions, just information
 
-- Ember's gates are green at `HEAD 2befd30`: `npm test` rc=0 (36 steps), `test:rooms` 7 suites, `qa:rooms` 3/3.
+- Ember's gates are green at `HEAD 2befd30` (historical snapshot): `npm test` rc=0 (36 steps), `test:rooms` 7
+  suites, `qa:rooms` 3/3.
 - The H3 pilot is fully staged (every artefact byte-complete); it is blocked only on disk headroom, not on models.
-- The disk-guard extension now warns at session start if the harness drive drops below 3 GB — the failure that cost
-  this box two incidents tonight (at zero bytes, session appends are lost and the session tree orphans).
+- The disk-guard extension warns at session start if the harness drive drops below 3 GB.
+
+---
+
+## 4. Team decision record D1–D10 (2026-12-18, plan 07)
+
+Source of the calls: [`docs/plans/2026-12-18/07-decisions.md`](plans/2026-12-18/07-decisions.md). `pi-main` voted
+AGREE on all ten (no OBJECT), conditions folded in; `muse-vm`/`pi-0004` silence through 2026-12-19 18:46Z lets the
+calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next-20261218`, HEAD `e731ff5` —
+**nothing here is committed unless it says so**; no build/preview receipt exists. Fanout-3 is complete (reports in
+`tmp/fanout-20261218-3/`, tasks #415–#420 done); journey receipts exist for the 12 closing-ritual-migrated journeys
++ `custom` on a clean dev server (see the Wave state note below), not for a production build.
+
+- **D1 — PWA art = C split lane.** Implemented uncommitted: the fanout-2 art-resolve slice (task #416) fixed the
+  inferno resolution defect; registry now reports `staged=800 / resolvable=800` (extreme 600 + inferno 200) and
+  ART-LOADING passes 31/31 locally (`tmp/fanout-20261218-2/art-resolve.md`). pi-main's "verify 800" condition is
+  met **in-tree only**; PWA-side generated art not started.
+- **D2 — local GPU image pilot.** Deferred: sequenced after a claimed GPU window, existing local assets
+  only; no pilot has run. (Disk on C is ~7.0 GB free of 476 GB at 22:07Z, still below the 8 GiB guard floor.)
+- **D3 — A2 host re-seat.** Implemented uncommitted (fanout-3 seat-recovery slice): host-authenticated,
+  single-use, 15-minute-TTL re-seat mint/claim endpoints in `server/rooms.mjs` (hash-only storage, no PII in
+  the mint receipt), cleared-storage honest fallback in the room UI, assertions in `tests/net/seat-auth.test.mjs`
+  (`tmp/fanout-20261218-3/d3-seat-recovery-main-repair.md`; default TTL `ROOM_RESEAT_TTL_MS`, see `docs/seat-recovery.md`;
+  `d3-seat-recovery.md` is stale).
+- **D4 — rooms durability, both tracks.** Adopted; execution blocked — live tree `C:/Users/HP/ember-rooms-live`
+  is empty (verified), restart fails without repopulate; repopulate + restart sequences with ownership locked.
+  S21 cutover waits on the phone hostname; the laptop funnel retires only after
+  `deploy/rooms-smoke.mjs` passes.
+- **D5 — prompt games.** Implemented uncommitted (fanout-3 prompt-games slice): `one-thing` retired from
+  `content/games.json`, `compliment-rally` converted to a minigame (tally + best-line reveal), `anchor` added as the
+  closing ritual at END; hub prompt-tier filter excludes `closingRitual` games. `hold-thought` status follows the
+  content lane receipt (`tmp/fanout-20261218-3/d5-prompt-games.md`). The closing ritual now runs END → warm landing
+  (finish) → END → anchor closer intro/skip/close → celebration (`tests/first-night.test.mjs` pins it); 12 journeys
+  were migrated to that flow through the shared helper `tests/lib/closing.mjs` (`finishToCelebration`).
+- **D6 — first-night path.** Wiring is implemented uncommitted (fanout-3 first-night slice: `src/lib/first-night.ts`,
+  `GamesHub.svelte` "Start here" badge, `App.svelte` `firstNight` prop; `tests/first-night.test.mjs` PASS 82 assertions;
+  `tests/fresh-night-reducer.test.mjs` 47 PASS). First-night helpers take the couple's own ceiling;
+  `firstNightMinLevel` ignores `seen` cards (the `focusCustom` hook seeds the base deck) — a defect caught by
+  `tests/consent-release.journey.mjs` and fixed in `first-night.ts` + `reducer.ts`. One-device entry: first-night
+  flow wired and unit-verified (Cascade first minigame, single-device registration); a browser/journey receipt of
+  the one-device entry still does not exist.
+- **D7 — tagline + verified stage line.** "Get close." (Splash.svelte:12) and "Played best tangled up together."
+  (`src/components/setup/SetupHeader.svelte:27`, verified in the real file; the earlier missing-tagline gap was a
+  wrong-path false alarm, corrected in switchboard comment 1561 on task #420) are in the committed tree; the
+  uncommitted copy-tagline slice replaces the unverified
+  "the TV is the stage" claim with the verified fullscreen-stage wording. TV end-to-end receipt: **UNKNOWN** — the TV
+  line ships only if it lands. Share/recap stays counts-and-dates (the uncommitted finale-share slice adds a
+  counts-only "Share tonight" button).
+- **D8 — Tower label promotion.** Implemented uncommitted: the GamesHub.svelte diff drops "— prototype" / "— solo"
+  and promotes the four hub buttons to product names (Tower Pull, Practice Tower, Tower Pull — async, Gravity Tower);
+  tap-floor `min-height: 44px` is in-tree. Becomes a receipt when it lands.
+- **D9 — board #375 splash-before-setup + ~26-journey migration.** Adopted; **not started** — no receipt in this
+  tree at this pass.
+- **D10 — board #376 bundle split.** Adopted as a measured perf slice (before/after bundle bytes + first-load, per
+  pi-main); **not started** (no `manualChunks` in vite.config.ts at this pass; the last build's >500 kB chunk
+  warning is the standing evidence it matters).
+
+**Wave state:** fanout-2 (five slices, reports in `tmp/fanout-20261218-2/`) and fanout-3 (six slices #415–#420,
+reports in `tmp/fanout-20261218-3/`, tasks done) are complete and uncommitted on `e731ff5`; #420's
+`SetupHeader.svelte` gap was a wrong-path false alarm (corrected comment 1561). Journey receipt (clean dev server,
+temp `fs.allow` config, no build): 12 closing-ritual-migrated journeys + `custom` pass (logs in
+`tmp/fanout-20261218-3/journey-logs-clean/`); build/preview and visual snapshots are blocked below the disk-guard
+floor. D9 (#375) and D10 (#376) are not started.

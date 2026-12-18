@@ -162,6 +162,13 @@ function TENSE_COUNT() {
   check('and fails below it', objectiveMet(money, { ...res, money: 6 }, []) === false);
   const calm = OBJECTIVES.find((o) => o.id === 'calm');
   check('friction objectives read as at-or-below', objectiveMet(calm, { ...res, friction: 3 }, []) === true && objectiveMet(calm, { ...res, friction: 4 }, []) === false);
+  check('objectives are stated without numbers', OBJECTIVES.every((o) => !/\d/.test(o.text)), OBJECTIVES.map((o) => o.text));
+}
+
+// ---- a resource state is said in words, not numbers ------------------------------------------
+{
+  const p = profileOf(playOut(11, 'silent'));
+  check('a high-friction life says so without a number', p.exposures.some((e) => /friction/i.test(e) && !/\d/.test(e)), p.exposures);
 }
 
 // ---- the exposure is derived, and carries its counts ---------------------------------------
@@ -171,7 +178,9 @@ function TENSE_COUNT() {
   check('the profile knows how many chapters were played', p.chapters === s.decisions.length);
   check('the profile spans the ages that were played', /^\d+–\d+$/.test(p.years), p.years);
   check('the profile names an ending', ['together', 'apart', 'story-end'].includes(p.ending), p.ending);
-  check('every exposure is a sentence with a number in it', p.exposures.every((e) => /\d/.test(e)), p.exposures);
+  check('every exposure is a sentence', p.exposures.every((e) => /^[A-Z].*\.$/.test(e)), p.exposures);
+  check('no exposure shows a resource number', p.exposures.every((e) => !/\b(friction|closeness|energy|money)\s+\d/i.test(e) && !/\bof 10\b/.test(e)), p.exposures);
+  check('count-based exposures still carry their counts', p.exposures.some((e) => /\d/.test(e)), p.exposures);
   check('the profile asks one question', typeof p.question === 'string' && p.question.endsWith('?'), p.question);
   check('both objectives are reported with a verdict', p.objectives.length === 2 && p.objectives.every((o) => typeof o.met === 'boolean'));
 }

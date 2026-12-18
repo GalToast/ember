@@ -31,7 +31,6 @@ export const GAME_IDS = [
   'cascade',
   'hold-thought',
   'compliment-rally',
-  'one-thing',
   'hot-cold',
   'stack',
   'anchor',
@@ -79,6 +78,8 @@ export interface GameDef {
   suggests: string[];
   /** 'prompt' (default) is a timed instruction set; 'minigame' has its own mechanic and component. */
   kind?: 'prompt' | 'minigame';
+  /** Marks a game as a closing ritual — shown in the ritual tier, not the prompt tier. */
+  closingRitual?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -167,6 +168,14 @@ export function revealText(game: GameId, round: CloserRound): string {
 /** The warm line to show at close (peak-end). */
 export function warmLine(game: GameId): string {
   return GAMES[game].warm;
+}
+
+/** The anchor game id — the designated closing ritual. */
+export const ANCHOR_ID: GameId = 'anchor';
+
+/** True if the game is marked as a closing ritual. */
+export function isClosingRitual(game: GameId): boolean {
+  return GAMES[game].closingRitual === true;
 }
 
 /** Pick up to `count` games that fit the phone count. If twoDevice is false,

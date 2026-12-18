@@ -42,6 +42,8 @@ const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 
 const JOURNEYS = [
   'tests/net/two-phones.journey.mjs',
+  'tests/net/cascade-two-phones.journey.mjs',
+  'tests/net/pulse-two-phones.journey.mjs',
   'tests/net/hot-cold-two-phones.journey.mjs',
   'tests/net/trade-two-phones.journey.mjs',
   'tests/net/blind-draw-two-phones.journey.mjs',

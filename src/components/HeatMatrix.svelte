@@ -267,7 +267,7 @@
   }
   .mx-line b {
     font: 600 15px/1 var(--serif, Georgia, serif);
-    color: var(--ink, #f2efff);
+    color: var(--ink);
     margin-right: 3px;
   }
 
@@ -348,8 +348,8 @@
     background: linear-gradient(
       180deg,
       rgba(255, 217, 168, 0.15),
-      var(--ember, #ff7a3d) 22%,
-      var(--pink, #ff5273) 78%,
+      var(--ember) 22%,
+      var(--pink) 78%,
       rgba(255, 82, 115, 0.12)
     );
     box-shadow: 0 0 12px rgba(255, 122, 61, 0.7), 0 0 30px rgba(255, 82, 115, 0.3);
@@ -367,7 +367,7 @@
     place-items: center;
     font: 700 11px/1 system-ui, sans-serif;
     color: #2a0f06;
-    background: radial-gradient(circle at 34% 30%, #ffd9a8, var(--ember, #ff7a3d) 55%, #b8410f);
+    background: radial-gradient(circle at 34% 30%, #ffd9a8, var(--ember) 55%, #b8410f);
     box-shadow: 0 0 0 4px rgba(255, 122, 61, 0.16), 0 0 18px rgba(255, 122, 61, 0.65);
   }
 
@@ -550,7 +550,7 @@
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.05);
-    color: var(--ink, #f2efff);
+    color: var(--ink);
     font: 600 12px/1 inherit;
     white-space: nowrap;
     cursor: pointer;

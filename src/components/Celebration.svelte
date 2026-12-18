@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { MODES } from '../lib/game.svelte';
+  import { buildFinaleLines, shareRecapPng } from '../lib/record/recap';
+  import { bumpComprehension } from '../lib/instrument/session-counters';
   /** Internal mode ids leaked into copy ('mixup'); always show the display name. */
   const modeName = (m: string) => MODES.find((x) => x.id === m)?.name ?? m;
   import { onMount } from 'svelte';
@@ -130,6 +132,40 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
+
+  // ---- finale share (plan 05 §5, task 419) ----
+  // The record screen's recap template, rebuilt from tonight's counted slice
+  // only: counts and dates leave the phone — never names, card text, keeper
+  // label, or outcome sentences (those carry card content). One card at a time:
+  // `sharing` gates the button so a double tap can never double-share.
+  let sharing = $state(false);
+  let shareMsg = $state('');
+
+  async function shareTonight() {
+    if (sharing || !recap) return;
+    sharing = true;
+    shareMsg = '';
+    try {
+      const outcome = await shareRecapPng(
+        buildFinaleLines({
+          cards: recap.cards,
+          skips: recap.skips,
+          tokens: recap.tokens.a + recap.tokens.b, // combined: the night record keeps no turn history
+          nights,
+        }),
+        { filename: 'ember-tonight.png', shareTitle: 'Ember — tonight' },
+      );
+      if (outcome === 'shared' || outcome === 'downloaded') {
+        // #48 observation — the same aggregate recapShares counter Kept bumps
+        bumpComprehension('recapShares');
+      }
+      shareMsg = outcome === 'shared' ? 'Shared.' : outcome === 'downloaded' ? 'Downloaded the card.' : '';
+    } catch {
+      shareMsg = 'Could not make the card here — the night is safe on this phone.';
+    } finally {
+      sharing = false;
+    }
+  }
 </script>
 
 <div class="wrap enter">
@@ -233,6 +269,25 @@
       <button class="btn btn-ghost" onclick={onHome}>Change the mode</button>
       <button class="btn btn-primary" onclick={onAgain}>Keep going</button>
     </div>
+    {#if recap}
+      <button
+        class="btn btn-ghost share"
+        type="button"
+        data-testid="finale-share"
+        onclick={shareTonight}
+        disabled={sharing}
+        aria-busy={sharing}
+        title="share tonight as a card image — counts and dates only: no names, no card text, nothing private leaves the phone"
+      >
+        {sharing ? 'Making the card…' : 'Share tonight'}
+      </button>
+      {#if shareMsg}
+        <!-- Plain visible status: Celebration is deliberately NOT in the
+             live-region allowlist (tests/live-region-policy.test.mjs) — one
+             polite region per screen, and this screen has none yet. -->
+        <p class="share-msg dim" data-testid="finale-share-msg">{shareMsg}</p>
+      {/if}
+    {/if}
     {#if nights >= 1}
       <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
         Write our story down
@@ -323,4 +378,6 @@
   .s-boundary { font-size: clamp(12px, 1.6vmin, 14px); font-style: italic; margin-top: 2px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
   .export { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
+  .share { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
+  .share-msg { font-size: clamp(12px, 1.6vmin, 14px); margin-top: -4px; }
 </style>

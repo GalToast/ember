@@ -8,6 +8,7 @@
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -119,10 +120,8 @@ await page.waitForFunction(() => { try { const k = JSON.parse(localStorage.getIt
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  // warm landing comes first (peak-end): finish it to reach the celebration
-  const finishBtn = page.getByTestId('finish');
-  if (await finishBtn.count()) await finishBtn.click();
-  await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 10000 });
+  // warm landing comes first (peak-end), then the anchor closing ritual, then celebration
+  await finishToCelebration(page);
   const finStats = (await page.getByTestId('finale-recap-stats').textContent()) || '';
   check('finale shows the recap stats', /3 cards\b/.test(finStats), finStats.slice(0, 60));
   check('finale stats never say NaN', !/NaN/.test(finStats));

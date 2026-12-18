@@ -37,12 +37,13 @@
   } from '../../lib/minigames/blind-draw';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let round: Round = $state(initRound(Math.floor(Math.random() * 1000)));
   let draft: Stroke = $state([]);
   let drawing = $state(false);
   let warmth = $state(0);
+  let awardedRun = -1;
 
   const path = $derived(toSvgPoints(draft));
   const aPath = $derived(round.a ? toSvgPoints(round.a) : '');
@@ -57,6 +58,7 @@
     round = beginRun(Math.floor(Math.random() * 1000));
     draft = [];
     warmth = 0;
+    awardedRun = -1;
   };
 
   const begin = () => {
@@ -142,6 +144,13 @@
   });
 
   const spendGlimpse = () => (round = useGlimpse(round));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (round.phase !== 'end' || awardedRun === round.seed) return;
+    awardedRun = round.seed;
+    oncomplete?.();
+  });
 </script>
 
 <div class="bd mg-shell" data-testid="blind-draw" data-phase={round.phase}>
@@ -325,14 +334,14 @@
   .glimpse { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--edge-strong);
     background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
   .glimpse:disabled { opacity: 0.45; cursor: default; }
-  .flashing { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .flashing { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
   .ink.glimpse-ink { stroke: var(--glimpse-ink); stroke-dasharray: 3 2; }
   .legend { margin: 2px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--ink-dim); }
   .key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
   .key.theirs { border-top-style: dashed; border-color: var(--ink-theirs-key); }
   .key.yours { border-color: var(--ember); }
   .best { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
-  .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .goal { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
   .outcome { margin: 0; text-align: center; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
 
   .score { margin: 6px 0 0; text-align: center; font-size: clamp(40px, 11vmin, 64px); font-weight: 800; line-height: 1; }

@@ -239,7 +239,7 @@
   .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
   .hint { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
-  .note { margin: 0; text-align: center; font-size: 12px; color: var(--gold, #ffc46b); }
+  .note { margin: 0; text-align: center; font-size: 12px; color: var(--gold); }
 
   .dials { display: flex; flex-direction: column; gap: 12px; }
   .dial { display: flex; flex-direction: column; gap: 6px; }

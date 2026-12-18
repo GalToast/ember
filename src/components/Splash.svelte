@@ -12,7 +12,7 @@
     <h1 class="display">Get close.</h1>
     <p>
       This game is played in close contact — ideally <em>cuddled or spooned</em>.
-      The phone is the deck; the TV is the stage; the two of you are the whole point.
+      The phone is the deck; fullscreen gives you a stage; the two of you are the whole point.
       Every card is an invitation. Skipping is always free. Ending warm is the only rule.
     </p>
     <button class="sample" type="button" data-testid="splash-sample" aria-pressed={sampleFlipped} onclick={() => (sampleFlipped = true)}>

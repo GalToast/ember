@@ -226,41 +226,41 @@
 <style>
   .record { display: flex; flex-direction: column; gap: 16px; padding: 20px 18px 32px; height: 100%; overflow-y: auto; }
   .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { background: none; border: 1px solid var(--edge, rgba(255,255,255,0.16)); border-radius: 12px; color: inherit; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 44px; }
-  .meta { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim, rgba(255,255,255,0.6)); }
+  .exit { background: none; border: 1px solid var(--edge); border-radius: 12px; color: inherit; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 44px; }
+  .meta { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   h1 { margin: 4px 0 0; font-size: 30px; line-height: 1.1; }
-  .lede { margin: 0; color: var(--ink-dim, rgba(255,255,255,0.65)); font-size: 13.5px; }
+  .lede { margin: 0; color: var(--ink-dim); font-size: 13.5px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 14px; background: var(--glass, rgba(255,255,255,0.05)); border: 1px solid var(--edge, rgba(255,255,255,0.1)); }
+  .stat { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); }
   .stat .n { font-size: 26px; font-weight: 800; line-height: 1; }
-  .stat .l { font-size: 11.5px; color: var(--ink-dim, rgba(255,255,255,0.6)); }
-  .book h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim, rgba(255,255,255,0.6)); margin: 0 0 8px; }
+  .stat .l { font-size: 11.5px; color: var(--ink-dim); }
+  .book h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 8px; }
   .book ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .book li { font-size: 13.5px; }
-  .book .kind { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim, rgba(255,255,255,0.5)); margin-right: 6px; }
-  .book .note { color: var(--ink-dim, rgba(255,255,255,0.75)); font-style: italic; }
-  .empty { font-size: 13px; color: var(--ink-dim, rgba(255,255,255,0.55)); margin: 0; }
-  .shelf h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim, rgba(255,255,255,0.6)); margin: 0 0 8px; }
+  .book .kind { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); margin-right: 6px; }
+  .book .note { color: var(--ink-dim); font-style: italic; }
+  .empty { font-size: 13px; color: var(--ink-dim); margin: 0; }
+  .shelf h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 8px; }
   .shelf ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .shelf-row { display: flex; gap: 12px; align-items: flex-end; }
   .mini-tower { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 22px; align-items: center; }
-  .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px; background: var(--glass, rgba(255,255,255,0.14)); border: 1px solid var(--edge, rgba(255,255,255,0.12)); }
-  .mini-tower .tile-more { font-size: 9px; color: var(--ink-dim, rgba(255,255,255,0.55)); }
+  .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px; background: var(--glass); border: 1px solid var(--edge, rgba(255,255,255,0.12)); }
+  .mini-tower .tile-more { font-size: 9px; color: var(--ink-dim); }
   .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
   .shelf-date { font-weight: 700; }
-  .badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--edge, rgba(255,255,255,0.2)); color: var(--ink-dim, rgba(255,255,255,0.7)); }
-  .counts { color: var(--ink-dim, rgba(255,255,255,0.75)); }
-  .reframe { font-style: italic; color: var(--ink-dim, rgba(255,255,255,0.65)); flex-basis: 100%; }
+  .badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--edge); color: var(--ink-dim); }
+  .counts { color: var(--ink-dim); }
+  .reframe { font-style: italic; color: var(--ink-dim); flex-basis: 100%; }
   .scars { display: inline-flex; gap: 3px; flex-basis: 100%; }
   .scar { width: 10px; height: 10px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.45); background: #7a5a2e; }
   .scar.h-mid { background: #9a4d22; }
   .scar.h-high { background: #7c2d1e; box-shadow: inset 0 0 0 1px rgba(232,135,58,0.7); }
   .note-row { display: flex; flex-direction: column; gap: 6px; }
-  .note-row label { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.6)); }
-  .note-row input { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge, rgba(255,255,255,0.14)); background: var(--glass, rgba(255,255,255,0.05)); color: inherit; font: inherit; }
-  .note-row button { align-self: flex-start; padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 0; background: var(--ember, #ff6b3d); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
+  .note-row label { font-size: 12px; color: var(--ink-dim); }
+  .note-row input { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge); background: var(--glass); color: inherit; font: inherit; }
+  .note-row button { align-self: flex-start; padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 0; background: var(--ember); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
   .saved { font-size: 12px; color: var(--good, #7ec98a); }
   .share-row { display: flex; align-items: center; gap: 12px; }
-  .share-row button { padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 1px solid var(--edge, rgba(255,255,255,0.16)); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-  .foot { font-size: 11.5px; color: var(--ink-dim, rgba(255,255,255,0.5)); margin: 4px 0 0; }
+  .share-row button { padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+  .foot { font-size: 11.5px; color: var(--ink-dim); margin: 4px 0 0; }
 </style>

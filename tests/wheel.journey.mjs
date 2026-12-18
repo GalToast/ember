@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -150,7 +151,7 @@ const SEGMENT_OUTCOME = {
     await page.waitForSelector('[data-testid="wheel-end-confirm"]', { state: 'visible', timeout: 5000 });
     check('end-night outcome asks for confirmation', (await page.getByTestId('wheel-end-confirm').count()) === 1);
     await page.getByTestId('wheel-end-yes').click();
-    if (await page.getByTestId('finish').count()) await page.getByTestId('finish').click();
+    await finishToCelebration(page).catch(() => {});
   }
   
   // The wheel screen must close for all segments

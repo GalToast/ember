@@ -13,6 +13,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -90,11 +91,8 @@ async function beginNight(page) {
     await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   }
   const finish = page.getByTestId('finish');
-  if (await finish.count()) {
-    check('warm landing card is dealt before the finale', true);
-    await finish.click();
-    await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
-  }
+  if (await finish.count()) check('warm landing card is dealt before the finale', true);
+  await finishToCelebration(page).catch(() => {});
   check('finale renders', (await page.getByTestId('celebration').count()) === 1);
 
   const finale = (await page.getByTestId('celebration').innerText()).replace(/\s+/g, ' ');

@@ -33,7 +33,7 @@ export type Screen =
   /** the shoot round; its payoff is a real card dealt by the app's own card flow */
   | { type: 'shoot'; mode: ShootMode; stage: ShootStage; shotCount: number; returnTo: Screen }
   /** a closeness/teamwork/togetherness round; it never consumes a card */
-  | { type: 'closer'; game: GameId; stage: CloserStage; round: CloserRound; needsReveal: boolean; returnTo: Screen }
+  | { type: 'closer'; game: GameId; stage: CloserStage; round: CloserRound; needsReveal: boolean; returnTo: Screen; closing?: boolean }
   /** the naughty wheel: the reducer picks the segment, the spin lands it, the segment decides what happens */
   | { type: 'wheel'; stage: WheelStage; targetId: WheelSegmentId; landedId: WheelSegmentId | null; returnTo: Screen };
 

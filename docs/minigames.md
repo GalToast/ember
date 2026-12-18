@@ -1,11 +1,11 @@
 # Minigames: real gameplay inside Ember
 
-Seven of the eleven games in `content/games.json` are now **minigames** (`kind: "minigame"`): A Life, Cascade,
-Signal, Blind Draw, Hot & Cold, Trade and Stack — each a structured run (goal → announced acts → per-beat feedback →
-named win/lose) with its own pure reducer under `src/lib/minigames/`. The other four
-(`hold-thought`, `compliment-rally`, `one-thing`, `anchor`) are still timed-instruction
+Eight of the ten games in `content/games.json` are now **minigames** (`kind: "minigame"`): A Life, Cascade,
+Signal, Blind Draw, Hot & Cold, Trade, Stack, and Compliment Rally — each a structured run (goal → announced acts → per-beat feedback →
+named win/lose) with its own pure reducer under `src/lib/minigames/`. The other two
+(`hold-thought`, `anchor` with `closingRitual: true`) are timed-instruction
 prompt-games run through the `src/lib/closer.ts` stage machine (`intro → running → reveal → warm`); they have
-no state to win, lose, choose, hide, or reveal. (Measured against `origin/ci/journey-gate` @ 176ed19, 2026-12-17.)
+no state to win, lose, choose, hide, or reveal. (Measured 2026-12-18.)
 
 This document defines what a legitimate Ember minigame is, specifies three of them, and records the rails
 every one of them must honour. Code lands in `src/lib/minigames/` behind the same entry point the twelve
@@ -59,11 +59,12 @@ how the two of you would actually move through one. That is a game only if it ha
 4. **A replay with memory.** The categories you split on are the anchors: next life they come back.
 
 The exposure is computed, never judged: alignment per category, silent chapters, never-disagreed categories,
-final resources — every line carries its sample size, and the ending is a question, not a score.
+and how the life ended. Count-based lines carry their sample size; the hidden ledger shows no resource numbers
+(owner decision 2026-12-18), and the ending is a question, not a score.
 
-**Status: core shipped and tested** (`tests/life.test.mjs`, 46 assertions: two losses, the J-curve taking
-lives only after 66, objective tension across the deal, determinism, clamps, and the exposure's denominators).
-The surface (chapter card, secret halves, resource meters, the life's record) is the next commit.
+**Status: shipped and tested** (`tests/life.test.mjs`: two losses, the J-curve taking lives only after 66,
+objective tension across the deal, determinism, clamps, and the exposure's denominators). The surface is the
+chapter card, the secret halves, and the life's record (no resource meters — see `docs/a-life-tone.md`).
 
 ## Spec 1 — Signal (cooperative deduction, hidden information)
 
@@ -268,14 +269,14 @@ That leaves the twelve placeholders reduced to zero, and seven games that each p
 | **Hot & Cold** | **shipped** — 69 reducer assertions + 51 journey assertions; shared tap pocket, 3 rounds, hider rung stake, win/lose |
 | **Trade** | **shipped** — 73 reducer assertions + 20 journey assertions; 3 rounds, secret values, 3 acts with shrinking negotiation clocks (60s→45s→30s), goal 16 combined points, win/lose |
 | **Stack** | **shipped** — 66 reducer assertions (`tests/stack.test.mjs`) + `tests/stack.journey.mjs`; 3 acts × 30 s (80/104/128 BPM), tower 8→12, together bonus +3, win/lose |
-| the four prompt-games | still live (`hold-thought`, `compliment-rally`, `one-thing`, `anchor`); retired one per replacement above |
+| **Compliment Rally** | **shipped** — reducer assertions (`tests/compliment-rally.test.mjs`); 60s rally, heat 1–3, best-line reveal, win/lose |
+| the two prompt-games | still live (`hold-thought`, `anchor` with `closingRitual: true`); retired one per replacement above |
 
-*Counts re-measured 2026-12-17 by running the six unit suites at `176ed19`; journey counts from the same tip's
-journey suites.*
+*Counts re-measured 2026-12-18 by running the unit suites; journey counts from the same tip.*
 
 ### A Life: content depth
 
-`life.ts` now ships **60 events** (measured 2026-12-17, `EVENTS.length === 60`) spread across 14 chapter-slots,
+`life.ts` now ships **100 events** (measured 2026-12-18, `EVENTS.length === 100`) spread across 14 chapter-slots,
 so a second life no longer repeats only the first fifteen. Replay variety is still governed by how many
 events are reachable per age/chapter; more stage-specific texture (a first flat, a diagnosis, a parent's
 funeral, a grandchild) remains the single highest-value writing task for this mode.

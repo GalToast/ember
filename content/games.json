@@ -94,41 +94,6 @@
       "suggests": []
     },
     {
-      "id": "compliment-rally",
-      "name": "Compliment Rally",
-      "group": "closeness",
-      "players": 1,
-      "seconds": 60,
-      "intro": "Each compliment must add a new detail. Build a rally of specific praise.",
-      "warm": "The one you'll keep: {best line}.",
-      "touch": false,
-      "needsReveal": false,
-      "prompts": [
-        {
-          "at": 0,
-          "text": "Give one specific compliment."
-        },
-        {
-          "at": 30,
-          "text": "Add a detail to your partner's compliment."
-        }
-      ],
-      "suggests": []
-    },
-    {
-      "id": "one-thing",
-      "name": "One Thing at a Time",
-      "group": "closeness",
-      "players": 1,
-      "seconds": 90,
-      "intro": "Your move — one small tender thing. Then swap. No stacking.",
-      "warm": "Small things, on repeat. That's the whole secret.",
-      "touch": false,
-      "needsReveal": false,
-      "prompts": [],
-      "suggests": []
-    },
-    {
       "id": "hot-cold",
       "name": "Hot & Cold",
       "group": "togetherness",
@@ -157,6 +122,20 @@
       "suggests": []
     },
     {
+      "id": "compliment-rally",
+      "name": "Compliment Rally",
+      "group": "closeness",
+      "players": 1,
+      "seconds": 60,
+      "kind": "minigame",
+      "intro": "Each compliment must add a new detail. Build a rally of specific praise.",
+      "warm": "The one you'll keep: {best line}.",
+      "touch": false,
+      "needsReveal": false,
+      "prompts": [],
+      "suggests": []
+    },
+    {
       "id": "anchor",
       "name": "The Anchor",
       "group": "togetherness",
@@ -166,6 +145,7 @@
       "warm": "You said it, and you held on.",
       "touch": true,
       "needsReveal": false,
+      "closingRitual": true,
       "prompts": [],
       "suggests": []
     }

@@ -32,8 +32,10 @@ const ART: ArtMap = ART_MODULE;
 /** Card id -> staged filename, e.g. 'EXJ-003' -> '../art-local/EXJ-003.webp' */
 const BY_CARD: Record<string, () => Promise<{ default: string }>> = {};
 for (const [path, load] of Object.entries(ART)) {
-  const m = path.match(/([A-Z]{3}-\d{3})\.webp$/);
-  if (m) BY_CARD[m[1]] = load;
+  // Staged files use the short upper-case id (EXA-001) except inferno, whose
+  // deck id is already the filename id (inferno-001). Accept both shapes.
+  const m = path.match(/([^/\\]+)\.webp$/);
+  if (m && /^(?:[A-Z]{3}-\d{3}|inferno-\d{3})$/.test(m[1])) BY_CARD[m[1]] = load;
 }
 
 /**

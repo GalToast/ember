@@ -10,6 +10,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -123,9 +124,7 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await endBtn.click();
   await waitTestId(page, 'end-confirm-yes');
   await page.getByTestId('end-confirm-yes').click();
-  await waitTestId(page, 'finish');
-  await page.getByTestId('finish').click();
-  await waitTestId(page, 'celebration');
+  await finishToCelebration(page, { timeout: WAIT }).catch(() => {});
   check('celebration reached', await page.getByTestId('celebration').count() === 1);
   const relLine = await page.getByTestId('release-line').textContent() || '';
   check('celebration names the mutual last move', /last move together/.test(relLine), relLine);

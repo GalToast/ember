@@ -32,12 +32,14 @@
   } from '../../lib/minigames/signal';
   import EmberThread from '../EmberThread.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(4);
+  let awardedRun = -1;
   let g: SignalState = $state(initSignal(4));
 
   const start = () => {
+    awardedRun = -1;
     seed = Math.floor(Math.random() * 1e6);
     g = beginSignal(initSignal(seed), seed);
   };
@@ -49,6 +51,13 @@
   const hidden = $derived(hiddenForRound(g.roundIndex));
 
   const set = (dial: Dial, value: number) => (g = setDial(g, dial, value));
+
+  // Fire oncomplete once per natural completion (phase === 'end'), not on again/restart
+  $effect(() => {
+    if (g.phase !== 'end' || awardedRun === seed) return;
+    awardedRun = seed;
+    oncomplete?.();
+  });
 </script>
 
 <div class="sig mg-shell" data-testid="signal" data-phase={g.phase}>
@@ -163,7 +172,7 @@
   .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
   .prompt.small { font-size: 14px; color: var(--ink-dim); }
-  .evidence { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--gold, #ffc46b); }
+  .evidence { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--gold); }
   .evidence .infer { display: block; margin-top: 2px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 
   .dials { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; }
@@ -186,7 +195,7 @@
   .row.head .vals, .row.head .pts { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
   .gap { margin: 6px 0 0; font-size: 15px; text-align: center; }
 
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #ffc46b); }
+  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .big { margin: 0; font-size: clamp(52px, 14vmin, 88px); font-weight: 800; line-height: 1; }
   .of { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }

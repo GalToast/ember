@@ -14,6 +14,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 // PW_ROOT: the shared box installs Playwright under semantic-explorer; override with
 // PW_ROOT when running elsewhere. See AGENTS/README for the shared-tooling convention.
@@ -147,7 +148,7 @@ const waitCardChange = async (prev, ms = 10000) => {
     if (await yes.count()) await yes.click();
     await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   }
-  if (await page.getByTestId('finish').count()) { await page.getByTestId('finish').click(); await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}); }
+  await finishToCelebration(page).catch(() => {});
   check('finale renders', (await page.getByTestId('celebration').count()) === 1);
 
   const reveal = page.getByTestId('seed-reveal');

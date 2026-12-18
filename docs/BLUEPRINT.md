@@ -16,7 +16,7 @@ Three layers, one product:
 | layer | what it is | time scale | state |
 |---|---|---|---|
 | **A night** | setup → draw cards → play → close | one evening | shipped, 22 journey suites |
-| **Games** | self-contained mechanics played between cards | 2–15 min | 2 shipped, 4 specified |
+| **Games** | self-contained mechanics played between cards | 2–15 min | 7 shipped + 4 prompts |
 | **A life** | a whole shared life, one decision per chapter | 15–25 min, replayable | shipped, 51 reducer assertions |
 
 The layers share three things and only three: **the same two players**, **the same consent gate**, and
@@ -120,15 +120,14 @@ to 84 now ends apart at 66, and the record says why.
 
 | content | count | authority |
 |---|---|---|
-| cards | 1,400 (7 decks) | JSON, linted: cap, soften, type, anatomy scoping, near-dupes, quote-sense |
-| life chapters | 15 events across 5 stages | `life.ts`; each with two options, effects and a style |
-| prompt games | 12 (`kind` absent = prompt) | `games.json`, being retired |
-| real games | **3 shipped** (A Life, Cascade, Blind Draw), 3 specified | roster + registry |
+| cards | 1,820 (8 decks) | JSON, linted: cap, soften, type, anatomy scoping, near-dupes, quote-sense |
+| life chapters | 100 events across 5 stages (20/stage) | `life.ts`; each with two options, effects and a style |
+| prompt games | 4 (`kind` absent = prompt) | `games.json`, being retired |
+| real games | **7 shipped** (A Life, Blind Draw, Signal, Cascade, Trade, Hot & Cold, Stack) | roster + registry |
 
-**The content gap, paid 2026-11-30:** the deck is now **60 chapters** — the fifteen that carried the spine and
-forty-five that carry a life's texture (a stairlift for a parent, a job that is safe and quietly unbearable,
-the last years). Depth is a test, not a claim: unique ids, ≥12 per stage, two options each, effects within
-±3, text under 120 characters.
+**The content gap, paid:** A Life now carries **100 events across 5 stages (20 per stage)** — the original spine
+plus texture (a stairlift for a parent, a job that is safe and quietly unbearable, the last years). Depth is a
+test, not a claim: unique ids, ≥12 per stage, two options each, effects within ±3, text under 120 characters.
 
 ## 7. Decisions this document does not make for us
 
@@ -177,7 +176,7 @@ Not more features. Six things, in order:
 2. **Every game ends in a card or a choice that matters.** No game is a detour; each hands something back
    (D2).
 3. **The hub is honest.** Real games, clearly; prompts, clearly; nothing filler pretending to be a game.
-4. **The content is deep enough to be replayed.** 40–60 life chapters, 6 real games with distinct mechanics.
+4. **The content is deep enough to be replayed.** 100 life events across 5 stages, 7 real games with distinct mechanics.
 5. **The exposures are sentences a therapist would recognise.** Counted, specific, never a verdict.
 6. **The proof is boring.** One bundle hash from reducer to APK to device, every time, on the record.
 

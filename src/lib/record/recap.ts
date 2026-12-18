@@ -38,6 +38,44 @@ export function buildRecapLines(stats: CounterState, book: Book, maxKept = 5): R
   return { title: 'the record', stats: statLines, kept, footer };
 }
 
+export type FinaleSlice = {
+  /** cards drawn tonight — a count, never card content */
+  cards: number;
+  /** skip allowance left tonight (the night's skip budget, counted down) */
+  skips: number;
+  /** unspent request tokens, combined across both seats. The night record keeps
+   *  no turn history, so a per-seat split cannot be attributed honestly here —
+   *  combined counts only (same rule as the finale's split: null). */
+  tokens: number;
+  /** how many nights this couple has played (1 = first night) */
+  nights: number;
+  /** tonight's date, ISO yyyy-mm-dd; missing/invalid falls back to today (UTC) */
+  nightDate?: string;
+};
+
+/**
+ * Finale variant of the recap card (plan 05 §5, task #419): the same
+ * RecapLines template the record screen renders, built from tonight's counted
+ * slice alone. HARD RAIL: counts and dates only — no partner names, no card
+ * text, no kept notes, nothing beyond the aggregates the finale already shows.
+ * buildRecapLines stays the record screen's builder, untouched.
+ */
+export function buildFinaleLines(finale: FinaleSlice): RecapLines {
+  const num = (v: number) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  const cards = num(finale.cards);
+  const skips = num(finale.skips);
+  const tokens = num(finale.tokens);
+  const nights = num(finale.nights);
+  const statLines: string[] = [`${cards} card${cards === 1 ? '' : 's'} tonight`];
+  if (skips > 0) statLines.push(`${skips} skip${skips === 1 ? '' : 's'} left`);
+  if (tokens > 0) statLines.push(`${tokens} request${tokens === 1 ? '' : 's'} unspent`);
+  if (nights >= 2) statLines.push(`${nights} nights in all`);
+  const date = finale.nightDate && /^\d{4}-\d{2}-\d{2}$/.test(finale.nightDate)
+    ? finale.nightDate
+    : day(Date.now());
+  return { title: 'tonight', stats: statLines, kept: [], footer: `Counted, never graded · ${date}` };
+}
+
 /** Render the recap lines to a PNG blob (1080×1350 story card). */
 export function renderRecapPng(lines: RecapLines): Promise<Blob> {
   const W = 1080, H = 1350;
@@ -109,15 +147,21 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
 
 export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled';
 
+/** Delivery options for shareRecapPng. Defaults keep the record screen's
+ *  behaviour byte-identical; the finale passes its own name/title. */
+export type ShareOpts = { filename?: string; shareTitle?: string };
+
 /** Share via the native sheet when files are shareable; else download. A
  *  deliberate cancel (AbortError) is final — never fall through to download. */
-export async function shareRecapPng(lines: RecapLines): Promise<ShareOutcome> {
+export async function shareRecapPng(lines: RecapLines, opts: ShareOpts = {}): Promise<ShareOutcome> {
+  const filename = opts.filename ?? 'ember-record.png';
+  const shareTitle = opts.shareTitle ?? 'Ember — the record';
   const blob = await renderRecapPng(lines);
-  const file = new File([blob], 'ember-record.png', { type: 'image/png' });
+  const file = new File([blob], filename, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
   if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ title: 'Ember — the record', text: lines.footer, files: [file] });
+      await nav.share({ title: shareTitle, text: lines.footer, files: [file] });
       return 'shared';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
@@ -127,7 +171,7 @@ export async function shareRecapPng(lines: RecapLines): Promise<ShareOutcome> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'ember-record.png';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();

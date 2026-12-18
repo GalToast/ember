@@ -1023,13 +1023,13 @@ export interface Objective {
 }
 
 export const OBJECTIVES: Objective[] = [
-  { id: 'savings', text: 'Finish the life with money at 7 or more.', kind: 'resource', resource: 'money', min: 7 },
-  { id: 'rest', text: 'Finish the life with energy at 6 or more.', kind: 'resource', resource: 'energy', min: 6 },
-  { id: 'warmth', text: 'Finish the life with closeness at 8 or more.', kind: 'resource', resource: 'closeness', min: 8 },
-  { id: 'calm', text: 'Finish the life with friction at 3 or less.', kind: 'resource', resource: 'friction', min: 3 },
-  { id: 'family', text: 'Agree about family at least twice.', kind: 'align', category: 'family', min: 2 },
-  { id: 'house', text: 'Agree about the home at least twice.', kind: 'align', category: 'home', min: 2 },
-  { id: 'play', text: 'Agree about play at least twice.', kind: 'align', category: 'play', min: 2 },
+  { id: 'savings', text: 'Finish the life with money to spare.', kind: 'resource', resource: 'money', min: 7 },
+  { id: 'rest', text: 'Finish the life with energy to spare.', kind: 'resource', resource: 'energy', min: 6 },
+  { id: 'warmth', text: 'Finish the life close to each other.', kind: 'resource', resource: 'closeness', min: 8 },
+  { id: 'calm', text: 'Finish the life with little friction between you.', kind: 'resource', resource: 'friction', min: 3 },
+  { id: 'family', text: 'Agree about family more than once.', kind: 'align', category: 'family', min: 2 },
+  { id: 'house', text: 'Agree about the home more than once.', kind: 'align', category: 'home', min: 2 },
+  { id: 'play', text: 'Agree about play more than once.', kind: 'align', category: 'play', min: 2 },
 ];
 
 const TENSE: Array<[string, string]> = [
@@ -1386,8 +1386,9 @@ export function profileOf(state: LifeState): Profile {
       `You never once disagreed about ${tight.map((l) => CAT_LABEL[l.category]).join(' or ')} — ${chapters} chapter${chapters === 1 ? '' : 's'} of it.`,
     );
   }
-  if (state.resources.friction >= 8) exposures.push(`You ended at friction ${state.resources.friction} of 10.`);
-  else if (state.resources.closeness >= 8) exposures.push(`You ended at closeness ${state.resources.closeness} of 10.`);
+  // The ledger stays hidden: a resource state is said in words, never as a number.
+  if (state.resources.friction >= 8) exposures.push('You ended with friction still between you.');
+  else if (state.resources.closeness >= 8) exposures.push('You ended close — the kind that had to be kept up.');
   if (!exposures.length) exposures.push('Nothing dominated. You moved through a life without a pattern that owns you.');
 
   let question = 'What did this life get right about you two?';

@@ -10,10 +10,11 @@
  * Run: node --experimental-strip-types --no-warnings tests/status-md.test.mjs
  */
 import { strict as assert } from 'node:assert';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseMarkers, headAncestry, countsAgreement } from '../scripts/check-status.mjs';
+import { parseMarkers, headAncestry, countsAgreement, linksResolve, proseCountsAgreement } from '../scripts/check-status.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let pass = 0;
@@ -68,6 +69,129 @@ ok('countsAgreement fails on non-JSON marker', badJson.ok === false && /not vali
 // Missing marker must fail.
 const noMarker = countsAgreement({}, matchReg);
 ok('countsAgreement fails when marker missing', noMarker.ok === false && /no status:counts marker/.test(noMarker.detail));
+
+// --- fixtures: linksResolve + proseCountsAgreement ---------------------------
+
+const fixtureRoot = mkdtempSync(path.join(tmpdir(), 'ember-status-md-'));
+const fixtureReadme = path.join(fixtureRoot, 'README.md');
+const fixtureBlueprint = path.join(fixtureRoot, 'docs/BLUEPRINT.md');
+const fixtureStatus = path.join(fixtureRoot, 'docs/STATUS.md');
+mkdirSync(path.join(fixtureRoot, 'docs/plans/nested'), { recursive: true });
+writeFileSync(path.join(fixtureRoot, 'docs/guide.md'), '# Guide\n');
+writeFileSync(path.join(fixtureRoot, 'docs/plans/nested/a.md'), '# A\n\n[back](../../../README.md) · [web](https://example.com) · [top](#a)\n');
+
+const proseReg = {
+  decks: {
+    total: 1200,
+    byDeck: {
+      afterdark: { cards: 150, adult: true },
+      closer: { cards: 100, adult: false },
+      curious: { cards: 150, adult: true },
+      extreme: { cards: 400, adult: true },
+      inferno: { cards: 200, adult: true },
+      mindfuck: { cards: 100, adult: true },
+      slowburn: { cards: 50, adult: false },
+      spark: { cards: 50, adult: false },
+    },
+  },
+};
+
+const goodReadme = `# Fixture
+
+[guide](docs/guide.md) · [external](https://example.com)
+
+## The decks
+
+1,200 cards across eight decks (+ your own):
+
+| Deck | Heat | Cards | What it is |
+|---|---|---|---|
+| Spark | warm | 50 | x |
+| Closer | connect | 100 | x |
+| Slow Burn | flirty | 50 | x |
+| After Dark | 18+ | 150 | x |
+| Curious | 18+ | 150 | x |
+| Inferno | 18+ | 200 | x |
+| Extreme | 18+ | 400 | x |
+| Mindfuck | 18+ | 100 | x |
+| **Our Deck** | yours | ∞ | x |
+
+Historical note: the 600-card
+  extreme deck (590 failures) stays wrapped.
+
+## Next
+`;
+const goodBlueprint = `# Blueprint
+
+| content | count | authority |
+|---|---|---|
+| cards | 1,200 (8 decks) | JSON |
+`;
+const goodStatus = `# Status
+
+## State now
+
+Counts are current.
+
+## History
+
+As of 2026: 1,400 cards across 7 decks; 600-card deck.
+`;
+
+const resetFixtures = () => {
+  writeFileSync(fixtureReadme, goodReadme);
+  writeFileSync(fixtureBlueprint, goodBlueprint);
+  writeFileSync(fixtureStatus, goodStatus);
+};
+resetFixtures();
+
+const linksOk = linksResolve(fixtureRoot);
+ok('linksResolve passes on valid README + plans links', linksOk.ok === true, linksOk.detail);
+writeFileSync(fixtureReadme, `${goodReadme}\n[gone](docs/missing.md)\n`);
+const linksBad = linksResolve(fixtureRoot);
+ok('linksResolve fails on a missing relative link',
+  linksBad.ok === false && /docs\/missing\.md/.test(linksBad.detail), linksBad.detail);
+
+const proseOk = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement passes on a truthful fixture', proseOk.ok === true, proseOk.detail);
+
+resetFixtures();
+writeFileSync(fixtureReadme, goodReadme.replace('| Extreme | 18+ | 400 |', '| Extreme | 18+ | 399 |'));
+const wrongCount = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement fails on a wrong deck count',
+  wrongCount.ok === false && /Extreme cards 399 != registry 400/.test(wrongCount.detail), wrongCount.detail);
+
+resetFixtures();
+writeFileSync(fixtureReadme, goodReadme.replace('| **Our Deck**', '| Mystery | 18+ | 10 | x |\n| **Our Deck**'));
+const extraRow = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement fails on an unknown deck row',
+  extraRow.ok === false && /unknown deck row "Mystery"/.test(extraRow.detail), extraRow.detail);
+
+resetFixtures();
+writeFileSync(fixtureReadme, goodReadme.replace('| Mindfuck | 18+ | 100 | x |\n', ''));
+const missingDeck = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement fails on a missing deck row',
+  missingDeck.ok === false && /missing "mindfuck"/.test(missingDeck.detail), missingDeck.detail);
+
+resetFixtures();
+writeFileSync(fixtureBlueprint, '# Blueprint\n\n| cards | 1,200 (7 decks) | JSON |\n');
+const blueprintDrift = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement fails on BLUEPRINT cards-row drift',
+  blueprintDrift.ok === false && /BLUEPRINT\.md/.test(blueprintDrift.detail), blueprintDrift.detail);
+
+resetFixtures();
+writeFileSync(fixtureReadme, `${goodReadme}\n1,400 cards remain.\n`);
+const staleReadme = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement fails on stale README token',
+  staleReadme.ok === false && /stale token "1,400 cards"/.test(staleReadme.detail), staleReadme.detail);
+
+resetFixtures();
+writeFileSync(fixtureStatus, '# Status\n\n## State now\n\nok.\n\n## History\n\n1,400 cards.\n\n## After\n\nseven decks today.\n');
+const staleStatus = proseCountsAgreement(proseReg, fixtureRoot);
+ok('proseCountsAgreement fails on stale current STATUS token',
+  staleStatus.ok === false && /STATUS\.md \(current\): stale token "seven decks"/.test(staleStatus.detail), staleStatus.detail);
+
+rmSync(fixtureRoot, { recursive: true, force: true });
 
 // --- live-marker test (tolerant in CI) ---------------------------------------
 

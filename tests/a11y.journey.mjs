@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -210,8 +211,7 @@ async function settled(page, fn, ms = 3000) {
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 5000 });
-  await page.getByTestId('finish').click();
+  await finishToCelebration(page);
   await page.getByTestId('export-history').waitFor({ state: 'visible', timeout: 8000 });
   const expBtn = page.getByTestId('export-history');
   check('export-history present on celebration', await expBtn.count() === 1);

@@ -15,14 +15,12 @@
     carryFrom,
     mergeCarry,
     carryLine,
-    RESOURCES,
     type LifeState,
-    type Resource,
   } from '../../lib/minigames/life';
   import EmberThread from '../EmberThread.svelte';
   import { noteStorageWrite } from '../../lib/game.svelte';
 
-  let { onclose, names = { a: '', b: '' } }: { onclose: () => void; names?: { a: string; b: string } } = $props();
+  let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   // BETWEEN LIVES (D1): a COUNTS table in localStorage — never which way either of you went. The intro shows
   // what carries over and offers to wipe it; the record says when it was used.
@@ -50,17 +48,17 @@
   let seed = $state(4);
   let life: LifeState = $state(beginLife(4, loadCarry()));
 
-  // When a life ends, add its split counts to the table and deal the next life with it.
+  // When a life ends, record its split counts once and deal the next life with the carry.
   //
   // The guard is a PLAIN variable, not $state: an effect that reads `carry` and writes `carry` re-triggers
   // itself, and Svelte reports effect_update_depth_exceeded. Caught by the journey's pageerror listener, not by
   // a type check — the second life still worked, which is exactly how this kind of bug hides.
-  let persistedFor = -1;
+  let endedSeed = -1;
   $effect(() => {
-    if (life.phase !== 'end') return;
-    if (persistedFor === life.decisions.length) return;
-    persistedFor = life.decisions.length;
-    const next = mergeCarry(loadCarry(), carryFrom(life.decisions));
+    if (life.phase !== 'end' || endedSeed === seed) return;
+    endedSeed = seed;
+    const splitCounts = carryFrom(life.decisions);
+    const next = mergeCarry(loadCarry(), splitCounts);
     carry = next;
     try {
       localStorage.setItem(CARRY_KEY, JSON.stringify(next));
@@ -68,26 +66,19 @@
     } catch {
       noteStorageWrite(false);
     }
+    oncomplete?.();
+    onrecord?.({ chapters: profileOf(life).chapters, ...splitCounts });
   });
 
   const newLife = () => {
     seed = Math.floor(Math.random() * 1e6);
     veil = 'a';
+    endedSeed = -1;
     life = beginLife(seed);
   };
 
   const bothIn = $derived(life.taps.a !== null && life.taps.b !== null);
   const profile = $derived(life.phase === 'end' ? profileOf(life) : null);
-
-  const resLabel: Record<Resource, string> = {
-    closeness: 'closeness',
-    friction: 'friction',
-    energy: 'energy',
-    money: 'money',
-  };
-  const resIcon: Record<Resource, string> = { closeness: '♥', friction: '⚡', energy: '◐', money: '◈' };
-  const tone = (r: Resource, v: number) =>
-    r === 'friction' ? (v >= 7 ? 'bad' : v <= 3 ? 'good' : 'mid') : v >= 7 ? 'good' : v <= 2 ? 'bad' : 'mid';
 
   const tap = (who: 'a' | 'b', opt: 0 | 1) => {
     life = tapLife(life, who, opt);
@@ -175,15 +166,6 @@
   {:else if life.phase === 'chapter'}
     <div class="outcome" data-testid="life-outcome">
       <p class="line">{life.lastOutcome}</p>
-      <div class="meters">
-        {#each RESOURCES as r}
-          <div class="meter {tone(r, life.resources[r])}">
-            <span class="ic" aria-hidden="true">{resIcon[r]}</span>
-            <span class="val" data-testid="life-res-{r}">{life.resources[r]}</span>
-            <span class="nm">{resLabel[r]}</span>
-          </div>
-        {/each}
-      </div>
       {#if life.forcedNext === 'burnout'}<p class="forced">You have nothing left. Next chapter is not yours to choose.</p>{/if}
       {#if life.forcedNext === 'broke'}<p class="forced">The money is gone. Next chapter is not yours to choose.</p>{/if}
       <button class="primary" type="button" data-testid="life-next" onclick={advance}>Next chapter</button>
@@ -192,15 +174,6 @@
     <div class="record" data-testid="life-record">
       <p class="years" data-testid="life-years">{profile.years}</p>
       <p class="epilogue" data-testid="life-epilogue">{life.epilogue}</p>
-      <div class="meters">
-        {#each RESOURCES as r}
-          <div class="meter {tone(r, profile.resources[r])}">
-            <span class="ic" aria-hidden="true">{resIcon[r]}</span>
-            <span class="val">{profile.resources[r]}</span>
-            <span class="nm">{resLabel[r]}</span>
-          </div>
-        {/each}
-      </div>
       <h2>What this life says</h2>
       {#each profile.exposures as e}
         <p class="exposure" data-testid="life-exposure">{e}</p>
@@ -231,12 +204,12 @@
   .label { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .obj { margin: 4px 0; font-size: clamp(20px, 4.6vmin, 28px); line-height: 1.3; max-width: 24ch; }
   .hint { margin: 0; font-size: 12px; color: var(--ink-dim); max-width: 34ch; }
-  .carry { margin: 4px 0 0; max-width: 36ch; font-size: 12.5px; color: var(--gold, #ffc46b); }
+  .carry { margin: 4px 0 0; max-width: 36ch; font-size: 12.5px; color: var(--gold); }
   .ghost.small { min-height: 44px; padding: 0 14px; font-size: 12.5px; }
 
   .chapter-eye { margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   .event { margin: 2px 0 0; text-align: center; font-size: clamp(17px, 3.6vmin, 22px); line-height: 1.3; }
-  .forced { margin: 0; text-align: center; font-size: 12px; color: var(--gold, #ffc46b); }
+  .forced { margin: 0; text-align: center; font-size: 12px; color: var(--gold); }
 
   .hands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .hand { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
@@ -247,14 +220,6 @@
   .primary { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: default; }
   .primary.wide { width: 100%; }
-
-  .meters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .meter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
-  .meter .ic { font-size: 13px; color: var(--ink-dim); }
-  .meter .val { font-size: 20px; font-weight: 700; }
-  .meter .nm { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); }
-  .meter.good .val { color: var(--good, #7ec98a); }
-  .meter.bad .val { color: var(--p2, #ff3d6e); }
 
   .record { display: flex; flex-direction: column; gap: 8px; }
   .years { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }

@@ -81,6 +81,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         stage: next.screen.stage,
         round: next.screen.round,
         returnTo: next.screen.returnTo,
+        closing: next.screen.closing ?? false,
       };
       closerNeedsReveal = next.screen.needsReveal;
     }
@@ -221,7 +222,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /** the shoot round's payload; the reducer owns it, this mirrors it for rendering */
   let shootState = $state<{ mode: ShootMode; stage: ShootStage; shotCount: number; returnTo: Screen } | null>(null);
   /** the closeness round's payload; the reducer owns it, this mirrors it for rendering */
-  let closerState = $state<{ game: GameId; stage: CloserStage; round: CloserRound; returnTo: Screen } | null>(null);
+  let closerState = $state<{ game: GameId; stage: CloserStage; round: CloserRound; returnTo: Screen; closing?: boolean } | null>(null);
   /** whether the current round ends on a reveal before its warm close */
   let closerNeedsReveal = $state(false);
   /** the wheel's payload; the reducer owns the target and the landing, this mirrors it */
@@ -1184,6 +1185,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'games'}
   {#if lazyComp.games}{@const GamesHubLazy = lazyComp.games}  <GamesHubLazy
     initialRoom={bootRoom}
+    firstNight={persisted.nights.length === 0}
     onplay={(g: { id: string; seconds: number; needsReveal: boolean; players: 1 | 2 }) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={async () => {
       // A saved legacy night may be live without the new consent field. The guard
@@ -1226,11 +1228,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     ontick={() => dispatch({ type: 'CLOSER_TICK' })}
     onpickcomfort={(value: 'hands' | 'shoulder' | 'close') => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
-    onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
+    onclose={() => {
+      const endedNight = closerState?.closing === true && closerState?.stage === 'close';
+      dispatch({ type: 'CLOSER_CLOSE' });
+      if (endedNight) void wakeLock.unlock();
+    }}
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
-    onleave={() => { dispatch({ type: 'CLOSER_LEAVE' }); keep('game', (GAMES as unknown as { [k: string]: { name?: string } | undefined })[closerState?.game ?? '']?.name ?? closerState?.game ?? '', { rounds: closerState?.round?.rally ?? 0 }); }}
+    onleave={() => {
+      const c = closerState;
+      if (!c) return;
+      const game = c.game;
+      const wasClosing = c.closing === true;
+      const name = (GAMES as unknown as { [k: string]: { name?: string } | undefined })[game]?.name ?? game;
+      const rounds = c.round?.rally ?? 0;
+      dispatch({ type: 'CLOSER_LEAVE' });
+      if (wasClosing) { void wakeLock.unlock(); return; }
+      if (game !== 'life') keep('game', name, { rounds });
+    }}
     oncomplete={() => dispatch({ type: 'GAME_AWARD' })}
-    backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
+    onrecord={closerState.game === 'life' ? (counts: Record<string, number>) => keep('life', 'A Life', counts) : undefined}
+    backlabel={closerState.closing ? 'Finish the night' : nightLive() ? 'Back to the night' : 'Back to the games'}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'wheel' && wheelState}
   {#if lazyComp.wheel}{@const WheelLazy = lazyComp.wheel}  <WheelLazy
@@ -1318,6 +1335,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
   .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
+  /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
+     Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
+  .econ-hint button { position: relative; background: none; border: 0; padding: 0; color: var(--ember-soft); font: inherit; font-weight: 700; cursor: pointer; }
+  .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
   .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {

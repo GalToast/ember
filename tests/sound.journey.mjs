@@ -8,6 +8,7 @@
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -103,9 +104,7 @@ const waitCardChange = async (prev, ms = 10000) => {
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
-  await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await page.getByTestId('finish').click();
-  await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+  await finishToCelebration(page).catch(() => {});
   check('celebration reached (swell fired without error)', await page.getByTestId('celebration').count() === 1);
 
   check('zero console/page errors overall', errors.length === 0, errors[0] || '');

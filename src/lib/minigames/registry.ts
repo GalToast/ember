@@ -18,23 +18,29 @@ import Signal from '../../components/minigames/Signal.svelte';
 import HotCold from '../../components/minigames/HotCold.svelte';
 import Trade from '../../components/minigames/Trade.svelte';
 import Stack from '../../components/minigames/Stack.svelte';
+import ComplimentRally from '../../components/minigames/ComplimentRally.svelte';
 
 export interface MinigameEntry {
   /** the component owns its own stages (intro / run / result) and reports its own exit;
-   *  oncomplete (D2) fires once when a run reaches its natural end — never on exit */
-  component: Component<{ onclose: () => void; oncomplete?: () => void; names?: { a: string; b: string } }>;
+   *  oncomplete (D2) fires once when a run reaches its natural end — never on exit
+   *  onrecord (D5) fires once for A Life book entry — only used by Life */
+  component: Component<{ onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } }>;
   /** the pure reducer module, for docs and for tests that want to name it */
   reducer: string;
+  /** optional: whether oncomplete/onrecord are used by this minigame */
+  oncomplete?: boolean;
+  onrecord?: boolean;
 }
 
 export const MINIGAMES: Partial<Record<GameId, MinigameEntry>> = {
   cascade: { component: Cascade, reducer: 'src/lib/minigames/cascade.ts' },
-  life: { component: Life, reducer: 'src/lib/minigames/life.ts' },
+  life: { component: Life, reducer: 'src/lib/minigames/life.ts', onrecord: true },
   'blind-draw': { component: BlindDraw, reducer: 'src/lib/minigames/blind-draw.ts' },
   signal: { component: Signal, reducer: 'src/lib/minigames/signal.ts' },
   'hot-cold': { component: HotCold, reducer: 'src/lib/minigames/hot-cold.ts' },
   trade: { component: Trade, reducer: 'src/lib/minigames/trade.ts' },
   stack: { component: Stack, reducer: 'src/lib/minigames/stack.ts' },
+  'compliment-rally': { component: ComplimentRally, reducer: 'src/lib/minigames/compliment-rally.ts', oncomplete: true },
 };
 
 export function minigameFor(id: GameId): MinigameEntry | null {

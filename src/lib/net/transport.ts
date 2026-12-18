@@ -11,6 +11,7 @@
  */
 import { noteStorageWrite } from '../storage-health.ts';
 import { noteFailure } from '../diagnostics.ts';
+import { probeOffset } from './beat.ts';
 import {
   createRoom,
   join as joinSeat,
@@ -42,9 +43,11 @@ export interface Pull {
 export interface Transport {
   create(game?: string): Promise<string>;
   join(code: string, seat: Seat, senderId: SeatId): Promise<Room>;
-  send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number }>;
+  send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number; at?: number }>;
   /** Everything after the cursor, already redacted for this seat. */
   pull(code: string, seat: Seat, cursor: Cursor): Promise<Pull>;
+  /** Round-trip clock probe for realtime games: echoes `clientAt` and adds the store's clock. */
+  probe?(code: string, seat: Seat, clientAt: number): Promise<{ clientAt: number; storeAt: number }>;
   /** Ask to be told when there is news. Returns an unsubscribe. Async simply never calls it. */
   subscribe(code: string, seat: Seat, onNews: () => void): () => void;
 }
@@ -112,13 +115,19 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
     async send(code, senderId, event) {
       const room = rooms.get(code);
       if (!room) throw new Error('no such room');
-      // the store owns the position: a phone out of the loop for two days must not have to guess it
-      const out = appendAt(room, event.seat, event.type, event.payload, event.at, senderId);
+      // the store owns the position and the clock stamp: a phone out of the loop for two days must not have to
+      // guess either. The event's `at` is ignored so loopback and the real store behave the same way.
+      const at = Date.now();
+      const out = appendAt(room, event.seat, event.type, event.payload, at, senderId);
       if (!out.ok) throw new Error(out.reason);
       rooms.set(code, out.room);
       save();
       notify(code);
-      return { seq: out.room.log.length - 1, head: out.room.log.length };
+      const stamped = out.room.log[out.room.log.length - 1]?.at ?? at;
+      return { seq: out.room.log.length - 1, head: out.room.log.length, at: stamped };
+    },
+    async probe(_code, _seat, clientAt) {
+      return { clientAt, storeAt: Date.now() };
     },
     async pull(code, seat, cursor) {
       const room = rooms.get(code);
@@ -200,7 +209,22 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
     },
     async send(code, senderId, event) {
       const data = await post(`/room/${code}/events`, { senderId, event }, code, event.seat);
-      return { seq: data.seq as number, head: data.head as number };
+      return {
+        seq: data.seq as number,
+        head: data.head as number,
+        at: typeof data.at === 'number' ? (data.at as number) : undefined,
+      };
+    },
+    async probe(code, seat, clientAt) {
+      const r = await doFetch(`${base}/room/${code}/time?seat=${seat}&clientAt=${encodeURIComponent(String(clientAt))}`, {
+        headers: authHeaders(code, seat),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
+      return {
+        clientAt: typeof data.clientAt === 'number' ? (data.clientAt as number) : clientAt,
+        storeAt: data.storeAt as number,
+      };
     },
     async pull(code, seat, cursor) {
       const r = await doFetch(`${base}/room/${code}?seat=${seat}&since=${cursor}`, { headers: authHeaders(code, seat) });
@@ -255,6 +279,8 @@ export class RoomClient {
    * bare catch, so a dead store looked exactly like "partner hasn't moved".
    */
   lastError: string | null = null;
+  /** store clock minus local clock, measured by syncClock(); 0 until a probe answers */
+  clockOffset = 0;
   private unsubscribe: (() => void) | null = null;
 
   constructor(transport: Transport, code: string, seat: Seat, senderId: SeatId, cursor: Cursor = 0) {
@@ -277,13 +303,52 @@ export class RoomClient {
       return [];
     }
     this.last = pull;
-    // dedupe by seq: our own event may already be in `seen` because send() records it optimistically
-    const known = new Set(this.seen.map((e) => e.seq));
-    const fresh = pull.events.filter((e) => e.seq >= this.cursor && !known.has(e.seq));
-    this.seen.push(...fresh);
-    this.seen.sort((a, b) => a.seq - b.seq);
+    // dedupe by seq: our own event may already be in `seen` because send() records it optimistically.
+    // The store's copy is authoritative for `at` (the store stamps it), so a known seq is REPLACED in place
+    // rather than skipped — otherwise a realtime game would keep the phone's own clock stamp for its own move
+    // while the partner sees the store's, and the two phones would compute different round origins.
+    const bySeq = new Map<number, RoomEvent>();
+    for (const e of this.seen) bySeq.set(e.seq, e);
+    const fresh: RoomEvent[] = [];
+    for (const e of pull.events) {
+      const known = bySeq.has(e.seq);
+      if (e.seq < this.cursor && !known) continue;
+      bySeq.set(e.seq, e);
+      if (!known && e.seq >= this.cursor) fresh.push(e);
+    }
+    this.seen = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
     if (pull.head > this.cursor) this.cursor = pull.head;
     return fresh;
+  }
+
+  /**
+   * Measure the store clock offset with a few round-trip probes and keep the tightest sample.
+   * Transports without a probe (tests, future offline modes) leave the offset at 0.
+   */
+  async syncClock(samples = 3): Promise<number> {
+    if (typeof this.transport.probe !== 'function') return this.clockOffset;
+    const got = [];
+    for (let i = 0; i < Math.max(1, samples); i++) {
+      const clientAt = Date.now();
+      try {
+        const r = await this.transport.probe(this.code, this.seat, clientAt);
+        const receivedAt = Date.now();
+        got.push({
+          clientAt: typeof r.clientAt === 'number' ? r.clientAt : clientAt,
+          storeAt: r.storeAt,
+          receivedAt,
+        });
+      } catch {
+        /* one failed probe is not fatal: keep the offset we have */
+      }
+    }
+    this.clockOffset = probeOffset(got);
+    return this.clockOffset;
+  }
+
+  /** Local time expressed on the store clock, for ticking schedules against store-stamped origins. */
+  storeNow(): number {
+    return Date.now() + this.clockOffset;
   }
 
   /** Realtime: be told when there is news, and catch up. Returns an unsubscribe. */
@@ -309,7 +374,8 @@ export class RoomClient {
        * work either: we believe we are caught up precisely because we have not heard from them yet. So the cursor
        * only moves in catchUp(), and our own event is recorded in `seen` so the UI shows it immediately.
        */
-      this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at: now });
+      const at = typeof out.at === 'number' ? out.at : now;
+      this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at });
       this.lastError = null;
       return { ok: true };
     } catch (e) {

@@ -443,6 +443,57 @@ export function cardWeight(cardId: string, outcomes?: Record<string, CardOutcome
   return w;
 }
 
+/**
+ * Deck-level adaptive weight (step 3): reads past nights[].outcomesTop to
+ * damp decks whose cards have been repeatedly skipped or softened.
+ * Never zero — a floor ensures a weighted-out deck can never starve a small pool.
+ * Deterministic: same inputs always produce the same output.
+ *
+ * @param deckId - the deck ID to compute weight for
+ * @param nightsLog - array of NightLog entries (persisted nights history)
+ * @returns weight in (0, 1] range; 1 = baseline, < 1 = deck dampened by repeated skips/softens
+ */
+export function deckWeight(deckId: string, nightsLog: NightLog[]): number {
+  // Unknown deck (or custom cards, which have no DECK_META entry) → baseline.
+  if (!Object.prototype.hasOwnProperty.call(DECK_META, deckId)) return 1;
+  // No data / malformed log → baseline weight
+  if (!Array.isArray(nightsLog) || nightsLog.length === 0) return 1;
+  let totalSkipScore = 0;
+  let totalSoftScore = 0;
+  let skipCardCount = 0;
+  let softCardCount = 0;
+  const collect = (entries: unknown, add: (count: number) => void) => {
+    if (!Array.isArray(entries)) return;
+    for (const entry of entries) {
+      if (!entry || typeof entry !== 'object') continue;
+      const id = (entry as { id?: unknown }).id;
+      const count = (entry as { count?: unknown }).count;
+      // Card IDs follow the pattern "deckId-###" (e.g. "spark-001").
+      // Accept only positive finite numeric counts from well-formed entries.
+      if (typeof id !== 'string' || id.split('-')[0] !== deckId) continue;
+      if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) continue;
+      add(count);
+    }
+  };
+  for (const night of nightsLog) {
+    const ot = night?.outcomesTop;
+    if (!ot || typeof ot !== 'object') continue;
+    collect(ot.skipped, (count) => { totalSkipScore += count; skipCardCount++; });
+    collect(ot.softened, (count) => { totalSoftScore += count; softCardCount++; });
+  }
+  // Compute average skip/soften per card in the deck across all nights
+  const avgSkip = skipCardCount > 0 ? totalSkipScore / skipCardCount : 0;
+  const avgSoft = softCardCount > 0 ? totalSoftScore / softCardCount : 0;
+  let w = 1;
+  // Same damping as cardWeight: averaged skip >= 2 → ×0.25
+  if (avgSkip >= 2) w *= 0.25;
+  // Averaged soften >= 1 → ×0.6
+  if (avgSoft >= 1) w *= 0.6;
+  // Never zero: ensure at least a tiny positive floor
+  return Math.max(w, 0.01);
+}
+
+
 export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
@@ -450,6 +501,9 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   // top level this couple has agreed to; anything above it is simply not in the pool.
   // Default 6 preserves the pre-migration feel (everything used to be level 4) while leaving the
   // negotiable tiers opt-in only.
+  // Load persisted nights log for deck-level weighting (step 3)
+  const persisted = load();
+  const nightsLog = Array.isArray(persisted?.nights) ? persisted.nights : [];
   const ceiling = ns.heatCeiling ?? DEFAULT_HEAT_CEILING;
   const struck = new Set(ns.strikeOut ?? []);
   const notStruck = (c: Card) => !c.tags?.some((tg) => struck.has(tg));
@@ -498,11 +552,17 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   }
   const bombs = pool.filter((c) => c.bomb);
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
-  else if (ns.outcomes) {
-    // adaptive weighted pick (step 2): weights from per-card outcomes; uniform
-    // whenever no outcomes exist. Hard filters above already decided the pool.
+  else if (ns.outcomes || nightsLog.length > 0) {
+    // adaptive weighted pick (step 2): weights from per-card outcomes;
+    // deck-level damping from repeated skip/soften clusters (step 3).
+    // Never zero: a weighted-out deck can never starve a small pool.
+    // Compute deck weight for each card's deck from the current night's outcomes.
     let total = 0;
-    const weights = pool.map((c) => { const w = cardWeight(c.id, ns.outcomes); total += w; return w; });
+    const weights = pool.map((c) => {
+      const cardDeckId = c.id.split('-')[0];
+      const dw = deckWeight(cardDeckId, nightsLog) || 1;
+      const w = cardWeight(c.id, ns.outcomes) * dw; total += w; return w;
+    });
     let r = Math.random() * total;
     card = pool[pool.length - 1];
     for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { card = pool[i]; break; } }
