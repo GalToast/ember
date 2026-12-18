@@ -17,6 +17,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "lint:decks": "node scripts/lint-decks.mjs",
     "lint:games": "node scripts/lint-games.mjs",
+    "lint:copy": "node scripts/lint-copy.mjs",
     "test": "node scripts/run-unit-tests.mjs",
     "test:decks": "npm run lint:decks",
     "verify:apk": "node scripts/verify-apk.mjs",
