@@ -573,6 +573,8 @@
   }
   .mode.deep .m-top { width: auto; gap: 8px; }
   .mode.deep .m-blurb { text-align: right; }
+  /* Kick 2026-12-18 item 4: an UNSELECTED deep tile must not wear the selected ember border/gradient. */
+  .mode.deep:not(.on) { border-color: var(--edge); background: var(--glass); }
   .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
   .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
   .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
