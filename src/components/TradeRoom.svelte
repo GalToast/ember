@@ -309,6 +309,6 @@
   .gone-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; text-align: center; border: 1px dashed var(--edge-strong); border-radius: 16px; }
   .gone-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
   .gone-line { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 38ch; }
-  .resync-cue { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.04em; color: var(--ink-dim); }
-  .presence { margin: 2px 0 0; text-align: center; font-size: 11.5px; color: var(--ink-dim); }
+  .resync-cue { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-dim); }
+  .presence { margin: 2px 0 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
 </style>

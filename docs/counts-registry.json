@@ -73,7 +73,7 @@
     }
   },
   "tests": {
-    "journey": 65,
+    "journey": 67,
     "unit": 100,
     "net": 15
   }

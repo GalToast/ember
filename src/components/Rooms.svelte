@@ -681,7 +681,7 @@
   .waiting-line { color: var(--ember-soft); font-weight: 600; }
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
-  .presence { grid-area: presence; font-size: 11.5px; color: var(--ink-dim); margin-top: 2px; }
+  .presence { grid-area: presence; font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
   /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
      phone — "your move" on a loopback room is the same lie the hub banner tells about, one row down.
      The tag is the honest footer; the banner is the headline. */
@@ -708,7 +708,7 @@
 
   .joinrow { display: flex; gap: 8px; }
   .codebox { flex: 1; }
-  .code-hint { margin: 4px 2px 0; font-size: 11.5px; color: var(--ink-dim); }
+  .code-hint { margin: 4px 2px 0; font-size: 12px; color: var(--ink-dim); }
   .codebox input {
     width: 100%;
     min-height: 52px;
@@ -739,10 +739,10 @@
 
   .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
-  .resync-cue { margin: 0; font-size: 11.5px; letter-spacing: 0.04em; color: var(--ink-dim); }
+  .resync-cue { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-dim); }
   .room-gone { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); align-self: stretch; }
   .room-gone .line { margin: 0; font-size: 14px; font-weight: 600; color: var(--ember); }
-  .room-gone .presence { margin: 0; font-size: 11.5px; color: var(--ink-dim); }
+  .room-gone .presence { margin: 0; font-size: 12px; color: var(--ink-dim); }
   .room-gone .ops-btn { align-self: flex-start; margin-top: 4px; }
   .shared { margin: 0; font-size: 12.5px; color: var(--ember); word-break: break-all; }
 

@@ -227,9 +227,7 @@
       {#if inventoryRows.length === 0}
         <p class="dim" data-testid="privacy-inventory-empty">Nothing saved on this phone yet.</p>
       {:else}
-        {#each inventoryRows as row (row.id)}
-          <p class="dim" data-testid={`privacy-inventory-${row.id}`}>{row.label}: {row.count} — {row.keys.join(', ')}</p>
-        {/each}
+        <p class="dim">{inventoryRows.map((row) => `${row.label}: ${row.count} (${row.keys.join(', ')})`).join(' · ')}</p>
       {/if}
       <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
     </div>
