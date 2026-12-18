@@ -4,28 +4,28 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=a54378e -->
-<!-- status:as-of=2026-12-15T18:40:02-06:00 -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1800,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":600,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":600},"artStaged":{"present":true,"webp":195,"byPrefix":{"EXA":10,"EXB":17,"EXC":8,"EXD":13,"EXE":1,"EXH":13,"EXI":33,"EXJ":47,"EXK":25,"EXL":28},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"fa9f17f","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1800,"staged":195,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":195}},"tests":{"journey":52,"unit":73,"net":13}} -->
+<!-- status:head=0df11f5 -->
+<!-- status:as-of=2026-12-17T18:05:00-06:00 -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":780,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":180},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"2769182","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":600,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":600}},"tests":{"journey":60,"unit":91,"net":14}} -->
 
-## State now — 2026-12-15 (measured at `a54378e`, 18:40 CST)
+## State now — 2026-12-17 (measured at `0df11f5`, 18:05 CST)
 
-- **HEAD `a54378e`** — merge corpus-guard (support FF batch). Branch `ci/journey-gate`; tree clean (0 dirty).
-  `master` is at the same commit (`a54378e`), 0 behind. The live site ships `assets/index-DY-FC0pH.js`.
-- **Cards: 1,800 across 8 decks** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150,
-  inferno 200, extreme 600, mindfuck 400). Extreme art_spec coverage 600/600.
-- **Per-card content tags: 1,500 of 1,500 adult cards** tagged (extreme 600 + afterdark 150 + curious 150 +
-  inferno 200 + mindfuck 400). Non-adult decks (spark/closer/slowburn) deliberately untagged — the vocab is
-  sexual-content; a `gentle` token would be a vocabulary release.
-- **Staged art: 195 webp** (docs/counts-registry.json `artStaged.webp`; byPrefix EXA 10 · EXB 17 · EXC 8 ·
-  EXD 13 · EXE 1 · EXH 13 · EXI 33 · EXJ 47 · EXK 25 · EXL 28). Corpus 194; 0 staged-or-corpus cards outside decks.
-- **Suites: 52 journey files, 73 unit suites, 13 net suites** (docs/counts-registry.json; `npm run counts`).
-  Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
-- **Unit chain: 71 listed in `scripts/run-unit-tests.mjs`**; 4 test files on disk are not in the chain
-  (adaptive-outcomes, check-corpus, room-store-backup, staging-queue) — they are orphaned by design or run
-  under other gates, and `--check` warns rather than fails on them.
+- **HEAD `0df11f5`** — merge land/post-games-fixes (release 5). Branch `ci/journey-gate`; `master` is at the
+  same commit (`0df11f5`), 0 behind. The live site ships `assets/index-GDsFGEVx.js` (deploy run 50184239346,
+  23:46Z 2026-12-17).
+- **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
+  coverage 620 cards. Art registry totals: cards 1820, staged 600, corpus 195; 0 staged/corpus cards outside decks.
+- **Staged art: 780 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk).
+- **Suites: 60 journey files, 91 unit suites, 14 net suites** (`docs/counts-registry.json` `tests`;
+  `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
+- **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
+  imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).
+- **Landed 2026-12-17 (releases 3-5):** games parity (Trade + Blind Draw run template; two-phone rooms end
+  screen with outcome/goal/tally + `Again` leaving to the hub — the room protocol has no in-place reset;
+  full-run journeys; `docs/minigames.md` status/counts); `docs/audits/2026-12-17/` holds the worker reports;
+  Stack minigame spec drafted at `docs/stack-minigame-spec.md` (not implemented yet).
 
-## Landed 2026-12-15 (newest last unless noted)
+## Landed 2026-12-15 (historical; newest last unless noted)
 
 - `a54378e` merge corpus-guard (support FF batch) · `6962ceb` merge adaptive-outcomes · `3d9accf` merge
   staging-queue · `d16b369` ceiling auto-8 · `04b177e` card-art layout fix · `08ca83d` strike-out draw filter +
@@ -97,7 +97,7 @@ The dated sections below are kept as history; where they disagree with "State no
   split), 1 withdrawn (#17, pinned contract strings).
 - Fixes stacked on the uncommitted B-list lane's hunks (no revert): dock/pause legend, heat-matrix rail,
   sticky setup rail, chip fade, names clip cap, topbar icon cluster, games door out of the swipe surface,
-  pointer-aware swipe copy, 11px micro-type floor, room-code hint + placeholder, landing chrome quiet, safe-top
+  pointer-aware swipe copy, 11px micro-type floor (superseded: 12px floor), room-code hint + placeholder, landing chrome quiet, safe-top
   max(env), card-text selection, loopback banner in the hub, contract line in the rails, B8 reserve resized
   40→26px and made conditional (tap-targets 320×568 budget).
 - Gates at time of writing: build green · check new=0 · lint green · **all 29 journey suites PASS**.
@@ -166,7 +166,7 @@ Two traps worth knowing before you run anything:
 
 | # | decision | owner | state |
 |---|---|---|---|
-| 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the 600-card extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | awaiting. **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
+| 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the 600-card extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | **landed** — master deployed 2026-12-17 (live `index-GDsFGEVx.js`); historical gate note: **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
 | 2 | ~~R1 landing~~ **LANDED `3318929`** — vibes are the only selector, deck chips behind one 44 px disclosure, a fixed vibe renders `deck fixed by this vibe` instead of seven disabled chips | Fred authorized | 19/19 journey suites pass (415.6 s, exit 0) against `index-YVkthsTg.js`; measured: locked 320×568 fits (Start bottom 489, warning readable), opened 390×844 adds 50 px and still does not scroll, chip height 44 px |
 | 3 | **E (limits-first)** — needs a per-card content tag across 1,400 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
 | 4 | **ROLI v0.3.0 ship** | Fred | artifacts deleted (verified: not in the phone archive either); a cold Rust rebuild wants 10–15 GB against ~7 GB free |
