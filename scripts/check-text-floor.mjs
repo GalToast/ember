@@ -13,8 +13,10 @@
  */
 
 import { readdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = 'C:/tmp/ember-g0-wt';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Target file patterns
 const TARGET_PATTERNS = [

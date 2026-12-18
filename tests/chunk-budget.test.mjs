@@ -14,7 +14,7 @@ function ok(name, cond, detail = '') {
   else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
 }
 
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 200_000 && BUDGETS.totalJsBytesMax === 2_100_000 && BUDGETS.singleChunkBytesMax === 700_000, JSON.stringify(BUDGETS));
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 200_000 && BUDGETS.totalJsBytesMax === 2_200_000 && BUDGETS.singleChunkBytesMax === 700_000, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {

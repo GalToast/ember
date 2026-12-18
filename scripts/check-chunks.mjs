@@ -6,7 +6,7 @@
  * Budgets (bytes, measured on dist/assets after a production build; the
  * 2026-12-15 build measured index 151,092 / extreme 590,205):
  *   index-*.js        <= 200,000  (entry + shared chunks: first paint)
- *   assets total .js  <= 2,100,000
+ *   assets total .js  <= 2,200,000  (raised 2026-12-18 from 2,100,000: A Life +40 events ≈ +60KB, M1 shared CSS)
  *   any single chunk  <= 700,000  (extreme deck JSON is the known big one)
  *
  * Raise a budget only with a commit that says why (in the commit message);
@@ -22,7 +22,7 @@ const ASSETS = path.join(ROOT, 'dist/assets');
 
 export const BUDGETS = {
   indexBytesMax: 200_000,
-  totalJsBytesMax: 2_100_000,
+  totalJsBytesMax: 2_200_000,
   singleChunkBytesMax: 700_000,
 };
 
