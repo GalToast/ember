@@ -575,50 +575,36 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function begin(silent = false) {
     unlockAudio();
     void wakeLock.lock();
-    // fresh night: reset in-memory engine state (seen cards, love balance, tokens)
-    night.seen = [];
-    night.loveCounts = {};
-    night.drawIndex = 0;
-    night.lastBombIndex = -99;
-    night.mode = mode;
-    night.decks = [...decks];
-    night.heatCeiling = heatCeiling;
-    night.adultConsent = adultConsent;
-    // The reducer gate reads night.safeword — the Setup field writes the App
-    // local, so begin() must copy it in before START_NIGHT draws.
-    night.safeword = safeword;
-    night.timeRemaining = undefined;
-    night.softenNext = false;
-    night.tokens = { a: 3, b: 3 };
-    night.turn = 'a';
-    // release starts with player b: the first advance flips turn to 'b' after dealing to
-    // the a-player... actually the deal lands on whoever's turn it WAS; release should start
-    // with the player who holds the FIRST card = 'a' (turn before the flip). After advance()
-    // turn becomes 'b' (next dealer) while release.holder stays 'a' — matching the card in play.
-    night.release = { holder: 'b', state: 'held' }; // starts with the NEXT dealer; gift/keep shows on their turn
-    ptp = false;
-    privateCard = null;
-    // Carry the planted seeds into the night. They are the only part of the night
-    // written by the couple rather than dealt to them, so they survive begin()
-    // and are cleared from pre-night storage the moment the night owns them.
-    night.gatedCard = null;
-    gatePrivate = null;
-    gateWord = '';
-    gateEndArmed = false;
-    night.seeds = pendingSeeds.map((s) => ({ ...s }));
+    const nextSeeds = pendingSeeds.map((seed) => ({ ...seed }));
+    let nextSeen: string[] = [];
+    // Test/journey hook: ember.focusCustom=1 seeds seen[] with every base card so only
+    // custom cards draw. The reducer receives the final seen set; normal nights start empty.
+    try {
+      if (localStorage.getItem('ember.focusCustom') === '1') {
+        nextSeen = ALL_DECKS.flatMap((deck) => DECKS_MAP[deck]?.cards.map((card: { id: string }) => card.id) ?? []);
+      }
+    } catch { /* no-op */ }
     clearSeeds();
     pendingSeeds = [];
     seedSeen([]);
-    // test/journey hook: ember.focusCustom=1 seeds seen[] with every base card so only
-    // custom cards draw (deterministic custom-deck verification; harmless in normal play)
-    try {
-      if (localStorage.getItem('ember.focusCustom') === '1') {
-        const baseIds = ALL_DECKS.flatMap((d) => DECKS_MAP[d]?.cards.map((c: { id: string }) => c.id) ?? []);
-        night.seen = baseIds;
-        seedSeen(baseIds);
-      }
-    } catch { /* no-op */ }
-    if (!silent) dispatch({ type: 'START_NIGHT' }); // silent = the caller deals the first card themselves (pass-the-phone)
+    if (nextSeen.length) seedSeen(nextSeen);
+    // Local UI resets remain in App; night initialization is owned by START_NIGHT.
+    ptp = false;
+    privateCard = null;
+    gatePrivate = null;
+    gateWord = '';
+    gateEndArmed = false;
+    dispatch({
+      type: 'START_NIGHT',
+      silent,
+      mode,
+      decks: [...decks],
+      heatCeiling,
+      adultConsent,
+      safeword,
+      seeds: nextSeeds,
+      seen: nextSeen,
+    });
   }
 
   // ---- pass-the-phone flow ----
