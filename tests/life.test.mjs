@@ -226,14 +226,18 @@ function TENSE_COUNT() {
 
 // ---- the deck is deep enough for a second life -------------------------------------
 {
-  check('the deck holds at least 45 chapters', EVENTS.length >= 45, EVENTS.length);
+  check('the deck holds exactly 100 chapters', EVENTS.length === 100, EVENTS.length);
   const ids = new Set(EVENTS.map((e) => e.id));
   check('every chapter id is unique', ids.size === EVENTS.length, { total: EVENTS.length, unique: ids.size });
+  check('every chapter has non-empty text', EVENTS.every((e) => typeof e.text === 'string' && e.text.length > 0));
+  check('every chapter offers at least two valid choices', EVENTS.every((e) => Array.isArray(e.options) && e.options.length >= 2 && e.options.every((o) => o && typeof o.label === 'string' && o.label.length > 0)));
   const perStage = {};
   for (const e of EVENTS) perStage[e.stage] = (perStage[e.stage] || 0) + 1;
   for (const st of ['together', 'building', 'family', 'midlife', 'later']) {
-    check(`stage ${st} has at least 12 chapters`, (perStage[st] || 0) >= 12, perStage);
+    check(`stage ${st} has 20 chapters`, (perStage[st] || 0) === 20, perStage);
   }
+  const covered = ['first-key', 'ordinary-tuesday', 'career-ends', 'repair-after', 'parents-funeral', 'grandchild-birth', 'health-turn', 'quiet-tuesday-later'];
+  check('the named stage textures are in the deck', covered.every((id) => ids.has(id)), { covered, missing: covered.filter((id) => !ids.has(id)) });
   check('every chapter offers exactly two options', EVENTS.every((e) => e.options.length === 2));
   check('no chapter effect exceeds 3', EVENTS.every((e) => e.options.every((o) => Object.values(o.effects).every((v) => Math.abs(v) <= 3))));
   check('every chapter text stays under 120 characters', EVENTS.every((e) => e.text.length <= 120), EVENTS.filter((e) => e.text.length > 120).map((e) => e.id));

@@ -652,6 +652,337 @@ export const EVENTS: LifeEvent[] = [
       { label: 'Change the subject', style: 'guarded', effects: { closeness: -1, friction: 1 } },
     ],
   },
+  // ---- the forty new ----
+
+  // ---------------------------------------------------------------- together (under 30)
+  {
+    id: 'first-key', stage: 'together', category: 'home',
+    text: 'A flat with both your names on the lease, for the first time.',
+    options: [
+      { label: 'Sign it together', style: 'direct', effects: { money: -2, closeness: 1, energy: -1 } },
+      { label: 'Keep looking', style: 'practical', effects: { money: 1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'ordinary-tuesday', stage: 'together', category: 'time',
+    text: 'A Tuesday with nothing on it, and the evening is yours.',
+    options: [
+      { label: 'Go somewhere small', style: 'playful', effects: { money: -1, closeness: 1, energy: -1 } },
+      { label: 'Do nothing together', style: 'soft', effects: { closeness: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'first-bill', stage: 'together', category: 'money',
+    text: 'The first bill arrives in both your names at once.',
+    options: [
+      { label: 'Split it down the middle', style: 'practical', effects: { money: 1, closeness: -1 } },
+      { label: 'One of you takes it', style: 'generous', effects: { closeness: 1, money: -1 } },
+    ],
+  },
+  {
+    id: 'walk-home', stage: 'together', category: 'play',
+    text: 'You missed the last bus, so you walked home together.',
+    options: [
+      { label: 'Talk the whole way', style: 'direct', effects: { closeness: 1, energy: -1 } },
+      { label: 'Walk in silence', style: 'guarded', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'cousin-wedding', stage: 'together', category: 'family',
+    text: "A cousin's wedding, plus one, on your only free Saturday.",
+    options: [
+      { label: 'Take each other', style: 'generous', effects: { closeness: 1, energy: -1, money: -1 } },
+      { label: 'Send your regrets', style: 'guarded', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'extra-shift', stage: 'together', category: 'work',
+    text: 'Extra shifts for a month, and the rent is covered.',
+    options: [
+      { label: 'Take the shifts', style: 'practical', effects: { money: 2, closeness: -1, energy: -1 } },
+      { label: 'Keep the weekends', style: 'soft', effects: { money: -1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'spare-key', stage: 'together', category: 'home',
+    text: 'Someone should have a key to the other\'s flat.',
+    options: [
+      { label: 'Give them one', style: 'generous', effects: { closeness: 1, friction: -1 } },
+      { label: 'Not quite yet', style: 'guarded', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'sick-week', stage: 'together', category: 'health',
+    text: 'A bad cold, and one of you looks after the other.',
+    options: [
+      { label: 'Stay and nurse them', style: 'soft', effects: { closeness: 1, energy: -2 } },
+      { label: 'Keep your distance', style: 'practical', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- building (30s)
+  {
+    id: 'rent-cheaper', stage: 'building', category: 'money',
+    text: 'The rent rises again, and a cheaper flat is two towns away.',
+    options: [
+      { label: 'Move, save the money', style: 'practical', effects: { money: 2, energy: -2, friction: 1 } },
+      { label: 'Stay, pay the rise', style: 'soft', effects: { money: -1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'evening-class', stage: 'building', category: 'time',
+    text: 'One of you wants to study one evening a week for a year.',
+    options: [
+      { label: 'Take the evenings', style: 'direct', effects: { money: -1, closeness: -1, energy: -1 } },
+      { label: 'Not this year', style: 'practical', effects: { friction: 1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'guest-bed', stage: 'building', category: 'home',
+    text: 'Friends ask to stay the weekend, and the guest bed is made.',
+    options: [
+      { label: 'Say yes, share the space', style: 'generous', effects: { energy: -1, closeness: 1 } },
+      { label: 'Say not this weekend', style: 'guarded', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'dog-or-not', stage: 'building', category: 'play',
+    text: 'A dog needs a home, and one of you has already fallen for it.',
+    options: [
+      { label: 'Take the dog', style: 'playful', effects: { energy: -2, closeness: 1, money: -1 } },
+      { label: 'Say no, keep the flat yours', style: 'practical', effects: { money: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'silent-dinner', stage: 'building', category: 'time',
+    text: 'A weeknight dinner where neither of you has anything left to say.',
+    options: [
+      { label: 'Ask anyway', style: 'direct', effects: { closeness: 1, friction: -1 } },
+      { label: 'Clear the table', style: 'soft', effects: { energy: 1 } },
+    ],
+  },
+  {
+    id: 'car-share', stage: 'building', category: 'money',
+    text: 'The car needs repairs that cost half its value.',
+    options: [
+      { label: 'Fix it, keep driving', style: 'practical', effects: { money: -2, energy: -1 } },
+      { label: 'Let it go, take the bus', style: 'direct', effects: { money: 1, energy: -1, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'birthday-plans', stage: 'building', category: 'play',
+    text: 'A birthday with no plan, and the day is almost here.',
+    options: [
+      { label: 'Make it a proper party', style: 'playful', effects: { money: -1, closeness: 1, energy: -1 } },
+      { label: 'Keep it small, just us', style: 'guarded', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'raise-ask', stage: 'building', category: 'work',
+    text: 'Review day is Friday, and neither of you has asked for more.',
+    options: [
+      { label: 'Ask for the raise', style: 'direct', effects: { money: 1, energy: -1, friction: 1 } },
+      { label: 'Wait for it to be offered', style: 'guarded', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- family (40s)
+  {
+    id: 'school-play', stage: 'family', category: 'play',
+    text: 'The school play falls on a workday, and someone has to go.',
+    options: [
+      { label: 'One of you goes', style: 'practical', effects: { energy: -1, closeness: 1 } },
+      { label: 'Both of you go', style: 'generous', effects: { energy: -2, closeness: 2, money: -1 } },
+    ],
+  },
+  {
+    id: 'virus-week', stage: 'family', category: 'health',
+    text: 'A virus moves through the house, one person at a time.',
+    options: [
+      { label: 'Take turns looking after them', style: 'soft', effects: { energy: -2, closeness: 1 } },
+      { label: 'Keep working through it', style: 'direct', effects: { money: 1, closeness: -1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'grandparents-visit', stage: 'family', category: 'family',
+    text: 'The grandparents want to see the children, and the house is small.',
+    options: [
+      { label: 'Have them stay', style: 'generous', effects: { energy: -2, closeness: 1 } },
+      { label: 'Meet for lunch instead', style: 'guarded', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'paint-the-house', stage: 'family', category: 'home',
+    text: 'The hallway needs painting, and it has been two years.',
+    options: [
+      { label: 'Do it this weekend', style: 'practical', effects: { energy: -1, money: -1 } },
+      { label: 'Leave it another year', style: 'soft', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'pocket-money', stage: 'family', category: 'money',
+    text: 'The children want more than you are comfortable giving.',
+    options: [
+      { label: 'Say yes, work it out', style: 'generous', effects: { money: -1, closeness: 1 } },
+      { label: 'Say no, explain why', style: 'direct', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'date-night', stage: 'family', category: 'play',
+    text: 'A babysitter is booked, and the restaurant is waiting.',
+    options: [
+      { label: 'Go out, leave the house', style: 'playful', effects: { money: -1, closeness: 2, energy: -1 } },
+      { label: 'Order in, stay in', style: 'soft', effects: { energy: 1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'hand-me-down', stage: 'family', category: 'family',
+    text: 'The old room is still full of things nobody wants to throw away.',
+    options: [
+      { label: 'Clear it this weekend', style: 'practical', effects: { energy: -1, money: 1 } },
+      { label: 'Leave it, it is theirs', style: 'soft', effects: { closeness: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'recipe-book', stage: 'family', category: 'play',
+    text: 'The children want the cake you made when they were small.',
+    options: [
+      { label: 'Bake it together', style: 'playful', effects: { energy: -1, closeness: 1 } },
+      { label: 'Buy one, save the time', style: 'practical', effects: { energy: 1, friction: 1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- midlife (50s)
+  {
+    id: 'career-ends', stage: 'midlife', category: 'work',
+    text: 'The job ends on a Tuesday, and there is no one to tell but each other.',
+    options: [
+      { label: 'Take the money, find what is next', style: 'direct', effects: { money: -1, energy: 2, friction: 1 } },
+      { label: 'Fight to keep it', style: 'practical', effects: { money: 1, energy: -2, closeness: -1 } },
+    ],
+  },
+  {
+    id: 'repair-after', stage: 'midlife', category: 'time',
+    text: 'The row is over, and something between you still needs fixing.',
+    options: [
+      { label: 'Say it out loud', style: 'direct', effects: { closeness: 1, friction: -1 } },
+      { label: 'Let it be for now', style: 'soft', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'empty-nest-first', stage: 'midlife', category: 'family',
+    text: 'The children have left, and the house is quiet in a new way.',
+    options: [
+      { label: 'Use the rooms, go somewhere', style: 'playful', effects: { money: -1, closeness: 1, energy: -1 } },
+      { label: 'Keep everything as it was', style: 'guarded', effects: { friction: 1, energy: 1 } },
+    ],
+  },
+  {
+    id: 'kitchen-table', stage: 'midlife', category: 'money',
+    text: 'The bills arrive together, and the conversation is harder than the total.',
+    options: [
+      { label: 'Add it up together', style: 'practical', effects: { money: 1, friction: 1 } },
+      { label: 'Not tonight', style: 'guarded', effects: { friction: 2 } },
+    ],
+  },
+  {
+    id: 'reunion', stage: 'midlife', category: 'play',
+    text: 'An old friend is in town for one night, and you both remember them differently.',
+    options: [
+      { label: 'Meet for a drink', style: 'playful', effects: { energy: -1, closeness: 1 } },
+      { label: 'Send your regrets', style: 'guarded', effects: { energy: 1 } },
+    ],
+  },
+  {
+    id: 'garden-fence', stage: 'midlife', category: 'home',
+    text: 'The fence is falling down, and the neighbours have not mentioned it.',
+    options: [
+      { label: 'Fix it this weekend', style: 'practical', effects: { money: -1, energy: -1 } },
+      { label: 'Let it lean', style: 'soft', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'parent-call', stage: 'midlife', category: 'family',
+    text: 'A call in the evening: a parent is not well, and nobody said what happens next.',
+    options: [
+      { label: 'Go and stay with them', style: 'generous', effects: { energy: -2, closeness: 1, money: -1 } },
+      { label: 'Arrange help from here', style: 'practical', effects: { money: -1, energy: 1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'health-watch', stage: 'midlife', category: 'health',
+    text: 'A routine scan, and the doctor wants to talk in person.',
+    options: [
+      { label: 'Change the habits together', style: 'direct', effects: { energy: 1, closeness: 1, money: -1 } },
+      { label: 'Wait for the next scan', style: 'guarded', effects: { friction: 1, energy: -1 } },
+    ],
+  },
+
+  // ---------------------------------------------------------------- later (60+)
+  {
+    id: 'parents-funeral', stage: 'later', category: 'family',
+    text: 'A parent dies, and there is a funeral to arrange between you.',
+    options: [
+      { label: 'Do it together, properly', style: 'generous', effects: { energy: -2, closeness: 1, money: -1 } },
+      { label: 'Divide the tasks, keep going', style: 'practical', effects: { energy: -1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'health-turn', stage: 'later', category: 'health',
+    text: 'A check-up, and the doctor uses a word you have not heard before.',
+    options: [
+      { label: 'Change it together', style: 'direct', effects: { energy: 1, closeness: 1, money: -1 } },
+      { label: 'Watch and wait', style: 'guarded', effects: { energy: -1, friction: 1 } },
+    ],
+  },
+  {
+    id: 'grandchild-birth', stage: 'later', category: 'family',
+    text: 'A grandchild is born, and they want you to be part of their weeks.',
+    options: [
+      { label: 'Say yes to every visit', style: 'generous', effects: { energy: -2, closeness: 2 } },
+      { label: 'Offer what you can manage', style: 'practical', effects: { energy: 1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'quiet-tuesday-later', stage: 'later', category: 'time',
+    text: 'A Tuesday with no one needing you, and the whole day stretches ahead.',
+    options: [
+      { label: 'Go somewhere you have not been', style: 'playful', effects: { money: -1, closeness: 1, energy: -1 } },
+      { label: 'Sit in the garden, read', style: 'soft', effects: { energy: 1, closeness: 1 } },
+    ],
+  },
+  {
+    id: 'photo-albums', stage: 'later', category: 'home',
+    text: 'Forty years of photographs, and no one has sorted them.',
+    options: [
+      { label: 'Sort them this year', style: 'practical', effects: { energy: -1, closeness: 1 } },
+      { label: 'Leave them in the boxes', style: 'guarded', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'walk-together', stage: 'later', category: 'play',
+    text: 'The doctor said walk every day, and you have not kept to it.',
+    options: [
+      { label: 'Walk together every morning', style: 'direct', effects: { energy: 1, closeness: 1 } },
+      { label: 'Walk when you remember', style: 'practical', effects: { energy: 1 } },
+    ],
+  },
+  {
+    id: 'letters-to-kids', stage: 'later', category: 'time',
+    text: 'Something you want to write down before you forget it.',
+    options: [
+      { label: 'Write it now', style: 'direct', effects: { energy: -1, closeness: 1 } },
+      { label: 'Say it when it matters', style: 'soft', effects: { friction: 1 } },
+    ],
+  },
+  {
+    id: 'the-gift', stage: 'later', category: 'money',
+    text: 'The grandchildren want something expensive, and the savings are finite.',
+    options: [
+      { label: 'Give them what they ask', style: 'generous', effects: { money: -1, closeness: 1 } },
+      { label: 'Say what you can afford', style: 'practical', effects: { money: 1, friction: 1 } },
+    ],
+  },
 ];
 
 /**
