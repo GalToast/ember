@@ -4,17 +4,17 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=d78e81a -->
-<!-- status:as-of=2026-12-18T07:42:00Z -->
+<!-- status:head=d359380 -->
+<!-- status:as-of=2026-12-18T07:47:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":68,"unit":101,"net":15}} -->
 
-## State now — 2026-12-18 (measured at `d78e81a`, 07:42Z)
+## State now — 2026-12-18 (measured at `d359380`, 07:42Z)
 
-- **HEAD `d78e81a`** — release 13 landing (wave 5: UI1 #16, A2 #18, R4 Blind Draw reconnect
+- **HEAD `d359380`** — release 13 landing (wave 5: UI1 #16, A2 #18, R4 Blind Draw reconnect
   proof) on top of release 12 (`2ec9fa6`). Branch `ci/journey-gate`; `master` at the same commit
   (status-doc commit on top). **Live:** release-12 deploy run `50242789521` published `2ec9fa6`
   (assets `index-B51dReaL.js` / CSS `index-CXGaHVR-.css`, `sw.js` `CACHE='ember-543f8da696'`).
-  Release-13 deploy run `50250260079` was queued at snapshot time — check
+  Release-13 deploy run `50250866276` was queued at snapshot time (includes the Node-fetch CI fix) — check
   `gh run list --repo GalToast/ember --branch master --limit 1`.
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 600, corpus 195; 0 staged/corpus cards outside decks.
