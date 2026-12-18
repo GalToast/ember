@@ -26,7 +26,7 @@
   } from '../lib/net/games/trade-room';
   import { PROMPTS, ROUNDS } from '../lib/minigames/trade';
   import { RoomClient } from '../lib/net/transport';
-  import { syncRoomTurn, syncPartnerLastAt } from '../lib/net/session';
+  import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
   import type { Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
 
@@ -37,32 +37,77 @@
   let order: string[] = $state([]);
   let error = $state('');
   let busy = $state(false);
+  /** the store says this room is gone — the honest ended-room panel instead of a stale board */
+  let gone = $state(false);
+  /** subtle, accessible resync cue — no endless spinner; only an honest "couldn't reach" persists */
+  let resyncCue = $state('');
+  let cueTimer: ReturnType<typeof setTimeout> | null = null;
+  /** ms of the partner's most recent event this client has seen — the presence line is never invented */
+  let partnerLastAt = $state(0);
 
-  const refresh = async () => {
+  const clearCueTimer = () => {
+    if (cueTimer) { clearTimeout(cueTimer); cueTimer = null; }
+  };
+  const showCue = (text: string, fade: boolean) => {
+    clearCueTimer();
+    resyncCue = text;
+    if (fade) cueTimer = setTimeout(() => (resyncCue = ''), 2600);
+  };
+  const relTime = (at: number): string => {
+    const ms = Date.now() - at;
+    const s = Math.floor(ms / 1000);
+    if (s < 45) return 'just now';
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  };
+
+  const refresh = async (opts: { cue?: boolean } = {}) => {
     let fresh: { seat: 'a' | 'b'; at: number }[] = [];
     try {
       fresh = await client.catchUp();
-    } catch (e) {
-      error = String((e as Error).message ?? e);
+    } catch {
+      fresh = []; // catchUp records transport failures in lastError; belt and braces
+    }
+    if (client.lastError) {
+      if (isRoomGoneError(client.lastError)) {
+        // The store says the room is gone: stop showing a dead game board, say so plainly.
+        gone = true;
+        resyncCue = '';
+        error = '';
+        return;
+      }
+      // An unreachable store is a different fact from an ended room; say so instead of echoing a network error.
+      gone = false;
+      error = '';
+      showCue('couldn’t reach the room store — showing last known', false);
       return;
     }
-    // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
-    error = client.lastError ?? '';
+    gone = false;
+    error = '';
     // Update partner's last event for presence
     await syncPartnerLastAt(code, seat, fresh);
+    partnerLastAt = Math.max(0, ...client.events.filter((e) => e.seat !== seat).map((e) => e.at));
     view = project(client.events, seat);
     void syncRoomTurn(code, view.mine, seat);
     if (!order.length) order = view.round.promptSet.map((p) => p.id);
+    if (opts.cue) showCue('up to date', true);
   };
 
   $effect(() => {
     void refresh();
     const stop = client.listen(() => void refresh());
-    const onFocus = () => void refresh();
+    const onFocus = () => void refresh({ cue: true });
+    const onOnline = () => void refresh({ cue: true });
     window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
     return () => {
       stop();
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
+      clearCueTimer();
     };
   });
 
@@ -83,6 +128,12 @@
     } finally {
       busy = false;
     }
+  };
+
+  /** Leave the room and tell the list to refresh — the hub is still mounted, so it needs the nudge. */
+  const exitRoom = () => {
+    window.dispatchEvent(new Event('ember:room-closed'));
+    onclose();
   };
 
   const move = (i: number, dir: -1 | 1) => {
@@ -138,13 +189,27 @@
 
 <div class="troom" data-testid="trade-room" data-phase={view.phase} data-round={view.roundIndex}>
   <header class="top">
-    <button class="exit" type="button" data-testid="trade-room-exit" onclick={onclose}>Back</button>
+    <button class="exit" type="button" data-testid="trade-room-exit" onclick={exitRoom}>Back</button>
     <h1>Trade</h1>
     <span class="code" data-testid="trade-room-code">{code}</span>
     <span class="meta">{view.done ? 'the tally' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="trade-room" energy={view.phase === 'resolved' ? 0.5 : 0.72} />
+
+  {#if gone}
+    <div class="gone-panel" data-testid="trade-room-gone" role="alert">
+      <p class="gone-title">This room ended</p>
+      <p class="gone-line">It may have been deleted, expired, or never existed on the store. Both phones are locked out of it now.</p>
+      <button class="primary" type="button" data-testid="trade-room-gone-back" onclick={exitRoom}>Back to my rooms</button>
+    </div>
+  {:else}
+    {#if partnerLastAt > 0}
+      <p class="presence" data-testid="trade-room-presence">partner last active {relTime(partnerLastAt)}</p>
+    {/if}
+    {#if resyncCue}
+      <p class="resync-cue" role="status" aria-live="polite" data-testid="trade-room-resync">{resyncCue}</p>
+    {/if}
 
   {#if view.phase !== 'end'}
     <p class="line" data-testid="trade-room-line" aria-live="polite">{waitingLine(view)}</p>
@@ -213,6 +278,7 @@
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="trade-room-error">{error}</p>{/if}
+  {/if}
 </div>
 
 <style>
@@ -240,4 +306,9 @@
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .actions { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
+  .gone-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; text-align: center; border: 1px dashed var(--edge-strong); border-radius: 16px; }
+  .gone-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
+  .gone-line { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 38ch; }
+  .resync-cue { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.04em; color: var(--ink-dim); }
+  .presence { margin: 2px 0 0; text-align: center; font-size: 11.5px; color: var(--ink-dim); }
 </style>

@@ -18,7 +18,7 @@
     type KeyValueStore,
   } from '../lib/net/identity';
   import type { Transport } from '../lib/net/transport';
-  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback, getShowAllRooms, setShowAllRooms } from '../lib/net/session';
+  import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback, getShowAllRooms, setShowAllRooms, resyncRooms, isRoomGoneError, ROOM_GONE_LINE } from '../lib/net/session';
   import { noteFailure } from '../lib/diagnostics';
   import { noteStorageWrite } from '../lib/storage-health';
   import { roomUrl } from '../lib/net/deeplink';
@@ -78,9 +78,75 @@
     };
   });
 
+  // ---- resync on return: the two surfaces that say "what happened" ----
+  /** codes the store says are gone (404) — these get the ended-room copy, not a stale line */
+  let goneBy = $state<Record<string, boolean>>({});
+  /** subtle, accessible resync cue — no endless spinner; only an honest "couldn't reach" persists */
+  let resyncCue = $state('');
+  let cueTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearCueTimer = () => {
+    if (cueTimer) { clearTimeout(cueTimer); cueTimer = null; }
+  };
+  const resync = async (showCue: boolean) => {
+    clearCueTimer();
+    if (showCue) resyncCue = 'refreshing rooms…';
+    try {
+      const outcomes = await resyncRooms();
+      const gone: Record<string, boolean> = {};
+      let failures = 0;
+      let ended = 0;
+      for (const o of outcomes) {
+        if (o.gone) { gone[o.code] = true; ended++; }
+        else if (!o.ok) failures++;
+      }
+      goneBy = gone;
+      identity = { ...(await getIdentity()) }; // re-read: list reflects fresh turns/presence
+      if (!showCue) return;
+      if (failures > 0) {
+        resyncCue = 'couldn’t reach the room store — showing last known'; // honest, stays
+      } else {
+        resyncCue = ended > 0
+          ? `rooms up to date — ${ended} room${ended === 1 ? '' : 's'} ended`
+          : 'rooms up to date';
+        cueTimer = setTimeout(() => (resyncCue = ''), 2600);
+      }
+    } catch {
+      if (showCue) resyncCue = 'couldn’t reach the room store — showing last known';
+    }
+  };
+
+  $effect(() => {
+    void resync(false); // mount, quiet
+    const onFocus = () => void resync(true);
+    const onOnline = () => void resync(true);
+    // the room just closed: the hub is still mounted, so it needs the nudge too
+    const onRoomClosed = () => void resync(false);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('ember:room-closed', onRoomClosed);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('ember:room-closed', onRoomClosed);
+      clearCueTimer();
+    };
+  });
+
   const rooms = $derived(summarise(identity));
+  /** rooms that are still alive: waiting-count, badge and list order ignore rooms the store says are gone */
+  const liveRooms = $derived(rooms.filter((r) => !goneBy[r.code]));
+  const waitingCount = $derived(liveRooms.filter((r) => r.yourTurn === true).length);
   let showAllRooms = $state(getShowAllRooms());
   $effect(() => { setShowAllRooms(showAllRooms); });
+
+  /** The honest cleanup path for a room the store says is gone: remove the RECORD, never fake it alive. */
+  const removeGone = async (code: string) => {
+    identity = await forgetRoomEverywhere(identity, code);
+    opsNotice = `Room ${code} ended — removed from this phone.`;
+    const next = { ...goneBy };
+    delete next[code];
+    goneBy = next;
+  };
   const trimmed = $derived(joining.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4));
 
   /**
@@ -103,7 +169,7 @@
    * Supported in Chrome/Android; absent elsewhere, and its absence is not an error (hence the guard and the catch).
    */
   $effect(() => {
-    const waiting = rooms.filter((r) => r.yourTurn === true).length;
+    const waiting = waitingCount;
     const nav = navigator as Navigator & {
       setAppBadge?: (n?: number) => Promise<void>;
       clearAppBadge?: () => Promise<void>;
@@ -290,7 +356,11 @@
       void registerPushForRoom(code);
       onopen?.(code, pull.game || 'unknown');
     } catch (e) {
-      error = String((e as Error).message ?? e);
+      const message = String((e as Error).message ?? e);
+      if (isRoomGoneError(e)) error = ROOM_GONE_LINE;
+      // An unreachable store is a different fact from an ended room; say so instead of echoing a network error.
+      else if (/taken/.test(message)) error = 'This room is already on two other phones — it cannot be joined from here. The link your partner sent is the way in.';
+      else error = 'Couldn’t reach the room store — check that it is running and try again.';
     } finally {
       working = false;
     }
@@ -441,8 +511,8 @@
   <header class="rhead">
     <h2>Two phones</h2>
     <p class="sub">Play together when you are both on, or leave it open and take your move when you can.</p>
-    {#if rooms.filter((r) => r.yourTurn === true).length > 0}
-      <p class="sub waiting-line" data-testid="rooms-waiting-count" aria-live="polite">{rooms.filter((r) => r.yourTurn === true).length} room{rooms.filter((r) => r.yourTurn === true).length === 1 ? '' : 's'} waiting on you</p>
+    {#if waitingCount > 0}
+      <p class="sub waiting-line" data-testid="rooms-waiting-count" aria-live="polite">{waitingCount} room{waitingCount === 1 ? '' : 's'} waiting on you</p>
     {/if}
   </header>
 
@@ -450,6 +520,13 @@
     <ul class="rlist" data-testid="rooms-list">
       {#each (showAllRooms ? rooms : rooms.slice(0, 2)) as s (s.code)}
         <li class="room" class:mine={mine(s)} data-testid="room-{s.code}">
+          {#if goneBy[s.code]}
+            <div class="room-gone" data-testid="room-gone-{s.code}" role="status" aria-live="polite">
+              <p class="line">this room ended</p>
+              <p class="presence">it may have been deleted, expired, or never existed on the store.</p>
+              <button class="ops-btn" type="button" data-testid="room-remove-{s.code}" onclick={() => removeGone(s.code)}>Remove from this phone</button>
+            </div>
+          {:else}
           <div class="room-row">
             <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
               <span class="code">{s.code}</span>
@@ -475,6 +552,7 @@
               <span class="ops-status" data-testid="room-ops-status-{s.code}" role="status" aria-live="polite">{opStatus[s.code]}</span>
             {/if}
           </div>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -487,6 +565,10 @@
 
   {#if opsNotice}
     <p class="ops-notice" role="status" data-testid="rooms-ops-notice">{opsNotice}</p>
+  {/if}
+
+  {#if resyncCue}
+    <p class="resync-cue" role="status" aria-live="polite" data-testid="rooms-resync">{resyncCue}</p>
   {/if}
 
   <div class="joinrow">
@@ -554,6 +636,7 @@
 
   {#if error}
     <p class="err" role="alert" data-testid="rooms-error">{error}</p>
+    <button class="ghost small" type="button" data-testid="rooms-error-new-room" onclick={() => { error = ''; choosing = true; }}>Start a new room</button>
   {/if}
 </section>
 
@@ -656,6 +739,11 @@
 
   .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
+  .resync-cue { margin: 0; font-size: 11.5px; letter-spacing: 0.04em; color: var(--ink-dim); }
+  .room-gone { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); align-self: stretch; }
+  .room-gone .line { margin: 0; font-size: 14px; font-weight: 600; color: var(--ember); }
+  .room-gone .presence { margin: 0; font-size: 11.5px; color: var(--ink-dim); }
+  .room-gone .ops-btn { align-self: flex-start; margin-top: 4px; }
   .shared { margin: 0; font-size: 12.5px; color: var(--ember); word-break: break-all; }
 
   .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
