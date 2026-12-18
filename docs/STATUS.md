@@ -5,7 +5,7 @@ switchboard within one hour on 2026-11-29, all of them true when posted and two 
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
 <!-- status:head=3ccece3 -->
-<!-- status:as-of=2026-12-18T04:03:30Z -->
+<!-- status:as-of=2026-12-18T04:10:15Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":63,"unit":98,"net":15}} -->
 
 ## State now — 2026-12-18 (measured at `3ccece3`, 04:03Z)
@@ -15,8 +15,10 @@ they were read. A message decays; this file is regenerated from measured facts a
   #2 via `?stackTestClock=1`, journey deflake #41) on top of release 9 (`45b66fa`). Branch
   `ci/journey-gate`; `master` at the same commit (status-doc commit on top). **Live:** release-9
   deploy run `50213546513` published `45b66fa` (assets `index-Cdpq9vNT.js` / CSS
-  `index-DaR9NuHW.css`, `sw.js` `CACHE='ember-592fe0a1fd'`). Release-10 deploy run `50221737266`
-  was queued at snapshot time — check `gh run list --repo GalToast/ember --branch master --limit 1`.
+  `index-DaR9NuHW.css`, `sw.js` `CACHE='ember-592fe0a1fd'`). **Release 10 deploy run `50221737266`
+  completed success and published `3ccece3`:** live Pages serves `assets/index-B439Xs-b.js` + CSS
+  `assets/index-CXGaHVR-.css`, and `sw.js` is `CACHE='ember-8c1cdc7151'` with `BUILD_ASSETS`
+  `["assets/index-B439Xs-b.js","assets/index-CXGaHVR-.css"]`.
   23:46Z 2026-12-17).
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 600, corpus 195; 0 staged/corpus cards outside decks.
