@@ -728,6 +728,16 @@
   .card:is([data-level="3"], [data-level="4"]) { box-shadow: var(--shadow-card), 0 0 22px rgba(255, 179, 92, 0.14); }
   .card:is([data-level="5"], [data-level="6"]) { box-shadow: var(--shadow-card), 0 0 26px rgba(255, 122, 61, 0.14); }
 
+  /* 2026-12-18 (pi-main, creative idea 1): the hot card's rim BREATHES - opacity only (cheap
+     to paint), 4s alternate, and it stops under prefers-reduced-motion. */
+  @keyframes heatbreath { from { opacity: 0.65; } to { opacity: 1; } }
+  .card[data-level="7"]::after, .card[data-level="8"]::after,
+  .card[data-level="9"]::after, .card[data-level="10"]::after {
+    animation: heatbreath 4s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card::after { animation: none !important; }
+  }
   /* heat-responsive glow: the card's ambient light intensifies with the level */
   .card[data-level="7"],
   .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }
