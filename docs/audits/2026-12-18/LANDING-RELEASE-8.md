@@ -35,3 +35,10 @@ Branches merged onto origin/master 02eefd9 into `land/wave0-20261218`:
 - Guardrail tests: copy-lint 18 ok, status-md 14 checks, color-token 19/19, text-floor 13/13,
   registry-completeness pass, live-region-policy pass, repo-root-hygiene pass, room-store-backup pass.
 - `check-status.mjs` updated in the STATUS commit (markers head/counts).
+
+## Deploy correction (02:39Z)
+Deploy run 50210584644 (master d84fa8a) went red in journeys shard 2: `offline-prefetch.journey.mjs`
+failed `saveData context prefetches nothing` because P0's SW install precached every emitted chunk,
+including deck chunks. Fix: `stamp-sw.mjs` stamps `BUILD_ASSETS` from only the `assets/...` refs in
+`dist/index.html` (entry JS/CSS), keeping lazy deck/screen chunks out of install-time caching.
+Re-verified locally: offline.journey PASS + offline-prefetch.journey PASS + sw-cache contract PASS.
