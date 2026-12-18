@@ -342,6 +342,7 @@ async function threadGeometry(page) {
   const appSrc = src('src/App.svelte');
   const setupSrc = src('src/components/Setup.svelte');
   const cardSrc = src('src/components/Card.svelte');
+  const pauseSrc = src('src/components/PauseOverlay.svelte');
   const gameSrc = src('src/lib/game.svelte.ts');
   const schemaSrc = src('src/lib/schema.ts');
 
@@ -370,7 +371,7 @@ async function threadGeometry(page) {
   // two-step end-the-night button in the top bar (src/App.svelte:552, UX-2)
   check('code: an end-the-night control is always available', /dockMoreOpen = false; requestEnd\(\)/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
   check('code: the dock has a More sheet (UX v2: Soften/Skip/Next + dock-more)', /data-testid="dock-more"/.test(appSrc) && /data-testid="dock-sheet"/.test(appSrc));
-  check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(appSrc));
+  check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(pauseSrc));
   check('copy: the teaching line says you can stop', /stop whenever you want/.test(teachText), teachText);
 
   // ---- the call to action stays above the fold on a wide screen too -----------
