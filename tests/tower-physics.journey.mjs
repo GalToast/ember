@@ -61,7 +61,9 @@ async function dragTrayBlock(sx, sy) {
   await page.mouse.down();
   await page.mouse.move(sx, sy, { steps: 12 });
   await page.mouse.up();
-  await page.waitForTimeout(1400); // fall + settle
+  // fall + settle is handled state-based by waitStableHeight after each drag
+  // (meter unchanged for 2 consecutive samples); no fixed stopwatch here — it
+  // previously sampled mid-fall and flaked.
 }
 const canvasBox = await page.locator('.tower-physics .tower-canvas').boundingBox();
 await dragTrayBlock(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height * 0.35);

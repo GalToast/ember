@@ -84,8 +84,15 @@ function check(name, cond, detail = '') {
   console.log('\n--- Test 2: the timer counts ---');
   await page.getByTestId('closer-begin').click();
   await page.waitForSelector('[data-testid="closer-timer"]', { state: 'visible', timeout: 10000 });
-  const before = parseInt((await page.getByTestId('closer-timer').textContent()) || '0', 10);
-  await page.waitForTimeout(1300);
+  const beforeText = (await page.getByTestId('closer-timer').textContent()) || '';
+  const before = parseInt(beforeText, 10);
+  // state-based: wait for the timer to actually tick (round running), not a clock.
+  let ticked = false;
+  const tickDeadline = Date.now() + 10000;
+  while (Date.now() < tickDeadline && !ticked) {
+    await page.waitForTimeout(250);
+    if ((await page.getByTestId('closer-timer').textContent()) !== beforeText) ticked = true;
+  }
   const after = parseInt((await page.getByTestId('closer-timer').textContent()) || '0', 10);
   check('timer counts down', after < before, `before=${before} after=${after}`);
 
@@ -137,7 +144,15 @@ function check(name, cond, detail = '') {
   await openGame('hold-thought');
   await page.getByTestId('closer-begin').click();
   await page.waitForSelector('[data-testid="closer-timer"]', { state: 'visible', timeout: 10000 });
-  await page.waitForTimeout(2500);
+  // state-based: wait for the timer to tick once so the round is demonstrably
+  // running, then assert no external requests happened during that live window.
+  const firstTickText = (await page.getByTestId('closer-timer').textContent()) || '';
+  let ticked6 = false;
+  const tickDeadline6 = Date.now() + 10000;
+  while (Date.now() < tickDeadline6 && !ticked6) {
+    await page.waitForTimeout(250);
+    if ((await page.getByTestId('closer-timer').textContent()) !== firstTickText) ticked6 = true;
+  }
   page.off('request', watcher);
   check('no external network requests during a one-phone game', externalRequests === 0, `found ${externalRequests}`);
   await page.getByTestId('closer-skip').click();
