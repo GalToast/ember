@@ -42,3 +42,11 @@ failed `saveData context prefetches nothing` because P0's SW install precached e
 including deck chunks. Fix: `stamp-sw.mjs` stamps `BUILD_ASSETS` from only the `assets/...` refs in
 `dist/index.html` (entry JS/CSS), keeping lazy deck/screen chunks out of install-time caching.
 Re-verified locally: offline.journey PASS + offline-prefetch.journey PASS + sw-cache contract PASS.
+
+## Deploy correction 2 (02:52Z)
+Deploy run 50211261144 passed all four journey shards (offline-prefetch fix verified in CI) but failed
+the deploy gate at `tests/registry-completeness.test.mjs`: three G0 tests hardcoded the worker worktree
+root `C:/tmp/ember-g0-wt` (works on this box, ENOENT on the Linux CI checkout). Fixed
+`tests/registry-completeness.test.mjs`, `tests/live-region-policy.test.mjs`, and
+`tests/repo-root-hygiene.test.mjs` to resolve ROOT from `import.meta.url`; all three pass locally and
+no `ember-g0-wt` reference remains under tests/scripts.
