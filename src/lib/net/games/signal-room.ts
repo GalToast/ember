@@ -25,10 +25,10 @@ import {
   type Readings,
   type SignalRound,
 } from '../../minigames/signal.ts';
-import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface SignalSend {
-  type: RoomEvent['type'];
+  type: GameEventType;
   payload: unknown;
 }
 

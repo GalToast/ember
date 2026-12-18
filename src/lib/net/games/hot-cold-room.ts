@@ -30,10 +30,10 @@ import {
   type Difficulty,
   type Point,
 } from '../../minigames/hot-cold.ts';
-import { REDACTED, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface Send {
-  type: RoomEvent['type'];
+  type: GameEventType;
   payload: unknown;
 }
 

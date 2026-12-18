@@ -22,7 +22,14 @@ export type EventType =
   | 'move' // a public move: both seats see it
   | 'secret' // a private move: only its author sees the payload
   | 'reveal' // publish a previously private payload (the payoff moment)
-  | 'state'; // an authoritative snapshot: both seats see it
+  | 'state' // an authoritative snapshot: both seats see it
+  | 'reset'; // start a fresh round on the SAME room: the room forgets this round, the log keeps the marker
+
+/**
+ * Events a game's send builders may produce. `reset` is deliberately excluded: it is the room's own control
+ * event and is sent through the transport directly (the room surface owns it), never through a game builder.
+ */
+export type GameEventType = Exclude<EventType, 'reset'>;
 
 export interface RoomEvent {
   /** position in the total order; must equal `room.log.length` when appended */
@@ -103,7 +110,8 @@ export function bothSeated(room: Room): boolean {
 export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome {
   if (room.seats[event.seat] !== senderId) return { ok: false, reason: `connection does not hold seat ${event.seat}` };
   if (event.seq !== room.log.length) return { ok: false, reason: `out of order: expected seq ${room.log.length}, got ${event.seq}` };
-  if (room.turn !== null && event.type !== 'seat-join' && event.seat !== room.turn && event.type !== 'state') {
+  // A reset is a room-level operation, not a game move: it is allowed on any turn, by either held seat.
+  if (room.turn !== null && event.type !== 'seat-join' && event.type !== 'state' && event.type !== 'reset' && event.seat !== room.turn) {
     return { ok: false, reason: `not seat ${event.seat}'s turn` };
   }
   if (event.type === 'reveal') {
@@ -113,6 +121,21 @@ export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome 
     if (!room.log.some((e) => e.type === 'secret' && e.seat === target)) {
       return { ok: false, reason: `seat ${target} has no secret to reveal` };
     }
+  }
+  // A reset is the fresh round: nothing is revealed yet, and either seat may move.
+  // The marker stays in the log (append-only), so a client with a stale cursor still learns about it;
+  // the projections drop everything before it.
+  if (event.type === 'reset') {
+    return {
+      ok: true,
+      room: {
+        ...room,
+        log: [...room.log, event],
+        version: room.version + 1,
+        revealedSeats: [],
+        turn: null,
+      },
+    };
   }
   const revealedSeats =
     event.type === 'reveal' && !room.revealedSeats.includes((event.payload as { seat: Seat }).seat)
@@ -194,6 +217,25 @@ export function digest(room: Room): string {
 /** The event a game sends to start a turn-based round. Convenience so games do not hand-build envelopes. */
 export function event(room: Room, seat: Seat, type: EventType, payload: unknown, at = 0): RoomEvent {
   return { seq: room.log.length, seat, type, payload, at };
+}
+
+/**
+ * Events that belong to the CURRENT round — everything from the last reset onward.
+ *
+ * Resets are the one way the log is allowed to lie about "the game is fresh": the marker stays in the log (so
+ * the wire stays append-only and a stale client still learns about it), but a game must never see pre-reset
+ * events — not a stale ranking, not a stale pick, not a stale round index. Every projection filters through
+ * this helper instead of trusting the log's history.
+ *
+ * No reset event means the whole log is live (the common case).
+ */
+export function liveEvents(events: RoomEvent[]): RoomEvent[] {
+  let lastReset = -1;
+  for (let i = 0; i < events.length; i++) {
+    if (events[i].type === 'reset') lastReset = i;
+  }
+  if (lastReset === -1) return events;
+  return events.slice(lastReset);
 }
 
 /* ---------------------------------------------------------------------------------------------------------

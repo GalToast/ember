@@ -63,7 +63,7 @@
     };
   });
 
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -158,6 +158,19 @@
       if (!shape) return;
       for (const send of judgeCopy(view.roundIndex, band, shape)) await sendOrThrow(send);
     });
+
+  /**
+   * Start a fresh run on the SAME room code — the room is not closed, it is reset.
+   *
+   * The reset is a room-level event: appended like any other event so both phones see it and a phone that has
+   * been away still catches up. The room clears its own state (nothing revealed, either seat may move) and every
+   * projection drops everything before the marker, so stale shapes, copies and bands cannot leak into the new
+   * round. A double-tap is a no-op in practice: the button is disabled while the send is in flight, and even if
+   * two resets land, the marker is the same boundary — the new round is fresh either way.
+   */
+  const reset = () => act(async () => {
+    await sendOrThrow({ type: 'reset', payload: {} });
+  });
 </script>
 
 <div class="bdroom" data-testid="blind-draw-room" data-phase={view.phase} data-round={view.roundIndex}>
@@ -221,7 +234,7 @@
       <p class="tally" data-testid="blind-draw-room-end-tally">{BANDS.map((b) => `${b}: ${blindDrawTally(view)[b]}`).join(' · ')}</p>
       <p class="score" data-testid="blind-draw-room-end-score">your total {view.total} of {BLIND_DRAW_GOAL}</p>
       <div class="actions">
-        <button class="primary" type="button" data-testid="blind-draw-room-again" onclick={onclose}>Again</button>
+        <button class="primary" type="button" disabled={busy} data-testid="blind-draw-room-again" onclick={reset}>Again</button>
       </div>
     </div>
   {:else}

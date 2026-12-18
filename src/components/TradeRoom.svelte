@@ -66,7 +66,7 @@
     };
   });
 
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -116,6 +116,19 @@
    */
   const next = () => act(async () => {
     await sendOrThrow(turnPage(view.roundIndex));
+  });
+
+  /**
+   * Start a fresh run on the SAME room code — the room is not closed, it is reset.
+   *
+   * The reset is a room-level event: appended like any other event so both phones see it and a phone that has
+   * been away still catches up. The room clears its own state (nothing revealed, either seat may move) and every
+   * projection drops everything before the marker, so stale rankings and picks cannot leak into the new round.
+   * A double-tap is a no-op in practice: the button is disabled while the send is in flight, and even if two
+   * resets land, the marker is the same boundary — the new round is fresh either way.
+   */
+  const reset = () => act(async () => {
+    await sendOrThrow({ type: 'reset', payload: {} });
   });
 
   const textFor = (id: string) => view.round.promptSet.find((p) => p.id === id)?.text ?? id;
@@ -178,7 +191,7 @@
       <p class="score" data-testid="trade-room-end-score">your total {view.mineTotal}</p>
       <p class="sub" data-testid="trade-room-end-their-total">their total is their own secret — it never crossed the wire</p>
       <div class="actions">
-        <button class="primary" type="button" data-testid="trade-room-again" onclick={onclose}>Again</button>
+        <button class="primary" type="button" disabled={busy} data-testid="trade-room-again" onclick={reset}>Again</button>
       </div>
     </div>
   {:else}
