@@ -64,7 +64,7 @@ calls "dormant" is two honesty gaps, both closed here:
 | `node scripts/check-types.mjs` | PASS, 0 errors |
 | `node scripts/check-svelte.mjs --strict` | 0 errors / 0 warnings |
 | `node node_modules/vite/bin/vite.js build` | rc0 (3.9s) |
-| `node tests/rooms-push.test.mjs` | PASS 15/15 (12 prior + 3 new) |
+| `node tests/rooms-push.test.mjs` | PASS 16/16 (12 prior + 4 new, including the forced missing-module warning) |
 | `node tests/rooms-hardening.test.mjs` | PASS 7/7 |
 | `BASE=http://127.0.0.1:4201 node tests/rooms.journey.mjs` (isolated plain-build preview) | PASS 48/48 |
 | env build (`VITE_ROOMS_URL=:8921`, `VITE_VAPID_PUBLIC`=canonical) + isolated store :8921 + preview :4202; `BASE=…:4202 ROOMS_URL=…:8921 node tests/net/rooms-push-fetch-timeout.journey.mjs` | PASS 2/2 — exercised, NOT skipped (toggle rendered, 30s-stalled register endpoint un-buses in <8s) |
@@ -74,4 +74,4 @@ foreign preview was NOT touched (a default-port run graded the foreign build and
 checks — expected, not this change; against the owned preview: 48/48). Killed exactly PIDs
 45368/47652/23564 after cmdline ownership check; plain build restored afterward.
 
-GOAL: MET
+Final main-lane verification: the forced-loader test initially needed a Windows `file://` loader URL; after correcting that and triggering from the subscribed seat, **ROOMS PUSH PASS (16 checks)**. GOAL: MET

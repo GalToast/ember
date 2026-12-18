@@ -8,9 +8,10 @@
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 let pass = 0;
 let fail = 0;
@@ -117,7 +118,13 @@ try {
 {
   const PORT2 = await freePort();
   const STORE2 = mkdtempSync(join(tmpdir(), 'ember-rooms-push-vapid-'));
-  const proc2 = spawn(process.execPath, ['server/rooms.mjs'], {
+  const LOADER2 = join(STORE2, 'no-web-push-loader.mjs');
+  writeFileSync(LOADER2, `export async function resolve(specifier, context, nextResolve) {
+  if (specifier === 'web-push') throw new Error('web-push intentionally unavailable');
+  return nextResolve(specifier, context);
+}
+`);
+  const proc2 = spawn(process.execPath, ['--experimental-loader', pathToFileURL(LOADER2).href, 'server/rooms.mjs'], {
     env: {
       ...process.env,
       ROOM_PORT: String(PORT2), ROOM_HOST: '127.0.0.1', ROOM_STORE: STORE2,
@@ -125,6 +132,9 @@ try {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  let log2 = '';
+  proc2.stdout.on('data', (d) => { log2 += d; });
+  proc2.stderr.on('data', (d) => { log2 += d; });
   try {
     check('server boots with VAPID keys set', await (async () => {
       for (let i = 0; i < 50; i++) {
@@ -137,16 +147,23 @@ try {
     const a2 = await (await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/join`, {
       method: 'POST', body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }),
     })).json();
+    const b2 = await (await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/join`, {
+      method: 'POST', body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }),
+    })).json();
     const sub2 = await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/subscribe`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': a2.token },
       body: JSON.stringify({ seat: 'a', senderId: 'phone-a', subscription: SUB }),
     });
     check('subscribe still accepted with VAPID set', sub2.status === 200, sub2.status);
     const ev2 = await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/events`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': a2.token },
-      body: JSON.stringify({ senderId: 'phone-a', event: { seat: 'a', type: 'say', payload: { text: 'hi' } } }),
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': b2.token },
+      body: JSON.stringify({ senderId: 'phone-b', event: { seat: 'b', type: 'say', payload: { text: 'hi' } } }),
     });
     check('event append works while send path is a no-op', ev2.status === 200, ev2.status);
+    for (let i = 0; i < 20 && !/VAPID keys are set but web-push is unavailable/.test(log2); i++) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    check('missing web-push logs one-time warning', /VAPID keys are set but web-push is unavailable/.test(log2), log2.slice(0, 240));
   } finally {
     await new Promise((resolve) => {
       proc2.once('exit', resolve);
