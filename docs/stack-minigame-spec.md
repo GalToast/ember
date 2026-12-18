@@ -29,9 +29,10 @@ The clock starts at Begin and runs continuously (no pauses). `t` is milliseconds
 
 - **Tower:** starts at **8** levels; minimum 0; maximum **12** (cap). It carries across acts.
 - **Beats:** in each act, beat *k* (k = 0, 1, 2, …) targets `actStart + (k + 1) × interval`.
-  A beat is resolved when `t` passes `target + tolerance` (or earlier once both players have
-  tapped, see below). The number of beats per act is whatever fits in 30 000 ms
-  (act 1: 40, act 2: 51, act 3: 63; the last target must be < act end).
+  A beat is resolved when `t` passes `target + tolerance` (or immediately on the second player's
+  tap when both have tapped). The number of beats per act is the largest count with its last
+  target strictly before the act end (`floor((end - start - 1) / interval)`):
+  **act 1: 39, act 2: 51, act 3: 63** (target 40×750 = 30 000 equals the act end, so it is not a beat).
 - **Tapping:** each player (A, B) may tap once per beat. A tap is **early** if it lands before
   `target − tolerance` → that beat's tap counts as a miss for that player; it is ignored for the
   next beat. Taps outside the current beat window after it resolved go to the next beat.
@@ -58,7 +59,7 @@ The clock starts at Begin and runs continuously (no pauses). `t` is milliseconds
 ```ts
 export type StackPhase = 'intro' | 'run' | 'end';
 export type Seat = 'a' | 'b';
-export interface BeatResult { index: number; aIn: boolean; bIn: boolean; together: boolean; delta: number; }
+export interface BeatResult { index: number; aIn: boolean; bIn: boolean; together: boolean; delta: number; /* applied change after clamping */ }
 export interface StackState {
   phase: StackPhase;
   t: number;                 // ms since run start (0 during intro; clamped to 90000 at end)
@@ -158,7 +159,7 @@ status line; end panel.
 20. `tick` with dt ≤ 0 is a no-op.
 21. Same tap/tick sequence twice → identical state (determinism).
 22. `tap` before tolerance window of next beat is early (miss) and does not credit the beat.
-23. Beat count per act: act 1 = 40 beats, act 2 = 51, act 3 = 63 (targets < act end).
+23. Beat count per act: act 1 = 39 beats, act 2 = 51, act 3 = 63 (targets < act end).
 24. Cap at 12 never exceeded.
 25. `closingLine` includes tower and best (won/lost templates).
 26. `maxTower` tracks highest tower reached.
