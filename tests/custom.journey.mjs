@@ -81,7 +81,7 @@ const waitSaveReady = (page) =>
   await waitErr(page, /softer/);
   let errs = await page.locator('.err').allTextContents();
   check('soften required for dares', errs.some(e => /softer/.test(e)), errs.join(';'));
-  check('validation errors announced (role=status)', (await page.locator('.err[role="status"]').count()) >= 1, String(await page.locator('.err[role="status"]').count()));
+  check('validation errors announced (role=alert)', (await page.locator('.err[role="alert"]').count()) >= 1, String(await page.locator('.err[role="alert"]').count()));
 
   // 2. fill soften — still missing nothing else
   await page.getByTestId('custom-soften').fill('Kiss their shoulder blade slowly, no words needed.');
@@ -121,6 +121,27 @@ const waitSaveReady = (page) =>
   await page.getByTestId('custom-save').click();
   await waitFn(page, () => document.querySelectorAll('.row').length === 2);
   check('two custom cards now', (await page.locator('.row').count()) === 2);
+
+  // 5b. polish (#36): Try an example fills all three fields; empty text shows inline alert + describedby
+  await page.getByTestId('write-dare').click();
+  await waitTestId(page, 'custom-text');
+  await page.getByTestId('custom-example').click();
+  const exText = await page.getByTestId('custom-text').inputValue();
+  const exSoften = await page.getByTestId('custom-soften').inputValue().catch(() => '');
+  const exSpeak = await page.getByTestId('custom-speak').inputValue();
+  check('example fills text, soften, speak', exText.length > 10 && exSoften.length > 5 && exSpeak.length > 0, JSON.stringify({ exText, exSoften, exSpeak }).slice(0, 120));
+  await waitSaveReady(page);
+  check('example is valid and savable', !(await page.getByTestId('custom-save').isDisabled()));
+  await page.getByTestId('custom-text').fill('');
+  await waitErr(page, /write|text|card/i);
+  errs = await page.locator('.err').allTextContents();
+  check('empty text shows inline error', errs.length >= 1, errs.join(';'));
+  check('inline error uses role=alert + aria-describedby', await page.evaluate(() => {
+    const ta = document.querySelector('[data-testid="custom-text"]');
+    const described = ta?.getAttribute('aria-describedby') || '';
+    return !!document.querySelector('.err[role="alert"]') && described.split(/\s+/).some((id) => !!document.getElementById(id));
+  }));
+  check('empty text disables save', await page.getByTestId('custom-save').isDisabled());
 
   // 6. persisted in localStorage
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.custom') || '[]'));
