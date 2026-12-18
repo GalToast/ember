@@ -34,7 +34,9 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
   await page.getByTestId('ptp-open').click();
-  await page.waitForTimeout(600);
+  // 2026-12-18: a fixed 600ms wait flaked once under system load before the lazy-loaded
+  // private screen attached. Wait for the element (bounded), then assert the count.
+  await page.getByTestId('private-card').waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
 
   // 1. private card screen shows the holder's name + sealed state
   check('private screen opens', await page.getByTestId('private-card').count() === 1);
