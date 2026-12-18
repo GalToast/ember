@@ -14,8 +14,10 @@
 
 import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve('C:/tmp/ember-g0-wt');
+// Resolve from this file, never a worker worktree path (deploy CI checkout is elsewhere).
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // --- Allowlist: files known to have good polite region usage ---
 // Derived from scanning the current tree. Add new files here when they

@@ -48,8 +48,17 @@ if (!src.includes(ASSETS_PLACEHOLDER)) {
   console.error(`stamp-sw: FAIL — assets placeholder (${ASSETS_PLACEHOLDER}) not found in ${SW}.`);
   process.exit(1);
 }
+// Boot-critical assets only: the entry JS/CSS referenced by dist/index.html.
+// Pre-caching every emitted chunk broke the saveData contract (deck chunks landed in
+// Cache Storage on SW install before any user intent — tests/offline-prefetch.journey.mjs).
+const indexHtml = readFileSync(DIST + '/index.html', 'utf8');
+const bootAssets = [...new Set([...indexHtml.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+)"/g)].map((m) => m[1]))].sort();
+if (bootAssets.length === 0) {
+  console.error('stamp-sw: FAIL — no entry assets found in dist/index.html');
+  process.exit(1);
+}
 const stamped = src
   .replace(PLACEHOLDER, `const CACHE = 'ember-${h}'`)
-  .replace(ASSETS_PLACEHOLDER, `const BUILD_ASSETS = ${JSON.stringify(hashable)};`);
+  .replace(ASSETS_PLACEHOLDER, `const BUILD_ASSETS = ${JSON.stringify(bootAssets)};`);
 writeFileSync(SW, stamped);
 console.log(`stamp-sw: CACHE = ember-${h} (${hashable.length} asset names hashed)`);

@@ -26,12 +26,11 @@ async function pruneAssets(cacheName) {
   for (let i = 0; i < excess; i++) await cache.delete(assets[i]);
 }
 /**
- * Pre-cache the shell AND every built asset so a cold offline reload actually boots.
- *
- * The shell-only list cannot name the entry chunks (hashed at build time). stamp-sw.mjs
- * rewrites BUILD_ASSETS below with every emitted file name in dist/. On install we cache
- * them all, so an offline reload of index.html can resolve the entry JS/CSS and its
- * dynamic chunks. Best-effort per file: a missing icon must not block the shell.
+ * Pre-cache the shell AND the boot-critical build assets (the entry JS/CSS referenced
+ * by dist/index.html) so a cold offline reload boots. Lazy deck/screen chunks are NOT
+ * precached on install — saveData contexts must not receive deck chunks before intent;
+ * they cache on demand via the fetch handler. stamp-sw.mjs rewrites BUILD_ASSETS below
+ * from dist/index.html. Best-effort per file: a missing icon must not block the shell.
  */
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-1024.png'];
 

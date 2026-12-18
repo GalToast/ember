@@ -18,11 +18,15 @@ by main lane.
   → `ctx.setOffline(true)` → reload → app shell renders, zero page errors).
   Fixing this exposed a real SW gap: install only cached the shell, never hashed entry assets,
   so cold offline reload hung on the splash. Changes:
-  - `public/sw.js`: install precaches the shell + `BUILD_ASSETS` (stamped list), and all cache
+  - `public/sw.js`: install precaches the shell + `BUILD_ASSETS` (boot-critical entry JS/CSS), and all cache
     lookups use `{ ignoreVary: true }` (Vite preview sends `Vary: Origin`; a cached install
     fetch and a module-script request differ on Origin → cache miss → net::ERR_FAILED).
-  - `scripts/stamp-sw.mjs`: now also stamps `const BUILD_ASSETS = [...]` (every dist file name
-    except sw.js/.build-info.json) alongside `CACHE`. sw-cache contract test still passes.
+  - `scripts/stamp-sw.mjs`: now also stamps `const BUILD_ASSETS = [...]` from the `assets/...` refs in
+    `dist/index.html` (entry JS/CSS only) alongside `CACHE`. sw-cache contract test still passes.
+  - **Post-deploy correction (2026-12-18 02:39Z):** the first landing precached EVERY dist asset;
+    that broke `tests/offline-prefetch.journey.mjs` in deploy run 50210584644 (saveData context saw deck
+    chunks in Cache Storage before user intent). Restricting BUILD_ASSETS to the entry JS/CSS refs from
+    index.html keeps both offline journey and offline-prefetch PASS (`BUILD_ASSETS=["assets/index-D7XIcLKh.js","assets/index-tLYAfnzF.css"]`).
 - **#28 perf receipt**: Lighthouse CLI is not installed and no package installs were attempted
   (BLOCKED, recorded here); live curl timing receipt deferred.
 

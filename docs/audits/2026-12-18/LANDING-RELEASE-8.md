@@ -35,3 +35,18 @@ Branches merged onto origin/master 02eefd9 into `land/wave0-20261218`:
 - Guardrail tests: copy-lint 18 ok, status-md 14 checks, color-token 19/19, text-floor 13/13,
   registry-completeness pass, live-region-policy pass, repo-root-hygiene pass, room-store-backup pass.
 - `check-status.mjs` updated in the STATUS commit (markers head/counts).
+
+## Deploy correction (02:39Z)
+Deploy run 50210584644 (master d84fa8a) went red in journeys shard 2: `offline-prefetch.journey.mjs`
+failed `saveData context prefetches nothing` because P0's SW install precached every emitted chunk,
+including deck chunks. Fix: `stamp-sw.mjs` stamps `BUILD_ASSETS` from only the `assets/...` refs in
+`dist/index.html` (entry JS/CSS), keeping lazy deck/screen chunks out of install-time caching.
+Re-verified locally: offline.journey PASS + offline-prefetch.journey PASS + sw-cache contract PASS.
+
+## Deploy correction 2 (02:52Z)
+Deploy run 50211261144 passed all four journey shards (offline-prefetch fix verified in CI) but failed
+the deploy gate at `tests/registry-completeness.test.mjs`: three G0 tests hardcoded the worker worktree
+root `C:/tmp/ember-g0-wt` (works on this box, ENOENT on the Linux CI checkout). Fixed
+`tests/registry-completeness.test.mjs`, `tests/live-region-policy.test.mjs`, and
+`tests/repo-root-hygiene.test.mjs` to resolve ROOT from `import.meta.url`; all three pass locally and
+no `ember-g0-wt` reference remains under tests/scripts.
