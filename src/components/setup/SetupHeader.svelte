@@ -1,0 +1,238 @@
+<script lang="ts">
+  import Icon from '../Icon.svelte';
+  import { type Names } from '../../lib/setup-data';
+  import { prefetchState, prefetchBadgeLabel } from '../../lib/pwa/prefetch.svelte';
+
+  let {
+    names = $bindable(),
+    resumeLabel = '',
+    showFreshForm = $bindable(false),
+    onResume,
+    onRestart,
+  }: {
+    names: Names;
+    resumeLabel: string;
+    showFreshForm: boolean;
+    onResume: () => void;
+    onRestart: () => void;
+  } = $props();
+
+  // 'start fresh instead' confirmation — local to this panel; onRestart is
+  // owned by Setup (the coordinator) and called when the user confirms.
+  let freshArmed = $state(false);
+</script>
+
+<header>
+  <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
+  <h1 class="display">Played best <em>tangled up</em> together.</h1>
+  <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
+       teach-line below already says what the screen is for; one line per idea. -->
+  <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
+       length and no timer (no duration anywhere in src), so this line states the four real
+       steps and claims no duration. -->
+  {#if !resumeLabel}
+    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+  {/if}
+  {#if prefetchState.status !== 'idle'}
+    <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
+  {/if}
+</header>
+<p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
+
+{#if resumeLabel}
+  <!-- ONE ROW (2026-11-28): the resume pill stacked above a separate 'start fresh' link measured ~110px
+       on the S23 — with a saved night that alone pushed Start off the first screen. Same controls, same
+       testids, one line. -->
+  <div class="resume-row" data-testid="resume-row">
+  <button class="resume" onclick={onResume}>
+    <Icon name="pass" size={15} /> {resumeLabel}
+  </button>
+  <!-- UX-12 (audit 2026-11-10): the resume counter grows unbounded across test sessions
+       and there was no way to discard an old night. A quiet 'start fresh' link, not a
+       destructive-looking control — most nights you just resume. -->
+  {#if freshArmed}
+    <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
+      <span class="fc-q">Discard the night in progress?</span>
+      <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
+      <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
+    </div>
+  {:else}
+    <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh</button>
+  {/if}
+  </div>
+  <p class="resume-or dim">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is.'}</p>
+  <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
+{/if}
+
+{#if !resumeLabel || showFreshForm}
+<section class="names" data-testid="names">
+  <!-- ONE signature: a continuous thread from p1 blue through ember to p2 pink, anchored to
+       the two player dots. Numeric viewBox + preserveAspectRatio=none keeps the endpoints on
+       both dots at every viewport width; CSS/variables do the colour and the reduced-motion stop. -->
+  <svg class="ember-thread" data-ember-thread viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="name-thread-gradient" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--p1)" />
+        <stop offset="50%" stop-color="var(--ember)" />
+        <stop offset="100%" stop-color="var(--p2)" />
+      </linearGradient>
+    </defs>
+    <path class="ember-path" data-ember-thread d="M0 13 Q50 2 100 13" fill="none" stroke="url(#name-thread-gradient)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+  </svg>
+  <!-- ITEM 1: the two dots were unexplained. Each field is now labelled as a PLAYER, and
+       the label becomes that player's name in their colour once it is typed. The input's
+       accessible name stays stable (aria-label wins over <label for>) so a screen reader
+       does not lose the role when the visible label changes to a name. -->
+  <div class="nfield">
+    <label class="plabel p1" for="name-a">
+      <span class="dot p1"></span><span class="pname">{names.a.trim() || 'Player one'}</span>
+    </label>
+    <input id="name-a" data-testid="name-a" type="text" class="p1" placeholder="Your name" maxlength="14" aria-label="Your name (player one)" bind:value={names.a} />
+  </div>
+  <div class="amp display">&</div>
+  <div class="nfield">
+    <label class="plabel p2" for="name-b">
+      <span class="pname">{names.b.trim() || 'Player two'}</span><span class="dot p2"></span>
+    </label>
+    <input id="name-b" data-testid="name-b" type="text" class="p2" placeholder="Their name" maxlength="14" aria-label="Their name (player two)" bind:value={names.b} />
+  </div>
+  <!-- Silent maxlength truncation was audit #12: say it the moment it bites,
+       without adding a counter that costs layout on a 320x568 budget. -->
+  {#if names.a.length >= 14 || names.b.length >= 14}
+    <p class="dim tiny" role="status" data-testid="name-limit">Names stop at 14 characters.</p>
+  {/if}
+</section>
+{/if}
+
+<style>
+  header { text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 9px; justify-content: center;
+    font-family: var(--font-ui);
+    font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; font-size: 12px; color: var(--ember-soft);
+  }
+  /* eccentric touch: the brand heart breathes with ember light (previously a raw rgba colour) */
+  .brand :global(svg) { animation: emberBreathe 3s ease-in-out infinite; }
+  @keyframes emberBreathe {
+    0%, 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ember) 40%, transparent)); }
+    50% { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ember) 70%, transparent)); }
+  }
+  h1 { font-size: clamp(30px, 6vmin, 58px); }
+  h1 em {
+    font-style: italic;
+    font-variation-settings: 'SOFT' 80, 'WONK' 1;
+    background: linear-gradient(120deg, var(--p1) 10%, var(--p2) 90%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
+  /* ITEM 1: the one plain teaching line. */
+  .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
+  .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
+
+  /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
+     the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
+  .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; }
+  .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    padding: 11px 12px; font-size: clamp(12px, 1.7vmin, 14px); }
+  .resume {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; /* 44px floor */
+    padding: 11px 22px; border-radius: var(--r-pill);
+    /* previously a raw rgba background and border */
+    background: color-mix(in srgb, var(--good) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--good) 40%, transparent);
+    color: var(--good); font-weight: 600; font-size: clamp(13px, 1.8vmin, 15px); }
+  .fresh-confirm {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 6px 14px; padding: 8px 12px; border-radius: var(--r-sm);
+    /* previously a raw rgba border and background */
+    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+    background: color-mix(in srgb, var(--ember) 12%, transparent); }
+  .fc-q { font-size: 13px; color: var(--ink); }
+  .fresh-confirm .fresh { margin: 0; min-height: 44px; }
+  .fc-yes { color: var(--ember-soft); font-weight: 700; }
+  .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  /* UX-12: quiet link-style discard for a stale night */
+  .fresh {
+    display: block; margin: 8px auto 0; padding: 6px 14px;
+    background: none; border: none; color: var(--ink-dim);
+    font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px;
+    min-height: 44px; /* was 36: a destructive action needs a reliable target */ }
+
+  /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
+     name in their colour once it is typed, so the old unexplained dots now mean something. */
+  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); max-width: 100%; }
+  .ember-thread {
+    position: absolute; left: 0; top: 0; width: 100%; height: 24px;
+    overflow: visible; pointer-events: none; z-index: 0; }
+  .ember-path {
+    opacity: 0.82; filter: drop-shadow(0 0 5px var(--ember));
+    animation: threadGlow 4s ease-in-out infinite; }
+  @keyframes threadGlow {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ember-path { animation: none !important; opacity: 0.82; }
+  }
+  .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .plabel {
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
+    /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
+       it a deliberate gap at the text instead of striking through 'Player one/two'. */
+    align-self: flex-start; padding: 1px 5px; border-radius: 6px;
+    background: var(--bg); }
+  .plabel.p1 { color: var(--p1); }
+  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
+  /* font-scale 1.3: player names must never silently truncate — wrapping to a
+     second line beats losing whose name it is. */
+  .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
+  .dot.p1 { background: var(--p1); color: var(--p1); }
+  .dot.p2 { background: var(--p2); color: var(--p2); }
+  .amp { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
+  /* previously a raw rgba text shadow */
+  @keyframes ampGlow {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; text-shadow: 0 0 20px color-mix(in srgb, var(--ember-soft) 30%, transparent); }
+  }
+
+  @media (max-height: 900px) {
+    header p.dim { display: none; }
+    h1 { font-size: clamp(24px, 5vmin, 34px); }
+  }
+  @media (max-height: 460px) {
+    .brand { display: none; }
+    h1 { font-size: clamp(17px, 3.4vmin, 24px); }
+    header, .teach { gap: 2px; }
+    .teach, .contract-strip { display: none; }
+    .resume, .fresh { min-height: 40px; }
+  }
+  @media (max-height: 780px) {
+    .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
+    /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
+       Fade it out once typing starts on small screens instead of crossing the inputs. */
+    .names:has(input:not(:placeholder-shown)) .ember-thread { opacity: 0; }
+    .contract-strip { display: none; }
+    h1 { font-size: clamp(22px, 4.6vmin, 30px); }
+  }
+  @media (max-height: 660px) {
+    /* fontscale13-small pin (support #9): at 320x568 + system font_scale 1.3 the
+       Start button sits 22px below the fold in Setup; here the header/h1 shave buys back
+       vertical air so the whole first screen stays one screen. */
+    header { gap: 6px; }
+    h1 { font-size: 17px; }
+    .brand :global(svg) { width: 18px; height: 18px; }
+    .teach { display: none; }
+    /* RESTORED 2026-12-16: at 320x568 this keeps the h1 at 19px on ONE line. */
+    h1 { font-size: 19px; margin: 4px 0 0; }
+    .brand { font-size: 10.5px; }
+    .names { margin-top: 8px; }
+    .plabel { display: none; }
+  }
+  @media (max-height: 480px) and (min-width: 640px) {
+    .names { grid-area: names; }
+    .teach { display: none; }
+  }
+</style>
