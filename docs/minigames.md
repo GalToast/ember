@@ -59,11 +59,12 @@ how the two of you would actually move through one. That is a game only if it ha
 4. **A replay with memory.** The categories you split on are the anchors: next life they come back.
 
 The exposure is computed, never judged: alignment per category, silent chapters, never-disagreed categories,
-final resources — every line carries its sample size, and the ending is a question, not a score.
+and how the life ended. Count-based lines carry their sample size; the hidden ledger shows no resource numbers
+(owner decision 2026-12-18), and the ending is a question, not a score.
 
-**Status: core shipped and tested** (`tests/life.test.mjs`, 46 assertions: two losses, the J-curve taking
-lives only after 66, objective tension across the deal, determinism, clamps, and the exposure's denominators).
-The surface (chapter card, secret halves, resource meters, the life's record) is the next commit.
+**Status: shipped and tested** (`tests/life.test.mjs`: two losses, the J-curve taking lives only after 66,
+objective tension across the deal, determinism, clamps, and the exposure's denominators). The surface is the
+chapter card, the secret halves, and the life's record (no resource meters — see `docs/a-life-tone.md`).
 
 ## Spec 1 — Signal (cooperative deduction, hidden information)
 

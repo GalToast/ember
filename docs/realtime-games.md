@@ -1,71 +1,94 @@
-# Realtime games: what Cascade and Pulse need
+# Realtime games: Cascade and Pulse across two phones
 
-Four games play across two phones today — Signal, Hot & Cold, Trade (all built) and their shared room protocol. Two
-cannot follow them: **Cascade** and **Pulse**. This note records why, and the smallest thing that would change it,
-so the decision is made once rather than rediscovered.
+Six games play across two phones: Signal, Hot & Cold, Trade, Blind Draw, **Cascade**, and **Pulse**. The first four
+are turn-based in disguise and work async. Cascade and Pulse are the simultaneous pair — their tension is landing
+the same beat — so they need a shared clock, low-latency events, and a stated rule for a partner who disappears.
+This note is the as-built record; the owner's rule decision is in `docs/OPEN-DECISIONS.md` §2.
 
-## Why they cannot be async
+## Decision: abandon on silence
 
-The other three are turn-based in disguise. Each round is a decision one person makes alone — set the target, hide
-the spot, publish the pick — and the other reads it later. A day between turns changes nothing about the game.
+When one seat misses **two consecutive rounds/beats** while the other seat tapped at least once during that
+streak, the run ends on both phones and the screen says so:
 
-Cascade and Pulse are the opposite: **their tension IS simultaneity.**
+- the missing seat sees `you missed two beats — the round ended.`
+- the partner sees `they missed two beats — the round ended.`
 
-- **Cascade** is a matched tap. Both players tap in the same beat, and the beat is short. If one taps on Tuesday and
-  the other on Wednesday, the mechanic is not delayed, it is *absent*.
-- **Pulse** is a shared rhythm. There is no move; there is a beat you both land in. Async Pulse is a metronome with
-  nobody in the room.
+The abandoning round's outcome is **not applied** (score, chain/thread or streak/slips do not change on that
+round), so nothing visible is lost on the abandon moment. One miss alone does not end the run; a tap on the next
+round resets the streak. Both phones derive the abandon locally from the same events and clock, so no phone has to
+tell the other it gave up.
 
-The external critics scored these two highest on tension (Cascade 7.8, Pulse 7.0 on that axis) and that is not a
-coincidence: it is the same property that makes them undelayable.
+## Shared clock and event order
 
-## What they actually need
+The store owns the clock and the order:
 
-Not a new protocol — the room already supports it. They need **a bounded round-trip** and **an agreed clock**:
+- `POST /room/:code/events` ignores the sender's `event.at`. The store stamps the appended event with its own
+  `Date.now()` and returns `{ version, seq, head, at }` with that stamp.
+- `GET /room/:code/time?seat=a|b&clientAt=N` (seat-token checked) echoes `clientAt` and adds `storeAt`.
+- `RoomClient.syncClock()` sends three probes. `probeOffset()` (`src/lib/net/beat.ts`) picks the sample with the
+  smallest round trip and estimates `offset = storeAt - (clientAt + receivedAt) / 2`; no usable sample keeps 0.
+  `RoomClient.storeNow()` is `Date.now() + clockOffset`.
+- `RoomClient.catchUp()` replaces a known sequence's optimistic event with the pulled copy, so a phone's own event
+  gets the store's `at` as well. Events are ordered by `seq`, never by sender timestamps.
+- Round origin is derived from data: Cascade uses the earliest store `at` among a round's events (duplicate opens
+  converge on the minimum); Pulse uses the earliest store `at` among `{ kind: 'start' }` events.
 
-| requirement | why | what already exists |
-|---|---|---|
-| sub-second event propagation | a beat that arrives late is a missed beat | the SSE stream (`GET /room/:code/stream`) pushes on every append |
-| a shared clock | both phones must agree when the beat starts | nothing yet — and this is the real gap |
-| presence, honestly | if the partner drops, the round must end, not stall | `staleness()` reports silence, but nothing watches a live round |
+Both phones receive the same log and project it with the same pure function, so views and deadlines match.
 
-**The clock is the crux — and its mechanism is now built** (`src/lib/net/beat.ts`, 19 assertions): the round's origin
-is the earliest store stamp among its events, so both phones schedule the same instants from data rather than from
-their own clocks. `silenceMs` and `beatsOfSilence` report silence and deliberately do not judge it; the abandon-vs-pause
-rule below is still the owner's.
+## Cascade (two-phone mode)
 
-**Latency is part of the score, and that is the problem to solve before Pulse.** A tap is stamped by the STORE when it
-arrives, not by the hand that made it, so a player on a slower leg of wifi is scored against the network. Two players
-on the same router can differ by 40-80 ms, and a rhythm tolerance of 120 ms is then decided partly by the router.
-`src/lib/net/beat.ts` now carries the tools: `clockOffset` (one-way estimate, error = the network leg), `toStoreClock`
-so a locally-timed tap can be reported in store time, `judgeTap` (signed distance, not just hit/miss), and
-`toleranceIsFair` — which refuses a tolerance narrower than twice the measured error, because that game is a network
-test wearing a rhythm costume. What is still missing is a round-trip probe: the store does not echo a client timestamp,
-so the offset cannot be tightened beyond one leg. **That is a protocol change, and it is the gate on Pulse.**
+Pure projection: `src/lib/net/games/cascade-room.ts`; surface: `src/components/CascadeRoom.svelte`.
 
-**The clock is the crux.** Two phones' wall clocks differ by seconds; a beat scheduled on each phone's own
-`Date.now()` would drift apart exactly where the game is decided. The fix is to let the STORE own the beat: the
-server stamps each event with its own clock, and the round's start time is the first event in that round. Both phones
-then schedule against the same origin, with a tolerance.
+- Room code seeds a deterministic event sequence (`codeSeed`, FNV-1a); event `r` is
+  `nextEvent({ ...initRun(), played: r }, seed, [])`. The single-device `anchors` option is omitted, so stale
+  local anchors cannot split the phones.
+- A round opens with a `move` payload `{ round, kind: 'open' }`, posted automatically once the projection reports
+  `needOpen` (a round has no events yet). The round origin is the earliest store stamp in that round; window length
+  follows the current act (`windowMs(chain)`: 2400 / 1600 / 1000 ms).
+- Taps are `move` payloads `{ round, kind: 'tap', choice: 0 | 1, tappedAt }` where `tappedAt` is `storeNow()`.
+  A tap counts only if it is the first valid tap for that seat in sequence order, has choice 0/1, has a finite
+  `tappedAt` inside `[origin - 120 ms, deadline]`, and reached the store by `deadline + 500 ms`.
+- A round resolves when both seats have valid taps (resolution time = later `tappedAt`) or at the deadline
+  (`origin + window`). Scoring mirrors the single-device reducer: matching choices agree on the category and add
+  1 to the chain (2 for a bold stake, restoring one thread up to 3); a split or silence resets the chain and
+  removes one thread. A split where both tapped also records a divergence. Win at chain 8, loss at thread 0, cap
+  24 played rounds.
+- After resolution, a 900 ms beat window shows both choices (`the same` / `not the same`). During the run the
+  other phone shows only `they tapped` or `waiting for them`; the partner's actual choice is not revealed early.
+  After the beat, the next round opens.
+- Abandon rule applies per resolved round. When triggered, `phase` becomes `result`, `abandoned` is true, and
+  `absent` names the missing seat.
 
-That is a small change — the store already stamps `at` — and it is why realtime belongs in the same server rather
-than a peer-to-peer add-on: **a shared clock is a shared authority.**
+## Pulse (two-phone mode)
 
-## What it does NOT need
+Pure projection: `src/lib/net/games/pulse-room.ts`; surface: `src/components/PulseRoom.svelte`.
 
-- No WebRTC. Audio-grade latency is not required; a 200 ms beat tolerance is generous.
-- No new transport. SSE with a reconnect is enough; async is the same stream read later.
-- No authority over scoring. Both phones can score locally from a shared event order.
+- A run starts with a `move` payload `{ kind: 'start' }` (button on the intro screen). The origin is the earliest
+  store stamp among start events; with no start event the view stays `intro` and `needStart` is true.
+- Click schedule from the origin: beat 0 at `origin + 750 ms` (act 1, 80 bpm); from beat 8 the step is 60000/104 ms
+  (act 2); from beat 16 it is 60000/128 ms (act 3). Beat `n` resolves at
+  `clickAt(n) + BEAT_TOLERANCE_MS (90) + PULSE_RESOLVE_GRACE_MS (300)` = click + 390 ms.
+- Taps are `move` payloads `{ beat, kind: 'tap', tappedAt }` (tap time from `storeNow()`). A tap is admissible
+  for a seat/beat if it is the first in sequence order with finite `tappedAt` and its store `at` is no later than
+  the beat deadline. Presence is any admissible tap, even an off-beat one, so a late tap still counts against
+  abandon.
+- `judgeBeat(click, a, b)` gives the verdict: `together` adds a streak and updates best; `slip` adds a slip and
+  resets the streak; `skipped` resets the streak without a slip. Win at streak 12, loss at 3 slips, cap 48 beats.
+- The single-device push mechanic is omitted in two-phone mode. The abandon rule (two beats without a tap while
+  the partner tapped at least once) is checked before a beat's verdict is applied; the abandon beat is not added
+  to history and does not change streak or slips.
 
-## The decision the owner has to make
+## Limits and non-goals
 
-Realtime means a round is **abandoned when someone disappears** — there is no polite pause. For a couple that is
-the right shape (a missed beat is a joke, not a loss), but it must be a stated rule, not an emergent one:
+- No WebRTC, no new transport: SSE nudge + cursor pull, with events carrying the store's stamps.
+- No push for the realtime rounds beyond the existing room mechanics; no in-place reset — the end screen's
+  `Again` returns to the hub, matching the other two-phone rooms.
+- The async/loopback paths keep working; loopback exposes an immediate `probe()` and in-memory room timestamps so
+  tests and local play exercise the same projection code.
 
-1. **Abandon on silence** (recommended): if a beat is missed twice, the round ends and says so. Nobody loses
-   anything they can see.
-2. **Pause on silence**: the round waits for the partner. This makes a dropped connection feel like a stuck app,
-   which is the failure mode every async game in this set was built to avoid.
+## Verification
 
-Until that is chosen, Cascade and Pulse stay single-device — which they already are, and which works. The cost of
-waiting is zero; the cost of shipping the wrong rule is a game that feels broken the first time a phone sleeps.
+- Pure projections and clock helpers: `tests/net/cascade-room.test.mjs`, `tests/net/pulse-room.test.mjs`
+  (part of `npm run test:rooms`).
+- Two-phone browser journeys: `tests/net/cascade-two-phones.journey.mjs`,
+  `tests/net/pulse-two-phones.journey.mjs` (part of `node scripts/rooms-qa.mjs`).

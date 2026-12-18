@@ -380,6 +380,8 @@
     { id: 'hot-cold', name: 'Hot & Cold' },
     { id: 'trade', name: 'Trade' },
     { id: 'blind-draw', name: 'Blind Draw' },
+    { id: 'cascade', name: 'Cascade' },
+    { id: 'pulse', name: 'Pulse' },
     { id: 'tower-async', name: 'Tower Pull (async)' },
   ];
   const share = async (code: string) => {

@@ -39,7 +39,7 @@ export interface RoomEvent {
   type: EventType;
   /** opaque to the room: the game reducer owns this shape */
   payload: unknown;
-  /** ms since the epoch, set by the sender; the room never uses it for ordering */
+  /** ms since the epoch, stamped by the store on append; games read it as the shared clock */
   at: number;
 }
 

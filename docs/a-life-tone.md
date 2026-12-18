@@ -46,5 +46,15 @@ the one thing that pulls attention off the person opposite you. It also keeps th
 without giving up the arc. But it is a real design change (the epilogue does more work, and the numbers stop being
 a safety net for clarity), so it should be the owner's call rather than mine.
 
-**Nothing has been changed in A Life.** This note exists so the decision can be made once, deliberately, instead of
-being discovered by accident in a refactor.
+## Decision (2026-12-18)
+
+The owner chose **(a) A story you happen to be spending.**
+
+What changed:
+
+- `src/components/minigames/Life.svelte` no longer renders resource meters in the chapter outcome or the record.
+- `OBJECTIVES` texts state the goal in words ("money to spare", "little friction between you", "more than once");
+  the thresholds stay in code and still decide met/missed.
+- `profileOf()` says a resource ending in words ("You ended with friction still between you."). Count-based
+  exposures keep their counts; the hidden ledger never shows a resource number.
+- Mechanics, endings, the carry table and the record are unchanged.

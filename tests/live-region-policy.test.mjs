@@ -25,6 +25,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOWLIST = new Set([
   'src/components/BlindDrawRoom.svelte',
   'src/components/Browse.svelte',
+  'src/components/CascadeRoom.svelte',
   'src/components/Closer.svelte',
   'src/components/CustomDeck.svelte',
   'src/components/GamesHub.svelte',
@@ -38,6 +39,7 @@ const ALLOWLIST = new Set([
   'src/components/minigames/TowerPullAsync.svelte',
   'src/components/minigames/Trade.svelte',
   'src/components/Privacy.svelte',
+  'src/components/PulseRoom.svelte',
   'src/components/RecoveryScreen.svelte',
   'src/components/Rooms.svelte',
   'src/components/SeedSetup.svelte',

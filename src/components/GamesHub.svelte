@@ -23,6 +23,8 @@
   import HotColdRoom from './HotColdRoom.svelte';
   import TradeRoom from './TradeRoom.svelte';
   import BlindDrawRoom from './BlindDrawRoom.svelte';
+  import CascadeRoom from './CascadeRoom.svelte';
+  import PulseRoom from './PulseRoom.svelte';
   import TowerPull from './minigames/TowerPull.svelte';
   import TowerPullAsync from './minigames/TowerPullAsync.svelte';
   import TowerPhysics from './minigames/TowerPhysics.svelte';
@@ -99,7 +101,7 @@
    * cannot answer this. Signal, Hot & Cold and Trade are all marked players:1 — because a couple can play them on
    * one phone — and marking them 2 would drop them from single-device rotation entirely.
    */
-  const TWO_PHONE_SURFACES = new Set(['signal', 'hot-cold', 'trade', 'blind-draw']);
+  const TWO_PHONE_SURFACES = new Set(['signal', 'hot-cold', 'trade', 'blind-draw', 'cascade', 'pulse']);
   const twoPhoneLabel = (id: string) => (TWO_PHONE_SURFACES.has(id) ? ' · two phones' : '');
 
   const openRoom = async (code: string) => {
@@ -288,6 +290,10 @@
         <TradeRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else if room.game === 'blind-draw'}
         <BlindDrawRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {:else if room.game === 'cascade'}
+        <CascadeRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
+      {:else if room.game === 'pulse'}
+        <PulseRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else if room.game === 'tower-async'}
         <TowerPullAsync code={room.code} client={room.client} onclose={() => (room = null)} />
       {:else}
@@ -296,7 +302,7 @@
         <div class="room-pending" data-testid="room-pending">
           <p class="rp-code">{room.code}</p>
           <p class="rp-line">{room.game === 'unknown' ? 'this room' : room.game} is set up for two phones, but its screen is not built yet.</p>
-          <p class="rp-sub">Signal, Hot &amp; Cold and Trade all play across two phones today. There is no screen for this game yet.</p>
+          <p class="rp-sub">Signal, Hot &amp; Cold, Trade, Blind Draw, Cascade and Pulse all play across two phones today. There is no screen for this game yet.</p>
           <button class="primary" type="button" data-testid="room-pending-close" onclick={() => (room = null)}>Back</button>
         </div>
       {/if}

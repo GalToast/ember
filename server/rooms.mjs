@@ -147,11 +147,26 @@ async function loadAll() {
   if (sweptExpired > 0) console.log(`[rooms] boot sweep removed ${sweptExpired} expired room file(s)`);
 }
 
+const persistChains = new Map();
+
 async function persist(room) {
-  await mkdir(STORE, { recursive: true });
-  const tmp = fileFor(room.code) + '.tmp';
-  await writeFile(tmp, JSON.stringify(room), 'utf8');
-  await rename(tmp, fileFor(room.code)); // atomic: a crash mid-write cannot truncate a live game
+  const code = room.code;
+  const data = JSON.stringify(room);
+  // Two seats can save this room at the same time (simultaneous taps). Chain writes per room and use a
+  // unique temporary file: a shared .tmp path made one rename fail with ENOENT (HTTP 400) and could let
+  // an older snapshot land after a newer one.
+  const prev = persistChains.get(code) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(async () => {
+    await mkdir(STORE, { recursive: true });
+    const tmp = `${fileFor(code)}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+    await writeFile(tmp, data, 'utf8');
+    await rename(tmp, fileFor(code)); // atomic: a crash mid-write cannot truncate a live game
+  });
+  persistChains.set(code, next);
+  next.finally(() => {
+    if (persistChains.get(code) === next) persistChains.delete(code);
+  }).catch(() => {});
+  return next;
 }
 
 function broadcast(code) {
@@ -317,14 +332,17 @@ const server = createServer(async (req, res) => {
       const { senderId, event } = await readBody(req);
       if (!senderId || !event) return json(res, 400, { error: 'senderId and event required' });
       if (!seatTokenOk(room, event.seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
-      // the store assigns the position; a phone that has been away cannot know the true head
-      const out = appendAt(room, event.seat, event.type, event.payload, event.at ?? Date.now(), senderId);
+      // the store assigns both the position AND the clock stamp: a phone's `at` is its own clock and cannot be trusted
+      // as the shared beat. Every event carries the store's receipt time so both phones compute the same origin.
+      const at = Date.now();
+      const out = appendAt(room, event.seat, event.type, event.payload, at, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
       rooms.set(code, out.room);
       await persist(out.room);
       broadcast(code);
       void notifyOtherSeat(out.room, event.seat);
-      return json(res, 200, { version: out.room.version, seq: out.room.log.length - 1, head: out.room.log.length });
+      const stamped = out.room.log[out.room.log.length - 1]?.at ?? at;
+      return json(res, 200, { version: out.room.version, seq: out.room.log.length - 1, head: out.room.log.length, at: stamped });
     }
 
     // POST /room/:code/subscribe {seat, senderId, subscription} — register a Web Push
@@ -358,6 +376,17 @@ const server = createServer(async (req, res) => {
         await persist(room);
       }
       return json(res, 200, { unsubscribed: true, seat });
+    }
+
+    // GET /room/:code/time?seat=a&clientAt=... -> store clock probe for realtime games.
+    // Echoes the client's timestamp and adds the store's own, so the phone can bound the round trip and
+    // learn its offset from the shared clock. Seat-token checked like every other seat action.
+    if (req.method === 'GET' && parts[2] === 'time') {
+      const seat = url.searchParams.get('seat');
+      if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      const clientAt = Number(url.searchParams.get('clientAt'));
+      return json(res, 200, { clientAt: Number.isFinite(clientAt) ? clientAt : null, storeAt: Date.now() });
     }
 
     // GET /room/:code?seat=a&since=0  -> the redacted view (this is the whole async path)
