@@ -5,12 +5,17 @@
   import { failures } from '../lib/diagnostics';
   import { parse as parseCounters, bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
+  import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
   // Diagnostics (top50-v2 #13 slice): live storage probe so the panel can say
   // "saving: ok" out loud instead of only warning when it fails.
   let storageProbe = $state<'checking' | 'ok' | 'blocked'>('checking');
+  // PRIV0: local inventory is keys-by-category only — never values (values stay on device).
+  let privacyInventory = $state<InventoryItem[]>([]);
+  const inventoryRows = $derived(summarizeInventory(privacyInventory));
+  function refreshInventory() { privacyInventory = scanEmberInventory(); }
   onMount(() => {
     try {
       const k = 'ember.diag.probe';
@@ -20,6 +25,10 @@
     } catch {
       storageProbe = 'blocked';
     }
+    refreshInventory();
+    const onStorage = () => refreshInventory();
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   });
   onMount(async () => { try { const r = await fetch('./.build-info.json'); if (r.ok) { const b = await r.json(); if (b?.head) buildInfo = `${b.head}${b.dirty ? ` +${b.dirty}` : ''} · ${String(b.builtAt ?? '').slice(0, 10)}`; } } catch { /* no provenance in dev */ } });
 
@@ -27,7 +36,7 @@
 
   let themeRecord = $state<ThemeRecord | null>(null);
   onMount(() => { themeRecord = loadThemes(); });
-  function clearThemeRecord() { clearThemes(); themeRecord = {}; }
+  function clearThemeRecord() { clearThemes(); themeRecord = {}; refreshInventory(); }
   let armed = $state(false);
   let message = $state('');
   // Install path: the deferred prompt is captured in main.ts at boot (it fires
@@ -78,6 +87,9 @@
   /* The privacy promise covers the room store too, not just this phone. When a store is
      configured, export/delete reach it with the seat tokens this device already holds. */
   const roomsBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+  const roomsCopy = roomsBase && !isLoopback()
+    ? 'Rooms live on the room server. This phone stores only room codes and seat tokens; Export everything includes server rooms you hold a seat for, and Delete everything deletes them.'
+    : 'No room server is configured — rooms live only on this phone. Export/Delete everything covers this phone only.';
 
   async function storeRooms() {
     if (isLoopback() || !roomsBase) return [];
@@ -128,6 +140,7 @@
         }
       }
       secure = localStorage.getItem('ember.secure') === '1';
+      refreshInventory();
       message = 'Imported. Close this screen to use the restored data.';
       onRestore();
     } catch {
@@ -168,6 +181,7 @@
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('ember.')) localStorage.removeItem(key);
     }
+    refreshInventory();
     armed = false;
     secure = false;
     message = storeFailed
@@ -208,6 +222,18 @@
         <p class="dim" data-testid="diag-comprehension">First-night coach: seen {comp.coachSeen} · dismissed {comp.coachDismissed}{#if comp.strikeToggles} · strike-outs set {comp.strikeToggles}{/if}{#if comp.installPromptShown} · install prompts {comp.installPromptShown} (accepted {comp.installAccepted}){/if}</p>
       {/if}
     </div>
+    <div class="diag" data-testid="privacy-inventory">
+      <p class="dim">Stored on this phone (ember.* keys only — values stay here): {privacyInventory.length} {privacyInventory.length === 1 ? 'key' : 'keys'}</p>
+      {#if inventoryRows.length === 0}
+        <p class="dim" data-testid="privacy-inventory-empty">Nothing saved on this phone yet.</p>
+      {:else}
+        {#each inventoryRows as row (row.id)}
+          <p class="dim" data-testid={`privacy-inventory-${row.id}`}>{row.label}: {row.count} — {row.keys.join(', ')}</p>
+        {/each}
+      {/if}
+      <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
+    </div>
+
     {#if themeRecord && themeLines(themeRecord).length}
       <!-- D1 themes: counted sentences only — counts, never answers, never a verdict. -->
       <div data-testid="privacy-themes">

@@ -1,0 +1,85 @@
+/**
+ * Privacy center honesty journey (#40) — inventory lists stored ember.* keys by category
+ * (never values), rooms copy states local vs server honestly, export covers ember keys only,
+ * and Delete all data is a two-step arm that clears ember.* while keeping unrelated keys.
+ * Run: BASE=http://127.0.0.1:4173 node tests/privacy-center.journey.mjs
+ */
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { stepThroughSplash } from './lib/splash.mjs';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+const page = await ctx.newPage();
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => {
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok ? ' — ' + String(detail).slice(0, 180) : ''}`);
+};
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
+await stepThroughSplash(page);
+await page.waitForFunction(() => !!document.querySelector('[data-testid="privacy-open"]'), null, { timeout: 15000 });
+
+// Seed representative ember.* keys (valid JSON where app code parses them) + an unrelated key.
+await page.evaluate(() => {
+  const set = (k, v) => localStorage.setItem(k, v);
+  set('ember.night', JSON.stringify({ cardId: 'spark-001', sentinel: 'privacy-journey' }));
+  set('ember.custom', JSON.stringify([{ id: 'c1', type: 'truth', text: 'Tell them one true thing.' }]));
+  set('ember.seeds', '[]');
+  set('ember.themes', JSON.stringify({}));
+  set('ember.muted', '1');
+  set('ember.loopback.rooms.v1', '[]');
+  set('ember.coach.economy.v1', '1');
+  set('ember.privacy.sentinel', 'keep-me');
+  set('unrelated.sentinel', 'do-not-touch');
+});
+
+await page.getByTestId('privacy-open').click();
+await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
+const invText = (await page.getByTestId('privacy-inventory').textContent()) || '';
+check('inventory panel lists stored keys by category', /Stored on this phone/.test(invText) && /keys?/.test(invText), invText.slice(0, 120));
+check('inventory shows night/cards keys', /ember\.night/.test(invText) && /ember\.custom/.test(invText), invText.slice(0, 180));
+check('inventory shows settings keys', /ember\.muted/.test(invText), invText.slice(0, 180));
+check('inventory shows identity/loopback room key', /ember\.loopback\.rooms\.v1/.test(invText), invText.slice(0, 180));
+check('inventory shows coach/counter key', /ember\.coach\.economy\.v1/.test(invText), invText.slice(0, 180));
+check('inventory never prints stored values', !/privacy-journey|keep-me|Tell them one true thing/.test(invText), invText.slice(0, 180));
+
+const roomsCopy = (await page.getByTestId('privacy-rooms-copy').textContent()) || '';
+check('rooms copy states local loopback or server honestly', /rooms live on the room server/i.test(roomsCopy) || /rooms live only on this phone/i.test(roomsCopy), roomsCopy);
+check('rooms copy mentions seat tokens / export-delete scope', /seat tokens|Export\/Delete everything|Export everything/i.test(roomsCopy), roomsCopy);
+
+// Export includes ember.* keys only (and not unrelated.*).
+const [download] = await Promise.all([
+  page.waitForEvent('download', { timeout: 6000 }),
+  page.getByTestId('privacy-export').click(),
+]);
+check('export filename is ember-private-data.json', download.suggestedFilename() === 'ember-private-data.json', download.suggestedFilename());
+let exported = null;
+try { exported = JSON.parse(readFileSync(await download.path(), 'utf8')); } catch { /* checked below */ }
+check('export payload has version 1 + data map', exported?.version === 1 && !!exported?.data && typeof exported.data === 'object');
+check('export includes seeded ember keys', exported?.data?.['ember.privacy.sentinel'] === 'keep-me' && !!exported?.data?.['ember.night']);
+check('export excludes unrelated localStorage keys', exported?.data && !('unrelated.sentinel' in exported.data));
+
+// Delete all data: must arm first (two-step), then clear ember.* and keep unrelated key.
+await page.getByTestId('privacy-delete').click();
+await page.getByTestId('privacy-delete-confirm').waitFor({ state: 'visible', timeout: 3000 });
+check('delete-all arms before deleting', await page.evaluate(() => localStorage.getItem('ember.privacy.sentinel') === 'keep-me'));
+check('keep-it cancel is focused on arm', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete-cancel'));
+await page.getByTestId('privacy-delete-confirm').click();
+await page.waitForFunction(() => localStorage.getItem('ember.privacy.sentinel') === null, null, { timeout: 5000 });
+const leftoverEmber = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
+check('delete-all clears every ember.* key', leftoverEmber.length === 0, leftoverEmber.join(','));
+check('delete-all preserves unrelated keys', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
+await page.getByTestId('privacy-inventory-empty').waitFor({ state: 'visible', timeout: 5000 });
+check('inventory refreshes to empty after delete-all', (await page.getByTestId('privacy-inventory-empty').count()) === 1);
+check('zero page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
+
+await b.close();
+console.log(fail ? `\nPRIVACY CENTER JOURNEY FAIL (${fail})` : '\nPRIVACY CENTER JOURNEY PASS');
+process.exit(fail ? 1 : 0);
