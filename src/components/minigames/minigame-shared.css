@@ -1,0 +1,106 @@
+/* ========================================================================
+   minigame-shared.css — shared chrome for the minigame components
+   ========================================================================
+   Canonical values copied verbatim from the scoped <style> blocks of
+   Trade, BlindDraw, Stack and HotCold. A class is only applied to a
+   component element when every property matches exactly; components whose
+   values differ keep their scoped rules untouched (see the M1 audit report
+   at docs/audits/2026-12-18/M1-MINIGAME-CSS.md for the touched/skipped list).
+
+   Imported once from src/app.css so every minigame renders the same chrome
+   from one authority instead of seven lookalike copies.
+------------------------------------------------------------------------ */
+
+/* ---- shell — root page wrapper ----------------------------------------- */
+
+.mg-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: clamp(10px, 2.5vmin, 22px);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+/* ---- top bar ----------------------------------------------------------- */
+
+.mg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ---- exit button ------------------------------------------------------- */
+
+.mg-exit {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--edge-strong);
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ---- meta / stage text ------------------------------------------------- */
+
+.mg-meta {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* ---- panel ------------------------------------------------------------- */
+
+.mg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  flex: 1;
+}
+
+/* ---- primary button ---------------------------------------------------- */
+
+.mg-primary {
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(135deg, var(--ember), var(--p2));
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- ghost button ------------------------------------------------------ */
+
+.mg-ghost {
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--edge-strong);
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- action groups ----------------------------------------------------- */
+
+.mg-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 8px;
+}

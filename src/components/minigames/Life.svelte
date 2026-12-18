@@ -100,8 +100,8 @@
 </script>
 
 <div class="life" data-testid="life" data-phase={life.phase} data-veil={veil}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="life-exit" onclick={onclose}>Back</button>
+  <header class="top mg-top">
+    <button class="exit mg-exit" type="button" data-testid="life-exit" onclick={onclose}>Back</button>
     <div class="age" data-testid="life-age">
       <!-- The age belongs to a life that has STARTED. On the veils it read "24 YEARS" before the first
            chapter, which the device capture caught: a game about a shared life should not begin by showing
@@ -212,7 +212,7 @@
       <p class="question" data-testid="life-question">{profile.question}</p>
       <div class="actions">
         <button class="primary" type="button" data-testid="life-again" onclick={newLife}>Another life</button>
-        <button class="ghost" type="button" onclick={onclose}>Back to the games</button>
+        <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
       </div>
     </div>
   {/if}
@@ -220,8 +220,6 @@
 
 <style>
   .life { display: flex; flex-direction: column; gap: 12px; width: min(100%, 640px); margin: 0 auto; padding: clamp(12px, 3vmin, 26px); min-height: 100%; box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .age { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
 
   .veil { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; justify-content: center; flex: 1; }
@@ -247,7 +245,6 @@
   .primary { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: default; }
   .primary.wide { width: 100%; }
-  .ghost { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
 
   .meters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .meter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
