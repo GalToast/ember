@@ -49,7 +49,9 @@
     "qa:rooms": "node scripts/rooms-qa.mjs",
     "counts": "node scripts/count-registry.mjs --write",
     "coverage": "node scripts/coverage-report.mjs --run",
-    "counts:check": "node scripts/count-registry.mjs --check"
+    "counts:check": "node scripts/count-registry.mjs --check",
+    "check:colors": "node scripts/lint-color-tokens.mjs",
+    "check:textfloor": "node scripts/check-text-floor.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

@@ -12,7 +12,7 @@
 
 - **Script:** `scripts/lint-color-tokens.mjs`
 - **Baseline:** `scripts/color-token-baseline.json`
-- **NPM script:** `"check:colors": "node scripts/lint-color-tokens.mjs"`
+- **NPM script:** `check:colors` → `node scripts/lint-color-tokens.mjs` (added by main lane in landing commit; worker attack branch omitted it)
 - **Scans:** `src/**/*.svelte` for raw hex `#RRGGBB`/`#RGB` and raw `rgb()/rgba()` literals NOT inside `var(...)`/token definitions
 - **Behavior:** Default run exits 0 when no file exceeds its baseline. Fails (exit 1) when any file's raw-colour count EXCEEDS baseline (new raw colours detected).
 - **Baseline generation:** `node scripts/lint-color-tokens.mjs --write-baseline`
@@ -22,7 +22,7 @@
 
 - **Script:** `scripts/check-text-floor.mjs`
 - **Baseline:** `scripts/text-floor-baseline.json`
-- **NPM script:** `"check:textfloor": "node scripts/check-text-floor.mjs"`
+- **NPM script:** `check:textfloor` → `node scripts/check-text-floor.mjs` (added by main lane in landing commit; worker branch omitted it)
 - **Scans:** `<style>` blocks in `src/components/minigames/*.svelte`, `src/components/*Room.svelte`, `src/components/GamesHub.svelte` for `font-size:\s*([0-9.]+)px` declarations below 12px
 - **Behavior:** Default run exits 0 when no new sub-12px declarations. Fails (exit 1) when a file has a sub-12px declaration NOT in its baseline.
 - **Baseline generation:** `node scripts/check-text-floor.mjs --write-baseline`
