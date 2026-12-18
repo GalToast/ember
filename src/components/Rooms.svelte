@@ -22,6 +22,7 @@
   import { noteFailure } from '../lib/diagnostics';
   import { noteStorageWrite } from '../lib/storage-health';
   import { roomUrl } from '../lib/net/deeplink';
+  import { tick } from 'svelte';
 
   let {
     onopen,
@@ -338,6 +339,97 @@
     identity = await forgetRoomEverywhere(identity, code);
   };
 
+  // ---- per-room management (#37): export + delete against the real server ----
+  // The seat token lives on the phone (identity.rooms[].token), never in room state.
+  // The REST calls mirror Privacy.svelte so the two surfaces cannot drift.
+  const roomsBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+  let confirmingDelete = $state('');
+  let opBusy = $state('');
+  let opStatus = $state<Record<string, string>>({});
+  // a notice that survives the row disappearing (delete success removes the room)
+  let opsNotice = $state('');
+
+  const storedRoom = (code: string) => identity.rooms.find((r) => r.code === code);
+  const setRoomStatus = (code: string, msg: string) => { opStatus = { ...opStatus, [code]: msg }; };
+
+  async function exportRoom(code: string) {
+    const room = storedRoom(code);
+    if (!room) return;
+    if (!roomsBase) { setRoomStatus(code, 'Local loopback room — nothing to export from a server.'); return; }
+    if (!room.token) { setRoomStatus(code, 'No seat token for this room on this phone — cannot export server-side.'); return; }
+    opBusy = code;
+    setRoomStatus(code, 'Exporting…');
+    try {
+      const r = await fetch(`${roomsBase}/room/${code}/export?seat=${room.seat}`, {
+        headers: { 'x-room-token': room.token },
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) { setRoomStatus(code, `Export failed (HTTP ${r.status}): ${data?.error ?? 'could not reach the room store'} — room still exists.`); return; }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ember-room-${code}-export.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setRoomStatus(code, 'Exported — saved to this phone as JSON. Keep the file private.');
+    } catch (e) {
+      setRoomStatus(code, `Export failed (${e instanceof Error ? e.name : 'error'}): unreachable — is the room store running?`);
+    } finally {
+      opBusy = '';
+    }
+  }
+
+  const byTestId = (testid: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`);
+  async function armDelete(code: string) {
+    confirmingDelete = code;
+    await tick();
+    byTestId(`room-delete-cancel-${code}`)?.focus(); // safe choice lands first (privacy arm pattern)
+  }
+  async function cancelDelete(code: string) {
+    confirmingDelete = '';
+    setRoomStatus(code, '');
+    await tick();
+    byTestId(`room-delete-${code}`)?.focus();
+  }
+  async function confirmDelete(code: string) {
+    const room = storedRoom(code);
+    if (!room) { confirmingDelete = ''; return; }
+    if (!roomsBase) { confirmingDelete = ''; setRoomStatus(code, 'Local loopback room — use “Forget local room” below.'); return; }
+    if (!room.token) { confirmingDelete = ''; setRoomStatus(code, 'No seat token for this room on this phone — cannot delete server-side.'); return; }
+    opBusy = code;
+    setRoomStatus(code, 'Deleting…');
+    try {
+      const r = await fetch(`${roomsBase}/room/${code}?seat=${room.seat}`, {
+        method: 'DELETE',
+        headers: { 'x-room-token': room.token },
+        signal: AbortSignal.timeout(8000),
+      });
+      // 404 means the store already lost the room — the delete means what it says, so clear this phone too.
+      const data = await r.json().catch(() => null);
+      confirmingDelete = '';
+      if (!r.ok && r.status !== 404) {
+        setRoomStatus(code, `Delete failed (HTTP ${r.status}): ${data?.error ?? 'could not reach the room store'} — room still exists.`);
+        return;
+      }
+      identity = await forgetRoomEverywhere(identity, code);
+      opsNotice = r.status === 404
+        ? `Room ${code} was already gone from the store — removed from this phone too.`
+        : `Room ${code} deleted on the store — both phones will no longer be able to re-enter it. Removed from this phone too.`;
+    } catch (e) {
+      confirmingDelete = '';
+      setRoomStatus(code, `Delete failed (${e instanceof Error ? e.name : 'error'}): unreachable — the room still exists.`);
+    } finally {
+      opBusy = '';
+    }
+  }
+
+  async function forgetLocal(code: string) {
+    identity = await forgetRoomEverywhere(identity, code);
+    opsNotice = `Room ${code} forgotten on this phone — loopback mode, nothing was stored on a server.`;
+  }
+
   const openRoom = (s: RoomSummary) => onopen?.(s.code, s.game);
 
   const label = (s: RoomSummary) => roomLine(s);
@@ -358,14 +450,31 @@
     <ul class="rlist" data-testid="rooms-list">
       {#each (showAllRooms ? rooms : rooms.slice(0, 2)) as s (s.code)}
         <li class="room" class:mine={mine(s)} data-testid="room-{s.code}">
-          <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
-            <span class="code">{s.code}</span>
-            <span class="game">{s.game === 'unknown' ? 'a game' : (TWO_PHONE_GAMES.find((g) => g.id === s.game)?.name ?? s.game)}</span>
-            <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if s.yourTurn === true}<span class="unread-pill" data-testid="rooms-unread-{s.code}" aria-hidden="true"></span>{/if}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
-            <span class="presence" data-testid="room-presence-{s.code}">{presenceLine(s)}</span>
-          </button>
-          <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
-          <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
+          <div class="room-row">
+            <button class="room-main" type="button" data-testid="room-open-{s.code}" onclick={() => openRoom(s)}>
+              <span class="code">{s.code}</span>
+              <span class="game">{s.game === 'unknown' ? 'a game' : (TWO_PHONE_GAMES.find((g) => g.id === s.game)?.name ?? s.game)}</span>
+              <span class="line" data-testid="room-line-{s.code}">{label(s)}{#if s.yourTurn === true}<span class="unread-pill" data-testid="rooms-unread-{s.code}" aria-hidden="true"></span>{/if}{#if isLoopback()}<em class="loopback-tag"> · this phone only</em>{/if}</span>
+              <span class="presence" data-testid="room-presence-{s.code}">{presenceLine(s)}</span>
+            </button>
+            <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
+            <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
+          </div>
+          <div class="room-ops" data-testid="room-ops-{s.code}">
+            {#if isLoopback()}
+              <button class="ops-btn" type="button" data-testid="room-forget-{s.code}" onclick={() => forgetLocal(s.code)}>Forget local room</button>
+              <span class="ops-status" data-testid="room-ops-status-{s.code}" role="status" aria-live="polite">{opStatus[s.code] || 'loopback — stored on this phone only'}</span>
+            {:else}
+              <button class="ops-btn" type="button" data-testid="room-export-{s.code}" onclick={() => exportRoom(s.code)} disabled={opBusy === s.code}>Export</button>
+              {#if confirmingDelete === s.code}
+                <button class="ops-btn" type="button" data-testid="room-delete-cancel-{s.code}" onclick={() => cancelDelete(s.code)}>Keep it</button>
+                <button class="ops-btn danger" type="button" data-testid="room-delete-confirm-{s.code}" onclick={() => confirmDelete(s.code)} disabled={opBusy === s.code}>Confirm delete</button>
+              {:else}
+                <button class="ops-btn" type="button" data-testid="room-delete-{s.code}" onclick={() => armDelete(s.code)} disabled={opBusy === s.code}>Delete</button>
+              {/if}
+              <span class="ops-status" data-testid="room-ops-status-{s.code}" role="status" aria-live="polite">{opStatus[s.code]}</span>
+            {/if}
+          </div>
         </li>
       {/each}
     </ul>
@@ -374,6 +483,10 @@
     <p class="empty" data-testid="rooms-empty">
       Nothing on the go. Open a room and read the four letters to them, or type theirs.
     </p>
+  {/if}
+
+  {#if opsNotice}
+    <p class="ops-notice" role="status" data-testid="rooms-ops-notice">{opsNotice}</p>
   {/if}
 
   <div class="joinrow">
@@ -450,7 +563,14 @@
   .sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-dim); max-width: 44ch; }
 
   .rlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .room { display: flex; align-items: stretch; gap: 6px; }
+  .room { display: flex; flex-direction: column; gap: 6px; }
+  .room-row { display: flex; align-items: stretch; gap: 6px; }
+  .room-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
+  .ops-btn { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+  .ops-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .ops-btn.danger { border-color: var(--bad); color: var(--bad); }
+  .ops-status { font-size: 12px; color: var(--ink-dim); flex: 1 1 100%; line-height: 1.4; }
+  .ops-notice { margin: 0; font-size: 12.5px; color: var(--ember); line-height: 1.4; }
   .room-main {
     flex: 1;
     min-height: 68px;
