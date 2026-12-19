@@ -7,7 +7,7 @@
  * --allow-shrink is passed. These tests spawn the real script against temp dirs
  * with real (tiny) PNGs and the real sharp from this checkout.
  */
-import { mkdtempSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -49,6 +49,11 @@ function fixture(existingWebps, sourceCards) {
   return { root, src, out, sourceCards };
 }
 
+const reportOf = (out) => {
+  try { return JSON.parse(readFileSync(join(out, '.seed-report.json'), 'utf8')); }
+  catch { return null; }
+};
+
 // ---- 1. shrink is refused, and nothing is touched ----
 {
   const f = fixture(3, 2);
@@ -75,6 +80,47 @@ function fixture(existingWebps, sourceCards) {
   const r = run(f.root, f.src);
   ok('growth exits 0', r.status === 0, (r.stderr || '').trim().slice(0, 120));
   ok('growth writes all cards', readdirSync(f.out).filter((x) => x.endsWith('.webp')).length === 3, `${readdirSync(f.out).length} entries`);
+}
+
+// ---- 4. inferno keepers (staged + comfy shape) are recognised ----
+{
+  const f = fixture(0, 2);
+  await makePng(join(f.src, 'inferno-001.png'), 'blue');
+  await makePng(join(f.src, 'batch7_inferno-002_s7247_00001_.png'), 'red');
+  const r = run(f.root, f.src);
+  ok('inferno keepers exit 0', r.status === 0, (r.stderr || '').trim().slice(0, 120));
+  ok('staged inferno-001 -> art-local/inferno-001.webp', readdirSync(f.out).includes('inferno-001.webp'), readdirSync(f.out).join(','));
+  ok('comfy batch7_inferno-002 -> art-local/inferno-002.webp', readdirSync(f.out).includes('inferno-002.webp'), readdirSync(f.out).join(','));
+  const rep = reportOf(f.out);
+  const cards = (rep && rep.written) || [];
+  ok('seed report lists inferno-001 and inferno-002', cards.map((w) => w.card).includes('inferno-001') && cards.map((w) => w.card).includes('inferno-002'), JSON.stringify(cards));
+}
+
+// ---- 5. mixed set: classic id + inferno id ----
+{
+  const f = fixture(0, 2);
+  await makePng(join(f.src, 'EXB-001.png'), 'blue');
+  await makePng(join(f.src, 'inferno-001.png'), 'red');
+  const r = run(f.root, f.src);
+  ok('mixed set exits 0', r.status === 0, (r.stderr || '').trim().slice(0, 120));
+  const files = readdirSync(f.out);
+  ok('mixed set writes EXB-001.webp', files.includes('EXB-001.webp'), files.join(','));
+  ok('mixed set writes inferno-001.webp', files.includes('inferno-001.webp'), files.join(','));
+}
+
+// ---- 6. non-canonical id shapes are rejected (falsification) ----
+{
+  const f = fixture(0, 3);
+  await makePng(join(f.src, 'EXB-001.png'), 'blue');
+  await makePng(join(f.src, 'inferno-0001.png'), 'red');
+  await makePng(join(f.src, 'INFERNO-001.png'), 'green');
+  const r = run(f.root, f.src);
+  ok('non-canonical ids exit 0 (they are ignored, not fatal)', r.status === 0, (r.stderr || '').trim().slice(0, 120));
+  const files = readdirSync(f.out);
+  ok('non-canonical ids produce no output file', !files.includes('inferno-0001.webp') && !files.includes('INFERNO-001.webp'), files.join(','));
+  ok('valid EXB-001 still written', files.includes('EXB-001.webp'), files.join(','));
+  const rep = reportOf(f.out);
+  ok('inferno-0001.png and INFERNO-001.png listed as unrecognised', rep && rep.unrecognised.includes('inferno-0001.png') && rep.unrecognised.includes('INFERNO-001.png'), JSON.stringify(rep && rep.unrecognised));
 }
 
 console.log(failed ? `\nSEED-ART GUARD FAIL (${failed})` : '\nSEED-ART GUARD PASS');
