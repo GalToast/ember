@@ -69,6 +69,7 @@ const noArtNight = { ...artNight, mode: 'chill', decks: ['spark'], cardId: 'spar
 
 async function enterCard(page, night) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await (await import("./lib/splash.mjs")).passAgeGate(page);
   await page.evaluate((n) => {
     localStorage.setItem('ember.v1', JSON.stringify({
       names: { a: 'Fred', b: 'Christen' },

@@ -87,6 +87,7 @@ async function seedNight(page, night) {
 
 async function enterCard(page, night = NIGHT) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await (await import("./lib/splash.mjs")).passAgeGate(page);
   await seedNight(page, night);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(350);

@@ -81,6 +81,7 @@ async function stepThroughSplash(page) {
   const ctxA = await browserA.newContext({ viewport: viewportA });
   const pageA = await ctxA.newPage();
   await pageA.goto(BASE, { waitUntil: 'networkidle' });
+  await (await import("./lib/splash.mjs")).passAgeGate(pageA);
   await waitMounted(pageA);
   await stepThroughSplash(pageA);
 
@@ -120,6 +121,7 @@ async function stepThroughSplash(page) {
   const ctxB = await browserB.newContext({ viewport: viewportB });
   const pageB = await ctxB.newPage();
   await pageB.goto(BASE, { waitUntil: 'networkidle' });
+  await (await import("./lib/splash.mjs")).passAgeGate(pageB);
   await waitMounted(pageB);
   await stepThroughSplash(pageB);
 
@@ -183,6 +185,7 @@ async function stepThroughSplash(page) {
   const ctxC = await browserC.newContext({ viewport: viewportC });
   const pageC = await ctxC.newPage();
   await pageC.goto(BASE, { waitUntil: 'networkidle' });
+  await (await import("./lib/splash.mjs")).passAgeGate(pageC);
   await waitMounted(pageC);
   await stepThroughSplash(pageC);
 

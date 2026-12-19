@@ -32,6 +32,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 const original = readFileSync(SW, 'utf8');
 try {
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  await (await import("./lib/splash.mjs")).passAgeGate(page);
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 });
   check('first load registers the SW controller', true);
   check('first-ever install shows no update banner', (await page.getByTestId('sw-update').count()) === 0);

@@ -36,6 +36,8 @@ async function openWithBootState(browser, { secure = false, bridge = true } = {}
   }, { secure, bridge });
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  await (await import("./lib/splash.mjs")).passAgeGate(page);
   return { context, page, errors };
 }
 

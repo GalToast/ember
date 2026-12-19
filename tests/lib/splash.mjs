@@ -12,9 +12,17 @@
  */
 /** Confirm the 18+ gate when it is on screen (fresh profile). Safe no-op otherwise. */
 export async function passAgeGate(page) {
-  const age = page.getByTestId('age-gate-confirm');
-  if (await age.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)) {
-    await age.click({ timeout: 2000 }).catch(() => {});
+  const gate = page.getByTestId('age-gate');
+  // Wait for the gate OR the app content. Waiting only for the gate would burn
+  // the full timeout on every journey that legitimately has no gate.
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="age-gate"]') ||
+      document.querySelector('[data-testid="begin"], [data-testid="modes"], [data-testid="games-hub"], [data-testid="stage"], [data-testid="splash-sample"]'),
+    null,
+    { timeout: 8000 },
+  ).catch(() => {});
+  if (await gate.count()) {
+    await page.getByTestId('age-gate-confirm').click({ timeout: 2000 }).catch(() => {});
   }
 }
 
