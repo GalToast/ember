@@ -204,8 +204,10 @@ The dated sections below are kept as history; where they disagree with "State no
 
 Two traps worth knowing before you run anything:
 
-- **`npm run build` needs `node_modules/.bin`**, which has gone missing twice on this box. `npm rebuild`
-  restores it in ~40 s. Symptom: `'vite' is not recognized`.
+- **`npm run build` no longer depends on `node_modules/.bin`** (2026-12-19): the `dev`/`build`/
+  `build:apk`/`preview` scripts now call `node node_modules/vite/bin/vite.js …` (`docs/dev-commands.md`).
+  Symptom of the old form: `'vite' is not recognized`. `build:apk` runs `postbuild:apk` (stamped and
+  recorded), but it overwrites `dist/` with the APK variant — run `npm run build` after it to restore the PWA variant.
 - **A build is only fresh if `dist/.build-info.json` says so.** `scripts/preview.mjs` refuses a stale tree
   (exit 6 for a different commit, exit 8 for a dirty one). Rebuild after the last commit — it is 3 seconds.
 
