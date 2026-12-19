@@ -88,7 +88,8 @@ async function enterCard(page, night) {
     const card = document.querySelector('[data-testid="card"]');
     if (!card || card.classList.contains('flying')) return false;
     const img = document.querySelector('[data-testid="card-art-open"] img');
-    if (!img || !img.naturalWidth) return true; // no-art leg: settled means deal-in done
+    if (!img) return true; // no-art leg: settled means deal-in done
+    if (!img.naturalWidth) return img.complete; // art present, wait while it decodes (lazy/async since 40c8978)
     const r = img.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return false;
     const now = [Math.round(r.width), Math.round(r.height)].join(',');

@@ -5,17 +5,17 @@ switchboard within one hour on 2026-11-29, all of them true when posted and two 
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
 <!-- status:head=b86a661 -->
-<!-- status:as-of=2026-12-19T19:35:00Z -->
+<!-- status:as-of=2026-12-19T20:05:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"resolvable":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":70,"unit":104,"net":17}} -->
 
-## State now — 2026-12-19 (measured at `4f87971`, 19:35Z)
+## State now — 2026-12-19 (measured at `4f87971`, 19:35Z; fanout-20261219-5 receipt added 20:05Z)
 
-- **Working tree HEAD `4f87971`** — `master` is **ahead 15 / behind 0** vs origin/master at that commit (16 after this STATUS commit; origin/master
+- **Working tree HEAD `4f87971`** — `master` is **ahead 15 / behind 0** vs origin/master at that commit (18 after `d375f54` + this STATUS commit; origin/master
   `7cb33bf` "fix(pause): player-facing keeper copy, played-card stats, wrapping kept chips" is MERGED via
   merge commit `fa7c50e`); unpushed local commits: `6e78a50` (journey diagnostic: print game ids on the life
   prompt-order failure), `4b7f1d2`, `4465b81`, `1370b88`, merge `f48bb20`, `fcf82e5`, `2d7046d`, `ca43248`,
   `f3629f4`, `422784f`, `932f129`, `f003221` (STATUS refresh + `tests/first-night.journey.mjs`), merge
-  `fa7c50e`, `b86a661` (STATUS full journey-sweep receipt + round-2 peer review), `4f87971` (fresh-build + rooms receipts), this STATUS commit (disk reclaim + preview audit + push-probe receipts). Tracked tree clean after this pass; untracked only (`current-rooms-full.log`,
+  `fa7c50e`, `b86a661` (STATUS full journey-sweep receipt + round-2 peer review), `4f87971` (fresh-build + rooms receipts), `d375f54` (disk reclaim + preview audit + push-probe receipts), this STATUS commit (fanout-5 dist rebuild + art suites + push-probe run). Tracked tree clean after this pass (only untracked files); untracked only (`current-rooms-full.log`,
   `current-seat-auth.log`, `run-viewport-matrix.mjs`, `tmp/`). **Merged in from origin/master:**
   at `f48bb20`:
   `7c4a4de` pulse journey treats HTTP >=400 as an error; `68aa039` + `9038890` rooms close SSE
@@ -70,6 +70,21 @@ they were read. A message decays; this file is regenerated from measured facts a
   (21 ok, 0 fail), `rooms-reconnect` (21 ok, 0 fail), `tower-rooms`, `two-phone-rooms` (26 ok, 0 fail) PASS.
   All 7 suites rc=0; the 7 sweep non-regressions/preconditions are closed. Owner decision briefs (D1/S21/TV/push)
   in `tmp/fanout-20261219-4/decision-briefs.md`; disk audit `tmp/fanout-20261219-4/disk-audit.md`.
+- **Fanout-20261219-5 receipts (2026-12-19 19:55–20:05Z; shared `dist/` rebuilt; isolated previews `:4402`/`:4403` stopped 20:03Z; reports `tmp/fanout-20261219-5/dist-rebuild.md`, `art-suites.md`, `push-probe-run.md`):**
+  `node scripts/disk-guard.mjs --check` OK at 19:55:58Z (8.83 GiB free, floor 8 GiB) → `npm run build` in
+  `ember-work` rc=0 (19:56:01–19:56:47Z); `dist/.build-info.json` now head `d375f54`, built 2026-12-19T19:56:47Z,
+  JS `index-CmwOzAS9.js`, CSS `index-wE7Y7gO3.css`; `dist/index.html` references `index-CmwOzAS9.js`; budgets OK —
+  index 197,562/200,000, total JS 1,291,428/2,200,000, largest `extreme-CYg9__qB.js` 312,118/700,000 (dirty 12 =
+  untracked only; no tracked file changed by the build). Isolated APK build
+  `vite build --mode apk --outDir tmp/fanout-20261219-5/apk-dist --emptyOutDir` rc=0 (9.97 s; shared `dist/`
+  untouched) after seeding `art-local/EXA-001.webp` (20,276 B, one real frame). Art journeys on those previews:
+  `adult-art` PASS rc=0 (needs no staged art — procedural AdultMotion band); `card-art-treatment` PASS rc=0 twice
+  after a test-wait fix (`tests/card-art-treatment.journey.mjs`: wait helper treated `!img.naturalWidth` as the
+  no-art leg, but art images became `loading="lazy" decoding="async"` in `40c8978`; probe showed
+  `EXA-001-Dpg3OLTC.webp` HTTP 200 512×384 in ~100–300 ms; only the wait predicate changed, assertions unchanged;
+  512×384 art, box 1.33 vs natural 1.33, `--tilt-y=9.2deg`). Push probe on 3 attached adb devices (`77aeb8a8`,
+  `R5CW903N34B`, `adb-RFCW6046DDY-T9ArOq…`) → FAIL rc=1 on all 3 (tag `ember-R7DQ` absent); room store 149 rooms,
+  only `R7DQ` has a subscription (seat a: 1, seat b: 0; mtime Dec 15 22:53, stale).
 - **Round-2 peer review (adversarial, non-self; `tmp/fanout-20261219-3/peer-review-round2.md`):** A–D CONFIRMED
   with independent recomputation (first load 4 resources / 154,814 B encoded / 156,014 B transfer; budgets
   1,291,473 total / 197,607 index / 312,118 largest; D1 matrix 7 viewports; `manualChunks` not adopted);
@@ -96,18 +111,19 @@ they were read. A message decays; this file is regenerated from measured facts a
   25.9 GB (pending lane confirm + manifest), MRT2 fallback (`mrt2-onnx-conv` + `mrt2-models-pack-rebuild.zip`,
   until MRT3 passes acceptance), `qwen-candidates`, `semx-repo.bundle`, dirty trees, dirs written <24 h ago;
   candidates for owner confirm listed in `disk-reclaim.md`. C: 12.32 GiB free at 19:31Z (`disk-guard --check`
-  rc=0). Preview audit `tmp/fanout-20261219-4/preview-ownership.md` (read-only): `:4173` PID 23528 started
+  rc=0). `:4174` PID 8512 and `:4183` PID 14816 stale previews (404, empty roots) STOPPED later in
+  fanout-20261219-5 (exact PIDs, command lines verified); `:4173` PID 23528 kept. Preview audit `tmp/fanout-20261219-4/preview-ownership.md` (read-only): `:4173` PID 23528 started
   12/17 22:11 serves `/c/Users/HP/repos/ember/dist` (`index-CjjBVNPM.js`, byte-identical index.html/sw.js) —
   KEEP; `:4174` PID 8512 (`C:/tmp/fw-tower-counters`, empty) and `:4183` PID 14816 (`C:/tmp/fw-a11y`, empty)
-  started 12/16 and return 404 — recommend STOP, not stopped (no kill without owner). Push delivery probe
+  started 12/16 and return 404 — stopped in fanout-20261219-5 (exact PIDs). Push delivery probe
   `tmp/fanout-20261219-4/push-probe.md` + `probe-push.mjs` (read-only adb `dumpsys notification`, tag
-  `ember-<ROOM_CODE>`; `node --check` rc=0, no-args usage rc=2) — no device attached, not run.
+  `ember-<ROOM_CODE>`; `node --check` rc=0, no-args usage rc=2) — run in fanout-20261219-5 on 3 devices, FAIL on all 3 (see the fanout-20261219-5 bullet).
 - **Live site:** latest completed deploy is run `50430047186` on origin/master `6e9ac40` (pushed
   2026-12-19T02:11Z, success, `gh run list`); `node scripts/verify-live.mjs --expect-rooms
   laptop-2qk2tqap.tail044567.ts.net` → `VERIFY-LIVE PASS` re-run this pass against the current live
   (index 200, rooms URL baked, GamesHub chunk `GamesHub-DZQuQz2u.js` fetchable, VAPID key baked).
-  Previous deploy run `50411504807` on `0c8eb76` also completed success. Local `master` is ahead 15 and (16 after this STATUS commit)
-  unpushed, so none of `6e78a50..4f87971` is deployed yet.
+  Previous deploy run `50411504807` on `0c8eb76` also completed success. Local `master` is ahead 15 and (18 after `d375f54` + this STATUS commit)
+  unpushed, so none of `6e78a50..d375f54` is deployed yet.
 - **Hosted room store (D4 cutover done):** `C:/Users/HP/ember-rooms-live` now runs current `ember-work` code
   (`server/rooms.mjs`, `src/lib/net/room.ts`, minimal `node_modules` with `web-push`); canonical data dir
   `C:/Users/HP/ember-rooms-data` holds 141 room JSON at this pass (139 at the 02:20Z cutover measurement —
@@ -120,12 +136,14 @@ they were read. A message decays; this file is regenerated from measured facts a
   "disk-guard: OK — 12.32 GiB free on C:\ (floor 8 GiB, via statfs)")** — up from 5.22 GiB at 18:45Z and
   1.27 GiB at 18:13Z after the owner-approved reclaim batch (receipt
   `tmp/fanout-20261219-4/reclaim/disk-reclaim.md`; free space is volatile — the hourly floor log swings
-  1.49–9.0 GiB). No build was run into shared `dist/` this pass; `dist/` is untouched and stale
-  (`dist/.build-info.json` head `f48bb20`, dirty 7; built 15:09Z, `index-WT8nUdgs.js`; `dist/sw.js` stamp
-  `ember-4debc0cd84` verified intact). Isolated builds for the fanout-20261219-4 receipts went to
+  1.49–9.0 GiB); 8.83 GiB at 19:55:58Z before the fanout-5 build (`disk-guard` OK), 7.76 GiB at 20:04Z
+  (`disk-guard` LOW — below the 8 GiB floor; volatile, no build running). **Shared `dist/` was rebuilt in
+  fanout-20261219-5** (`npm run build` rc=0 at 19:56:47Z, `disk-guard` OK 8.83 GiB; `.build-info.json` head
+  `d375f54`, JS `index-CmwOzAS9.js`; details in the fanout-20261219-5 bullet above; before it `dist/` was
+  stale: head `f48bb20`, `index-WT8nUdgs.js`). Isolated builds for the fanout-20261219-4 receipts went to
   `tmp/fanout-20261219-4/pwroot/dist` + `pwroot-rooms/dist` and were served on `:4899` + `:4900` (both
-  stopped 18:41Z); shared `dist/` untouched. Last plain shared build was verified at `f48bb20`
-  (`SKIP_DISK_GUARD=1 npm run build` exit 0, `tmp/fanout-20261219-2/build.log`). `npm run build:apk` has
+  stopped 18:41Z). The fanout-20261219-5 APK build went to `tmp/fanout-20261219-5/apk-dist` (previews
+  `:4402`/`:4403`, both stopped 20:03Z), so shared `dist/` is the plain PWA build. `npm run build:apk` has
   **no** prebuild guard (no `prebuild:apk` script; it runs `postbuild:apk`; it overwrites `dist/` with the
   APK variant — restore with `npm run build`).
 - **Hub roster: 9 `games-game-*` tiles by design.** `content/games.json` has 10 entries; the hub renders
@@ -137,8 +155,11 @@ they were read. A message decays; this file is regenerated from measured facts a
   19:31Z (`node scripts/disk-guard.mjs --check` rc=0; was 5.22 GiB at 18:45Z); a plain `npm run build` can
   run again, but re-check free space before any build (hourly log swings 1.49–9.0 GiB). (2) **TV end-to-end
   receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships only if
-  it lands. (3) Real-device push delivery not tested — read-only probe ready
-  (`tmp/fanout-20261219-4/push-probe.md`, `probe-push.mjs`), no device attached. (4) **D1 residual — owner
+  it lands. (3) Real-device push delivery not tested — read-only probe run on 3 attached
+  devices 2026-12-19, tag `ember-R7DQ` absent on all 3 (`tmp/fanout-20261219-5/push-probe-run.md`); needs a
+  subscribed phone on a live room + fresh partner move. (5) Full 800-webp staged art source is missing on
+  disk (`art-local/` empty since Dec 19 13:23; no dir holds 800) — `counts` gate red until restored
+  (`tmp/fanout-20261219-5/art-suites.md`). (4) **D1 residual — owner
   design call:** tile-intro clamping is gone (`4b7f1d2`, contract-pinned), and the 7-viewport matrix shows 0
   clamp violations / no overflow / 0 errors with intro 114 px at ≥1024; the layout lab with options A/B/C is
   `docs/labs/gameshub-intro-layout-20261219.md` (+`.html`) — the lab recommends B (`minmax(150px,1fr)`,
