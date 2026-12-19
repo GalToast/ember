@@ -26,7 +26,7 @@ if (!existsSync(checker)) {
   process.exit(1);
 }
 
-const run = spawnSync(process.execPath, [checker, '--tsconfig', 'tsconfig.json', '--output', 'human'], {
+const run = spawnSync(process.execPath, [checker, '--tsconfig', 'tsconfig.json', '--output', 'machine'], {
   cwd: root,
   encoding: 'utf8',
   maxBuffer: 32 * 1024 * 1024,
@@ -39,15 +39,18 @@ const stripAnsi = (s) => s.replace(/\x1B\[[0-9;]*[mK]/g, '');
 const output = stripAnsi(`${run.stdout || ''}${run.stderr || ''}`);
 const lines = output.split(/\r?\n/);
 const counts = {};
-for (let i = 0; i < lines.length; i += 1) {
-  const match = lines[i].trim().match(/^(.*?):(\d+):(\d+)$/);
-  if (!match) continue;
-  const next = stripAnsi(lines[i + 1] || '').trim();
-  const kind = next.startsWith('Error:') ? 'errors' : (next.startsWith('Warning:') || next.startsWith('Warn:')) ? 'warnings' : null;
-  if (!kind) continue;
-  const file = path.relative(root, match[1]).replace(/\\/g, '/');
+let completed = null;
+for (const line of lines) {
+  const done = line.match(/^\d+\s+COMPLETED\s+(\d+)\s+FILES\s+(\d+)\s+ERRORS\s+(\d+)\s+WARNINGS\s+(\d+)\s+FILES_WITH_PROBLEMS/);
+  if (done) {
+    completed = { files: Number(done[1]), errors: Number(done[2]), warnings: Number(done[3]) };
+    continue;
+  }
+  const diag = line.match(/^\d+\s+(ERROR|WARNING)\s+"(.+?)"\s+\d+:\d+/);
+  if (!diag) continue;
+  const file = path.relative(root, diag[2]).replace(/\\/g, '/');
   counts[file] ||= { errors: 0, warnings: 0 };
-  counts[file][kind] += 1;
+  counts[file][diag[1] === 'ERROR' ? 'errors' : 'warnings'] += 1;
 }
 const totals = Object.values(counts).reduce((acc, c) => {
   acc.errors += c.errors;
@@ -57,15 +60,19 @@ const totals = Object.values(counts).reduce((acc, c) => {
 
 // Verify svelte-check ran successfully and produced expected summary output.
 // Zero diagnostics is a valid result (clean code), not a parse failure.
-if (run.status !== 0 || !/svelte-check found \d+ errors? and \d+ warnings?/.test(output)) {
-  console.error('svelte-check failed or produced unexpected output:');
+if (run.status !== 0 || !completed) {
+  console.error('svelte-check failed or did not report a COMPLETED summary:');
   console.error(output.slice(-500));
+  process.exit(1);
+}
+if (completed.files === 0) {
+  console.error('svelte-check completed with 0 checked files; refusing to treat that as a pass');
   process.exit(1);
 }
 
 if (update) {
   writeFileSync(baselinePath, `${JSON.stringify({ version: 1, counts, totals }, null, 2)}\n`, 'utf8');
-  console.log(`svelte-check baseline: ${totals.errors} errors / ${totals.warnings} warnings across ${Object.keys(counts).length} files`);
+  console.log(`svelte-check baseline: ${totals.errors} errors / ${totals.warnings} warnings across ${completed.files} checked files (${Object.keys(counts).length} with diagnostics)`);
   process.exit(0);
 }
 
@@ -89,7 +96,7 @@ const newEntries = Object.entries(counts).filter(([file, c]) => {
   const prior = baseline.counts[file] || { errors: 0, warnings: 0 };
   return c.errors > prior.errors || c.warnings > prior.warnings;
 });
-console.log(`svelte-check advisory: ${totals.errors} errors / ${totals.warnings} warnings across ${Object.keys(counts).length} files`);
+console.log(`svelte-check advisory: ${totals.errors} errors / ${totals.warnings} warnings across ${completed.files} checked files (${Object.keys(counts).length} with diagnostics)`);
 if (newEntries.length) {
   console.error('NEW component diagnostics:');
   for (const [file, c] of newEntries) console.error(`  ${file}: ${c.errors} error(s), ${c.warnings} warning(s)`);
