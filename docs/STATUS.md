@@ -4,21 +4,24 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=932f129 -->
-<!-- status:as-of=2026-12-19T17:30:00Z -->
+<!-- status:head=fa7c50e -->
+<!-- status:as-of=2026-12-19T18:15:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"resolvable":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":70,"unit":104,"net":17}} -->
 
-## State now — 2026-12-19 (measured at `932f129`, 17:30Z)
+## State now — 2026-12-19 (measured at `fa7c50e`, 18:15Z)
 
-- **Working tree HEAD `932f129`** — `master` is **ahead 11 / behind 1** vs origin/master (origin/master
-  `7cb33bf` "fix(pause): player-facing keeper copy, played-card stats, wrapping kept chips" is NOT merged);
-  unpushed local commits: `6e78a50` (journey diagnostic: print game ids on the life prompt-order failure),
-  `4b7f1d2`, `4465b81`, `1370b88`, merge `f48bb20`, `fcf82e5`, `2d7046d`, `ca43248`, `f3629f4`, `422784f`,
-  `932f129`. Tracked tree clean after this pass; untracked only (`current-rooms-full.log`,
-  `current-seat-auth.log`, `run-viewport-matrix.mjs`, `tmp/`). **Merged in from origin/master (at `f48bb20`):**
+- **Working tree HEAD `fa7c50e`** — `master` is **ahead 13 / behind 0** vs origin/master (origin/master
+  `7cb33bf` "fix(pause): player-facing keeper copy, played-card stats, wrapping kept chips" is MERGED via
+  merge commit `fa7c50e`); unpushed local commits: `6e78a50` (journey diagnostic: print game ids on the life
+  prompt-order failure), `4b7f1d2`, `4465b81`, `1370b88`, merge `f48bb20`, `fcf82e5`, `2d7046d`, `ca43248`,
+  `f3629f4`, `422784f`, `932f129`, `f003221` (STATUS refresh + `tests/first-night.journey.mjs`), merge
+  `fa7c50e`. Tracked tree clean after this pass; untracked only (`current-rooms-full.log`,
+  `current-seat-auth.log`, `run-viewport-matrix.mjs`, `tmp/`). **Merged in from origin/master:**
+  at `f48bb20`:
   `7c4a4de` pulse journey treats HTTP >=400 as an error; `68aa039` + `9038890` rooms close SSE
   streams/connections on shutdown; `0b5e859` svelte gate counts checked files from machine output and
-  fails on zero files. **Landed locally since the previous snapshot:** `4b7f1d2` unclamps hub tile intros
+  fails on zero files; at `fa7c50e`, `7cb33bf` PauseOverlay copy + `tests/recap.journey.mjs` merged cleanly.
+  **Landed locally since the previous snapshot:** `4b7f1d2` unclamps hub tile intros
   (`.chip-intro` drops line-clamp / `-webkit-box` / `overflow:hidden`; a contract check in
   `tests/games-frame-contract.test.mjs` forbids re-clamping — passes, `tmp/fanout-20261219-2/contract.log`);
   `4465b81` repairs `tests/games-frame-audit.mjs` — audit **FIT OK** at 360x780 and 1280x720, hub roster 9
@@ -27,8 +30,8 @@ they were read. A message decays; this file is regenerated from measured facts a
   hub intros and the 9-tile roster at mobile+desktop; `2d7046d` previous STATUS refresh; `ca43248` D1 layout
   lab (`docs/labs/gameshub-intro-layout-20261219.md` + `.html`); `f3629f4` D10 build-time `art_spec` strip
   (`stripArtSpecPlugin`); `422784f` + `932f129` D9/D10/D1 receipts in `docs/OPEN-DECISIONS.md`.
-- **D10 stripped-build receipt (round 2, isolated preview `tmp/fanout-20261219-3/dist-artstrip`, `:4897`,
-  stopped; shared `dist/` untouched):** hub first load = 4 resources — `index-DXyCMtym.js` 197,607 B raw /
+- **D10 stripped-build receipt (round 2, isolated preview `tmp/fanout-20261219-3/dist-artstrip`, `:4897` + `:4898`,
+  both stopped 18:13Z; shared `dist/` untouched):** hub first load = 4 resources — `index-DXyCMtym.js` 197,607 B raw /
   70,092 B gzip, `index-Cu9lzCaN.css` 15,810 B encoded, Outfit + Fraunces woff2 68,912 B encoded — 154,814 B
   encoded / 156,014 B transfer, no deck chunk, 0 errors (baseline `f48bb20`: 154,812 B encoded). Total JS
   2,159,280 → 1,291,473 raw; largest chunk 625,891 → 312,118 (extreme deck, −40% JS); all budgets pass with
@@ -46,6 +49,24 @@ they were read. A message decays; this file is regenerated from measured facts a
   width 114 px at ≥1024 (lab predicted ≈116 px for option A), 129 px at 360, 144 px at 390. All 7 PNGs
   reviewed in round 2; layout pick (A/B/C) remains the owner's (lab recommends B). Round-2 report:
   `tmp/fanout-20261219-3/round2-report.md`.
+- **Full journey sweep on the stripped preview (2026-12-19 17:34–18:11Z; 70 suites across two isolated previews
+  `:4897` batch A / `:4898` batch B, both stopped 18:13Z; shared `dist/` untouched; reports
+  `tmp/fanout-20261219-3/journeys-a.md` + `journeys-b.md`):** 61 PASS, 2 expected SKIP (`adult-art`,
+  `card-art-treatment` — exit 3, need the :4402/:4403 builds), 7 explained non-regressions, 0 unexplained
+  failures. Precondition-gated (need a build with `VITE_ROOMS_URL` + live store): `blind-draw-reconnect`,
+  `rooms-reconnect`, `tower-rooms`, `two-phone-rooms`. Artifact-only: `offline` failed only because the temp
+  preview copy shipped the unstamped `sw.js` template (`BUILD_ASSETS = []`); after re-stamping it
+  (`ember-b87be5142e`) `offline` PASSES solo (`journeys-a/offline-restamped.log`). `recap` fails only because
+  the preview bundle (built 09:50 local) predates merge `fa7c50e` (11:36) that brought `7cb33bf` (player-facing
+  keeper copy). `sw-update` patches `dist/sw.js` while the preview serves `dist-artstrip/sw.js`, so no new worker
+  is served; shared `dist/sw.js` restored intact (stamp hash verified). The first batch-B run
+  (`journeys-b/_run.sh`) omitted `export BASE` and ran against the pre-existing `:4173` old preview — superseded
+  by `journeys-b/round2/`.
+- **Round-2 peer review (adversarial, non-self; `tmp/fanout-20261219-3/peer-review-round2.md`):** A–D CONFIRMED
+  with independent recomputation (first load 4 resources / 154,814 B encoded / 156,014 B transfer; budgets
+  1,291,473 total / 197,607 index / 312,118 largest; D1 matrix 7 viewports; `manualChunks` not adopted);
+  E PARTIAL — two stale `docs/OPEN-DECISIONS.md` lines (D6 "uncommitted", D9 old counts) fixed this pass
+  (D9 now 73 of 81 import `tests/lib/splash.mjs`, 74 use `stepThroughSplash`).
 - **D6 first-night journey receipt (`tests/first-night.journey.mjs`, new — 390×844, `/?nodemo&staticDev=1`):**
   `FIRST-NIGHT JOURNEY PASS (29 ok, 0 fail)` run 2026-12-19 ~17:25Z against the stripped preview
   (`tmp/fanout-20261219-3/dist-artstrip`, `BASE=http://127.0.0.1:4897`; log
@@ -61,8 +82,8 @@ they were read. A message decays; this file is regenerated from measured facts a
   2026-12-19T02:11Z, success, `gh run list`); `node scripts/verify-live.mjs --expect-rooms
   laptop-2qk2tqap.tail044567.ts.net` → `VERIFY-LIVE PASS` re-run this pass against the current live
   (index 200, rooms URL baked, GamesHub chunk `GamesHub-DZQuQz2u.js` fetchable, VAPID key baked).
-  Previous deploy run `50411504807` on `0c8eb76` also completed success. Local `master` is ahead 11 and
-  unpushed, so none of `6e78a50..932f129` is deployed yet.
+  Previous deploy run `50411504807` on `0c8eb76` also completed success. Local `master` is ahead 13 and
+  unpushed, so none of `6e78a50..fa7c50e` is deployed yet.
 - **Hosted room store (D4 cutover done):** `C:/Users/HP/ember-rooms-live` now runs current `ember-work` code
   (`server/rooms.mjs`, `src/lib/net/room.ts`, minimal `node_modules` with `web-push`); canonical data dir
   `C:/Users/HP/ember-rooms-data` holds 141 room JSON at this pass (139 at the 02:20Z cutover measurement —
@@ -71,22 +92,23 @@ they were read. A message decays; this file is regenerated from measured facts a
   `[rooms] listening ... rooms=139` at the 02:20Z measurement); `deploy/rooms-smoke.mjs` →
   `STORE SMOKE PASS`; subscribe probe with full body → `401 seat token required`; funnel still proxies
   `127.0.0.1:8891`. S21 always-on cutover still waits on the phone hostname.
-- **Disk:** **1.22 GiB free of 476 GB (100% used; `df -h /c` 17:28Z = 1.3G avail)** — far below the
-  `scripts/disk-guard.mjs` 8 GiB floor (`--check` rc=1: "only 1.22 GiB free on C:\ (floor 8 GiB, via
-  statfs)"). No build was run this pass; shared `dist/` is untouched and stale (`dist/.build-info.json`
-  head `f48bb20`, dirty 7; built 15:09Z). Verification ran on the isolated preview `node
-  node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4897 --strictPort --outDir
-  tmp/fanout-20261219-3/dist-artstrip` (now stopped; port 4897 has no listener). Below the floor
-  `npm run build` is gated and needs `SKIP_DISK_GUARD=1`; the last plain build was verified at `f48bb20`
-  (`SKIP_DISK_GUARD=1 npm run build` exit 0, `tmp/fanout-20261219-2/build.log`). `npm run build:apk` has
-  **no** prebuild guard (no `prebuild:apk` script; it runs `postbuild:apk`; it overwrites `dist/` with the
-  APK variant — restore with `npm run build`).
+- **Disk:** **1.27 GiB free of 476 GB (100% used; `node scripts/disk-guard.mjs --check` rc=1 at 18:13Z:
+  "only 1.27 GiB free on C:\ (floor 8 GiB, via statfs)"; `df -h /c` = 1.3G avail)** — far below the 8 GiB
+  floor (it was 6.0 GiB at 17:58Z, so other activity is consuming it). No build was run this pass; shared
+  `dist/` is untouched and stale (`dist/.build-info.json` head `f48bb20`, dirty 7; built 15:09Z,
+  `index-WT8nUdgs.js`; `dist/sw.js` stamp hash verified intact after `sw-update` temporarily patched and
+  restored it). Verification ran on the isolated previews `node node_modules/vite/bin/vite.js preview --host
+  127.0.0.1 --port 4897|4898 --strictPort --outDir tmp/fanout-20261219-3/dist-artstrip` (both stopped 18:13Z;
+  shared `dist/` untouched). Below the floor `npm run build` is gated and needs `SKIP_DISK_GUARD=1`; the last
+  plain build was verified at `f48bb20` (`SKIP_DISK_GUARD=1 npm run build` exit 0,
+  `tmp/fanout-20261219-2/build.log`). `npm run build:apk` has **no** prebuild guard (no `prebuild:apk` script;
+  it runs `postbuild:apk`; it overwrites `dist/` with the APK variant — restore with `npm run build`).
 - **Hub roster: 9 `games-game-*` tiles by design.** `content/games.json` has 10 entries; the hub renders
   the 8 `kind: "minigame"` tiles plus the Hold That Thought roster row (`GamesHub.svelte` filters
   `kind !== 'minigame' && !closingRitual`), and excludes `anchor` ("The Anchor", `closingRitual: true`) —
   the closing ritual surfaces through the end-of-night flow, not the hub. Not a defect; the audit counts
   the same 9 (`tmp/fanout-20261219/audit2/audit.log`).
-- **Blockers / open:** (1) **Disk headroom is critical** — 1.22 GiB free vs the 8 GiB floor at 17:28Z;
+- **Blockers / open:** (1) **Disk headroom is critical** — 1.27 GiB free vs the 8 GiB floor at 18:13Z;
   no production build can run until space is freed. (2) **TV end-to-end receipt is UNKNOWN** —
   screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships only if it lands.
   (3) Real-device push delivery not tested. (4) **D1 residual — owner design call:** tile-intro clamping is
@@ -168,8 +190,8 @@ outside `## History`). Unit tests: `node --experimental-strip-types --no-warning
   closing ritual moved the end-of-night flow (journeys migrated via `tests/lib/closing.mjs`), D9 (#375) is landed
   (journey migration done; fresh full-stack build receipt pending). D10 (#376) is landed in `f3629f4`
   (build-time `art_spec` strip; round-2 receipts + `manualChunks` decision in `docs/OPEN-DECISIONS.md` and
-  `tmp/fanout-20261219-3/round2-report.md`). Full journey suite (57 of 70) still not run since the merge;
-  on the stripped preview 8 suites + `hub-grammar` + `first-night` ran green (see State now).
+  `tmp/fanout-20261219-3/round2-report.md`). Full journey sweep on the stripped preview: 61 PASS, 2 expected SKIP, 7 explained
+  non-regressions, 0 unexplained failures (see State now; `tmp/fanout-20261219-3/journeys-{a,b}.md`).
 - Deploy gate: `gh run list --repo GalToast/ember --branch master --limit 1` — the last Pages run is the
   authoritative "what's live" number; the bundle hash above is what it shipped.
 
