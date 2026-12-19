@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GamesHub intro layout — D1 design lab (2026-12-19)</title>
+<style>
+  /* Real theme values, copied verbatim from src/app.css (no external resources). */
+  :root {
+    --ember: #ff6b35;
+    --ember-soft: #ffc46b;
+    --bg: #0a0609;
+    --bg-2: #120c18;
+    --glass: rgba(255, 255, 255, 0.045);
+    --glass-strong: rgba(255, 255, 255, 0.075);
+    --edge: rgba(255, 255, 255, 0.12);
+    --edge-strong: rgba(255, 255, 255, 0.18);
+    --ink: #f3f0fa;
+    --ink-dim: #a49bb8;
+    --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg-2); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .lab-bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 20px; background: rgba(10, 6, 9, 0.92);
+    border-bottom: 1px solid var(--edge);
+  }
+  .lab-bar h2 { margin: 0 12px 0 0; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+  .tab {
+    min-height: 36px; padding: 6px 16px; border-radius: var(--r-pill);
+    border: 1px solid var(--edge); background: var(--glass); color: var(--ink);
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { border-color: var(--ember); background: color-mix(in srgb, var(--ember) 14%, transparent); }
+  .lab-hint { font-size: 12px; color: var(--ink-dim); }
+
+  /* The 1280px desktop stage: a fixed-width frame, horizontally scrollable on smaller screens. */
+  .stage-wrap { overflow-x: auto; padding: 20px; }
+  .stage { width: 1280px; height: 720px; margin: 0 auto; background: var(--bg);
+    border: 1px solid var(--edge); border-radius: var(--r-sm); overflow: hidden; position: relative; }
+  .opt { display: none; }
+  .opt.on { display: block; }
+
+  /* ---- Hub replica: values copied from src/components/GamesHub.svelte <style> ---- */
+  .hub { height: 100%; display: flex; flex-direction: column; padding: clamp(16px, 3vmin, 32px); position: relative; }
+  /* NOTE: lab viewport is 1280x720, so 3vmin = 21.6px here (vmin of 720). */
+  .hub-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; max-width: 760px; margin-inline: auto; }
+  .hub-head h1 { margin: 0; font-size: clamp(24px, 4.4vmin, 40px); letter-spacing: -0.01em; }
+  .hub-head p { margin: 4px 0 0; font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink-dim); }
+  .x { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--glass);
+    border: 1px solid var(--edge); color: var(--ink-dim); font-size: 15px; cursor: pointer; }
+  /* simplified ember thread: same gradient stops as the SVG in GamesHub.svelte */
+  .hub-thread { flex: none; width: 100%; max-width: 760px; margin: 2px auto 0; height: 3px; border-radius: 2px;
+    background: linear-gradient(90deg, #6ea8ff 0%, #b48ad6 44%, #d67ba6 56%, #ff6b9b 100%); opacity: 0.8; }
+  .hub-scroll { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding-top: 12px; }
+  .hub-list { width: 100%; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
+  h3 { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-dim); }
+  .rack { display: grid; gap: 10px; }
+  .game { display: flex; flex-direction: column; gap: 2px; min-height: 52px; padding: 10px 14px;
+    border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--edge);
+    color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+  .game:hover { border-color: var(--edge-strong); }
+  .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); line-height: 1.15; }
+  .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
+  .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }
+  .tower-launch { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0.5rem 1rem 0; }
+  .tower-launch button { min-height: 44px; display: inline-flex; align-items: center; padding: 0.55em 1.1em;
+    border-radius: 999px; border: 1px solid var(--edge); background: var(--glass); color: inherit;
+    cursor: pointer; font-family: inherit; font-size: 13px; }
+
+  /* ---- Option A: CURRENT — .hub-list max-width:760px; .rack repeat(auto-fill, minmax(140px, 1fr)) ---- */
+  .opt-a .hub-list { max-width: 760px; }
+  .opt-a .rack { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+  /* ---- Option B: wider tile min-width, SAME 760px list — minmax(150px, 1fr) ----
+     Desktop 760px: 4 columns x 182.5px tiles (intro ~154px).
+     Mobile 360px: content 328px -> floor((328+10)/(150+10)) = 2 columns x 159px — identical to A. */
+  .opt-b .hub-list { max-width: 760px; }
+  .opt-b .rack { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+  /* ---- Option C: wider content max-width at >=1100px viewports — list 1040px + minmax(240px, 1fr) ----
+     Desktop 1280px: 4 columns x 252.5px tiles (intro ~224px). Header + thread widen to match.
+     Below 1100px: identical to A (mobile 360x780 unchanged). */
+  .opt-c .hub-list { max-width: 1040px; }
+  .opt-c .rack { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .opt-c .hub-head, .opt-c .hub-thread { max-width: 1040px; }
+
+  /* ---- Trade-off note blocks ---- */
+  .notes { max-width: 1280px; margin: 0 auto; padding: 0 20px 40px; display: grid; gap: 14px; }
+  .note { border: 1px solid var(--edge); border-left: 3px solid var(--ember); border-radius: var(--r-sm);
+    background: var(--glass); padding: 14px 18px; font-size: 13px; line-height: 1.55; }
+  .note h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .note table { border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
+  .note td, .note th { border: 1px solid var(--edge); padding: 3px 10px; text-align: left; }
+  .note .dim { color: var(--ink-dim); }
+  .note[hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<div class="lab-bar">
+  <h2>GamesHub intro layout — D1 lab</h2>
+  <button class="tab" data-option="A" aria-selected="true">A · Current</button>
+  <button class="tab" data-option="B" aria-selected="false">B · Wider tiles (min 150px)</button>
+  <button class="tab" data-option="C" aria-selected="false">C · Wider container (1040px, ≥1100px)</button>
+  <span class="lab-hint">Stage = 1280×720 desktop frame. All copy is real: content/games.json + GamesHub.svelte.</span>
+</div>
+
+<div class="stage-wrap">
+  <!-- OPTION A — current desktop CSS, copied from src/components/GamesHub.svelte -->
+  <div class="stage opt opt-a on" data-option="A" data-testid="lab-option-a">
+    <div class="hub" data-testid="games-hub">
+      <header class="hub-head">
+        <div><h1>Play a game.</h1><p class="dim" style="color:var(--ink-dim)">Same night. Different moves.</p></div>
+        <button class="x" aria-label="Back">✕</button>
+      </header>
+      <div class="hub-thread" aria-hidden="true"></div>
+      <section class="hub-scroll" aria-label="Games">
+        <div class="hub-list">
+          <section>
+            <h3>Games</h3>
+            <div class="rack" data-rack></div>
+          </section>
+          <section>
+            <h3>Closeness</h3>
+            <div class="rack" data-rack data-group="closeness"></div>
+          </section>
+        </div>
+      </section>
+      <div class="tower-launch">
+        <button>Tower Pull</button><button>Practice Tower</button>
+        <button>Tower Pull — async</button><button>Gravity Tower</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION B — same 760px list, tile min-width 140px -> 150px (4 desktop columns) -->
+  <div class="stage opt opt-b" data-option="B" data-testid="lab-option-b">
+    <div class="hub" data-testid="games-hub">
+      <header class="hub-head">
+        <div><h1>Play a game.</h1><p class="dim" style="color:var(--ink-dim)">Same night. Different moves.</p></div>
+        <button class="x" aria-label="Back">✕</button>
+      </header>
+      <div class="hub-thread" aria-hidden="true"></div>
+      <section class="hub-scroll" aria-label="Games">
+        <div class="hub-list">
+          <section>
+            <h3>Games</h3>
+            <div class="rack" data-rack></div>
+          </section>
+          <section>
+            <h3>Closeness</h3>
+            <div class="rack" data-rack data-group="closeness"></div>
+          </section>
+        </div>
+      </section>
+      <div class="tower-launch">
+        <button>Tower Pull</button><button>Practice Tower</button>
+        <button>Tower Pull — async</button><button>Gravity Tower</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTION C — list max-width 760px -> 1040px and minmax 240px at >=1100px viewports -->
+  <div class="stage opt opt-c" data-option="C" data-testid="lab-option-c">
+    <div class="hub" data-testid="games-hub">
+      <header class="hub-head">
+        <div><h1>Play a game.</h1><p class="dim" style="color:var(--ink-dim)">Same night. Different moves.</p></div>
+        <button class="x" aria-label="Back">✕</button>
+      </header>
+      <div class="hub-thread" aria-hidden="true"></div>
+      <section class="hub-scroll" aria-label="Games">
+        <div class="hub-list">
+          <section>
+            <h3>Games</h3>
+            <div class="rack" data-rack></div>
+          </section>
+          <section>
+            <h3>Closeness</h3>
+            <div class="rack" data-rack data-group="closeness"></div>
+          </section>
+        </div>
+      </section>
+      <div class="tower-launch">
+        <button>Tower Pull</button><button>Practice Tower</button>
+        <button>Tower Pull — async</button><button>Gravity Tower</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="note" data-note="A">
+    <h4>A · Current — measured, not guessed</h4>
+    <table>
+      <tr><th></th><th>Desktop 1280×720</th><th>Mobile 360×780</th></tr>
+      <tr><td>List max-width</td><td>760px (binds; viewport has ~1237px free)</td><td>328px (360 − 2×16px clamp floor)</td></tr>
+      <tr><td>Columns (minmax 140px, gap 10)</td><td>5 × 144px tiles</td><td>2 × 159px tiles</td></tr>
+      <tr><td>Intro text width</td><td><b>~116px</b> (144 − 2×14px padding) — the narrow column D1 is about</td><td>~131px</td></tr>
+      <tr><td>Intro lines @ 11.5px/1.35</td><td>~20 chars/line → 4–6 lines per tile (longest: Cascade, 108 chars ≈ 6)</td><td>~22 chars/line</td></tr>
+    </table>
+    <span class="dim">Trade-off: most games visible at once, but every intro wraps into a tall skinny block; tile heights vary 2–3× across the rack.</span>
+  </div>
+
+  <div class="note" data-note="B" hidden>
+    <h4>B · Wider tile min-width — one CSS value (minmax 140px → 150px), same 760px list</h4>
+    <table>
+      <tr><th></th><th>Desktop 1280×720</th><th>Mobile 360×780</th></tr>
+      <tr><td>Columns</td><td>4 × 182.5px tiles (floor((760+10)/(150+10)) = 4)</td><td><b>Unchanged:</b> 2 × 159px (floor((328+10)/(150+10)) = 2)</td></tr>
+      <tr><td>Intro text width</td><td><b>~154px</b> (+33% vs A)</td><td>unchanged</td></tr>
+      <tr><td>Intro lines</td><td>~27 chars/line → 3–4 lines (Cascade ≈ 4 vs 6)</td><td>unchanged</td></tr>
+    </table>
+    <span class="dim">Trade-off: smallest possible diff (one number), zero mobile risk by arithmetic, rack grammar preserved. Cost: one fewer column — Games rack scrolls ~1 extra row at 720px height.</span>
+  </div>
+
+  <div class="note" data-note="C" hidden>
+    <h4>C · Wider content max-width — desktop-only branch at ≥1100px (list 760px → 1040px, minmax 240px)</h4>
+    <table>
+      <tr><th></th><th>Desktop 1280×720</th><th>Mobile 360×780</th></tr>
+      <tr><td>Columns</td><td>4 × 252.5px tiles (floor((1040+10)/(240+10)) = 4)</td><td><b>Unchanged</b> — media query only fires ≥1100px</td></tr>
+      <tr><td>Intro text width</td><td><b>~224px</b> (+93% vs A)</td><td>unchanged</td></tr>
+      <tr><td>Intro lines</td><td>~40 chars/line → 2–3 lines (Cascade ≈ 3 vs 6)</td><td>unchanged</td></tr>
+    </table>
+    <span class="dim">Trade-off: best readability — intros read as sentences, not staircases; also needs .hub-head/.hub-thread max-width raised to match or the header goes narrow-in-wide. Cost: a new desktop breakpoint to contract/audit, tiles get card-like (a true 2-column card grid at ≥1100px is the bolder variant of this — same numbers, repeat(2, 1fr) ≈ 500px tiles).</span>
+  </div>
+</div>
+
+<script>
+  // Real roster: derived exactly like src/lib/closer.ts does from content/games.json —
+  // Games rack = the two rack tiles (Shoot, Spin the wheel) + every kind:"minigame" in roster order;
+  // group racks = non-minigame, non-closingRitual games (Teamwork/Togetherness render empty today).
+  var GAMES = [
+    { name: "A Life", meta: "15 min", intro: "One shared life, decided twice per chapter. You each hold a secret objective for it." },
+    { name: "Blind Draw", meta: "3 min · two phones", intro: "One of you draws the shape. The other copies it without ever seeing it — only warmth." },
+    { name: "Signal", meta: "4 min · two phones", intro: "One prompt, three dials each. Neither of you sees the other's answer until you both commit." },
+    { name: "Cascade", meta: "2 min · two phones", intro: "One screen, two thumbs. Same two choices — tap the same one and the chain grows. Split, and a thread snaps." },
+    { name: "Trade", meta: "6 min · two phones", intro: "Three prompts each, ranked alone in the order you would actually want them. Then sixty seconds to agree on one." },
+    { name: "Hot & Cold", meta: "3 min · two phones", intro: "One of you hides a spot. The other taps to find it, and all they get is how warm it is." },
+    { name: "Stack", meta: "90s", intro: "Two players, one tower. Tap the beat together and keep it standing for ninety seconds." },
+    { name: "Compliment Rally", meta: "1 min", intro: "Each compliment must add a new detail. Build a rally of specific praise." }
+  ];
+  var RACK_TILES = [
+    { name: "Shoot", meta: "camera optional", intro: "Tap what you see. The camera is optional." },
+    { name: "Spin the wheel", meta: "you decide", intro: "It picks. It tells you what it picked. You decide." }
+  ];
+  var GROUPS = { closeness: [{ name: "Hold That Thought", meta: "45s", intro: "A staring contest where losing is the point. Find the fleck you've never named." }] };
+
+  function tile(g) {
+    var b = document.createElement("button");
+    b.className = "game"; b.type = "button";
+    var n = document.createElement("span"); n.className = "chip-name"; n.textContent = g.name;
+    var m = document.createElement("span"); m.className = "chip-meta"; m.textContent = g.meta;
+    var i = document.createElement("span"); i.className = "chip-intro"; i.textContent = g.intro;
+    b.appendChild(n); b.appendChild(m); b.appendChild(i);
+    return b;
+  }
+  document.querySelectorAll("[data-rack]").forEach(function (rack) {
+    var group = rack.getAttribute("data-group");
+    var items = group ? GROUPS[group] : RACK_TILES.concat(GAMES);
+    items.forEach(function (g) { rack.appendChild(tile(g)); });
+  });
+
+  // Tab switching: show one option stage + its note block.
+  var tabs = document.querySelectorAll(".tab[data-option]");
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var opt = tab.getAttribute("data-option");
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
+      document.querySelectorAll(".stage[data-option]").forEach(function (s) {
+        s.classList.toggle("on", s.getAttribute("data-option") === opt);
+      });
+      document.querySelectorAll(".note[data-note]").forEach(function (n) {
+        n.hidden = n.getAttribute("data-note") !== opt;
+      });
+    });
+  });
+</script>
+</body>
+</html>

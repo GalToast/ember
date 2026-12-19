@@ -63,7 +63,7 @@ you, which is the one thing the rest of the set avoids.
 Source of the calls: [`docs/plans/2026-12-18/07-decisions.md`](plans/2026-12-18/07-decisions.md). `pi-main` voted
 AGREE on all ten (no OBJECT), conditions folded in; `muse-vm`/`pi-0004` silence through 2026-12-19 18:46Z lets the
 calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next-20261218`, HEAD `e731ff5` —
-**nothing here is committed unless it says so**; no build/preview receipt exists. Fanout-3 is complete (reports in
+**nothing here is committed unless it says so**; no production build/preview receipt exists (2026-12-19: isolated preview build + hub viewport matrix + stripped-build first-load/first-card + deck journey receipts in `tmp/fanout-20261219-3/`, shared `dist/` untouched). Fanout-3 is complete (reports in
 `tmp/fanout-20261218-3/`, tasks #415–#420 done); journey receipts exist for the 12 closing-ritual-migrated journeys
 + `custom` on a clean dev server (see the Wave state note below), not for a production build.
 
@@ -91,7 +91,7 @@ calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next
   content lane receipt (`tmp/fanout-20261218-3/d5-prompt-games.md`). The closing ritual now runs END → warm landing
   (finish) → END → anchor closer intro/skip/close → celebration (`tests/first-night.test.mjs` pins it); 12 journeys
   were migrated to that flow through the shared helper `tests/lib/closing.mjs` (`finishToCelebration`).
-- **D6 — first-night path.** Wiring is implemented uncommitted (fanout-3 first-night slice: `src/lib/first-night.ts`,
+- **D6 — first-night path.** Wiring is committed (485f06b; fanout-3 first-night slice: `src/lib/first-night.ts`,
   `GamesHub.svelte` "Start here" badge, `App.svelte` `firstNight` prop; `tests/first-night.test.mjs` PASS 82 assertions;
   `tests/fresh-night-reducer.test.mjs` 47 PASS). First-night helpers take the couple's own ceiling;
   `firstNightMinLevel` ignores `seen` cards (the `focusCustom` hook seeds the base deck) — a defect caught by
@@ -108,15 +108,13 @@ calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next
 - **D8 — Tower label promotion.** Implemented uncommitted: the GamesHub.svelte diff drops "— prototype" / "— solo"
   and promotes the four hub buttons to product names (Tower Pull, Practice Tower, Tower Pull — async, Gravity Tower);
   tap-floor `min-height: 44px` is in-tree. Becomes a receipt when it lands.
-- **D9 — board #375 splash-before-setup + ~26-journey migration.** Adopted; **not started** — no receipt in this
-  tree at this pass.
+- **D9 — board #375 splash-before-setup + ~26-journey migration.** **Landed.** Splash-before-setup is in the committed tree (`src/App.svelte` boot routing; `src/components/Splash.svelte` begin CTA). Journey migration is done — 73 of 81 `*.journey.mjs` files import from `tests/lib/splash.mjs` and 74 use `stepThroughSplash` (`tests/smallview.journey.mjs` defines its own local helper); the 4 files that never mention splash (`adult-art`, `card-art-treatment`, `sw-update`, `secure-boot`) do not need it. A fresh full-stack receipt on an isolated fresh-HEAD production build now exists (2026-12-19, `tmp/fanout-20261219-4/fresh-build.md` + `rooms-suites.md`): `offline`, `recap`, `sw-update` PASS and `blind-draw-reconnect`, `rooms-reconnect`, `tower-rooms`, `two-phone-rooms` PASS.
 - **D10 — board #376 bundle split.** Adopted as a measured perf slice (before/after bundle bytes + first-load, per
-  pi-main); **not started** (no `manualChunks` in vite.config.ts at this pass; the last build's >500 kB chunk
-  warning is the standing evidence it matters).
+  pi-main); **art_spec strip landed (committed f3629f4, 2026-12-19)** — `vite.config.ts` plugin `ember:strip-art-spec` deletes runtime-unused `cards[].art_spec` from `content/decks/*.json` at transform time only (disk JSON untouched). Isolated build (`tmp/fanout-20261219-3/dist-artstrip`, 23 JS chunks) vs the `f48bb20` baseline: total JS 2,159,280 → 1,291,473 B raw (−40.2%), gzip 634,873 → 382,792 B (−39.7%); largest `extreme-*.js` 625,891 → 312,118 B; 0 `art_spec` occurrences in built assets, 8/8 deck chunks keep full card counts; budgets pass and unchanged (index 197,607/200,000; total 1,291,473/2,200,000; largest 312,118/700,000). Preview smoke + `hub-grammar.journey.mjs` pass; `check-types`, deck unit tests and `lint-decks` pass. First-load receipt on the stripped build (2026-12-19, isolated preview of `tmp/fanout-20261219-3/dist-artstrip`, fresh Playwright contexts, `playwright-{mobile,desktop}-stripped.json`): hub fetches the same 4 resources — `index-DXyCMtym.js` 197,607 B raw / 70,092 B gzip, `index-Cu9lzCaN.css` 15,810 B encoded, Outfit + Fraunces woff2 68,912 B encoded — 154,814 B encoded / 156,014 B transfer, no deck chunk, 0 errors; 390×844 responseEnd 260 / DCL 352 / load 376 ms, 1280×720 5 / 86 / 100 ms (single local run; baseline `f48bb20`: 154,812 B encoded). `measure-first-card.mjs` (390×844): 4,849 ms wall clock, FCP 384 ms, CLS 0, 0 errors (baseline 11,196 ms — single runs, not a controlled perf comparison). Deck journeys on the stripped preview: 6 pass (`closer`, `deck-contract`, `custom`, `tower-solo`, `blind-draw`, `safeword-rails`; logs in `tmp/fanout-20261219-3/round2-journeys/`), `card-art-treatment` skipped (exit 3, APK-only precondition); combined with the first-pass smoke + `hub-grammar` = 8 green. **`manualChunks` split evaluated and not adopted (2026-12-19):** `vite.config.ts` has no `manualChunks`; Rollup already lazy-splits 22 dynamic chunk entry points (8 deck chunks + game/page chunks) out of index, so the hub loads one JS chunk and no deck chunk; after the strip all budgets pass with margin (index 197,607/200,000; total 1,291,473/2,200,000; largest 312,118/700,000) and splitting index would not reduce bytes, only add a blocking hub request and split the Svelte runtime; revisit a vendor split only if index headroom is needed as a separate measured slice.
 
 **Wave state:** fanout-2 (five slices, reports in `tmp/fanout-20261218-2/`) and fanout-3 (six slices #415–#420,
 reports in `tmp/fanout-20261218-3/`, tasks done) are complete and uncommitted on `e731ff5`; #420's
 `SetupHeader.svelte` gap was a wrong-path false alarm (corrected comment 1561). Journey receipt (clean dev server,
 temp `fs.allow` config, no build): 12 closing-ritual-migrated journeys + `custom` pass (logs in
 `tmp/fanout-20261218-3/journey-logs-clean/`); build/preview and visual snapshots are blocked below the disk-guard
-floor. D9 (#375) and D10 (#376) are not started.
+floor. D9 (#375) is landed (journey migration done; build receipt pending); D10 (#376) has the art_spec strip landed in f3629f4 (JS down 40%); stripped-build first-load + first-card receipts and 6 deck journeys pass (`tmp/fanout-20261219-3/round2-journeys/`), and `manualChunks` was evaluated and not adopted (Rollup already lazy-splits decks/pages; all budgets pass with margin).

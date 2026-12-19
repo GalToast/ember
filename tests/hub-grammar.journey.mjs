@@ -3,6 +3,13 @@
  * The hub used to spend a screen-third each on single-tile sections
  * ("Camera", "Let chance choose") above the GAMES grid. One grammar:
  * Shoot + Wheel are tiles IN the Games grid, no single-tile sections.
+ *
+ * Added 2026-12-19 (test-strategy gap for fix 4b7f1d2): the unclamped
+ * tile intros were pinned only by a source-regex contract test; this journey
+ * now proves it in the REAL DOM on the built app at 360x780 AND 1280x720 —
+ * every .chip-intro must show no line-clamp, no -webkit-box, no hidden
+ * overflow, and no clipped scroll geometry; the roster must be 9
+ * games-game-* tiles with no anchor (anchor is closingRitual, filtered out).
  * Run: node scripts/run-journeys.mjs --only=hub-grammar  (needs preview on :4173 or BASE set)
  */
 import { createRequire } from 'node:module';
@@ -15,9 +22,10 @@ function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
   if (!cond) fail++;
 }
-(async () => {
-  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
+
+// Boot splash-first and open the Games hub on a fresh context/page.
+async function openHub(browser, viewport) {
+  const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -30,13 +38,65 @@ function check(name, cond, detail = '') {
     const ready = page.getByRole('button', { name: /ready|begin/i }).first();
     if (await ready.count()) { await ready.click().catch(() => {}); await page.waitForTimeout(400); }
   }
-  // open Games hub
   const gamesBtn = page.getByTestId('games-open');
   if (await gamesBtn.count()) await gamesBtn.click();
   await page.getByTestId('games-hub').waitFor({ timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(600);
   // The waitFor above is caught: without this check the suite silently grades a missing hub.
   check('hub present', (await page.getByTestId('games-hub').count()) === 1);
+  return { page, errors };
+}
+
+// Real computed-style + geometry probe for the intro-clamp fix (4b7f1d2):
+// every .chip-intro (Shoot, Wheel, and all roster tiles share the class) must
+// be unclamped and fully visible. Returns violation strings (empty = pass).
+async function introViolations(page) {
+  return page.evaluate(() => {
+    const bad = [];
+    for (const el of document.querySelectorAll('.chip-intro')) {
+      const cs = getComputedStyle(el);
+      const tile = el.closest('.game');
+      const who = (tile && tile.dataset.testid) || `"${el.textContent.trim().slice(0, 24)}"`;
+      const clamp = cs.getPropertyValue('-webkit-line-clamp') || cs.webkitLineClamp;
+      if (clamp !== 'none' && clamp !== '') bad.push(`${who}: -webkit-line-clamp=${clamp}`);
+      if (cs.display === '-webkit-box') bad.push(`${who}: display=${cs.display}`);
+      if (cs.overflow === 'hidden' || cs.overflowY === 'hidden') bad.push(`${who}: overflow=${cs.overflow}/${cs.overflowY}`);
+      if (el.scrollHeight > el.clientHeight + 1) bad.push(`${who}: scrollHeight ${el.scrollHeight} > clientHeight ${el.clientHeight}`);
+      if (el.scrollWidth > el.clientWidth + 1) bad.push(`${who}: scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`);
+    }
+    return bad;
+  });
+}
+
+// Roster probe: the hub renders GAME_LIST minus closingRitual (anchor), so
+// exactly 9 games-game-* tiles, plus Shoot+Wheel carrying .chip-intro too.
+async function rosterState(page) {
+  return page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('[data-testid^="games-game-"]')];
+    return {
+      count: tiles.length,
+      ids: tiles.map((t) => t.dataset.testid).sort().join(','),
+      anchor: !!document.querySelector('[data-testid="games-game-anchor"]'),
+      intros: document.querySelectorAll('.chip-intro').length,
+    };
+  });
+}
+
+async function assertHubLayout(page, errors, tag) {
+  const r = await rosterState(page);
+  check(`[${tag}] roster is 9 games-game-* tiles, no anchor`, r.count === 9 && !r.anchor,
+    `count=${r.count} anchor=${r.anchor} ids=${r.ids}`);
+  check(`[${tag}] Shoot+Wheel intros use .chip-intro (11 total)`, r.intros === 11, `intros=${r.intros}`);
+  const bad = await introViolations(page);
+  check(`[${tag}] every .chip-intro unclamped & fully visible`, bad.length === 0, bad.slice(0, 5).join('; '));
+  check(`[${tag}] no page errors during layout checks`, errors.length === 0, errors[0] || '');
+}
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
+
+  // ---- 360x780: the original grammar checks ----
+  const { page, errors } = await openHub(browser, { width: 360, height: 780 });
   check('hub loads without page errors', errors.length === 0, errors[0] || '');
   check('no Camera section heading', (await page.getByText('Camera', { exact: true }).count()) === 0);
   check('no Let chance choose heading', (await page.getByText('Let chance choose', { exact: true }).count()) === 0);
@@ -53,6 +113,14 @@ function check(name, cond, detail = '') {
     return sec(s) === sec(g) && sec(w) === sec(g);
   });
   check('shoot+wheel tiles share the Games grid section', sameGrid);
+  await assertHubLayout(page, errors, '360x780');
+  await page.context().close();
+
+  // ---- 1280x720: same layout invariants on a desktop viewport ----
+  const desk = await openHub(browser, { width: 1280, height: 720 });
+  await assertHubLayout(desk.page, desk.errors, '1280x720');
+  await desk.page.context().close();
+
   console.log(fail === 0 ? '\nJOURNEY PASS' : `\nJOURNEY FAIL (${fail})`);
   await browser.close();
   process.exit(fail ? 1 : 0);

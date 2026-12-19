@@ -438,7 +438,6 @@
   .game {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     gap: 2px;
     min-height: 52px;
     padding: 10px 14px;
@@ -470,7 +469,7 @@
   .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
   .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); line-height: 1.15; }
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
-  .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }
 
   .room-veil {
     position: absolute;
