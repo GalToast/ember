@@ -4,33 +4,34 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=e731ff5 -->
-<!-- status:as-of=2026-12-18T22:08:00Z -->
+<!-- status:head=12465ba -->
+<!-- status:as-of=2026-12-19T02:20:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"resolvable":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":69,"unit":104,"net":17}} -->
 
-## State now — 2026-12-18 (measured at `e731ff5`, 22:08Z)
+## State now — 2026-12-19 (measured at `12465ba`, 02:20Z)
 
-- **Working tree HEAD `e731ff5`** — branch `work/next-20261218` (S21 store docs, Cascade/Pulse two-phone
-  rooms, A Life hidden numbers). **Uncommitted on this HEAD:** slices A–F, the fanout-2 wave (art-resolve,
-  copy-tagline, deck-weights, finale-share, spine-awards — reports in `tmp/fanout-20261218-2/`), and the
-  completed fanout-3 wave (reports in `tmp/fanout-20261218-3/`); 73 modified tracked files and 12
-  untracked at this pass (2026-12-18). None of it is merged; no build or preview receipt exists for
-  any of it. Journey receipt on the working tree: 12 closing-ritual-migrated journeys + `custom` pass
-  on :4199 (`tmp/fanout-20261218-3/journey-logs-clean/`; `tests/first-night.test.mjs` 82 assertions
-  PASS).
-- **Blockers at this pass (2026-12-18):** (1) **Live rooms tree `C:/Users/HP/ember-rooms-live` is empty**
-  (verified) — a store restart fails without repopulating it first (D4). (2) **TV end-to-end
-  receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships
-  only if it lands. (3) Disk on C is ~7.0 GB free of 476 GB (99% used, `df -h /c`) — still below the
-  `scripts/disk-guard.mjs` 8 GiB floor, so build, preview, and visual snapshots are gated.
-- **Last release deploy `3eec1ba`** — release 14 landing (wave 6: R5 #38 push decision + #343 fresh-night reducer
-  initialization) on top of release 13 (`140cb8c`). Branch `ci/journey-gate`; `master` at the same
-  commit (status-doc commit on top). **Live:** release-13 deploy run `50251238197` published `140cb8c`
-  (assets `index-Ce3DVbgl.js` / CSS `index-CFVtb0TR.css`, `sw.js` `CACHE='ember-f2946ac7a2'`).
-  **Release-14 deploy run `50257220294` completed success and published `3eec1ba`: live Pages serves
-  `assets/index-D1ppKf5J.js` + CSS `assets/index-CFVtb0TR.css`, and `sw.js` is
-  `CACHE='ember-ca0f3d83d9'` with `BUILD_ASSETS` `["assets/index-CFVtb0TR.css","assets/index-D1ppKf5J.js"]`.
-  The release includes the R5 push decision and atomic fresh-night reducer initialization.
+- **Working tree HEAD `12465ba`** — branch `master`, clean tracked tree (only untracked `tmp/fanout-*` and
+  two stray logs). `12465ba` is the docs-only store-cutover record on top of `0c8eb76`; the phone/rooms/pilot
+  work merged in `c322734` (from `work/next-20261218`, `485f06b`).
+- **Live site:** deploy run `50411504807` on `0c8eb76` completed success (4 journey shards + deploy job);
+  `node scripts/verify-live.mjs --expect-rooms laptop-2qk2tqap.tail044567.ts.net` → `VERIFY-LIVE PASS`
+  (index 200, entry chunk, rooms URL, GamesHub chunk, VAPID key baked). `12465ba` is docs-only (`docs/**`
+  is paths-ignored by `deploy.yml`), so no new deploy was triggered.
+- **Hosted room store (D4 cutover done):** `C:/Users/HP/ember-rooms-live` now runs current `ember-work` code
+  (`server/rooms.mjs`, `src/lib/net/room.ts`, minimal `node_modules` with `web-push`); canonical data dir
+  `C:/Users/HP/ember-rooms-data` holds 139 room JSON (backup `backups/20261218-pre-reconcile/`); listener
+  `127.0.0.1:8891` (PID 48616), log `[rooms] listening ... rooms=139`; `deploy/rooms-smoke.mjs` →
+  `STORE SMOKE PASS`; subscribe probe with full body → `401 seat token required`; funnel still proxies
+  `127.0.0.1:8891`. S21 always-on cutover still waits on the phone hostname.
+- **Disk:** 9.1 GiB free of 476 GB (99% used) — above the `scripts/disk-guard.mjs` 8 GiB floor; build/preview
+  unblocked (`node scripts/disk-guard.mjs --check` rc 0).
+- **Blockers / open:** (1) **TV end-to-end receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has
+  no receipt; the D7 TV line ships only if it lands. (2) Real-device push delivery not tested. (3) Three real
+  journey fails from the fanout-4 shard logs: `life` (root cause fixed in `485f06b` — `compliment-rally`
+  moved after `stack` + `kind:minigame`; not re-run), `offline-prefetch` (FAIL, idle prefetch/cache),
+  `sw-update` (FAIL, update banner); 6 timeouts/env + 1 server-loss + 1 unclear classified in
+  `C:/tmp/pi-main-fanout-20261218/journey-fail-triage.md`. (4) D1 GamesHub tile intro truncation P2 open
+  (clamp/overflow affordance needs a design call; `title` fallback landed in `485f06b`).
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 800, resolvable 800, corpus 195; 0 staged/corpus cards outside decks.
 - **Staged art: 800 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk).
@@ -93,14 +94,14 @@ outside `## History`). Unit tests: `node --experimental-strip-types --no-warning
 ## Open threads
 
 - Decisions answered 2026-12-18 ([`docs/OPEN-DECISIONS.md`](OPEN-DECISIONS.md)): room store → S21 always-on
-  (`docs/rooms-store-s21.md`; cutover waits on the phone setup), realtime rounds → abandon on silence
-  (Cascade + Pulse two-phone modes built 2026-12-18; `docs/realtime-games.md`), A Life → hidden numbers
-  (implemented).
+  (`docs/rooms-store-s21.md`; hosted store cutover to current code + 139-room data done 2026-12-18, S21
+  always-on waits on the phone hostname), realtime rounds → abandon on silence (Cascade + Pulse two-phone
+  modes built 2026-12-18; `docs/realtime-games.md`), A Life → hidden numbers (implemented).
 - **Team decision record D1–D10** (2026-12-18, [`docs/plans/2026-12-18/07-decisions.md`](plans/2026-12-18/07-decisions.md)):
-  per-decision current status — implemented-uncommitted / in-progress / deferred — is recorded in
-  [`docs/OPEN-DECISIONS.md`](OPEN-DECISIONS.md) §4. Fanout-3 (#415–#420) is complete and uncommitted on
-  `e731ff5`; D5's closing ritual moved the end-of-night flow (journeys migrated via `tests/lib/closing.mjs`),
-  and D9 (#375) / D10 (#376) are not started. Full journey suite (57 of 69) not run this pass.
+  per-decision current status — implemented / in-progress / deferred — is recorded in
+  [`docs/OPEN-DECISIONS.md`](OPEN-DECISIONS.md) §4. Fanout-3 (#415–#420) is merged in `c322734`; D5's
+  closing ritual moved the end-of-night flow (journeys migrated via `tests/lib/closing.mjs`), and D9 (#375) /
+  D10 (#376) are not started. Full journey suite (57 of 69) not run since the merge.
 - Deploy gate: `gh run list --repo GalToast/ember --branch master --limit 1` — the last Pages run is the
   authoritative "what's live" number; the bundle hash above is what it shipped.
 
