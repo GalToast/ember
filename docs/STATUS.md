@@ -4,34 +4,65 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=12465ba -->
-<!-- status:as-of=2026-12-19T02:20:00Z -->
+<!-- status:head=f48bb20 -->
+<!-- status:as-of=2026-12-19T15:23:00Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"resolvable":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":69,"unit":104,"net":17}} -->
 
-## State now — 2026-12-19 (measured at `12465ba`, 02:20Z)
+## State now — 2026-12-19 (measured at `f48bb20`, 15:23Z)
 
-- **Working tree HEAD `12465ba`** — branch `master`, clean tracked tree (only untracked `tmp/fanout-*` and
-  two stray logs). `12465ba` is the docs-only store-cutover record on top of `0c8eb76`; the phone/rooms/pilot
-  work merged in `c322734` (from `work/next-20261218`, `485f06b`).
-- **Live site:** deploy run `50411504807` on `0c8eb76` completed success (4 journey shards + deploy job);
-  `node scripts/verify-live.mjs --expect-rooms laptop-2qk2tqap.tail044567.ts.net` → `VERIFY-LIVE PASS`
-  (index 200, entry chunk, rooms URL, GamesHub chunk, VAPID key baked). `12465ba` is docs-only (`docs/**`
-  is paths-ignored by `deploy.yml`), so no new deploy was triggered.
+- **Working tree HEAD `f48bb20`** — merge of origin/master (`6e9ac40`) into local master; `master` is
+  **ahead 5 / behind 0**; unpushed: `6e78a50` (journey diagnostic: print game ids on the life
+  prompt-order failure), `4b7f1d2`, `4465b81`, `1370b88`, merge `f48bb20`. Tracked tree clean; untracked
+  only (`current-rooms-full.log`, `current-seat-auth.log`, `tmp/`). **Merged in from origin/master:**
+  `7c4a4de` pulse journey treats HTTP >=400 as an error; `68aa039` + `9038890` rooms close SSE
+  streams/connections on shutdown; `0b5e859` svelte gate counts checked files from machine output and
+  fails on zero files. **Landed locally:** `4b7f1d2` unclamps hub tile intros (`.chip-intro` drops
+  line-clamp / `-webkit-box` / `overflow:hidden`; a contract check in `tests/games-frame-contract.test.mjs`
+  forbids re-clamping — passes, `tmp/fanout-20261219-2/contract.log`); `4465b81` repairs
+  `tests/games-frame-audit.mjs` (splash begin click, hold-thought roster, visibleRect overlap clipping,
+  closer dock wait) — audit **FIT OK** at 360x780 and 1280x720, hub roster 9 games, 0 console errors
+  (`tmp/fanout-20261219/audit2/audit.log`); `1370b88` vite scripts via `node node_modules/vite/bin/vite.js`
+  + `postbuild:apk` + `docs/dev-commands.md`.
+- **Journeys re-run green at `1370b88`** (isolated preview `:4195`, separate lane; logs written
+  14:54–14:56Z): `OFFLINE-PREFETCH JOURNEY PASS` (`C:/tmp/ember-offline-prefetch-4195.log`),
+  `SW-UPDATE JOURNEY PASS` (`C:/tmp/ember-sw-update-4195.log`), `LIFE JOURNEY PASS (60 ok, 0 fail)`
+  (`C:/tmp/ember-life-4195.log`) — zero FAIL lines in all three. That closes the three named journey fails
+  carried in the previous State now; the rest of the fanout-4 triage (6 timeouts/env + 1 server-loss +
+  1 unclear, `C:/tmp/pi-main-fanout-20261218/journey-fail-triage.md`) has not been re-run.
+- **Live site:** latest completed deploy is run `50430047186` on origin/master `6e9ac40` (pushed
+  2026-12-19T02:11Z, success, `gh run list`); `node scripts/verify-live.mjs --expect-rooms
+  laptop-2qk2tqap.tail044567.ts.net` → `VERIFY-LIVE PASS` re-run this pass against the current live
+  (index 200, rooms URL baked, GamesHub chunk `GamesHub-DZQuQz2u.js` fetchable, VAPID key baked).
+  Previous deploy run `50411504807` on `0c8eb76` also completed success. Local `master` is ahead 5 and
+  unpushed, so none of `6e78a50..f48bb20` is deployed yet.
 - **Hosted room store (D4 cutover done):** `C:/Users/HP/ember-rooms-live` now runs current `ember-work` code
   (`server/rooms.mjs`, `src/lib/net/room.ts`, minimal `node_modules` with `web-push`); canonical data dir
-  `C:/Users/HP/ember-rooms-data` holds 139 room JSON (backup `backups/20261218-pre-reconcile/`); listener
-  `127.0.0.1:8891` (PID 48616), log `[rooms] listening ... rooms=139`; `deploy/rooms-smoke.mjs` →
+  `C:/Users/HP/ember-rooms-data` holds 141 room JSON at this pass (139 at the 02:20Z cutover measurement —
+  the store is live and rooms keep arriving; backup `backups/20261218-pre-reconcile/`); listener
+  `127.0.0.1:8891` (PID 48616, re-verified LISTENING this pass; startup log read
+  `[rooms] listening ... rooms=139` at the 02:20Z measurement); `deploy/rooms-smoke.mjs` →
   `STORE SMOKE PASS`; subscribe probe with full body → `401 seat token required`; funnel still proxies
   `127.0.0.1:8891`. S21 always-on cutover still waits on the phone hostname.
-- **Disk:** 9.1 GiB free of 476 GB (99% used) — above the `scripts/disk-guard.mjs` 8 GiB floor; build/preview
-  unblocked (`node scripts/disk-guard.mjs --check` rc 0).
+- **Disk:** 9.0 GiB free of 476 GB (99% used; `df -h /c` 15:26Z) — above the `scripts/disk-guard.mjs`
+  8 GiB floor (`--check` rc=0: 9.01 GiB via statfs). It dipped to ≈7.5 GiB at 15:20Z during the orphan
+  cleanup (`--check` rc=1 then), so re-check before plain builds; below the floor `npm run build` is gated
+  and needs `SKIP_DISK_GUARD=1`. Verified at this HEAD: `SKIP_DISK_GUARD=1 npm run build` exit 0
+  (`tmp/fanout-20261219-2/build.log`; `dist/.build-info.json` head `f48bb20`, built 15:09Z).
+  `npm run build:apk` has **no** prebuild guard (no `prebuild:apk` script; it runs `postbuild:apk`; it
+  overwrites `dist/` with the APK variant — restore with `npm run build`).
+- **Hub roster: 9 `games-game-*` tiles by design.** `content/games.json` has 10 entries; the hub renders
+  the 8 `kind: "minigame"` tiles plus the Hold That Thought roster row (`GamesHub.svelte` filters
+  `kind !== 'minigame' && !closingRitual`), and excludes `anchor` ("The Anchor", `closingRitual: true`) —
+  the closing ritual surfaces through the end-of-night flow, not the hub. Not a defect; the audit counts
+  the same 9 (`tmp/fanout-20261219/audit2/audit.log`).
 - **Blockers / open:** (1) **TV end-to-end receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has
-  no receipt; the D7 TV line ships only if it lands. (2) Real-device push delivery not tested. (3) Three real
-  journey fails from the fanout-4 shard logs: `life` (root cause fixed in `485f06b` — `compliment-rally`
-  moved after `stack` + `kind:minigame`; not re-run), `offline-prefetch` (FAIL, idle prefetch/cache),
-  `sw-update` (FAIL, update banner); 6 timeouts/env + 1 server-loss + 1 unclear classified in
-  `C:/tmp/pi-main-fanout-20261218/journey-fail-triage.md`. (4) D1 GamesHub tile intro truncation P2 open
-  (clamp/overflow affordance needs a design call; `title` fallback landed in `485f06b`).
+  no receipt; the D7 TV line ships only if it lands. (2) Real-device push delivery not tested. (3) **D1
+  residual — owner design call:** tile-intro clamping is gone (`4b7f1d2`, contract-pinned), but the desktop
+  intro column is still narrow (measured ≈116px, `tmp/fanout-20261219-2/design-lab.md`); the layout lab with
+  options A/B/C is `docs/labs/gameshub-intro-layout-20261219.md` (+`.html`) — the lab recommends B
+  (`minmax(150px,1fr)`, intro ≈154px), C (wide tiles >=1100px) held as owner escalation. (4) Disk headroom
+  is tight (9.0 GiB free vs the 8 GiB floor at 15:26Z; it dipped to 7.5 GiB at 15:20Z) — run
+  `node scripts/disk-guard.mjs --check` before plain builds (see Disk above).
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 800, resolvable 800, corpus 195; 0 staged/corpus cards outside decks.
 - **Staged art: 800 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk).
