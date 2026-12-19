@@ -157,9 +157,12 @@ they were read. A message decays; this file is regenerated from measured facts a
   receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships only if
   it lands. (3) Real-device push delivery not tested — read-only probe run on 3 attached
   devices 2026-12-19, tag `ember-R7DQ` absent on all 3 (`tmp/fanout-20261219-5/push-probe-run.md`); needs a
-  subscribed phone on a live room + fresh partner move. (5) Full 800-webp staged art source is missing on
-  disk (`art-local/` empty since Dec 19 13:23; no dir holds 800) — `counts` gate red until restored
-  (`tmp/fanout-20261219-5/art-suites.md`). (4) **D1 residual — owner
+  subscribed phone on a live room + fresh partner move. (5) Staged art restored 2026-12-19 (fanout-6): `art-local/` holds 800 webp
+  (200 inferno) in `ember-work` and in the main worktree `C:/Users/HP/repos/ember` (hardlinked, 0 extra
+  disk), seeded from the 800-PNG candidate set `C:/tmp/anima-lora-800` (generated candidate dataset, not
+  proven official source art — `C:/tmp/reviews/fanout-ember-20261219/art-source-depth5.md`); `counts` and
+  `check-status` gates green (`node scripts/count-registry.mjs --check` rc=0, `node scripts/check-status.mjs`
+  4/4 ok). (4) **D1 residual — owner
   design call:** tile-intro clamping is gone (`4b7f1d2`, contract-pinned), and the 7-viewport matrix shows 0
   clamp violations / no overflow / 0 errors with intro 114 px at ≥1024; the layout lab with options A/B/C is
   `docs/labs/gameshub-intro-layout-20261219.md` (+`.html`) — the lab recommends B (`minmax(150px,1fr)`,
