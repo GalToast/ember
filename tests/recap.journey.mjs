@@ -101,7 +101,8 @@ await page.waitForFunction(() => { try { const k = JSON.parse(localStorage.getIt
   check('picked chip is pressed', (await chips.first().getAttribute('aria-pressed')) === 'true');
   const keeperLine = page.getByTestId('pause-keeper-line');
   check('keeper line appears after pick', (await keeperLine.count()) === 1);
-  check('keeper line states the consent scope', /art staging only|staging only/i.test(await keeperLine.textContent() || ''), (await keeperLine.textContent() || '').slice(0, 80));
+  const keeperText = (await keeperLine.textContent() || '');
+  check('keeper line speaks to players, no staging note', /tap it again|keep it tonight/i.test(keeperText) && !/staging/i.test(keeperText), keeperText.slice(0, 80));
   check('keeper line is clearable by the couple', (await page.getByTestId('pause-keeper-clear').count()) === 1);
   const persistedKeeper = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').keeper);
   check('keeper id persisted on the night record', typeof persistedKeeper === 'string' && persistedKeeper.length > 0, String(persistedKeeper));
