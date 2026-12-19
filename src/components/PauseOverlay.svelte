@@ -32,7 +32,7 @@
     <p class="pause-legend dim">your dock — soften · skip · games · next · more (request, never again, end)</p>
     <div class="pause-recap" data-testid="pause-recap">
       {#if recapArc}
-        <svg class="heat-arc" viewBox="0 0 280 44" preserveAspectRatio="none" role="img" aria-label={`heat across ${recapArc.points.length} card${recapArc.points.length === 1 ? '' : 's'} tonight`} data-testid="pause-heat-arc" data-points={recapArc.points.length}>
+        <svg class="heat-arc" viewBox="0 0 280 44" preserveAspectRatio="none" role="img" aria-label={`heat across ${recapArc.points.length} card${recapArc.points.length === 1 ? '' : 's'} played tonight`} data-testid="pause-heat-arc" data-points={recapArc.points.length}>
           {#if recapArc.points.length > 1}
             <path d={recapArc.path} fill="none" stroke="var(--ember-soft)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
           {/if}
@@ -41,7 +41,7 @@
       {:else}
         <p class="dim" data-testid="pause-empty">No cards yet.</p>
       {/if}
-      <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left · {recapLine.skips} skip{recapLine.skips === 1 ? '' : 's'} left</p>
+      <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} played · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left · {recapLine.skips} skip{recapLine.skips === 1 ? '' : 's'} left</p>
       {#if recapKept.length}
         <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
           {#each recapKept as k (k.id)}
@@ -56,10 +56,10 @@
         </div>
         <p class="dim keeper-line" data-testid="pause-keeper-line">
           {#if keeper}
-            Tonight's keeper: {recapKept.find((k) => k.id === keeper)?.label ?? 'one card'} · used for art staging only — tap it again or
+            Tonight's keeper: {recapKept.find((k) => k.id === keeper)?.label ?? 'one card'} · tap it again or
             <button type="button" class="linklike" data-testid="pause-keeper-clear" onclick={onkeeperclear}>clear it</button>.
           {:else}
-            Tap one card above to keep it tonight · used for art staging only.
+            Tap one card above to keep it tonight.
           {/if}
         </p>
       {/if}
@@ -82,8 +82,8 @@
   .pause-legend { font-size: 11.5px; letter-spacing: 0.04em; }
   .pause-recap { display: flex; flex-direction: column; gap: 10px; }
   .heat-arc { width: 100%; height: 44px; overflow: visible; }
-  .kept-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .kept-chip { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); color: var(--ink); border: 1px solid transparent; min-height: 32px; }
+  .kept-row { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
+  .kept-chip { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); color: var(--ink); border: 1px solid transparent; min-height: 32px; }
   .kept-chip.picked { border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember-soft) 28%, transparent); font-weight: 700; }
   .keeper-line { font-size: 11.5px; margin: 2px 0 0; }
   .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
