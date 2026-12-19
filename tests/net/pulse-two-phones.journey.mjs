@@ -22,7 +22,7 @@ const errors = [];
 for (const [name, p] of [['A', A], ['B', B]]) {
   p.on('pageerror', (e) => errors.push(`${name}: ${e}`));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
-  p.on('response', (r) => { if (r.status() >= 400) console.log(`  [http ${r.status()}] ${name} ${r.request().method()} ${r.url()}`); });
+  p.on('response', (r) => { if (r.status() >= 400) errors.push(`${name}: HTTP ${r.status()} ${r.request().method()} ${r.url()}`); });
 }
 
 const mountRoom = async (page, testid, label) => {
