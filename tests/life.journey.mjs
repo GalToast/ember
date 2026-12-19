@@ -46,7 +46,7 @@ check('the hub lists A Life', (await page.getByTestId('games-game-life').count()
   const firstPrompt = order.ids.findIndex((id) => !realIds.includes(id));
   const lastReal = Math.max(...realIds.map((id) => order.ids.indexOf(id)));
   check('every real game is listed', realIds.every((id) => order.ids.includes(id)), order.ids);
-  check('the real games come before the prompts', firstPrompt === -1 || lastReal < firstPrompt, { lastReal, firstPrompt });
+  check('the real games come before the prompts', firstPrompt === -1 || lastReal < firstPrompt, JSON.stringify({ lastReal, firstPrompt, ids: order.ids }));
 }
 await page.getByTestId('games-game-life').click();
 await page.getByTestId('life').waitFor({ timeout: 15000 });
