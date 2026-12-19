@@ -13,7 +13,7 @@
 export async function stepThroughSplash(page) {
   // 18+ gate (2026-12-19): a fresh profile boots to the gate before splash/setup.
   const age = page.getByTestId('age-gate-confirm');
-  if (await age.waitFor({ state: 'visible', timeout: 1000 }).then(() => true).catch(() => false)) {
+  if (await age.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)) {
     await age.click({ timeout: 2000 }).catch(() => {});
   }
   // 'begin-late' belonged to the deleted SplashLate; only 'begin' renders now.

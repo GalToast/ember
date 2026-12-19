@@ -42,6 +42,8 @@ check('A opened a room through the hub', /^[A-Z2-9]{4}$/.test(code), code);
 const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const B = await ctxB.newPage();
 await B.goto(`${BASE}/?nodemo&staticDev=1&room=${code}`, { waitUntil: 'domcontentloaded' });
+// A room deep link is gated too: confirm 18+ before the room UI can mount.
+await stepThroughSplash(B);
 await B.getByTestId('hot-cold-room').waitFor({ timeout: 20000 });
 check('THE LINK LANDS ON THE GAME, not on an error', (await B.getByTestId('hot-cold-room').count()) === 1);
 check('and the phone that never joined is the HUNTER, not the hider',
