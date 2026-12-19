@@ -6,7 +6,7 @@
  *
  * Requires: the store on ROOM_URL (default 127.0.0.1:8891) and a build made with VITE_ROOMS_URL pointing at it.
  */
-import { stepThroughSplash } from '../lib/splash.mjs';
+import { stepThroughSplash, passAgeGate } from '../lib/splash.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -166,6 +166,7 @@ check('and phone A is waiting on it', aNext === 'waiting-on-them', aNext);
 {
   const link = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await link.goto(`${BASE}/?nodemo&staticDev=1&room=${code}`, { waitUntil: 'networkidle' });
+  await passAgeGate(link);
   await link.waitForFunction(() => document.querySelector('[data-testid="games-hub"]') || document.querySelector('[data-testid="hub-room-error"]'), null, { timeout: 15000 });
   // this third phone has never joined, so the honest outcome is the hub with a plain message — never a broken screen
   check('a room link lands on the hub, not the splash', (await link.getByTestId('games-hub').count()) === 1);

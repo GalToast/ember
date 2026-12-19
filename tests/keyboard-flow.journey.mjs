@@ -48,6 +48,8 @@ async function tabUntil(pred, label, max = 40) {
 }
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
+const { passAgeGate } = await import('./lib/splash.mjs');
+await passAgeGate(page);
 await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 15000 }).catch(() => {});
 
 // Splash: Tab to the begin CTA and Enter it (keyboard only).
