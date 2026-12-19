@@ -2,6 +2,8 @@
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
   import Splash from './components/Splash.svelte';
+  import AgeGate from './components/AgeGate.svelte';
+  import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
   import PauseOverlay from './components/PauseOverlay.svelte';
   import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
@@ -215,6 +217,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      */
     const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
     let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
+  let ageOk = $state(ageConfirmed());
   $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); });
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
@@ -961,7 +964,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
   </div>
 {/snippet}
-{#if screen === 'setup'}
+{#if !ageOk}
+  <AgeGate onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />
+{:else if screen === 'setup'}
   <Setup
     bind:names
     bind:mode
