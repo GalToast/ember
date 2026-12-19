@@ -112,4 +112,6 @@ const forB = await get(`/room/${code}?seat=b&since=0`);
 check('a reveal is visible to the partner but the log never leaks a hidden payload', forB.revealedSeats.includes('a'), forB.revealedSeats);
 
 console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+// Let undici keep-alive sockets drain; immediate exit can trip libuv on Windows.
+process.exitCode = fail ? 1 : 0;
+await new Promise((resolve) => setTimeout(resolve, 250));
