@@ -123,7 +123,33 @@ function auditInPage() {
     }
   }
 
-  // 3. overlap between unrelated visible blocks
+  // 3. overlap between unrelated visible blocks. A rect that is clipped away by a
+  // scrolling ancestor (e.g. a hub tile below the scrollport) is not visible and
+  // cannot overlap anything on screen, so compare only the visible part.
+  function visibleRect(el) {
+    const r = el.getBoundingClientRect();
+    const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    let a = el.parentElement;
+    while (a && a !== document.documentElement) {
+      const cs = getComputedStyle(a);
+      const clipX = cs.overflowX !== 'visible';
+      const clipY = cs.overflowY !== 'visible';
+      if (clipX || clipY) {
+        const ar = a.getBoundingClientRect();
+        if (clipX) {
+          box.left = Math.max(box.left, ar.left);
+          box.right = Math.min(box.right, ar.right);
+        }
+        if (clipY) {
+          box.top = Math.max(box.top, ar.top);
+          box.bottom = Math.min(box.bottom, ar.bottom);
+        }
+        if (box.right - box.left <= 1 || box.bottom - box.top <= 1) return null;
+      }
+      a = a.parentElement;
+    }
+    return box;
+  }
   const overlapTargets = blocks.filter((el) => {
     const tag = el.tagName;
     const cs = getComputedStyle(el);
@@ -138,8 +164,9 @@ function auditInPage() {
       const a = overlapTargets[i];
       const b = overlapTargets[j];
       if (a.contains(b) || b.contains(a)) continue;
-      const ra = a.getBoundingClientRect();
-      const rb = b.getBoundingClientRect();
+      const ra = visibleRect(a);
+      const rb = visibleRect(b);
+      if (!ra || !rb) continue;
       const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (ix > 2 && iy > 2) {
@@ -256,6 +283,11 @@ async function auditFocus(page, tag, hard) {
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(400);
+    // a cold boot opens on the landing splash: step through it before setup
+    if (await page.getByTestId('begin').count()) {
+      await page.getByTestId('begin').first().click().catch(() => {});
+      await page.waitForTimeout(400);
+    }
     await page.getByTestId('name-a').fill('Fred');
     await page.getByTestId('name-b').fill('Christen');
     await page.getByTestId('start').click();
@@ -292,7 +324,7 @@ async function auditFocus(page, tag, hard) {
       hard.push({ surface: `${vp.name} hub`, kind: 'thread-pulse-stuck' });
     }
     // ... and the thread must answer the roster: hovering a game lifts its energy
-    await page.getByTestId('games-game-mirror').hover();
+    await page.getByTestId('games-game-hold-thought').hover();
     await page.waitForTimeout(150);
     surfaces.hubEnergyReach = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="ember-thread"]');
@@ -354,8 +386,9 @@ async function auditFocus(page, tag, hard) {
 
     // ---- closer: every game's intro (the intro card is the one that can get tall:
     //      touch games add the comfort pick), then a full round on one of them ----
-    // prompt-runner games remaining after Stack replaced slow-dance + in-sync (one of the four prompts)
-    const GAMES = ['hold-thought', 'compliment-rally', 'one-thing', 'anchor'];
+    // the hub-reachable prompt-runner game: minigames open their own surfaces and
+    // the anchor closing ritual is reached through END, not the hub
+    const GAMES = ['hold-thought'];
     surfaces.closerIntros = {};
     const openHub = async () => {
       if (await page.getByTestId('games-open').count()) {
@@ -380,7 +413,7 @@ async function auditFocus(page, tag, hard) {
 
     // one full round: begin → run → skip → close
     await openHub();
-    await page.getByTestId('games-game-mirror').click();
+    await page.getByTestId('games-game-hold-thought').click();
     await page.waitForSelector('[data-testid="closer-begin"]', { state: 'visible', timeout: 10000 });
     await page.getByTestId('closer-begin').click();
     await page.waitForSelector('[data-testid="closer-run"]', { state: 'visible', timeout: 10000 });
@@ -408,6 +441,9 @@ async function auditFocus(page, tag, hard) {
     await page.getByTestId('closer-skip').click();
     await page.waitForTimeout(500);
     surfaces.closerClose = await measure('closer-close');
+    await page.getByTestId('closer-back').click();
+    await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
+    await page.waitForTimeout(300);
 
     // ---- trade measurement
     if (await page.getByTestId('games-open').count()) { await page.getByTestId('games-open').click(); }
@@ -450,6 +486,10 @@ async function auditFocus(page, tag, hard) {
     await rm.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await rm.reload({ waitUntil: 'networkidle' });
     await rm.waitForTimeout(300);
+    if (await rm.getByTestId('begin').count()) {
+      await rm.getByTestId('begin').first().click().catch(() => {});
+      await rm.waitForTimeout(400);
+    }
     await rm.getByTestId('name-a').fill('Fred');
     await rm.getByTestId('name-b').fill('Christen');
     await rm.getByTestId('start').click();
