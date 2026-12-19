@@ -21,6 +21,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const { acceptAdultConsent } = await import('./lib/consent.mjs');
+const { stepThroughSplash } = await import('./lib/splash.mjs');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4198';
 let fail = 0;
@@ -42,10 +43,8 @@ async function main() {
   // Clear storage so we land on splash → setup (no persisted night)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-testid="begin"]', { state: 'visible', timeout: 15000 });
-
-  // Click the "We're ready" button to move from splash to setup
-  await page.click('[data-testid="begin"]');
+  // 18+ gate (fresh profile) then splash: the shared helper handles both.
+  await stepThroughSplash(page);
   await page.waitForSelector('[data-testid="heat-matrix"]', { state: 'visible', timeout: 15000 });
 
   // ---- Track element reference ------------------------------------------------
