@@ -63,7 +63,7 @@ you, which is the one thing the rest of the set avoids.
 Source of the calls: [`docs/plans/2026-12-18/07-decisions.md`](plans/2026-12-18/07-decisions.md). `pi-main` voted
 AGREE on all ten (no OBJECT), conditions folded in; `muse-vm`/`pi-0004` silence through 2026-12-19 18:46Z lets the
 calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next-20261218`, HEAD `e731ff5` —
-**nothing here is committed unless it says so**; no build/preview receipt exists. Fanout-3 is complete (reports in
+**nothing here is committed unless it says so**; no production build/preview receipt exists (2026-12-19: isolated preview build + hub viewport matrix receipt in `tmp/fanout-20261219-3/`, shared `dist/` untouched). Fanout-3 is complete (reports in
 `tmp/fanout-20261218-3/`, tasks #415–#420 done); journey receipts exist for the 12 closing-ritual-migrated journeys
 + `custom` on a clean dev server (see the Wave state note below), not for a production build.
 
@@ -108,15 +108,13 @@ calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next
 - **D8 — Tower label promotion.** Implemented uncommitted: the GamesHub.svelte diff drops "— prototype" / "— solo"
   and promotes the four hub buttons to product names (Tower Pull, Practice Tower, Tower Pull — async, Gravity Tower);
   tap-floor `min-height: 44px` is in-tree. Becomes a receipt when it lands.
-- **D9 — board #375 splash-before-setup + ~26-journey migration.** Adopted; **not started** — no receipt in this
-  tree at this pass.
+- **D9 — board #375 splash-before-setup + ~26-journey migration.** **Landed.** Splash-before-setup is in the committed tree (`src/App.svelte` boot routing; `src/components/Splash.svelte` begin CTA). Journey migration is done — 72 of 80 `*.journey.mjs` files import from `tests/lib/splash.mjs` and 73 use `stepThroughSplash` (`tests/smallview.journey.mjs` defines its own local helper); the 4 files that never mention splash (`adult-art`, `card-art-treatment`, `sw-update`, `secure-boot`) do not need it. A fresh full-stack journey receipt on a clean production build is still pending.
 - **D10 — board #376 bundle split.** Adopted as a measured perf slice (before/after bundle bytes + first-load, per
-  pi-main); **not started** (no `manualChunks` in vite.config.ts at this pass; the last build's >500 kB chunk
-  warning is the standing evidence it matters).
+  pi-main); **art_spec strip landed (committed f3629f4, 2026-12-19)** — `vite.config.ts` plugin `ember:strip-art-spec` deletes runtime-unused `cards[].art_spec` from `content/decks/*.json` at transform time only (disk JSON untouched). Isolated build (`tmp/fanout-20261219-3/dist-artstrip`, 23 JS chunks) vs the `f48bb20` baseline: total JS 2,159,280 → 1,291,473 B raw (−40.2%), gzip 634,873 → 382,792 B (−39.7%); largest `extreme-*.js` 625,891 → 312,118 B; 0 `art_spec` occurrences in built assets, 8/8 deck chunks keep full card counts; budgets pass and unchanged (index 197,607/200,000; total 1,291,473/2,200,000; largest 312,118/700,000). Preview smoke + `hub-grammar.journey.mjs` pass; `check-types`, deck unit tests and `lint-decks` pass. First-load baseline (`f48bb20`): hub fetches only index JS/CSS + 2 fonts (no deck chunk; 154,812 B encoded). Not started: `manualChunks` split and a fresh first-load receipt on the stripped build.
 
 **Wave state:** fanout-2 (five slices, reports in `tmp/fanout-20261218-2/`) and fanout-3 (six slices #415–#420,
 reports in `tmp/fanout-20261218-3/`, tasks done) are complete and uncommitted on `e731ff5`; #420's
 `SetupHeader.svelte` gap was a wrong-path false alarm (corrected comment 1561). Journey receipt (clean dev server,
 temp `fs.allow` config, no build): 12 closing-ritual-migrated journeys + `custom` pass (logs in
 `tmp/fanout-20261218-3/journey-logs-clean/`); build/preview and visual snapshots are blocked below the disk-guard
-floor. D9 (#375) and D10 (#376) are not started.
+floor. D9 (#375) is landed (journey migration done; build receipt pending); D10 (#376) has the art_spec strip landed in f3629f4 (JS down 40%; fresh first-load receipt and `manualChunks` split pending).
