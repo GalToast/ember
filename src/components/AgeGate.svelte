@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { dialogFocus } from '../lib/app-focus';
+
   let { onconfirm }: { onconfirm: () => void } = $props();
   let declined = $state(false);
 </script>
 
 <div class="age-gate" data-testid="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-title">
-  <div class="age-card">
+  <div class="age-card" use:dialogFocus={{ close: () => {} }}>
     <p class="brand" aria-hidden="true">EMBER</p>
     <h1 id="age-title" class="display">Adults only.</h1>
     {#if declined}
