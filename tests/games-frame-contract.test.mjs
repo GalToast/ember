@@ -138,6 +138,16 @@ check('no self-closing non-void HTML tags in the slice (build warnings we own)',
   }
 });
 
+// ---- 6. hub tile intros are not clamped ---------------------------------
+check('game tile intros are never line-clamped (full text stays visible)', () => {
+  const rule = files.GamesHub.match(/\.chip-intro\s*\{([^}]*)\}/);
+  assert.ok(rule, 'GamesHub defines .chip-intro');
+  const css = rule[1];
+  assert.ok(!/-webkit-line-clamp|line-clamp\s*:/.test(css), '.chip-intro still clamps lines');
+  assert.ok(!/overflow\s*:\s*hidden/.test(css), '.chip-intro still hides overflow');
+  assert.ok(!/-webkit-box/.test(css), '.chip-intro still uses -webkit-box');
+});
+
 if (failed) {
   console.log(`\n${failed} games-frame contract check(s) FAILED`);
   process.exit(1);
