@@ -10,12 +10,17 @@
  * returns false when there is none, so the same call is a safe no-op on
  * returning nights and on the play screen.
  */
-export async function stepThroughSplash(page) {
-  // 18+ gate (2026-12-19): a fresh profile boots to the gate before splash/setup.
+/** Confirm the 18+ gate when it is on screen (fresh profile). Safe no-op otherwise. */
+export async function passAgeGate(page) {
   const age = page.getByTestId('age-gate-confirm');
   if (await age.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)) {
     await age.click({ timeout: 2000 }).catch(() => {});
   }
+}
+
+export async function stepThroughSplash(page) {
+  // 18+ gate (2026-12-19): a fresh profile boots to the gate before splash/setup.
+  await passAgeGate(page);
   // 'begin-late' belonged to the deleted SplashLate; only 'begin' renders now.
   const el = page.getByTestId('begin').first();
   const appeared = await el.waitFor({ state: 'visible', timeout: 1500 }).then(() => true).catch(() => false);

@@ -23,6 +23,8 @@ function check(name, cond, detail = '') {
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
+  const { passAgeGate } = await import('./lib/splash.mjs');
+  await passAgeGate(page);
   // splash-first boot: step through if present
   for (let i = 0; i < 3; i++) {
     const ready = page.getByRole('button', { name: /ready|begin/i }).first();
@@ -33,6 +35,8 @@ function check(name, cond, detail = '') {
   if (await gamesBtn.count()) await gamesBtn.click();
   await page.getByTestId('games-hub').waitFor({ timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(600);
+  // The waitFor above is caught: without this check the suite silently grades a missing hub.
+  check('hub present', (await page.getByTestId('games-hub').count()) === 1);
   check('hub loads without page errors', errors.length === 0, errors[0] || '');
   check('no Camera section heading', (await page.getByText('Camera', { exact: true }).count()) === 0);
   check('no Let chance choose heading', (await page.getByText('Let chance choose', { exact: true }).count()) === 0);
