@@ -72,7 +72,9 @@ check('seat a stayed with the creator', held.a !== held.b && !!held.a && !!held.
   const ctxC = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const C = await ctxC.newPage();
   await C.goto(`${BASE}/?nodemo&staticDev=1&room=${code}`, { waitUntil: 'domcontentloaded' });
-  await C.waitForTimeout(1500);
+  await stepThroughSplash(C);
+  await C.getByTestId('hub-room-error').waitFor({ timeout: 10000 }).catch(() => {});
+  await C.waitForTimeout(300);
   const said = (await C.getByTestId('hub-room-error').textContent()) ?? '';
   check('a full room says it is full', /two other phones/.test(said), said.trim());
   check('and names the step that works (the link) rather than a dead end', /link/.test(said), said.trim());

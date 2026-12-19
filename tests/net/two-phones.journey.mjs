@@ -170,6 +170,8 @@ check('and phone A is waiting on it', aNext === 'waiting-on-them', aNext);
   await link.waitForFunction(() => document.querySelector('[data-testid="games-hub"]') || document.querySelector('[data-testid="hub-room-error"]'), null, { timeout: 15000 });
   // this third phone has never joined, so the honest outcome is the hub with a plain message — never a broken screen
   check('a room link lands on the hub, not the splash', (await link.getByTestId('games-hub').count()) === 1);
+  // The error is set after the join attempt: wait for it instead of racing the hub render.
+  await link.getByTestId('hub-room-error').waitFor({ timeout: 5000 }).catch(() => {});
   const told = await link.getByTestId('hub-room-error').count();
   check('and says plainly when the room is not on this phone', told === 1, told ? await link.getByTestId('hub-room-error').textContent() : 'no message');
 }
