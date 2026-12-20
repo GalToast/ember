@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+import { stepThroughSplash } from './lib/splash.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4191';
 let fail = 0;
@@ -65,14 +66,6 @@ function check(name, cond, detail = '') {
     await pg.locator('.cardzone').waitFor({ state: 'visible', timeout: ms }).catch(() => {});
     await waitLayoutStable(pg);
   };
-
-async function stepThroughSplash(page) {
-  const el = page.getByTestId('begin').first();
-  const appeared = await el.waitFor({ state: 'visible', timeout: 1500 }).then(() => true).catch(() => false);
-  if (!appeared) return false;
-  await el.click({ timeout: 2000 }).catch(() => {});
-  return true;
-}
 
 (async () => {
   // ── (a) 320x568: Setup page ──
