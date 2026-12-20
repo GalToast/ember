@@ -201,6 +201,7 @@ const headAnchor = gitHead();
 
 const started = Date.now();
 let ran = 0;
+
 for (const argv of UNIT_TESTS) {
   const label = argv[argv.length - 1];
   const t0 = Date.now();
@@ -208,12 +209,14 @@ for (const argv of UNIT_TESTS) {
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   ran++;
   if (run.status !== 0) {
-    console.error(`\nUNIT RUN FAIL at ${label} (${secs}s, exit ${run.status}) — ${ran - 1}/${UNIT_TESTS.length} suites passed before it}  [HEAD ${headAnchor}]`);
+    const totalSecs = ((Date.now() - started) / 1000).toFixed(1);
+    console.error(`\nUNIT RUN FAIL — ${ran - 1}/${UNIT_TESTS.length} in ${totalSecs}s at ${label} (exit ${run.status}) [HEAD ${headAnchor}]`);
     process.exit(run.status ?? 1);
   }
   console.log(`  ✓ ${label} ${secs}s`);
 }
-console.log(`\nALL ${UNIT_TESTS.length} UNIT SUITES PASS in ${((Date.now() - started) / 1000).toFixed(1)}s  [HEAD ${headAnchor}]`);
+const totalSecs = ((Date.now() - started) / 1000).toFixed(1);
+console.log(`\nALL UNIT SUITES PASS — ${UNIT_TESTS.length}/${UNIT_TESTS.length} in ${totalSecs}s [HEAD ${headAnchor}]`);
 console.log('landing checklist: receipt posted? counts/baseline regenerated if touched? branches merge-clean?');
 if (orphans.length) {
   console.error(`WARN orphan unit tests (not run): ${orphans.join(', ')} — add them to UNIT_TESTS`);
