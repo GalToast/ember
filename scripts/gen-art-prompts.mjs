@@ -44,6 +44,19 @@ export function sceneFromArtSpec(spec) {
     .replace(/\btransform-origin\b[^;,]*/gi, '')
     .replace(/,\s*\d+\)/g, '')
     .replace(/\(\s*,/g, '(')
+    // SVG/animation mechanics INSIDE the scene clause (wave-2 measured:
+    // 'SVG path depleting via stroke-dashoffset', 'band rect across the
+    // eyes') — raster prompts must not carry vector-render vocabulary.
+    .replace(/\bSVG\s+path\b[^;,)]*/gi, '')
+    .replace(/\(\s*SVG\b[^)]*\)/gi, '')
+    .replace(/\bstroke-dashoffset\b[^;,)]*/gi, '')
+    .replace(/\b\w+\s+rect\s+across\b[^;,)]*/gi, '')
+    .replace(/\bvia\s+(translate|rotate|scale)[^;,)]*/gi, '')
+    .replace(/\btranslate[XY]?\s*±?[\d.]+\s*units\b[^;,)]*/gi, '')
+    .replace(/\bat\s+pivot\b/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*,/g, ',')
     .replace(/\s+/g, ' ')
     .replace(/[;,]\s*$/, '')
     .trim();
