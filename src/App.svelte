@@ -316,8 +316,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Round-4 #17: tap toggles the peek (tap on -> controls stay; tap again -> fade).
   // The old behavior peeked for a fixed 2.5s then expired mid-read, and a second
   // tap just re-peeked — guarded by tests/stage-peek.journey.mjs.
-  function peekChrome() {
+  function peekChrome(e: PointerEvent) {
     if (!stageMode) return;
+    // v3 #9: dock/topbar live INSIDE main.stage — their taps bubble here.
+    // Peek is for the stage background; control taps must not toggle it.
+    if ((e.target as HTMLElement).closest('.dock,.topbar')) return;
     chromePeek = !chromePeek;
   }
   let skips = $state(6);

@@ -94,6 +94,18 @@ async function tapStage(page, expects = 'shown') {
   s = await stageState(page);
   check('second tap fades chrome again', !s.peek && s.dockOpacity < 0.5, `peek=${s.peek} opacity=${s.dockOpacity}`);
 
+  // v3 #9: dock/topbar taps must NOT toggle peek (they bubble through
+  // main.stage; peek is for the stage background only). Dispatch real
+  // bubbling pointerdowns at the chrome elements — no click side effects.
+  await page.evaluate(() => {
+    for (const sel of ['.dock', '.topbar']) {
+      document.querySelector(sel)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    }
+  });
+  await page.waitForTimeout(500);
+  s = await stageState(page);
+  check('dock/topbar taps do not toggle peek (v3 #9)', !s.peek, JSON.stringify(s));
+
   // exit stage mode cleanly
   await page.getByRole('button', { name: 'Fullscreen' }).click();
   await page.waitForFunction(() => !document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
