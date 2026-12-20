@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import EmberBackdrop from './EmberBackdrop.svelte';
   let { onBegin }: { onBegin: () => void } = $props();
   // Sample-card taste (splash-first reorder): one warm-up flip before any setup,
   // so the contract is demonstrated before names are invested — not just stated.
@@ -7,6 +8,7 @@
 </script>
 
 <div class="wrap pop">
+  <EmberBackdrop strength={0.40} />
   <div class="glass splash">
     <Icon name="heart" size={44} />
     <h1 class="display">Get close.</h1>
@@ -15,7 +17,7 @@
       The phone is the deck; fullscreen gives you a stage; the two of you are the whole point.
       Every card is an invitation. Skipping is always free. Ending warm is the only rule.
     </p>
-    <button class="sample" type="button" data-testid="splash-sample" aria-pressed={sampleFlipped} onclick={() => (sampleFlipped = true)}>
+    <button class="sample" class:flipped={sampleFlipped} type="button" data-testid="splash-sample" aria-pressed={sampleFlipped} onclick={() => (sampleFlipped = true)}>
       {#if sampleFlipped}
         <span class="sample-text">Hold hands for one full breath, then tell each other one good thing about today.</span>
         <span class="sample-note">That is a card. Skipping any card is always free.</span>
@@ -23,12 +25,13 @@
         <span class="sample-text">A taste — tap to turn this card over</span>
       {/if}
     </button>
-    <button class="btn btn-primary" onclick={onBegin} data-testid="begin">We're ready</button>
+    <button class="btn btn-primary ember-cta" onclick={onBegin} data-testid="begin">We're ready</button>
   </div>
 </div>
 
 <style>
   .wrap {
+    position: relative;
     flex: 1;
     display: grid;
     place-items: safe center;
@@ -64,13 +67,47 @@
   }
   p em { color: var(--ember-soft); font-style: normal; font-weight: 700; }
 
+  /* 2026-12-20: the entry reads as one system - the sample card gets the same
+     inset hairline as the gate card, and the CTA joins the serif voice. */
   .sample {
+    position: relative;
     width: min(78vw, 380px); min-height: 92px; padding: 18px 22px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
     border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--edge-strong);
     color: var(--ink); cursor: pointer; touch-action: manipulation;
   }
+  .sample::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px solid color-mix(in srgb, var(--ember) 14%, transparent);
+    border-radius: calc(var(--r-md) - 5px);
+    pointer-events: none;
+  }
+  .ember-cta {
+    font-family: var(--font-display, Georgia, serif);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-size: 17px;
+    min-height: 52px;
+    padding: 0 34px;
+    border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ember) 86%, var(--bg));
+    color: var(--bg);
+    box-shadow: none;
+  }
+  .ember-cta:hover { background: var(--ember); transform: none; box-shadow: 0 10px 30px color-mix(in srgb, var(--ember) 25%, transparent); }
   .sample-text { font-size: clamp(15px, 2.2vmin, 19px); line-height: 1.45; }
+  /* 2026-12-20: the taste-card actually turns over instead of swapping text */
+  .sample.flipped .sample-text { animation: flip-in 0.5s ease; }
+  @keyframes flip-in {
+    from { transform: rotateY(90deg); opacity: 0; }
+    to   { transform: rotateY(0deg); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sample.flipped .sample-text { animation: none; }
+  }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
   .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .btn-primary:active { transform: scale(0.96); }

@@ -1,0 +1,34 @@
+<script lang="ts">
+  // Shared entry atmosphere: the generated hero frame (Anima Noct, non-explicit)
+  // with a scrim that stays tight behind the content so the figures breathe at
+  // the edges. Used by the age gate and the splash so the entry reads as one system.
+  let { strength = 0.46 }: { strength?: number } = $props();
+</script>
+
+<div class="hero-bg" aria-hidden="true">
+  <img src="/hero-entry.webp" alt="" style="opacity: {strength}" />
+</div>
+
+<style>
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .hero-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(1.08);
+  }
+  /* local scrim: heavy only where the card sits, light at the edges */
+  .hero-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 58% 52% at 50% 50%, color-mix(in srgb, var(--bg) 88%, transparent), color-mix(in srgb, var(--bg) 30%, transparent) 88%),
+      linear-gradient(180deg, color-mix(in srgb, var(--bg) 45%, transparent), color-mix(in srgb, var(--bg) 10%, transparent) 45%, color-mix(in srgb, var(--bg) 55%, transparent));
+  }
+</style>
