@@ -41,6 +41,7 @@ export const UNIT_TESTS = [
   // room.ts (room model: code/seat/redaction) is pure - no store needed, unlike the rest of tests/net.
   [...STRIP, 'tests/net/room.test.mjs'],
   ['tests/gen-art-prompts.test.mjs'],
+  [...STRIP, 'tests/audio-behavior.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],
