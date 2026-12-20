@@ -91,6 +91,7 @@ export const UNIT_TESTS = [
   ['tests/extreme-ingest-wiring.test.mjs'],
   ['tests/type-check-gate.test.mjs'],
   ['tests/cardart-alt.test.mjs'],
+  ['tests/manifest-assets.test.mjs'],
   ['tests/motion-thresholds.test.mjs'],
   ['tests/app-root-boundary.test.mjs'],
   ['tests/seed-art-guard.test.mjs'],
