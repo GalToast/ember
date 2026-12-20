@@ -121,6 +121,29 @@ function check(name, cond, detail = '') {
   const cardId2 = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement persisted', cardId2 === cardId1 + 1, `${cardId1} -> ${cardId2}`);
 
+  // 6a. Undo bar appears after retire (parity with play screen)
+  const undoBar = page.getByTestId('browse-retire-undo');
+  await page.waitForTimeout(200);
+  check('undo bar visible after retire', await undoBar.isVisible());
+  const undoText = await undoBar.textContent();
+  check('undo bar copy matches play screen', undoText?.includes('Retired — it will never draw during nights') ?? false, undoText?.slice(0, 60));
+
+  // 6b. Tap undo — card restored, retirement removed
+  await undoBar.locator('button', { hasText: 'Undo' }).click();
+  await page.waitForTimeout(200);
+  const afterUndo = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
+  check('undo restores card (retired set empty)', afterUndo === cardId1, `${afterUndo} == ${cardId1}`);
+  check('undo bar dismissed after tap', !(await undoBar.isVisible().catch(() => false)));
+
+  // 6c. Expiry path: retire again, wait for undo bar to auto-dismiss (6s window)
+  await page.getByTestId('browse-controls').locator('button', { hasText: 'Never again' }).click();
+  await page.waitForTimeout(200);
+  check('undo bar visible on second retire', await undoBar.isVisible());
+  await page.waitForTimeout(6500); // wait past the 6s timer
+  check('undo bar auto-dismisses after 6s', !(await undoBar.isVisible().catch(() => false)));
+  const afterExpiry = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
+  check('retirement persists after undo expiry', afterExpiry === cardId2, `${afterExpiry} == ${cardId2}`);
+
   // reload and confirm it survived
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // reload with no completed night lands on splash-first
@@ -130,7 +153,7 @@ function check(name, cond, detail = '') {
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
 
-  // 7. Restore un-retires
+  // 7. Restore un-retires (explicit Restore button path)
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Restore' }).click();
   await waitRetiredCount(cardId1);
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
