@@ -591,6 +591,7 @@
   .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
   .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }
   .linkbtn {
+    display: inline-flex; align-items: center; min-height: 44px;
     background: none; border: none; color: var(--ember-soft); cursor: pointer;
     font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; padding: 2px 4px;
   }
@@ -729,7 +730,7 @@
   .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
   /* safeword hint is a button (opens rails + focuses input, #8449): reset chrome, keep the
      reason-line look, underline so the affordance reads as tappable. */
-  .sw-hint { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: 100%; }
+  .sw-hint { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: 100%; min-height: 44px; padding: 6px 0; }
   /* inside the Inferno warning the reason is a full-width row directly above the button */
 
   .warning {

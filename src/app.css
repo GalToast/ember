@@ -162,7 +162,7 @@ button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px
   transition: transform 0.25s var(--spring), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.35; }
+.btn:disabled { opacity: 0.6; }
 
 .btn-primary {
   background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);

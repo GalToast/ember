@@ -316,7 +316,7 @@
      320x568@1.3 fold budget does not regress (measured +38.2px when they were in flow). */
   .mx-railhead, .mx-railval { position: absolute; top: -2px; font-size: 9px; pointer-events: none; }
   .mx-railhead { left: 84px; color: var(--ink-dim, #a49bb8); letter-spacing: 0.02em; }
-  .mx-railval { right: 2px; color: var(--ink, #f2efff); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mx-railval { right: 2px; color: var(--ink, #f3f0fa); font-weight: 600; font-variant-numeric: tabular-nums; }
   .mx-scale { position: absolute; left: 82px; right: 0; bottom: -1px; height: 9px; font-size: 7px; color: var(--ink-dim, #a49bb8); pointer-events: none; }
   .mx-scale span { position: absolute; transform: translateX(-50%); }
   /* compact has zero rail padding (inner === outer), so the overlays must follow it. */

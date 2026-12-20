@@ -458,7 +458,7 @@
     border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
     background: color-mix(in srgb, var(--ember) 14%, transparent);
     color: var(--ember);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;

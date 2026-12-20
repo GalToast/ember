@@ -76,7 +76,7 @@
 </div>
 
 <style>
-  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
+  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(18px); }
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }
   .pause-legend { font-size: 11.5px; letter-spacing: 0.04em; }
@@ -89,7 +89,7 @@
   .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
   /* App's scoped .btn.primary rule cannot cross this component boundary. */
   .btn.primary {
-    background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent;
-    box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); color: #fff;
+    background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%); border-color: transparent;
+    box-shadow: 0 10px 30px var(--glow-warm); color: var(--ink);
   }
 </style>

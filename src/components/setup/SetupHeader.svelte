@@ -47,21 +47,25 @@
   <button class="resume" onclick={onResume}>
     <Icon name="pass" size={15} /> {resumeLabel}
   </button>
-  <!-- UX-12 (audit 2026-11-10): the resume counter grows unbounded across test sessions
-       and there was no way to discard an old night. A quiet 'start fresh' link, not a
-       destructive-looking control — most nights you just resume. -->
-  {#if freshArmed}
-    <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
-      <span class="fc-q">Discard the night in progress?</span>
-      <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
-      <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
-    </div>
-  {:else}
-    <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh</button>
-  {/if}
   </div>
   <p class="resume-or dim">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is.'}</p>
   <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
+  <!-- One new-night control on the default resumed screen (2026-12-20): 'start fresh'
+       and the toggle both promised a new night with different effects. The discard link
+       now lives only inside the opened new-night form, with its consequence spelled out.
+       UX-12 (audit 2026-11-10): the resume counter grows unbounded across test sessions
+       and a quiet discard stays available once the form is open. -->
+  {#if showFreshForm}
+    {#if freshArmed}
+      <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
+        <span class="fc-q">Discard the night in progress?</span>
+        <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
+        <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
+      </div>
+    {:else}
+      <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>Discard this night and start over</button>
+    {/if}
+  {/if}
 {/if}
 
 {#if !resumeLabel || showFreshForm}
