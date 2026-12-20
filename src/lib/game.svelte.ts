@@ -139,7 +139,6 @@ const NIGHT_KEY = 'ember.night';
 // Re-exported here: existing importers (Privacy) keep their path.
 export { storageHealth, noteStorageWrite } from './storage-health';
 import { noteStorageWrite as noteWrite } from './storage-health';
-import { noteFailure } from './diagnostics';
 
 export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> }; keeper?: string | null }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
@@ -656,31 +655,9 @@ export function trackLove(ns: NightState, card: Card) {
   }
 }
 
-// ---- audio: create the context inside a user gesture so mobile autoplay policies never eat the chime ----
-let ctx: AudioContext | null = null;
-export function unlockAudio() {
-  try {
-    if (!ctx) (ctx as unknown as AudioContext | null) = new AudioContext();
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-  } catch { noteFailure('audio'); }
-}
-
-export function chime() {
-  try {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx.state === 'suspended') ctx.resume();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(880, ctx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.4);
-    g.gain.setValueAtTime(0.12, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 1);
-  } catch { noteFailure('audio'); }
-}
+// Audio lives solely in ./audio.svelte (single-owner ctx, #17):
+// unlockAudio/chime/mute imported from there; the duplicate ctx that used
+// to live here was dead (its chime had no importers; App unlocked the wrong ctx).
 
 /** #4 (round-2 reviewer finding, 2026-12-10): is there still a card to deal for a night that
  *  is in its warm landing? One source of truth for "keep playing is true" — the reducer's
