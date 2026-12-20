@@ -1,4 +1,5 @@
 import { noteFailure } from './diagnostics';
+import { noteStorageWrite } from './storage-health';
 /**
  * Ember audio — pure Web Audio synthesis, zero assets, zero deps.
  * All sounds are short, warm, and quiet by design: ambience for a bedroom, not a stadium.
@@ -12,9 +13,9 @@ let muted = $state(false);
 export function isMuted() { return muted; }
 export function setMuted(m: boolean) {
   muted = m;
-  try { localStorage.setItem('ember.muted', m ? '1' : '0'); } catch { /* private mode */ }
-  if (m && ctx) ctx.suspend().catch(() => {});
-  else if (!m && ctx) ctx.resume().catch(() => {});
+  try { localStorage.setItem('ember.muted', m ? '1' : '0'); } catch { noteStorageWrite(false); }
+  if (m && ctx) ctx.suspend().catch(() => noteFailure('audio'));
+  else if (!m && ctx) ctx.resume().catch(() => noteFailure('audio'));
 }
 export function loadMuted() {
   try { muted = localStorage.getItem('ember.muted') === '1'; } catch { /* fresh */ }
@@ -80,7 +81,7 @@ export function deal() {
   try {
     noiseBurst(c, 0.28, 900, 0.8, 0.05);
     tone(c, 320, 0.22, 0.05, 0.10, 'sine', 420);
-  } catch { /* silence */ }
+  } catch { noteFailure('audio'); }
 }
 
 /** spice bomb: a low thrum + rising heat. Noticeable, not alarming. */
@@ -91,7 +92,7 @@ export function bomb() {
     tone(c, 110, 0.5, 0.10, 0, 'triangle', 82);
     noiseBurst(c, 0.4, 300, 0.6, 0.04);
     tone(c, 520, 0.35, 0.05, 0.18, 'sine', 780);
-  } catch { /* silence */ }
+  } catch { noteFailure('audio'); }
 }
 
 /** timer chime: two soft glasses. The old single-sine version, warmed up. */
@@ -102,7 +103,7 @@ export function chime() {
     tone(c, 880, 0.5, 0.09, 0, 'sine');
     tone(c, 1320, 0.7, 0.07, 0.12, 'sine');
     tone(c, 1760, 0.9, 0.03, 0.24, 'sine');
-  } catch { /* silence */ }
+  } catch { noteFailure('audio'); }
 }
 
 /** timer urgent tick (last 10s): tiny wooden tick per second — wired from the Card timer */
@@ -111,7 +112,7 @@ export function tick() {
   const c = ac(); if (!c) return;
   try {
     tone(c, 660, 0.06, 0.035, 0, 'square');
-  } catch { /* silence */ }
+  } catch { noteFailure('audio'); }
 }
 
 /** celebration swell: a warm major chord blooming. The night's last sound. */
@@ -123,5 +124,5 @@ export function swell() {
     const notes: [number, number][] = [[174.6, 0], [220, 0.1], [261.6, 0.2], [349.2, 0.3], [440, 0.45]];
     for (const [f, w] of notes) tone(c, f, 1.6, 0.055, w, 'sine');
     noiseBurst(c, 1.2, 1400, 0.4, 0.012, 0.2); // shimmer
-  } catch { /* silence */ }
+  } catch { noteFailure('audio'); }
 }
