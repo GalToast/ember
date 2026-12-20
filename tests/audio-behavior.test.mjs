@@ -68,6 +68,23 @@ async function main() {
     outfile: ENTRY,
     logLevel: 'silent',
     loader: { '.ts': 'ts' },
+    plugins: [
+      {
+        // The transformed copy lives in OUT, so relative imports (./diagnostics,
+        // ./storage-health) must resolve back against src/lib.
+        name: 'resolve-src-lib',
+        setup(b) {
+          b.onResolve({ filter: /^\.\.?\// }, (args) => {
+            const base = args.importer === transformedPath ? path.join(ROOT, 'src', 'lib') : path.dirname(args.importer);
+            const p = path.resolve(base, args.path);
+            for (const ext of ['', '.ts', '.js', '/index.ts', '/index.js']) {
+              if (existsSync(p + ext)) return { path: p + ext };
+            }
+            return null;
+          });
+        },
+      },
+    ],
   });
   ok('audio bundle emitted', existsSync(ENTRY), ENTRY);
 
