@@ -279,23 +279,30 @@ async function auditFocus(page, tag, hard) {
       return res.problems.length;
     };
 
+
+    // Boot is splash-first on a fresh profile (persisted.nights empty):
+    // step through the splash BEFORE looking for the setup fields. The old
+    // flow filled name-a first and timed out (harness drift, repaired
+    // 2026-12-16) — splash testid is 'begin'; role-based ready button is
+    // the fallback the hub-grammar journey uses.
+    const throughSplash = async (pg) => {
+      for (let i = 0; i < 3; i++) {
+        const begin = pg.getByTestId('begin');
+        if (await begin.count()) { await begin.click().catch(() => {}); await pg.waitForTimeout(400); continue; }
+        const ready = pg.getByRole('button', { name: /ready|begin/i }).first();
+        if (await ready.count()) { await ready.click().catch(() => {}); await pg.waitForTimeout(400); continue; }
+        break;
+      }
+    };
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForTimeout(400);
-    // a cold boot opens on the landing splash: step through it before setup
-    if (await page.getByTestId('begin').count()) {
-      await page.getByTestId('begin').first().click().catch(() => {});
-      await page.waitForTimeout(400);
-    }
+    await throughSplash(page);
     await page.getByTestId('name-a').fill('Fred');
     await page.getByTestId('name-b').fill('Christen');
     await page.getByTestId('start').click();
     await page.waitForTimeout(500);
-    // the first night opens on the splash — step through it
-    for (const id of ['begin', 'begin-late']) {
-      if (await page.getByTestId(id).count()) { await page.getByTestId(id).first().click().catch(() => {}); break; }
-    }
     await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
 
     const surfaces = {};
@@ -324,7 +331,7 @@ async function auditFocus(page, tag, hard) {
       hard.push({ surface: `${vp.name} hub`, kind: 'thread-pulse-stuck' });
     }
     // ... and the thread must answer the roster: hovering a game lifts its energy
-    await page.getByTestId('games-game-hold-thought').hover();
+    await page.getByTestId('games-game-hold-thought').hover(); // was games-game-mirror, pruned in D3 roster cut
     await page.waitForTimeout(150);
     surfaces.hubEnergyReach = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="ember-thread"]');
@@ -388,18 +395,42 @@ async function auditFocus(page, tag, hard) {
     //      touch games add the comfort pick), then a full round on one of them ----
     // the hub-reachable prompt-runner game: minigames open their own surfaces and
     // the anchor closing ritual is reached through END, not the hub
+    // (master roster: prompt-kind games are hold-thought + anchor; anchor is
+    // closingRitual and is filtered out of the hub tiles)
     const GAMES = ['hold-thought'];
     surfaces.closerIntros = {};
     const openHub = async () => {
-      if (await page.getByTestId('games-open').count()) {
-        await page.getByTestId('games-open').click();
-        await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
+      // Hub may already be open (loop iterations) or need opening from the dock.
+      if (await page.locator('[data-testid="games-hub"]').isVisible().catch(() => false)) return;
+      const opener = page.getByTestId('games-open');
+      if (await opener.count()) {
+        await opener.scrollIntoViewIfNeeded().catch(() => {});
+        await opener.click().catch(() => {});
       }
+      await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(300);
     };
     for (const id of GAMES) {
       await openHub();
-      await page.getByTestId(`games-game-${id}`).click();
-      await page.waitForSelector('[data-testid="closer-intro"]', { state: 'visible', timeout: 10000 });
+      const tile = page.getByTestId(`games-game-${id}`);
+      if (!(await tile.count())) {
+        console.log(`  SURFACE    ${vp.name} closer-intro:${id}: hub tile missing`);
+        hard.push({ surface: `${vp.name} closer-intro:${id}`, kind: 'hub-tile-missing' });
+        continue;
+      }
+      await tile.scrollIntoViewIfNeeded().catch(() => {});
+      await tile.click();
+      // closer journey waits on closer-screen (intro text lives inside it).
+      // Recorded as a hard defect instead of a throw so one drifted surface
+      // cannot abort the whole audit (harness repair 2026-12-16).
+      const screenOk = await page.waitForSelector('[data-testid="closer-screen"]', { state: 'visible', timeout: 10000 })
+        .then(() => true).catch(() => false);
+      if (!screenOk) {
+        console.log(`  SURFACE    ${vp.name} closer-intro:${id}: closer-screen never appeared`);
+        hard.push({ surface: `${vp.name} closer-intro:${id}`, kind: 'closer-screen-missing' });
+        continue;
+      }
+      await page.waitForSelector('[data-testid="closer-intro"]', { state: 'attached', timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(120);
       const n = await measure(`closer-intro:${id}`);
       surfaces.closerIntros[id] = n;
@@ -412,8 +443,11 @@ async function auditFocus(page, tag, hard) {
     }
 
     // one full round: begin → run → skip → close
+    try {
     await openHub();
-    await page.getByTestId('games-game-hold-thought').click();
+    const roundTile = page.getByTestId('games-game-hold-thought'); // was games-game-mirror, pruned in D3 roster cut
+    await roundTile.scrollIntoViewIfNeeded().catch(() => {});
+    await roundTile.click();
     await page.waitForSelector('[data-testid="closer-begin"]', { state: 'visible', timeout: 10000 });
     await page.getByTestId('closer-begin').click();
     await page.waitForSelector('[data-testid="closer-run"]', { state: 'visible', timeout: 10000 });
@@ -441,9 +475,14 @@ async function auditFocus(page, tag, hard) {
     await page.getByTestId('closer-skip').click();
     await page.waitForTimeout(500);
     surfaces.closerClose = await measure('closer-close');
+    await shot('closer-close');
     await page.getByTestId('closer-back').click();
     await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
     await page.waitForTimeout(300);
+    } catch (e) {
+      console.log('  SURFACE    ' + vp.name + ' closer-round: harness threw (' + String(e.message || e).split('\n')[0] + ')');
+      hard.push({ surface: `${vp.name} closer-round`, kind: 'harness-throw', detail: String(e.message || e).slice(0, 200) });
+    }
 
     // ---- trade measurement
     if (await page.getByTestId('games-open').count()) { await page.getByTestId('games-open').click(); }
@@ -477,7 +516,7 @@ async function auditFocus(page, tag, hard) {
     surfaces.blindDrawFocus = await auditFocus(page, `${vp.name} blind-draw`, hard);
     await shot('blind-draw');
     await page.getByTestId('blind-draw-exit').click();
-    await page.waitForTimeout(400);    await shot('closer-close');
+    await page.waitForTimeout(400);
 
     // ---- reduced motion: the thread must still be there, just still ----
     const rmCtx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -486,17 +525,11 @@ async function auditFocus(page, tag, hard) {
     await rm.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await rm.reload({ waitUntil: 'networkidle' });
     await rm.waitForTimeout(300);
-    if (await rm.getByTestId('begin').count()) {
-      await rm.getByTestId('begin').first().click().catch(() => {});
-      await rm.waitForTimeout(400);
-    }
+    await throughSplash(rm);
     await rm.getByTestId('name-a').fill('Fred');
     await rm.getByTestId('name-b').fill('Christen');
     await rm.getByTestId('start').click();
     await rm.waitForTimeout(500);
-    for (const id of ['begin', 'begin-late']) {
-      if (await rm.getByTestId(id).count()) { await rm.getByTestId(id).first().click().catch(() => {}); break; }
-    }
     await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
     await rm.getByTestId('games-open').click();
     await rm.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
