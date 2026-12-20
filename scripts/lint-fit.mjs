@@ -1,22 +1,24 @@
 // Fit lint — make the card text envelope a checked invariant, not a hope.
 //
 // Why: the card is `overflow:hidden` with `touch-action:none`, so text that does not
-// fit is cut off with no scrollbar and no error. Measured 2026-11-07 (600 cards x
-// 3 viewports, live card, real strings) the shipping content is clean: longest
-// effective length 249 -> band `sm`, worst text height 290 px inside a 485 px card
-// at 360x640. `xs` (>260) is dormant by design and has zero cards.
+// fit is cut off with no scrollbar and no error; the runtime shrink (card-fit.ts)
+// mitigates but floors at 0.68/0.54, so the envelope still matters.
 //
-// So the rule is the band ladder's own ceiling, enforced:
-//   effective length = visible text + 1.6 * speak length + 40 * (timer ? 1 : 0)
-//   assert effective length <= 260   (=> no card ever enters the xs band)
+// Display states (Card.svelte:56, Browse.svelte:54): normal mode shows
+// text + speak + timebox chip; soft mode swaps in `soften` and DROPS speak/timebox.
+// The envelope is the max of both states:
+//   normal eff = text.length + 1.6 * speak.length + 40 * (timebox ? 1 : 0)
+//   soft eff   = soften ? soften.length : 0
+//   assert max(normal, soft) <= 260   (the xs-band boundary)
 //
-// A card that enters xs is not automatically broken (tablet has 336 px headroom),
-// but on the 360x640 phone it is where the card stops fitting with a long speak
-// block. Keeping the ceiling means the small-screen case is never an accident.
-//
-// Exit 0 = all decks inside the envelope. Exit 1 = offending ids listed.
+// 2026-12-16 correction (v3 #41): the old lint measured `soften` INSTEAD of text
+// for non-truth cards, hiding 78 normal-mode offenders (worst eff 341,
+// slowburn-016). Softens themselves are clean (max 250). Those 78 are pinned in
+// lint-fit-baseline.json (id -> eff at pin time) as a ratchet: CI fails on a NEW
+// offender or a pinned eff growing, passes otherwise. Re-pin deliberately with
+// --update-baseline after content burn-down; the pin list should only shrink.
 
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DECKS_DIR = 'content/decks';
@@ -54,16 +56,17 @@ for (const file of files) {
   let deckMax = 0;
   let deckWorst = null;
   for (const card of cards) {
-    const text = card.type !== 'truth' && card.soften ? card.soften : card.text;
-    if (typeof text !== 'string') {
+    if (typeof card.text !== 'string') {
       console.error(`lint-fit: ${file}/${card.id ?? '?'} has non-string text`);
       process.exit(1);
     }
-    const eff = text.length + (card.speak ? String(card.speak).length * 1.6 : 0) + (card.timebox ? 40 : 0);
+    const normal = card.text.length + (card.speak ? String(card.speak).length * 1.6 : 0) + (card.timebox ? 40 : 0);
+    const soft = card.soften ? String(card.soften).length : 0;
+    const eff = Math.max(normal, soft);
     total++;
     if (eff > deckMax) { deckMax = eff; deckWorst = card.id ?? '?'; }
     if (eff > CEILING) {
-      offenders.push({ file, id: card.id ?? '?', eff: Math.round(eff), chars: text.length, speak: card.speak ? String(card.speak).length : 0, timer: !!card.timebox });
+      offenders.push({ file, id: card.id ?? '?', eff: Math.round(eff), normal: Math.round(normal), soft, chars: card.text.length, speak: card.speak ? String(card.speak).length : 0, timer: !!card.timebox });
     }
   }
   const band = deckMax <= 80 ? 'xl' : deckMax <= 145 ? 'lg' : deckMax <= 210 ? 'md' : deckMax <= 260 ? 'sm' : 'xs';
@@ -74,17 +77,31 @@ for (const d of perDeck) {
   console.log(`lint-fit: ${d.file.padEnd(16)} ${String(d.cards).padStart(3)} cards  max eff ${String(d.maxEff).padStart(3)}  band ${d.band}  (widest ${d.worst})`);
 }
 
-if (offenders.length) {
-  console.error('');
-  for (const o of offenders.slice(0, 12)) {
-    console.error(`lint-fit: OVER ${o.eff} (> ${CEILING}) ${o.file}/${o.id} — ${o.chars} chars + speak ${o.speak}${o.timer ? ' + timer 40' : ''}`);
+// --- ratchet baseline: pinned offenders may shrink, never grow or multiply ---
+const BASELINE_PATH = 'scripts/lint-fit-baseline.json';
+const key = (o) => `${o.file}/${o.id}`;
+if (process.argv.includes('--update-baseline')) {
+  const pin = Object.fromEntries(offenders.map((o) => [key(o), o.eff]).sort());
+  writeFileSync(BASELINE_PATH, JSON.stringify({ ceiling: CEILING, offenders: pin }, null, 2) + '\n');
+  console.log(`lint-fit: baseline updated — ${Object.keys(pin).length} offenders pinned (review the diff; pins should only shrink).`);
+} else {
+  let baseline = {};
+  try { baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')).offenders ?? {}; }
+  catch { console.error(`lint-fit: baseline unreadable (${BASELINE_PATH}) — run with --update-baseline.`); process.exit(1); }
+  const fresh = offenders.filter((o) => !(key(o) in baseline));
+  const grown = offenders.filter((o) => key(o) in baseline && o.eff > baseline[key(o)] + 1);
+  const fixedIds = Object.keys(baseline).filter((k) => !offenders.some((o) => key(o) === k));
+  if (fresh.length || grown.length) {
+    console.error('');
+    for (const o of fresh.slice(0, 12)) console.error(`lint-fit: NEW OVER ${o.eff} (> ${CEILING}) ${key(o)} — normal ${o.normal}, soft ${o.soft}`);
+    for (const o of grown.slice(0, 12)) console.error(`lint-fit: GROWN ${key(o)} ${baseline[key(o)]} -> ${o.eff} (pinned cap)`);
+    console.error('');
+    console.error('Fix: trim text/speak (or the soften, if soft-bound), or drop the timer.');
+    console.error(`If the growth is deliberate, re-pin with: node scripts/lint-fit.mjs --update-baseline`);
+    process.exit(1);
   }
-  if (offenders.length > 12) console.error(`lint-fit: …and ${offenders.length - 12} more`);
-  console.error('');
-  console.error(`Fix: trim text/speak, or drop the timer. Note ${CEILING} is the xs-band boundary:`);
-  console.error('a card at 261 is in the band with the least headroom on 360x640.');
-  process.exit(1);
+  console.log(`lint-fit: ${offenders.length} pinned offenders within baseline (no new, none grown)${fixedIds.length ? ` — ${fixedIds.length} pinned now fit, re-pin to ratchet down: ${fixedIds.slice(0, 4).join(', ')}` : ''}`);
 }
 
 const maxEff = Math.max(...perDeck.map((d) => d.maxEff));
-console.log(`FIT OK — ${total} cards across ${files.length} decks, max effective length ${maxEff} <= ${CEILING} (band boundary for xs).`);
+console.log(`FIT OK — ${total} cards across ${files.length} decks, max effective length ${maxEff} (ceiling ${CEILING}; offenders pinned in lint-fit-baseline.json, ratchet-shrinking).`);
