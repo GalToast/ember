@@ -2,7 +2,7 @@
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
   import { storageHealth, noteStorageWrite } from '../lib/game.svelte';
-  import { failures } from '../lib/diagnostics';
+  import { failures, noteFailure } from '../lib/diagnostics';
   import { parse as parseCounters, bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
@@ -23,6 +23,7 @@
       localStorage.removeItem(k);
       storageProbe = 'ok';
     } catch {
+      noteStorageWrite(false);
       storageProbe = 'blocked';
     }
     refreshInventory();
@@ -111,6 +112,7 @@
         const res = await fetch(`${roomsBase}/room/${r.code}/export?seat=${r.seat}`, { headers: { 'x-room-token': r.token as string } });
         serverRooms.push(res.ok ? (await res.json()).room : { code: r.code, error: `http ${res.status}` });
       } catch {
+        noteFailure('net');
         serverRooms.push({ code: r.code, error: 'unreachable' });
       }
     }
@@ -214,6 +216,7 @@
     } catch {
       writeFailed = true;
       noteStorageWrite(false);
+      noteFailure('privacy');
     }
     if (writeFailed) {
       // Roll back: a partially-landed write must not leave imported data behind.
@@ -269,6 +272,7 @@
         if (res.ok || res.status === 404) storeDeleted++;
         else storeFailed++;
       } catch {
+        noteFailure('net');
         storeFailed++;
       }
     }
