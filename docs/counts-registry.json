@@ -76,6 +76,7 @@
   "tests": {
     "journey": 72,
     "unit": 111,
-    "net": 17
+    "net": 17,
+    "netJourney": 10
   }
 }

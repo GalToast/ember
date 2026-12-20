@@ -48,6 +48,7 @@ try {
   writeFileSync(path.join(root, 'tests/b.journey.mjs'), '');
   writeFileSync(path.join(root, 'tests/he.test.mjs'), '');
   writeFileSync(path.join(root, 'tests/net/room.test.mjs'), '');
+  writeFileSync(path.join(root, 'tests/net/two-phones.journey.mjs'), '');
 
   const reg = buildRegistry(root, main);
   ok('deck totals summed', reg.decks.total === 5, JSON.stringify(reg.decks));
@@ -55,7 +56,8 @@ try {
   ok('extreme art_spec coverage counted', reg.decks.extremeArtSpec === 2, String(reg.decks.extremeArtSpec));
   ok('art listing counted with prefixes', reg.artStaged.webp === 3 && reg.artStaged.byPrefix.EXA === 2 && reg.artStaged.byPrefix.EXB === 1, JSON.stringify(reg.artStaged));
   ok('art-registry absorbed as art source', reg.artStaged.registry?.totals?.staged === 2 && reg.artStaged.registry?.stagedCards === 2, JSON.stringify(reg.artStaged.registry));
-  ok('suite counts by kind', reg.tests.journey === 2 && reg.tests.unit === 1 && reg.tests.net === 1, JSON.stringify(reg.tests));
+  ok('suite counts by kind', reg.tests.journey === 2 && reg.tests.unit === 1 && reg.tests.net === 1 && reg.tests.netJourney === 1, JSON.stringify(reg.tests));
+  ok('net journeys counted separately from root journeys', reg.tests.journey === 2 && reg.tests.netJourney === 1, JSON.stringify(reg.tests));
 } finally {
   rmSync(root, { recursive: true, force: true });
   rmSync(main, { recursive: true, force: true });
