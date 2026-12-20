@@ -719,7 +719,7 @@
     }
   }
   .tower-wrap.summit .tower {
-    animation: summit-pulse 650ms ease-out;
+    animation: summit-pulse var(--motion-summit) ease-out;
   }
   @keyframes summit-pulse {
     0% {

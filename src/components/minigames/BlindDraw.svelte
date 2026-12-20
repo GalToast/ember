@@ -327,7 +327,7 @@
     background: radial-gradient(closest-side, var(--glimpse-ink), var(--glow-warm-mid) 55%, transparent 78%);
     transform: scale(calc(0.55 + var(--w) * 0.45));
     opacity: calc(0.25 + var(--w) * 0.6);
-    transition: transform 60ms linear, opacity 60ms linear;
+    transition: transform var(--motion-glow) linear, opacity var(--motion-glow) linear;
   }
   @media (prefers-reduced-motion: reduce) { .warmth { transition: none; } }
   .glimpse-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
