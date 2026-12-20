@@ -93,6 +93,7 @@ export const UNIT_TESTS = [
   ['tests/cardart-alt.test.mjs'],
   ['tests/seed-art-guard.test.mjs'],
   ['tests/art-registry.test.mjs'],
+  ['tests/art-id-base-decks.test.mjs'],
   ['tests/loop-cleanup.test.mjs'],
   ['tests/signing-verify.test.mjs'],
   ['tests/rooms-store-privacy.test.mjs'],
