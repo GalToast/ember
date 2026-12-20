@@ -73,6 +73,13 @@ try {
   // GETs are not rate-limited by the write limiter.
   const g = await fetch(`${BASE}/room/ZZZZ?seat=a`);
   check('GET not rate-limited', g.status === 404, g.status);
+
+  // #7 residual: DELETE + export attempts share the write window (counter is
+  // already over the limit from the POST loop above) — token guessing throttled.
+  const del = await fetch(`${BASE}/room/NEW1?seat=a`, { method: 'DELETE' });
+  check('DELETE rate-limited (429 before token check)', del.status === 429, del.status);
+  const exp = await fetch(`${BASE}/room/NEW1/export?seat=a`);
+  check('export rate-limited (429 before token check)', exp.status === 429, exp.status);
 } finally {
   await new Promise((resolve) => {
     proc.once('exit', resolve);

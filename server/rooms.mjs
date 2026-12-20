@@ -309,7 +309,7 @@ const server = createServer(async (req, res) => {
   }
 
   try {
-    if (req.method === 'POST' && rateLimited(req)) {
+    if ((req.method === 'POST' || req.method === 'DELETE') && rateLimited(req)) {
       return json(res, 429, { error: 'rate limited — try again in a minute' });
     }
     // POST /room -> { code }
@@ -344,6 +344,8 @@ const server = createServer(async (req, res) => {
     // GET /room/:code/export?seat=a with the seat token -> everything the store holds
     // for this room, unredacted (it is the couple's own record), token hashes excluded.
     if (req.method === 'GET' && parts[2] === 'export') {
+      // Export is token-gated; throttle attempts so the token can't be guessed online.
+      if (rateLimited(req)) return json(res, 429, { error: 'rate limited — try again in a minute' });
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
