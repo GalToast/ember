@@ -24,9 +24,10 @@
  *   inferno-<NNN>.<ext>                      e.g. inferno-001.png        (inferno keeper, staged shape)
  *   batch<N>_inferno-<NNN>_s<SEED>_<idx>.png e.g. batch7_inferno-002_s7247_00001_.png
  *
- * <CARD> is a card id: either [A-Z]{3}-\d{3} (e.g. EXJ-003) or inferno-\d{3}
- * (e.g. inferno-001, lowercase). Output is art-local/<CARD>.webp
- * (e.g. art-local/inferno-001.webp).
+ * <CARD> is a card id: either [A-Z]{3}-\d{3} (e.g. EXJ-003), inferno-\d{3}
+ * (e.g. inferno-001, lowercase), or a lowercase base-deck id
+ * spark|closer|slowburn|afterdark|curious|mindfuck-\d{3} (e.g. spark-001).
+ * Output is art-local/<CARD>.webp (e.g. art-local/inferno-001.webp).
  *
  * OUTPUT
  *   art-local/<CARD>.webp   resized to --width x proportional height, WebP
@@ -85,16 +86,17 @@ if (files.length === 0) {
 }
 
 /** Map a filename to its card id, or null if it is not a recognised keeper name.
- *  Card ids: [A-Z]{3}-\d{3} (e.g. EXJ-003) or inferno-\d{3} (e.g. inferno-001).
- *  A filename that is not one of the two shapes returns null (it is then reported
- *  as unrecognised and never staged). */
+ *  Card ids: [A-Z]{3}-\d{3} (e.g. EXJ-003), inferno-\d{3} (e.g. inferno-001),
+ *  or a lowercase base-deck id (spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3}
+ *  (e.g. spark-001). A filename that is not one of these shapes returns null
+ *  (it is then reported as unrecognised and never staged). */
 function cardOf(file) {
   const base = basename(file, extname(file));
   // comfy shape: batch<N>_<CARD>_s<SEED>_<idx>.png / heat9b<N>_<CARD>_s<SEED>_<idx>.png
-  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_((?:[A-Z]{3}-\d{3}|inferno-\d{3}))_s\d+_\d+_?$/);
+  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_((?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3}))_s\d+_\d+_?$/);
   if (comfy) return comfy[1];
-  // staged shape: <CARD>.png|webp|jpg (e.g. EXJ-003.png, inferno-001.png)
-  const staged = base.match(/^((?:[A-Z]{3}-\d{3}|inferno-\d{3}))$/);
+  // staged shape: <CARD>.png|webp|jpg (e.g. EXJ-003.png, inferno-001.png, spark-001.png)
+  const staged = base.match(/^((?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3}))$/);
   if (staged) return staged[1];
   return null;
 }

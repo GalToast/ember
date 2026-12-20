@@ -11,7 +11,7 @@
  * never silently drift from the deck again (the 195-flatlined shape).
  *
  * Keeper recognition mirrors scripts/seed-art.mjs:
- *   <CARD>.png|webp|jpg            e.g. EXJ-003.png
+ *   <CARD>.png|webp|jpg            e.g. EXJ-003.png, spark-001.png
  *   batch<N>_<CARD>_s<SEED>_<idx>.png
  * Deck ids are deck-prefixed ("extreme-EXA-001"); corpus names carry the bare
  * suffix ("EXA-001"). Both forms match.
@@ -41,15 +41,18 @@ const out = arg('out', `C:/tmp/staging-queue-${deckName}.jsonl`);
 export function cardIdFromFilename(name) {
   // Mirrors seed-art.mjs recognition exactly (keep in lockstep with it):
   //   batch5_EXJ-003_s7247_00001_ / heat9b09_EXI-046_s9030_00001_ -> EXJ-003
-  //   EXJ-003 -> EXJ-003
+  //   EXJ-003 -> EXJ-003 ; spark-001 -> spark-001
   const base = name.replace(/\.[^.]+$/, '');
-  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3})_s\d+_\d+_$/);
+  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_$/);
   if (comfy) return comfy[1];
-  const staged = base.match(/^([A-Z]{3}-\d{3})$/);
+  const staged = base.match(/^([A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})$/);
   if (staged) return staged[1];
   return null;
 }
-const suffixOf = (id) => id.replace(/^[a-z]+-/i, '').toUpperCase();
+// Deck records prefix ONLY the extreme deck ("extreme-EXA-001"); every other deck
+// (inferno, spark, closer, slowburn, afterdark, curious, mindfuck) uses the filename
+// id as-is, lowercase and all — so strip just the extreme- prefix and keep the case.
+const suffixOf = (id) => id.replace(/^extreme-/, '');
 
 function main() {
   if (!existsSync(deckFile)) { console.error(`build-staging-queue: deck file not found: ${deckFile}`); process.exit(1); }

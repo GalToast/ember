@@ -22,15 +22,17 @@ const SEED_REPORT = 'art-local/.seed-report.json';
 const CORPUS_SRC = process.env.ART_CORPUS_SRC || 'C:/tmp/ember-art-full-recovery';
 const OUT = 'docs/art-registry.json';
 
-/** Keep in sync with src/lib/art.ts: staged filenames indexed by the app resolver. */
-const RESOLVABLE_ART_ID = /^(?:[A-Z]{3}-\d{3}|inferno-\d{3})$/;
+/** Keep in sync with src/lib/art.ts: staged filenames indexed by the app resolver.
+ *  Shapes: [A-Z]{3}-\d{3} (EXA-001), inferno-\d{3}, or a lowercase base-deck id
+ *  (spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3} (spark-001). */
+const RESOLVABLE_ART_ID = /^(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})$/;
 
 /** Same filename shapes scripts/seed-art.mjs recognises. */
 function cardOf(file) {
   const base = basename(file, extname(file));
-  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3})_s\d+_\d+_$/);
+  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_$/);
   if (comfy) return comfy[1];
-  const staged = base.match(/^([A-Z]{3}-\d{3})$/);
+  const staged = base.match(/^([A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})$/);
   if (staged) return staged[1];
   return null;
 }

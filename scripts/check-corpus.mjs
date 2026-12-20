@@ -34,9 +34,9 @@ const registryPath = arg('registry', 'docs/art-registry.json');
 // Keeper recognition mirrors seed-art.mjs exactly (keep in lockstep).
 export function cardIdFromFilename(name) {
   const base = name.replace(/\.[^.]+$/, '');
-  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3})_s\d+_\d+_$/);
+  const comfy = base.match(/^(?:batch\d+|heat9b\d+)_([A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_$/);
   if (comfy) return comfy[1];
-  const staged = base.match(/^([A-Z]{3}-\d{3})$/);
+  const staged = base.match(/^([A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})$/);
   if (staged) return staged[1];
   return null;
 }
