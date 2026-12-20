@@ -98,12 +98,24 @@
     return Math.max(0, Math.min(1, 1 - Math.abs(stack.t - target) / span));
   });
 
+  // Beat haptic: fire once per resolved beat - a beat "lands" when the reducer
+  // closes it (second tap in, or the clock's tolerance window).
+  let notifiedBeatCount = -1;
+  $effect(() => {
+    const n = stack.beats.length;
+    if (n > notifiedBeatCount + 1) {
+      notifiedBeatCount = n - 1;
+      haptics.landed();
+    }
+  });
+
   let seed = 0;
   let awardedRun = -1;
 
   const start = () => {
     seed = Math.floor(Math.random() * 1e6);
     awardedRun = -1;
+    notifiedBeatCount = -1;
     stack = beginStack(stack);
   };
 

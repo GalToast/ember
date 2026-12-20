@@ -88,7 +88,7 @@
       "level": 3,
       "timebox": 60,
       "text": "Kiss their neck for thirty seconds — slow enough that they close their eyes. Breathe them in at the curve.",
-      "speak": "While you do, tell them the moment this week you were proudest of them.",
+      "speak": "While you do, tell them the moment this week you felt most accomplished.",
       "soften": "Forehead kiss plus the compliment.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: side-view female neck exposed, male head group pivot at neck (110,55); @keyframes neck-kiss: 0%/100% lips at jaw hinge, 20% mouth path slides down neck translateY(16 units) keyframes every 15% along curve, 50% lips linger at collarbone curve hold 50-75%, his hand group on her waist translateX(±4 units) breathing sync; 4.5s, ease-in-out, seamless loop."
@@ -976,7 +976,7 @@
       "type": "dare",
       "level": 3,
       "text": "Ask out loud for their hair: fingers, brush, or whatever they hand you. They instruct; you obey for the full minute.",
-      "speak": "I've been wanting to do this without rushing.",
+      "speak": "I've been wanting to do this at my own pace.",
       "soften": "Offer a short, gentle hair touch.",
       "timebox": 60,
       "love": "touch",

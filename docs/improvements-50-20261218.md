@@ -9,25 +9,36 @@ focused slice, **M** a day, **L** multi-session. Owner-gated items are marked **
 1. **In-room restart for two-phone rooms.** Rooms' `Again` currently calls `onclose` → hub because the
    room protocol has no reset event (`TradeRoom.svelte:181`, `BlindDrawRoom.svelte:224`). Add a `reset`
    event type handled by the room projections so Again starts a fresh run on the same room code. (**M**)
+   **Shipped (2026-12-20):** `reset` handled in `trade-room.ts` and `blind-draw-room.ts`; `Again` resets on the same code; covered by `tests/two-phone-rooms.journey.mjs`.
 2. **Journey-test the win path for Stack (and other timed games).** Stack's 90 s win is unit-only today
    (`tests/stack.journey.mjs` covers the ~6 s lose path). Add a clock-injection/test-scale hook so a full
    win is journey-tested without waiting 90 s. (**S/M**)
-3. **Decide the remaining four prompt-games.** `hold-thought`, `compliment-rally`, `one-thing`, `anchor`
-   are still timed instructions while the other 7 games have real mechanics — exactly the "low effort
-   placeholder" critique the games rewrites were meant to end. Spec a minigame or retire each one. (**L**)
+3. **Decide the remaining prompt-games.** `hold-thought` and `anchor` are still timed instructions with no
+   `kind: "minigame"` and no component, while the other 8 games have real mechanics — the "low effort
+   placeholder" critique the games rewrites were meant to end. `compliment-rally` is now a full minigame and
+   `one-thing` was retired. Spec a minigame or retire `hold-thought` and `anchor`. (**owner decision**)
+   **Deputy decision (2026-12-20):** retire `hold-thought` only; keep `anchor` as the closing ritual
+   (`src/lib/reducer.ts` builds the closing screen from `ANCHOR_ID`).
 4. **Two-phone browser journey.** Rooms are net-tested but never played in a browser by CI. Add a
    two-page Playwright journey (Trade or Blind Draw): create/join → play → end → Again/exit. (**M**)
+   **Shipped (2026-12-20):** `tests/two-phone-rooms.journey.mjs` runs in CI `test:journeys`.
 5. **Stack feel polish.** Add a real beat cue (visual pulse/ring tied to `stackBeatTarget`), tiered
    feedback (`perfect / together / miss`), haptics on tap/beat, and a closing line that names the couple's
    best together streak in the voice of Trade/Blind Draw. (**S**)
 6. **Once-per-game coach line.** Each minigame intro explains the controls only in prose. Add a one-time
    coach line per game (Stack's rhythm, Blind Draw's warmth, Trade's clocks) that also works for SR users.
    (**S**)
+   **Shipped in working tree (2026-12-20, uncommitted):** `src/lib/minigame-coach.ts` has 8 entries;
+   `ComplimentRally.svelte` mounts `CoachLine`; `tests/minigame-coach.test.mjs` lists 8 keys.
 7. **Room reconnect / expiry UX.** No friendly path for an expired/unknown room code, no resync cue on
    tab focus, presence only exists on the server. Add "room ended — start a new one" copy and refresh
    affordances; cover with a journey. (**M**)
+   **Shipped (2026-12-20):** `tests/rooms-reconnect.journey.mjs`; the `room ended` copy is in
+   `BlindDrawRoom.svelte` (Trade has the same resync/ended treatment).
 8. **First-night guided flow.** A new couple lands on setup → a card → the hub with 11 games and no
    suggested path. Add a short curated first night (one gentle card + one easy minigame + recap). (**M**)
+   **Shipped (2026-12-20):** `src/lib/first-night.ts`, `tests/first-night.test.mjs`,
+   `tests/first-night.journey.mjs`.
 
 ## B. Visual detail & UI consistency
 
@@ -111,6 +122,7 @@ focused slice, **M** a day, **L** multi-session. Owner-gated items are marked **
 33. **Grow A Life toward 100 events.** 60 events across 14 chapter slots is already better than 15 but a
     second life repeats; add stage-specific texture (first flat, diagnosis, parent's funeral, grandchild)
     per `docs/a-life-tone.md`. (**M**)
+   **Target met (2026-12-20):** `src/lib/minigames/life.ts` has 105 `stage:` events.
 34. **Decide content-tags / limits-first.** `docs/content-tags.md` costs the limits-first feature across
     1,500 cards but it is still unstarted; either commission a first slice or archive the proposal and
     remove it from open decisions. **[owner]** (**M**)
