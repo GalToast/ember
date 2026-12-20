@@ -269,7 +269,7 @@ That leaves the twelve placeholders reduced to zero, and seven games that each p
 | **Hot & Cold** | **shipped** — 69 reducer assertions + 51 journey assertions; shared tap pocket, 3 rounds, hider rung stake, win/lose |
 | **Trade** | **shipped** — 73 reducer assertions + 20 journey assertions; 3 rounds, secret values, 3 acts with shrinking negotiation clocks (60s→45s→30s), goal 16 combined points, win/lose |
 | **Stack** | **shipped** — 66 reducer assertions (`tests/stack.test.mjs`) + `tests/stack.journey.mjs`; 3 acts × 30 s (80/104/128 BPM), tower 8→12, together bonus +3, win/lose |
-| **Compliment Rally** | **shipped** — reducer assertions (`tests/compliment-rally.test.mjs`); 60s rally, heat 1–3, best-line reveal, win/lose |
+| **Compliment Rally** | **shipped** — 50 reducer assertions (`tests/compliment-rally.test.mjs`); 60s rally, heat 1–3, best-line reveal, win/lose; coach line wired (`COACH_LINES['compliment-rally']`, pinned by `tests/minigame-coach.test.mjs`) |
 | the two prompt-games | still live (`hold-thought`, `anchor` with `closingRitual: true`); retired one per replacement above |
 
 *Counts re-measured 2026-12-18 by running the unit suites; journey counts from the same tip.*

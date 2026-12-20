@@ -1,5 +1,6 @@
 // Unit tests for src/lib/minigame-coach.ts (one-time coach lines, safe storage).
 // Run: node --experimental-strip-types --no-warnings tests/minigame-coach.test.mjs
+import { readdirSync, readFileSync } from 'node:fs';
 import { COACH_LINES, getCoachLine, hasCoachLine } from '../src/lib/minigame-coach.ts';
 
 let pass = 0, fail = 0;
@@ -8,8 +9,17 @@ const ok = (name, cond, detail = '') => {
   else { fail++; console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`); }
 };
 
-const keys = ['stack', 'trade', 'life', 'signal', 'hotcold', 'cascade', 'minddraw'];
-ok('all 7 games have a coach line', keys.every((k) => typeof COACH_LINES[k] === 'string' && COACH_LINES[k].length > 10), Object.keys(COACH_LINES).join(','));
+const keys = ['stack', 'trade', 'life', 'signal', 'hotcold', 'cascade', 'minddraw', 'compliment-rally'];
+ok('all 8 games have a coach line', keys.every((k) => typeof COACH_LINES[k] === 'string' && COACH_LINES[k].length > 10), Object.keys(COACH_LINES).join(','));
+
+// Every mounted <CoachLine gameId="..."> must resolve to a COACH_LINES entry, or it renders nothing.
+const gamesDir = new URL('../src/components/minigames/', import.meta.url);
+const mountedIds = [];
+for (const f of readdirSync(gamesDir).filter((name) => name.endsWith('.svelte'))) {
+  const src = readFileSync(new URL(f, gamesDir), 'utf8');
+  for (const m of src.matchAll(/<CoachLine\s+gameId="([^"]+)"/g)) mountedIds.push(m[1]);
+}
+ok('every mounted CoachLine gameId has a coach line', mountedIds.length === 8 && mountedIds.every((id) => typeof COACH_LINES[id] === 'string' && COACH_LINES[id].length > 10), mountedIds.join(','));
 
 let store = new Map();
 globalThis.localStorage = {

@@ -8,6 +8,7 @@ export const COACH_LINES = {
   hotcold: 'Hide a spot, then search by warmth to find it',
   cascade: 'Tap the same choice to grow the chain — split to lose a thread',
   minddraw: 'Draw a shape, then copy it without seeing — use warmth to guide you',
+  'compliment-rally': 'Take turns adding a specific compliment, then rate the heat: warm, hot or scorching',
 } as const;
 
 export type CoachLineKey = keyof typeof COACH_LINES;

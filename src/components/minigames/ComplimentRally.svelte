@@ -265,9 +265,9 @@
     background: var(--glass);
     border-left: 3px solid var(--thread-mid-a);
   }
-  .cr-by { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+  .cr-by { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
   .cr-heat {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-dim);
