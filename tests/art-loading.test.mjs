@@ -125,9 +125,9 @@ const registry = JSON.parse(
   readFileSync(new URL('../docs/art-registry.json', import.meta.url), 'utf8'),
 );
 const staged = new Set(registry.staged);
-ok('registry staged total is 800', registry.totals.staged === 800, String(registry.totals.staged));
-ok('registry resolvable total is 800', registry.totals.resolvable === 800, String(registry.totals.resolvable));
-ok('registry retains 800 unique staged entries', staged.size === 800, String(staged.size));
+ok('registry staged total is 900', registry.totals.staged === 900, String(registry.totals.staged));
+ok('registry resolvable total is 900', registry.totals.resolvable === 900, String(registry.totals.resolvable));
+ok('registry retains 900 unique staged entries', staged.size === 900, String(staged.size));
 ok('all 200 inferno deck ids resolve to staged entries',
   registry.decks.inferno.ids.length === 200 && registry.decks.inferno.ids.every((id) => staged.has(id)));
 ok('all 600 staged extreme deck ids resolve to staged entries',
@@ -135,7 +135,7 @@ ok('all 600 staged extreme deck ids resolve to staged entries',
 const resolvableCount = Object.values(registry.decks)
   .flatMap((deck) => deck.ids)
   .filter((id) => staged.has(id) || staged.has(id.replace(/^extreme-/, ''))).length;
-ok('resolver count over registry deck ids is 800', resolvableCount === 800, String(resolvableCount));
+ok('resolver count over registry deck ids is 900', resolvableCount === 900, String(resolvableCount));
 
 console.log(failed ? `\nART-LOADING FAIL (${failed})` : '\nART-LOADING PASS');
 process.exit(failed ? 1 : 0);
