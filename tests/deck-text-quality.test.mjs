@@ -93,7 +93,7 @@ ok('F3 duplicate speak values <= 2 (can go down, not up)', real.dupSpeak.length 
 // review ceilings (baseline from docs/deck-text-quality-audit-20261215.md @83a46af/00ed7e0)
 ok('F1 third-person narration count <= 7 post-rewrite (= the 7 documented regex false positives; see fix plan)', real.third.length <= 7, `now ${real.third.length}`);
 ok('F1 voice-switch soften count <= 1 post-rewrite', real.vswitch.length <= 1, `now ${real.vswitch.length}`);
-ok('F2 repeated 5-gram distinct count <= 424 (post-rewrite baseline; was 411 pre-rewrite)', real.dup5 <= 424, `now ${real.dup5}`);
+ok('F2 repeated 5-gram distinct count <= 410 (post-rewrite baseline; was 411 pre-rewrite; ratcheted 424 -> 410 on 2026-12-16 after dup5-r2 land 1ccb6a1)', real.dup5 <= 410, `now ${real.dup5}`);
 
 // F6 soften longer than text: review counter ceiling 280 (current 280, can go down not up)
 ok('F6 soften longer than text <= 280 (ceiling; can go down, not up)', real.softenOver <= 280, `now ${real.softenOver}`);
