@@ -39,6 +39,7 @@
   const holderName = $derived(holder === 'a' ? (names.a || 'you') : (names.b || 'you'));
   const otherName = $derived(holder === 'a' ? (names.b || 'them') : (names.a || 'them'));
   const canSeal = $derived(wish.trim().length >= 4);
+  const sealReason = $derived(!canSeal ? 'Wish must be at least 4 characters' : '');
 
   function seal() {
     if (!canSeal) return;
@@ -111,7 +112,7 @@
       <button class="btn btn-primary" onclick={seal} disabled={!canSeal} data-testid="seed-seal">
         Seal it <Icon name="pass" size={15} />
       </button>
-      {#if !canSeal}<p class="dim small" role="status" data-testid="seed-seal-hint">Write at least four characters to seal it.</p>{/if}
+      {#if sealReason}<p class="seed-reason" role="status" data-testid="seed-seal-reason">{sealReason}</p>{/if}
       <button class="btn btn-ghost back" onclick={onClose} data-testid="seed-back">Not tonight</button>
     {/if}
   </div>
@@ -142,4 +143,5 @@
   textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .btn { min-height: 48px; padding: 12px 28px; }
   .back { opacity: 0.7; }
+  .seed-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
 </style>

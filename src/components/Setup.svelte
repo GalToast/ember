@@ -145,6 +145,7 @@
       return `night #${n + 1} of yours${tl.length ? ` · ${tl[0]}` : ''}`;
     } catch { return ''; }
   });
+  const installCardReason = $derived(!cardInstallReady && showInstallCard ? 'Install prompt not captured yet — use your browser menu' : '');
   onMount(() => {
     const onPrompt = () => { cardInstallReady = true; };
     const onInstalled = () => {
@@ -414,6 +415,7 @@
                 <button class="btn btn-ghost" data-testid="install-card-dismiss" onclick={dismissInstallCard} aria-label="Dismiss install reminder">Not now</button>
               </span>
               {#if cardInstallMsg}<span class="ic-msg" role="status">{cardInstallMsg}</span>{/if}
+              {#if installCardReason}<p class="ic-reason" role="status" data-testid="install-card-reason">{installCardReason}</p>{/if}
             </li>
           {/if}
           <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
@@ -614,6 +616,7 @@
   .sw-input { min-height: 44px; padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
   .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
   .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
+  .ic-reason { margin: 4px 0 0; font-size: 11.5px; color: var(--ink-dim); }
   .rail-list strong { color: var(--ink); font-weight: 700; }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
