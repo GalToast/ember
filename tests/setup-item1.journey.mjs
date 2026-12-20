@@ -438,6 +438,13 @@ async function threadGeometry(page) {
   await stepThroughSplash(page);
   check('returning line counts nights', /night #3 of yours/.test(((await page.getByTestId('setup-returning').textContent()) || '')), (await page.getByTestId('setup-returning').textContent()) || '');
   check('waiting line counts rooms on you', /1 room waiting on you/.test(((await page.getByTestId('setup-waiting').textContent()) || '')), (await page.getByTestId('setup-waiting').textContent()) || '');
+
+  // ---- v3 #10: ceiling-raised note lives in the persistent deckline --------
+  await page.getByTestId('mode-extreme').click();
+  await page.waitForTimeout(200);
+  const raisedNote = ((await page.getByTestId('ceiling-raised-note').textContent().catch(() => '')) || '').trim();
+  check('ceiling-raised note shows in deckline (v3 #10)', /raised to 8/.test(raisedNote), raisedNote);
+
   // ---- global sanity ---------------------------------------------------------
   const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
   check('every button still has an accessible name', unnamed === 0, `${unnamed} unnamed`);

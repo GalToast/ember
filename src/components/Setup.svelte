@@ -324,6 +324,7 @@
       {:else}
         Tonight: {deckSummary}
       {/if}
+      {#if ceilingRaised}<span data-testid="ceiling-raised-note"> · heat ceiling raised to {heatCeiling} to match</span>{/if}
     </p>
     {#if returningLine || waitingLine}<p class="returning-line dim" data-testid="setup-returning">{returningLine}{#if returningLine && waitingLine} · {/if}{#if waitingLine}<span data-testid="setup-waiting">{waitingLine}</span>{/if}</p>{/if}
   </section>
@@ -359,7 +360,7 @@
   {#if warn}
     <div class="warning pop" data-testid="inferno-warning" use:warnReveal>
       <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
+      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong></div>
     </div>
   {/if}
   {#if !resumeLabel || showFreshForm || resumeConsentPending}
