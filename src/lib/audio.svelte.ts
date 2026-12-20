@@ -6,6 +6,9 @@ import { noteStorageWrite } from './storage-health';
  * The context is created/resumed inside user gestures (unlockAudio) so Android WebView
  * autoplay policy never eats a sound. Reduced-motion users get silent deals by default.
  */
+import { noteAudioStateChange } from './audio-health.ts';
+
+export { audioHealth, noteAudioStateChange } from './audio-health.ts';
 
 let ctx: AudioContext | null = null;
 let muted = $state(false);
@@ -13,16 +16,20 @@ let muted = $state(false);
 export function isMuted() { return muted; }
 export function setMuted(m: boolean) {
   muted = m;
+  // B4 follow-through: persisted mute preference is a storage write — surface via storageHealth
   try { localStorage.setItem('ember.muted', m ? '1' : '0'); } catch { noteStorageWrite(false); }
-  if (m && ctx) ctx.suspend().catch(() => noteFailure('audio'));
-  else if (!m && ctx) ctx.resume().catch(() => noteFailure('audio'));
+  // B4 follow-through: context suspend/resume are state changes — surface via audioHealth + diagnostics
+  if (m && ctx) ctx.suspend().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  else if (!m && ctx) ctx.resume().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
 }
 export function loadMuted() {
+  // Benign: read failure on fresh install / private mode — no state change
   try { muted = localStorage.getItem('ember.muted') === '1'; } catch { /* fresh */ }
   return muted;
 }
 
 export function unlockAudio() {
+  // Benign: gesture-less AudioContext unlock — autoplay policy may block, silence is fine
   try {
     if (!ctx) ctx = new AudioContext();
     if (ctx.state === 'suspended') ctx.resume();
@@ -30,6 +37,7 @@ export function unlockAudio() {
 }
 
 function ac(): AudioContext | null {
+  // Benign: context creation/resume may fail — caller handles null
   try {
     if (!ctx) ctx = new AudioContext();
     if (ctx && ctx.state === 'suspended') ctx.resume();
@@ -78,6 +86,7 @@ function tone(c: AudioContext, freq: number, dur: number, gainV: number, when = 
 export function deal() {
   if (muted) return;
   const c = ac(); if (!c) return;
+  // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
     noiseBurst(c, 0.28, 900, 0.8, 0.05);
     tone(c, 320, 0.22, 0.05, 0.10, 'sine', 420);
@@ -88,6 +97,7 @@ export function deal() {
 export function bomb() {
   if (muted) return;
   const c = ac(); if (!c) return;
+  // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
     tone(c, 110, 0.5, 0.10, 0, 'triangle', 82);
     noiseBurst(c, 0.4, 300, 0.6, 0.04);
@@ -99,6 +109,7 @@ export function bomb() {
 export function chime() {
   if (muted) return;
   const c = ac(); if (!c) return;
+  // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
     tone(c, 880, 0.5, 0.09, 0, 'sine');
     tone(c, 1320, 0.7, 0.07, 0.12, 'sine');
@@ -110,6 +121,7 @@ export function chime() {
 export function tick() {
   if (muted) return;
   const c = ac(); if (!c) return;
+  // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
     tone(c, 660, 0.06, 0.035, 0, 'square');
   } catch { noteFailure('audio'); }
@@ -119,6 +131,7 @@ export function tick() {
 export function swell() {
   if (muted) return;
   const c = ac(); if (!c) return;
+  // Benign: Web Audio synthesis failure — silence is the graceful fallback
   try {
     // F major-ish bloom: F3 A3 C4 F4 A4
     const notes: [number, number][] = [[174.6, 0], [220, 0.1], [261.6, 0.2], [349.2, 0.3], [440, 0.45]];
