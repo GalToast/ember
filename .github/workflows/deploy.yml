@@ -104,6 +104,8 @@ jobs:
           npm run counts:check
           node scripts/check-status.mjs || echo "::warning::docs/STATUS.md drift (non-blocking; live art staging moves counts)"
           npm test
+      - name: coverage floor (unit-suite block coverage must not regress)
+        run: npm run coverage
       # Room store wiring: set the repository variable VITE_ROOMS_URL (Settings >
       # Variables) once a store is hosted. Unset = empty env = loopback, exactly
       # today's behaviour. See docs/deploy-store.md for the three host options.

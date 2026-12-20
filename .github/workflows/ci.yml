@@ -42,7 +42,8 @@ jobs:
           npm run check:svelte -- --strict
           npm run lint
           npm test
-          npm run coverage
+      - name: coverage floor (unit-suite block coverage must not regress)
+        run: npm run coverage
 
   journeys:
     runs-on: ubuntu-latest
