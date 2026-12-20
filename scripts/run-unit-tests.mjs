@@ -112,6 +112,7 @@ export const UNIT_TESTS = [
   ['tests/ops-guards.test.mjs'],
   ['tests/restore-drill.test.mjs'],
   [...STRIP, 'tests/diagnostics.test.mjs'],
+  [...STRIP, 'tests/d1-weight.test.mjs'],
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
   [...STRIP, 'tests/card-fit-unit.test.mjs'],

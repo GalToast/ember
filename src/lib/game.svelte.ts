@@ -2,6 +2,26 @@ import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';
+import { loadThemes } from './themes.ts';
+
+/**
+ * D1 theme weighting (top50-v2 #35): cards whose category the couple has
+ * mostly AGREED on in Cascade runs draw more often. Weight = 1 + up to 2×
+ * agree-share (agreed/(split+agreed)), so a fully-agreed category deals at
+ * 3× base rate, a split-heavy one at ~1×. NEVER below 1 — weighting nudges,
+ * it never excludes (exclusion is strike-out's job). Pure function of the
+ * counts-only theme record; categories are the six Cascade middle-six, so
+ * decks whose cards carry no category are unweighted by construction.
+ */
+export function themeWeight(c: Card, record: ReturnType<typeof loadThemes>): number {
+  const cat = (c as { category?: string }).category;
+  if (!cat) return 1;
+  const counts = record[cat as keyof typeof record];
+  if (!counts) return 1;
+  const total = counts.split + counts.agreed;
+  if (total <= 0) return 1;
+  return 1 + 2 * (counts.agreed / total);
+}
 
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
@@ -551,22 +571,37 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   }
   const bombs = pool.filter((c) => c.bomb);
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
-  else if (ns.outcomes || nightsLog.length > 0) {
-    // adaptive weighted pick (step 2): weights from per-card outcomes;
-    // deck-level damping from repeated skip/soften clusters (step 3).
-    // Never zero: a weighted-out deck can never starve a small pool.
-    // Compute deck weight for each card's deck from the current night's outcomes.
+  else {
+    // D1 theme weighting (top50-v2 #35) combined with adaptive dealing
+    // (steps 2–3): themeWeight is ≥1 (1×..3×, see themeWeight); adaptive
+    // weight is cardWeight × deckWeight when outcomes or past nights exist
+    // (never zero — a weighted-out card/deck can never starve a small pool).
+    // Empty/absent record and no adaptive data => all weights 1 => uniform
+    // draw, bit-identical to the pre-weighting behavior. Bomb branch above is
+    // deliberately unweighted — pacing owns bombs, themes own the rest.
+    const record = loadThemes();
+    const adaptive = !!(ns.outcomes || nightsLog.length > 0);
     let total = 0;
     const weights = pool.map((c) => {
-      const cardDeckId = c.id.split('-')[0];
-      const dw = deckWeight(cardDeckId, nightsLog) || 1;
-      const w = cardWeight(c.id, ns.outcomes) * dw; total += w; return w;
+      let w = themeWeight(c, record);
+      if (adaptive) {
+        const cardDeckId = c.id.split('-')[0];
+        w *= cardWeight(c.id, ns.outcomes) * (deckWeight(cardDeckId, nightsLog) || 1);
+      }
+      total += w;
+      return w;
     });
-    let r = Math.random() * total;
-    card = pool[pool.length - 1];
-    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { card = pool[i]; break; } }
+    if (weights.every((w) => w === 1)) {
+      card = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      let r = Math.random() * total;
+      card = pool[pool.length - 1];
+      for (let i = 0; i < pool.length; i++) {
+        r -= weights[i];
+        if (r <= 0) { card = pool[i]; break; }
+      }
+    }
   }
-  else card = pool[Math.floor(Math.random() * pool.length)];
   if (!card) return null;
   noteSeen(card.id);
   return card;
