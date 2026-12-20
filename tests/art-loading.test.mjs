@@ -78,8 +78,15 @@ ok('art resolver transpiles', !compiledArt.diagnostics?.length,
 const load = (id) => async () => ({ default: `test://${id}` });
 globalThis.__EMBER_TEST_ART__ = {
   '../../art-local/EXA-001.webp': load('EXA-001'),
+  '../../art-local/EXN-001.webp': load('EXN-001'),
   '../../art-local/inferno-001.webp': load('inferno-001'),
   '../../art-local/inferno-200.webp': load('inferno-200'),
+  '../../art-local/spark-001.webp': load('spark-001'),
+  '../../art-local/closer-001.webp': load('closer-001'),
+  '../../art-local/slowburn-001.webp': load('slowburn-001'),
+  '../../art-local/afterdark-001.webp': load('afterdark-001'),
+  '../../art-local/curious-001.webp': load('curious-001'),
+  '../../art-local/mindfuck-001.webp': load('mindfuck-001'),
   '../../art-local/not-a-card.webp': load('not-a-card'),
 };
 try {
@@ -92,11 +99,19 @@ try {
   const art = artModule.exports;
 
   ok('upper-case staged id resolves (EXA-001)', art.hasArt('EXA-001'));
+  ok('any XXX-### staged id resolves (EXN-001)', art.hasArt('EXN-001'));
   ok('extreme-prefixed deck id resolves (extreme-EXA-001)', art.hasArt('extreme-EXA-001'));
   ok('inferno card id resolves (inferno-001)', art.hasArt('inferno-001'));
   ok('inferno card id resolves (inferno-200)', art.hasArt('inferno-200'));
+  ok('base-deck id resolves (spark-001)', art.hasArt('spark-001'));
+  ok('base-deck id resolves (closer-001)', art.hasArt('closer-001'));
+  ok('base-deck id resolves (slowburn-001)', art.hasArt('slowburn-001'));
+  ok('base-deck id resolves (afterdark-001)', art.hasArt('afterdark-001'));
+  ok('base-deck id resolves (curious-001)', art.hasArt('curious-001'));
+  ok('base-deck id resolves (mindfuck-001)', art.hasArt('mindfuck-001'));
   ok('unrelated staged filename does not resolve', !art.hasArt('not-a-card'));
-  ok('other deck card id does not resolve', !art.hasArt('curious-001'));
+  ok('malformed base-deck id does not resolve (spark-0001)', !art.hasArt('spark-0001'));
+  ok('malformed base-deck id does not resolve (spark-abc)', !art.hasArt('spark-abc'));
   ok('unstaged inferno card id does not resolve', !art.hasArt('inferno-999'));
   ok('inferno resolver returns the staged asset',
     await art.artUrl('inferno-001') === 'test://inferno-001');
