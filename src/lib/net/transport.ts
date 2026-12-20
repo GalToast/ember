@@ -86,6 +86,7 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       for (const room of parsed) if (room?.code) rooms.set(room.code, room);
     } catch {
       /* a corrupt blob must not stop the app booting */
+      noteFailure('net');
     }
   }
 
@@ -188,7 +189,10 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       headers: { 'content-type': 'application/json', ...(code && seat ? authHeaders(code, seat) : {}) },
       body: JSON.stringify(body),
     });
-    const data = await r.json().catch(() => ({}));
+    const data = await r.json().catch(() => {
+      noteFailure('net');
+      return {};
+    });
     if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
     return data;
   };
@@ -249,6 +253,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
           es?.close();
         } catch {
           /* already gone */
+          noteFailure('net');
         }
       };
     },
@@ -380,6 +385,7 @@ export class RoomClient {
       return { ok: true };
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
+      noteFailure('net');
       return { ok: false, reason: this.lastError };
     }
   }
