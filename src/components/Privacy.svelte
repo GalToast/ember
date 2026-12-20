@@ -127,27 +127,120 @@
       : 'Export ready. Keep the file somewhere private.';
   }
 
-  async function importAll(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    try {
-      const payload = JSON.parse(await file.text());
-      if (!payload || payload.version !== 1 || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
-        throw new Error('unsupported file');
-      }
-      for (const [key, value] of Object.entries(payload.data)) {
-        if (key.startsWith('ember.')) {
-          localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
-        }
-      }
-      secure = localStorage.getItem('ember.secure') === '1';
-      refreshInventory();
-      message = 'Imported. Close this screen to use the restored data.';
-      onRestore();
-    } catch {
-      message = 'That file could not be imported.';
+  /* Import safety: nothing touches localStorage until the user confirms. Staging an import
+     snapshots every existing ember.* key (the backup), so a write that fails — or verifies
+     wrong — can be rolled back to the exact pre-import state. onRestore fires only after
+     the writes are confirmed in storage. */
+  type StagedImport = {
+    fileName: string;
+    incoming: Record<string, string>;
+    backup: Record<string, string>;
+    added: string[];
+    updated: string[];
+    unchanged: number;
+    leftAlone: number;
+  };
+  let pendingImport = $state<StagedImport | null>(null);
+  let importCancelBtn = $state<HTMLButtonElement | undefined>(undefined);
+
+  function emberSnapshot(): Record<string, string> {
+    return Object.fromEntries(
+      Object.keys(localStorage).filter((k) => k.startsWith('ember.')).map((k) => [k, localStorage.getItem(k) ?? '']),
+    );
+  }
+
+  function stageImport(fileName: string, raw: string): StagedImport | string {
+    let payload: unknown;
+    try { payload = JSON.parse(raw); } catch { return 'that file is not JSON'; }
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return 'unsupported file';
+    const { version, data } = payload as { version?: unknown; data?: unknown };
+    if (version !== 1) return 'unsupported version';
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) return 'no Ember data inside';
+    const incoming: Record<string, string> = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (!key.startsWith('ember.')) return 'a key in this file is not an Ember key';
+      if (value === undefined || typeof value === 'function' || typeof value === 'symbol') return `an unusable value rides in under ${key}`;
+      incoming[key] = typeof value === 'string' ? value : JSON.stringify(value);
     }
-    (event.target as HTMLInputElement).value = '';
+    const backup = emberSnapshot();
+    const added: string[] = [];
+    const updated: string[] = [];
+    let unchanged = 0;
+    for (const [key, value] of Object.entries(incoming)) {
+      if (!(key in backup)) added.push(key);
+      else if (backup[key] !== value) updated.push(key);
+      else unchanged++;
+    }
+    const leftAlone = Object.keys(backup).filter((k) => !(k in incoming)).length;
+    return { fileName, incoming, backup, added, updated, unchanged, leftAlone };
+  }
+
+  async function importAll(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const staged = stageImport(file.name, await file.text());
+    if (typeof staged === 'string') {
+      pendingImport = null;
+      message = `That file could not be imported (${staged}) — nothing was changed.`;
+      return;
+    }
+    pendingImport = staged;
+    message = '';
+    // sig20 #11 pattern (delete arming above): land focus on the safe choice (Cancel).
+    await tick();
+    importCancelBtn?.focus();
+  }
+
+  async function cancelImport() {
+    pendingImport = null;
+    message = 'Import cancelled — nothing was changed.';
+    await tick();
+    document.querySelector<HTMLInputElement>('[data-testid="privacy-import"]')?.focus();
+  }
+
+  function confirmImport() {
+    const p = pendingImport;
+    if (!p) return;
+    let writeFailed = false;
+    try {
+      for (const [key, value] of Object.entries(p.incoming)) localStorage.setItem(key, value);
+      // Verify every write round-tripped before trusting the import — a quota failure
+      // can land halfway through the loop.
+      for (const [key, value] of Object.entries(p.incoming)) {
+        if (localStorage.getItem(key) !== value) throw new Error(`write lost: ${key}`);
+      }
+    } catch {
+      writeFailed = true;
+      noteStorageWrite(false);
+    }
+    if (writeFailed) {
+      // Roll back: a partially-landed write must not leave imported data behind.
+      // Keys this import added never existed pre-import, so each one is removed;
+      // every pre-existing key goes to its exact pre-import value. A removal or
+      // restore that itself fails counts into `lost` and is said out loud below.
+      let lost = 0;
+      for (const key of p.added) {
+        try { localStorage.removeItem(key); } catch { lost++; }
+      }
+      for (const [key, value] of Object.entries(p.backup)) {
+        try { localStorage.setItem(key, value); } catch { lost++; }
+      }
+      refreshInventory();
+      pendingImport = null;
+      message = lost
+        ? `The import failed and ${lost} key(s) could not be rolled back — check this phone's storage.`
+        : 'The import failed and your previous data was restored — free up storage, or try a smaller export.';
+      return;
+    }
+    secure = localStorage.getItem('ember.secure') === '1';
+    refreshInventory();
+    pendingImport = null;
+    message = p.added.length + p.updated.length
+      ? `Imported — ${p.added.length} new key(s), ${p.updated.length} updated. Close this screen to use the restored data.`
+      : 'Import checked — this phone already had all of it, nothing needed changing.';
+    onRestore();
   }
 
   // Focus management for the destructive arm (sig20 #11): arming re-renders the danger
@@ -253,7 +346,26 @@
         <input type="file" accept="application/json" aria-label="Import everything from a JSON file" data-testid="privacy-import" onchange={importAll} />
       </label>
     </div>
-    {#if message}<p class="message" role="status">{message}</p>{/if}
+    {#if pendingImport}
+      <!-- Import safety: diff summary + explicit confirm. Nothing above has written anything. -->
+      <div class="import-confirm" role="group" aria-labelledby="import-confirm-q" data-testid="privacy-import-diff">
+        <p id="import-confirm-q">
+          Import {pendingImport.added.length + pendingImport.updated.length} key(s) from <strong>{pendingImport.fileName}</strong>?
+          {#if pendingImport.added.length}{pendingImport.added.length} new · {/if}{#if pendingImport.updated.length}{pendingImport.updated.length} updated · {/if}{pendingImport.unchanged} unchanged{#if pendingImport.leftAlone} · {pendingImport.leftAlone} other key(s) stay as they are{/if}.
+          A backup is kept, so a failed import rolls back.
+        </p>
+        {#if pendingImport.added.length || pendingImport.updated.length}
+          <p class="dim keys" data-testid="privacy-import-keys">
+            {#if pendingImport.added.length}Adds: {pendingImport.added.join(', ')} · {/if}{#if pendingImport.updated.length}Updates: {pendingImport.updated.join(', ')}{/if}
+          </p>
+        {/if}
+        <div class="row">
+          <button class="btn ghost" bind:this={importCancelBtn} onclick={cancelImport} data-testid="privacy-import-cancel">Cancel</button>
+          <button class="btn primary" onclick={confirmImport} data-testid="privacy-import-confirm">Import</button>
+        </div>
+      </div>
+    {/if}
+    {#if message}<p class="message" role="status" data-testid="privacy-message">{message}</p>{/if}
     <div class="install" data-testid="install-section">
       <p class="install-h"><strong>Install Ember on this phone</strong></p>
       {#if installed}
@@ -306,6 +418,9 @@
   .import:focus-within { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .import input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .message { color: var(--good); font-size: 14px; }
+  .import-confirm { border: 1px solid var(--edge); border-radius: var(--r-pill); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .import-confirm p { margin: 0; font-size: 14px; line-height: 1.45; }
+  .import-confirm .keys { font-size: 12px; word-break: break-word; }
   .storage-warning { color: var(--p2); font-size: 14px; font-weight: 700; margin: 0; line-height: 1.45; }
   .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); cursor: pointer; }
   .secure-toggle input { margin-top: 4px; accent-color: var(--ember); }

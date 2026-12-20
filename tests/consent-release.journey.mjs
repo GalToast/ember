@@ -237,7 +237,11 @@ const timedCard = [{
     localStorage.setItem('ember.v1', JSON.stringify(p));
   });
   await page.getByTestId('privacy-import').setInputFiles(exportPath);
-  await page.waitForFunction(() => { const n = JSON.parse(localStorage.getItem('ember.v1') || '{}').names; return !!n && n.a === 'Fred' && n.b === 'Christen'; }, null, { timeout: 8000 }).catch(() => {});
+  // Import is staged, not executed: nothing writes until the user confirms the
+  // diff summary, so the restored names only arrive after this click.
+  await page.getByTestId('privacy-import-diff').waitFor({ state: 'visible', timeout: 8000 });
+  await page.getByTestId('privacy-import-confirm').click();
+  await page.waitForFunction(() => { const n = JSON.parse(localStorage.getItem('ember.v1') || '{}').names; return !!n && n.a === 'Fred' && n.b === 'Christen'; }, null, { timeout: 8000 });
   const restoredNames = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').names);
   check('import restores private data', restoredNames.a === 'Fred' && restoredNames.b === 'Christen', JSON.stringify(restoredNames));
   check('import preserves raw scalar stores', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === '1'));
