@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const FLOOR_GB = 8;
+const FLOOR_GB = Number(process.env.DISK_FLOOR_GB || 8);
 const FLOOR_BYTES = FLOOR_GB * 1024 * 1024 * 1024;
 
 export function freeBytesStatfs(root) {
