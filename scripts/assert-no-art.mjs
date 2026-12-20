@@ -38,10 +38,12 @@ const ART_DIR = /(^|[/\\])(art|art-local)[/\\]/;
 // staged shape, e.g. EXJ-003.webp — and its Vite-emitted form EXJ-003-V5OM0VXh.webp, where the
 // bundler appends a content hash. Both must match; the first version of this pattern required the
 // extension immediately after the card id and therefore missed every real artifact.
-const STAGED = /(^|[/\\])[A-Z]{3}-\d{3}(-[A-Za-z0-9_-]{4,})?\.(webp|png|jpe?g|avif)$/;
+// Id shapes include the lowercase decks: inferno-001.webp, spark-001.webp — the gate must
+// catch them in dist/ exactly like an XXX-### keeper (they are the same heat-10 art).
+const STAGED = /(^|[/\\])(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})(-[A-Za-z0-9_-]{4,})?\.(webp|png|jpe?g|avif)$/;
 // ComfyUI output shape, e.g. batch5_EXI-048_s7221_00001_.png — note the trailing _00001_
 // before the extension; an earlier pattern anchored straight to `.<ext>$` and missed these.
-const COMFY = /(^|[/\\])batch\d+_[A-Z]{3}-\d{3}_s\d+_\d+_\.(webp|png|jpe?g|avif)$/;
+const COMFY = /(^|[/\\])batch\d+_(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_\.(webp|png|jpe?g|avif)$/;
 const KEEPER_SHAPE = new RegExp(`${ART_DIR.source}|${STAGED.source}|${COMFY.source}`);
 
 function walk(dir, out = []) {
