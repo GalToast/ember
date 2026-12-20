@@ -60,6 +60,9 @@
      thing shares one speed and stops under prefers-reduced-motion */
   --motion-fast: 120ms;
   --motion-med: 200ms;
+  --motion-glow: 60ms;
+  --motion-flash: 400ms;
+  --motion-summit: 650ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Ink stroke semantic tokens — tokenized from Blind Draw raw rgba values (2026-12-17) */
@@ -224,6 +227,7 @@ input[type='text']:focus {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  :root { --motion-fast: 0ms; --motion-med: 0ms; --motion-glow: 0ms; --motion-flash: 0ms; --motion-summit: 0ms; }
 }
 
 /* Screen-reader-only: present in the accessibility tree, absent visually. Used by the live region
