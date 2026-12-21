@@ -60,7 +60,7 @@ export function saveSeeds(seeds: Seed[]) {
 }
 
 export function clearSeeds() {
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(KEY); noteStorageWrite(true); } catch { noteStorageWrite(false); }
 }
 
 /** Card numbers where a seed arrives: early enough to shape the night, late enough
