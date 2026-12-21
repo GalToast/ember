@@ -105,7 +105,7 @@ export function bothSeated(room: Room): boolean {
  *  - the sender must hold the seat it claims
  *  - the event must sit at the end of the total order (no gaps, no rewinds)
  *  - on a turn-based game, only the seat whose turn it is may move
- *  - a `reveal` must name a seat that has already emitted secrets
+ *  - a `reveal` must name the sender's own seat, and that seat must have emitted a secret in the current round
  */
 export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome {
   if (room.seats[event.seat] !== senderId) return { ok: false, reason: `connection does not hold seat ${event.seat}` };
@@ -118,7 +118,8 @@ export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome 
     const p = event.payload as { seat?: Seat } | null;
     const target = p?.seat;
     if (target !== 'a' && target !== 'b') return { ok: false, reason: 'reveal must name a seat' };
-    if (!room.log.some((e) => e.type === 'secret' && e.seat === target)) {
+    if (target !== event.seat) return { ok: false, reason: `seat ${event.seat} cannot reveal seat ${target}` };
+    if (!liveEvents(room.log).some((e) => e.type === 'secret' && e.seat === target)) {
       return { ok: false, reason: `seat ${target} has no secret to reveal` };
     }
   }
@@ -173,14 +174,19 @@ function nextTurn(room: Room, event: RoomEvent): Seat | null {
  * What a seat's phone is allowed to receive.
  *
  * Other seats' `secret` events keep their envelope (so the UI can show "they have chosen") but lose the payload
- * unless that seat has since been revealed. This is the function the transport calls — nothing else should ever
+ * unless that seat has since been revealed in the current round. A reset is the round boundary: pre-reset secrets
+ * stay tombstones even after a later reveal. This is the function the transport calls — nothing else should ever
  * hand a log to a client.
  */
 export function viewFor(room: Room, seat: Seat): Room {
-  const log = room.log.map((e) => {
+  let roundStart = 0;
+  for (let i = 0; i < room.log.length; i++) {
+    if (room.log[i].type === 'reset') roundStart = i;
+  }
+  const log = room.log.map((e, i) => {
     if (e.type !== 'secret') return e;
     if (e.seat === seat) return e;
-    if (room.revealedSeats.includes(e.seat)) return e; // revealed: safe to publish in full
+    if (i >= roundStart && room.revealedSeats.includes(e.seat)) return e; // revealed this round: safe to publish in full
     return { ...e, payload: REDACTED };
   });
   return { ...room, log };

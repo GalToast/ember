@@ -48,7 +48,8 @@ host re-seat token), as documented in `docs/seat-recovery.md`.
 - seat claim, refusal to steal a seat, refusal for one device to hold both, reconnect reclaim
 - **authorisation**: a connection cannot move for the other seat, cannot move out of turn, cannot jump the order
 - **privacy**: the author sees their own secret, the other seat receives `[hidden]`, the real log is untouched,
-  reveal publishes it, revealing a seat with no secret is refused
+  reveal publishes it (author seat only, current round only), revealing a seat with no current-round secret is refused;
+  a reset re-redacts every pre-reset secret permanently (`tests/net/room-redaction-fuzz.test.mjs`, 199 assertions)
 - **seat auth**: join issues a per-seat token (hash-only at rest, stripped from every view); poll/stream/events
   401 without it — code + `?seat=` alone reads nothing; reclaim rotates; pre-token persisted seats release on load (`tests/net/seat-auth.test.mjs`)
 - **async**: `since(cursor)` catch-up after days away, `watch()` answers "is it on me or on them", unread counts
@@ -137,8 +138,10 @@ The three that exist all follow the same shape, and the shape is the point:
    a rung was chosen), publish a small PUBLIC marker beside the private value.
 4. **A reveal carries its payload.** The wire is append-only, so an event the partner already received can never be
    un-redacted. Publishing means a NEW event carrying the value — not a flag on the old one.
-   **And a reveal publishes a whole SEAT, not one event:** `revealedSeats` un-redacts *every* secret that seat ever
-   sent. If a game has two secret kinds, publish with a public `move` carrying the value instead of revealing the
+   **And a reveal publishes a whole SEAT for the current round, not one event:** `revealedSeats` un-redacts *every*
+   secret that seat sent since the last reset. Only the authoring seat may reveal itself, and only when it has a
+   secret in the current round; a reset makes pre-reset secrets unrevealable and they stay tombstones permanently.
+   If a game has two secret kinds, publish with a public `move` carrying the value instead of revealing the
    seat — Trade does exactly this, because revealing the pick would have handed over the private ranking. The failure
    mode is silent: the partner's phone simply receives the second secret in full, with no error anywhere.
 5. **Whoever holds the secret adjudicates, when feedback depends on it.** Hot & Cold's temperature is a function of
