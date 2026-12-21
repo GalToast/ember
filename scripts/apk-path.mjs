@@ -16,10 +16,10 @@
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { pickVariantStat, DEBUG_APK } from './apk-path-lib.mjs';
+import { pickVariantStat } from './apk-path-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { path, variant, stat, alternative } = pickVariantStat();
+const { path, variant, stat, alternative } = pickVariantStat(root);
 
 if (!stat) {
   console.error('apk-path: no APK under android/app/build/outputs/apk/{release,debug} — build one first.');
@@ -38,7 +38,3 @@ if (process.argv.includes('--check')) {
   console.error('apk-path --check: selected artifact missing');
   process.exit(1);
 }
-
-void root;
-void variant;
-void DEBUG_APK;

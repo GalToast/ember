@@ -11,7 +11,7 @@
  * Run: node tests/apk-path.test.mjs
  */
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,20 @@ function runIn(cwd, file, args = []) {
       stderr: err.stderr || String(err.message || err),
     };
   }
+}
+
+// Run a script and capture BOTH stdout and stderr on the success path.
+function runCapture(cwd, file, args = []) {
+  const r = spawnSync(process.execPath, [file, ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 30_000,
+  });
+  if (r.error) {
+    return { rc: typeof r.status === 'number' ? r.status : 1, stdout: r.stdout || '', stderr: r.stderr || String(r.error.message || r.error) };
+  }
+  return { rc: typeof r.status === 'number' ? r.status : 1, stdout: r.stdout || '', stderr: r.stderr || '' };
 }
 
 // Minimal stored-entry ZIP writer: enough for verify-apk (local headers,
@@ -122,7 +136,7 @@ async function main() {
   {
     const dir = materialize(cases.releaseOnly);
     const out = runIn(dir, 'scripts/apk-path.mjs');
-    eq('release-only: prints release path', out.stdout.trim(), join('android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'));
+    eq('release-only: prints release path', out.stdout.trim(), join(dir, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'));
     eq('release-only: rc 0', out.rc, 0);
     const check = runIn(dir, 'scripts/apk-path.mjs', ['--check']);
     eq('release-only: --check rc 0', check.rc, 0);
@@ -136,7 +150,7 @@ async function main() {
     writeFileSync(debugPath, 'newer debug artifact\n');
     const out = runIn(dir, 'scripts/apk-path.mjs');
     eq('both: release wins over a newer debug',
-      out.stdout.trim(), join('android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'));
+      out.stdout.trim(), join(dir, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'));
     eq('both: rc 0', out.rc, 0);
     rmSync(dir, { recursive: true, force: true });
   }
@@ -146,7 +160,7 @@ async function main() {
     const dir = materialize(cases.debugOnly);
     const out = runIn(dir, 'scripts/apk-path.mjs');
     eq('debug-only: prints debug path',
-      out.stdout.trim(), join('android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'));
+      out.stdout.trim(), join(dir, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'));
     eq('debug-only: rc 0', out.rc, 0);
     const check = runIn(dir, 'scripts/apk-path.mjs', ['--check']);
     eq('debug-only: --check rc 0', check.rc, 0);
@@ -268,6 +282,62 @@ async function main() {
         (run.stdout + run.stderr).slice(0, 240));
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // 8. Cwd-independence regression: the CLI resolves the APK tree from its own
+  //    location (import.meta.url), not from the caller's cwd, and prints an
+  //    absolute path that is valid from anywhere. Measured 2026-12-21: running
+  //    from another repo printed "no APK" (rc=1) on a green build.
+  {
+    const fixtureDir = mkdtempSync(join(tmpdir(), 'ember-apkpath-fixt-'));
+    const outerCwd = mkdtempSync(join(tmpdir(), 'ember-outer-'));
+    try {
+      mkdirSync(join(fixtureDir, 'scripts'), { recursive: true });
+      copyFileSync(join(root, 'scripts', 'apk-path.mjs'), join(fixtureDir, 'scripts', 'apk-path.mjs'));
+      copyFileSync(join(root, 'scripts', 'apk-path-lib.mjs'), join(fixtureDir, 'scripts', 'apk-path-lib.mjs'));
+      const releaseApk = join(fixtureDir, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+      const debugApk = join(fixtureDir, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+      mkdirSync(dirname(releaseApk), { recursive: true });
+      writeFileSync(releaseApk, 'not really an apk\n');
+      mkdirSync(dirname(debugApk), { recursive: true });
+      writeFileSync(debugApk, 'not really an apk\n');
+      const cli = join(fixtureDir, 'scripts', 'apk-path.mjs');
+
+      // Release+debug: release wins and is printed as an absolute path rooted at the fixture.
+      let out = runIn(outerCwd, cli);
+      eq('cwd-outside release+debug: prints absolute release path from unrelated cwd',
+        out.stdout.trim(), releaseApk);
+      eq('cwd-outside release+debug: rc 0 from unrelated cwd', out.rc, 0);
+      let check = runIn(outerCwd, cli, ['--check']);
+      eq('cwd-outside release+debug: --check rc 0 from unrelated cwd', check.rc, 0);
+      const cap = runCapture(outerCwd, cli, ['--check']);
+      eq('cwd-outside release+debug: captured --check rc 0', cap.rc, 0);
+      ok('cwd-outside release+debug: stderr note names the debug variant from an unrelated cwd',
+        /also exists \(debug variant\)/.test(cap.stderr), cap.stderr.trim());
+      ok('cwd-outside release+debug: note prints the absolute debug path',
+        cap.stderr.includes(debugApk), cap.stderr.trim());
+
+      // Debug-only: release absent, debug selected.
+      rmSync(releaseApk);
+      out = runIn(outerCwd, cli);
+      eq('cwd-outside debug-only: prints absolute debug path from unrelated cwd',
+        out.stdout.trim(), debugApk);
+      eq('cwd-outside debug-only: rc 0 from unrelated cwd', out.rc, 0);
+      check = runIn(outerCwd, cli, ['--check']);
+      eq('cwd-outside debug-only: --check rc 0 from unrelated cwd', check.rc, 0);
+
+      // No APK: --check must fail loudly from an unrelated cwd too.
+      rmSync(debugApk);
+      const none = runIn(outerCwd, cli);
+      eq('cwd-outside no-APK: rc 0 without --check', none.rc, 0);
+      check = runIn(outerCwd, cli, ['--check']);
+      eq('cwd-outside no-APK: --check rc 1', check.rc, 1);
+      ok('cwd-outside no-APK: message names the build step',
+        /no APK/.test(check.stderr), check.stderr.trim());
+    } finally {
+      rmSync(fixtureDir, { recursive: true, force: true });
+      rmSync(outerCwd, { recursive: true, force: true });
     }
   }
 

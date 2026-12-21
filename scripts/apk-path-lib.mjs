@@ -38,10 +38,16 @@ export function pickVariant() {
   return { path: DEBUG_APK, variant: 'debug', alternative: null };
 }
 
-/** Pick between release and debug without touching the filesystem twice. */
-export function pickVariantStat() {
-  const rel = existsSync(RELEASE_APK) ? statSync(RELEASE_APK) : null;
-  const dbg = existsSync(DEBUG_APK) ? statSync(DEBUG_APK) : null;
-  if (rel) return { path: RELEASE_APK, stat: rel, variant: 'release', alternative: dbg ? DEBUG_APK : null };
-  return { path: DEBUG_APK, stat: dbg, variant: 'debug', alternative: null };
+/**
+ * Pick between release and debug without touching the filesystem twice.
+ * With [root], the returned path/alternative are rooted at [root] (the caller
+ * can print or re-check them from any cwd). Without [root], they stay relative.
+ */
+export function pickVariantStat(root) {
+  const releaseAbs = root ? join(root, RELEASE_APK) : RELEASE_APK;
+  const debugAbs = root ? join(root, DEBUG_APK) : DEBUG_APK;
+  const rel = existsSync(releaseAbs) ? statSync(releaseAbs) : null;
+  const dbg = existsSync(debugAbs) ? statSync(debugAbs) : null;
+  if (rel) return { path: releaseAbs, stat: rel, variant: 'release', alternative: dbg ? debugAbs : null };
+  return { path: debugAbs, stat: dbg, variant: 'debug', alternative: null };
 }
