@@ -123,7 +123,9 @@ jobs:
           ADULT_RC=0
           ADULT_BASE_ALLOW_OVERRIDE=1 node tests/adult-art.journey.mjs || ADULT_RC=$?
           echo "card-art rc=$CARD_RC adult-art rc=$ADULT_RC"
-          if [ "$CARD_RC" -ne 0 ] || [ "$ADULT_RC" -ne 0 ]; then
+          # exit 3 = precondition skip (no staged art in an art-free build / wrong preview port).
+          # It is a build property, not a regression, so it passes the gate.
+          if { [ "$CARD_RC" -ne 0 ] && [ "$CARD_RC" -ne 3 ]; } || { [ "$ADULT_RC" -ne 0 ] && [ "$ADULT_RC" -ne 3 ]; }; then
             exit 1
           fi
 

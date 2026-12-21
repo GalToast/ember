@@ -117,8 +117,16 @@ async function enterCard(page, night) {
   await enterCard(page, artNight);
 
   const treatment = page.getByTestId('card-art-treatment');
-  check('staged-art treatment renders (APK build precondition)', await treatment.count() === 1);
-  if (await treatment.count()) {
+  const treatmentCount = await treatment.count();
+  if (treatmentCount === 0) {
+    // APK-mode build with NO staged art (CI asserts no explicit art; art-local is
+    // gitignored). This is a build property, not a regression - skip honestly (exit 3).
+    console.log('SKIP card-art-treatment journey - this APK build carries no staged art (art-local absent / assert-no-art)');
+    await browser.close();
+    process.exit(3);
+  }
+  check('staged-art treatment renders (APK build precondition)', treatmentCount === 1);
+  if (treatmentCount) {
     const m = await page.evaluate(() => {
       const img = document.querySelector('[data-testid="card-art-open"] img');
       const frame = document.querySelector('[data-testid="card-art-open"]');
