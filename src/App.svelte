@@ -647,8 +647,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
     onStart={() => { if (!canBeginNight()) return; clearNight(); onStartNight(); }}
-    onBrowse={() => { screen = 'browse'; }}
-    onCustom={() => { screen = 'custom'; }}
+    onBrowse={() => { dispatch({ type: 'BROWSE' }); }}
+    onCustom={() => { dispatch({ type: 'CUSTOM' }); }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
     onPrivacy={() => { screen = 'privacy'; }}
     onRecord={() => { screen = 'record'; }}
@@ -677,10 +677,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     retired={persisted.retired}
     onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
-    onClose={() => { screen = 'setup'; }}
+    onClose={() => { dispatch({ type: 'BROWSE_CLOSE' }); }}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'custom'}
-  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'handoff'}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
