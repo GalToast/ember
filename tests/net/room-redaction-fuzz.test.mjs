@@ -12,7 +12,9 @@
  *   - only the authoring seat may reveal itself (a partner cannot unlock the other seat's
  *     secrets), and only when it has a secret in the current round;
  *   - a reset clears reveals for good: pre-reset secrets stay tombstones even after a later
- *     reveal in the new round;
+ *     reveal in the new round, and pre-reset `reveal` events (which carry the old secret's
+ *     payload: Signal target, Hot & Cold point, Blind Draw stroke) are withheld from the
+ *     other seat too — in the view, in watch(), and in any since(view, 0) catch-up scan;
  *   - views are copies: viewFor never mutates the room, log, or payloads;
  *   - append outcome contract: accepted events bump version/log by one, refused events leave
  *     the room object and bytes untouched;
@@ -29,8 +31,12 @@ import {
   adopt,
   viewFor,
   watch,
+  since,
   REDACTED,
 } from '../../src/lib/net/room.ts';
+import { revealTarget } from '../../src/lib/net/games/signal-room.ts';
+import { endRound } from '../../src/lib/net/games/hot-cold-room.ts';
+import { judgeCopy } from '../../src/lib/net/games/blind-draw-room.ts';
 
 let pass = 0;
 let fail = 0;
@@ -116,6 +122,93 @@ const json = (x) => JSON.stringify(x);
   }
 }
 
+// Real reveal payloads carry the secret: Signal {seat, round, target}, Hot & Cold {seat, round, point},
+// Blind Draw {seat, round, stroke}. A pre-reset reveal must not hand the old payload back to the partner.
+{
+  let room = seatedRoom('RF03');
+  const target = { heat: 7, spice: 4, crunch: 2 };
+  room = appendAt(room, 'a', 'secret', { round: 0, target }, 1, A).room;
+  const rev = revealTarget('a', 0, target);
+  const out = appendAt(room, 'a', rev.type, rev.payload, 2, A);
+  check('a signal reveal publishes the target to the partner', out.ok && json(viewFor(out.room, 'b')).includes('"heat":7'), out);
+  room = out.room;
+  const partnerNow = viewFor(room, 'b');
+  check(
+    'current-round reveal payload is visible to the partner',
+    partnerNow.log[1].payload?.target?.heat === 7 && json(since(partnerNow, 0)).includes('"heat":7'),
+    partnerNow.log[1].payload,
+  );
+  room = appendAt(room, 'b', 'reset', {}, 3, B).room;
+  const after = viewFor(room, 'b');
+  const afterDump = json(after);
+  check('after reset the old secret is redacted for the partner', after.log[0].payload === REDACTED, after.log[0].payload);
+  check('after reset the old reveal payload is redacted for the partner', after.log[1].payload === REDACTED, after.log[1].payload);
+  check('after reset the partner view has no old token', !afterDump.includes('"heat":7'));
+  check('after reset the partner catch-up scan has no old token', !json(since(after, 0)).includes('"heat":7'));
+  const auth = viewFor(room, 'a');
+  check(
+    'the author keeps its own secret and reveal payload after reset',
+    auth.log[0].payload?.target?.heat === 7 && auth.log[1].payload?.target?.heat === 7,
+    auth.log.map((e) => e.payload),
+  );
+  const target2 = { heat: 1, spice: 9, crunch: 5 };
+  room = appendAt(room, 'a', 'secret', { round: 1, target: target2 }, 4, A).room;
+  const rev2 = revealTarget('a', 1, target2);
+  const out2 = appendAt(room, 'a', rev2.type, rev2.payload, 5, A);
+  check('new-round reveal is accepted after reset', out2.ok, out2);
+  if (out2.ok) {
+    room = out2.room;
+    const vb2 = viewFor(room, 'b');
+    const dump2 = json(vb2);
+    check('new-round reveal publishes the new payload after reset', dump2.includes('"spice":9') && vb2.log[4].payload?.target?.spice === 9, vb2.log[4].payload);
+    check('new-round reveal does NOT resurrect the pre-reset payload', !dump2.includes('"heat":7') && vb2.log[0].payload === REDACTED && vb2.log[1].payload === REDACTED);
+    const catch2 = json(since(vb2, 0));
+    check('catch-up after reset has only the new payload', !catch2.includes('"heat":7') && catch2.includes('"spice":9'));
+  }
+}
+
+// Hot & Cold: endRound's reveal {seat, round, point} carries the hider's spot.
+{
+  let room = seatedRoom('RF04');
+  const point = { x: 0.123456, y: 0.654321 };
+  room = appendAt(room, 'a', 'secret', { round: 0, point }, 1, A).room;
+  const rev = endRound(0, point);
+  const out = appendAt(room, 'a', rev.type, rev.payload, 2, A);
+  check('a hot-cold endRound reveals the spot to the partner', out.ok && viewFor(out.room, 'b').log[1].payload?.point?.x === 0.123456, out);
+  room = out.ok ? out.room : room;
+  room = appendAt(room, 'b', 'reset', {}, 3, B).room;
+  const vb = viewFor(room, 'b');
+  check(
+    'hot-cold reset withholds the old reveal payload from the partner',
+    vb.log[1].payload === REDACTED && !json(since(vb, 0)).includes('0.123456'),
+    vb.log[1].payload,
+  );
+  check('hot-cold author still sees its own reveal payload after reset', viewFor(room, 'a').log[1].payload?.point?.x === 0.123456);
+}
+
+// Blind Draw: judgeCopy's reveal {seat, round, stroke} carries the drawer's stroke.
+{
+  let room = seatedRoom('RF05');
+  const stroke = [{ x: 0.111, y: 0.222 }, { x: 0.333, y: 0.444 }];
+  room = appendAt(room, 'a', 'secret', { round: 0, stroke }, 1, A).room;
+  const judged = judgeCopy(0, 'close', stroke);
+  let ok = true;
+  for (const x of judged) {
+    const o = appendAt(room, 'a', x.type, x.payload, 2, A);
+    if (!o.ok) ok = false;
+    else room = o.room;
+  }
+  check('blind-draw judgeCopy publishes the stroke to the partner', ok && json(viewFor(room, 'b')).includes('0.111'), judged);
+  room = appendAt(room, 'b', 'reset', {}, 3, B).room;
+  const vb = viewFor(room, 'b');
+  check(
+    'blind-draw reset withholds the old reveal payload from the partner',
+    vb.log[2].payload === REDACTED && !json(since(vb, 0)).includes('0.111'),
+    vb.log[2].payload,
+  );
+  check('blind-draw author still sees its own reveal payload after reset', json(viewFor(room, 'a').log[2].payload).includes('0.111'));
+}
+
 // ---- fuzz: seeded random rooms ----------------------------------------------------------------
 const SEEDS = 30;
 const STEPS = 40;
@@ -127,6 +220,9 @@ const coverage = {
   resets: 0,
   reveals: 0,
   revealsAfterResetWithOldSecret: 0,
+  revealPayloads: 0,
+  revealPayloadVisible: 0,
+  revealPayloadHidden: 0,
   joins: 0,
   forged: 0,
   adopts: 0,
@@ -139,9 +235,12 @@ for (let seed = 1; seed <= SEEDS; seed++) {
   // Independent model of the room's privacy state, built only from accepted events.
   const tokens = []; // { index, seat, token }
   const tokenByIndex = new Map();
+  const revealTokens = []; // { index, seat, token } — payload-carrying reveals only
+  const revealTokenByIndex = new Map();
   const revealed = new Set(); // seats validly revealed in the current round
   let roundBoundary = -1; // index of the last reset marker; secrets with index > this are current-round
   let tokenCounter = 0;
+  let roundNumber = 0;
 
   const newToken = (seat) => {
     tokenCounter++;
@@ -191,10 +290,15 @@ for (let seed = 1; seed <= SEEDS; seed++) {
         coverage.secrets++;
       }
     } else if (r < 0.70) {
-      // a reveal by the seat that emitted the secret (the only legal reveal)
+      // a reveal by the seat that emitted the secret (the only legal reveal).
+      // 70% carry the real reveal shape and copy the round's secret token into the payload.
       const seat = SEATS[Math.floor(rnd() * 2)];
-      const hasCurrent = tokens.some((t) => t.seat === seat && t.index > roundBoundary);
-      out = appendAt(room, seat, 'reveal', { seat }, step, seat === 'a' ? A : B);
+      const latest = [...tokens].reverse().find((t) => t.seat === seat && t.index > roundBoundary);
+      const hasCurrent = Boolean(latest);
+      const payload = hasCurrent && rnd() < 0.7
+        ? { seat, round: roundNumber, target: { token: latest.token, nested: { token: latest.token } } }
+        : { seat };
+      out = appendAt(room, seat, 'reveal', payload, step, seat === 'a' ? A : B);
       if (out.ok !== hasCurrent) {
         v.outcome.push(`step ${step}: reveal by ${seat} expected ok=${hasCurrent}, got ok=${out.ok}${out.ok ? '' : ` (${out.reason})`}`);
       }
@@ -202,6 +306,13 @@ for (let seed = 1; seed <= SEEDS; seed++) {
         accepted = true;
         revealed.add(seat);
         coverage.reveals++;
+        if (payload.target) {
+          const index = out.room.log.length - 1;
+          const rec = { index, seat, token: latest.token };
+          revealTokens.push(rec);
+          revealTokenByIndex.set(index, rec);
+          coverage.revealPayloads++;
+        }
         if (tokens.some((t) => t.seat === seat && t.index <= roundBoundary)) coverage.revealsAfterResetWithOldSecret++;
       }
     } else if (r < 0.80) {
@@ -228,6 +339,7 @@ for (let seed = 1; seed <= SEEDS; seed++) {
         accepted = true;
         revealed.clear();
         roundBoundary = out.room.log.length - 1;
+        roundNumber++;
         coverage.resets++;
         if (out.room.revealedSeats.length !== 0 || out.room.turn !== null) {
           v.model.push(`step ${step}: reset did not clear revealedSeats/turn`);
@@ -291,6 +403,28 @@ for (let seed = 1; seed <= SEEDS; seed++) {
           v.shape.push(`step ${step}: envelope mismatch at ${i} for ${seat}`);
           continue;
         }
+        if (ev.type === 'reveal') {
+          const own = ev.seat === seat;
+          const rp = revealTokenByIndex.get(i);
+          if (own) {
+            if (json(ve.payload) !== json(ev.payload)) v.shape.push(`step ${step}: seat ${seat} lost its own reveal payload at ${i}`);
+          } else if (i <= roundBoundary) {
+            // a pre-reset reveal carries a secret the reset made unrevealable: tombstone for the partner
+            if (ve.payload !== REDACTED) v.leak.push(`step ${step}: seat ${seat} got pre-reset reveal payload for ${ev.seat} at ${i}`);
+            if (rp) {
+              coverage.revealPayloadHidden++;
+              if (dump.includes(rp.token)) v.leak.push(`step ${step}: LEAK — seat ${seat} view contains pre-reset reveal token at ${i}`);
+            }
+          } else {
+            // current-round reveal: the payoff moment, published in full
+            if (json(ve.payload) !== json(ev.payload)) v.shape.push(`step ${step}: seat ${seat} cannot see current-round reveal payload of ${ev.seat} at ${i}`);
+            if (rp) {
+              coverage.revealPayloadVisible++;
+              if (!dump.includes(rp.token)) v.revealed.push(`step ${step}: seat ${seat} missing current-round reveal token of ${ev.seat} at ${i}`);
+            }
+          }
+          continue;
+        }
         if (ev.type !== 'secret') {
           if (json(ve.payload) !== json(ev.payload)) v.shape.push(`step ${step}: non-secret payload changed at ${i} for ${seat}`);
           continue;
@@ -317,13 +451,18 @@ for (let seed = 1; seed <= SEEDS; seed++) {
         }
       }
 
-      // whole-view scan: no hidden other-seat token anywhere in the serialized view
+      // whole-view + catch-up scan: no hidden other-seat token anywhere on the wire for this seat
+      const catchupDump = json(since(view, 0));
       for (const rec of tokens) {
         if (rec.seat === seat) continue;
         const hidden = !(rec.index > roundBoundary && revealed.has(rec.seat));
-        if (hidden && dump.includes(rec.token) && !v.leak.some((x) => x.includes(`step ${step}: LEAK — seat ${seat} view`))) {
-          v.leak.push(`step ${step}: LEAK — seat ${seat} view contains hidden token at ${rec.index}`);
-        }
+        if (hidden && dump.includes(rec.token)) v.leak.push(`step ${step}: LEAK — seat ${seat} view contains hidden token at ${rec.index}`);
+        if (hidden && catchupDump.includes(rec.token)) v.leak.push(`step ${step}: LEAK — since(${seat}, 0) contains hidden token at ${rec.index}`);
+      }
+      for (const rp of revealTokens) {
+        if (rp.seat === seat || rp.index > roundBoundary) continue;
+        if (dump.includes(rp.token)) v.leak.push(`step ${step}: LEAK — seat ${seat} view contains pre-reset reveal token at ${rp.index}`);
+        if (catchupDump.includes(rp.token)) v.leak.push(`step ${step}: LEAK — since(${seat}, 0) contains pre-reset reveal token at ${rp.index}`);
       }
 
       // watch() applies the same redaction: the unread summary must never carry a hidden payload
@@ -333,6 +472,10 @@ for (let seed = 1; seed <= SEEDS; seed++) {
         if (rec.seat === seat) continue;
         const hidden = !(rec.index > roundBoundary && revealed.has(rec.seat));
         if (hidden && wdump.includes(rec.token)) v.leak.push(`step ${step}: LEAK — watch(${seat}) contains hidden token at ${rec.index}`);
+      }
+      for (const rp of revealTokens) {
+        if (rp.seat === seat || rp.index > roundBoundary) continue;
+        if (wdump.includes(rp.token)) v.leak.push(`step ${step}: LEAK — watch(${seat}) contains pre-reset reveal token at ${rp.index}`);
       }
 
       if (json(viewFor(room, seat)) !== dump) v.shape.push(`step ${step}: viewFor not deterministic for ${seat}`);
@@ -358,9 +501,12 @@ check('corpus exercised resets', coverage.resets > 10, coverage);
 check('corpus exercised reveals after a reset with an older secret present', coverage.revealsAfterResetWithOldSecret > 0, coverage);
 check('corpus exercised forged and cross-seat refusals', coverage.forged > 5, coverage);
 check('corpus exercised idempotent adopt replays', coverage.adopts > 0, coverage);
+check('corpus exercised payload-carrying reveals', coverage.revealPayloads > 15, coverage);
+check('corpus exercised visible current-round reveal payloads', coverage.revealPayloadVisible > 20, coverage);
+check('corpus exercised hidden pre-reset reveal payloads', coverage.revealPayloadHidden > 20, coverage);
 
 console.log(
-  `\nfuzz corpus: ${SEEDS} seeds x ${STEPS} steps — secrets=${coverage.secrets}, hidden=${coverage.hidden}, own=${coverage.own}, revealed=${coverage.revealed}, resets=${coverage.resets}, reveals=${coverage.reveals}, postResetOld=${coverage.revealsAfterResetWithOldSecret}, forged=${coverage.forged}, adopts=${coverage.adopts}`,
+  `\nfuzz corpus: ${SEEDS} seeds x ${STEPS} steps — secrets=${coverage.secrets}, hidden=${coverage.hidden}, own=${coverage.own}, revealed=${coverage.revealed}, resets=${coverage.resets}, reveals=${coverage.reveals}, postResetOld=${coverage.revealsAfterResetWithOldSecret}, revealPayloads=${coverage.revealPayloads}, revealVisible=${coverage.revealPayloadVisible}, revealHidden=${coverage.revealPayloadHidden}, forged=${coverage.forged}, adopts=${coverage.adopts}`,
 );
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

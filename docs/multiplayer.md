@@ -49,7 +49,10 @@ host re-seat token), as documented in `docs/seat-recovery.md`.
 - **authorisation**: a connection cannot move for the other seat, cannot move out of turn, cannot jump the order
 - **privacy**: the author sees their own secret, the other seat receives `[hidden]`, the real log is untouched,
   reveal publishes it (author seat only, current round only), revealing a seat with no current-round secret is refused;
-  a reset re-redacts every pre-reset secret permanently (`tests/net/room-redaction-fuzz.test.mjs`, 199 assertions)
+  a reset re-redacts every pre-reset secret permanently and withholds a pre-reset `reveal` payload from the other
+  seat too (view, `watch()` and `since(view, 0)` catch-up; the author keeps its own) — real Signal, Hot & Cold and
+  Blind Draw reveal shapes are pinned; (`tests/net/room-redaction-fuzz.test.mjs`, 219 assertions; reset wire coverage in
+  `tests/net/room-reset.test.mjs`, 56 assertions)
 - **seat auth**: join issues a per-seat token (hash-only at rest, stripped from every view); poll/stream/events
   401 without it — code + `?seat=` alone reads nothing; reclaim rotates; pre-token persisted seats release on load (`tests/net/seat-auth.test.mjs`)
 - **async**: `since(cursor)` catch-up after days away, `watch()` answers "is it on me or on them", unread counts
@@ -141,9 +144,14 @@ The three that exist all follow the same shape, and the shape is the point:
    **And a reveal publishes a whole SEAT for the current round, not one event:** `revealedSeats` un-redacts *every*
    secret that seat sent since the last reset. Only the authoring seat may reveal itself, and only when it has a
    secret in the current round; a reset makes pre-reset secrets unrevealable and they stay tombstones permanently.
-   If a game has two secret kinds, publish with a public `move` carrying the value instead of revealing the
-   seat — Trade does exactly this, because revealing the pick would have handed over the private ranking. The failure
-   mode is silent: the partner's phone simply receives the second secret in full, with no error anywhere.
+   Because a reveal event carries the value itself (Signal's `target`, Hot & Cold's `point`, Blind Draw's `stroke`),
+   `viewFor` also replaces a pre-reset reveal's payload with `[hidden]` for the other seat — the view, `watch()` and
+   any `since(view, 0)` catch-up scan carry no old-round token; the author still sees its own payloads. A reset does
+   not erase what a phone already saw while the round was live, so a partner catching up from a cursor at or before
+   the reset only ever receives the tombstone. If a game has two secret kinds, publish with a public `move` carrying
+   the value instead of revealing the seat — Trade does exactly this, because revealing the pick would have handed
+   over the private ranking. The failure mode is silent: the partner's phone simply receives the second secret in
+   full, with no error anywhere.
 5. **Whoever holds the secret adjudicates, when feedback depends on it.** Hot & Cold's temperature is a function of
    the spot; Blind Draw's score is a function of the stroke. Rather than the app computing either, the phone that
    holds the secret answers — temperature as a band per tap, the copy as one of three verdicts. This is also where the
