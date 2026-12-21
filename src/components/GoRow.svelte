@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { bumpComprehension } from '../lib/instrument/session-counters';
+  import { noteStorageWrite } from '../lib/storage-health';
   import type { HeatLevel } from '../lib/schema';
 
   // Extracted from Setup.svelte (#19 slice 4): the go-row (consent chip +
@@ -67,7 +68,7 @@
       cardInstalled = true;
       cardInstallReady = false;
       window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
+      try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -89,7 +90,7 @@
   function dismissInstallCard() {
     bumpComprehension('installDismissed');
     installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
+    try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
   }
   /** Safeword hint (#8449 sev4): the hint used to be inert text pointing into
    *  the collapsed safety rails — the input was unreachable as presented.

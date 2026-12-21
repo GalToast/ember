@@ -25,7 +25,7 @@ const coach = read('src/lib/app-coach.ts');
 const wakelock = read('src/lib/app-wakelock.ts');
 const privacy = read('src/components/Privacy.svelte');
 const rooms = read('src/components/Rooms.svelte');
-const setup = read('src/components/Setup.svelte');
+const gorow = read('src/components/GoRow.svelte');
 const life = read('src/components/minigames/Life.svelte');
 
 // --- state-changing sites report (true arm + false arm) ---
@@ -49,7 +49,7 @@ ok('Life clearCarry remove reports storage health',
   /localStorage\.removeItem\(CARRY_KEY\);\s+noteStorageWrite\(true\);/.test(life) &&
   /noteStorageWrite\(false\);/.test(life));
 ok('Setup install-dismiss writes report storage health (both sites)',
-  (setup.match(/ember\.install-card-dismissed', '1'\); noteStorageWrite\(true\); \} catch \{ noteStorageWrite\(false\); \}/g) || []).length === 2);
+  (gorow.match(/ember\.install-card-dismissed', '1'\); noteStorageWrite\(true\); \} catch \{ noteStorageWrite\(false\); \}/g) || []).length === 2);
 
 // --- no bare-swallow regressions at the classified sites ---
 ok('no bare private-mode swallow remains on the coach write', !/ember\.coach\.economy\.v1', '1'\); \} catch \{ \/\* private mode \*\//.test(app + '\n' + coach));
