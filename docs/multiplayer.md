@@ -52,14 +52,15 @@ host re-seat token), as documented in `docs/seat-recovery.md`.
   a reset re-redacts every pre-reset secret permanently and withholds a pre-reset `reveal` payload from the other
   seat too (view, `watch()` and `since(view, 0)` catch-up; the author keeps its own) — real Signal, Hot & Cold and
   Blind Draw reveal shapes are pinned; `adopt()` merges a redacted wire view (tombstoned secrets and pre-reset
-  reveals) under the same authorisation rules, while `append()` stays strict for live events
-  (`tests/net/room-redaction-fuzz.test.mjs`, 219 assertions; reset wire coverage in
-  `tests/net/room-reset.test.mjs`, 70 assertions)
+  reveals) under the same authorisation rules and treats a tombstoned reveal as authorization-neutral (recorded
+  in the log, never added to `revealedSeats`, so it cannot publish a current-round secret), while `append()` stays
+  strict for live events (`tests/net/room-redaction-fuzz.test.mjs`, 226 assertions; reset wire coverage in
+  `tests/net/room-reset.test.mjs`, 79 assertions)
 - **seat auth**: join issues a per-seat token (hash-only at rest, stripped from every view); poll/stream/events
   401 without it — code + `?seat=` alone reads nothing; reclaim rotates; pre-token persisted seats release on load (`tests/net/seat-auth.test.mjs`)
 - **async**: `since(cursor)` catch-up after days away, `watch()` answers "is it on me or on them", unread counts
   never leak a payload, `staleness()` flags two days of silence without ever costing a player a turn
-- **convergence**: two devices adopt each other's events (including a redacted wire view with tombstoned secrets and pre-reset reveals) and agree on `digest()`; replay is idempotent per seq
+- **convergence**: two devices adopt each other's events (including a redacted wire view with tombstoned secrets and pre-reset reveals; tombstoned reveals stay authorization-neutral) and agree on `digest()`; replay is idempotent per seq
 - codes are 4 characters with no ambiguous letters — someone will read one aloud across a room
 
 ## Which games work in which mode
