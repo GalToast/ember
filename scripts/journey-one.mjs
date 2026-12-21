@@ -118,7 +118,7 @@ if (isMain) {
     });
     const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`journey-one: ${journey} exit ${code} in ${elapsed}s`);
-    process.exit(code === 0 ? 0 : 1);
+    process.exit(code === 0 ? 0 : code === 3 ? 3 : 1);
   } catch (err) {
     console.error(`journey-one: ${err.message}`);
     process.exit(1);
