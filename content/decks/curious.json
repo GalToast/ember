@@ -491,7 +491,7 @@
         "dirty-talk"
       ],
       "text": "What position or posture have you been dying to be put in, just to feel the shape of it on your body?",
-      "soften": "Name one position or posture you've been dying to feel, just to learn what it does to you. Trying once, slowly, beats imagining forever.",
+      "soften": "Name one position or posture you've been dying to feel, just to learn what it does to you.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: single silhouette posed on all fours, hip group transform-origin (100,85); @keyframes posture-ache: 0%/100% translateY(0) rotate(0deg), 35% translateY(-6 units) rotate(4deg) arching up, 65% translateY(3 units) rotate(-2deg) pressing down, hold 65-85%, 4s ease-in-out; wrist groups static, knees planted, warm dark palette #1f1212 #7b3f3f #bc8f8f"
     },

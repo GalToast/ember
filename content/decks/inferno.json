@@ -2625,7 +2625,7 @@
       ],
       "bomb": true,
       "text": "What's the naughtiest thing you've ever wanted them to say to you mid-act — the sentence that would wreck you? Say it now, in the exact voice.",
-      "soften": "Say the filthiest sentence you've ever wanted them to say to you mid-act — the one that would wreck you — in the exact voice. Hearing it said here, once, safely, is the whole thing.",
+      "soften": "Say the filthiest sentence you've ever wanted them to say to you mid-act — the one that would wreck you — in the exact voice.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes close, speech-glyph column at center; @keyframes filthy-line: 0%/100% glyph empty, 20% text-block fades in line by line (opacity stagger 5%), 50% both heads tilt listening (rotate -6deg), 70% shiver lines radiate from listener, 90% glyph clears; 4s, ease-in-out, seamless loop."
     },
