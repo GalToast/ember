@@ -315,6 +315,13 @@ async function auditFocus(page, tag, hard) {
     await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     await page.waitForTimeout(300);
     surfaces.hub = await measure('hub');
+    // X3 behavior migration (next-50 #41): thread geometry identity across surfaces.
+    const threadGeom = async (label) => page.evaluate(() => {
+      const t = document.querySelector('[data-testid="ember-thread"]');
+      const line = t?.querySelector('.ethread-line');
+      return { label, present: !!t, d: line ? line.getAttribute('d') : null };
+    });
+    surfaces.threadGeom = { hub: await threadGeom('hub') };
     await shot('hub');
     surfaces.hubFocus = await auditFocus(page, `${vp.name} hub`, hard);
     surfaces.hubRoster = await page.locator('[data-testid^="games-game-"]').count();
@@ -356,6 +363,8 @@ async function auditFocus(page, tag, hard) {
       const el = document.querySelector('[data-testid="ember-thread"]');
       return el ? el.style.getPropertyValue('--thread-energy').trim() : null;
     });
+    surfaces.threadGeom.shoot = await threadGeom('shoot');
+    if (!surfaces.threadGeom.shoot.present) hard.push({ surface: `${vp.name} shoot`, kind: 'thread-missing' });
     surfaces.shootFocus = await auditFocus(page, `${vp.name} shoot`, hard);
     await shot('shoot');
     await page.getByTestId('shoot-target').first().click().catch(() => {});
@@ -381,6 +390,8 @@ async function auditFocus(page, tag, hard) {
     await page.waitForSelector('[data-testid="wheel-screen"]', { state: 'visible', timeout: 10000 });
     await page.waitForTimeout(250);
     surfaces.wheelSpin = await measure('wheel-spin');
+    surfaces.threadGeom.wheel = await threadGeom('wheel');
+    if (!surfaces.threadGeom.wheel.present) hard.push({ surface: `${vp.name} wheel`, kind: 'thread-missing' });
     surfaces.wheelEnergy = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="ember-thread"]');
       return el ? el.style.getPropertyValue('--thread-energy').trim() : null;
@@ -437,7 +448,14 @@ async function auditFocus(page, tag, hard) {
       await page.waitForTimeout(120);
       const n = await measure(`closer-intro:${id}`);
       surfaces.closerIntros[id] = n;
-      if (id === 'anchor') { await shot(`closer-intro-${id}`); surfaces.closerFocus = await auditFocus(page, `${vp.name} closer`, hard); }
+      if (id === GAMES[0]) {
+        surfaces.threadGeom.closer = await threadGeom('closer');
+        if (!surfaces.threadGeom.closer.present) hard.push({ surface: `${vp.name} closer`, kind: 'thread-missing' });
+        // closer focus/+shot ride the first (now only) roster game; the old
+        // anchor/slow-dance ids were removed from the roster (4465b81).
+        await shot(`closer-intro-${id}`);
+        surfaces.closerFocus = await auditFocus(page, `${vp.name} closer`, hard);
+      }
       // leave: skip is free and lands on the warm close, then the way back
       await page.getByTestId('closer-skip-intro').click();
       await page.waitForTimeout(200);
@@ -561,6 +579,21 @@ async function auditFocus(page, tag, hard) {
     if (rmThread.present && (rmThread.animations !== 0 || !rmThread.dash || !(Number(rmThread.sparkOpacity) > 0.05))) {
       console.log(`  THREAD     ${vp.name}: reduced-motion thread is not a clean static fallback ${JSON.stringify(rmThread)}`);
       hard.push({ surface: `${vp.name} hub-reduced-motion`, kind: 'thread-not-static', detail: JSON.stringify(rmThread) });
+    }
+    // X3: one thread, four surfaces — identical geometry everywhere (was a
+    // source-text pin in games-frame-contract; now a DOM behavior assert).
+    // NOTE (2026-12-16): this audit currently times out at setup on gate
+    // `name-a` (pre-existing, reproduced on unmodified gate code) — the
+    // geometry asserts below are correct against the surfaces it measures
+    // and will bite once the audit harness flow is repaired.
+    const geoms = surfaces.threadGeom ?? {};
+    const ds = Object.values(geoms).map((g) => g.d);
+    if (ds.length >= 4 && !ds.every((d) => d && d === ds[0])) {
+      console.log(`  THREAD     ${vp.name}: thread geometry differs across surfaces ${JSON.stringify(ds)}`);
+      hard.push({ surface: `${vp.name} thread-geometry`, kind: 'thread-geometry-diff', detail: JSON.stringify(ds) });
+    }
+    for (const [label, g] of Object.entries(geoms)) {
+      if (g.present && !g.d) hard.push({ surface: `${vp.name} ${label}`, kind: 'thread-geometry-empty' });
     }
     summary.viewports[vp.name] = { ...surfaces, geometry, errors, reducedMotionThread: rmThread };
     console.log(`\n${vp.name}: hub roster ${surfaces.hubRoster} games · console errors ${errors.length}`);

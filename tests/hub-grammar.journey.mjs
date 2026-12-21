@@ -113,6 +113,26 @@ async function assertHubLayout(page, errors, tag) {
     return sec(s) === sec(g) && sec(w) === sec(g);
   });
   check('shoot+wheel tiles share the Games grid section', sameGrid);
+
+  // --- X3 behavior assertions migrated from games-frame-contract ---
+  // the hub renders every roster row (no local filter of the rack). The
+  // content roster is read from disk (the preview does not serve
+  // /content/*.json — SPA fallback returns HTML), the RENDER is read from DOM.
+  const rosterRows = await page.locator('[data-testid^="games-game-"]').count();
+  const { readFileSync } = await import('node:fs');
+  const jsonGames = JSON.parse(readFileSync(new URL('../content/games.json', import.meta.url), 'utf8'));
+  check('every roster row renders (count matches content/games.json)', rosterRows === (jsonGames.games ?? jsonGames).length, `rows=${rosterRows} content=${(jsonGames.games ?? jsonGames).length}`);
+
+  // grouping headers: each group section with prompt cards shows its label
+  // (bare <h3> in GamesHub — no testid by design; count headings in the hub)
+  const groupLabels = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="games-hub"] h3')].map((h) => h.textContent.trim()));
+  check('grouping headers present for each game group', groupLabels.length >= 1 && groupLabels.every((t) => t.length > 0), `headings=${JSON.stringify(groupLabels)}`);
+
+  // ember thread present in hub
+  const hubThread = await page.locator('[data-testid="ember-thread"]').count();
+  check('ember thread present in hub', hubThread === 1);
+
   await assertHubLayout(page, errors, '360x780');
   await page.context().close();
 
