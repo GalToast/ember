@@ -66,8 +66,8 @@ function makeId(): string {
  * Pick a random prompt for a kind.
  */
 function pickPrompt(kind: Target['kind']): string {
-  const arr = PROMPTS[kind];
-  return arr[Math.floor(Math.random() * arr.length)];
+  const arr = PROMPTS[kind]!; // PROMPTS has all Target['kind'] keys by construction
+  return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
 /**
@@ -111,7 +111,7 @@ export function makeTargets(
       targets.some((t) => Math.hypot(t.x - x, t.y - y) < minSep)
     );
 
-    const kind = kinds[i % kinds.length];
+    const kind = kinds[i % kinds.length] as Target['kind'];
     targets.push({
       x,
       y,
@@ -149,6 +149,7 @@ export function shotsToRoundEnd(mode: ShootMode): number {
  * Get all available prompts for a kind (for testing).
  */
 export function getPromptsForKind(kind: Target['kind']): readonly string[] {
+  // PROMPTS has all Target['kind'] keys; this is a type-level artifact
   return PROMPTS[kind];
 }
 
