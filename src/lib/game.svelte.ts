@@ -167,7 +167,7 @@ export function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { retired: [], ...JSON.parse(raw), custom: loadCustom() };
-  } catch { /* fresh start */ }
+  } catch { /* fresh start: private mode or corrupt JSON — defaults, no state change */ }
   return { names: { a: '', b: '' }, nights: [], retired: [], custom: loadCustom() };
 }
 
@@ -283,7 +283,7 @@ export function loadNight(): NightState | null {
         return { ...DEFAULT_NIGHT_BASE, ...n, cardId: typeof n.cardId === 'string' && n.cardId.length > 0 ? n.cardId : null };
       }
     }
-  } catch { /* ignore */ }
+  } catch { /* ignore: corrupt/private night treated as absent (see validation above) */ }
   return null;
 }
 
@@ -292,6 +292,9 @@ export function saveNight(n: NightState) {
 }
 
 export function clearNight() {
+  // State-changing remove: a failed removal leaves the finished night in
+  // storage and it resurrects as a resumable night next session — surface
+  // it like every other write (B5), never swallow it bare.
   try { localStorage.removeItem(NIGHT_KEY); noteWrite(true); } catch { noteWrite(false); }
 }
 
@@ -302,7 +305,7 @@ export function loadCustom(): Card[] {
   try {
     const raw = localStorage.getItem(CUSTOM_KEY);
     if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return a; }
-  } catch { /* fresh */ }
+  } catch { /* fresh: private mode or corrupt — empty custom deck, no state change */ }
   return [];
 }
 

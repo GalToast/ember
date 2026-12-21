@@ -49,6 +49,7 @@ export const UNIT_TESTS = [
   ['tests/ports-discipline.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
+  [...STRIP, 'tests/b4-lib-catches.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],
   [...STRIP, 'tests/closer.test.mjs'],
   [...STRIP, 'tests/wheel.test.mjs'],
