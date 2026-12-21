@@ -72,12 +72,16 @@ The 18+ register is now **filthy, anatomy-forward only where the owner exempted 
 
 The owner's verdict on v2.4: some cards don't make sense, and the language should be rougher with much more explicit cards — "hard core". Rules this locks in:
 
-- **Sense-audit gates every deck** (part of lint now): no card may force an impossible choice ("them inside you / to be inside them"), flip narrator mid-card, or address an undefined "me". Scan: `\bmy\b`, `^I `, ` / ` constructions outside quoted speech = flag.
+- **Sense-audit gates every deck** (part of lint now): no card may force an impossible choice ("them inside you / to be inside them"), flip narrator mid-card, or address an undefined "me". Scan: `\bmy\b`, `^I `, ` / ` constructions outside quoted speech = flag. Quoted speech is stripped by the shared apostrophe-aware helper in `scripts/lib/strip-quoted-speech.mjs`, so contractions and possessives do not desynchronize the gate.
 - **Quoted speech is the only first-person zone.** "Kiss my neck" inside a command example is correct; a narrator saying "Give me..." is not.
 - **The 18+ decks do not do polite.** A card in After Dark/Inferno/Curious that could appear in a PG-13 game un-escalated is a bug. Escalate the act in the card, not around it: massage → "push them onto their back and take them slowly with your mouth"; "describe how it feels when they say your name" → "mid-fuck, they say your name — describe exactly what that does to your body".
 - **Filth = verbs + specificity + anatomy only in exempt decks.** "fuck" (verb) required, "come" freely used, spit/ruin/use/wreck/beg/own encouraged; anatomy words name bodies, not genders, and gender roles stay banned.
 - **Hardcore territories unlocked by owner taste-pass (v2.5):** deepthroat/throat rounds with tap-rule consent, spit-as-lube, overstimulation + the again-round, hair-grip rhythm setting, strap-on giving and taking, owned-hour scenarios, window fucks, cruel silence rules, taste-yourself kisses, ruined-on-purpose, whole-night stakes, mutual simultaneous ruin. Still excluded forever: breath play, blades, required intoxication, third parties physically present, public strangers, body-shaming, scorekeeping.
 - **Escalate with consent rails intact**: every hardcore card keeps soften (still sexual, genuinely gentler), safeword culture assumed, invitations not commands at unwilling bodies.
+
+## Owner text-cap decision (2026-11-27)
+
+Board msg 1794520594261 sets the extreme deck prompt cap at **260 characters**; every other deck remains at **160**. `TEXT_CAP_BY_DECK` in `scripts/lint-decks.mjs` is the source of truth, and `tests/lint-decks-text-cap.test.mjs` pins both boundaries for all seven decks. This is independent of the anatomy exemption: Inferno may use exempt anatomy but still has the 160-character cap.
 
 ## Owner anatomy decisions (2026-11-26)
 
