@@ -17,6 +17,7 @@
  * Exit code is non-zero if ANY attached device fails to reach the app, so it can be a gate rather than a habit.
  */
 import { execFileSync } from 'node:child_process';
+import { PREVIEW_PORT, STORE_PORT } from './ports.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -26,8 +27,8 @@ const opt = (name, fallback) => {
 };
 
 const ADB = process.env.ADB ?? 'adb';
-const PORT = opt('port', '4173');
-const STORE = opt('store', '8891');
+const PORT = opt('port', String(PREVIEW_PORT));
+const STORE = opt('store', String(STORE_PORT));
 const ROOM = opt('room', '');
 const OPEN = flag('open');
 

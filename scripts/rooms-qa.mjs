@@ -13,6 +13,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { CANONICAL_VAPID } from './verify-live.mjs';
+import { STORE_PORT, storeUrl, previewBase } from './ports.mjs';
 
 /**
  * The head this run measured, printed with the verdict.
@@ -36,9 +37,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const args = new Set(process.argv.slice(2));
-const PORT = Number(process.env.ROOM_PORT ?? 8891);
-const STORE_URL = process.env.ROOMS_URL ?? `http://127.0.0.1:${PORT}`;
-const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+const PORT = STORE_PORT;
+const STORE_URL = storeUrl();
+const BASE = previewBase();
 
 const JOURNEYS = [
   'tests/net/two-phones.journey.mjs',
@@ -104,6 +105,7 @@ process.on('SIGINT', () => {
 if (args.has('--spawn-store')) {
   storeDir = mkdtempSync(join(tmpdir(), 'ember-rooms-qa-'));
   console.log(`starting a private store on :${PORT} (data in ${storeDir})`);
+  const t0 = Date.now();
   storeProcess = spawn(process.execPath, ['server/rooms.mjs'], {
     env: { ...process.env, ROOM_PORT: String(PORT), ROOM_STORE: storeDir },
     stdio: 'ignore',
@@ -112,6 +114,15 @@ if (args.has('--spawn-store')) {
   for (let i = 0; i < 40; i++) {
     if (await alive(STORE_URL)) break;
     await new Promise((r) => setTimeout(r, 250));
+  }
+  // v3 #31: startup latency is emitted and bounded — a slow store start used to
+  // burn silently inside the poll loop (CI's version burned the full 30 s).
+  const startupMs = Date.now() - t0;
+  console.log(`store answering after ${startupMs} ms`);
+  if (startupMs >= 5000) {
+    console.error(`  FAIL: store startup ${startupMs} ms >= 5000 ms budget — investigate before trusting timings below.`);
+    cleanup();
+    process.exit(1);
   }
 }
 
