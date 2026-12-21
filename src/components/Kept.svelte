@@ -32,7 +32,7 @@
   const BOOK_KEY = 'ember.book';
 
   const read = <T,>(key: string, fn: (raw: string | null) => T, fallback: T): T => {
-    try { return fn(localStorage.getItem(key)); } catch { return fallback; }
+    try { return fn(localStorage.getItem(key)); } catch { /* benign read: private mode/corrupt — fallback, no state change */ return fallback; }
   };
 
   let counters = $state(read(COUNTERS_KEY, parseCounters, parseCounters(null)));

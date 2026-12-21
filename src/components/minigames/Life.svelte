@@ -30,6 +30,7 @@
       const raw = localStorage.getItem(CARRY_KEY);
       return raw ? (JSON.parse(raw) as Record<string, number>) : {};
     } catch {
+      // benign read: private mode/corrupt — fresh carry, no state change
       return {};
     }
   };
@@ -38,8 +39,10 @@
     carry = {};
     try {
       localStorage.removeItem(CARRY_KEY);
+      noteStorageWrite(true);
     } catch {
-      /* storage is a nicety */
+      /* a failed removal resurrects cleared carry next session — storage health */
+      noteStorageWrite(false);
     }
   };
 

@@ -91,7 +91,13 @@
       cards = [...cards, ...fresh.map((c): Card => ({ ...c, id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`, deck: 'custom' as DeckId }))];
       saveCustom(cards);
       importMsg = `imported ${fresh.length} (${incoming.length - fresh.length} skipped as duplicates)`;
-    } catch { importMsg = 'that file did not parse'; }
+    } catch (e) {
+      // UX50 #30: name the first failure instead of a flat 'did not parse' —
+      // a couple importing their own export needs to know whether the file
+      // was not JSON, had no cards array, or cards without text.
+      const detail = e instanceof SyntaxError ? 'not valid JSON' : (e as Error)?.message || 'unexpected shape';
+      importMsg = `that file did not import — ${detail}`;
+    }
     if (fileInput) fileInput.value = '';
   }
 

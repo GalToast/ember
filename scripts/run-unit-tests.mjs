@@ -45,6 +45,7 @@ export const UNIT_TESTS = [
   ['tests/haptics.test.mjs'],
   ['tests/heat.test.mjs'],
   ['tests/audio-diagnostics.test.mjs'],
+  ['tests/b4-component-catches.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],

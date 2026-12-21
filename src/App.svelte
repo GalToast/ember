@@ -24,6 +24,7 @@ import { GAMES } from './lib/closer';
 import { swell, isMuted, setMuted, loadMuted, unlockAudio } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
+import { noteStorageWrite } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { NEGOTIATION_GATE } from './lib/schema';
@@ -470,8 +471,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const entry = { at: Date.now(), kind, title, counts };
       const next = appendBook(book, entry);
       localStorage.setItem('ember.book', serializeBook(next));
+      noteStorageWrite(true);
     } catch {
-      // never throw - book failure cannot break a night
+      // never throw - book failure cannot break a night; but a lost record
+      // entry IS a storage failure, so Privacy's diagnostics must say so.
+      noteStorageWrite(false);
     }
   }
 
@@ -492,7 +496,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         dispatch({ type: 'SET_STAGE_MODE', value: false });
         chromePeek = false; // never leak a peek across stage exit (measured: stale peek=true after exit)
       }
-    } catch { /* best effort */ }
+    } catch { /* benign: fullscreen unsupported/denied — stage mode state still flips below */ }
   }
 
   function next() { haptics.next(); dispatch({ type: 'NEXT' }); }
@@ -572,7 +576,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     try {
       const next = fn(parseCounters(localStorage.getItem(COUNTERS_KEY)));
       localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
-    } catch { /* counters are a nicety; a night still plays */ }
+      noteStorageWrite(true);
+    } catch { /* counters are a nicety; a night still plays — but the write failure is real storage health */
+      noteStorageWrite(false); }
   }
 
   async function onStartNight() {
@@ -596,7 +602,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (localStorage.getItem('ember.focusCustom') === '1') {
         nextSeen = ALL_DECKS.flatMap((deck) => DECKS_MAP[deck]?.cards.map((card: { id: string }) => card.id) ?? []);
       }
-    } catch { /* no-op */ }
+    } catch { /* benign: focus-custom flag read failure — night starts normally below */ }
     clearSeeds();
     pendingSeeds = [];
     seedSeen([]);

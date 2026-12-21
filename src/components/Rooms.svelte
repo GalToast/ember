@@ -43,6 +43,7 @@
         return localStorage.getItem(k);
       } catch {
         noteStorageWrite(false);
+        // benign read: private mode — treated as absent, app still works
         return null;
       }
     },
@@ -183,7 +184,7 @@
       if (waiting > 0 && typeof nav.setAppBadge === 'function') void nav.setAppBadge(waiting).catch(() => {});
       else if (waiting === 0 && typeof nav.clearAppBadge === 'function') void nav.clearAppBadge().catch(() => {});
     } catch {
-      // a badge is a nicety, never a failure path
+      // benign: badge unsupported/denied — never a failure path
     }
   });
 
@@ -270,6 +271,7 @@
         pushOn = false;
       }
     } catch (e) {
+      // benign: permission denied / no SW / no VAPID — surfaced below via pushMsg + noteFailure
       noteFailure('net');
       // Surface the failure name instead of a silent stay-off (device-diagnosable,
       // prooffind 2026-12-16: subscribe threw with no visible trace).
@@ -408,7 +410,7 @@
       shared = code;
       setTimeout(() => (shared = ''), 2500);
     } catch {
-      // no clipboard permission: show the link so it can be copied by hand rather than pretending it worked
+      // benign: no clipboard permission — show the link so it can be copied by hand rather than pretending it worked
       shared = link;
     }
   };

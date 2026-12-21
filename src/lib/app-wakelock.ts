@@ -9,11 +9,11 @@ export function createWakeLockController() {
       try {
         lock = await navigator.wakeLock.request('screen');
       } catch {
-        /* best effort */
+        /* benign: wake lock unsupported/denied — screen may sleep, night unaffected */
       }
     },
     async unlock() {
-      try { await lock?.release(); } catch { /* fine */ }
+      try { await lock?.release(); } catch { /* benign cleanup: lock already released/denied */ }
       lock = null;
     },
   };
