@@ -4,9 +4,9 @@
 switchboard within one hour on 2026-11-29, all of them true when posted and two of them stale by the time
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
-<!-- status:head=b86a661 -->
-<!-- status:as-of=2026-12-21T15:58:58Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":900,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"e58e938","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":900,"resolvable":900,"corpus":900,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":900}},"tests":{"journey":72,"unit":118,"net":17,"netJourney":10}} -->
+<!-- status:head=f0a61bf -->
+<!-- status:as-of=2026-12-21T23:57:06Z -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":1137,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"afterdark":141,"closer":96,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"f0a61bf","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":1137,"resolvable":1137,"corpus":1137,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":1137}},"tests":{"journey":72,"unit":120,"net":18,"netJourney":10}} -->
 
 ## State now — 2026-12-19 (measured at `4f87971`, 19:35Z; fanout-20261219-5 receipt added 20:05Z)
 

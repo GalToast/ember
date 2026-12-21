@@ -62,7 +62,7 @@
     "registry": {
       "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",
       "generatedFrom": {
-        "commit": "c65290b",
+        "commit": "f0a61bf",
         "corpusSrc": "C:/tmp/ember-art-full-recovery"
       },
       "totals": {
