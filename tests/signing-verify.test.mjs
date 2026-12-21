@@ -140,6 +140,7 @@ function makeApk(dst) {
   ].filter((p) => existsSync(p));
   if (!candidates.length) return false; // caller reports an honest SKIP, not a fake pass
   copyFileSync(candidates[0], dst);
+  return true;
 }
 
 /** Check if any APK fixture is available without throwing. */
