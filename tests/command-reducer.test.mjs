@@ -112,7 +112,8 @@ await loadAllDecks(); // slice B: lazy decks
     ok('spendToken dispatches COMMAND', fn.includes("dispatch({ type: 'COMMAND' })"), fn.slice(0, 200));
     ok('spendToken has no direct token assignment', !fn.includes('night.tokens ='), fn.slice(0, 200));
     ok('spendToken does not call next() directly', !/\bnext\(\)/.test(fn), fn.slice(0, 200));
-    ok('dispatch writes tokens back', app.includes('night.tokens = { ...next.night.tokens };'));
+    const adapter = await readFile(path.join(ROOT, 'src/lib/engine/screen-adapter.ts'), 'utf8');
+    ok('dispatch writes tokens back', adapter.includes('if (n.tokens) night.tokens = { ...n.tokens };'));
   }
 }
 

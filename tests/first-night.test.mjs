@@ -223,7 +223,8 @@ async function main() {
   // ---- source wiring ----
   {
     const app = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
-    ok('App mirrors closing flag on closer screen', app.includes('closing: next.screen.closing ?? false'));
+    const adapter = await readFile(path.join(ROOT, 'src/lib/engine/screen-adapter.ts'), 'utf8');
+    ok('Screen adapter mirrors closing flag on closer screen', adapter.includes('closing: next.screen.closing ?? false'));
     ok('App labels closing close button', app.includes("closerState.closing ? 'Finish the night'"));
     ok('App passes firstNight to GamesHub', app.includes('firstNight={persisted.nights.length === 0}'));
     ok('App unlocks wake lock when closing finishes', app.includes('endedNight'));

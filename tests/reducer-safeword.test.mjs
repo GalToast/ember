@@ -175,11 +175,12 @@ async function main() {
   }
 
   // Source-level: the gate is wired where the UI can reach it.
-  const app = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
-  ok('App dispatches SET_SAFEWORD', app.includes("dispatch({ type: 'SET_SAFEWORD', word })"));
-  ok('App gates the private draw on NEGOTIATION_GATE', app.includes("c.level >= NEGOTIATION_GATE && !safeword.trim()"));
+  const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
+  ok('Night lifecycle dispatches SET_SAFEWORD', lifecycle.includes("dispatch({ type: 'SET_SAFEWORD', word })"));
+  ok('Night lifecycle gates the private draw on NEGOTIATION_GATE', lifecycle.includes("c.level >= NEGOTIATION_GATE && !host.safeword.trim()"));
   const setup = await readFile(path.join(ROOT, 'src/components/Setup.svelte'), 'utf8');
-  ok('Setup exposes the safeword field', setup.includes('data-testid="safeword-input"'));
+  const gorow = await readFile(path.join(ROOT, 'src/components/GoRow.svelte'), 'utf8');
+  ok('Setup renders GoRow with the safeword field', setup.includes('<GoRow') && gorow.includes('data-testid="safeword-input"'));
 }
 
 await main();

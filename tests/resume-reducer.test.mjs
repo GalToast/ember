@@ -81,13 +81,14 @@ await loadAllDecks(); // slice B: lazy decks
     eq('source release untouched', s.night.release.state, 'held');
   }
   {
-    const app = await readFile(path.join(ROOT, 'src/App.svelte'), 'utf8');
-    const fn = /function resume\([\s\S]*?\n  \}/.exec(app)?.[0] ?? '';
+    const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
+    const fn = /function resume\([\s\S]*?\n    \}/.exec(lifecycle)?.[0] ?? '';
     ok('resume dispatches RESUME', fn.includes("type: 'RESUME'"), fn.slice(0, 240));
     ok('resume has no direct token assignment', !fn.includes('night.tokens ='), fn.slice(0, 240));
     ok('resume has no direct turn assignment', !fn.includes('night.turn ='), fn.slice(0, 240));
     ok('resume has no direct release assignment', !fn.includes('night.release ='), fn.slice(0, 240));
-    ok('dispatch mirrors release', app.includes('night.release = next.night.release;'));
+    const adapter = await readFile(path.join(ROOT, 'src/lib/engine/screen-adapter.ts'), 'utf8');
+    ok('dispatch mirrors release', adapter.includes('release: n.release,'));
   }
 }
 

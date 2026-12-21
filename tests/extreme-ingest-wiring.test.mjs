@@ -118,9 +118,11 @@ if (!modeBody) {
 // would have failed silently (the deck in the default night, no adult art, a tile that opens empty).
 const APP = `${ROOT}src/App.svelte`;
 const SETUP = `${ROOT}src/components/Setup.svelte`;
+const MODEPICKER = `${ROOT}src/components/ModePicker.svelte`;
 const CARDART = `${ROOT}src/components/CardArt.svelte`;
 const app = existsSync(APP) ? readFileSync(APP, 'utf8') : '';
 const setup = existsSync(SETUP) ? readFileSync(SETUP, 'utf8') : '';
+const modepicker = existsSync(MODEPICKER) ? readFileSync(MODEPICKER, 'utf8') : '';
 const cardart = existsSync(CARDART) ? readFileSync(CARDART, 'utf8') : '';
 
 /export type Mode =[^;]*'extreme'/.test(game)
@@ -133,9 +135,9 @@ const cardart = existsSync(CARDART) ? readFileSync(CARDART, 'utf8') : '';
 
 // The ceiling lift is the owner's ruling: the tile must never open to zero cards at ceiling 6.
 // Fred GO 2026-12-15 (#8499): lift is to 8, not deck-min 7 — staged art is levels 8-10 only.
-/(?:m\.id|mode) === 'extreme'[\s\S]{0,200}heatCeiling < 8[\s\S]{0,80}heatCeiling = 8/.test(setup)
-  ? ok('9/11 Setup.svelte: selecting Extreme lifts the ceiling to 8 (Fred GO #8499, board 1794520598499)')
-  : bad("9/11 Setup.svelte: no ceiling lift for the extreme tile — at ceiling 6 the tile opens to ZERO cards and looks broken");
+/(?:m\.id|mode) === 'extreme'[\s\S]{0,200}heatCeiling < 8[\s\S]{0,80}heatCeiling = 8/.test(modepicker)
+  ? ok('9/11 ModePicker.svelte: selecting Extreme lifts the ceiling to 8 (Fred GO #8499, board 1794520598499)')
+  : bad("9/11 ModePicker.svelte: no ceiling lift for the extreme tile — at ceiling 6 the tile opens to ZERO cards and looks broken");
 
 // The default night must not silently include an 18+ deck.
 // Audit 2026-12-14 Tier-1 #4: the default list is no longer an inline ALL_DECKS.filter
