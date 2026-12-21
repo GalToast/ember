@@ -6,7 +6,7 @@
  * Budgets (bytes, measured on dist/assets after a production build; the
  * 2026-12-15 build measured index 151,092 / extreme 590,205):
  *   index-*.js        <= 200,000  (entry + shared chunks: first paint)
- *   assets total .js  <= 2,200,000  (raised 2026-12-18 from 2,100,000: A Life +40 events ≈ +60KB, M1 shared CSS)
+ *   assets total .js  <= 1,550,000
  *   any single chunk  <= 700,000  (extreme deck JSON is the known big one)
  *
  * Raise a budget only with a commit that says why (in the commit message);
@@ -22,12 +22,20 @@ const ASSETS = path.join(ROOT, 'dist/assets');
 
 export const BUDGETS = {
   indexBytesMax: 200_000,
-  totalJsBytesMax: 2_200_000,
+  // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
+  // ~16% headroom (was 2.1M — a cap so loose it could never fire).
+  totalJsBytesMax: 1_550_000,
   singleChunkBytesMax: 700_000,
+  // CSS ratchet same date: measured 151,306B total CSS + ~32% headroom.
+  // First CSS budget — CSS previously had no ceiling at all.
+  totalCssBytesMax: 200_000,
 };
 
 export function measureChunks(dir = ASSETS) {
   if (!existsSync(dir)) return null;
+  const cssBytes = readdirSync(dir)
+    .filter((f) => f.endsWith('.css'))
+    .reduce((n, f) => n + readFileSync(path.join(dir, f)).length, 0);
   const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
   const sizes = files
     .map((f) => ({ file: f, bytes: readFileSync(path.join(dir, f)).length }))
@@ -36,6 +44,7 @@ export function measureChunks(dir = ASSETS) {
   return {
     indexBytes: index?.bytes ?? 0,
     totalJsBytes: sizes.reduce((n, s) => n + s.bytes, 0),
+    totalCssBytes: cssBytes,
     largest: sizes[0] ?? null,
     files: sizes,
   };
@@ -53,6 +62,9 @@ export function checkBudgets(measured, budgets = BUDGETS) {
   if (measured.largest && measured.largest.bytes > budgets.singleChunkBytesMax) {
     fails.push(`largest chunk ${measured.largest.file} ${measured.largest.bytes}B exceeds budget ${budgets.singleChunkBytesMax}B`);
   }
+  if (budgets.totalCssBytesMax != null && (measured.totalCssBytes ?? 0) > budgets.totalCssBytesMax) {
+    fails.push(`total CSS ${measured.totalCssBytes}B exceeds budget ${budgets.totalCssBytesMax}B`);
+  }
   return fails;
 }
 
@@ -64,7 +76,7 @@ if (isMain) {
   const m = measureChunks();
   const fails = checkBudgets(m);
   if (m) {
-    console.log(`chunks: index ${m.indexBytes}B (budget ${BUDGETS.indexBytesMax}) · total JS ${m.totalJsBytes}B (budget ${BUDGETS.totalJsBytesMax}) · largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${BUDGETS.singleChunkBytesMax})`);
+    console.log(`chunks: index ${m.indexBytes}B (budget ${BUDGETS.indexBytesMax}) · total JS ${m.totalJsBytes}B (budget ${BUDGETS.totalJsBytesMax}) · total CSS ${m.totalCssBytes ?? 0}B (budget ${BUDGETS.totalCssBytesMax}) · largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${BUDGETS.singleChunkBytesMax})`);
     for (const s of m.files.slice(0, 3)) console.log(`  ${s.file} ${s.bytes}B`);
   }
   if (fails.length) {

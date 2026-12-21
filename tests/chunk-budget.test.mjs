@@ -14,7 +14,7 @@ function ok(name, cond, detail = '') {
   else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
 }
 
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 200_000 && BUDGETS.totalJsBytesMax === 2_200_000 && BUDGETS.singleChunkBytesMax === 700_000, JSON.stringify(BUDGETS));
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 200_000 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 200_000, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {
@@ -22,11 +22,13 @@ try {
   writeFileSync(path.join(dir, 'extreme-def456.js'), 'y'.repeat(590_000));
   writeFileSync(path.join(dir, 'spark-ghi789.js'), 'z'.repeat(10_000));
   writeFileSync(path.join(dir, 'notes.txt'), 'not js');
+  writeFileSync(path.join(dir, 'style-abc.css'), 'c'.repeat(20_000));
   const m = measureChunks(dir);
   ok('measures index bytes', m.indexBytes === 150_000, String(m.indexBytes));
   ok('measures total JS', m.totalJsBytes === 750_000, String(m.totalJsBytes));
   ok('largest chunk identified', m.largest?.file === 'extreme-def456.js' && m.largest.bytes === 590_000);
   ok('within budgets passes', checkBudgets(m).length === 0, checkBudgets(m).join('; '));
+  ok('measures total CSS bytes', m.totalCssBytes === 20_000, String(m.totalCssBytes));
 
   writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(250_000));
   const over = measureChunks(dir);
@@ -36,6 +38,10 @@ try {
   writeFileSync(path.join(dir, 'huge.js'), 'q'.repeat(800_000));
   const over2 = measureChunks(dir);
   ok('oversized single chunk trips', checkBudgets(over2).some((f) => f.includes('largest chunk')), checkBudgets(over2).join('; '));
+
+  writeFileSync(path.join(dir, 'style-big.css'), 'd'.repeat(250_000));
+  const overCss = measureChunks(dir);
+  ok('oversized total CSS trips', checkBudgets(overCss).some((f) => f.includes('total CSS')), checkBudgets(overCss).join('; '));
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
