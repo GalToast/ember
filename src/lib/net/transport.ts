@@ -28,6 +28,7 @@ import {
   type Cursor,
   type Watch,
 } from './room.ts';
+import { noteNetFailure } from '../net-health.ts';
 
 export interface Pull {
   code: string;
@@ -84,9 +85,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       const raw = localStorage.getItem(opts.persistKey);
       const parsed = raw ? (JSON.parse(raw) as Room[]) : [];
       for (const room of parsed) if (room?.code) rooms.set(room.code, room);
+      noteStorageWrite(true);
     } catch {
-      /* a corrupt blob must not stop the app booting */
-      noteFailure('net');
+      /* a corrupt blob must not stop the app booting — storage read failure, data loss */
+      noteStorageWrite(false);
     }
   }
 
@@ -246,14 +248,14 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         es.addEventListener('ready', onNews);
       } catch {
         noteFailure('net'); // SSE subscribe failed: realtime is off, polling still works
+        /* EventSource unavailable — best-effort probe, benign */
         return () => {};
       }
       return () => {
         try {
           es?.close();
         } catch {
-          /* already gone */
-          noteFailure('net');
+          /* already gone — benign cleanup */
         }
       };
     },
@@ -302,9 +304,11 @@ export class RoomClient {
     try {
       pull = await this.transport.pull(this.code, this.seat, this.cursor);
       this.lastError = null;
+      noteNetFailure(true);
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
       noteFailure('net');
+      noteNetFailure(false);
       return [];
     }
     this.last = pull;
@@ -382,10 +386,12 @@ export class RoomClient {
       const at = typeof out.at === 'number' ? out.at : now;
       this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at });
       this.lastError = null;
+      noteNetFailure(true);
       return { ok: true };
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
       noteFailure('net');
+      noteNetFailure(false);
       return { ok: false, reason: this.lastError };
     }
   }

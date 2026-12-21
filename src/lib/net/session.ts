@@ -14,6 +14,7 @@ import { httpTransport, loopbackTransport, RoomClient, type Transport } from './
 import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity.ts';
 import { createIdentityWriteQueue } from './identity-write-queue.ts';
 import { noteStorageWrite } from '../storage-health.ts';
+import { noteNetFailure } from '../net-health.ts';
 
 /** The web shell's store; a phone passes Capacitor Preferences in through `setStore`. */
 export const webStore: KeyValueStore = {
@@ -21,7 +22,8 @@ export const webStore: KeyValueStore = {
     try {
       return localStorage.getItem(k);
     } catch {
-      return null; // localStorage fallback: rooms live for session only
+      // benign read: private mode — rooms live for the session only
+      return null;
     }
   },
   set: (k, v) => {
@@ -29,7 +31,7 @@ export const webStore: KeyValueStore = {
       localStorage.setItem(k, v);
       noteStorageWrite(true);
     } catch {
-      /* private mode: rooms live for the session only — but say so on Privacy */
+      /* private mode: rooms live for the session only — write failure, say so on Privacy */
       noteStorageWrite(false);
     }
   },
@@ -241,6 +243,8 @@ async function runResync(): Promise<ResyncOutcome[]> {
           const mine = pull.turn === room.seat;
           await syncRoomTurn(room.code, mine, room.seat);
         } catch (e) {
+          /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
+          noteNetFailure(false);
           outcome = { ...outcome, gone: isRoomGoneError(e), error: String((e as Error).message ?? e) };
         } finally {
           outcomes.push(outcome); // one unreachable room must not block the rest

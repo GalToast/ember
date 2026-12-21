@@ -41,6 +41,8 @@ async function quotaBlocks(): Promise<boolean> {
     return quota > 0 && usage / quota > QUOTA_LIMIT;
   } catch {
     return false; // prefetch quota check fallback: gracefully degrade if storage API unavailable
+    /* navigator.storage.estimate unavailable — best-effort probe, benign */
+    return false;
   }
 }
 

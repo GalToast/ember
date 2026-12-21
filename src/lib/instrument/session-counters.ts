@@ -45,6 +45,7 @@ export function bumpComprehension(kind: ComprehensionKind): void {
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
 	} catch { /* counters are a nicety; the surface action still completes */ }
 }
+import { noteNetFailure } from '../net-health.ts';
 
 /**
  * recordNightStart(now, state) – increment nightsStarted.
@@ -107,8 +108,11 @@ export function recordSessionStart(_now: number, state: State): State {
  */
 export function serialize(state: State): string {
 	try {
-		return JSON.stringify(state);
+		const s = JSON.stringify(state);
+		noteNetFailure(true);
+		return s;
 	} catch {
+		noteNetFailure(false);
 		return '{}'; // JSON serialize fallback: never throws, returns '{}' on corruption
 	}
 }
@@ -168,6 +172,7 @@ export function parse(raw: string | null): State {
 			collapsePending: parsed.collapsePending === true,
 		};
 	} catch {
+		/* corrupt blob — read fallback, benign */
 		return {
 			nightsStarted: 0,
 			nightsCompleted: 0,
