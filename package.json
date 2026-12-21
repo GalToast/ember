@@ -1,7 +1,7 @@
 {
   "name": "ember",
   "private": true,
-  "version": "2.8.0",
+  "version": "2.9.0",
   "type": "module",
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js dev --host 127.0.0.1",
