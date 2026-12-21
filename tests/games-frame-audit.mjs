@@ -23,6 +23,7 @@
 
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { passAgeGate } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -286,6 +287,8 @@ async function auditFocus(page, tag, hard) {
     // 2026-12-16) — splash testid is 'begin'; role-based ready button is
     // the fallback the hub-grammar journey uses.
     const throughSplash = async (pg) => {
+      // Fresh profile boots to the 18+ gate before the splash (2026-12-19).
+      await passAgeGate(pg);
       for (let i = 0; i < 3; i++) {
         const begin = pg.getByTestId('begin');
         if (await begin.count()) { await begin.click().catch(() => {}); await pg.waitForTimeout(400); continue; }
