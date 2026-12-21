@@ -20,6 +20,14 @@ import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const ROOMS_URL = process.env.ROOMS_URL ?? 'http://127.0.0.1:8891';
+// Precondition guard: needs a REAL room store AND a build made with VITE_ROOMS_URL pointing at it.
+// Without an explicit ROOMS_URL the runner serves a plain preview (the bundle still contains the
+// VITE_ROOMS_URL placeholder), so joining a room can never connect and the suite would hang and
+// report a false FAIL. Exit 3 is the runner's documented SKIP code.
+if (!process.env.ROOMS_URL) {
+  console.log('SKIP rooms-reconnect - needs a real room store: set ROOMS_URL and build with VITE_ROOMS_URL (see header)');
+  process.exit(3);
+}
 let pass = 0, fail = 0;
 const check = (n, ok, d) => {
   ok ? pass++ : fail++;
