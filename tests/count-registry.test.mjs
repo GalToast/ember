@@ -6,7 +6,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { buildRegistry } from '../scripts/count-registry.mjs';
+import { buildRegistry, artConsistencyIssues } from '../scripts/count-registry.mjs';
 
 let pass = 0;
 const fails = [];
@@ -58,6 +58,12 @@ try {
   ok('art-registry absorbed as art source', reg.artStaged.registry?.totals?.staged === 2 && reg.artStaged.registry?.stagedCards === 2, JSON.stringify(reg.artStaged.registry));
   ok('suite counts by kind', reg.tests.journey === 2 && reg.tests.unit === 1 && reg.tests.net === 1 && reg.tests.netJourney === 1, JSON.stringify(reg.tests));
   ok('net journeys counted separately from root journeys', reg.tests.journey === 2 && reg.tests.netJourney === 1, JSON.stringify(reg.tests));
+  ok('art consistency catches linked-worktree mismatch', artConsistencyIssues(reg).length >= 1, JSON.stringify(reg.artStaged));
+  ok('art consistency accepts aligned fields', artConsistencyIssues({ artStaged: { present: true, webp: 2, byPrefix: { EXA: 2 }, registry: { stagedCards: 2, totals: { staged: 2 } } } }).length === 0);
+  ok('art consistency accepts listing fallback without registry totals', artConsistencyIssues({ artStaged: { present: true, webp: 1, byPrefix: { EXA: 1 }, registry: { source: 'art-local listing (registry absent)', present: true, webp: 1 } } }).length === 0);
+  ok('art consistency still catches listing fallback prefix mismatch', artConsistencyIssues({ artStaged: { present: true, webp: 2, byPrefix: { EXA: 1 }, registry: { source: 'art-local listing (registry absent)', present: true, webp: 2 } } }).length === 1);
+  ok('art consistency skips absent art source', artConsistencyIssues({ artStaged: { present: false, webp: 0, byPrefix: {}, registry: { stagedCards: 900, totals: { staged: 900 } } } }).length === 0);
+  ok('art consistency flags present art with missing registry', artConsistencyIssues({ artStaged: { present: true, webp: 1, byPrefix: { EXA: 1 }, registry: null } }).length === 1);
 } finally {
   rmSync(root, { recursive: true, force: true });
   rmSync(main, { recursive: true, force: true });

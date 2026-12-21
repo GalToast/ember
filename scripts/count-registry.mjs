@@ -117,6 +117,32 @@ export function buildRegistry(root = ROOT, mainTree = MAIN_TREE) {
   };
 }
 
+export function artConsistencyIssues(registry) {
+  const art = registry?.artStaged;
+  if (!art || art.present === false) return [];
+  const issues = [];
+  if (!art.registry) {
+    issues.push('artStaged.registry missing');
+    return issues;
+  }
+  const prefixTotal = Object.values(art.byPrefix ?? {}).reduce((sum, value) => sum + value, 0);
+  if (art.webp !== prefixTotal) {
+    issues.push(`artStaged.webp=${art.webp} != byPrefix sum=${prefixTotal}`);
+  }
+  // The listing fallback has no stagedCards/totals by design. Validate its
+  // internal webp/byPrefix relation above, then skip unavailable registry totals.
+  if (art.registry.source === 'art-local listing (registry absent)') return issues;
+  const stagedCards = art.registry.stagedCards;
+  const totalsStaged = art.registry.totals?.staged;
+  if (stagedCards !== totalsStaged) {
+    issues.push(`artStaged.registry.stagedCards=${stagedCards} != totals.staged=${totalsStaged}`);
+  }
+  if (art.webp !== stagedCards) {
+    issues.push(`artStaged.webp=${art.webp} != registry.stagedCards=${stagedCards}`);
+  }
+  return issues;
+}
+
 const isMain = (() => {
   try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
 })();
@@ -134,6 +160,15 @@ if (isMain) {
     try { committed = JSON.parse(readFileSync(committedPath, 'utf8')); }
     catch { console.error('counts-check: cannot read committed docs/counts-registry.json'); process.exit(1); }
     const local = JSON.parse(json);
+    const artIssues = [
+      ...artConsistencyIssues(local).map((issue) => `generated ${issue}`),
+      ...artConsistencyIssues(committed).map((issue) => `committed ${issue}`),
+    ];
+    if (artIssues.length) {
+      console.error(`counts-check: ART CONSISTENCY DRIFT (${artIssues.length} issues)`);
+      for (const issue of artIssues) console.error(`  ${issue}`);
+      process.exit(1);
+    }
     // artStaged derives from gitignored dev-box files (art-local/, the regen
     // source in the main tree): its inputs legitimately differ per checkout,
     // so it is excluded from drift comparison. decks + tests are the gate.
@@ -155,6 +190,12 @@ if (isMain) {
       process.exit(1);
     }
   } else if (process.argv.includes('--write')) {
+    const writeArtIssues = artConsistencyIssues(registry);
+    if (writeArtIssues.length) {
+      console.error(`counts-check: ART CONSISTENCY DRIFT (${writeArtIssues.length} issues)`);
+      for (const issue of writeArtIssues) console.error(`  ${issue}`);
+      process.exit(1);
+    }
     writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), json);
     console.log(`wrote docs/counts-registry.json — decks ${registry.decks.total} cards · art ${registry.artStaged.present ? registry.artStaged.webp : 'absent (gitignored)'} · journeys ${registry.tests.journey} (+net ${registry.tests.netJourney}) · unit ${registry.tests.unit} (+net ${registry.tests.net})`);
   } else {

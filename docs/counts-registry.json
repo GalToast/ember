@@ -40,7 +40,7 @@
   },
   "artStaged": {
     "present": true,
-    "webp": 800,
+    "webp": 900,
     "byPrefix": {
       "EXA": 50,
       "EXB": 50,
@@ -54,7 +54,8 @@
       "EXJ": 50,
       "EXK": 50,
       "EXL": 50,
-      "inferno": 200
+      "inferno": 200,
+      "spark": 100
     },
     "registry": {
       "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",

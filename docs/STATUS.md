@@ -5,8 +5,8 @@ switchboard within one hour on 2026-11-29, all of them true when posted and two 
 they were read. A message decays; this file is regenerated from measured facts and guarded against drift.
 
 <!-- status:head=b86a661 -->
-<!-- status:as-of=2026-12-19T20:05:00Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":800,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"02eefd9","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":800,"resolvable":800,"corpus":195,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":800}},"tests":{"journey":70,"unit":104,"net":17}} -->
+<!-- status:as-of=2026-12-21T15:58:58Z -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":900,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"e58e938","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":900,"resolvable":900,"corpus":900,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":900}},"tests":{"journey":72,"unit":117,"net":17,"netJourney":10}} -->
 
 ## State now — 2026-12-19 (measured at `4f87971`, 19:35Z; fanout-20261219-5 receipt added 20:05Z)
 
@@ -157,12 +157,12 @@ they were read. A message decays; this file is regenerated from measured facts a
   receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships only if
   it lands. (3) Real-device push delivery not tested — read-only probe run on 3 attached
   devices 2026-12-19, tag `ember-R7DQ` absent on all 3 (`tmp/fanout-20261219-5/push-probe-run.md`); needs a
-  subscribed phone on a live room + fresh partner move. (5) Staged art restored 2026-12-19 (fanout-6): `art-local/` holds 800 webp
-  (200 inferno) in `ember-work` and in the main worktree `C:/Users/HP/repos/ember` (hardlinked, 0 extra
-  disk), seeded from the 800-PNG candidate set `C:/tmp/anima-lora-800` (generated candidate dataset, not
-  proven official source art — `C:/tmp/reviews/fanout-ember-20261219/art-source-depth5.md`); `counts` and
-  `check-status` gates green (`node scripts/count-registry.mjs --check` rc=0, `node scripts/check-status.mjs`
-  4/4 ok). (4) **D1 residual — owner
+  subscribed phone on a live room + fresh partner move. (5) Staged art: `art-local/` holds 900 webp (EXA–EXL 600, inferno 200, spark 100) in
+  `ember-work` and in the main worktree `C:/Users/HP/repos/ember` as of 2026-12-21 — the 800 webp restored
+  2026-12-19 (fanout-6, from the 800-PNG candidate set `C:/tmp/anima-lora-800`, a generated candidate
+  dataset, not proven official source art — `C:/tmp/reviews/fanout-ember-20261219/art-source-depth5.md`)
+  plus the 100 `spark-*` files completed the 900 staged set; `counts` and `check-status` gates green
+  (`node scripts/count-registry.mjs --check` rc=0, `node scripts/check-status.mjs` 4/4 ok). (4) **D1 residual — owner
   design call:** tile-intro clamping is gone (`4b7f1d2`, contract-pinned), and the 7-viewport matrix shows 0
   clamp violations / no overflow / 0 errors with intro 114 px at ≥1024; the layout lab with options A/B/C is
   `docs/labs/gameshub-intro-layout-20261219.md` (+`.html`) — the lab recommends B (`minmax(150px,1fr)`,
@@ -171,9 +171,9 @@ they were read. A message decays; this file is regenerated from measured facts a
   (`f3629f4`, receipts `422784f`/`932f129`; `manualChunks` not adopted). S21 always-on cutover still waits
   on the phone hostname.
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
-  coverage 620 cards. Art registry totals: cards 1820, staged 800, resolvable 800, corpus 195; 0 staged/corpus cards outside decks.
-- **Staged art: 800 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk).
-- **Suites: 70 journey files, 104 unit suites, 17 net suites** (`npm test` unit chain: 108 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
+  coverage 620 cards. Art registry totals: cards 1820, staged 900, resolvable 900, corpus 900; 0 staged/corpus cards outside decks.
+- **Staged art: 900 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk; EXA–EXL 600, inferno 200, spark 100).
+- **Suites: 72 journey files, 117 unit suites, 17 net suites** (`npm test` unit chain: 121 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
   `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
   imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).
