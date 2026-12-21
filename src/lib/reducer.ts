@@ -384,6 +384,42 @@ export function reducer(state: State, event: Event): State {
     }
 
 
+    case 'PTP_NEXT': {
+      // Pass-the-phone private draws are reducer transitions: count, draw index,
+      // seen list, love balance and cardId change together, and the card is hidden
+      // behind the private screen instead of the public play card.
+      const c = draw(
+        state.night.mode,
+        state.night.decks,
+        state.persisted.retired,
+        state.night,
+        undefined,
+      );
+      if (!c) return endNight(state);
+      const night: NightState = {
+        ...state.night,
+        count: state.night.count + 1,
+        drawIndex: state.night.drawIndex + 1,
+        seen: [...state.night.seen, c.id],
+        cardId: c.id,
+      };
+      trackLove(night, c);
+      return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
+    }
+
+    case 'PTP_DONE': {
+      // The private card has been read; the phone passes to the other player.
+      // cardId intentionally stays at the last dealt card so a mid-handoff resume
+      // lands on the handoff screen instead of looking like a dead night.
+      if (state.screen.type !== 'private') return state;
+      const turn = state.night.turn === 'a' ? 'b' : 'a';
+      return {
+        ...state,
+        night: { ...state.night, turn },
+        screen: { type: 'handoff', turn, ptp: true },
+      };
+    }
+
     case 'PTP_EXIT':
       // Leaving pass-the-phone mid-night. The exit button used to fire NEXT, which
       // the reducer refuses outside 'play' — so "Leave private mode" was a dead

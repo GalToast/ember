@@ -69,6 +69,8 @@ export type Event =
   | { type: 'END' }
   | { type: 'HOME' }
   | { type: 'PTP_EXIT' }
+  | { type: 'PTP_NEXT' }
+  | { type: 'PTP_DONE' }
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }
