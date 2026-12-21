@@ -68,6 +68,10 @@ export type Event =
   | { type: 'RELEASE_SPEND' }
   | { type: 'END' }
   | { type: 'HOME' }
+  | { type: 'BROWSE' }
+  | { type: 'BROWSE_CLOSE' }
+  | { type: 'CUSTOM' }
+  | { type: 'CUSTOM_CLOSE' }
   | { type: 'PTP_EXIT' }
   | { type: 'PTP_NEXT' }
   | { type: 'PTP_DONE' }

@@ -763,6 +763,22 @@ export function reducer(state: State, event: Event): State {
     case 'HOME':
       return { ...state, screen: { type: 'setup' } };
 
+    case 'BROWSE':
+      if (state.screen.type === 'browse') return state;
+      return { ...state, screen: { type: 'browse' } };
+
+    case 'BROWSE_CLOSE':
+      if (state.screen.type === 'setup') return state;
+      return { ...state, screen: { type: 'setup' } };
+
+    case 'CUSTOM':
+      if (state.screen.type === 'custom') return state;
+      return { ...state, screen: { type: 'custom' } };
+
+    case 'CUSTOM_CLOSE':
+      if (state.screen.type === 'setup') return state;
+      return { ...state, screen: { type: 'setup' } };
+
     case 'SET_STAGE_MODE':
       return { ...state, stageMode: event.value };
 

@@ -60,6 +60,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/safeword-fuzz.test.mjs'],
   ['tests/release-reducer.test.mjs'],
   ['tests/resume-reducer.test.mjs'],
+  ['tests/reducer-screen.test.mjs'],
   ['tests/apk-path.test.mjs'],
   ['tests/journey-runner-filter.test.mjs'],
   ['tests/journey-orphan-guard.test.mjs'],
