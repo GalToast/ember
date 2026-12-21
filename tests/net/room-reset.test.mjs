@@ -18,9 +18,11 @@ import {
   append,
   liveEvents,
   viewFor,
+  since,
   bothSeated,
   REDACTED,
 } from '../../src/lib/net/room.ts';
+import { revealTarget } from '../../src/lib/net/games/signal-room.ts';
 import {
   project as tradeProject,
   sendRanking,
@@ -185,6 +187,85 @@ check('after concurrent resets both seats are fresh', viewA.phase === 'rank' && 
   check('after the reset seat a is fresh', va.roundIndex === 0 && !va.done && va.total === 0 && va.phase === 'draw', { idx: va.roundIndex, phase: va.phase, total: va.total, done: va.done });
   check('after the reset seat b is fresh', vb.roundIndex === 0 && !vb.done && vb.total === 0 && vb.phase === 'waiting', { idx: vb.roundIndex, phase: vb.phase, total: vb.total, done: vb.done });
   check('no stale shape or band leaks into the new round', vb.round.copy === null && vb.round.band === null && vb.round.shape === null, vb.round);
+}
+
+// ---- 6. reveal payloads across a reset: no old-round secret on the partner wire ---------------
+{
+  const tt = loopbackTransport();
+  const code3 = await tt.create();
+  await tt.join(code3, 'a', 'dev-a');
+  await tt.join(code3, 'b', 'dev-b');
+  const RA = new RoomClient(tt, code3, 'a', 'dev-a');
+  const RB = new RoomClient(tt, code3, 'b', 'dev-b');
+  const target = { heat: 7, spice: 4, crunch: 2 };
+
+  check('signal secret is accepted', (await RA.send('secret', { round: 0, target })).ok);
+  await RB.catchUp();
+  check('the partner wire hides the secret target before the reveal', !JSON.stringify(RB.events).includes('"heat":7'), RB.events);
+
+  const rev = revealTarget('a', 0, target);
+  check('signal reveal is accepted', (await RA.send(rev.type, rev.payload)).ok);
+  await RB.catchUp();
+  check('the partner sees the reveal payload before the reset', JSON.stringify(RB.events).includes('"heat":7'));
+  const liveRoom = tt.get(code3);
+  const liveView = viewFor(liveRoom, 'b');
+  check('current-round reveal payload is visible to the partner view', liveView.log[1].payload?.target?.heat === 7 && JSON.stringify(since(liveView, 0)).includes('"heat":7'));
+
+  check('reset after a reveal is accepted', (await RB.send('reset', {})).ok);
+  await RA.catchUp();
+  await RB.catchUp();
+  const roomAfter = tt.get(code3);
+  const partnerView = viewFor(roomAfter, 'b');
+  check('after reset the old secret is a tombstone for the partner', partnerView.log[0].payload === REDACTED, partnerView.log[0].payload);
+  check('after reset the old reveal payload is a tombstone for the partner', partnerView.log[1].payload === REDACTED, partnerView.log[1].payload);
+  check(
+    'after reset neither viewFor nor since(view,0) carries the old token',
+    !JSON.stringify(partnerView).includes('"heat":7') && !JSON.stringify(since(partnerView, 0)).includes('"heat":7'),
+  );
+  // an async partner catching up from cursor 0 on the post-reset room receives no old token
+  const fresh = new RoomClient(tt, code3, 'b', 'dev-b');
+  const pulled = await fresh.catchUp();
+  check('a fresh client catching up from cursor 0 sees no old reveal token', !JSON.stringify(pulled).includes('"heat":7') && !JSON.stringify(fresh.events).includes('"heat":7'));
+  // the author still sees its own reveal payload after the reset
+  const authorView = viewFor(roomAfter, 'a');
+  check('the author still sees its own reveal payload after reset', authorView.log.some((e) => e.type === 'reveal' && e.payload?.target?.heat === 7));
+
+  // a new-round reveal publishes the new payload and does not resurrect the old one
+  const target2 = { heat: 1, spice: 9, crunch: 5 };
+  check('new-round secret is accepted', (await RA.send('secret', { round: 1, target: target2 })).ok);
+  const rev2 = revealTarget('a', 1, target2);
+  check('new-round reveal is accepted', (await RA.send(rev2.type, rev2.payload)).ok);
+  const roomNew = tt.get(code3);
+  const partnerNew = viewFor(roomNew, 'b');
+  const partnerNewDump = JSON.stringify(partnerNew);
+  const partnerNewCatchup = JSON.stringify(since(partnerNew, 0));
+  check('new-round reveal publishes the new payload to the partner', partnerNewDump.includes('"spice":9'));
+  check('new-round reveal does not resurrect the pre-reset payload', !partnerNewDump.includes('"heat":7') && !partnerNewCatchup.includes('"heat":7') && partnerNewCatchup.includes('"spice":9'));
+  const fresh2 = new RoomClient(tt, code3, 'b', 'dev-b');
+  const pulled2 = await fresh2.catchUp();
+  check('fresh catch-up from 0 has only the new reveal payload', JSON.stringify(pulled2).includes('"spice":9') && !JSON.stringify(fresh2.events).includes('"heat":7'));
+}
+
+// ---- 7. async partner offline across secret + reveal + reset: catch-up carries no old payload ----
+{
+  const tt = loopbackTransport();
+  const code4 = await tt.create();
+  await tt.join(code4, 'a', 'dev-a');
+  await tt.join(code4, 'b', 'dev-b');
+  const RA = new RoomClient(tt, code4, 'a', 'dev-a');
+  const RB = new RoomClient(tt, code4, 'b', 'dev-b'); // never pulls until after the reset
+  const target = { heat: 8, spice: 3, crunch: 6 };
+  check('offline-partner room accepts the secret', (await RA.send('secret', { round: 0, target })).ok);
+  const rev = revealTarget('a', 0, target);
+  check('offline-partner room accepts the reveal', (await RA.send(rev.type, rev.payload)).ok);
+  check('offline-partner room accepts the reset', (await RA.send('reset', {})).ok);
+
+  const pulled = await RB.catchUp();
+  check('the offline partner catch-up carries no old secret token', !JSON.stringify(pulled).includes('"heat":8') && !JSON.stringify(RB.events).includes('"heat":8'));
+  const revealEv = pulled.find((e) => e.type === 'reveal');
+  check('the reveal event arrives as a tombstone, not a payload', revealEv?.payload === REDACTED, revealEv?.payload);
+  check('the offline partner view and since(0) carry no old token', !JSON.stringify(viewFor(tt.get(code4), 'b')).includes('"heat":8') && !JSON.stringify(since(viewFor(tt.get(code4), 'b'), 0)).includes('"heat":8'));
+  check('the author still sees its own secret on the offline-partner room', JSON.stringify(viewFor(tt.get(code4), 'a')).includes('"heat":8'));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -175,19 +175,30 @@ function nextTurn(room: Room, event: RoomEvent): Seat | null {
  *
  * Other seats' `secret` events keep their envelope (so the UI can show "they have chosen") but lose the payload
  * unless that seat has since been revealed in the current round. A reset is the round boundary: pre-reset secrets
- * stay tombstones even after a later reveal. This is the function the transport calls — nothing else should ever
- * hand a log to a client.
+ * stay tombstones even after a later reveal.
+ *
+ * A `reveal` event also carries the secret itself (Signal's target, Hot & Cold's point, Blind Draw's stroke), so
+ * another seat's reveal payload is withheld before the current round's boundary too: after a reset the old payoff
+ * must not leak back onto the partner's wire (view or `since` catch-up). The author keeps its own payloads.
+ * This is the function the transport calls — nothing else should ever hand a log to a client.
  */
 export function viewFor(room: Room, seat: Seat): Room {
-  let roundStart = 0;
+  let roundBoundary = -1;
   for (let i = 0; i < room.log.length; i++) {
-    if (room.log[i].type === 'reset') roundStart = i;
+    if (room.log[i].type === 'reset') roundBoundary = i;
   }
   const log = room.log.map((e, i) => {
-    if (e.type !== 'secret') return e;
-    if (e.seat === seat) return e;
-    if (i >= roundStart && room.revealedSeats.includes(e.seat)) return e; // revealed this round: safe to publish in full
-    return { ...e, payload: REDACTED };
+    if (e.type === 'secret') {
+      if (e.seat === seat) return e;
+      if (i > roundBoundary && room.revealedSeats.includes(e.seat)) return e; // revealed this round: safe to publish in full
+      return { ...e, payload: REDACTED };
+    }
+    if (e.type === 'reveal') {
+      if (e.seat === seat) return e; // the author's own payload (and its secret) is theirs to see
+      if (i > roundBoundary && room.revealedSeats.includes(e.seat)) return e; // current-round reveal: the payoff
+      return { ...e, payload: REDACTED }; // a pre-reset reveal carries a secret the reset made unrevealable
+    }
+    return e;
   });
   return { ...room, log };
 }
