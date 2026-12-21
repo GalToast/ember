@@ -12,8 +12,17 @@
  * record family. Export rides Privacy's ember.* dump automatically; the
  * room store has no copy (store parity waits on the host decision).
  */
-import { CATEGORIES, type CascadeState, type Category } from './minigames/cascade.ts';
+import type { CascadeState, Category } from './minigames/cascade.ts';
 import { noteStorageWrite } from './storage-health.ts';
+
+/**
+ * The six Cascade category ids, mirrored from cascade.ts's CATEGORIES so this
+ * eager module does not drag the whole minigame engine into the first-paint
+ * chunk (only Cascade screens need it, and they are all lazy screens).
+ * Parity is pinned by tests/themes.test.mjs: every category from
+ * cascade.ts's CATEGORIES must survive sanitizeNames/recordRun.
+ */
+const CATEGORIES: Category[] = ['money', 'family', 'time', 'mess', 'play', 'work'];
 
 export const THEMES_KEY = 'ember.themes';
 

@@ -5,7 +5,6 @@
   import AgeGate from './components/AgeGate.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
-  import PauseOverlay from './components/PauseOverlay.svelte';
   import { loadSeeds, saveSeeds, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { tick } from 'svelte';
@@ -115,6 +114,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() || setupBegun ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
   let ageOk = $state(ageConfirmed());
   $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); });
+  // Pause overlay is a rare mid-play surface, so it rides a lazy chunk; preload
+  // it when a night enters play so the first pause is instant, and fetch it the
+  // moment pause engages (covers the button, visibility auto-pause, and safeword
+  // paths before the preload lands).
+  $effect(() => { if (screen === 'play') void loadLazy('pause'); });
+  $effect(() => { if (paused) void loadLazy('pause'); });
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
@@ -828,16 +833,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {/if}
     </nav>
     {#if paused}
-      <PauseOverlay
+      {#if lazyComp.pause}{@const PauseLazy = lazyComp.pause}<PauseLazy
         recapArc={recapArc}
         recapLine={recapLine}
         recapKept={recapKept}
         keeper={night.keeper ?? null}
         pauseOutcomesSentences={pauseOutcomesSentences}
-        onkeeperpick={(cardId) => dispatch({ type: 'KEEPER_PICK', cardId })}
+        onkeeperpick={(cardId: string) => dispatch({ type: 'KEEPER_PICK', cardId })}
         onkeeperclear={() => dispatch({ type: 'KEEPER_CLEAR' })}
         onresume={togglePause}
-      />
+      />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
     {/if}
   </main>
 {:else if screen === 'games'}

@@ -3,6 +3,7 @@
  * Run: node --experimental-strip-types --no-warnings tests/themes.test.mjs
  */
 import { recordRun, sanitizeNames, themeLines, loadThemes, saveThemes, clearThemes, THEMES_KEY } from '../src/lib/themes.ts';
+import { CATEGORIES as CASCADE_CATEGORIES } from '../src/lib/minigames/cascade.ts';
 
 let pass = 0;
 const fails = [];
@@ -51,5 +52,23 @@ ok('clear removes the record', localStorage.getItem(THEMES_KEY) === null);
 // next-50 #19: saveThemes failure wiring is covered in game.test.mjs
 // (storageHealth lives in game.svelte.ts, which strip-types cannot load
 // extensionless — the esbuild-bundled harness owns that assertion).
+
+// chunk-budget pin: themes.ts mirrors cascade.ts's CATEGORIES as a local constant
+// so the eager themes module doesn't drag the Cascade engine into the first-paint
+// chunk. If cascade.ts ever adds a category, this fails and the mirror list in
+// themes.ts must be updated together.
+const mirroredAll = recordRun(
+  {},
+  {
+    split: Object.fromEntries(CASCADE_CATEGORIES.map((c) => [c, 1])),
+    agreed: Object.fromEntries(CASCADE_CATEGORIES.map((c) => [c, 1])),
+  },
+);
+ok(
+  `themes CATEGORIES mirror covers all ${CASCADE_CATEGORIES.length} cascade categories`,
+  CASCADE_CATEGORIES.length > 0 && CASCADE_CATEGORIES.every((c) => mirroredAll[c]?.split === 1 && mirroredAll[c]?.agreed === 1),
+  JSON.stringify(Object.keys(mirroredAll)),
+);
+
 console.log(fails.length === 0 ? `\nTHEMES PASS (${pass} checks)` : `\nTHEMES FAIL (${fails.length})`);
 process.exit(fails.length === 0 ? 0 : 1);

@@ -5,7 +5,7 @@ import type { Component } from 'svelte';
  * Bundle A-slice: secondary screens load on first visit instead of riding the
  * first-paint chunk. Eager path stays Mesh/Setup/Splash/Card/Icon in App.
  */
-export type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record';
+export type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record' | 'pause';
 
 export const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<any> }>> = {
   browse: () => import('../components/Browse.svelte'),
@@ -19,6 +19,9 @@ export const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<an
   wheel: () => import('../components/Wheel.svelte'),
   privacy: () => import('../components/Privacy.svelte'),
   record: () => import('../components/Kept.svelte'),
+  // Overlay shown only mid-play (pause menu) — rides a lazy chunk like the
+  // secondary screens instead of the first-paint entry chunk.
+  pause: () => import('../components/PauseOverlay.svelte'),
 };
 
 export const lazyComp = $state<Partial<Record<LazyKey, Component<any>>>>({});
