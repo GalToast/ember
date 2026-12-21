@@ -97,6 +97,23 @@ const timedCard = [{
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  // Short-phone play surface: setup has its own 320x568 fit gate; this keeps the live night's
+  // topbar and primary dock controls on-screen too. Every control keeps the 44px touch floor.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await start(page);
+  const shortPlay = await page.evaluate(() => {
+    const controls = [...document.querySelectorAll('.topbar button, .dock button')];
+    const bad = controls.map((el) => {
+      const r = el.getBoundingClientRect();
+      const name = el.getAttribute('data-testid') || el.getAttribute('aria-label') || el.textContent.trim() || el.tagName;
+      return { name, x: Math.round(r.x), right: Math.round(r.right), y: Math.round(r.y), bottom: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) };
+    }).filter((r) => r.x < 0 || r.right > innerWidth || r.y < 0 || r.bottom > innerHeight || r.w < 44 || r.h < 44);
+    return { count: controls.length, bad };
+  });
+  check('320x568: every play control stays on screen at the 44px floor', shortPlay.bad.length === 0, JSON.stringify(shortPlay));
+  await page.evaluate(() => localStorage.clear());
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // Consent + heat preflight.
   await fresh(page);
   check('edge defaults to 6', (await page.getByTestId('heat-matrix-track').getAttribute('aria-valuenow')) === '6');
