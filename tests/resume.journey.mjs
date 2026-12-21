@@ -123,6 +123,27 @@ await page.waitForFunction((before) => { const el = document.querySelector('[dat
   });
   console.log('(dev-path import report, nonzero only in dev server:', cardCount, ')');
 
+  // 7. first-night reload BEFORE first deal must not reset to splash:
+  // names persisted on edit -> boot lands on setup with names intact.
+  {
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p2 = await ctx2.newPage();
+    await p2.goto(BASE, { waitUntil: 'networkidle' });
+    await p2.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await p2.reload({ waitUntil: 'networkidle' });
+    await stepThroughSplash(p2);
+    await p2.getByTestId('name-a').fill('Robin');
+    await p2.getByTestId('name-b').fill('Casey');
+    await p2.waitForTimeout(300); // persist-on-edit fires
+    await p2.reload({ waitUntil: 'networkidle' });
+    await p2.waitForTimeout(600);
+    const splashShown = await p2.getByTestId('begin').count() > 0;
+    check('mid-first-night-setup reload does NOT land on splash', !splashShown);
+    const nameA = await p2.getByTestId('name-a').inputValue().catch(() => '');
+    check('entered names survive the reload', nameA === 'Robin', `name-a="${nameA}"`);
+    await ctx2.close();
+  }
+
   console.log(fail === 0 ? '\nJOURNEY PASS' : `\nJOURNEY FAIL (${fail})`);
   await browser.close();
   process.exit(fail ? 1 : 0);
