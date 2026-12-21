@@ -349,18 +349,6 @@
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
   .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
-
-  /* Narrow portrait phones (e.g. 320x568 iPhone 5/SE): the base min(92vw, 68vmin) clamps
-     to 68*320=217px — too narrow for the meta row + prompt. Use 92vw (294px) instead,
-     with a sane cap so it doesn't grow unbounded on slightly wider phones. */
-  @media (max-width: 360px) and (orientation: portrait) {
-    .card {
-      width: min(92vw, 340px);
-      padding: clamp(16px, 3.5vmin, 32px) clamp(16px, 3vmin, 28px);
-    }
-    .hairline { left: 16px; right: 16px; }
-  }
-
   .hairline {
     position: absolute;
     top: 0; left: 24px; right: 24px;
@@ -452,21 +440,6 @@
      being dimmed behind a fade. Compact form keeps the number - which is the actual information. */
   .card.texty :global(.band) {
     height: clamp(48px, 12%, 80px);
-  }
-  /* Texty cards: the motif band is compressed; keep the SVG inside the band so it doesn't
-     overflow (scrollHeight > clientHeight) even though overflow:hidden clips it visually. */
-  .card.texty :global(.band.motif svg),
-  .card.texty :global(.band.motif.compact svg) {
-    width: auto !important;
-    height: 100% !important;
-    max-width: 100% !important;
-  }
-  /* Non-texty cards: motif band is taller (56px min) but SVG at 34% width still overflows;
-     constrain it to the band height as well. */
-  .card:global(.deal):not(.texty) :global(.band.motif svg) {
-    width: auto !important;
-    height: 100% !important;
-    max-width: 100% !important;
   }
 
 .card.texty .timer {
