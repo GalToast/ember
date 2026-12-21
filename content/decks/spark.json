@@ -54,7 +54,7 @@
       "type": "ice",
       "level": 1,
       "text": "Describe your dream Sunday in exactly three words. No explaining.",
-      "soften": "Describe your dream Sunday in three words. No explaining — 'pancakes, hammock, you' is a complete answer.",
+      "soften": "Describe your dream Sunday in three words. No explaining.",
       "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch shape at y=85, (55,75) and (145,75), each with a thought-bubble cloud at (55,40) and (145,40) containing three tiny icon shapes; @keyframes dreamSunday 4.5s: bubbles form sequentially at 0.8s/1.8s/2.8s with 3-unit pop scale, icons pulse 1.2x at each word (1.5s/2.5s/3.5s), both figures nod 2 units at 4s, bubbles fade at 4.2s, ease-in-out loop."
@@ -739,7 +739,7 @@
       "type": "ice",
       "level": 1,
       "text": "Morning person, night person, or chaos person — where do you land this week?",
-      "soften": "Morning person, night person, or chaos person — where do you land this week? This week only; next week gets a recount.",
+      "soften": "Morning person, night person, or chaos person — where do you land this week?",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: one silhouette, three icon glyphs cycling — sun, moon, lightning; @keyframes chrono-type: 0%/100% sun glyph at center (rotate 360deg over 4s), 33% crossfade to moon (scale pulse), 66% crossfade to lightning (jagged path animate), figure head tilts toward each (rotate ±6deg at neck) in sync; 4s, ease-in-out, seamless loop."
     },
@@ -769,7 +769,7 @@
       "type": "ice",
       "level": 1,
       "text": "What song instantly improves your mood when it comes on?",
-      "soften": "Name the song that instantly improves your mood. Play thirty seconds, minimum volume of commitment.",
+      "soften": "Name the song that instantly improves your mood.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 130: two silhouettes relaxed, a music-note glyph group floats between them; @keyframes mood-lift: notes translateY in a gentle arc (-12 units peak) over 3.2s ease-in-out with staggered delays (0, 0.4s, 0.8s), both torsos sway translateX ±3 units synced to the middle note, warm coral fill on notes pulses with each arc apex; seamless loop at the lowest note position."
     },
@@ -1033,7 +1033,7 @@
       "type": "ice",
       "level": 1,
       "text": "Morning playlist, evening playlist, or chaos playlist — which one are you today?",
-      "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today? The playlist can change hourly, like weather.",
+      "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today?",
       "love": "gifts",
       "art_spec": "SVG viewBox 0 0 200 120: two reclining silhouettes sharing earbud cords (two bezier paths from a central device rect at 100,90 to each ear); waveform glyphs (three rect bars) pulse at device center scaleY 0.3→1.2 synced to a 3-bar loop; female head sways translateX ±4 rotate ±3deg at neck (85,50) on beat 0%, 33%, 66%; male (115,50) mirrors with 0.4s delay; warm gold #E8B87C waveforms, deep walnut #2B1D12 bodies; 3s linear waveform with ease-in-out sway, seamless."
     },

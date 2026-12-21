@@ -223,7 +223,7 @@
       "type": "truth",
       "level": 3,
       "text": "Describe the kind of tension you most want to build between you tonight.",
-      "soften": "Describe the kind of tension you'd most like to build tonight — distance, pause, or nearness. One kind, done well.",
+      "soften": "Describe the kind of tension you'd most like to build tonight — distance, pause, or nearness.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes sitting close but not touching, a tension-thread group spanning the gap between their nearest hands (transform-origin each fingertip 90,85 and 110,85); @keyframes build-tension: 0%/100% stroke-dasharray(4,8) stroke-dashoffset(0) opacity(0.3), 40% stroke-dasharray(2,4) stroke-dashoffset(12) opacity(0.7) thread tightens and vibrates, 70% stroke-dasharray(1,2) stroke-dashoffset(20) opacity(0.9) nearly solid, 90% hold; 4.5s, ease-in-out, loop resets on the loose thread."
     },
@@ -492,7 +492,7 @@
       "type": "truth",
       "level": 3,
       "text": "What kind of thunderstorm-and-candles atmosphere makes you want to stay in and get closer?",
-      "soften": "Describe the thunderstorm-and-candles mood that makes you want to stay in, closer.",
+      "soften": "Describe the thunderstorm-and-candles atmosphere that makes you want to stay in and get closer.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: interior silhouettes, window rect at left with rain streak paths (translateY loop, 1.2s linear); two figures on a sofa group transform-origin at shared hip center (100,85); candle glyph at center pulses scale 1→1.15 (opacity sync) throughout; @keyframes storm-pull: her torso leans into him translateX(-6 units) 0-40%, his arm wraps (rotate(-18deg) at shoulder) 45-80%, both head groups tilt to the window at lightning flash frames (scale pulse on candle) 30% and 75%; 4s, ease-in-out, loop resets on the lean."
     },
@@ -502,7 +502,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them one place on your body that always softens when their hands spend time there.",
-      "soften": "Tell them one place on your body that always softens when their hands spend time there. Point it out; hands can investigate kindly.",
+      "soften": "Tell them one place on your body that always softens when their hands spend time there.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette supine, male hand group at her lower back transform-origin at wrist pivot (95,95); @keyframes soft-spot: hand translates slow circles translateX ±5, translateY ±4 0-55%, at 60% fingers splay (scaleX(1.2) on finger paths) and press slightly deeper (translateY 3 units), her hip group bucks upward translateY(-5 units) 62-75% as a warm-glow ring (stroke-dasharray pulse) expands at the contact point; 3.6s, ease-in-out, seamless loop."
     },
@@ -522,7 +522,7 @@
       "type": "truth",
       "level": 4,
       "text": "Describe the most lingering way you want to be touched right after a shared shower while skin is still warm.",
-      "soften": "Describe the most lingering way you want to be touched right after a shared shower, skin still warm. Warm skin, slow hands, no rushing the cooldown.",
+      "soften": "Describe the most lingering way you want to be touched right after a shared shower, skin still warm.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two damp silhouettes standing, towel rect draped over her shoulders; his hand group transform-origin at palm pivot (100,80) starts at her wet hair (translateY -10 units), @keyframes post-shower: hand slides down neck to shoulder 0-30% (translateY 18 units), lingers at collarbone 35-65% (zero translate, finger paths pulse scale 1.02), continues down arm to wrist 70-95% (translateY 30 units), her head group tilts back (rotate(6deg)) throughout; 4s, ease-in-out, loop resets at hair."
     },
@@ -751,7 +751,7 @@
       "type": "topic",
       "level": 3,
       "text": "Talk about the kind of post-shower or late-night skin-to-skin energy that feels most comforting to both of you.",
-      "soften": "Talk about the post-shower, late-night skin-to-skin energy that feels most comforting to both of you. Comfort is the headline; closeness is the method.",
+      "soften": "Talk about the post-shower, late-night skin-to-skin energy that feels most comforting to both of you.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes post-shower suggested by water droplet paths on skin (translateY 20 units over 2s linear loop), seated close; @keyframes skin-talk: speech bubbles alternate opacity at 30%/70%, 4s ease-in-out; warm dark palette #1a1418/#5e4a6b/#c8b0d9, steam haze overlay, damp skin highlights."
     },
@@ -761,7 +761,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary.",
-      "soften": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary, for you. Charged ordinary is the best kind.",
+      "soften": "Share what makes a kitchen or hallway moment suddenly feel charged instead of ordinary, for you.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: kitchen silhouette suggested by counter line at y=110, two figures at hallway threshold; @keyframes charged-moment: 0%/100% slight lean translateX(2), 40% pause hold eye-contact (head groups rotate ±3deg at neck pivots), 80% micro-shift closer translateX(6), 3.8s ease-in-out; warm dark palette #1f1208/#7d4622/#e8b86c, doorway light spill gradient."
     },
@@ -836,7 +836,7 @@
       "type": "truth",
       "level": 3,
       "text": "Tell them about a time a simple cheek touch with their thumb stayed with you longer than expected.",
-      "soften": "Tell them about a thumb brush on your cheek that stayed with you. Small change, big interest.",
+      "soften": "Tell them about a time a simple thumb brush on your cheek stayed with you longer than expected.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: female face silhouette turned slightly, male thumb path pressing her cheekbone, transform-origin at his thumb base (115,62); @keyframes thumb-memory: 0%/100% translateX(0) scaleY(1), 35% translateX(-6 units) scaleY(1.15) thumb dragging slow across the apple, 55% hold pressure (rotate(3deg) on cheek path), 80% lift away translateY(-8 units); palette #1e1212 #402222 #c87a5a; 3s, ease-in-out, seamless loop."
     },
@@ -866,7 +866,7 @@
       "type": "truth",
       "level": 3,
       "text": "What does it feel like when they watch you get ready and you notice?",
-      "soften": "Describe being watched while you get ready, and noticing it.",
+      "soften": "Describe what it feels like when they watch you get ready and you notice.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette at a mirror (vertical rect at x=140, scaleX(-1) reflection group opacity 0.4), male silhouette behind her watching, his head group transform-origin at (165,55); @keyframes watched-dress: 0%/100% rotate(0deg), 30% rotate(-5deg) his gaze tracking her hand lifting to her hair, 55% her reflection catches his eyes (reflection head group rotate(3deg)), 80% she pauses mid-motion feeling seen; palette #151010 #351a1a #c07040; 3.8s, ease-in-out, seamless loop."
     },
@@ -1092,7 +1092,7 @@
       "type": "topic",
       "level": 3,
       "text": "Share what lazy-Sunday-morning energy needs in order to stay unbroken.",
-      "soften": "Share what lazy-Sunday energy needs to stay unbroken.",
+      "soften": "Share what lazy-Sunday-morning energy needs in order to stay unbroken.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes tangled in a soft sheet path, warm morning light glyph at top edge; female head on male chest, male arm group draped over her; @keyframes lazy-morning: 0%/100% static pose, 30% her hand traces up his arm translateY(-12 units), 50% he stirs rotate(3deg) at shoulder and pulls her closer translateX(-5 units), 70% shared slow breath glyph rises from between them, 90% settle back to sleep pose; 4.4s, ease-in-out, loop resets imperceptibly."
     },
@@ -1102,7 +1102,7 @@
       "type": "topic",
       "level": 3,
       "text": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen.",
-      "soften": "Discuss your small rituals — hair, hands, shoulders — that make moments feel chosen. Name yours.",
+      "soften": "Discuss the small physical rituals — hair, hands, shoulders — that make ordinary moments feel chosen.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side by side, female hand group in his hair (transform-origin wrist (95,38)), male hand on her shoulder (transform-origin wrist (105,48)); @keyframes ritual-touch: 0-25% her fingers comb translateX ±6 units through hair, 30-55% his thumb strokes translateY ±4 units on shoulder, 60-85% both hands move simultaneously in mirrored rhythm, 90% hands rest palms flat; 3.8s, ease-in-out, seamless loop."
     }

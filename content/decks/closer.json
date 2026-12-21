@@ -459,7 +459,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one question about us you've been quietly curious about but haven't asked yet?",
-      "soften": "Ask one question about us you've been quietly curious about. It's safe to ask; it's also safe to downgrade it to a smaller one.",
+      "soften": "Ask one question about us you've been quietly curious about.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 130: pair side-by-side on a low wall, gap between them; a small lantern glyph floats in the gap, light cone paths fanning up; @keyframes quiet-question: 0%/100% lantern opacity 0.6, 35% opacity 1.0 cones widen (scaleX 1.2), 65% male head group rotates 4deg toward her (neck pivot 85,50), 85% she turns 3deg back; 3.4s, ease-in-out, loop resets on dimming light."
     },
@@ -822,7 +822,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is the compliment from them you still remember most clearly?",
-      "soften": "Recall the compliment from them you still remember most clearly. Say it back, kindly, so they hear it again.",
+      "soften": "Recall the compliment from them you still remember most clearly.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: one silhouette speaking, one listening — speaker transform-origin chest (70,70), listener (130,70); @keyframes remembered-compliment: 0%/100% neutral, 15% speaker hand gestures (wrist rotate 12deg, translateX 8 units), a warm star-glyph emits from speaker mouth (translateY -15 units, scale 0 to 1.2), 35% star settles on listener chest (opacity pulse), 50% listener hand covers the star (translateX -10 units, translateY -5 units), 65% listener head bows gently (neck rotate 10deg), 80% star glows brighter (scale 1.4) as speaker smiles (mouth path curve), 90% both chests warm-glow pulse in sync; 3.6s, ease-in-out, seamless loop."
     },
@@ -842,7 +842,7 @@
       "type": "truth",
       "level": 2,
       "text": "How do you feel about phones at dinner or during focused time together?",
-      "soften": "Say how you feel about phones at dinner. One gentle house rule?",
+      "soften": "Share how you feel about phones at dinner or during focused time together.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two figures seated at a small dinner table, plates and two glasses between them; a phone lies face-down at the table edge, its screen dim; one figure gestures open-handed while the other leans in, chin on palm. @keyframes phonesDown: 0-30% the phone's glow fades to nothing, 30-60% the leaning figure's chin rests on the palm, 60-85% the speaker's hand opens in a small circle, 85-100% both settle into a warm shared glow that resets. 4.5s ease-in-out infinite, candle-warm light, deep plum background, no lettering."
     },
@@ -852,7 +852,7 @@
       "type": "truth",
       "level": 2,
       "text": "What is one secret dream you've been carrying that you haven't fully shared yet?",
-      "soften": "Share a secret dream at headline depth. Half-told counts.",
+      "soften": "Share a secret dream you've been carrying at a comfortable depth — headline version welcome.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: reclined figure on left, seated listener on right, deep umber background (#1a0d04); dream glyph — small luminous origami bird (path, fill #ffb340aa) — rises from reclined figure's chest (transform-origin at sternum 85,55); @keyframes dream-rise: 0%/100% translateY(0) scale(0.6) opacity(0), 20% opacity(1) scale(1), 60% translateY(-35 units) rotate(12deg) trailing particle puffs, 85% listener's hand opens (finger paths rotate -8deg at knuckles) catching the bird gently, 100% bird rests in palm glowing; 4.2s, ease-in-out, seamless loop via particle fade."
     },
@@ -1012,7 +1012,7 @@
       "type": "ice",
       "level": 2,
       "text": "How do you know you're in a good headspace for a deeper conversation?",
-      "soften": "Describe your signals for a good headspace for deeper talk.",
+      "soften": "Describe how you know you're in a good headspace for a deeper conversation — your signals, kindly readable.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two profiles facing, a thought-bubble glyph above each containing a calm-wave path (sinusoidal); @keyframes headspace: 0% waves turbulent (high amplitude), 40% waves smooth to gentle rolls (amplitude halves), 60% a check-glyph blooms in each bubble, 80% both figures' shoulders drop (translateY(3 units) relax), 100% matches 0% turbulence; 3.6s, ease-in-out, loop resets on the exhale frame."
     },
@@ -1052,7 +1052,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share what a future-home negotiation would need to include so both of you feel heard.",
-      "soften": "Name three needs each for a future-home negotiation where both feel heard.",
+      "soften": "Sketch what a future-home negotiation would need to include so both of you feel heard.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two figures before a house-frame path (dashed outline), each holds a brick-glyph; @keyframes negotiate-home: 0% bricks at sides, 25% both step forward placing bricks onto frame base (translateY to 85,70), 50% frame solidifies (stroke-dashoffset fills), 70% a door-path appears at center, both turn toward it (head rotate), 90% warm light spills from door (radial gradient scale); 4.2s, ease-in-out, loop resets to empty frame."
     }

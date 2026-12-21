@@ -181,7 +181,7 @@
         "dirty-talk"
       ],
       "text": "Name one brand-new way to wreck each other you'd invent together just to see who breaks first.",
-      "soften": "Invent a playful way to wreck each other — silly counts. Who breaks first?",
+      "soften": "Invent one new playful way to wreck each other together — just to see who breaks first.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: entwined silhouettes, her wrists bound to headboard (static band paths), his hip group transform-origin (100,75); @keyframes invented-wreck: 0%/100% translateX(0), 20% translateX(18) novel angle thrust, 40% rotate(-4deg) hip swivel new trajectory, 60% translateX(-12) withdraw, 80% translateX(16) second invention; a spark glyph pulses at join point each new angle; 3.6s, ease-in-out, seamless."
     },
@@ -409,7 +409,7 @@
         "dirty-talk"
       ],
       "text": "Share the filthiest sensory idea either of you has ever wanted to try on the other.",
-      "soften": "Share one filthy sensory idea you've wanted to try, at your own explicitness.",
+      "soften": "Share the filthiest sensory idea you've wanted to try on each other — ideas are free; trying is negotiated.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette on back, male silhouette between her thighs; his hand group at her pussy (two finger silhouettes, translateX ±10 units, wrist pivot (85,85)); a star-burst glyph at her clit pulses scale(1.3) each deep stroke; her hip group rocks translateY(±5 units) delayed 0.3s; @keyframes filthy-sensory: 3.2s ease-in-out infinite, loop resets mid-stroke."
     },
@@ -449,7 +449,7 @@
         "dirty-talk"
       ],
       "text": "What fantasy have you almost whispered out loud but still keep buried deep?",
-      "soften": "Share the fantasy you almost whispered — headline size only.",
+      "soften": "Share the fantasy you almost whispered once but kept buried — at headline size.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: single seated silhouette head bowed, a small buried key glyph at chest center (100,55) rotating slowly via @keyframes secret-turn: 0%/100% rotate(0deg), 50% rotate(180deg), 6s linear; breath lines pulse from lips translateY -4 units @keyframes held-breath: 0%/100% opacity 0, 30% opacity 1, 4s ease-in-out, warm dark palette #1a0d0d #5c2d2d #a0522d"
     },
@@ -462,7 +462,7 @@
         "dirty-talk"
       ],
       "text": "Describe how you most want to be held in the quiet minutes after something intense.",
-      "soften": "Describe how you most want to be held in the quiet minutes after something intense. Held is the whole request; specifics welcome.",
+      "soften": "Describe how you most want to be held in the quiet minutes after something intense.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two intertwined silhouettes in afterglow pose, upper torsos leaning, arm groups wrapped via transform-origin (90,65) and (110,65); @keyframes quiet-hold: 0%/100% rotate(0deg), 40% rotate(-2deg) subtle squeeze, 80% rotate(1deg) release, 5s ease-in-out; a slow glow ring expands from their center (scale 1→1.15) 10s linear loop, warm dark palette #2b1818 #6b3a3a #d2691e"
     },
@@ -489,7 +489,7 @@
         "blindfold"
       ],
       "text": "Share a taste or texture you've imagined dragging across your skin while blindfolded with them.",
-      "soften": "Share a taste or texture imagined blindfolded together — describe it, try the safe version.",
+      "soften": "Share a taste or texture you've imagined while blindfolded together — describe it first.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: blindfolded silhouette supine, a feather glyph and silk glyph alternating at hip center (100,75) via @keyframes texture-drag: 0% feather translateX(-15), 50% silk translateX(15), 100% feather translateX(-15), 4.5s ease-in-out; skin path shimmers scale(1.02) on contact, 3s ease-in-out infinite, warm dark palette #241515 #8b5a2b #deb887"
     },
@@ -503,7 +503,7 @@
         "role-play"
       ],
       "text": "What would 'strangers meeting at a party' energy look like if you acted it out — right here, right now?",
-      "soften": "Act strangers at a party for one minute — invented names, charged hellos — then break character laughing.",
+      "soften": "Act out strangers meeting at a party for one minute — names invented, hellos charged — then break character laughing.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes facing, a champagne glass glyph between them clinking @keyframes stranger-clink: 0%/100% translateY(0), 40% translateY(-8) rotate(-10deg), 60% translateY(0), 3s ease-in-out; hip groups mirror lean translateX ±4 units @keyframes magnetic-pull: 0%/100% 0, 50% 6 units, 4s ease-in-out, warm dark palette #1c0f0f #6b4423 #daa520"
     },
@@ -841,7 +841,7 @@
         "dirty-talk"
       ],
       "text": "How do you usually signal that you're curious but not yet ready?",
-      "soften": "Describe how you signal 'curious but not yet ready' — your tells, in words. Partners get a translator's guide.",
+      "soften": "Describe how you signal 'curious but not yet ready' — your tells, in words.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes close but not touching, gap 8 units at closest; one hand group at chest making a subtle signal — finger-tap path (translateY ±3 units, fast steps), breath-line glyphs pulsing from mouth, eye-contact lock (head groups static facing); @keyframes ready-signal: 0%/100% tap idle, 18% three quick taps (keyframes at 18, 20, 22%), 30% breath line swells, 42% other head tilts (rotate 4deg) acknowledging, 55% gap closes to 3 units, 70% hold proximity, 85% gap reopens; 3.4s, ease-in-out, seamless."
     },
@@ -854,7 +854,7 @@
         "dirty-talk"
       ],
       "text": "What temperature do you most associate with feeling open and relaxed?",
-      "soften": "Name the temperature you most associate with feeling open and relaxed. Then set the room to it, roughly, tonight.",
+      "soften": "Name the temperature you most associate with feeling open and relaxed.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: single reclining silhouette, a thermometer-glyph at chest (mercury path), warm-glow ring behind it; @keyframes temperature-memory: 0%/100% mercury at baseline (translateY 0), 25% mercury rises (translateY -18 units) as glow ring expands (scale 1→1.3), 45% mercury holds peak while a slow pulse radiates from the silhouette's core (scale 1→1.1), 65% mercury descends slow (ease-out), 80% glow ring contracts, 95% rest; 4s, ease-in-out, loop resets on the rise."
     },
@@ -893,7 +893,7 @@
         "dirty-talk"
       ],
       "text": "Discuss how constraints — kissing only, timed pauses, voice guidance — make ordinary touch feel like the first time.",
-      "soften": "Discuss how a simple constraint makes ordinary touch feel new. Try one for five minutes.",
+      "soften": "Discuss how a simple constraint — kissing only, timed pauses, voice guidance — makes ordinary touch feel new.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: missionary silhouettes, male hip group transform-origin at (95,65); @keyframes constraint-pulse: 0%/100% translateX(4 units) shallow, 25% translateX(18 units) deep, 50% translateX(-2 units) pause, 75% translateX(18 units); a metronome glyph at frame top ticks rotate(-12deg)→(12deg) synced to pauses; her leg groups wrap/unwrap at hip pivots; warm dark palette #1a1010 #381f1f #6b3825 #a86038; 3.2s ease-in-out loop"
     },
@@ -906,7 +906,7 @@
         "dirty-talk"
       ],
       "text": "Share what aftercare you need when the intensity wrecks you — and what you'll give in return.",
-      "soften": "Share what aftercare you need when intensity wrecks you — and what you'll give in return. Aftercare menus make braver experiments possible.",
+      "soften": "Share what aftercare you need when intensity wrecks you — and what you'll give in return.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes entwined post-intensity, torso groups transform-origin at (100,80); @keyframes aftercare-sway: 0%/100% rotate(0deg), 50% rotate(3deg) gentle rock; a blanket path drapes over both (static); their hand paths stroke hair/back in alternating translateY ±5 units at wrist pivots (85,75) and (115,75) with 1.5s offset; warm dark palette #1f1212 #3f2222 #7c3f28 #c87040; 4s ease-in-out seamless"
     },
@@ -945,7 +945,7 @@
         "dirty-talk"
       ],
       "text": "What first-time nerves still hit you even with someone you trust completely?",
-      "soften": "Admit which first-time nerves still hit you even with someone you trust completely. Nerves are information, not weakness.",
+      "soften": "Admit which first-time nerves still hit you even with someone you trust completely.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes close, not touching, a breath gap between; her hand path hovers near his chest (translateX ±3 units at wrist pivot 95,55); @keyframes nerve-tremor: 0%/100% translateX(0), 33% translateX(3), 66% translateX(-3) micro-shudder; his eye path (small ellipse) tracks her hand via rotate ±2deg; warm dark palette #1c1111 #3a1e1e #683522 #a05835; 2.8s ease-in-out seamless"
     },
@@ -972,7 +972,7 @@
         "teasing-denial"
       ],
       "text": "What kind of stillness is hardest to hold when someone's touching you with intent?",
-      "soften": "Name the stillness hardest to hold when touched with intent. Practice graded kindly.",
+      "soften": "Describe the kind of stillness that's hardest to hold when someone touches you with intent.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: rear-entry silhouettes, male hip group transform-origin at (95,65) static hold; her torso group transform-origin at hip pivot (105,75); @keyframes stillness-test: 0%/100% rotate(0deg) translateY(0), 40% rotate(-5deg) translateY(-4) micro-break, 60% rotate(5deg) translateY(4) counter-break, 80% snap back to 0; his hand paths grip her hips static; warm dark palette #1a0f0f #351a1a #60281c #985028; 3s ease-in-out loop"
     },
@@ -986,7 +986,7 @@
         "role-play"
       ],
       "text": "Describe a persona you've been dying to try on for a few minutes just to feel how it fits.",
-      "soften": "Describe a persona to try on for a few minutes, voice and posture only.",
+      "soften": "Describe a persona you've been dying to try on for a few minutes, just to feel how it fits.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a single seated figure in front of a tall mirror; the reflection lags a half-beat behind, wearing a different silhouette outline - one bold coat-like shape, one soft draped shape - and the figure's hand lifts as if trying one on. @keyframes tryOn: 0-30% the reflection's outline shifts to the bold shape and brightens, 30-55% the figure tilts its head and the outline softens into the draped shape, 55-75% both outlines blend into a warm middle tone, 75-100% the reflection settles and the frame resets. 5s ease-in-out infinite, candle-lit plum room, soft amber rim light, no lettering."
     },
@@ -1012,7 +1012,7 @@
         "dirty-talk"
       ],
       "text": "Tell them one sensation you've never thought to hunt for around the house until right now.",
-      "soften": "Name one sensation to hunt for around the house — until right now. Tour starts here.",
+      "soften": "Tell them one sensation you've never thought to hunt for around the house — until right now.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: reclining female silhouette, male hand group hovering over a scattered cluster of household object silhouettes (feather path, ice cube rect, silk swatch, wooden spoon, cool metal fork) at frame bottom; @keyframes hunt: 0%/100% hand translates along a bezier visiting each object — 15% feather (lift translateY(-8)), 35% ice (quick tap, scale pulse), 55% silk (slow translateX drag 12 units), 75% wood (knock gesture), 95% metal (hover shimmer); 3.6s, ease-in-out, seamless loop."
     },
@@ -1341,7 +1341,7 @@
         "dirty-talk"
       ],
       "text": "How do you usually know you're ready to try a slightly bolder ask?",
-      "soften": "Describe how you know you're ready to try a slightly bolder ask. Signals named out loud get honored faster.",
+      "soften": "Describe how you know you're ready to try a slightly bolder ask.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes sitting close, a speech-bubble path between them with a soft-glow question-mark glyph; @keyframes ready-signal: 0%/100% bubble empty, 25% question-mark fades in (opacity pulse), 50% glyph morphs to a check-mark (rotate(45deg) scale 0.8), 65% both head groups tilt toward each other (rotate(±8deg) at neck pivots), 80% bubble dissolves; 3s, ease-in-out, seamless loop."
     },
@@ -1354,7 +1354,7 @@
         "dirty-talk"
       ],
       "text": "What helps first-time nerves turn into curiosity instead of shutdown?",
-      "soften": "Share what turns your nerves into curiosity instead of shutdown.",
+      "soften": "Share what helps your first-time nerves turn into curiosity instead of shutdown.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: one silhouette trembling (torso group translateX fast micro-steps ±1.5 units), second silhouette's hand group rests on their shoulder (static); @keyframes nerves-to-curiosity: 0%/100% tremor at max, 30% hand pressure increases (scale 1.1) and tremor amplitude halves, 55% tremor shifts to a slow hip sway (translateY ±4 units), 80% hand strokes down arm (translateY 18 units); 3.6s, ease-in-out, loop resets on tremor return."
     },
@@ -1408,7 +1408,7 @@
         "dirty-talk"
       ],
       "text": "Share what makes a fantasy feel safe enough to whisper in the dark — and what makes you whisper it anyway.",
-      "soften": "Share what makes a fantasy feel safe enough to whisper in the dark — and one that gets whispered anyway. Dark is a confessional with good acoustics.",
+      "soften": "Share what makes a fantasy feel safe enough to whisper in the dark — and one that gets whispered anyway.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes in dark, a single whisper-glyph (wavy line path) rises from one mouth; @keyframes whisper-dark: 0%/100% glyph at lips, 15% expands into a soft cloud (scale 2, opacity 0.3), 35% second silhouette's head turns (rotate(15deg) at neck) toward cloud, 55% cloud drifts to their ear (translateX 35 units, translateY -15 units), 75% their hand presses over heart (translateX 10 units, translateY -5 units), 90% cloud dissolves; 4s, ease-in-out, loop resets on dissolve."
     },
@@ -1422,7 +1422,7 @@
         "teasing-denial"
       ],
       "text": "Talk about how 'stop' and 'slower' are part of the pleasure, not the end of it — how the pause makes the burn hotter.",
-      "soften": "Talk about how 'stop' and 'slower' are part of the pleasure, not its end — how the pause makes the burn hotter. Practice one luxurious pause tonight, on purpose.",
+      "soften": "Talk about how 'stop' and 'slower' are part of the pleasure, not its end — how the pause makes the burn hotter.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two figures close together on a bed, one's hand hovering an inch above the other's hip; a glowing ember between them pulses brighter each time the hand holds still, dims when it moves fast. @keyframes slowerIsHotter: 0-30% the hand lifts and the ember brightens slowly, 30-45% a full pause - ember at its brightest with tiny sparks, 45-70% the hand descends and the ember settles into a deep glow, 70-100% both breathe together and the glow resets. 6s ease-in-out infinite, deep plum background, amber rim light, no lettering."
     },

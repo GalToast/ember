@@ -1699,7 +1699,7 @@
         "dirty-talk"
       ],
       "text": "Describe the stranger's-hands version of tonight: same touches, but narrated as unknown hands in the dark. Say which detail changes when the hands feel unfamiliar. No third person exists, only the telling.",
-      "soften": "Narrate tonight's same touches as if from unknown hands in the dark, and say which detail changes when it feels anonymous. Keep everything actually with your known partner; let the strangeness be words only, and drop it if it stops feeling good.",
+      "soften": "Narrate tonight's same touches as if from unknown hands in the dark, and say which detail changes when it feels anonymous.",
       "art_spec": "SVG viewBox 0 0 200 120: two figures in near-darkness; the hands touching them are drawn as detached glove-like silhouettes with no owner - floating, unattached. A small familiar-detail marker glows only on one finger when the touch matches known hands, and an uncertainty halo shifts with each narrated detail. @keyframes strangersHands: 0-25% the gloves drift and touch, 25-50% the halo shifts, 50-75% one finger glows familiar, 75-100% the gloves fade and the figures settle warm, reset. 6s ease-in-out infinite, deep plum, faint amber, no lettering."
     },
     {
@@ -3532,7 +3532,7 @@
         "dirty-talk"
       ],
       "text": "Describe the trigger being built tonight: the smell, the light, the exact touch paired with the peak on purpose. Say what tomorrow's flashback will feel like when that trigger fires.",
-      "soften": "Describe tonight's trigger — smell, light, touch at the peak — and tomorrow's flashback. Gentle builds only.",
+      "soften": "Describe tonight's trigger being built on purpose — the smell, the light, the exact touch paired with the peak — and say what tomorrow's flashback will feel like.",
       "art_spec": "SVG viewBox 0 0 200 120: a trigger-machine assembled from three parts - a scent swirl, a light beam, a touch marker - that fire together exactly at a peak-burst; then a tomorrow-frame shows the trigger firing again on its own. @keyframes buildingTrigger: 0-25% the three parts assemble, 25-50% they fire with the peak, 50-75% the tomorrow-frame appears, 75-100% it fires again and resets. 8s ease-in-out infinite, deep plum, conditioning amber, no lettering."
     },
     {
@@ -4767,7 +4767,7 @@
         "watched"
       ],
       "text": "Duel of mirrors: sit face to face, bodies touching, and describe only your partner's face, truthfully, freckle by flush by bitten lip, while their hands work below the frame.",
-      "soften": "Sit face to face, describe only their face truthfully — freckle, flush, bitten lip — while hands work below. Trade; laughter loses nothing.",
+      "soften": "Sit face to face, bodies touching, and describe only your partner's face truthfully — freckle by flush by bitten lip — while their hands work below.",
       "art_spec": "SVG viewBox 0 0 200 120: two faces very close and mirrored, bodies touching; detail markers land on the partner's face one by one - freckle dots, a flush patch, a bitten lip - as the describer's ribbon points only across. @keyframes duelOfMirrors: 0-25% the freckles, 25-50% the flush, 50-75% the bitten lip, 75-100% all markers glow and reset. 8s ease-in-out infinite, deep plum, mirror amber, no lettering."
     },
     {
@@ -4821,7 +4821,7 @@
         "dirty-talk"
       ],
       "text": "Duel of narrated futures: take turns telling tomorrow morning truthfully in advance, the flashback each of you will get over coffee, planted detail by detail while bodies stay busy.",
-      "soften": "Take turns telling tomorrow morning in advance — your coffee flashback — detail by detail. Kind futures only.",
+      "soften": "Take turns telling tomorrow morning truthfully in advance — the flashback each of you will get over coffee — while tonight continues.",
       "art_spec": "SVG viewBox 0 0 200 120: two tomorrow-morning vignettes told in turn - a coffee cup, a kitchen light - each with a flashback bubble of tonight hatching inside it, truthfully predicted. @keyframes narratedFutures: 0-25% the first morning and bubble, 25-50% the second, 50-75% both bubbles brighten, 75-100% they pop and reset. 9s ease-in-out infinite, dawn plum, coffee amber, no lettering."
     },
     {
@@ -4847,7 +4847,7 @@
         "watched"
       ],
       "text": "Duel of descriptions: describe each other's bodies truthfully, like strangers seeing them once, every curve and reaction named. Whoever laughs or looks away first loses.",
-      "soften": "Describe each other's bodies like strangers seeing them once — kindly, specifically. Laughing or looking away loses nothing.",
+      "soften": "Describe each other's bodies truthfully, like strangers seeing them once, every curve and reaction named. Whoever laughs loses — or doesn't.",
       "art_spec": "SVG viewBox 0 0 200 120: two figures circling each other, each with a describing ribbon tracing the other's curves with outline-markers and naming reactions as they appear. @keyframes truthfulStrangers: 0-25% both trace a curve, 25-50% reactions named, 50-75% they close the circle, 75-100% both ribbons glow and reset. 8s ease-in-out infinite, deep plum, honest amber, no lettering."
     },
     {
@@ -5096,7 +5096,7 @@
         "teasing-denial"
       ],
       "text": "Across the kitchen counter, hands busy cooking, tell the whole truth about what those hands will do later, ingredient by filthy ingredient, while dinner gets made and nobody can touch.",
-      "soften": "Across the kitchen counter, cooking, tell what those hands will do later — ingredient by ingredient. Whispered menu; dinner still gets made.",
+      "soften": "Across the kitchen counter, hands busy cooking, tell the truth about what those hands will do later, ingredient by filthy ingredient, while dinner gets made.",
       "art_spec": "SVG viewBox 0 0 200 120: two figures cooking at a kitchen counter, chopping shapes busy, while a narration ribbon lists future acts as ingredients dropped into a glowing pot one by one. @keyframes ingredientByIngredient: 0-25% one ingredient, 25-50% two more, 50-75% the pot glows, 75-100% all ingredients merge and reset. 9s ease-in-out infinite, kitchen plum, warm amber, no lettering."
     },
     {
@@ -5121,7 +5121,7 @@
         "dirty-talk"
       ],
       "text": "On the couch, whisper the truth over the film: narrate the on-screen couple's scene as if it were the two of you, every move renamed, until the film becomes a rehearsal.",
-      "soften": "On the couch, whisper over the film: narrate their scene as if it were you two, renamed. Rename only what you'd enjoy doing.",
+      "soften": "On the couch, whisper the truth over the film: narrate the on-screen couple's scene as if it were the two of you, every move renamed — only what you'd enjoy doing.",
       "art_spec": "SVG viewBox 0 0 200 120: two figures on a couch while a screen shows an abstract couple-scene; a whisper-ribbon renames each on-screen move with a label-shape pointing back at the pair. @keyframes narrateTheScreen: 0-25% the first rename, 25-50% the second, 50-75% the third, 75-100% the labels glow and reset. 8s ease-in-out infinite, cinema plum, screen amber, no lettering."
     },
     {
@@ -5251,7 +5251,7 @@
         "dirty-talk"
       ],
       "text": "At the kitchen table, confess truthfully which installed trigger fired hardest this week, where it hit, in public or private, and what the body did before the mind caught up.",
-      "soften": "Confess which installed trigger fired hardest this week — where it hit, public or private. Share the flare-up kindly; triggers you installed together get unpacked together.",
+      "soften": "At the kitchen table, confess truthfully which installed trigger fired hardest this week — where it hit, public or private, what the body did before the mind caught up.",
       "art_spec": "SVG viewBox 0 0 200 120: a kitchen table with a lineup of installed trigger-shapes ranked; the winner glows, a map-marker shows where it hit (a public space shape vs a private room shape), and an effect-shape follows. @keyframes whichFiredHardest: 0-25% the lineup, 25-50% the winner glows, 50-75% the marker, 75-100% the effect and reset. 9s ease-in-out infinite, kitchen plum, honest amber, no lettering."
     },
     {

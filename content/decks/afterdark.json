@@ -412,7 +412,7 @@
         "dirty-talk"
       ],
       "text": "Share the exact text or look that means 'I'm fucking you the second this door closes.'",
-      "soften": "Share the exact text or look that means door-closes time, between you two.",
+      "soften": "Share the exact text or look that means 'I'm fucking you the second this door closes' between you.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: doorway frame at left, two silhouettes at threshold; @keyframes the-look: 0%/100% both paused, 15% his hand presses her to jamb (translateX 8 units), 30% eye contact locked (head groups rotate ±2deg tracking), 45% a single glyph (door-key icon) pulses at frame center, 60% they surge inward as one group (translateX 22 units), door rect swings shut (rotate(-90deg) at hinge); 3.4s, ease-in-out, loop resets on the pause."
     },
@@ -425,7 +425,7 @@
         "dirty-talk"
       ],
       "text": "Describe the mess you want to make of each other tonight — fluids, sheets, sounds, the works.",
-      "soften": "Describe the mess you want to make tonight — sheets, sounds — at your detail level.",
+      "soften": "Describe the mess you want to make of each other tonight — sheets, sounds, the works.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: bed rect with rumpled sheet paths, two silhouettes mid-act; @keyframes mess: 0%/100% hips driving translateX ±15 units, fluid droplet glyphs (ellipse paths) emit from join point at 25%, 50%, 75% — arcs via translateX/translateY keyframes, fade via opacity; sheet paths undulate (scaleY 1.02) on each impact; a sound-wave glyph pulses from her mouth continuous; 3s, ease-in-out, seamless loop."
     },
@@ -509,7 +509,7 @@
         "dirty-talk"
       ],
       "text": "Tell them exactly how you want them to tear your clothes off — and which piece stays on longest.",
-      "soften": "Tell them how you'd like to be undressed hastily — and which piece stays on longest.",
+      "soften": "Tell them exactly how you'd like them to undress you hastily tonight — and which piece stays on longest.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: standing pair, her clothing layers as separate group paths; @keyframes tear-reveal: 0%/100% fully dressed, 15% his hand grips hem (translateX 8 units), 30% layer one shreds (opacity 1→0, scaleX 1→0.2), 45% layer two, 60% layer three, 75% final layer (opacity 0.8, linger) — a single strap path remains at 100%; his other hand traces each reveal (translateY keyframes); 4s, ease-in-out, loop resets on dressed."
     },
@@ -948,7 +948,7 @@
         "dirty-talk"
       ],
       "text": "Tell them the exact sound they make right before they break — and what that sound does to your rhythm.",
-      "soften": "Name the sound they make right before breaking, and what it does to your rhythm.",
+      "soften": "Tell them the exact sound they make right before they break, and what that sound does to your rhythm.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: close missionary, male hip group transform-origin (95,65); @keyframes break-sound: 0%/100% thrust translateX ±12, 35% her mouth opens (jaw rotate 8deg), 45% sound-wave glyph pulses from lips, 55% his rhythm falters (keyframe timing compresses), 70% deep grind translateX 4 hold, 85% wave glyph fades; 3.2s, ease-in-out, loop resets on rhythm falter."
     },
@@ -975,7 +975,7 @@
         "penetration"
       ],
       "text": "Describe waking up with them already inside you — slow, lazy, no words, just warmth and the rhythm they set.",
-      "soften": "Describe waking with them already inside you — slow, lazy, wordless warmth in their rhythm.",
+      "soften": "Describe waking up with them already inside you — slow, lazy, no words, just warmth and their rhythm.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: spooning silhouettes, male hip group transform-origin (95,70); @keyframes wake-deep: 0%/100% translateX 0 buried deep, 25% micro-thrust translateX 3, 40% her hip rocks back (translateX 4), 55% slow grind ±3, 70% his hand on hip (static), 85% lazy rhythm keyframes widen; 4s, ease-in-out, loop resets on buried frame."
     },
@@ -989,7 +989,7 @@
         "hands-mouth-only"
       ],
       "text": "Where do you need their hands when you're close — hair, throat, hips, sheets? Show them. Make them stay.",
-      "soften": "Show them where you need their hands when close — hair, throat, hips, sheets. Demonstrate.",
+      "soften": "Show them where you need their hands when you're close — hair, throat, hips, sheets.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female near peak, male hand groups at hair/throat/hips; @keyframes hands-stay: 0%/100% all three hands placed, 20% hair-fist tightens (scale 0.9), 35% throat pressure (scale 1.03), 45% hip-grip pulls (translateX -4), 60% her orgasm shudder (torso rotate ±3), 75% hands hold through aftershocks 75-95%; 3.4s, ease-in-out, seamless loop."
     },
@@ -1017,7 +1017,7 @@
         "restraint"
       ],
       "text": "Tell them the bite you've imagined — where, how hard, and whether you want them to hold you down while they do it.",
-      "soften": "Tell them the bite you've imagined — where, how hard, held or not. Marks get negotiated first.",
+      "soften": "Tell them the bite you've imagined — where, how hard, and whether you want to be held while they do it.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette, bite-mark paths on neck/shoulder/thigh; @keyframes imagined-bite: 0%/100% marks fade in/out, 15% teeth sink (translateY 5), 30% suction glow, 45% hold while hair-fist (rotate -10deg), 60% release mark remains, 75% second mark site pulses, 90% third; 3.8s, ease-in-out, seamless loop."
     },
@@ -1045,7 +1045,7 @@
         "penetration"
       ],
       "text": "Share the shower position where the water hits your back and they're in you deep — and you don't want it to end.",
-      "soften": "Share the shower position where water hits your back and they're deep — and you don't want it to end.",
+      "soften": "Share the shower position where water hits your back and they're in you deep, and you don't want it to end.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: shower wall rect, water-line paths, standing rear-entry; @keyframes shower-deep: 0%/100% water cascade, 20% thrust translateX 16, 35% her back arches (rotate 5deg), 50% water on face (droplet paths), 65% grind slow ±4, 80% hand on wall (static), 95% deep hold; 3.6s, ease-in-out, loop resets on cascade."
     },
@@ -1411,7 +1411,7 @@
         "penetration"
       ],
       "text": "Share the morning you woke up with them already inside you — no alarm, no rush, just slow deep thrusts and sleepy moans.",
-      "soften": "Share the morning you woke with them already inside you — slow, deep, sleepy. Describe the renewable version.",
+      "soften": "Share the morning you woke up with them already inside you — no alarm, just slow deep thrusts and sleepy sounds.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: spooning silhouettes, male behind hip group transform-origin (90,70) translateX ±8 units slow; sunlight rect at top translateY(0→-20 units) opacity fade 0→1 over loop; @keyframes morning-deep: 0%/100% thrust shallow translateX(4 units), 50% deep translateX(16 units), her leg lifts rotate(-15deg) hip pivot; amber #c8702a skin, dawn-gold #e8c56d light rays; 4s, ease-in-out, seamless loop."
     },
@@ -1424,7 +1424,7 @@
         "dirty-talk"
       ],
       "text": "Discuss the exact sound they make when they're about to come — and whether you cover their mouth or make them scream.",
-      "soften": "Discuss the sound they make before coming, and cover-their-mouth vs let-them-be-loud. Pick tonight's rule.",
+      "soften": "Discuss the exact sound they make when about to come, and whether you'd cover their mouth or let them be loud.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: female near climax, sound-wave glyphs from mouth growing scale(0.5→1.8) opacity pulse; male hand over mouth option A (translateX 20 units cover), option B (hand on throat scale(1.1) pressure); @keyframes sound-choice: 0-50% waves build, 55% branch — 60% hand covers mouth waves flatten, 60% hand on throat waves amplify scale(2.2); copper-gold #d9a441 skin, black #0d0d0d lines; 3.2s, ease-in-out, seamless loop."
     },
@@ -1454,7 +1454,7 @@
         "power-play"
       ],
       "text": "Share the edge that isn't gentle — the hair pull that makes them arch, the bite that leaves a mark for days, the 'don't stop' that means harder.",
-      "soften": "Share the edge that isn't gentle — the hair pull that arches them, the bite that marks for days, the 'don't stop' that means harder. Edges get negotiated in daylight and enjoyed in the dark.",
+      "soften": "Share the edge that isn't gentle — the hair pull that arches them, the bite that marks for days, the 'don't stop' that means harder.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: male hand pulls hair rotate(-18deg) neck pivot (105,50), teeth mark glyph on trap pulse scale(1→1.15) warm #cc3333; bite mark on inner thigh second glyph; @keyframes edge-marks: 0-40% thrust translateX ±14 units hair pull taut, 45% bite mark appears scale pulse, 55% second bite mark appears, 60-90% grind deep hold marks glowing; terracotta #c66d44 skin, obsidian #0a0a0a lines; 3.4s, ease-in-out, seamless loop."
     },
