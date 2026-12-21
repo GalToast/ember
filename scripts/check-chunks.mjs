@@ -12,6 +12,8 @@
  * Raise a budget only with a commit that says why (in the commit message);
  * the numbers are a regression tripwire, not a target.
  * Run automatically from postbuild; standalone: node scripts/check-chunks.mjs
+ * Pass --apk (from postbuild:apk) for the APK variant, whose entry chunk also
+ * carries the staged-art manifest (art.apk.ts globs every staged webp).
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -29,6 +31,18 @@ export const BUDGETS = {
   // CSS ratchet same date: measured 151,306B total CSS + ~32% headroom.
   // First CSS budget — CSS previously had no ceiling at all.
   totalCssBytesMax: 200_000,
+};
+
+// APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
+// which pulls the staged art manifest into the entry chunk. Measured 2026-12-20
+// on master 0d2b2e6 with 900 staged webp: index 287,042B (PWA: 151,092B) and
+// total JS 1,466,510B. Headroom follows the PWA ratchet (~12% index, ~16% total
+// JS so the manifest does not break the gate when a small feature lands).
+// Single-chunk and CSS caps are the same as PWA.
+export const APK_BUDGETS = {
+  ...BUDGETS,
+  indexBytesMax: 320_000,
+  totalJsBytesMax: 1_700_000,
 };
 
 export function measureChunks(dir = ASSETS) {
@@ -73,10 +87,12 @@ const isMain = (() => {
 })();
 
 if (isMain) {
+  const apk = process.argv.includes('--apk');
+  const budgets = apk ? APK_BUDGETS : BUDGETS;
   const m = measureChunks();
-  const fails = checkBudgets(m);
+  const fails = checkBudgets(m, budgets);
   if (m) {
-    console.log(`chunks: index ${m.indexBytes}B (budget ${BUDGETS.indexBytesMax}) · total JS ${m.totalJsBytes}B (budget ${BUDGETS.totalJsBytesMax}) · total CSS ${m.totalCssBytes ?? 0}B (budget ${BUDGETS.totalCssBytesMax}) · largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${BUDGETS.singleChunkBytesMax})`);
+    console.log(`chunks${apk ? ' (apk)' : ''}: index ${m.indexBytes}B (budget ${budgets.indexBytesMax}) · total JS ${m.totalJsBytes}B (budget ${budgets.totalJsBytesMax}) · total CSS ${m.totalCssBytes ?? 0}B (budget ${budgets.totalCssBytesMax}) · largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${budgets.singleChunkBytesMax})`);
     for (const s of m.files.slice(0, 3)) console.log(`  ${s.file} ${s.bytes}B`);
   }
   if (fails.length) {

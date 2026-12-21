@@ -5,7 +5,7 @@
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { measureChunks, checkBudgets, BUDGETS } from '../scripts/check-chunks.mjs';
+import { measureChunks, checkBudgets, BUDGETS, APK_BUDGETS } from '../scripts/check-chunks.mjs';
 
 let pass = 0;
 const fails = [];
@@ -42,6 +42,19 @@ try {
   writeFileSync(path.join(dir, 'style-big.css'), 'd'.repeat(250_000));
   const overCss = measureChunks(dir);
   ok('oversized total CSS trips', checkBudgets(overCss).some((f) => f.includes('total CSS')), checkBudgets(overCss).join('; '));
+
+  // APK mode: entry chunk carries the staged-art manifest (measured 287,042B
+  // at 900 staged webp on 2026-12-20). PWA budget still rejects it; APK budget
+  // accepts it, but the APK budget still catches a real first-paint regression.
+  ok('APK budgets keep the PWA single-chunk and CSS caps',
+    APK_BUDGETS.singleChunkBytesMax === BUDGETS.singleChunkBytesMax && APK_BUDGETS.totalCssBytesMax === BUDGETS.totalCssBytesMax,
+    JSON.stringify(APK_BUDGETS));
+  ok('APK budget is larger than PWA index budget', APK_BUDGETS.indexBytesMax > BUDGETS.indexBytesMax);
+  const apkIndex = { indexBytes: 287_042, totalJsBytes: 1_466_510, totalCssBytes: 187_193, largest: { file: 'extreme-CYg9__qB.js', bytes: 312_118 }, files: [] };
+  ok('287,042B APK index fails the PWA budget', checkBudgets(apkIndex).some((f) => f.includes('index chunk')), checkBudgets(apkIndex).join('; '));
+  ok('287,042B APK index passes the APK budget', checkBudgets(apkIndex, APK_BUDGETS).length === 0, checkBudgets(apkIndex, APK_BUDGETS).join('; '));
+  ok('APK budget still trips on an oversized index', checkBudgets({ ...apkIndex, indexBytes: APK_BUDGETS.indexBytesMax + 1 }, APK_BUDGETS).some((f) => f.includes('index chunk')));
+  ok('APK budget still trips on oversized total JS', checkBudgets({ ...apkIndex, totalJsBytes: APK_BUDGETS.totalJsBytesMax + 1 }, APK_BUDGETS).some((f) => f.includes('total JS')));
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

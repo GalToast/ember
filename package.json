@@ -43,7 +43,7 @@
     "perf:art:headless": "node scripts/measure-card-art.mjs --runs 3",
     "analyze:typing": "node scripts/analyze-extreme-typing.mjs",
     "postbuild": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs",
-    "postbuild:apk": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs",
+    "postbuild:apk": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs --apk",
     "qa:tap:device": "node scripts/measure-tap-targets-device.mjs",
     "rooms": "node --experimental-strip-types --no-warnings server/rooms.mjs",
     "test:rooms": "node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs && node --experimental-strip-types --no-warnings tests/net/hot-cold-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/trade-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/blind-draw-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/beat.test.mjs && node --experimental-strip-types --no-warnings tests/net/cascade-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/pulse-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-recovery.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-auth.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport-health.test.mjs",

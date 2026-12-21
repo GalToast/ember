@@ -45,23 +45,40 @@ if (refs.length === 0) {
   process.exit(1);
 }
 
-// APK is a zip; the platform has unzip, so read the central directory via a
-// small helper instead of pulling in a dependency.
+// APK is a zip; read the End of Central Directory record to find the whole
+// central directory, then walk every entry. The old form scanned only the last
+// 66,000 bytes for central-directory headers; once the APK carries the staged
+// art set (measured 2026-12-20: 2,293 entries, central directory 190,744 B) the
+// index-*.js/css entries sit outside that window, so a valid APK was reported
+// as missing its bundle. EOCD is 22 bytes plus an optional comment (<= 65535).
 function crcParse(buf) {
   const entries = new Map();
-  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) {
-    if (buf.readUInt32LE(i) !== 0x02014b50) continue;
-    const nameLen = buf.readUInt16LE(i + 28);
-    const extraLen = buf.readUInt16LE(i + 30);
-    const commentLen = buf.readUInt16LE(i + 32);
-    const method = buf.readUInt16LE(i + 10);
-    const compressedSize = buf.readUInt32LE(i + 20);
-    const name = buf.toString('utf8', i + 46, i + 46 + nameLen);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50 && i + 22 + buf.readUInt16LE(i + 20) === buf.length) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) return entries;
+  const count = buf.readUInt16LE(eocd + 10);
+  const cdSize = buf.readUInt32LE(eocd + 12);
+  const cdOff = buf.readUInt32LE(eocd + 16);
+  const end = Math.min(buf.length, cdOff + cdSize);
+  for (let p = cdOff, n = 0; n < count && p + 46 <= end; n++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break;
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const method = buf.readUInt16LE(p + 10);
+    const compressedSize = buf.readUInt32LE(p + 20);
+    const name = buf.toString('utf8', p + 46, p + 46 + nameLen);
     // local header offset
-    const localOff = buf.readUInt32LE(i + 42);
+    const localOff = buf.readUInt32LE(p + 42);
     const localNameLen = buf.readUInt16LE(localOff + 26);
     const localExtraLen = buf.readUInt16LE(localOff + 28);
     entries.set(name, { method, compressedSize, dataOff: localOff + 30 + localNameLen + localExtraLen });
+    p += 46 + nameLen + extraLen + commentLen;
   }
   return entries;
 }

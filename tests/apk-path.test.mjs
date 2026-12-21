@@ -50,6 +50,43 @@ function runIn(cwd, file, args = []) {
   }
 }
 
+// Minimal stored-entry ZIP writer: enough for verify-apk (local headers,
+// central directory, EOCD). Used to build an archive whose central directory
+// exceeds the old 66,000 B tail-scan window.
+function storedZip(entries) {
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const { name, data } of entries) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt32LE(data.length, 18);
+    lh.writeUInt32LE(data.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    local.push(lh, nameBuf, data);
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt32LE(data.length, 20);
+    ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt32LE(offset, 42);
+    central.push(ch, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  const cdBuf = Buffer.concat(central);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, cdBuf, eocd]);
+}
+
 const cases = {
   releaseOnly: {
     release: 'android/app/build/outputs/apk/release/app-release.apk',
@@ -190,6 +227,47 @@ async function main() {
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(decoy, { recursive: true, force: true });
+    }
+  }
+
+  // 7. Large central directory: verify-apk must read the full CD via EOCD, not
+  //    only the last 66,000 bytes. Measured 2026-12-20: the 900-art APK carries
+  //    2,293 entries / 190,744 B CD; the tail-only scan missed index-*.js/css
+  //    and reported a valid release APK as missing its bundle.
+  {
+    const dir = mkdtempSync(join(tmpdir(), 'ember-var-bigcd-'));
+    try {
+      mkdirSync(join(dir, 'scripts'), { recursive: true });
+      mkdirSync(join(dir, 'dist', 'assets'), { recursive: true });
+      const apkFile = join(dir, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+      mkdirSync(dirname(apkFile), { recursive: true });
+      copyFileSync(join(root, 'scripts', 'verify-apk.mjs'), join(dir, 'scripts', 'verify-apk.mjs'));
+      copyFileSync(join(root, 'scripts', 'apk-path-lib.mjs'), join(dir, 'scripts', 'apk-path-lib.mjs'));
+      writeFileSync(join(dir, 'dist', 'index.html'),
+        '<link rel="stylesheet" href="/assets/index-BigCd001.css" />' +
+        '<script type="module" src="/assets/index-BigCd002.js"></script>\n');
+      writeFileSync(join(dir, 'dist', 'assets', 'index-BigCd001.css'), 'x');
+      writeFileSync(join(dir, 'dist', 'assets', 'index-BigCd002.js'), 'x');
+      // The index assets come FIRST in the archive, so their central-directory
+      // entries sit far outside the last 66,000 bytes once the art set follows.
+      const entries = [
+        { name: 'assets/public/assets/index-BigCd001.css', data: Buffer.from('x') },
+        { name: 'assets/public/assets/index-BigCd002.js', data: Buffer.from('x') },
+      ];
+      for (let i = 0; i < 1500; i++) {
+        entries.push({ name: `assets/public/assets/art-${String(i).padStart(4, '0')}.webp`, data: Buffer.from('w') });
+      }
+      const cdBytes = entries.reduce((n, e) => n + 46 + Buffer.byteLength(e.name), 0);
+      ok('big-CD fixture: central directory exceeds the old 66,000B tail window',
+        cdBytes > 66_000, String(cdBytes));
+      writeFileSync(apkFile, storedZip(entries));
+      const run = runIn(dir, 'scripts/verify-apk.mjs');
+      eq('big-CD: valid APK with a >66KB central directory → exit 0', run.rc, 0);
+      ok('big-CD: verdict reports both index assets present in the APK',
+        /index-BigCd001\.css: stored/.test(run.stdout) && /index-BigCd002\.js: stored/.test(run.stdout),
+        (run.stdout + run.stderr).slice(0, 240));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
 
