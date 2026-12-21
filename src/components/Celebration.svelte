@@ -172,6 +172,16 @@
   <canvas class="ember-canvas" bind:this={canvas} aria-hidden="true"></canvas>
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
+    <!-- ember thread: static peak-end marker, echoes p1/p2 connection -->
+    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="var(--p1)" />
+          <stop offset="100%" stop-color="var(--p2)" />
+        </linearGradient>
+      </defs>
+      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="var(--ember)" stroke-width="2" />
+    </svg>
     <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if recap}
@@ -383,6 +393,13 @@
   .s-when { font-size: 11.5px; letter-spacing: 0.06em; }
   .s-boundary { font-size: clamp(12px, 1.6vmin, 14px); font-style: italic; margin-top: 2px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  /* ember thread: static reduced-motion fallback in celebration */
+  @media (prefers-reduced-motion: reduce) {
+    .ember-path {
+      stroke-opacity: 1;
+    }
+  }
+
   .export { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
   .share { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
   .share-msg { font-size: clamp(12px, 1.6vmin, 14px); margin-top: -4px; }
