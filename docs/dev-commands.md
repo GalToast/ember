@@ -10,6 +10,15 @@
 - `npm run build:apk` — runs `node node_modules/vite/bin/vite.js build --mode apk` (alias `@art-manifest` → `art.apk.ts`), then `postbuild:apk` (same chain as `build`: `stamp-sw` → `preview.mjs --record` → `check-chunks --apk`). The `--apk` flag uses `APK_BUDGETS`: the entry chunk carries the staged-art manifest, measured index 287,042 B / total JS 1,466,510 B at 900 staged webp on 2026-12-20 (PWA budgets: 200,000 B / 1,550,000 B). It overwrites `dist/` with the APK variant, stamped and recorded like the PWA build.
 - npm does not run `postbuild` for `build:apk`; `postbuild:apk` exists for that reason. Run `npm run build` afterward to restore the PWA variant before preview, `tests/sw-cache.test.mjs`, or any journey.
 
+## Wrapper: journey-head-run-safe
+- `scripts/journey-head-run-safe.sh REPO [COMMAND ...]` — branch-neutral wrapper that does not checkout branches, build, start/stop a preview, kill processes, or delete files.
+  - Requires REPO argument; rc=2 if missing
+  - Exits rc=2 if repo dir missing
+  - Exits rc=2 if default runner would be used and BASE_URL is set without BASE (stderr mentions BASE)
+  - Redirects output to JOURNEY_LOG when set
+  - Prints `journey command rc=N` and exits with N
+  - Reads `BASE` (not `BASE_URL`); `run-journeys.mjs` reads `BASE`, not `BASE_URL`
+  - No checkout, build, preview, kill, or delete operations
 ## Dev / Preview
 
 - `npm run dev` — `node node_modules/vite/bin/vite.js dev --host 127.0.0.1`
