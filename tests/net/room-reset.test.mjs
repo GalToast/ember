@@ -16,6 +16,8 @@ import {
   createRoom,
   join,
   append,
+  adopt,
+  digest,
   liveEvents,
   viewFor,
   since,
@@ -266,6 +268,67 @@ check('after concurrent resets both seats are fresh', viewA.phase === 'rank' && 
   check('the reveal event arrives as a tombstone, not a payload', revealEv?.payload === REDACTED, revealEv?.payload);
   check('the offline partner view and since(0) carry no old token', !JSON.stringify(viewFor(tt.get(code4), 'b')).includes('"heat":8') && !JSON.stringify(since(viewFor(tt.get(code4), 'b'), 0)).includes('"heat":8'));
   check('the author still sees its own secret on the offline-partner room', JSON.stringify(viewFor(tt.get(code4), 'a')).includes('"heat":8'));
+}
+
+// ---- 8. adopting a redacted post-reset wire view: reveal tombstones merge cleanly --------------
+{
+  const tt = loopbackTransport();
+  const code5 = await tt.create();
+  await tt.join(code5, 'a', 'dev-a');
+  await tt.join(code5, 'b', 'dev-b');
+  const RA = new RoomClient(tt, code5, 'a', 'dev-a');
+  const target = { heat: 5, spice: 1, crunch: 9 };
+  check('adopt-wire room accepts the secret', (await RA.send('secret', { round: 0, target })).ok);
+  const rev = revealTarget('a', 0, target);
+  check('adopt-wire room accepts the reveal', (await RA.send(rev.type, rev.payload)).ok);
+  check('adopt-wire room accepts the reset', (await RA.send('reset', {})).ok);
+
+  const serverRoom = tt.get(code5);
+  const wire = viewFor(serverRoom, 'b').log;
+  check(
+    'the post-reset partner wire carries the reveal as a tombstone',
+    wire[1]?.type === 'reveal' && wire[1].payload === REDACTED,
+    wire[1]?.payload,
+  );
+
+  // a fresh peer room merges the redacted wire event by event through adopt()
+  let peer = join(join(createRoom('ADPT'), 'a', DEV_A).room, 'b', DEV_B).room;
+  let rejected = null;
+  for (const ev of wire) {
+    const out = adopt(peer, [ev], ev.seat === 'a' ? DEV_A : DEV_B);
+    if (!out.ok) {
+      rejected = { type: ev.type, reason: out.reason };
+      break;
+    }
+    peer = out.room;
+  }
+  check('every redacted wire event (secret, reveal tombstone, reset) is adopted', rejected === null, rejected);
+  check('the adopted peer log matches the server digest', digest(peer) === digest(serverRoom), [digest(peer), digest(serverRoom)]);
+  check(
+    'the adopted reveal payload stays a tombstone on the peer with no old token',
+    peer.log[1]?.payload === REDACTED && !JSON.stringify(peer).includes('"heat":5'),
+    peer.log[1]?.payload,
+  );
+  check('the adopted reset cleared revealedSeats on the peer', peer.revealedSeats.length === 0, peer.revealedSeats);
+
+  // adopt keeps the authorisation rules: right holder, and a current-round secret must exist
+  let probePeer = join(join(createRoom('ADP2'), 'a', DEV_A).room, 'b', DEV_B).room;
+  const okSecret = adopt(probePeer, [wire[0]], DEV_A);
+  check('adopt accepts the partner secret tombstone with the author connection', okSecret.ok, okSecret);
+  if (okSecret.ok) {
+    const wrongHolder = adopt(okSecret.room, [wire[1]], DEV_B);
+    check('a tombstoned reveal from the wrong connection is refused', !wrongHolder.ok && /does not hold seat/.test(wrongHolder.reason ?? ''), wrongHolder);
+    const rightHolder = adopt(okSecret.room, [wire[1]], DEV_A);
+    check('the author connection may adopt its own tombstoned reveal', rightHolder.ok && rightHolder.room.revealedSeats.includes('a'), rightHolder);
+  }
+  const emptyPeer = join(join(createRoom('ADP3'), 'a', DEV_A).room, 'b', DEV_B).room;
+  const fakeTomb = { seq: 0, seat: 'a', type: 'reveal', payload: REDACTED, at: 1 };
+  const noSecret = adopt(emptyPeer, [fakeTomb], DEV_A);
+  check('a tombstoned reveal with no current-round secret is refused', !noSecret.ok && /no secret/.test(noSecret.reason ?? ''), noSecret);
+  const afterReset = adopt(peer, [{ seq: peer.log.length, seat: 'a', type: 'reveal', payload: REDACTED, at: 99 }], DEV_A);
+  check('a tombstoned reveal after the reset has no current-round secret and is refused', !afterReset.ok && /no secret/.test(afterReset.reason ?? ''), afterReset);
+  const liveTomb = append(peer, { seq: peer.log.length, seat: 'a', type: 'reveal', payload: REDACTED, at: 99 }, DEV_A);
+  check('append() stays strict: a live event cannot submit a tombstoned reveal', !liveTomb.ok && /must name a seat/.test(liveTomb.reason ?? ''), liveTomb);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

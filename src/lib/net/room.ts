@@ -106,8 +106,13 @@ export function bothSeated(room: Room): boolean {
  *  - the event must sit at the end of the total order (no gaps, no rewinds)
  *  - on a turn-based game, only the seat whose turn it is may move
  *  - a `reveal` must name the sender's own seat, and that seat must have emitted a secret in the current round
+ *
+ * `tombstonedReveal` is private and used by `adopt()` only: a wire view received for the partner carries a
+ * pre-reset reveal as `REDACTED`, which has no `payload.seat`. A tombstone still has to pass the envelope
+ * rules (sender holds `event.seat`, total order, turn) and that seat's own current-round secret must exist;
+ * it can only ever mark `event.seat` revealed, never the partner. Live `append()` calls stay strict.
  */
-export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome {
+function appendEvent(room: Room, event: RoomEvent, senderId: SeatId, tombstonedReveal: boolean): Outcome {
   if (room.seats[event.seat] !== senderId) return { ok: false, reason: `connection does not hold seat ${event.seat}` };
   if (event.seq !== room.log.length) return { ok: false, reason: `out of order: expected seq ${room.log.length}, got ${event.seq}` };
   // A reset is a room-level operation, not a game move: it is allowed on any turn, by either held seat.
@@ -116,7 +121,9 @@ export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome 
   }
   if (event.type === 'reveal') {
     const p = event.payload as { seat?: Seat } | null;
-    const target = p?.seat;
+    const tombstone = event.payload === REDACTED;
+    if (tombstone && !tombstonedReveal) return { ok: false, reason: 'reveal must name a seat' };
+    const target = tombstone ? event.seat : p?.seat;
     if (target !== 'a' && target !== 'b') return { ok: false, reason: 'reveal must name a seat' };
     if (target !== event.seat) return { ok: false, reason: `seat ${event.seat} cannot reveal seat ${target}` };
     if (!liveEvents(room.log).some((e) => e.type === 'secret' && e.seat === target)) {
@@ -138,12 +145,20 @@ export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome 
       },
     };
   }
+  const revealSeat =
+    event.type === 'reveal'
+      ? event.payload === REDACTED
+        ? event.seat
+        : (event.payload as { seat: Seat }).seat
+      : null;
   const revealedSeats =
-    event.type === 'reveal' && !room.revealedSeats.includes((event.payload as { seat: Seat }).seat)
-      ? [...room.revealedSeats, (event.payload as { seat: Seat }).seat]
-      : room.revealedSeats;
+    revealSeat && !room.revealedSeats.includes(revealSeat) ? [...room.revealedSeats, revealSeat] : room.revealedSeats;
   const turn = event.type === 'state' ? room.turn : nextTurn(room, event);
   return { ok: true, room: { ...room, log: [...room.log, event], version: room.version + 1, revealedSeats, turn } };
+}
+
+export function append(room: Room, event: RoomEvent, senderId: SeatId): Outcome {
+  return appendEvent(room, event, senderId, false);
 }
 
 /**
@@ -203,12 +218,19 @@ export function viewFor(room: Room, seat: Seat): Room {
   return { ...room, log };
 }
 
-/** Merge events received from the peer. Idempotent: an already-known seq is dropped, not duplicated. */
+/**
+ * Merge events received from the peer. Idempotent: an already-known seq is dropped, not duplicated.
+ *
+ * This is the wire-merge path: it accepts what a seat legitimately receives from a redacted view —
+ * tombstoned `secret` payloads and `REDACTED` pre-reset `reveal` payloads — under the same authorisation
+ * rules as `append()` (holder of the seat, total order, turn, and a current-round secret from that seat).
+ * The tombstone stays a tombstone in the merged log; `append()` itself still refuses a live tombstone.
+ */
 export function adopt(room: Room, incoming: RoomEvent[], senderId: SeatId): Outcome {
   let next = room;
   for (const e of incoming) {
     if (e.seq < next.log.length) continue; // already have it
-    const out = append(next, e, senderId);
+    const out = appendEvent(next, e, senderId, true);
     if (!out.ok) return out;
     next = out.room;
   }
