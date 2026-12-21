@@ -111,7 +111,10 @@ async function driveToResult(page) {
   await page.evaluate(() => {
     const orig = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {
-      if (k === 'ember.themes' || k === 'ember:cascade:record') throw new Error('stubbed quota');
+      // Fail every Ember key, as a real quota/private-mode outage does. A
+      // two-key stub is masked by the exit's ember.book keep() write, which
+      // legitimately clears storageHealth on success (last-write-wins).
+      if (k.startsWith('ember.') || k.startsWith('ember:')) throw new Error('stubbed quota');
       return orig.call(this, k, v);
     };
   });

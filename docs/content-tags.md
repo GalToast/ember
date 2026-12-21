@@ -84,9 +84,11 @@ Two rules that matter more than the list:
 - **All 1,500 adult cards across the 5 adult decks are tagged** with the 16-token vocabulary:
   extreme 600 (847c2ce / 4caf6dd / f7aedc5) · afterdark 150 (110a8cd) · curious 150 (853305b) ·
   inferno 200 (3a3c8ea) · mindfuck 400 (e4ffda4; the 16 trigger-conditioning cards are power-play
-  [+ dirty-talk on the spoken-word ones]). The 3 non-adult decks (spark/closer/slowburn, 300 cards)
-  are deliberately untagged: the vocabulary is sexual-content, so a rule-derived `gentle` token would
-  be a vocabulary release (team call).
+  [+ dirty-talk on the spoken-word ones]). Slowburn is now 100/100 tagged too (merged in cbb0189,
+  2026-12-20); spark and closer (200 cards) stay untagged: the vocabulary is sexual-content, so a
+  rule-derived `gentle` token would be a vocabulary release (team call). Because the default Mixup
+  pool includes slowburn, the strike-out block now renders for the default pool; the untagged-pool
+  check uses Chill (spark + closer).
 - **draw consumer (landed)**: `TAG_VOCAB` + `sanitizeExcludedTags` + `NightState.strikeOut` in
   `src/lib/game.svelte.ts` — draw() hard-excludes a card carrying any excluded tag (08ca83d);
   Setup strike-out chips (16 tag chips, shown only when the pool is tagged) 5644312; strike-out

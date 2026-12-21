@@ -34,8 +34,14 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
 
-  // Mixup pool is untagged -> no strike-out block.
-  await page.waitForTimeout(800); // KEPT ON PURPOSE: proves untagged pool has no strike-out block after splash rendering settles
+  // Default Mixup pool now includes slowburn, which is 100% tagged (W3 reconcile,
+  // cbb0189) -> the strike-out block renders for the default pool too.
+  await page.waitForTimeout(800); // KEPT ON PURPOSE: proves the tagged default pool renders its strike-out block after splash rendering settles
+  check('strike-out block shows for tagged Mixup pool', (await page.getByTestId('strikeout').count()) === 1);
+
+  // Chill vibe (spark + closer) is untagged -> no strike-out block.
+  await page.getByTestId('mode-chill').click();
+  await page.waitForFunction(() => !document.querySelector('[data-testid="strikeout"]'), null, { timeout: 5000 });
   check('no strike-out block for untagged pool', (await page.getByTestId('strikeout').count()) === 0);
 
   // Extreme vibe: pool carries tags -> chips render.

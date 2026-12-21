@@ -115,13 +115,16 @@ async function assertHubLayout(page, errors, tag) {
   check('shoot+wheel tiles share the Games grid section', sameGrid);
 
   // --- X3 behavior assertions migrated from games-frame-contract ---
-  // the hub renders every roster row (no local filter of the rack). The
-  // content roster is read from disk (the preview does not serve
-  // /content/*.json — SPA fallback returns HTML), the RENDER is read from DOM.
+  // the hub renders every roster row EXCEPT closingRitual games (anchor is
+  // the closing ritual and is filtered out of the hub tiles — see the 9-tile
+  // assertion above). The content roster is read from disk (the preview does
+  // not serve /content/*.json — SPA fallback returns HTML), the RENDER is read
+  // from DOM.
   const rosterRows = await page.locator('[data-testid^="games-game-"]').count();
   const { readFileSync } = await import('node:fs');
   const jsonGames = JSON.parse(readFileSync(new URL('../content/games.json', import.meta.url), 'utf8'));
-  check('every roster row renders (count matches content/games.json)', rosterRows === (jsonGames.games ?? jsonGames).length, `rows=${rosterRows} content=${(jsonGames.games ?? jsonGames).length}`);
+  const rosterContent = (jsonGames.games ?? jsonGames).filter((g) => !g.closingRitual);
+  check('every roster row renders (count matches content/games.json minus closingRitual)', rosterRows === rosterContent.length, `rows=${rosterRows} content=${rosterContent.length} (total=${(jsonGames.games ?? jsonGames).length})`);
 
   // grouping headers: each group section with prompt cards shows its label
   // (bare <h3> in GamesHub — no testid by design; count headings in the hub)

@@ -46,16 +46,31 @@ await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10
 const importFile = (f) => page.getByTestId('privacy-import').setInputFiles(f);
 const staged = page.getByTestId('privacy-import-diff');
 const msg = async () => (await page.getByTestId('privacy-message').count()) ? ((await page.getByTestId('privacy-message').textContent()) || '') : '';
+// importAll() awaits file.text() before it sets the message, so the message
+// lands a few ticks after setInputFiles resolves. Poll for it instead of
+// reading once and racing the FileReader.
+const waitMsg = async (re, timeout = 5000) => {
+  const t0 = Date.now();
+  let t = '';
+  while (Date.now() - t0 < timeout) {
+    t = await msg();
+    if (re.test(t)) return t;
+    await page.waitForTimeout(50);
+  }
+  return t;
+};
 
 // 1. Rejected files never stage a confirm and never write.
 await importFile(fileFor('bad-version.json', { version: 2, data: { 'ember.muted': '0' } }));
+const wrongVersionMsg = await waitMsg(/could not be imported/);
 check('wrong-version file is rejected without a confirm', (await staged.count()) === 0);
-check('rejection says nothing was changed', /could not be imported/.test(await msg()), await msg());
+check('rejection says nothing was changed', /could not be imported/.test(wrongVersionMsg), wrongVersionMsg);
 check('rejection left storage untouched', await page.evaluate(() => localStorage.getItem('ember.muted') === '1'));
 
 await importFile(fileFor('foreign-key.json', { version: 1, data: { 'evil.key': 'x' } }));
+const foreignKeyMsg = await waitMsg(/not an Ember key/);
 check('foreign-key file is rejected without a confirm', (await staged.count()) === 0);
-check('rejection names the offending key problem', /not an Ember key/.test(await msg()), await msg());
+check('rejection names the offending key problem', /not an Ember key/.test(foreignKeyMsg), foreignKeyMsg);
 
 // 2. A valid file stages a diff summary and writes NOTHING until confirmed.
 const good = fileFor('good.json', {
@@ -77,7 +92,8 @@ check('nothing was written before the confirm', await page.evaluate(() =>
 // 3. Cancel leaves storage exactly as found.
 await page.getByTestId('privacy-import-cancel').click();
 check('cancel closes the confirm', (await staged.count()) === 0);
-check('cancel says nothing was changed', /cancelled/i.test(await msg()), await msg());
+const cancelMsg = await waitMsg(/cancelled/i);
+check('cancel says nothing was changed', /cancelled/i.test(cancelMsg), cancelMsg);
 check('cancel left storage exactly as found', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.wish') === null));
 
 // 4. Confirm performs the import and reports success.
@@ -90,7 +106,8 @@ check('confirmed import writes new + updated keys', await page.evaluate(() =>
   && JSON.parse(localStorage.getItem('ember.night') ?? 'null')?.cardId === 'imported-night'
   && localStorage.getItem('ember.wish') === 'stay close'));
 check('unrelated keys survive an import', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
-check('success message shows, confirm block cleared', /Imported/.test(await msg()) && (await staged.count()) === 0, await msg());
+const successMsg = await waitMsg(/Imported/);
+check('success message shows, confirm block cleared', /Imported/.test(successMsg) && (await staged.count()) === 0, successMsg);
 
 // 5. A failing write rolls back to the pre-import backup.
 await importFile(fileFor('broken.json', { version: 1, data: { 'ember.muted': '1' } }));
@@ -108,7 +125,8 @@ await page.evaluate(() => {
   };
 });
 await page.getByTestId('privacy-import-confirm').click();
-check('failed write reports a rollback, not a success', /restored/.test(await msg()) && !/Imported/.test(await msg()), await msg());
+const rollbackMsg = await waitMsg(/restored/);
+check('failed write reports a rollback, not a success', /restored/.test(rollbackMsg) && !/Imported/.test(rollbackMsg), rollbackMsg);
 check('rollback restored the exact pre-import value', await page.evaluate(() => localStorage.getItem('ember.muted') === '0'));
 check('rollback preserved every other key', await page.evaluate(() =>
   localStorage.getItem('ember.wish') === 'stay close' && localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
@@ -136,7 +154,8 @@ await page.evaluate(() => {
   };
 });
 await page.getByTestId('privacy-import-confirm').click();
-check('failed write with a new key reports a rollback, not a success', /restored/.test(await msg()) && !/Imported/.test(await msg()), await msg());
+const addedRollbackMsg = await waitMsg(/restored/);
+check('failed write with a new key reports a rollback, not a success', /restored/.test(addedRollbackMsg) && !/Imported/.test(addedRollbackMsg), addedRollbackMsg);
 check('the landed added key is absent after rollback', await page.evaluate(() => localStorage.getItem('ember.alias') === null));
 check('added-key rollback still restored the exact pre-import value', await page.evaluate(() => localStorage.getItem('ember.muted') === '0'));
 check('added-key rollback preserved every other key', await page.evaluate(() =>

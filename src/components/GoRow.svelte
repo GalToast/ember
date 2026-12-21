@@ -245,7 +245,12 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
+  /* reference text, not a decision: it lives under the CTA only when there is room.
+     Visibility is defined ONCE here: display:none below 661px, block from 661px up,
+     safeword-needed exception. Do NOT re-declare `.go-row .rails { display:none }`
+     inside the layout media blocks below — the pre-2026-12-21 copies there overrode
+     the min-height:661 rule in source order and hid the rails on every phone-sized
+     viewport (broke coherence/themes/strikeout/safeword/install-card journeys). */
   .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
   /* Safeword-required exception (UX50 #5, device #8449): below 661px the rails are
      display:none as reference text -- but the safeword INPUT is a required decision,
@@ -297,8 +302,6 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
   }
   @media (max-height: 900px) {
   .go-row {
@@ -328,8 +331,6 @@
   .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
   }
   /* B8 reservation, sized to the real line (UI audit 2026-12-10): B8 reserved minmax(40px) so the
      reason row could not shift the layout, but a fresh setup ALWAYS has a reason ("Add both names
