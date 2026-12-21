@@ -6,7 +6,7 @@ they were read. A message decays; this file is regenerated from measured facts a
 
 <!-- status:head=b86a661 -->
 <!-- status:as-of=2026-12-21T15:58:58Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":900,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"e58e938","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":900,"resolvable":900,"corpus":900,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":900}},"tests":{"journey":72,"unit":117,"net":17,"netJourney":10}} -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":900,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"e58e938","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":900,"resolvable":900,"corpus":900,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":900}},"tests":{"journey":72,"unit":118,"net":17,"netJourney":10}} -->
 
 ## State now — 2026-12-19 (measured at `4f87971`, 19:35Z; fanout-20261219-5 receipt added 20:05Z)
 
@@ -173,7 +173,7 @@ they were read. A message decays; this file is regenerated from measured facts a
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 900, resolvable 900, corpus 900; 0 staged/corpus cards outside decks.
 - **Staged art: 900 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk; EXA–EXL 600, inferno 200, spark 100).
-- **Suites: 72 journey files, 117 unit suites, 17 net suites** (`npm test` unit chain: 121 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
+- **Suites: 72 journey files, 118 unit suites, 17 net suites** (`npm test` unit chain: 121 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
   `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
   imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).

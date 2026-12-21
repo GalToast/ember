@@ -139,6 +139,7 @@ export const UNIT_TESTS = [
   ['tests/room-store-backup.test.mjs'],
   ['tests/staging-queue.test.mjs'],
   [...STRIP, 'tests/status-md.test.mjs'],
+  ['tests/journey-head-run-safe.test.mjs'],
   [...STRIP, 'tests/color-token-lint.test.mjs'],
   [...STRIP, 'tests/text-floor.test.mjs'],
   [...STRIP, 'tests/registry-completeness.test.mjs'],
