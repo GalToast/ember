@@ -17,7 +17,7 @@
   },
   "src/components/Card.svelte": {
     "hex": 0,
-    "rgb": 39
+    "rgb": 36
   },
   "src/components/CardArt.svelte": {
     "hex": 21,
@@ -25,6 +25,10 @@
   },
   "src/components/CardMeta.svelte": {
     "hex": 7,
+    "rgb": 3
+  },
+  "src/components/CardText.svelte": {
+    "hex": 0,
     "rgb": 3
   },
   "src/components/Celebration.svelte": {
@@ -51,6 +55,10 @@
     "hex": 3,
     "rgb": 0
   },
+  "src/components/GoRow.svelte": {
+    "hex": 3,
+    "rgb": 6
+  },
   "src/components/HeatMatrix.svelte": {
     "hex": 23,
     "rgb": 24
@@ -70,6 +78,10 @@
   "src/components/Mesh.svelte": {
     "hex": 0,
     "rgb": 0
+  },
+  "src/components/ModePicker.svelte": {
+    "hex": 5,
+    "rgb": 15
   },
   "src/components/minigames/BlindDraw.svelte": {
     "hex": 3,
@@ -147,6 +159,10 @@
   "src/components/TradeRoom.svelte": {
     "hex": 5,
     "rgb": 2
+  },
+  "src/components/WarnBlock.svelte": {
+    "hex": 0,
+    "rgb": 5
   },
   "src/components/Wheel.svelte": {
     "hex": 2,

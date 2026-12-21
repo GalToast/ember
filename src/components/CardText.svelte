@@ -1,0 +1,216 @@
+<script lang="ts">
+  import Icon from './Icon.svelte';
+
+  /**
+   * Card prompt + speak scroll regions (extracted from Card.svelte, slice 5).
+   * Owns the overflow tracking for both panels: each pane scrolls internally
+   * (touch-action pan-y so residual overflow below the fit floor stays
+   * scrollable inside the swipe-captured card) and shows a bottom fade only
+   * while content is actually hidden below. The fit-to-card measurement in
+   * Card.svelte still queries `.textscroll` / `.speak` — class names kept.
+   */
+  let {
+    text,
+    sizeClass,
+    speak,
+  }: {
+    text: string;
+    sizeClass: string;
+    speak?: string | undefined;
+  } = $props();
+
+  // ---- prompt overflow tracking ----
+  let textWrap = $state<HTMLElement | null>(null);
+  let overflowing = $state(false);
+  function updateOverflow() {
+    const w = textWrap;
+    if (!w) { overflowing = false; return; }
+    // "more below" = scrollable AND not already scrolled to the end
+    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
+    if (more !== overflowing) overflowing = more;
+  }
+  $effect(() => {
+    // re-evaluate whenever the card content or its size class changes
+    const _text = text;
+    const _cls = sizeClass;
+    void _text; void _cls;
+    const t = setTimeout(updateOverflow, 0);
+    return () => clearTimeout(t);
+  });
+
+  // ---- speak overflow tracking (mirrors the textscroll pattern) ----
+  let speakWrap = $state<HTMLElement | null>(null);
+  let speakOverflowing = $state(false);
+  function updateSpeakOverflow() {
+    const w = speakWrap;
+    if (!w) { speakOverflowing = false; return; }
+    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
+    if (more !== speakOverflowing) speakOverflowing = more;
+  }
+  $effect(() => {
+    const _spk = speak;
+    const _cls = sizeClass;
+    void _spk; void _cls;
+    const t = setTimeout(updateSpeakOverflow, 0);
+    return () => clearTimeout(t);
+  });
+</script>
+
+<div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
+     onscroll={() => updateOverflow()}>
+  <p class="text {sizeClass}">{text}</p>
+</div>
+
+{#if speak}
+  <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" aria-label="Say this while it happens" onscroll={() => updateSpeakOverflow()}>
+    <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
+    <p>{speak}</p>
+  </aside>
+{/if}
+
+<style>
+  .text {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
+    font-weight: 580;
+    letter-spacing: -0.01em;
+    line-height: 1.16;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+    width: 100%;
+  }
+  .textscroll {
+    position: relative;
+    /* explicit: residual overflow (below the fit floor) must stay touch-scrollable
+       even though .card sets touch-action:none for swipe capture (S23 clip frame) */
+    touch-action: pan-y;
+    flex: 1 1 auto;
+    /* min-height:0 (fontscale13 pin, support lane 8634): at font_scale 1.3
+       the old 5.5em floor + flex min-content sizing let this panel outgrow
+       the card (+129px measured); 0 lets it shrink and scroll internally.
+       Wide layout was already 0 via the landscape rule below. */
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .textscroll::-webkit-scrollbar { display: none; }
+  .textscroll.more::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .textscroll.more::after { opacity: 1; }
+  .text::-webkit-scrollbar { display: none; }
+  .text.xl { font-size: calc(clamp(27px, 6.4vmin, 66px) * var(--fit, 1)); }
+  .text.lg { font-size: calc(clamp(25px, 5.4vmin, 54px) * var(--fit, 1)); }
+  .text.md { font-size: calc(clamp(22px, 4.6vmin, 44px) * var(--fit, 1)); line-height: 1.22; }
+  .text.sm { font-size: calc(clamp(20px, 4vmin, 36px) * var(--fit, 1)); line-height: 1.3; }
+  .text.xs { font-size: calc(clamp(17px, 3.2vmin, 28px) * var(--fit, 1)); line-height: 1.3; }
+
+  /* Wide-screen type caps (moved from Card.svelte): same values, scoped copy. */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .text.xl { font-size: calc(clamp(30px, 5.4vmin, 84px) * var(--fit, 1)); }
+    .text.lg { font-size: calc(clamp(28px, 4.8vmin, 72px) * var(--fit, 1)); }
+    .text.md { font-size: calc(clamp(25px, 4.1vmin, 58px) * var(--fit, 1)); }
+    .text.sm { font-size: calc(clamp(23px, 3.6vmin, 48px) * var(--fit, 1)); }
+    .text.xs { font-size: calc(clamp(20px, 3vmin, 38px) * var(--fit, 1)); }
+  }
+
+  /* Short viewports (landscape phones): two-column placement for the panes.
+     Moved from Card.svelte's landscape block; the .card grid itself stays
+     in the parent — these rules only place this component's panes. */
+  @media (max-height: 480px) {
+    .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
+    .speak { grid-column: 2; grid-row: 2; max-height: none; }
+    .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
+    .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
+  }
+
+  .speak {
+    width: 100%;
+    padding: clamp(10px, 1.6vmin, 15px) clamp(14px, 2.4vmin, 22px);
+    border-radius: var(--r-sm);
+    background: rgba(255, 179, 92, 0.07);
+    border-left: 2px solid var(--ember-soft);
+    text-align: left;
+    /* Secondary content yields to the prompt. 38% was still too generous on a 618px card: with
+       prompt 203px + timer 112px + badges, the speak block had 138px for 88 chars and clipped
+       mid-word with no cue. Cap tighter and let it scroll; the fade below applies when more content remains. */
+    flex: 0 1 auto;
+    min-height: 0; /* shrink+scroll at font_scale 1.3 instead of pushing out (see .textscroll) */
+    /* 34% not 30% (2026-11-25): #app now reserves the S23's cutout (32.7dp), which cost the card
+       34px of height and pushed the speak panel to a 14px clip on the pinned slowburn-006 card.
+       The panel is the part that should grow — it is bounded by the 260-char fit envelope anyway —
+       so the space comes from here rather than from weakening the ≤4px no-clip assertion. */
+    max-height: 34%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    position: relative;
+  }
+  .speak::-webkit-scrollbar { display: none; }
+  /* Bottom fade affordance on speak: dark-to-transparent gradient at bottom when content overflows. */
+  .speak.more::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .speak.more::after { opacity: 1; }
+  .speak-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: clamp(10px, 1.3vmin, 12px); font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--ember-soft); margin-bottom: 7px;
+  }
+  .speak p {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 60, 'opsz' 30;
+    font-size: calc(clamp(16px, 2.5vmin, 25px) * var(--fit, 1));
+    font-weight: 480;
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  /* UX audit 2026-12-10 #19: the app sets user-select:none globally, which also locked
+     the card text and the speak line — card content opts back in. (Parent copy covers
+     .text/.speak descendants; this scoped copy covers this component's own elements.) */
+  .text, .speak { user-select: text; -webkit-user-select: text; }
+
+  /* Deal-in stagger (scoped copies of the parent's .deal rules — the parent
+     keeps .meta/.timer/.safeword; these cover text + speak at their beats). */
+  @keyframes deal-reveal {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .text { animation: deal-reveal 260ms var(--spring) both; animation-delay: 80ms; }
+  .speak { animation: deal-reveal 260ms var(--spring) both; animation-delay: 120ms; }
+
+  /* ---- speak block: "whisper" (scoped copy of the parent's late override) ---- */
+  .speak {
+    background: rgba(255, 179, 92, 0.04);
+    border-left: 2px solid var(--ember);
+    box-shadow: inset 3px 0 0 rgba(255, 122, 61, 0.35);
+  }
+  .speak-label {
+    font-size: clamp(9px, 1.2vmin, 11px);
+    letter-spacing: 0.22em;
+    color: var(--ink-dim);
+  }
+  .speak p {
+    font-size: clamp(18px, 3.2vmin, 30px);
+    font-weight: 450;
+    color: var(--ink);
+  }
+</style>
