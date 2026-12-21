@@ -208,7 +208,14 @@ async function main() {
   ok('noteStorageWrite(false) flags failed', get(g.storageHealth).failed === true);
   g.noteStorageWrite(true);
 
-  console.log(`\n${pass} passed, ${fails.length} failed`);
+    // Night-arc A: computeOutcomesTop carries the night's measured skips/softens into the book.
+  ok('computeOutcomesTop undefined on undefined', g.computeOutcomesTop(undefined) === undefined);
+  ok('computeOutcomesTop undefined when nothing recorded', g.computeOutcomesTop({ x1: { skipped: 0, softened: 0 } }) === undefined);
+  const ot = g.computeOutcomesTop({ x1: { skipped: 3, softened: 1 }, x2: { skipped: 1, softened: 4 }, x3: { skipped: 2, softened: 0 } });
+  ok('computeOutcomesTop skipped sorted desc top3', ot !== undefined && ot.skipped.map((e) => e.id).join(',') === 'x1,x3,x2');
+  ok('computeOutcomesTop softened sorted desc', ot !== undefined && ot.softened[0].id === 'x2' && ot.softened[0].count === 4);
+
+console.log(`\n${pass} passed, ${fails.length} failed`);
   if (fails.length) {
     for (const f of fails) console.log('  - ' + f);
     process.exit(1);

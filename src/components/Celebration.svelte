@@ -261,6 +261,12 @@
         <div class="h-label dim">your nights</div>
         {#each recent as n (n.date + n.mode)}
           <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {modeName(n.mode)}</span>
+          {#if n.outcomesTop?.skipped?.length}
+            <span class="h-chip" data-testid="night-outcomes-skipped">skipped most ×{n.outcomesTop.skipped[0].count}</span>
+          {/if}
+          {#if n.outcomesTop?.softened?.length}
+            <span class="h-chip" data-testid="night-outcomes-softened">softened most ×{n.outcomesTop.softened[0].count}</span>
+          {/if}
         {/each}
       </div>
     {/if}
