@@ -59,23 +59,23 @@
     "registry": {
       "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",
       "generatedFrom": {
-        "commit": "02eefd9",
+        "commit": "e58e938",
         "corpusSrc": "C:/tmp/ember-art-full-recovery"
       },
       "totals": {
         "cards": 1820,
-        "staged": 800,
-        "resolvable": 800,
-        "corpus": 195,
+        "staged": 900,
+        "resolvable": 900,
+        "corpus": 900,
         "stagedNotInDecks": [],
         "corpusNotInDecks": []
       },
-      "stagedCards": 800
+      "stagedCards": 900
     }
   },
   "tests": {
     "journey": 72,
-    "unit": 113,
+    "unit": 117,
     "net": 17,
     "netJourney": 10
   }
