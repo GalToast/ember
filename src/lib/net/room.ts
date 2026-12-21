@@ -109,8 +109,10 @@ export function bothSeated(room: Room): boolean {
  *
  * `tombstonedReveal` is private and used by `adopt()` only: a wire view received for the partner carries a
  * pre-reset reveal as `REDACTED`, which has no `payload.seat`. A tombstone still has to pass the envelope
- * rules (sender holds `event.seat`, total order, turn) and that seat's own current-round secret must exist;
- * it can only ever mark `event.seat` revealed, never the partner. Live `append()` calls stay strict.
+ * rules (sender holds `event.seat`, total order, turn) and that seat's own current-round secret must exist.
+ * It is recorded as a non-revealing envelope event and NEVER adds to `revealedSeats`: only a live reveal
+ * payload that names its own seat may authorize publication, so a forged or replayed tombstone cannot
+ * expose a current-round secret. Live `append()` calls stay strict.
  */
 function appendEvent(room: Room, event: RoomEvent, senderId: SeatId, tombstonedReveal: boolean): Outcome {
   if (room.seats[event.seat] !== senderId) return { ok: false, reason: `connection does not hold seat ${event.seat}` };
@@ -145,12 +147,11 @@ function appendEvent(room: Room, event: RoomEvent, senderId: SeatId, tombstonedR
       },
     };
   }
+  // A tombstoned reveal (adopt only) is authorization-neutral: it enters the log so views converge on log
+  // shape, but it never marks a seat revealed. Only a live reveal payload that names its own seat may
+  // authorize publication; otherwise a forged or replayed REDACTED reveal could expose a current-round secret.
   const revealSeat =
-    event.type === 'reveal'
-      ? event.payload === REDACTED
-        ? event.seat
-        : (event.payload as { seat: Seat }).seat
-      : null;
+    event.type === 'reveal' && event.payload !== REDACTED ? (event.payload as { seat: Seat }).seat : null;
   const revealedSeats =
     revealSeat && !room.revealedSeats.includes(revealSeat) ? [...room.revealedSeats, revealSeat] : room.revealedSeats;
   const turn = event.type === 'state' ? room.turn : nextTurn(room, event);
@@ -224,7 +225,9 @@ export function viewFor(room: Room, seat: Seat): Room {
  * This is the wire-merge path: it accepts what a seat legitimately receives from a redacted view —
  * tombstoned `secret` payloads and `REDACTED` pre-reset `reveal` payloads — under the same authorisation
  * rules as `append()` (holder of the seat, total order, turn, and a current-round secret from that seat).
- * The tombstone stays a tombstone in the merged log; `append()` itself still refuses a live tombstone.
+ * The tombstone stays a tombstone in the merged log and is authorization-neutral: it never adds to
+ * `revealedSeats`, so only a live reveal payload can publish a secret. `append()` itself still refuses a
+ * live tombstone.
  */
 export function adopt(room: Room, incoming: RoomEvent[], senderId: SeatId): Outcome {
   let next = room;
