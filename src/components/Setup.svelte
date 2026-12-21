@@ -2,12 +2,12 @@
   import Icon from './Icon.svelte';
   import ModePicker from './ModePicker.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
+  import GoRow from './GoRow.svelte';
+  import WarnBlock from './WarnBlock.svelte';
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
-  import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, themeLines } from '../lib/themes';
   import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import SetupHeader from './setup/SetupHeader.svelte';
-  import { onMount, tick } from 'svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -67,15 +67,6 @@
   } = $props();
 
   let warn = $state(false);
-  let railsOpen = $state(false);
-  /** Safeword hint (#8449 sev4): the hint used to be inert text pointing into
-   *  the collapsed safety rails — the input was unreachable as presented.
-   *  Clicking the hint now opens the rails and focuses the field. */
-  async function focusSafeword() {
-    railsOpen = true;
-    await tick();
-    document.querySelector<HTMLInputElement>('[data-testid="safeword-input"]')?.focus();
-  }
   let ceilingRaised = $state(false);
   // ROUND-4 #8 (2026-12-12): with a resumable night present, the whole new-night form
   // (names/vibe/matrix) sat co-equal under the Resume pill, and its gradient-disabled
@@ -91,11 +82,6 @@
     node.scrollTop = 0;
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
   }
-  // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
-  // bring it into view so the state change is visible feedback, not a silent no-op.
-  function warnReveal(node: HTMLElement) {
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
   const adultSelected = $derived(hasAdultDeck(decks));
   const eligibleCount = $derived.by(() => decks.reduce((sum, id) =>
     sum + ($decksStore[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
@@ -105,28 +91,7 @@
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
   const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
-  // Strike-out tags (top50-v2 #6 consumer): the 16-tag limits taxonomy from
-  // docs/content-tags.md, grouped so a person can scan them in one screen.
-  // Shown only when tonight's pool actually carries tags (extreme, today).
-  const TAG_GROUPS = [
-    { label: 'Bodies', tags: ['toys', 'hands-mouth-only', 'penetration', 'oral', 'anal'] },
-    { label: 'Dynamics', tags: ['power-play', 'watched', 'watching', 'blindfold', 'restraint'] },
-    { label: 'Exposure', tags: ['underwear-on', 'photos-video', 'outside-bedroom'] },
-    { label: 'Talk', tags: ['dirty-talk', 'role-play', 'teasing-denial'] },
-  ];
   const poolHasTags = $derived(decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.tags?.length)));
-  function toggleTag(tag: string) {
-    bumpComprehension('strikeToggles');
-    strikeOut = strikeOut.includes(tag) ? strikeOut.filter((x) => x !== tag) : [...strikeOut, tag];
-  }
-  // Install first-run card (below the fold, after the rail): shows until dismissed
-  // or installed. Button mirrors Privacy's rule — enabled only by a genuine
-  // deferred prompt captured in main.ts, one-shot.
-  let installDismissed = $state(localStorage.getItem('ember.install-card-dismissed') === '1');
-  let cardInstalled = $state(!!window.__emberInstalled || window.matchMedia?.('(display-mode: standalone)').matches === true);
-  let cardInstallReady = $state(!!window.__emberInstallPrompt);
-  let cardInstallMsg = $state('');
-  const showInstallCard = $derived(!installDismissed && !cardInstalled);
   // APK surfaces have no Web Push (Capacitor WebView, no FCM bridge — #6 verdict 2026-12-16):
   // the honest signal is counted rooms whose stored turn is yours.
   const waitingLine = $derived.by(() => {
@@ -146,38 +111,6 @@
       return `night #${n + 1} of yours${tl.length ? ` · ${tl[0]}` : ''}`;
     } catch { return ''; }
   });
-  const installCardReason = $derived(!cardInstallReady && showInstallCard ? 'Install prompt not captured yet — use your browser menu' : '');
-  onMount(() => {
-    const onPrompt = () => { cardInstallReady = true; };
-    const onInstalled = () => {
-      bumpComprehension('installAccepted');
-      cardInstalled = true;
-      cardInstallReady = false;
-      window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
-  });
-  async function promptInstallCard() {
-    const p = window.__emberInstallPrompt;
-    if (!p || cardInstalled) return;
-    await p.prompt();
-    bumpComprehension('installPromptShown');
-    const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
-    // installAccepted counts in onInstalled (appinstalled = ground truth, #8950 flag);
-    // a non-accepted prompt choice counts as dismissed here.
-    if (choice.outcome !== 'accepted') bumpComprehension('installDismissed');
-    window.__emberInstallPrompt = null;
-    cardInstallReady = false;
-    cardInstallMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from Privacy & data.';
-  }
-  function dismissInstallCard() {
-    bumpComprehension('installDismissed');
-    installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
-  }
     const deckCards = (id: DeckId, loaded: Partial<Record<DeckId, { cards: unknown[] }>>) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? loaded[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
@@ -312,91 +245,8 @@
   <!-- The warning sits ABOVE the call to action: it explains a side effect of the vibe tap
        (the heat ceiling was raised), and it used to render below the button where it could
        land past the fold (audit 2026-12-17 #8/#10). -->
-  {#if warn}
-    <div class="warning pop" data-testid="inferno-warning" use:warnReveal>
-      <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong></div>
-    </div>
-  {/if}
-  {#if !resumeLabel || showFreshForm || resumeConsentPending}
-  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())} class:safeword-needed={safewordRequired}>
-    {#if adultSelected}
-      <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
-        <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
-        <span class="tick" aria-hidden="true"></span>
-        <span class="chip-text">18+</span>
-      </label>
-      {#if resumeConsentPending && !adultConsent}
-        <p class="start-reason resume-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
-      {/if}
-    {/if}
-    <button class={resumeLabel && !resumeConsentPending ? 'btn start-btn' : 'btn btn-primary start-btn'} onclick={onStart} disabled={!canStart} data-testid="start">
-      Start the night
-    </button>
-    <section class="rails" data-testid="rails">
-      <details class="rails-d" bind:open={railsOpen}>
-        <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
-        <ul class="rail-list">
-          <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
-          <li><strong>Soften</strong> — under the card, shows the easier version.</li>
-          <li><strong>Never again</strong> — under the card, retires it for good.</li>
-          <li><strong>Safe word</strong> — required before any level 7 or higher card can deal; it appears on those cards while you play.
-            <label class="sw-field">Safeword
-              <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
-            </label>
-          </li>
-          {#if poolHasTags}
-            <!-- Strike-out tags (top50-v2 #6 consumer) live INSIDE the collapsed safety rails,
-                 like the install card: zero closed-state height, so the first screen keeps its
-                 ITEM-1 no-scroll budget (measured 2026-12-16: chips were a 379px block on setup
-                 → 344px overflow at 390x844 once afterdark/curious tags made poolHasTags true). -->
-            <li class="strikeout-li" data-testid="strikeout-li">
-              <div class="strikeout" data-testid="strikeout">
-                <p class="strikeout-head dim">Off tonight — anything struck out stays out of the pool</p>
-                {#each TAG_GROUPS as group (group.label)}
-                  <div class="tag-group">
-                    <span class="tag-group-label dim">{group.label}</span>
-                    {#each group.tags as tag (tag)}
-                      <button type="button" class="tag-chip" class:on={strikeOut.includes(tag)} aria-pressed={strikeOut.includes(tag)} data-testid={`tag-${tag}`} onclick={() => toggleTag(tag)}>{tag}</button>
-                    {/each}
-                  </div>
-                {/each}
-              </div>
-            </li>
-          {/if}
-          {#if showInstallCard}
-            <li data-testid="install-card"><strong>Take Ember with you.</strong> Installed, it opens like an app and plays offline — no account, nothing leaves this phone.
-              <span class="ic-row">
-                <button class="btn btn-primary" data-testid="install-card-btn" disabled={!cardInstallReady} onclick={promptInstallCard}>Add to home screen</button>
-                <button class="btn btn-ghost" data-testid="install-card-dismiss" onclick={dismissInstallCard} aria-label="Dismiss install reminder">Not now</button>
-              </span>
-              {#if cardInstallMsg}<span class="ic-msg" role="status">{cardInstallMsg}</span>{/if}
-              {#if installCardReason}<p class="ic-reason" role="status" data-testid="install-card-reason">{installCardReason}</p>{/if}
-            </li>
-          {/if}
-          <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
-               first-night splash, at the worst possible moment, and never restated. It lives here
-               too — behind the tap, not on the first screen, because 320x568 spends its whole
-               zero-scroll budget on the names and the vibe. -->
-          <li class="more-help-li" data-testid="more-help"><strong>What the shortcuts do</strong>
-            <ul class="more-help-list">
-              <li><strong>Play a game</strong> - spin the wheel, shoot, and play the closeness games.</li>
-              <li><strong>Browse decks</strong> - flip through any deck without starting a night.</li>
-              <li><strong>Pass the phone</strong> - private cards each player reads alone.</li>
-              <li><strong>Write a card</strong> - your own cards, dealt into every mode.</li>
-              <li><strong>the record</strong> - what you two have kept: counted, never scored.</li>
-              <li><strong>Privacy &amp; data</strong> - export, import, or delete everything Ember stores.</li>
-              <li><strong>Plant a wish</strong> - each of you writes one wish the other won't see; it arrives tonight as a card.</li>
-            </ul>
-          </li>
-          <li><strong>The contract</strong> — skipping is always free, and ending warm is the only rule.</li>
-        </ul>
-      </details>
-    </section>
-    {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-    {#if safewordRequired && !safeword.trim()}<button type="button" class="start-reason sw-hint" data-testid="safeword-hint" onclick={focusSafeword}>Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</button>{/if}
-  </div>
-  {/if}
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
   <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
        single biggest reason a phone user had to scroll past the primary action. They keep every
        handler and testid but sit in a two-column grid, so the fold ends after Start. -->
@@ -474,29 +324,6 @@
     50% { opacity: 1; text-shadow: 0 0 20px rgba(255, 179, 92, 0.3); }
   }
 
-  /* ITEM 1: the safety rails, one compact panel before the night starts. */
-  .rails {
-    width: min(92vw, 560px); display: flex; flex-direction: column; gap: 6px;
-    padding: 12px 16px; border-radius: var(--r-md);
-    background: var(--glass); border: 1px solid var(--edge);
-  }
-  /* Measured 2026-11-25: the safety disclosure rendered 297x24 — the smallest target in the app
-     and the only way into the consent rails. 44px floor, same as every other control. */
-  .more-help-list { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
-  .rails-d > summary {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    min-height: 44px; padding-block: 8px; cursor: pointer;
-  }
-  .rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
-  .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
-  .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .sw-input { min-height: 44px; padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
-  .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-  .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
-  .ic-reason { margin: 4px 0 0; font-size: 11.5px; color: var(--ink-dim); }
-  .rail-list strong { color: var(--ink); font-weight: 700; }
-
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
      button stays above the fold. Measured before this rule: at 1280x900 the button sat
      at y=906..960 (below the fold) and at 1280x720 at y=821..875. */
@@ -504,118 +331,6 @@
      item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
-  /* Strike-out chips (top50-v2 #6): 44px targets, grouped scan; struck = ember fill. */
-  .strikeout { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 2px; }
-  .strikeout-head { margin: 0; font-size: 12px; letter-spacing: 0.04em; }
-  .tag-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .tag-group-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; min-width: 64px; }
-  .tag-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
-  .tag-chip.on { background: color-mix(in srgb, var(--ember) 45%, transparent); border-color: var(--ember); text-decoration: line-through; }
-
-  .go-row {
-    display: grid;
-    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
-       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
-    grid-template-columns: auto 1fr;
-    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
-    grid-template-rows: auto auto auto;
-    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
-       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
-       then takes everything the chip does not need. */
-    grid-template-areas:
-      "reason reason"
-      "chip start"
-      "safety safety";
-    gap: 4px 8px;
-    width: min(100%, 640px);
-    margin: 0 auto;
-    align-items: center;
-  }
-  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
-    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
-    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
-  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .consent-chip:focus-within { outline: 2px solid var(--ember-soft); outline-offset: 2px; border-radius: 10px; }
-  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
-  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
-  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
-    justify-content: center; font-size: 11px; }
-  .go-row .rails-d summary::-webkit-details-marker { display: none; }
-  .go-row .rails-d summary { padding: 2px 2px; }
-  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  @media (min-width: 1000px) {
-    /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
-     item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
-     lets it shrink to the screen and carry its own horizontal scroller. */
-  .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
-
-  .go-row {
-    display: grid;
-    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
-       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
-    grid-template-columns: auto 1fr;
-    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
-    grid-template-rows: auto auto auto;
-    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
-       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
-       then takes everything the chip does not need. */
-    grid-template-areas:
-      "reason reason"
-      "chip start"
-      "safety safety";
-    gap: 4px 8px;
-    width: min(100%, 640px);
-    margin: 0 auto;
-    align-items: center;
-  }
-  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
-    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
-    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
-  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
-  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
-  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
-    justify-content: center; font-size: 11px; }
-  .go-row .rails-d summary::-webkit-details-marker { display: none; }
-  .go-row .rails-d summary { padding: 2px 2px; }
-  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  }
-
-  /* ITEM 1: why the start button is disabled, said right there. */
-  .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
-  /* safeword hint is a button (opens rails + focuses input, #8449): reset chrome, keep the
-     reason-line look, underline so the affordance reads as tappable. */
-  .sw-hint { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: 100%; min-height: 44px; padding: 6px 0; }
-  /* inside the Inferno warning the reason is a full-width row directly above the button */
-
-  .warning {
-    width: min(92vw, 560px);
-    display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--r-md);
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.24), rgba(143, 29, 58, 0.24));
-    border: 1px solid rgba(255, 122, 61, 0.55);
-    box-shadow: 0 0 30px rgba(179, 69, 31, 0.14), inset 0 1px 0 rgba(255, 122, 61, 0.3); flex-wrap: wrap;
-  }
-  .warning > :global(svg) { color: var(--ember-soft); flex: none; }
-  .warning div { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: clamp(13px, 1.7vmin, 15px); }
-  .warning strong { color: var(--ember-soft); }
   @keyframes startGlow {
     0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
     50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
@@ -681,58 +396,8 @@
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
 
-  .go-row {
-    display: grid;
-    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
-       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
-    grid-template-columns: auto 1fr;
-    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
-    grid-template-rows: auto auto auto;
-    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
-       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
-       then takes everything the chip does not need. */
-    grid-template-areas:
-      "reason reason"
-      "chip start"
-      "safety safety";
-    gap: 4px 8px;
-    width: min(100%, 640px);
-    margin: 0 auto;
-    align-items: center;
-  }
-  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
-    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
-    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
-  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
-  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  /* Safeword-required exception (UX50 #5, device #8449): below 661px the rails are
-     display:none as reference text -- but the safeword INPUT is a required decision,
-     not reference. .safeword-needed keys on safewordRequired ALONE (latched: typing
-     the first character must not hide the field mid-entry, and the broader .reserve
-     would force the rails into states that do not need them). Specificity (0,3,0)
-     beats the (0,2,0) hide rules above at every breakpoint. */
-  .go-row.safeword-needed .rails { display: block; }
-  /* compact: only the safeword row shows — the full list would force scroll at small heights */
-  .go-row.safeword-needed .rail-list li:not(:has(.sw-input)):not(.strikeout-li) { display: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
-  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
-    justify-content: center; font-size: 11px; }
-  .go-row .rails-d summary::-webkit-details-marker { display: none; }
-  .go-row .rails-d summary { padding: 2px 2px; }
-  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-    .rails { order: 3; width: min(92vw, 560px); }
     .more { order: 4; }
     .wrap { gap: 9px; padding-block: 14px; }
-    .rail-list { font-size: 12.5px; }
     .more { gap: 6px; }
     .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; min-height: 44px; }
   }
@@ -745,7 +410,6 @@
   @media (max-height: 460px) {
     .wrap { gap: 5px; padding-block: 6px; }
 
-    .rails-d > summary { padding-block: 4px; }
   }
 
   /* Very short phones (<=780 CSS px, e.g. 360x740). Measured: the last row of
@@ -758,9 +422,7 @@
        entries (and the page scroll) past the fold. Nothing is removed from the DOM. */
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
-    .rails-d > summary { font-size: 12px; }
     .wrap { gap: 6px; padding-block: 9px; }
-    .rails-d > summary { padding-block: 4px; }
     .more { gap: 5px; }
     .browse-btn { padding: 8px 9px; font-size: 11.5px; min-height: 44px; }
     .browse-btn :global(svg) { display: none; }
@@ -789,10 +451,6 @@
        clamp (22px) wraps the title to two lines -> header 61->84px -> 20px over the wrap
        (tap-targets gate, bisected 067f852=0 -> a371eeb=20). */
     .matrix-inline { margin-top: 4px; }
-    .go-row { gap: 2px 8px; }
-    .go-row .start-reason { font-size: 10.5px; }
-    .consent-chip { min-height: 48px; }
-    .start-btn { height: 44px; }
     .more { margin-top: 6px; }
   }
 
@@ -825,9 +483,7 @@
     /* Tracks only shrink if their children do; the fixed widths below are single-column sizes and would
        otherwise push straight back out of the column. */
     .wrap > * { min-width: 0; max-width: 100%; }
-    .go-row { width: 100%; }
     .matrix-inline { grid-area: matrix; }
-    .go-row { grid-area: cta; }
     .more { grid-area: more; margin-top: 4px; }
   }
 
@@ -861,13 +517,6 @@
       mask-image: none; -webkit-mask-image: none;
     }
   }
-  /* B8 reservation, sized to the real line (UI audit 2026-12-10): B8 reserved minmax(40px) so the
-     reason row could not shift the layout, but a fresh setup ALWAYS has a reason ("Add both names
-     to start."), so the 40px was charged on every visit and cost the 320x568 setup its whole
-     zero-scroll budget (tap-targets: 14px over). 26px = the one-line reason at every scale; a
-     two-line reason (1.3 scale, resume consent) can still shift by one line — that trade is on
-     the board for the B8 lane. */
-  .go-row.reserve { grid-template-rows: minmax(26px, auto) auto auto; }
   /* UX pass 2026-12-15: un-clipped wrap is the phone default (all 7 entries visible); on short
      screens (<=600px tall) the zero-scroll budget cannot take a second row, so fall back to the
      single-row scroller with the fade there. */
