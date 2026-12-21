@@ -66,7 +66,10 @@ async function setSafeword(page) {
 
 async function start(page, opts = {}) {
   await fresh(page, opts);
-  await setSafeword(page);
+  // skipSafeword: below 661px height the safety rails are display:none by design unless a
+  // safeword is required (heat >= 7); the 320x568 block starts at ceiling 6, so the rails
+  // summary is hidden and no safeword is needed to deal at that ceiling.
+  if (!opts.skipSafeword) await setSafeword(page);
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();
   await page.waitForFunction(() => !!document.querySelector('[data-testid="begin"], [data-testid="dock"]'), null, { timeout: 10000 }).catch(() => {});
@@ -100,13 +103,29 @@ const timedCard = [{
   // Short-phone play surface: setup has its own 320x568 fit gate; this keeps the live night's
   // topbar and primary dock controls on-screen too. Every control keeps the 44px touch floor.
   await page.setViewportSize({ width: 320, height: 568 });
-  await start(page);
+  await start(page, { skipSafeword: true });
   const shortPlay = await page.evaluate(() => {
     const controls = [...document.querySelectorAll('.topbar button, .dock button')];
-    const bad = controls.map((el) => {
+    // Effective hit box: a control with an absolutely-positioned pointer pseudo-element
+    // (.econ-hint button::after, inset -14px -12px → 57x44) is judged by its real hit area,
+    // the same way a checkbox is judged by its label.
+    const hitBox = (el) => {
       const r = el.getBoundingClientRect();
+      let x = r.x, y = r.y, right = r.right, bottom = r.bottom;
+      const a = getComputedStyle(el, '::after');
+      if (a && a.content !== 'none' && a.position === 'absolute') {
+        const l = parseFloat(a.left), t = parseFloat(a.top), w = parseFloat(a.width), h = parseFloat(a.height);
+        if ([l, t, w, h].every(Number.isFinite) && w > 0 && h > 0) {
+          x = Math.min(x, r.x + l); y = Math.min(y, r.y + t);
+          right = Math.max(right, r.x + l + w); bottom = Math.max(bottom, r.y + t + h);
+        }
+      }
+      return { x, y, right, bottom, w: right - x, h: bottom - y };
+    };
+    const bad = controls.map((el) => {
+      const r = hitBox(el);
       const name = el.getAttribute('data-testid') || el.getAttribute('aria-label') || el.textContent.trim() || el.tagName;
-      return { name, x: Math.round(r.x), right: Math.round(r.right), y: Math.round(r.y), bottom: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) };
+      return { name, x: Math.round(r.x), right: Math.round(r.right), y: Math.round(r.y), bottom: Math.round(r.bottom), w: Math.round(r.w), h: Math.round(r.h) };
     }).filter((r) => r.x < 0 || r.right > innerWidth || r.y < 0 || r.bottom > innerHeight || r.w < 44 || r.h < 44);
     return { count: controls.length, bad };
   });
