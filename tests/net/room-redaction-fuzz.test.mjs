@@ -18,6 +18,8 @@
  *   - views are copies: viewFor never mutates the room, log, or payloads;
  *   - append outcome contract: accepted events bump version/log by one, refused events leave
  *     the room object and bytes untouched;
+ *   - adopt() accepts a REDACTED reveal tombstone as an authorization-neutral log envelope:
+ *     it never adds to revealedSeats and never publishes a current-round secret;
  *   - hidden secrets keep only their envelope (seq/seat/type/at) so the UI can still say
  *     "they have chosen".
  *
@@ -207,6 +209,22 @@ const json = (x) => JSON.stringify(x);
     vb.log[2].payload,
   );
   check('blind-draw author still sees its own reveal payload after reset', json(viewFor(room, 'a').log[2].payload).includes('0.111'));
+}
+
+// Forged tombstone in adopt(): a REDACTED reveal must never authorize publication of a live secret.
+{
+  let room = seatedRoom('RF06');
+  room = appendAt(room, 'a', 'secret', { token: 'PIN-FORGED-TOMBSTONE' }, 1, A).room;
+  const forged = adopt(room, [{ seq: room.log.length, seat: 'a', type: 'reveal', payload: REDACTED, at: 2 }], A);
+  check('a forged tombstoned reveal is adopted as an envelope event', forged.ok, forged);
+  const merged = forged.ok ? forged.room : room;
+  check('a forged tombstoned reveal does not mark the seat revealed', merged.revealedSeats.length === 0, merged.revealedSeats);
+  check('a forged tombstoned reveal keeps the current-round secret hidden from the partner', !json(viewFor(merged, 'b')).includes('PIN-FORGED-TOMBSTONE'));
+  check('a forged tombstoned reveal stays REDACTED in the partner view', viewFor(merged, 'b').log[1].payload === REDACTED, viewFor(merged, 'b').log[1].payload);
+  check('catch-up since(view,0) after a forged tombstone carries no secret', !json(since(viewFor(merged, 'b'), 0)).includes('PIN-FORGED-TOMBSTONE'));
+  check('watch() after a forged tombstone carries no secret', !json(watch(merged, 'b', 0)).includes('PIN-FORGED-TOMBSTONE'));
+  const live = adopt(merged, [{ seq: merged.log.length, seat: 'a', type: 'reveal', payload: { seat: 'a' }, at: 3 }], A);
+  check('a live reveal after a forged tombstone still publishes the secret', live.ok && json(viewFor(live.room, 'b')).includes('PIN-FORGED-TOMBSTONE'), live);
 }
 
 // ---- fuzz: seeded random rooms ----------------------------------------------------------------

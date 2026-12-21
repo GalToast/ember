@@ -20,6 +20,7 @@ import {
   digest,
   liveEvents,
   viewFor,
+  watch,
   since,
   bothSeated,
   REDACTED,
@@ -319,7 +320,11 @@ check('after concurrent resets both seats are fresh', viewA.phase === 'rank' && 
     const wrongHolder = adopt(okSecret.room, [wire[1]], DEV_B);
     check('a tombstoned reveal from the wrong connection is refused', !wrongHolder.ok && /does not hold seat/.test(wrongHolder.reason ?? ''), wrongHolder);
     const rightHolder = adopt(okSecret.room, [wire[1]], DEV_A);
-    check('the author connection may adopt its own tombstoned reveal', rightHolder.ok && rightHolder.room.revealedSeats.includes('a'), rightHolder);
+    check(
+      'the author connection may adopt its own tombstoned reveal, but it never marks the seat revealed',
+      rightHolder.ok && rightHolder.room.revealedSeats.length === 0,
+      rightHolder,
+    );
   }
   const emptyPeer = join(join(createRoom('ADP3'), 'a', DEV_A).room, 'b', DEV_B).room;
   const fakeTomb = { seq: 0, seat: 'a', type: 'reveal', payload: REDACTED, at: 1 };
@@ -329,6 +334,32 @@ check('after concurrent resets both seats are fresh', viewA.phase === 'rank' && 
   check('a tombstoned reveal after the reset has no current-round secret and is refused', !afterReset.ok && /no secret/.test(afterReset.reason ?? ''), afterReset);
   const liveTomb = append(peer, { seq: peer.log.length, seat: 'a', type: 'reveal', payload: REDACTED, at: 99 }, DEV_A);
   check('append() stays strict: a live event cannot submit a tombstoned reveal', !liveTomb.ok && /must name a seat/.test(liveTomb.reason ?? ''), liveTomb);
+
+  // forged-tombstone regression (task #465 hold): a REDACTED reveal adopted via adopt() is
+  // authorization-neutral and can never publish a current-round secret to the partner wire.
+  {
+    const ttF = loopbackTransport();
+    const codeF = await ttF.create();
+    await ttF.join(codeF, 'a', DEV_A);
+    await ttF.join(codeF, 'b', DEV_B);
+    const FA = new RoomClient(ttF, codeF, 'a', DEV_A);
+    check('forged-tombstone room accepts the current-round secret', (await FA.send('secret', { token: 'CURRENT-ROUND-SECRET' })).ok);
+    const forgedRoom = ttF.get(codeF);
+    check('before any reveal the partner view hides the current-round secret', !JSON.stringify(viewFor(forgedRoom, 'b')).includes('CURRENT-ROUND-SECRET'));
+    const forged = { seq: forgedRoom.log.length, seat: 'a', type: 'reveal', payload: REDACTED, at: 2 };
+    const forgedOut = adopt(forgedRoom, [forged], DEV_A);
+    check('a forged tombstoned reveal is adopted as a log envelope', forgedOut.ok, forgedOut);
+    const merged = forgedOut.ok ? forgedOut.room : forgedRoom;
+    check('a forged tombstoned reveal never marks a seat revealed', merged.revealedSeats.length === 0, merged.revealedSeats);
+    const afterViewB = viewFor(merged, 'b');
+    const afterDump = JSON.stringify(afterViewB);
+    check('after a forged tombstone the partner view still hides the secret', !afterDump.includes('CURRENT-ROUND-SECRET') && afterViewB.log[0].payload === REDACTED, afterViewB.log[0].payload);
+    check('after a forged tombstone the partner reveal event stays REDACTED', afterViewB.log[1]?.payload === REDACTED, afterViewB.log[1]?.payload);
+    check('after a forged tombstone since(view, 0) catch-up carries no secret', !JSON.stringify(since(afterViewB, 0)).includes('CURRENT-ROUND-SECRET'));
+    check('after a forged tombstone watch() carries no secret', !JSON.stringify(watch(merged, 'b', 0)).includes('CURRENT-ROUND-SECRET'));
+    const liveAfter = adopt(merged, [{ seq: merged.log.length, seat: 'a', type: 'reveal', payload: { seat: 'a' }, at: 3 }], DEV_A);
+    check('a live reveal after a forged tombstone still authorizes the payoff', liveAfter.ok && JSON.stringify(viewFor(liveAfter.room, 'b')).includes('CURRENT-ROUND-SECRET'), liveAfter);
+  }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
