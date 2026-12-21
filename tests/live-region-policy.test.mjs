@@ -29,6 +29,7 @@ const ALLOWLIST = new Set([
   'src/components/Closer.svelte',
   'src/components/CustomDeck.svelte',
   'src/components/GamesHub.svelte',
+  'src/components/GoRow.svelte', // carries forward Setup's existing consent status region
   'src/components/HeatMatrix.svelte',
   'src/components/Kept.svelte',
   'src/components/HotColdRoom.svelte',
