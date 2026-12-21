@@ -27,3 +27,15 @@ against another lane's preview). Rules:
   path (`*ember-deploy1*` / your worktree name). Never by port alone.
 - Ports used 2026-12-16 by this lane: 4224–4242 range (wheel, glyph,
   arc, presence, badge, timeout checks), all killed after use.
+
+## Landing wave route note (2026-12-21, Batch I — main-lane execution)
+
+- Batch I landing (9 conflicted remote branches + remaining branches, 50-subagent
+  fan-out directive): worker routes stalled — no worker produced a mergeable
+  branch result (no worker ids recorded in this lane's receipts). Per the
+  preflight rule, main-lane executed the landing directly in one worktree
+  (`land/assim-main`) instead of relaunching.
+- Outcome: all remote branches merged, pushed `422100d..b6fb8f1`; full unit
+  120/120 PASS (`C:/tmp/reviews/unit-b6fb8f1.log`).
+- Durable lesson: `npm run` is unusable while D: is full; run `node scripts/...`
+  and `node tests/...` directly.
