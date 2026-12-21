@@ -13,6 +13,9 @@
  * (PW_ROOT defaults to cwd.)
  */
 import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -40,6 +43,9 @@ const ALLOW_ANY_BASE = process.env.CARD_ART_BASE_ALLOW_OVERRIDE === '1';
     process.exit(3);
   }
 }
+const SHOT_DIR = process.env.ART_SHOT_DIR || join(tmpdir(), 'ember-card-art');
+mkdirSync(SHOT_DIR, { recursive: true });
+
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
@@ -197,7 +203,7 @@ async function enterCard(page, night) {
     check('dock Next/Done is thumb-height (>=44px)', !!nextBox && nextBox.height >= 44, nextBox ? `${Math.round(nextBox.height)}px` : 'no box');
     check('dock Skip is thumb-height (>=44px)', !!skipBox && skipBox.height >= 44, skipBox ? `${Math.round(skipBox.height)}px` : 'no box');
 
-    await page.screenshot({ path: 'C:/tmp/card-art-treatment.png' });
+    await page.screenshot({ path: join(SHOT_DIR, 'card-art-treatment.png') });
   }
 
   // No staged art -> current text card, untouched.

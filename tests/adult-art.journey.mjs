@@ -4,6 +4,9 @@
  *   BASE=http://127.0.0.1:4402 PW_ROOT=C:/tmp/ember-adult-20261125 node tests/adult-art.journey.mjs
  */
 import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -48,7 +51,8 @@ const ALLOW_ANY_BASE = process.env.ADULT_BASE_ALLOW_OVERRIDE === '1';
     process.exit(3);
   }
 }
-const SHOT_DIR = 'C:/tmp/ember-adult-motion';
+const SHOT_DIR = process.env.ART_SHOT_DIR || join(tmpdir(), 'ember-adult-motion');
+mkdirSync(SHOT_DIR, { recursive: true });
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
@@ -145,7 +149,7 @@ async function motionState(page) {
   check('no horizontal overflow at 360x780', first.overflow <= 1, `${first.overflow}px`);
   // Let the 900ms draw-on stroke finish before capturing visual proof.
   await page.waitForTimeout(1000);
-  await page.screenshot({ path: `${SHOT_DIR}/adult-360x780.png` });
+  await page.screenshot({ path: join(SHOT_DIR, 'adult-360x780.png') });
 
   // Same card id after reload must produce the same seed and shape.
   await enterCard(page);
@@ -188,7 +192,7 @@ async function motionState(page) {
   check('landscape motif is not clipped', !!wide && wide.svgHeight <= wide.bandHeight + 1,
     wide ? `svg ${Math.round(wide.svgHeight)} / band ${Math.round(wide.bandHeight)}px` : 'no band');
   await lp.waitForTimeout(1000);
-  await lp.screenshot({ path: `${SHOT_DIR}/adult-1280x720.png` });
+  await lp.screenshot({ path: join(SHOT_DIR, 'adult-1280x720.png') });
 
   check('no page errors', errors.length === 0, errors.join(' | '));
 

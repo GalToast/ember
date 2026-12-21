@@ -5,9 +5,11 @@ name: CI (branch gate)
 # a lane running the suite by hand in an isolated worktree. A gate that the branch you work on never
 # triggers is a gate you are trusting on faith.
 #
-# This mirrors deploy.yml's two jobs exactly so local-green and CI-green mean the same thing:
-#   gates    npm run check · npm run lint · npm test
-#   journeys build → serve dist on 127.0.0.1:4173 → npm run test:journeys
+# Local-green and CI-green should mean the same thing. Jobs:
+#   gates         deploy.yml's deploy gate: check · check:svelte --strict · lint · test · coverage
+#   journeys      deploy.yml's journeys: build → preview on 127.0.0.1:4173 → 4 sharded journey runs
+#   art-journeys  CI only: APK-mode build + synthetic fixture → both art journeys (deploy never builds APK)
+#   rooms         CI only: two-phone gate against a running room store on :8891
 on:
   push:
     branches-ignore: [master]
@@ -69,6 +71,9 @@ jobs:
           fi
           echo "room store answering on :8891"
       - run: VITE_ROOMS_URL=http://127.0.0.1:8891 VITE_VAPID_PUBLIC=${{ vars.VITE_VAPID_PUBLIC }} npm run build
+      # Same hard gate as deploy.yml's deploy job: this PWA build must carry no explicit art.
+      - name: Assert the PWA bundle has no explicit art
+        run: node scripts/assert-no-art.mjs dist
       - name: Record the bundle this run judged
         run: cat dist/.build-info.json || true
       - uses: ./.github/actions/preview-journeys
@@ -77,6 +82,50 @@ jobs:
         env:
           BASE: http://127.0.0.1:4173
           PW_ROOT: ${{ github.workspace }}
+
+  art-journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-ci
+        with:
+          node-version: 24
+      - uses: ./.github/actions/playwright-chromium
+      - name: Stage the synthetic art fixture
+        run: |
+          mkdir -p art-local
+          cp tests/fixtures/art/EXA-001.webp art-local/EXA-001.webp
+      - name: Build the APK-mode art bundle
+        run: npm run build:apk
+      - name: Run both art journeys against one APK preview
+        env:
+          BASE: http://127.0.0.1:4403
+          PW_ROOT: ${{ github.workspace }}
+          ART_SHOT_DIR: ${{ runner.temp }}/art-shots
+        run: |
+          # Invoke vite directly (not via npx) so PREVIEW_PID is the vite process itself.
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4403 --strictPort &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          # Check PREVIEW_PID in the loop so an early crash fails at once instead of burning 30 s.
+          for i in $(seq 1 30); do
+            if ! kill -0 "$PREVIEW_PID" 2>/dev/null; then
+              echo "::error::vite preview exited before answering on :4403"
+              exit 1
+            fi
+            curl -sf http://127.0.0.1:4403 >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:4403 >/dev/null
+          # Run both journeys even if one fails (bash -e would stop at the first failure).
+          CARD_RC=0
+          node tests/card-art-treatment.journey.mjs || CARD_RC=$?
+          ADULT_RC=0
+          ADULT_BASE_ALLOW_OVERRIDE=1 node tests/adult-art.journey.mjs || ADULT_RC=$?
+          echo "card-art rc=$CARD_RC adult-art rc=$ADULT_RC"
+          if [ "$CARD_RC" -ne 0 ] || [ "$ADULT_RC" -ne 0 ]; then
+            exit 1
+          fi
 
   rooms:
     # The two-phone gate. It needs three things the other jobs do not: a RUNNING STORE, a build made with
