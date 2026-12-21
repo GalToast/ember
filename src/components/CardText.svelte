@@ -56,12 +56,14 @@
   });
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable prompt region: keyboard scroll needs focus (deliberate) -->
 <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
      onscroll={() => updateOverflow()}>
   <p class="text {sizeClass}">{text}</p>
 </div>
 
 {#if speak}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable speak region: keyboard scroll needs focus (deliberate) -->
   <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" aria-label="Say this while it happens" onscroll={() => updateSpeakOverflow()}>
     <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
     <p>{speak}</p>

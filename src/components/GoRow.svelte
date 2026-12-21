@@ -209,10 +209,6 @@
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
      button stays above the fold. Measured before this rule: at 1280x900 the button sat
      at y=906..960 (below the fold) and at 1280x720 at y=821..875. */
-  /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
-     item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
-     lets it shrink to the screen and carry its own horizontal scroller. */
-  .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
   /* Strike-out chips (top50-v2 #6): 44px targets, grouped scan; struck = ember fill. */
   .strikeout { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 2px; }
   .strikeout-head { margin: 0; font-size: 12px; letter-spacing: 0.04em; }
