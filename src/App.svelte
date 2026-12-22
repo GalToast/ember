@@ -318,9 +318,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night, persisted,
     dispatch, persistNight, unlockAudio, countNow, keep, lookupCard, next,
   });
-  const { onStartNight, begin, startPtp, nextPrivate, finishPrivate, confirmGate, stayUnderGate, gateEnd, privateDone, handoffDone, endPtp, resume, end } = lifecycle;
+  const { onStartNight, begin, startPtp, nextPrivate, confirmGate, stayUnderGate, gateEnd, privateDone, handoffDone, endPtp, resume, end } = lifecycle;
 
-  const gateCardNow = $derived(night.gatedCard ?? lifecycle.state.gatePrivate);
+  const gateCardNow = $derived(night.gatedCard);
   // Safeword gate focus (#46): a modal dialog must take focus on open and
   // keep Tab inside itself (the release dialog at relOpen already does this;
   // the gate did neither — keyboard focus stayed behind the modal).
