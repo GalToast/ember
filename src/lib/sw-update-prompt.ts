@@ -1,0 +1,31 @@
+/**
+ * The "new version is ready" prompt, kept OUT of the initial bundle: main.ts
+ * imports this module lazily, so its DOM-building code does not count against
+ * the first-paint chunk budget.
+ */
+export function showUpdatePrompt(reg: { waiting?: { postMessage: (m: unknown) => void } | null } | null): void {
+  if (document.querySelector('[data-testid="sw-update"]')) return;
+  const el = document.createElement('div');
+  el.className = 'sw-update';
+  el.setAttribute('data-testid', 'sw-update');
+  el.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = 'A new version is ready - reload';
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.setAttribute('data-testid', 'sw-update-reload');
+  reload.textContent = 'Reload';
+  reload.addEventListener('click', () => {
+    reg?.waiting?.postMessage ? reg.waiting.postMessage({ type: 'skipWaiting' }) : undefined;
+    location.reload();
+  });
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.setAttribute('data-testid', 'sw-update-dismiss');
+  dismiss.setAttribute('aria-label', 'Dismiss update notice');
+  dismiss.textContent = '✕';
+  dismiss.addEventListener('click', () => el.remove());
+  el.append(text, reload, dismiss);
+  document.body.appendChild(el);
+}
+
