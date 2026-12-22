@@ -302,6 +302,17 @@ async function main() {
   ok('API: PTP_EXIT, PTP_NEXT, PTP_DONE are declared',
     ['PTP_EXIT', 'PTP_NEXT', 'PTP_DONE'].every((e) => machineSrc.includes(`'${e}'`)));
 
+  // ---- RESTORE_SWIPE: the one-step swipe undo restores night + screen exactly ----
+  {
+    const playCard = { id: 'spark-1', deck: 'spark', text: 'Test', type: 'truth', level: 1, soften: 'Soft' };
+    const s0 = baseState({ screen: { type: 'play', card: playCard, soft: false, landing: false } });
+    const s1 = reducer(s0, { type: 'HOME' });
+    ok('HOME leaves the play screen', s1.screen.type === 'setup');
+    const s2 = reducer(s1, { type: 'RESTORE_SWIPE', night: s0.night, screen: s0.screen });
+    eq('RESTORE_SWIPE restores the screen', s2.screen, s0.screen);
+    ok('RESTORE_SWIPE restores the night', JSON.stringify(s2.night) === JSON.stringify(s0.night));
+  }
+
   // ---- Summary ----
   console.log(`\n${pass} passed, ${fails.length} failed`);
   if (fails.length) {

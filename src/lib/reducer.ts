@@ -421,6 +421,11 @@ export function reducer(state: State, event: Event): State {
       return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
     }
 
+    case 'RESTORE_SWIPE':
+      // The one-step undo behind the quiet 'Skipped / Next - Undo' bar. It carries a
+      // snapshot rather than re-deriving the previous card, so it is exact and pure.
+      return { ...state, night: event.night, screen: event.screen };
+
     case 'PTP_DONE': {
       // The private card has been read; the phone passes to the other player.
       // cardId intentionally stays at the last dealt card so a mid-handoff resume

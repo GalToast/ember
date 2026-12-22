@@ -397,7 +397,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* benign: fullscreen unsupported/denied — stage mode state still flips below */ }
   }
 
-  function next() { haptics.next(); dispatch({ type: 'NEXT' }); }
+  function next() { if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -422,8 +422,36 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function skip() {
     if (skips <= 0) return;
+    if (screen === 'play') armSwipeUndo('Skipped');
     haptics.skip();
     dispatch({ type: 'SKIP' });
+  }
+
+  /** One-step undo for a swipe: the night + the card that was on screen, restored exactly. */
+  let swipeUndo = $state<{ night: never; card: never; soft: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  function armSwipeUndo(label: string) {
+    if (swipeUndo) clearTimeout(swipeUndo.timer);
+    swipeUndo = {
+      night: $state.snapshot(night) as never,
+      card: $state.snapshot(card) as never,
+      soft,
+      label,
+      timer: setTimeout(() => (swipeUndo = null), 5000),
+    };
+  }
+  function undoSwipe() {
+    if (!swipeUndo) return;
+    clearTimeout(swipeUndo.timer);
+    const snap = swipeUndo;
+    swipeUndo = null;
+    // the bar only arms on the play surface, so rebuilding that screen is exact
+    screen = 'play';
+    dispatch({
+      type: 'RESTORE_SWIPE',
+      night: snap.night,
+      screen: { type: 'play', card: snap.card, soft: snap.soft, landing: false, keepPlaying: false },
+    });
+    persistNight();
   }
 
   /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
@@ -780,6 +808,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
              you can't tell whether you nuked the card you loved without its text. -->
         <span>Never showing “{retiredUndo?.text}” again.</span>
         <button class="undobtn" onclick={undoRetire} data-testid="retire-undo-btn">Undo</button>
+      </div>
+    {/if}
+    {#if swipeUndo}
+      <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
+      <div class="undobar" data-testid="swipe-undo" role="status">
+        <span>{swipeUndo.label}.</span>
+        <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
       </div>
     {/if}
 
