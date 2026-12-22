@@ -121,9 +121,18 @@
     if (fly === 'left') return 'transform: translateX(-130%) rotate(-14deg); opacity: 0;';
     return '';
   });
+  // Capped rotation + 3d transform: rotating text at dx/20deg re-rasterised the
+  // prompt every pointermove (the "text glitch" under a finger). A capped angle on
+  // its own compositor layer stays smooth.
+  const rot = $derived(Math.max(-9, Math.min(9, dx / 30)));
   const dragStyle = $derived(
-    dragging ? `transform: translateX(${dx}px) rotate(${dx / 20}deg); transition: none;` : '',
+    dragging
+      ? `transform: translate3d(${dx}px, 0, 0) rotate(${rot}deg); transition: none; will-change: transform;`
+      : '',
   );
+  // Spring-back when a drag is released under threshold (was an instant snap).
+  let settling = $state(false);
+  const settleStyle = $derived(settling ? 'transition: transform 260ms cubic-bezier(.2,.9,.25,1.15);' : '');
   const hint = $derived.by(() => {
     if (!dragging || Math.abs(dx) < 36) return '';
     return dx > 0 ? 'next' : 'skip';
@@ -131,6 +140,10 @@
 
   let startX = 0;
   let startY = 0;
+  let lastX = 0;
+  let lastT = 0;
+  let vx = 0;
+  let crossed = false;
 
   function down(e: PointerEvent) {
     if (fly !== 'none') return;
@@ -139,8 +152,13 @@
     // from the art button and kill tap-to-stage. Swiping from the text still works.
     if ((e.target as HTMLElement).closest?.('[data-testid="card-art-open"], .art-stage')) return;
     dragging = true;
+    settling = false;
+    crossed = false;
     startX = e.clientX;
     startY = e.clientY;
+    lastX = e.clientX;
+    lastT = 0;
+    vx = 0;
     dx = 0;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
@@ -154,14 +172,22 @@
       dx = 0;
       return;
     }
+    const now = performance.now();
+    if (lastT) vx = (e.clientX - lastX) / Math.max(1, now - lastT);
+    lastX = e.clientX;
+    lastT = now;
     dx = nx;
+    // one light tick when the swipe becomes a real decision
+    if (!crossed && Math.abs(nx) >= THRESHOLD) { crossed = true; haptics.tap(); }
   }
   function up() {
     if (!dragging) return;
     dragging = false;
-    if (dx > THRESHOLD) flyCard('right');
-    else if (dx < -THRESHOLD) flyCard('left');
-    dx = 0;
+    const fling = Math.abs(vx) > 0.5 && Math.abs(dx) > 40;
+    if (dx > THRESHOLD || (fling && vx > 0)) flyCard('right');
+    else if (dx < -THRESHOLD || (fling && vx < 0)) flyCard('left');
+    else { settling = true; dx = 0; setTimeout(() => (settling = false), 280); }
+    vx = 0;
   }
   function flyCard(dir: 'right' | 'left') {
     fly = dir;
@@ -269,7 +295,7 @@
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
@@ -285,7 +311,7 @@
   <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
 
   {#if hint}
-    <div class="swipe-hint {hint} pop" aria-hidden="true">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
+    <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(dx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
   <CardMeta
@@ -331,6 +357,8 @@
     height: 100%;
     overflow: hidden;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     padding: clamp(22px, 4vmin, 44px) clamp(20px, 3.6vmin, 40px);
     border-radius: var(--r-lg);
     display: flex;
@@ -359,18 +387,24 @@
   .card.bomb .hairline { background: linear-gradient(90deg, transparent, var(--ember-soft), var(--p2), transparent); opacity: 0.9; }
 
   .swipe-hint {
+    /* Top band, not the middle: at 50% the stamp sat ON the prompt text at half swipe. */
     position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    padding: 10px 22px;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-6deg) scale(calc(0.85 + 0.25 * var(--p, 1)));
+    opacity: calc(0.35 + 0.65 * var(--p, 1));
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 80ms linear;
+    padding: 6px 16px;
     border-radius: var(--r-pill);
     font-weight: 800;
     font-size: 15px;
     letter-spacing: 0.18em;
     z-index: 3;
   }
-  .swipe-hint.next { right: 16px; color: var(--good); border: 1.5px solid var(--good); background: rgba(126, 201, 138, 0.12); }
-  .swipe-hint.skip { left: 16px; color: var(--p2); border: 1.5px solid var(--p2); background: rgba(255, 82, 115, 0.12); }
+  .swipe-hint.next { color: var(--good); border: 1.5px solid var(--good); background: rgba(126, 201, 138, 0.12); }
+  .swipe-hint.skip { color: var(--p2); border: 1.5px solid var(--p2); background: rgba(255, 82, 115, 0.12); }
 
   /* The deck rim is an inset shadow on a pseudo-element, NOT an `outline`: an outline follows the
      border box and gives SQUARE corners on a rounded card — invisible at 16 %, obvious the moment the
