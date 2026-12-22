@@ -1,0 +1,49 @@
+#!/bin/sh
+# pre-push: block a push when the COMMITTED truth disagrees with measured reality.
+#
+# Install once per clone (shared by all its worktrees):
+#   npm run hooks:install
+#
+# Why: on 2026-12-22 two Pages deploys failed on tests.unit 120 vs 121 after test
+# landings, and more followed on docs/STATUS.md markers. The deploy gate is the
+# authority, but a 10-minute CI round trip is a slow way to learn a one-line drift.
+#
+# A dirty tree has in-flight files that are not part of the push, so a mismatch
+# there is not attributable to these commits: stay silent and let CI judge.
+# Otherwise this hook FAILS CLOSED - an error running a check is a failure, not a pass.
+
+cd "$(git rev-parse --show-toplevel)" || exit 0
+[ -f scripts/count-registry.mjs ] || exit 0
+
+if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+  echo "pre-push: dirty tree - skipping measured-truth checks (CI runs them on the clean checkout)"
+  exit 0
+fi
+
+log="$(mktemp 2>/dev/null || echo /tmp/ember-pre-push.$$)"
+fail=0
+run() {
+  name=$1
+  shift
+  if "$@" >"$log" 2>&1; then
+    echo "pre-push: ok   $name"
+  else
+    echo "pre-push: FAIL $name"
+    sed -n '1,20p' "$log"
+    fail=1
+  fi
+}
+
+run counts      node scripts/count-registry.mjs --check
+run status-md   node scripts/check-status.mjs
+run unit-list   node scripts/run-unit-tests.mjs --check
+if git rev-parse --verify -q origin/master >/dev/null 2>&1; then
+  run diff-check git -c core.whitespace=cr-at-eol diff --check origin/master..HEAD
+fi
+
+rm -f "$log"
+if [ "$fail" -ne 0 ]; then
+  echo "pre-push: push BLOCKED - regenerate counts (npm run counts) and STATUS markers/prose, then commit."
+  exit 1
+fi
+exit 0

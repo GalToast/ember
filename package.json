@@ -52,7 +52,8 @@
     "coverage": "node scripts/coverage-report.mjs --run",
     "counts:check": "node scripts/count-registry.mjs --check",
     "check:colors": "node scripts/lint-color-tokens.mjs",
-    "check:textfloor": "node scripts/check-text-floor.mjs"
+    "check:textfloor": "node scripts/check-text-floor.mjs",
+    "hooks:install": "git config core.hooksPath scripts/git-hooks && echo \"pre-push hook installed (core.hooksPath=scripts/git-hooks)\""
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
