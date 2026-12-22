@@ -811,6 +811,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         </button>
         <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
+          <div class="sheet-scrim" aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
           <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
             <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
@@ -1234,6 +1235,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     backdrop-filter: blur(18px);
     z-index: 31; min-width: 210px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   }
+  .sheet-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(8, 6, 5, 0.55); }
   .more-sheet .btn { white-space: nowrap; width: 100%; }
   .more-sheet .sheet-title {
     margin: 0 0 4px; text-align: center;

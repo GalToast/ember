@@ -23,6 +23,7 @@
 </script>
 
 <header>
+  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
   <h1 class="display">Played best <em>tangled up</em> together.</h1>
   <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
@@ -109,14 +110,21 @@
 {/if}
 
 <style>
+  /* The h1 is focused programmatically on open (tabindex -1) for screen readers.
+     It is never keyboard-reachable, so the browser's focus ring is noise on screen. */
+  h1.display:focus { outline: none; }
   header { position: relative; text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
   /* Ambient ember glow: the dark band gets slow life instead of emptiness. CSS-only,
      behind the content, and still under prefers-reduced-motion. */
   header::before {
     content: '';
-    position: absolute; inset: -2% 0 auto 0; height: 520px;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 34%, transparent), transparent 70%),
-                radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 12%, transparent), transparent 45%);
+    /* Fixed, not absolute: a decorative glow must never add to the page's
+       scrollable overflow (tap-targets measured +190px at 780x360 and +105px
+       at 320x568 on 2026-12-22). */
+    position: fixed; inset: 0;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 65%, transparent), transparent 72%),
+                radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 30%, transparent), transparent 50%),
+                linear-gradient(color-mix(in srgb, var(--ember) 8%, transparent), transparent 85%);
     animation: ember-breathe 9s ease-in-out infinite alternate;
     pointer-events: none; z-index: 0;
   }
@@ -126,6 +134,27 @@
     to   { opacity: 1; transform: scale(1.06); }
   }
   @media (prefers-reduced-motion: reduce) { header::before { animation: none; opacity: 0.7; } }
+  /* Drifting embers: motion reads when a tint does not. 8 dots, staggered, fading. */
+  .embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .embers i {
+    position: absolute; bottom: 14%; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--ember-soft); box-shadow: 0 0 6px 2px color-mix(in srgb, var(--ember) 55%, transparent);
+    opacity: 0; animation: ember-rise 7s linear infinite;
+  }
+  .embers i:nth-child(1) { left: 14%; animation-delay: 0s; animation-duration: 6.5s; }
+  .embers i:nth-child(2) { left: 27%; animation-delay: 2.5s; animation-duration: 8s; }
+  .embers i:nth-child(3) { left: 38%; animation-delay: 1.2s; animation-duration: 7s; }
+  .embers i:nth-child(4) { left: 50%; animation-delay: 4s; animation-duration: 9s; }
+  .embers i:nth-child(5) { left: 61%; animation-delay: 0.8s; animation-duration: 7.5s; }
+  .embers i:nth-child(6) { left: 72%; animation-delay: 3.2s; animation-duration: 6.8s; }
+  .embers i:nth-child(7) { left: 84%; animation-delay: 5s; animation-duration: 8.5s; }
+  .embers i:nth-child(8) { left: 92%; animation-delay: 1.8s; animation-duration: 7.2s; }
+  @keyframes ember-rise {
+    0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+    15%  { opacity: 0.9; }
+    100% { transform: translateY(-280px) scale(1.1); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
   .brand {
     display: inline-flex; align-items: center; gap: 9px; justify-content: center;
     font-family: var(--font-ui);
@@ -254,5 +283,6 @@
   @media (max-height: 480px) and (min-width: 640px) {
     .names { grid-area: names; }
     .teach { display: none; }
+
   }
 </style>

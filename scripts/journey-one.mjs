@@ -25,7 +25,7 @@ const ROOT = process.cwd();
 const VITE_BIN = 'node_modules/vite/bin/vite.js';
 const TESTS_DIR = 'tests';
 const PORT_POLL_MS = 200;
-const PORT_POLL_TIMEOUT_MS = 30000;
+const PORT_POLL_TIMEOUT_MS = Number(process.env.JOURNEY_PREVIEW_TIMEOUT_MS || 30000);
 
 function parseArgs(argv) {
   const build = argv.includes('--build');
