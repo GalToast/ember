@@ -50,9 +50,6 @@
   let veil = $state<Veil>('a');
   let seed = $state(4);
   let life: LifeState = $state(beginLife(4, loadCarry()));
-  let awardedRun = -1;
-
-  // When a life ends, record its split counts once and deal the next life with the carry.
   //
   // The guard is a PLAIN variable, not $state: an effect that reads `carry` and writes `carry` re-triggers
   // itself, and Svelte reports effect_update_depth_exceeded. Caught by the journey's pageerror listener, not by
@@ -74,28 +71,16 @@
     onrecord?.({ chapters: profileOf(life).chapters, ...splitCounts });
   });
 
-  // Fire oncomplete once per natural completion (phase === 'end'), not on newLife/restart
-  $effect(() => {
-    if (life.phase !== 'end' || awardedRun === seed) return;
-    awardedRun = seed;
-    oncomplete?.();
-  });
-
-  // Fire onrecord once per natural completion for the book entry (keep 'life')
-  $effect(() => {
-    if (life.phase !== 'end' || awardedRun !== seed) return;
-    if (!profile) return;
-    const carryCounts = carryFrom(life.decisions);
-    const counts = { chapters: profile.chapters, ...carryCounts };
-    onrecord?.(counts);
-  });
+  // NOTE 2026-12-22: this used to be three effects - two extra ones re-fired oncomplete/onrecord
+  // on the same `end` transition, double-counting every finished life. One effect owns the award.
 
   const newLife = () => {
     seed = Math.floor(Math.random() * 1e6);
     veil = 'a';
     endedSeed = -1;
-    awardedRun = -1;
-    life = beginLife(seed);
+    // The carry saved at the end of the last life must apply HERE too - beginLife(seed) alone
+    // ignored it until a reload, which silently disabled the between-lives feature (2026-12-22).
+    life = beginLife(seed, loadCarry());
   };
 
   const bothIn = $derived(life.taps.a !== null && life.taps.b !== null);
@@ -171,6 +156,7 @@
             <button
               class="opt"
               class:picked={life.taps[who] === opt}
+              aria-pressed={life.taps[who] === opt}
               type="button"
               data-testid="life-{who}-{opt}"
               onclick={() => tap(who, opt as 0 | 1)}
