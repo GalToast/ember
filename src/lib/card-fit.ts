@@ -24,7 +24,10 @@ export const FIT_MAX_STEPS = 12;
  *  band takes ~26% of the card before text starts, and at font_scale 1.3 the 0.68
  *  floor still left long extreme prompts clipped above the safeword strip. */
 export function fitFloorForHeight(innerHeightPx: number, hasArt = false): number {
-  return hasArt || innerHeightPx < 500 ? 0.54 : 0.68;
+  // 600, not 500 (2026-12-22 UI audit): at 320x568 the card hit the 0.68 floor with a long
+  // prompt still clipped, leaving hidden scroll as the only way to read a sentence. One more
+  // shrink notch is preferable to a mid-sentence cut; the scroll fallback still exists below.
+  return hasArt || innerHeightPx < 600 ? 0.54 : 0.68;
 }
 
 /**

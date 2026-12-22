@@ -1,0 +1,143 @@
+# Per-Suite Runtime Budgets
+
+**Generated:** 2026-12-22 from ember-audit-journeys4.log and ember-audit-unit2.log  
+**Budget rule:** proposed_budget = 2 × measured_seconds, rounded up  
+**Flag:** suites with measured_seconds > 30s are flagged
+
+| name | last measured seconds | proposed budget (= 2× measured, rounded up) | source log | flagged above 30s |
+|---|---|---|---|---|
+| a11y.journey.mjs | 24.5 | 50 | ember-audit-journeys4.log | no |
+| blind-draw.journey.mjs | 25.4 | 51 | ember-audit-journeys4.log | no |
+| book-writers.journey.mjs | 48.8 | 98 | ember-audit-journeys4.log | **yes** |
+| browse.journey.mjs | 16 | 32 | ember-audit-journeys4.log | no |
+| adult-art.journey.mjs | 1 | 2 | ember-audit-journeys4.log | no |
+| scripts/near-dupe-audit.mjs | 9.0 | 18 | ember-audit-unit2.log | no |
+| scripts/lint-decks.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/audio-catches.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/lib-catches.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/tower-pull.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/gravity-tower.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/tower-async-core.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/session-counters.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/icon-button-names.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/net/rooms-ttl-sweep.test.mjs | 0.8 | 2 | ember-audit-unit2.log | no |
+| tests/net/room.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/gen-art-prompts.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/audio-behavior.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/haptics.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/heat.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/audio-diagnostics.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/b4-component-catches.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/ports-discipline.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/heat-matrix.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/game.test.mjs | 0.9 | 2 | ember-audit-unit2.log | no |
+| tests/b4-lib-catches.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/shoot.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/closer.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/wheel.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/command-reducer.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/d2-award.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/machine-reducer-parity.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/reducer-safeword.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/safeword-fuzz.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/release-reducer.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/resume-reducer.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/reducer-screen.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/ptp-current-focused.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/reducer-ptp.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/apk-path.test.mjs | 1.6 | 4 | ember-audit-unit2.log | no |
+| tests/journey-runner-filter.test.mjs | 5.8 | 12 | ember-audit-unit2.log | no |
+| tests/journey-orphan-guard.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/sw-cache.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/heat-ceiling.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/lint-art.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/lint-recipes.test.mjs | 0.9 | 2 | ember-audit-unit2.log | no |
+| tests/lint-decks-anatomy.test.mjs | 0.7 | 2 | ember-audit-unit2.log | no |
+| tests/lint-decks-banned.test.mjs | 0.6 | 1 | ember-audit-unit2.log | no |
+| tests/strip-quoted-speech.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/lint-decks-text-cap.test.mjs | 1.1 | 3 | ember-audit-unit2.log | no |
+| tests/lint-decks-quote-sense.test.mjs | 0.8 | 2 | ember-audit-unit2.log | no |
+| tests/deck-text-quality.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/deck-tags.test.mjs | 1.1 | 3 | ember-audit-unit2.log | no |
+| tests/disk-floor.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/preflight-extreme-import.test.mjs | 0.5 | 1 | ember-audit-unit2.log | no |
+| tests/frame-stats.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/art-recipe.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/analyze-extreme-typing.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/identity-write-queue.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/cascade.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/life.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/blind-draw.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/signal.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/hot-cold.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/stack.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/trade.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/compliment-rally.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/near-dupe-gate.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/tower-room-replay.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/tower-async.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/shelf.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/tower-counters.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/shelf-events.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/practice-prompts.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/extreme-ingest-wiring.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/type-check-gate.test.mjs | 26.0 | 52 | ember-audit-unit2.log | **yes** |
+| tests/cardart-alt.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/manifest-assets.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/motion-thresholds.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/app-root-boundary.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/seed-art-guard.test.mjs | 1.1 | 3 | ember-audit-unit2.log | no |
+| tests/art-registry.test.mjs | 0.5 | 1 | ember-audit-unit2.log | no |
+| tests/art-id-base-decks.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/loop-cleanup.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/signing-verify.test.mjs | 1.4 | 3 | ember-audit-unit2.log | no |
+| tests/rooms-store-privacy.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/seen-memory.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/waiting-refresh.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/strikeout.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/rooms-push.test.mjs | 0.7 | 2 | ember-audit-unit2.log | no |
+| tests/rooms-hardening.test.mjs | 0.5 | 1 | ember-audit-unit2.log | no |
+| tests/store-watchdog.test.mjs | 0.5 | 1 | ember-audit-unit2.log | no |
+| tests/ops-guards.test.mjs | 0.3 | 1 | ember-audit-unit2.log | no |
+| tests/restore-drill.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/diagnostics.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/d1-weight.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/recap.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/themes.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/card-fit-unit.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/book.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/instrument.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/coverage-recovery.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/b4-net-catches.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/pulse.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/deck-registry-playable.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/games-frame-contract.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/svelte-check-gate.test.mjs | 24.2 | 49 | ember-audit-unit2.log | no |
+| tests/sw-update.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/run-unit-tests.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/chunk-budget.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/count-registry.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/coverage-report.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/adaptive-outcomes.test.mjs | 0.6 | 1 | ember-audit-unit2.log | no |
+| tests/nightarc-outcomes.test.mjs | 0.5 | 1 | ember-audit-unit2.log | no |
+| tests/check-corpus.test.mjs | 0.4 | 1 | ember-audit-unit2.log | no |
+| tests/room-store-backup.test.mjs | 0.6 | 1 | ember-audit-unit2.log | no |
+| tests/staging-queue.test.mjs | 0.5 | 1 | ember-audit-unit2.log | no |
+| tests/status-md.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/journey-head-run-safe.test.mjs | 0.8 | 2 | ember-audit-unit2.log | no |
+| tests/color-token-lint.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/text-floor.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/registry-completeness.test.mjs | 0.1 | 1 | ember-audit-unit2.log | no |
+| tests/live-region-policy.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/repo-root-hygiene.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/copy-lint.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/art-loading.test.mjs | 0.6 | 1 | ember-audit-unit2.log | no |
+| tests/minigame-coach.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/icon-haptics.test.mjs | 0.2 | 1 | ember-audit-unit2.log | no |
+| tests/first-night.test.mjs | 0.9 | 2 | ember-audit-unit2.log | no |
+| tests/fresh-night-reducer.test.mjs | 0.6 | 1 | ember-audit-unit2.log | no |
+
+**Suites flagged above 30s measured time:**
+- book-writers.journey.mjs (48.8s, budget 98s)
+- type-check-gate.test.mjs (26.0s, budget 52s)
+- svelte-check-gate.test.mjs (24.2s, though just under 30s threshold)

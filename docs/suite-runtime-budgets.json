@@ -1,0 +1,914 @@
+{
+  "suites": [
+    {
+      "name": "a11y.journey.mjs",
+      "measured_seconds": 24.5,
+      "proposed_budget_seconds": 49,
+      "source_log": "ember-audit-journeys4.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "blind-draw.journey.mjs",
+      "measured_seconds": 25.4,
+      "proposed_budget_seconds": 51,
+      "source_log": "ember-audit-journeys4.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "book-writers.journey.mjs",
+      "measured_seconds": 48.8,
+      "proposed_budget_seconds": 98,
+      "source_log": "ember-audit-journeys4.log",
+      "flagged_above_30s": true
+    },
+    {
+      "name": "browse.journey.mjs",
+      "measured_seconds": 16,
+      "proposed_budget_seconds": 32,
+      "source_log": "ember-audit-journeys4.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "adult-art.journey.mjs",
+      "measured_seconds": 1,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-journeys4.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "scripts/near-dupe-audit.mjs",
+      "measured_seconds": 9,
+      "proposed_budget_seconds": 18,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "scripts/lint-decks.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/audio-catches.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lib-catches.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/tower-pull.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/gravity-tower.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/tower-async-core.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/session-counters.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/icon-button-names.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/net/rooms-ttl-sweep.test.mjs",
+      "measured_seconds": 0.8,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/net/room.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/gen-art-prompts.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/audio-behavior.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/haptics.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/heat.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/audio-diagnostics.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/b4-component-catches.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/ports-discipline.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/heat-matrix.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/game.test.mjs",
+      "measured_seconds": 0.9,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/b4-lib-catches.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/shoot.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/closer.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/wheel.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/command-reducer.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/d2-award.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/machine-reducer-parity.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/reducer-safeword.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/safeword-fuzz.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/release-reducer.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/resume-reducer.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/reducer-screen.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/ptp-current-focused.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/reducer-ptp.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/apk-path.test.mjs",
+      "measured_seconds": 1.6,
+      "proposed_budget_seconds": 4,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/journey-runner-filter.test.mjs",
+      "measured_seconds": 5.8,
+      "proposed_budget_seconds": 12,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/journey-orphan-guard.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/sw-cache.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/heat-ceiling.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lint-art.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lint-recipes.test.mjs",
+      "measured_seconds": 0.9,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lint-decks-anatomy.test.mjs",
+      "measured_seconds": 0.7,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lint-decks-banned.test.mjs",
+      "measured_seconds": 0.6,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/strip-quoted-speech.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lint-decks-text-cap.test.mjs",
+      "measured_seconds": 1.1,
+      "proposed_budget_seconds": 3,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/lint-decks-quote-sense.test.mjs",
+      "measured_seconds": 0.8,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/deck-text-quality.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/deck-tags.test.mjs",
+      "measured_seconds": 1.1,
+      "proposed_budget_seconds": 3,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/disk-floor.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/preflight-extreme-import.test.mjs",
+      "measured_seconds": 0.5,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/frame-stats.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/art-recipe.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/analyze-extreme-typing.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/identity-write-queue.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/cascade.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/life.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/blind-draw.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/signal.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/hot-cold.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/stack.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/trade.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/compliment-rally.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/near-dupe-gate.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/tower-room-replay.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/tower-async.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/shelf.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/tower-counters.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/shelf-events.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/practice-prompts.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/extreme-ingest-wiring.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/type-check-gate.test.mjs",
+      "measured_seconds": 26,
+      "proposed_budget_seconds": 52,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/cardart-alt.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/manifest-assets.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/motion-thresholds.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/app-root-boundary.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/seed-art-guard.test.mjs",
+      "measured_seconds": 1.1,
+      "proposed_budget_seconds": 3,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/art-registry.test.mjs",
+      "measured_seconds": 0.5,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/art-id-base-decks.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/loop-cleanup.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/signing-verify.test.mjs",
+      "measured_seconds": 1.4,
+      "proposed_budget_seconds": 3,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/rooms-store-privacy.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/seen-memory.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/waiting-refresh.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/strikeout.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/rooms-push.test.mjs",
+      "measured_seconds": 0.7,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/rooms-hardening.test.mjs",
+      "measured_seconds": 0.5,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/store-watchdog.test.mjs",
+      "measured_seconds": 0.5,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/ops-guards.test.mjs",
+      "measured_seconds": 0.3,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/restore-drill.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/diagnostics.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/d1-weight.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/recap.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/themes.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/card-fit-unit.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/book.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/instrument.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/coverage-recovery.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/b4-net-catches.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/pulse.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/deck-registry-playable.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/games-frame-contract.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/svelte-check-gate.test.mjs",
+      "measured_seconds": 24.2,
+      "proposed_budget_seconds": 49,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/sw-update.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/run-unit-tests.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/chunk-budget.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/count-registry.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/coverage-report.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/adaptive-outcomes.test.mjs",
+      "measured_seconds": 0.6,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/nightarc-outcomes.test.mjs",
+      "measured_seconds": 0.5,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/check-corpus.test.mjs",
+      "measured_seconds": 0.4,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/room-store-backup.test.mjs",
+      "measured_seconds": 0.6,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/staging-queue.test.mjs",
+      "measured_seconds": 0.5,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/status-md.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/journey-head-run-safe.test.mjs",
+      "measured_seconds": 0.8,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/color-token-lint.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/text-floor.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/registry-completeness.test.mjs",
+      "measured_seconds": 0.1,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/live-region-policy.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/repo-root-hygiene.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/copy-lint.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/art-loading.test.mjs",
+      "measured_seconds": 0.6,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/minigame-coach.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/icon-haptics.test.mjs",
+      "measured_seconds": 0.2,
+      "proposed_budget_seconds": 1,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/first-night.test.mjs",
+      "measured_seconds": 0.9,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    },
+    {
+      "name": "tests/fresh-night-reducer.test.mjs",
+      "measured_seconds": 0.6,
+      "proposed_budget_seconds": 2,
+      "source_log": "ember-audit-unit2.log",
+      "flagged_above_30s": false
+    }
+  ]
+}
