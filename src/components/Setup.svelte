@@ -378,6 +378,12 @@
   }
   .more::-webkit-scrollbar { display: none; }
   .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; }
+  /* Balanced wrap (2026-12-22, on-device audit): at 360 CSS px the seven shortcuts wrapped
+     6+1, orphaning "Wishes" on its own line. A ~25% basis forces 4+3 rows, still centred by
+     justify-content, with every pill >= 44px. */
+  @media (max-width: 430px) {
+    .more > .browse-btn { flex: 1 1 calc(25% - 8px); max-width: calc(25% - 8px); }
+  }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
      four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no
