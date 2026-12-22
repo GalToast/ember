@@ -114,7 +114,10 @@
       <p class="start-reason resume-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
     {/if}
   {/if}
-  <button class={resumeLabel && !resumeConsentPending ? 'btn start-btn' : 'btn btn-primary start-btn'} onclick={onStart} disabled={!canStart} data-testid="start">
+  <!-- S23 visual audit V4 (2026-12-22): the de-emphasised class is for the COLLAPSED
+       resume screen only. The fresh form renders inside this same branch, so include
+       !showFreshForm or the primary CTA reads as plain text there. -->
+  <button class={resumeLabel && !showFreshForm && !resumeConsentPending ? 'btn start-btn' : 'btn btn-primary start-btn'} onclick={onStart} disabled={!canStart} data-testid="start">
     Start the night
   </button>
   <section class="rails" data-testid="rails">

@@ -329,6 +329,22 @@
     gap: 8px;
     padding: 0.5rem 1rem 0;
   }
+  /* S23 visual audit V3 (2026-12-22): at 360dp four wrapped pills ate ~230dp and
+     squeezed the roster so Signal/Cascade clipped mid-card. On narrow phones keep
+     one scrollable row: every button stays reachable and the roster keeps its height. */
+  @media (max-width: 420px) {
+    .tower-launch {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 0.5rem 1rem;
+      scrollbar-width: none;
+    }
+    .tower-launch::-webkit-scrollbar { display: none; }
+    .tower-launch button { flex: 0 0 auto; white-space: nowrap; }
+  }
   .tower-head {
     flex: 1 0 100%;
     text-align: center;

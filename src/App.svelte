@@ -721,7 +721,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} aria-label="Release" title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight"><span aria-hidden="true">✦</span><span class="rel-lbl">release</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
@@ -818,7 +818,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
                  now has a real heading and aria-labelledby. -->
             <h2 id="dock-sheet-title" class="sheet-title">More actions</h2>
-            <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+            <button class="btn btn-ghost token" aria-label="Spend a request token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
             <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
@@ -1116,7 +1116,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 8px; align-items: stretch;
     padding: 14px 18px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--ember);
+    /* S23 visual audit V2 (2026-12-22): --glass is 4.5% white, so the card prompt
+       showed through the popover and collided with the hint and Close. Fully
+       opaque so readability does not depend on backdrop-filter support. */
+    background: rgb(20, 16, 14); border: 1px solid var(--ember);
     z-index: 30; min-width: 240px;
   }
   .rel-h { margin: 0; font-size: 12px; text-align: center; }

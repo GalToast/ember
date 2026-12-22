@@ -60,6 +60,13 @@ export default app;
 // new deploy takes over silently while this page keeps the OLD bundle. When a new
 // worker activates on a page that already had a controller, offer a one-tap reload.
 
+// S23 visual audit V8 (2026-12-22): in the native APK the update banner covered
+// the Start CTA, and an APK update is delivered by install, not by a page reload -
+// so the service-worker reload prompt is misleading there. Keep registration (the
+// PWA/offline path is unchanged) but never show the reload prompt natively.
+const isNativeApp = Boolean(
+  (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+);
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker
@@ -67,7 +74,11 @@ if ('serviceWorker' in navigator) {
     .then((reg) => {
       // Wrap showUpdatePrompt to pass reg via closure
       const promptWithReg = () => { void import('./lib/sw-update-prompt').then((m) => m.showUpdatePrompt(reg)); };
-      watchServiceWorkerUpdate(reg as unknown as SwRegistrationLike, hadController, promptWithReg);
+      watchServiceWorkerUpdate(
+        reg as unknown as SwRegistrationLike,
+        hadController,
+        isNativeApp ? () => {} : promptWithReg,
+      );
       // Check for a newer build whenever the app returns to the foreground — a couple
       // keeps the app open across a deploy window and never hard-reloads.
       document.addEventListener('visibilitychange', () => {
