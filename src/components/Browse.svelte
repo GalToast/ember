@@ -176,6 +176,13 @@
     background: var(--glass); overflow: hidden;
   }
   .prog + .pos { margin-left: 10px; }
+  /* S23 visual audit V6 (2026-12-22): at 360dp the title elided to "Bro…" because
+     back + brand + 72px bar + position could not share the row. The numeric
+     readout already gives position, so drop only the bar on narrow phones. */
+  @media (max-width: 420px) {
+    .prog { display: none; }
+    .prog + .pos { margin-left: auto; }
+  }
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
   .empty { text-align: center; padding: clamp(20px, 4vmin, 40px); font-size: clamp(13px, 1.8vmin, 16px); color: var(--ink-dim); }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
