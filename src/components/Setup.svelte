@@ -218,13 +218,20 @@
   <!-- ITEM 1: ONE primary selector. The vibe tiles choose the content; the deck pills are
        demoted to an "Advanced" disclosure and the copy says which one wins. -->
   <ModePicker bind:mode bind:heatCeiling bind:ceilingRaised bind:warn {customDecks} {deckSummary} {modeName} {returningLine} {waitingLine} {setMode} />
+  {/if}
 
+  <!-- WarnBlock + GoRow MUST stay outside the collapsed fresh-form block above: GoRow self-hides
+       on a resumed night unless resumeConsentPending is set, and a legacy adult night needs the
+       consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
+       tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
+
+  {#if !resumeLabel || showFreshForm}
   <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
        deck rows, so it sits on the page between the vibes and the call to action, and the page stays one
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
-  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
-  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
   <div class="matrix-inline" data-testid="matrix-inline">
     <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>

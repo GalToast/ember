@@ -119,7 +119,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     return {
       ...state,
       screen: playScreen(c, state.night.softenNext ?? false, false),
-      night: { ...state.night, gatedCard: c },
+      night: { ...state.night, gatedCard: c, gatedFrom: 'play' },
     };
   }
 
@@ -411,7 +411,7 @@ export function reducer(state: State, event: Event): State {
       // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
       // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
       if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
-        return { ...state, night: { ...state.night, gatedCard: c } };
+        return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp' } };
       }
       const night: NightState = {
         ...state.night,
@@ -516,15 +516,19 @@ export function reducer(state: State, event: Event): State {
       // Release the held card with the same bookkeeping advanceNight would have
       // done. Count is NOT incremented again: the caller that drew it (NEXT /
       // START_NIGHT / …) already counted it at hold time.
+      // A hold from the private path releases back to the PRIVATE screen (PTP_DONE flips
+      // the turn, not this release); a play hold keeps the play route.
+      const fromPtp = state.night.gatedFrom === 'ptp';
       const wasSoft = state.night.softenNext ?? false;
       const night: NightState = {
         ...state.night,
         safeword: word,
         gatedCard: null,
+        gatedFrom: null,
         drawIndex: state.night.drawIndex + 1,
         seen: [...state.night.seen, gated.id],
         cardId: gated.id,
-        turn: state.night.turn === 'a' ? 'b' : 'a',
+        turn: fromPtp ? state.night.turn : (state.night.turn === 'a' ? 'b' : 'a'),
         lastType: gated.type,
         typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
         softenNext: false,
@@ -533,7 +537,7 @@ export function reducer(state: State, event: Event): State {
         loveCounts: { ...state.night.loveCounts },
       };
       trackLove(night, gated);
-      return { ...state, screen: playScreen(gated, wasSoft, false), night };
+      return { ...state, screen: fromPtp ? { type: 'private', card: gated, turn: state.night.turn } : playScreen(gated, wasSoft, false), night };
     }
 
     case 'END':

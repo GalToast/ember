@@ -124,6 +124,20 @@ async function main() {
     ok('PTP_NEXT: with a safeword the card deals', !released.night.gatedCard && released.night.drawIndex === state.night.drawIndex + 1);
   }
 
+  // 1d. SET_SAFEWORD releases back to the screen the hold came from
+  {
+    const ptp = reducer(baseState({ night: { decks: ['extreme'], safeword: '', heatCeiling: 10 } }), { type: 'PTP_NEXT' });
+    ok('private gate holds the card', !!ptp.night.gatedCard);
+    const released = reducer(ptp, { type: 'SET_SAFEWORD', word: 'red' });
+    sameScreen('SET_SAFEWORD after a private hold -> private screen', released.screen, 'private');
+    eq('SET_SAFEWORD after a private hold does NOT flip the turn', released.night.turn, ptp.night.turn);
+    const play = reducer(baseState({ screen: { type: 'play', card: publicCard, soft: false, landing: false }, night: { decks: ['extreme'], safeword: '', heatCeiling: 10 } }), { type: 'NEXT' });
+    ok('play gate holds the card', !!play.night.gatedCard);
+    const released2 = reducer(play, { type: 'SET_SAFEWORD', word: 'red' });
+    sameScreen('SET_SAFEWORD after a play hold -> play screen', released2.screen, 'play');
+    eq('SET_SAFEWORD after a play hold flips the turn', released2.night.turn, play.night.turn === 'a' ? 'b' : 'a');
+  }
+
   // 2. PTP_NEXT from setup works too (no current-screen guard)
   {
     const state = baseState({ screen: { type: 'setup' }, night: { count: 5 } });

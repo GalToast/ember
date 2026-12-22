@@ -46,6 +46,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     screen = plan.screen as typeof screen;
     if (plan.clearCommanding) commanding = null;
     if (plan.play) { card = plan.play.card; soft = plan.play.soft; landing = plan.play.landing; keepPlaying = plan.play.keepPlaying; }
+    // the private card is reducer truth (DispatchPlan.private) - the app stops owning its own copy
+    if (plan.private) lifecycle.state.privateCard = plan.private.card;
     if (plan.shoot) shootState = plan.shoot;
     if (plan.closer) { closerState = plan.closer.state; closerNeedsReveal = plan.closer.needsReveal; }
     if (plan.wheel) wheelState = plan.wheel;

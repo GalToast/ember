@@ -193,6 +193,8 @@ export interface NightState {
    * Persisted so a reload mid-gate resumes at the prompt, never at the card.
    */
   gatedCard?: Card | null;
+  /** where the hold came from - SET_SAFEWORD releases back to that screen */
+  gatedFrom?: 'play' | 'ptp' | null;
   /**
    * Tonight's keeper (recap slice 2): the ONE seen card a couple picked in the recap.
    * It is the staging signal for the art pipeline (keeper art preload / stage-keeper wave)

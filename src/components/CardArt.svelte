@@ -56,16 +56,8 @@
   // motif there, add it here, or the band goes blank for that deck).
   // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
   // 'custom' has no motif. As a complete Record it was a baselined type error that 'extreme' only widened.
-  const motifs: Partial<Record<DeckId, string>> = {
-    spark: 'M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8',
-    closer: 'M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z',
-    slowburn: 'M12 3c1 3-2 4.5-2 8a2 2 0 0 0 4 .2C14 8 16 9.5 15.5 13A4.5 4.5 0 0 1 6.6 12C6 7.5 10 6 12 3Z',
-    afterdark: 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z',
-    curious: 'M9.5 9a2.5 2.5 0 1 1 4.5 1.5c-.5.5-2 1-2 2.5M12 17v.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
-    inferno: 'M12 3c0 3-3 4-3 7M12 3c0 3 3 4 3 7M6 21c0-6 6-8 6-14 0 6 6 8 6 14M3 16c2-3 4-4 6-5M21 16c-2-3-4-4-6-5',
-    extreme: 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z',
-  };
 
+  // ── card-art treatment (board #8280, staged art only) ─────────────────
   // FNV-1a over the card id -> stable 32-bit int. Cheap, no deps, deterministic.
   function hash(s: string): number {
     let h = 0x811c9dc5;
@@ -77,12 +69,7 @@
   }
 
   const h = $derived(hash(cardId || deck));
-  const angle = $derived((h % 9) - 4);              // -4..4 deg tilt
-  const flip = $derived((h >> 4) % 2 === 1 ? -1 : 1);
-  const scale = $derived(0.92 + (((h >> 8) % 10) / 100)); // 0.92..1.01
-  const d = $derived(motifs[deck] ?? motifs.spark);
 
-  // ── card-art treatment (board #8280, staged art only) ─────────────────
   // Deterministic rising embers derived from the same card hash: position,
   // duration and delay repeat per card, across reloads and devices.
   const embers = $derived(
@@ -167,15 +154,42 @@
 {:else if adult}
   <AdultMotion {deck} {cardId} />
 {:else}
-  <div class="band motif" class:compact style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
+  <!-- A3 (design lab 2026-12-22): the faint motif glyph read as an accident. The band now
+       names the deck in the app's display face with an ember rule - intentional at any
+       opacity. The drawn motif (A2) returns when there is a real 12-deck set; DeckWatermark
+       still carries deck identity behind the card. -->
+  <div class="band motif decksk" class:compact>
+    <span class="decksk-name">{eyebrow}</span>
+    <span class="decksk-rule" aria-hidden="true"></span>
   </div>
 {/if}
 
 <style>
+  .decksk {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding-inline: 18px;
+  }
+  .decksk-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--ember-soft);
+    text-align: center;
+  }
+  .decksk-rule {
+    width: clamp(64px, 28%, 110px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ember), transparent);
+    animation: decksk-draw 520ms ease-out both;
+  }
+  @keyframes decksk-draw { from { transform: scaleX(0.2); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
+  .decksk.compact .decksk-name { font-size: 12px; letter-spacing: 0.24em; }
+  .decksk.compact .decksk-rule { width: 54px; }
   .band {
     flex: 0 0 auto;
     width: 100%;
@@ -195,12 +209,6 @@
     mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
   }
-  .band svg {
-    width: min(58%, 210px);
-    height: auto;
-    transform: scaleX(var(--flip, 1)) rotate(var(--angle, 0deg)) scale(var(--scale, 1));
-    opacity: 0.9;
-  }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   .band.motif { height: clamp(56px, 14%, 120px); }
@@ -209,13 +217,7 @@
      standalone `translate` property so it composes with the hash transform (scaleX/rotate)
      instead of replacing it. Text-heavy cards (compact from Card sizeClass sm/xs) collapse
      the band so the prompt keeps the room. */
-  .band.motif svg { width: min(34%, 120px); opacity: 0.8; animation: motif-drift 7s ease-in-out infinite alternate; }
-  @keyframes motif-drift {
-    from { translate: 0 -3px; }
-    to { translate: 0 3px; }
-  }
   .band.motif.compact { height: clamp(40px, 9%, 72px); }
-  .band.motif.compact svg { width: min(26%, 84px); opacity: 0.65; }
   /* ── card-art treatment (staged art only) ──────────────────────────────
      Full-width at the image's real aspect: height follows the natural ratio
      (object-fit: contain, never the old cover-crop letterbox). The Ken Burns
@@ -394,18 +396,11 @@
     cursor: pointer;
   }
   /* draw-on: one stroke, one gesture, on deal */
-  .band path {
-    stroke-dasharray: 120;
-    stroke-dashoffset: 120;
-    animation: draw 900ms cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
-  }
   @keyframes draw {
     to { stroke-dashoffset: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .band path { animation: none; stroke-dashoffset: 0; }
-    .band.motif svg { animation: none; }
-    .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
+      .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
     .art-ember { display: none; }
     .art-frame { transition: none; transform: none !important; }
   }
