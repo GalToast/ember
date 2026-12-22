@@ -114,8 +114,9 @@
      behind the content, and still under prefers-reduced-motion. */
   header::before {
     content: '';
-    position: absolute; inset: 4% 0 auto 0; height: 420px;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 16%, transparent), transparent 72%);
+    position: absolute; inset: -2% 0 auto 0; height: 520px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 34%, transparent), transparent 70%),
+                radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 12%, transparent), transparent 45%);
     animation: ember-breathe 9s ease-in-out infinite alternate;
     pointer-events: none; z-index: 0;
   }
