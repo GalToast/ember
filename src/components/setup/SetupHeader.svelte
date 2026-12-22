@@ -137,15 +137,15 @@
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
   .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; }
   .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    padding: 11px 12px; font-size: clamp(12px, 1.7vmin, 14px); }
+    padding: 11px 14px; font-size: clamp(14px, 1.9vmin, 16px); }
   .resume {
     display: inline-flex; align-items: center; gap: 8px;
     min-height: 44px; /* 44px floor */
     padding: 11px 22px; border-radius: var(--r-pill);
     /* previously a raw rgba background and border */
-    background: color-mix(in srgb, var(--good) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--good) 40%, transparent);
-    color: var(--good); font-weight: 600; font-size: clamp(13px, 1.8vmin, 15px); }
+    background: color-mix(in srgb, var(--good) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--good) 65%, transparent);
+    color: var(--good); font-weight: 700; font-size: clamp(13px, 1.8vmin, 15px); }
   .fresh-confirm {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
     gap: 6px 14px; padding: 8px 12px; border-radius: var(--r-sm);
@@ -155,7 +155,7 @@
   .fc-q { font-size: 13px; color: var(--ink); }
   .fresh-confirm .fresh { margin: 0; min-height: 44px; }
   .fc-yes { color: var(--ember-soft); font-weight: 700; }
-  .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;
