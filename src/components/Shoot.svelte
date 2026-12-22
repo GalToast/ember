@@ -52,6 +52,7 @@
   // eye without a screen-wide flash. What it is NOT: a second progress meter. The
   // shot counter stays the only number in this game.
   let hitFlash = $state(0);
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
   const progress = $derived(Math.min(1, shotCount / Math.max(1, shotsToRoundEnd(mode))));
   const energyLevel = $derived(Math.min(1, 0.26 + 0.5 * progress + hitFlash));
   const energy = $derived(energyLevel.toFixed(2));
@@ -272,7 +273,8 @@
     haptics.next();
     targets = targets.filter((t) => t.id !== target.id);
     hitFlash = 0.3;
-    setTimeout(() => { hitFlash = 0; }, 420);
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { hitFlash = 0; }, 420);
     onhit();
   }
 
@@ -332,6 +334,7 @@
 
   onDestroy(() => {
     isMounted = false;
+    clearTimeout(flashTimer);
     stopCamera();
     releaseWakeLock();
   });
