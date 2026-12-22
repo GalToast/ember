@@ -151,6 +151,10 @@ button {
   cursor: pointer; touch-action: manipulation;
 }
 button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+/* Programmatic focus for screen readers (App.svelte:198 moves focus to the screen h1)
+   must not paint the UA focus ring around the heading - it read as a stray box around the
+   title (device + 390 screenshots, UI audit 2026-12-22). */
+h1[tabindex='-1']:focus { outline: none; }
 
 .btn {
   min-height: 54px;
