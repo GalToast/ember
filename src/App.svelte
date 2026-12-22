@@ -1040,8 +1040,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   @media (max-width: 420px) {
     .turn-ind { flex: 1 1 100%; order: 9; text-align: center; white-space: normal; overflow: visible; }
     /* The label is the widest thing in a 360px row and painted over the skips tally
-       (device 2026-12-22). The star keeps its title/aria and the popover explains it. */
-    .rel-lbl { display: none; }
+       (device 2026-12-22). Hide it VISUALLY, not with display:none - the text still
+       names the star button for assistive tech. */
+    .rel-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* Icon-only header controls on phones: the 9px labels are the clutter, not the
        functions. aria-label/title keep every control named for screen readers. */
     .icon-cluster .ib-lbl { display: none; }

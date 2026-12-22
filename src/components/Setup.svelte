@@ -223,6 +223,8 @@
        deck rows, so it sits on the page between the vibes and the call to action, and the page stays one
        screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
        a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
   <div class="matrix-inline" data-testid="matrix-inline">
     <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
@@ -244,14 +246,7 @@
   <!-- ONE THUMB, ONE LINE (2026-11-28). This block measured 166px stacked: chip, reason paragraph, button.
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
-  <!-- The warning sits ABOVE the call to action: it explains a side effect of the vibe tap
-       (the heat ceiling was raised), and it used to render below the button where it could
-       land past the fold (audit 2026-12-17 #8/#10). -->
-  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
-  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
-  <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
-       single biggest reason a phone user had to scroll past the primary action. They keep every
-       handler and testid but sit in a two-column grid, so the fold ends after Start. -->
+  <!-- The secondary entries keep every handler and testid but sit in a two-column grid, so the fold ends after Start. -->
   <div class="more" data-testid="more">
     <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
       <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
