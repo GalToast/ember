@@ -173,6 +173,22 @@ async function main() {
     const s = makeState({ safeword: 'amber' });
     ok('GATE_STAY_UNDER without gate is a no-op', reducer(s, { type: 'GATE_STAY_UNDER' }) === s);
   }
+  // Pass-the-phone stay-under (#467): a PTP hold was NOT counted, and the
+  // replacement must be another PRIVATE card when the pool has level<=6 cards.
+  // (Extreme has none at ceiling 6, so use spark for the private re-deal; the
+  // synthetic gatedCard keeps the hold shape without drawing until the gate.)
+  {
+    const s = makeState({ decks: ['spark'], mode: 'spark' });
+    const heldPtp = { ...s, night: { ...s.night, gatedCard: { id: 'held-1', deck: 'extreme', type: 'dare', level: 8, text: 'held' }, gatedFrom: 'ptp' } };
+    const underPtp = reducer(heldPtp, { type: 'GATE_STAY_UNDER' });
+    eq('ptp stay-under lowers ceiling to 6', underPtp.night.heatCeiling, 6);
+    eq('ptp stay-under clears the gate', underPtp.night.gatedCard ?? null, null);
+    eq('ptp stay-under clears gatedFrom', underPtp.night.gatedFrom ?? null, null);
+    ok('ptp stay-under deals a PRIVATE card', underPtp.screen.type === 'private', underPtp.screen.type);
+    ok('ptp stay-under card is level<=6', underPtp.screen.type === 'private' && underPtp.screen.card.level <= 6, String(underPtp.screen.card?.level));
+    eq('ptp stay-under counts exactly one deal', underPtp.night.count, heldPtp.night.count + 1);
+    ok('ptp stay-under input is not mutated', !!heldPtp.night.gatedCard);
+  }
 
   // Source-level: the gate is wired where the UI can reach it.
   const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');

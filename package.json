@@ -1,7 +1,7 @@
 {
   "name": "ember",
   "private": true,
-  "version": "2.9.0",
+  "version": "2.9.1",
   "type": "module",
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js dev --host 127.0.0.1",
@@ -52,7 +52,8 @@
     "coverage": "node scripts/coverage-report.mjs --run",
     "counts:check": "node scripts/count-registry.mjs --check",
     "check:colors": "node scripts/lint-color-tokens.mjs",
-    "check:textfloor": "node scripts/check-text-floor.mjs"
+    "check:textfloor": "node scripts/check-text-floor.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
