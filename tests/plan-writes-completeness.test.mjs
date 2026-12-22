@@ -53,11 +53,16 @@ async function main() {
   await loadAllDecks();
   ok('bundle exposes reducer, loadAllDecks and planWrites', !!reducer && !!loadAllDecks && !!planWrites);
 
-  const EVENTS = [
-    { type: 'PTP_NEXT' }, { type: 'SET_SAFEWORD', word: 'red' }, { type: 'BROWSE' },
-    { type: 'START_NIGHT' }, { type: 'NEXT' }, { type: 'SKIP' }, { type: 'SOFTEN' },
-    { type: 'PTP_DONE' }, { type: 'PTP_EXIT' }, { type: 'SET_STAGE_MODE', value: true },
-  ];
+  // Every event type the machine declares, with a payload where one is known.
+  const TYPES = 'BROWSE BROWSE_CLOSE CLOSER_BEGIN CLOSER_CLOSE CLOSER_LEAVE CLOSER_PICK_COMFORT CLOSER_SKIP CLOSER_START CLOSER_TAP CLOSER_TICK COMMAND CUSTOM CUSTOM_CLOSE END GAME_AWARD GATE_STAY_UNDER HOME KEEPER_CLEAR KEEPER_PICK KEEP_PLAYING NEXT PTP_DONE PTP_EXIT PTP_NEXT RELEASE_GIFT RELEASE_SPEND RESUME RETIRE SET_SAFEWORD SET_STAGE_MODE SHOOT_EXIT SHOOT_FALLBACK SHOOT_HIT SHOOT_ROUND_END SHOOT_START SKIP SOFTEN START START_NIGHT WHEEL_ACCEPT WHEEL_EXIT WHEEL_LANDED WHEEL_SKIP WHEEL_START'.split(' ');
+  const PAYLOAD = {
+    SET_SAFEWORD: { word: 'red' },
+    SET_STAGE_MODE: { value: true },
+    KEEPER_PICK: { cardId: 'spark-1' },
+    RETIRE: { cardId: 'spark-1' },
+  };
+  const EVENTS = TYPES.map((t) => ({ type: t, ...(PAYLOAD[t] || {}) }));
+  let exercised = 0;
   const SCREENS = [
     { type: 'setup' },
     { type: 'play', card: { id: 'spark-1', deck: 'spark', text: 'x', type: 'truth', level: 1 }, soft: false, landing: false },
@@ -71,6 +76,7 @@ async function main() {
       let next;
       try { next = reducer(prev, ev); } catch { continue; }
       if (!next || next === prev) continue;
+      exercised++;
       const current = { cardId: prev.screen.card?.id, mode: prev.night.mode, heatCeiling: 6, decks: prev.night.decks };
       const plan = planWrites(next, prev, current);
       const where = `${screen.type}/${ev.type}`;
@@ -87,6 +93,7 @@ async function main() {
     }
   }
   ok('the battery actually exercised the contract', checked > 0, `checked ${checked} changed night fields`);
+  console.log(`event types exercised: ${exercised} dispatches changed state out of ${SCREENS.length * EVENTS.length} tries`);
   console.log(`\n${pass} passed, ${fails.length} failed`);
   if (fails.length) { console.log(fails.join('\n')); process.exit(1); }
 }
