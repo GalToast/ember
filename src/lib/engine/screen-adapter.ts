@@ -187,6 +187,8 @@ export function planWrites(
 			// Recap slice 2: the reducer owns the keeper pick; mirror it or persistNight
 			// would write the night back without it (and the recap UI would never flip).
 			keeper: n.keeper ?? null,
+			// SKIP/SOFTEN append to night.outcomes in the reducer; the pause recap reads it.
+			outcomes: n.outcomes,
 		};
 		// COMMAND spends a request token in the reducer; mirror it here so the dock
 		// tally and persisted night cannot disagree with the card just dealt.
