@@ -525,6 +525,17 @@ export function reducer(state: State, event: Event): State {
       return { ...state, night: { ...state.night, keeper: null } };
     }
 
+    case 'GATE_ABANDON': {
+      // Leaving the private gate without dealing: only a PTP hold can be
+      // abandoned here (the app returns to setup and clears the night).
+      if (!state.night.gatedCard || state.night.gatedFrom !== 'ptp') return state;
+      return {
+        ...state,
+        screen: { type: 'setup' },
+        night: { ...state.night, gatedCard: null, gatedFrom: null },
+      };
+    }
+
     case 'SET_SAFEWORD': {
       const word = event.word.trim();
       if (!word) return state;

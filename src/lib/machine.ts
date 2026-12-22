@@ -80,6 +80,8 @@ export type Event =
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }
+  // abandon a PTP safeword hold without dealing (gateEnd: back to setup)
+  | { type: 'GATE_ABANDON' }
   // recap slice 2: tonight's keeper = staging signal, one card, clearable
   | { type: 'KEEPER_PICK'; cardId: string }
   | { type: 'KEEPER_CLEAR' }

@@ -4,14 +4,14 @@
  * Owns the start/resume/pass-the-phone state machine bodies verbatim;
  * App-owned scalars arrive via NightHost accessors, App-local helpers
  * (persistNight/countNow/lockScreen/unlockScreen/keep) via callbacks.
- * Lifecycle-owned state (ptp, privateCard, gatePrivate, gateWord,
- * gateEndArmed, pendingSeeds) lives in the module $state below and is
- * exposed read/write as `state` for markup (safeword-gate input,
- * private screen, SeedSetup) and for restoreData resets. Invariants
- * preserved from the originals: confirmGate sets the App-local
- * safeword BEFORE dispatch/persist; begin() silent path skips
- * START_NIGHT; finishPrivate counts before recordCardSeen;
- * resume() never renders a stored card publicly.
+ * Lifecycle-owned UI state (ptp, privateCard, gateWord, gateEndArmed,
+ * pendingSeeds) lives in the module $state below and is exposed read/write
+ * as `state` for markup (safeword-gate input, private screen, SeedSetup) and
+ * for restoreData resets. Since #467 the private deal, its seeds and the
+ * safeword hold are reducer truth: nextPrivate/confirmGate/stayUnderGate/
+ * gateEnd only dispatch. Invariants preserved: confirmGate sets the
+ * App-local safeword BEFORE dispatch/persist; begin() silent path skips
+ * START_NIGHT; resume() never renders a stored card publicly.
  */
 import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying } from '../game.svelte';
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
@@ -59,7 +59,6 @@ export function createNightLifecycle(host: NightHost) {
   const st = $state({
     ptp: false,
     privateCard: null as Card | null,
-    gatePrivate: null as Card | null,
     gateWord: '',
     gateEndArmed: false,
     pendingSeeds: loadSeeds(),
@@ -94,7 +93,6 @@ export function createNightLifecycle(host: NightHost) {
       // Local UI resets stay in the lifecycle; night initialization is owned by START_NIGHT.
       st.ptp = false;
       st.privateCard = null;
-      st.gatePrivate = null;
       st.gateWord = '';
       st.gateEndArmed = false;
       dispatch({
@@ -116,41 +114,10 @@ export function createNightLifecycle(host: NightHost) {
       nextPrivate(); // first private card goes to the turn holder (a) directly — no public draw first
     }
 
+    // The private deal, its seed handling and the safeword hold are reducer
+    // truth (#467): this only dispatches. PTP_NEXT deals the card or holds it.
     function nextPrivate() {
-      // Seeded authorship applies to private draws too (lib/seeds.ts): on its card
-      // number a seed REPLACES the normal draw, exactly as in the reducer's advanceNight.
-      const nextCardNumber = night.drawIndex + 1;
-      const seed = dueSeed(night.seeds, nextCardNumber);
-      let c: Card | null;
-      if (seed) {
-        c = seedToCard(seed, nextCardNumber);
-        night.seeds = (night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: c!.id } : s));
-      } else {
-        c = draw(host.mode, host.decks, persisted.retired, night, undefined);
-      }
-      if (!c) { end(); return; }
-      // Safeword gate (P0) for the private path — same rule as the reducer-held
-      // night card: a level>=7 private card cannot deal until the word is set.
-      // Held in st.gatePrivate (never persisted as cardId, never rendered) until then.
-      if (c.level >= NEGOTIATION_GATE && !host.safeword.trim()) {
-        st.gatePrivate = c;
-        st.gateWord = '';
-        st.gateEndArmed = false;
-        return;
-      }
-      finishPrivate(c);
-    }
-
-    function finishPrivate(c: Card) {
-      st.privateCard = c;
-      host.count += 1;
-      countNow((s) => recordCardSeen(host.count, s));
-      night.drawIndex += 1;
-      night.seen = [...night.seen, c.id];
-      trackLove(night, c);
-      night.cardId = c.id;
-      persistNight();
-      host.screen = 'private';
+      dispatch({ type: 'PTP_NEXT' });
     }
 
     function confirmGate() {
@@ -160,43 +127,23 @@ export function createNightLifecycle(host: NightHost) {
       // Set the App-local word BEFORE dispatch/persist: persistNight copies it
       // into night.safeword, and dispatch's own persist must not revert it.
       host.safeword = word;
-      if (st.gatePrivate) {
-        const held = st.gatePrivate;
-        st.gatePrivate = null;
-        night.safeword = word;
-        persistNight();
-        finishPrivate(held);
-        st.gateWord = '';
-        return;
-      }
       dispatch({ type: 'SET_SAFEWORD', word });
       st.gateWord = '';
     }
 
     function stayUnderGate() {
       st.gateEndArmed = false;
-      if (st.gatePrivate) {
-        // Private path equivalent: lower the ceiling locally + on the night,
-        // persist, then re-draw — draw() filters by ceiling, so the held
-        // level>=7 card cannot reappear; an empty pool ends via nextPrivate's own path.
-        st.gatePrivate = null;
-        st.gateWord = '';
-        host.heatCeiling = 6;
-        night.heatCeiling = 6;
-        persistNight();
-        nextPrivate();
-        return;
-      }
+      host.heatCeiling = 6;
       dispatch({ type: 'GATE_STAY_UNDER' });
     }
 
     function gateEnd() {
       if (!st.gateEndArmed) { st.gateEndArmed = true; return; }
       st.gateEndArmed = false;
-      if (st.gatePrivate) {
-        // Private gate from setup never dealt anything: abandon back to setup
-        // (the night was cleared at st.ptp entry; nothing was persisted past it).
-        st.gatePrivate = null;
+      if (night.gatedFrom === 'ptp') {
+        // Private gate: abandon back to setup (the night was cleared at PTP
+        // entry; nothing was persisted past it). The reducer drops the hold.
+        dispatch({ type: 'GATE_ABANDON' });
         st.gateWord = '';
         st.ptp = false;
         st.privateCard = null;
@@ -336,7 +283,6 @@ export function createNightLifecycle(host: NightHost) {
     begin,
     startPtp,
     nextPrivate,
-    finishPrivate,
     confirmGate,
     stayUnderGate,
     gateEnd,
