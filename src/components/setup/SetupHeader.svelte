@@ -183,9 +183,9 @@
     display: inline-flex; align-items: center; gap: 8px;
     min-height: 44px; /* 44px floor */
     padding: 11px 22px; border-radius: var(--r-pill);
-    /* previously a raw rgba background and border */
-    background: color-mix(in srgb, var(--good) 18%, transparent);
-    border: 1px solid color-mix(in srgb, var(--good) 65%, transparent);
+    /* solid dark fill with green text — meets WCAG 4.5:1 over any hero photo */
+    background: var(--bg);
+    border: 1px solid var(--good);
     color: var(--good); font-weight: 700; font-size: clamp(13px, 1.8vmin, 15px); }
   .fresh-confirm {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
@@ -197,6 +197,9 @@
   .fresh-confirm .fresh { margin: 0; min-height: 44px; }
   .fc-yes { color: var(--ember-soft); font-weight: 700; }
   .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  /* solid fill, same as the button: white hint text on the bright hero photo measured
+     ~1.8:1; a solid --bg pill removes the photo from the contrast math entirely. */
+  .resume-or { color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: var(--r-sm); }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;
