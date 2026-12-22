@@ -1281,7 +1281,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
   .dock {
+    /* The card is z-index 1 inside .cardzone; without a stacking level the card
+       intercepted dock controls (a11y journey: End the night click blocked). */
     position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
