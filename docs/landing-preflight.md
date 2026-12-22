@@ -10,8 +10,12 @@ after a full CI round trip.
 npm run hooks:install
 ```
 
-That sets `core.hooksPath=scripts/git-hooks`. The hook is
-`scripts/git-hooks/pre-push`.
+That copies `scripts/git-hooks/pre-push` into the repository's **shared**
+`.git/hooks/pre-push` (backing up any previous hook and verifying the copy by
+hash). It deliberately does NOT use `core.hooksPath`: that path resolves against
+the checked-out tree, and worktrees here sit on many branches - an old branch has
+no `scripts/git-hooks/`, so the hook would silently vanish. `.git/hooks` is shared
+by every worktree regardless of branch.
 
 ## What it checks on a clean tree
 
