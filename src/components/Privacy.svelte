@@ -357,7 +357,7 @@
     </label>
     <div class="actions">
       <h2 class="sec-h">Take it with you</h2>
-      <button class="btn primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
+      <button class="btn btn-primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
       <label class="btn ghost import">
         Import everything
         <input type="file" accept="application/json" aria-label="Import everything from a JSON file" data-testid="privacy-import" onchange={importAll} />
@@ -377,8 +377,8 @@
           </p>
         {/if}
         <div class="row">
-          <button class="btn ghost" bind:this={importCancelBtn} onclick={cancelImport} data-testid="privacy-import-cancel">Cancel</button>
-          <button class="btn primary" onclick={confirmImport} data-testid="privacy-import-confirm">Import</button>
+          <button class="btn btn-ghost" bind:this={importCancelBtn} onclick={cancelImport} data-testid="privacy-import-cancel">Cancel</button>
+          <button class="btn btn-primary" onclick={confirmImport} data-testid="privacy-import-confirm">Import</button>
         </div>
       </div>
     {/if}
@@ -389,9 +389,9 @@
         <p class="dim install-hint" data-testid="install-pwa-hint" role="status">Ember is installed on this phone. It opens like an app and plays offline.</p>
       {:else}
         <div class="actions">
-          <button class="btn primary" data-testid="install-pwa" disabled={!installReady} onclick={promptInstall}>Add to home screen</button>
+          <button class="btn btn-primary" data-testid="install-pwa" disabled={!installReady} onclick={promptInstall}>Add to home screen</button>
           {#if location.protocol.startsWith('http')}
-            <button class="btn ghost" data-testid="install-copy-link" onclick={copyInstallLink}>Copy link</button>
+            <button class="btn btn-ghost" data-testid="install-copy-link" onclick={copyInstallLink}>Copy link</button>
           {/if}
         </div>
         {#if installReason}<p class="install-reason" role="status" data-testid="install-pwa-reason">{installReason}</p>{/if}
@@ -409,12 +409,12 @@
         <div role="group" aria-labelledby="privacy-delete-q">
           <p id="privacy-delete-q">Delete every Ember night, custom card, kept note, wish, name, and setting on this device? This cannot be undone — export first if you might want any of it back.</p>
           <div class="row">
-            <button class="btn ghost" bind:this={keepBtn} onclick={cancelDelete} data-testid="privacy-delete-cancel">Keep it</button>
+            <button class="btn btn-ghost" bind:this={keepBtn} onclick={cancelDelete} data-testid="privacy-delete-cancel">Keep it</button>
             <button class="btn danger-btn" onclick={deleteAll} data-testid="privacy-delete-confirm">Delete everything</button>
           </div>
         </div>
       {:else}
-        <button class="btn ghost" bind:this={deleteBtn} onclick={armDelete} data-testid="privacy-delete">Delete all data</button>
+        <button class="btn btn-ghost" bind:this={deleteBtn} onclick={armDelete} data-testid="privacy-delete">Delete all data</button>
       {/if}
     </div>
   </div>
