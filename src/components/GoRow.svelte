@@ -232,6 +232,7 @@
        then takes everything the chip does not need. */
     grid-template-areas:
       "reason reason"
+      "swhint swhint"
       "chip start"
       "safety safety";
     gap: 4px 8px;
@@ -276,6 +277,9 @@
   .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
   .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
   .sw-hint { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: 100%; min-height: 44px; padding: 6px 0; }
+  /* Own grid row: both carry .start-reason, and sharing the 'reason' cell stacked the safeword
+     hint on top of 'Add both names to start.' whenever the names were empty on a level-7+ vibe. */
+  .go-row .sw-hint { grid-area: swhint; }
 
   @media (min-width: 1000px) {
   .go-row {
@@ -290,6 +294,7 @@
        then takes everything the chip does not need. */
     grid-template-areas:
       "reason reason"
+      "swhint swhint"
       "chip start"
       "safety safety";
     gap: 4px 8px;
@@ -319,6 +324,7 @@
        then takes everything the chip does not need. */
     grid-template-areas:
       "reason reason"
+      "swhint swhint"
       "chip start"
       "safety safety";
     gap: 4px 8px;
@@ -359,6 +365,11 @@
     .rails-d > summary { padding-block: 4px; }
   }
   @media (max-height: 480px) and (min-width: 640px) {
-    .go-row { width: 100%; grid-area: cta; }
+    /* The cta cell is 300px wide: the safeword rails kept their 560px min(92vw,560px) width and
+       blew the grid out to 1024px (Start ran off the right edge). Cap every part to the cell. */
+    .go-row { width: 100%; max-width: 100%; min-width: 0; grid-area: cta; grid-template-columns: auto minmax(0, 1fr); }
+    .go-row .rails { width: 100%; max-width: 100%; }
+    .rail-list { grid-template-columns: 1fr; }
+    .go-row .sw-hint { font-size: 11px; line-height: 1.3; padding: 2px 0; }
   }
 </style>

@@ -15,7 +15,14 @@
   } = $props();
 
   function warnReveal(node: HTMLElement) {
-      node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // Only scroll when the warning is not already on screen: in the landscape grid it has its
+      // own row beside the CTA and is visible, and centring it there scrolled the header and the
+      // heat rail half out of the column (27px partial scroll, S22 follow-up).
+      requestAnimationFrame(() => {
+        const r = node.getBoundingClientRect();
+        if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+        node.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
     }
 
 </script>
@@ -40,4 +47,10 @@
   .warning > :global(svg) { color: var(--ember-soft); flex: none; }
   .warning div { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: clamp(13px, 1.7vmin, 15px); }
   .warning strong { color: var(--ember-soft); }
+  /* Landscape grid: the warning has a named row of its own ("warn warn") instead of falling into
+     an implicit auto-placed row below the fold, and stays compact so the fold survives. */
+  @media (max-height: 480px) and (min-width: 640px) {
+    .warning { grid-area: warn; width: 100%; max-width: 100%; padding: 8px 12px; gap: 10px; }
+    .warning div { font-size: 12px; gap: 2px; }
+  }
 </style>

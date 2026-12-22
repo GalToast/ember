@@ -503,13 +503,16 @@
         "head matrix"
         "names matrix"
         "strip cta"
+        "warn cta"
         "more more";
       column-gap: 20px;
       align-items: start;
     }
     /* Tracks only shrink if their children do; the fixed widths below are single-column sizes and would
-       otherwise push straight back out of the column. */
-    .wrap > * { min-width: 0; max-width: 100%; }
+       otherwise push straight back out of the column. Component roots (header, names, picker, warning,
+       go-row) do not carry this component's scoping class, so the cap must be global to reach them —
+       without it .picker stayed 480px wide inside a ~430px track and slid under Start. */
+    .wrap > *, .wrap > :global(*:not(.hero-bg)) { min-width: 0; max-width: 100%; }
     .matrix-inline { grid-area: matrix; }
     /* Back to the quiet centered row: two columns, no full-bleed band (S23 audit 2026-12-22). */
     .more { grid-area: more; margin-top: 4px; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }

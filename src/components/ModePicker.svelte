@@ -202,7 +202,11 @@
   }
 
 @media (max-height: 480px) and (min-width: 640px) {
-    .picker { grid-area: strip; }
+    /* Landscape grid cell, not the 480px phone column: size to the track so the last vibe tile
+       cannot slide under the right-column Start button. */
+    .picker { grid-area: strip; width: 100%; max-width: 100%; min-width: 0; }
     .deckline { font-size: 11px; }
+    .modes > .mode { padding: 5px 4px; min-width: auto; }
+    .modes > .mode .m-name { font-size: 10.5px; }
   }
 </style>

@@ -211,6 +211,47 @@ const box = (page, sel) => page.evaluate((s) => {
   check('card: safeword strip does not overlap prompt at 1.3', geo.swOverlap === false);
   await ctx2.close();
 
+  // ---- Surface 3: Setup landscape 780x360 at 1.3, Extreme vibe ----
+  // Pins the S22 follow-up defects: the 480px .picker slid under the right-column Start button,
+  // the safeword hint overlapped the start reason (both sat in the go-row 'reason' cell), the
+  // safeword rails blew the cta column out to 1024px, and the warning landed in an implicit grid
+  // row below the fold. No horizontal overflow, no overlap, Start inside the viewport.
+  const ctx3 = await browser.newContext({ viewport: { width: 780, height: 360 } });
+  const p3 = await ctx3.newPage();
+  p3.on('pageerror', (e) => errors.push('setup-landscape pageerror: ' + e.message));
+  await p3.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(p3);
+  if (!(await p3.getByTestId('name-a').waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false))) await stepThroughSplash(p3);
+  await p3.getByTestId('name-a').fill('Fred');
+  await p3.getByTestId('name-b').fill('Christen');
+  await p3.getByTestId('mode-extreme').click();
+  await applyFontScale(p3);
+  await p3.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const land = await p3.evaluate(() => {
+    const R = (s) => { const el = document.querySelector(s); if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    const ov = (a, b) => !!(a && b && a.l < b.r - 2 && a.r > b.l + 2 && a.t < b.b - 2 && a.b > b.t + 2);
+    const wrap = document.querySelector('.wrap');
+    const picker = R('.wrap .picker'), go = R('.wrap .go-row'), warn = R('.wrap .warning');
+    const start = R('button[data-testid="start"]');
+    const swHint = R('.wrap .sw-hint'), reason = R('.wrap [data-testid="start-reason"]');
+    return {
+      docOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      wrapOver: wrap.scrollWidth - wrap.clientWidth,
+      picker, go, warn, start,
+      pickerFitsCol: !!picker && !!go && picker.r <= go.l + 1,
+      pickerVsGo: ov(picker, go),
+      hintVsReason: ov(swHint, reason),
+      warnInWidth: !!warn && warn.l >= -1 && warn.r <= innerWidth + 1,
+      startInView: !!start && start.l >= -1 && start.r <= innerWidth + 1 && start.t >= -1 && start.b <= innerHeight + 1,
+    };
+  });
+  check('landscape 1.3 Extreme: no horizontal overflow', land.docOver <= 1 && land.wrapOver <= 1, JSON.stringify({ doc: land.docOver, wrap: land.wrapOver }));
+  check('landscape 1.3 Extreme: picker stays in its column (no slide under Start)', land.pickerFitsCol && !land.pickerVsGo, JSON.stringify({ pickerR: Math.round(land.picker?.r || 0), goL: Math.round(land.go?.l || 0) }));
+  check('landscape 1.3 Extreme: safeword hint does not overlap the start reason', !land.hintVsReason, JSON.stringify({ swHint: land.swHint, reason: land.reason }));
+  check('landscape 1.3 Extreme: warning stays inside the viewport width', land.warnInWidth, JSON.stringify(land.warn));
+  check('landscape 1.3 Extreme: Start button inside the viewport', land.startInView, JSON.stringify(land.start));
+  await ctx3.close();
+
   check('no pageerrors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(fail === 0 ? '\nALL FONTSCALE13 CHECKS PASS' : `\n${fail} FONTSCALE13 CHECK(S) FAILED`);
