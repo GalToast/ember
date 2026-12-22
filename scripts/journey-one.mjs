@@ -57,17 +57,19 @@ function freePort() {
   });
 }
 
-function waitForHttp(port, timeoutMs) {
+async function waitForHttp(port, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
-  const tryOnce = async () => {
+  for (;;) {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1500) });
       if (res.ok) return;
     } catch { /* not up yet */ }
     if (Date.now() >= deadline) throw new Error(`preview did not answer on port ${port} within ${timeoutMs / 1000}s`);
-    setTimeout(tryOnce, PORT_POLL_MS);
-  };
-  return tryOnce();
+    // AWAIT the poll: an un-awaited setTimeout made this return after the first
+    // failed attempt, running the journey against a preview that was not listening
+    // yet (measured twice 2026-12-22: ERR_CONNECTION_REFUSED).
+    await new Promise((resolve) => setTimeout(resolve, PORT_POLL_MS));
+  }
 }
 
 function killPreview(pid) {

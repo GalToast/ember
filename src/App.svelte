@@ -1038,6 +1038,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     /* The label is the widest thing in a 360px row and painted over the skips tally
        (device 2026-12-22). The star keeps its title/aria and the popover explains it. */
     .rel-lbl { display: none; }
+    /* Icon-only header controls on phones: the 9px labels are the clutter, not the
+       functions. aria-label/title keep every control named for screen readers. */
+    .icon-cluster .ib-lbl { display: none; }
+    .icon-cluster { gap: 4px; }
   }
   .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
   .skips-lbl {
