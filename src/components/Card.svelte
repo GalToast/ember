@@ -148,6 +148,7 @@
   let vx = 0;
   let crossed = false;
   let activePointer: number | null = null;
+  let startT = 0;
 
   function down(e: PointerEvent) {
     if (fly !== 'none') return;
@@ -166,6 +167,7 @@
     startY = e.clientY;
     lastX = e.clientX;
     lastT = 0;
+    startT = performance.now();
     vx = 0;
     dx = 0;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -199,9 +201,13 @@
     if (e && e.pointerId !== activePointer) return;
     dragging = false;
     activePointer = null;
-    const fling = Math.abs(vx) > 0.5 && Math.abs(dx) > 40;
-    if (dx > THRESHOLD || (fling && vx > 0)) flyCard('right');
-    else if (dx < -THRESHOLD || (fling && vx < 0)) flyCard('left');
+    // Average velocity over the drag, not the last event pair: a single
+    // jittery pointer event could spike vx and fling a card that was being
+    // dragged slowly (measured: the same gesture flung on some runs only).
+    const avgV = dx / Math.max(1, performance.now() - startT);
+    const fling = Math.abs(avgV) > 0.5 && Math.abs(dx) > 40;
+    if (dx > THRESHOLD || (fling && avgV > 0)) flyCard('right');
+    else if (dx < -THRESHOLD || (fling && avgV < 0)) flyCard('left');
     else { settling = true; dx = 0; setTimeout(() => (settling = false), 280); }
     vx = 0;
     onprogress?.(0);
