@@ -1,7 +1,6 @@
 <script lang="ts">
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
-  import Splash from './components/Splash.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
   import { loadSeeds, saveSeeds, type Seed } from './lib/seeds';
@@ -748,7 +747,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        couple here first ('splash' initial state when persisted.nights is empty); returning
        couples skip straight to setup, and setup's Start is the only tap into play. A room
        link never shows the splash (bootRoom lands on the hub). -->
-  <Splash onBegin={() => { screen = 'setup'; }} />
+  {#if lazyComp.splash}{@const SplashLazy = lazyComp.splash}<SplashLazy onBegin={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
