@@ -81,6 +81,7 @@ async function main() {
       const plan = planWrites(next, prev, current);
       const where = `${screen.type}/${ev.type}`;
       ok(`${where}: screen planned`, plan.screen === next.screen.type, `plan ${plan.screen} vs next ${next.screen.type}`);
+      if (next.screen.type === 'private') ok(`${where}: private card planned`, plan.private?.card?.id === next.screen.card.id, `plan ${plan.private?.card?.id} vs next ${next.screen.card.id}`);
       const plannedNight = new Set(Object.keys(plan.night ?? {}));
       for (const k of Object.keys(next.night)) {
         if (next.night[k] === prev.night[k]) continue;

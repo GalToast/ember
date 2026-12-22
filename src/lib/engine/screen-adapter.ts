@@ -65,6 +65,8 @@ export interface DispatchPlan {
 	/** clear only when the dealt card changed after a command (see below) */
 	clearCommanding: boolean;
 	play: { card: Card; soft: boolean; landing: boolean; keepPlaying: boolean } | null;
+	/** the private (pass-the-phone) card, so the app never has to hold it itself */
+	private: { card: Card; turn: 'a' | 'b' } | null;
 	shoot: ShootPayload | null;
 	closer: { state: CloserPayload; needsReveal: boolean } | null;
 	wheel: WheelPayload | null;
@@ -94,6 +96,7 @@ export function planWrites(
 		screen: next.screen.type,
 		clearCommanding: false,
 		play: null,
+		private: null,
 		shoot: null,
 		closer: null,
 		wheel: null,
@@ -155,6 +158,9 @@ export function planWrites(
 			returnTo: next.screen.returnTo,
 		};
 	}
+	// The private screen's card is reducer truth too: without this the app had to keep its
+	// own copy (lifecycle.state.privateCard) and the two could disagree.
+	if (next.screen.type === 'private') plan.private = { card: next.screen.card, turn: next.screen.turn };
 	// Celebrate screen tokens (the celebration reads night.tokens)
 	if (next.screen.type === 'celebrate') {
 		plan.celebrateTokens = next.screen.tokens;
