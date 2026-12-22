@@ -200,10 +200,11 @@ export function createNightLifecycle(host: NightHost) {
     function privateDone() {
       // the private card has been read; the phone passes; the other player gets theirs
       st.privateCard = null;
-      night.turn = night.turn === 'a' ? 'b' : 'a';
-      // keep cardId pointing at the last dealt card so an interruption here resumes into the handoff
+      // PTP_DONE is reducer truth: flips the turn, keeps cardId pointing at the last
+      // dealt card so an interruption here resumes into the handoff, and moves the
+      // screen to handoff (no direct night mutation here).
+      dispatch({ type: 'PTP_DONE' });
       persistNight();
-      host.screen = 'handoff';
     }
 
     function handoffDone() {

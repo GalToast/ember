@@ -1,6 +1,6 @@
 /** Focused current-master PTP contract for the events that actually exist. */
 import { build } from 'esbuild';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -104,6 +104,14 @@ async function main() {
     eq('EXIT advances draw index', n.night.drawIndex, 2);
     ok('EXIT records public card in seen', n.night.seen.includes(n.night.cardId));
     eq('EXIT flips turn on public deal', n.night.turn, 'a');
+  }
+
+  {
+    // Pass-the-phone handoff routes through the reducer event, not a direct turn flip.
+    const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
+    const fn = /function privateDone\(\)\s*\{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
+    ok('privateDone dispatches PTP_DONE', fn.includes("dispatch({ type: 'PTP_DONE' })"), fn.slice(0, 240));
+    ok('privateDone has no direct turn assignment', !fn.includes('night.turn ='), fn.slice(0, 240));
   }
 
   console.log(fails.length === 0 ? `\nPTP CURRENT FOCUSED PASS (${pass} checks)` : `\nPTP CURRENT FOCUSED FAIL (${fails.length})`);

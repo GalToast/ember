@@ -36,7 +36,8 @@ check is mutation-proven (inject one assignment → FAIL → restore → PASS).
 ## What is reducer-owned today
 
 `NEXT`, `SKIP`, `COMMAND`, `SOFTEN`, `RETIRE`, `RESUME` (token/turn/release triple), `START_NIGHT`,
-`PTP_EXIT`, `END`, `RELEASE_SPEND`, `RELEASE_GIFT`, plus the whole games layer (`SHOOT_*`, `CLOSER_*`,
+`PTP_NEXT`, `PTP_DONE` (App `privateDone` dispatches it), `PTP_EXIT`, `END`, `RELEASE_SPEND`,
+`RELEASE_GIFT`, plus the whole games layer (`SHOOT_*`, `CLOSER_*`,
 `WHEEL_*`, `HOME`, `SET_STAGE_MODE`).
 
 ## What still writes `night` directly
@@ -47,8 +48,8 @@ check is mutation-proven (inject one assignment → FAIL → restore → PASS).
 | `persistNight` | 11 | **correct** — serialization |
 | `begin` | 14 | **transition** — night creation from the setup choices; `START_NIGHT` exists but expects the state pre-reset, so `begin` writes the setup fields first. The honest fix is for the event to carry them. |
 | `resume` | 8 | **hydration** — restoring `seen`/`loveCounts`/`drawIndex`/`lastBombIndex`/ceiling. Legitimate as hydration, but the reducer now owns the token/turn/release triple, so this function is half one and half the other: the split is the smell, not the writes. |
-| `nextPrivate` | 2 | **transition** — pass-the-phone. Named as the owning lane's next slice in #343. |
-| `privateDone` | 1 | **transition** — pass-the-phone, same slice. |
+| `nextPrivate` | 2 | **transition** — pass-the-phone. The remaining slice in #343: the private deal still
+  calls `draw()` in the lifecycle instead of dispatching `PTP_NEXT` (safeword-gate hold). |
 
 ## Migrating a flow (the recipe that worked four times)
 
