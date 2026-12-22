@@ -396,7 +396,10 @@
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--glass-strong);
-    border: 1px solid var(--edge);
+    /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
+       card's edge; a second hard border and the top hairline made it read as stacked
+       outlines. */
+    border: 0;
     backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(140%);
     box-shadow: var(--shadow-card);

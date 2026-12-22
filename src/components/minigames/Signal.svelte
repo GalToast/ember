@@ -36,7 +36,24 @@
 
   let seed = $state(4);
   let awardedRun = -1;
-  let g: SignalState = $state(initSignal(4));
+  // RESUME (a11y/robustness audit 2026-12-22): a refresh used to lose the whole run. The run is saved
+  // while it is live and the key is REMOVED the moment it ends or restarts - nothing outlives the run.
+  const RUN_KEY = 'ember:signal:run';
+  const loadRun = (): { seed: number; g: SignalState } | null => {
+    try {
+      const raw = localStorage.getItem(RUN_KEY);
+      if (!raw) return null;
+      const v = JSON.parse(raw) as { seed?: number; g?: SignalState };
+      if (typeof v?.seed !== 'number' || !v.g) return null;
+      if (v.g.phase === 'end' || v.g.phase === 'intro') return null;
+      return { seed: v.seed, g: v.g };
+    } catch {
+      return null; // private mode / corrupt - fresh run, no state change
+    }
+  };
+  const resumed = loadRun();
+  let g: SignalState = $state(resumed?.g ?? initSignal(4));
+  if (resumed) seed = resumed.seed;
 
   const start = () => {
     awardedRun = -1;
@@ -58,9 +75,38 @@
     awardedRun = seed;
     oncomplete?.();
   });
+
+  // Persist the live run; clear it when nothing is worth resuming.
+  $effect(() => {
+    try {
+      if (g.phase === 'end' || g.phase === 'intro') localStorage.removeItem(RUN_KEY);
+      else localStorage.setItem(RUN_KEY, JSON.stringify({ seed, g }));
+    } catch {
+      /* storage health: the run still works unsaved */
+    }
+  });
+
+  // Focus management across phases (a11y audit 2026-12-22): after a phase swap the focus
+  // stayed on the button that caused it, so the next player had to hunt for the dials.
+  // Move focus to the first actionable thing of the new phase; never on first render.
+  let root: HTMLElement | undefined;
+  let lastPhase: string | null = null;
+  $effect(() => {
+    const phase = g.phase;
+    if (lastPhase === null) { lastPhase = phase; return; }
+    if (lastPhase === phase) return;
+    lastPhase = phase;
+    const sel =
+      phase === 'psychic' || phase === 'guess' ? 'input[type="range"]'
+      : phase === 'veil' ? '[data-testid="signal-pass"]'
+      : phase === 'reveal' ? '[data-testid="signal-next"]'
+      : null;
+    if (!sel) return;
+    root?.querySelector<HTMLElement>(sel)?.focus();
+  });
 </script>
 
-<div class="sig mg-shell" data-testid="signal" data-phase={g.phase}>
+<div class="sig mg-shell" data-testid="signal" data-phase={g.phase} bind:this={root}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="signal-meta">
@@ -70,11 +116,21 @@
 
   <EmberThread id="signal" energy={g.phase === 'intro' || g.phase === 'end' ? 0.32 : g.phase === 'reveal' ? 0.5 : 0.78} />
 
+  <!-- Phase changes were silent to screen readers (audit 2026-12-22): the visual phase swap
+       never reached assistive tech. One polite live region announces each step in words. -->
+  <p class="sr-only" aria-live="polite" data-testid="signal-phase-announce">
+    {g.phase === 'psychic' ? 'your turn: set the meaning with the dials' :
+     g.phase === 'veil' ? 'hide it, then pass the phone' :
+     g.phase === 'guess' ? 'their turn: read the hidden dials' :
+     g.phase === 'reveal' ? 'their meaning is revealed' :
+     g.phase === 'end' ? 'the reading is done' : ''}
+  </p>
+
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
       <h1>Signal</h1>
       <CoachLine gameId="signal" />
-      <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets two of those dials and has to read the rest.</p>
+      <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets some of those dials and has to read the rest.</p>
       <p class="hint">You take turns being the one who is read. Only the dials they were not shown are scored.</p>
       <button class="primary mg-primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
     </div>

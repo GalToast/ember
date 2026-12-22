@@ -244,8 +244,13 @@ export function waitingLine(view: SignalView): string | null {
       return view.psychic === (view.roundIndex % 2 === 0 ? 'a' : 'b')
         ? 'waiting for them to read you'
         : 'they have not set it yet';
-    case 'guess':
-      return 'they set what it means and gave you two dials. read the third.';
+    case 'guess': {
+      // Round-aware (2026-12-22): rounds 2-3 hand over ONE dial, not two - the old copy always said two.
+      const handed = hintsForRound(view.roundIndex).length;
+      return handed === 1
+        ? 'they set what it means and gave you one dial. read the other two.'
+        : 'they set what it means and gave you two dials. read the third.';
+    }
     case 'reveal':
       return 'their meaning is open — see how close you were.';
     default:

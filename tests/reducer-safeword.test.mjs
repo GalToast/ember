@@ -173,11 +173,42 @@ async function main() {
     const s = makeState({ safeword: 'amber' });
     ok('GATE_STAY_UNDER without gate is a no-op', reducer(s, { type: 'GATE_STAY_UNDER' }) === s);
   }
+  // Pass-the-phone stay-under (#467): a PTP hold was NOT counted, and the
+  // replacement must be another PRIVATE card when the pool has level<=6 cards.
+  // (Extreme has none at ceiling 6, so use spark for the private re-deal; the
+  // synthetic gatedCard keeps the hold shape without drawing until the gate.)
+  {
+    const s = makeState({ decks: ['spark'], mode: 'spark' });
+    const heldPtp = { ...s, night: { ...s.night, gatedCard: { id: 'held-1', deck: 'extreme', type: 'dare', level: 8, text: 'held' }, gatedFrom: 'ptp' } };
+    const underPtp = reducer(heldPtp, { type: 'GATE_STAY_UNDER' });
+    eq('ptp stay-under lowers ceiling to 6', underPtp.night.heatCeiling, 6);
+    eq('ptp stay-under clears the gate', underPtp.night.gatedCard ?? null, null);
+    eq('ptp stay-under clears gatedFrom', underPtp.night.gatedFrom ?? null, null);
+    ok('ptp stay-under deals a PRIVATE card', underPtp.screen.type === 'private', underPtp.screen.type);
+    ok('ptp stay-under card is level<=6', underPtp.screen.type === 'private' && underPtp.screen.card.level <= 6, String(underPtp.screen.card?.level));
+    eq('ptp stay-under counts exactly one deal', underPtp.night.count, heldPtp.night.count + 1);
+    ok('ptp stay-under input is not mutated', !!heldPtp.night.gatedCard);
+  }
+  // Abandoning a PTP hold without dealing (#467 gateEnd path).
+  {
+    const s = makeState({ decks: ['spark'], mode: 'spark' });
+    const heldPtp = { ...s, night: { ...s.night, gatedCard: { id: 'held-2', deck: 'extreme', type: 'dare', level: 8, text: 'held' }, gatedFrom: 'ptp' } };
+    const abandoned = reducer(heldPtp, { type: 'GATE_ABANDON' });
+    eq('abandon clears the gate', abandoned.night.gatedCard ?? null, null);
+    eq('abandon clears gatedFrom', abandoned.night.gatedFrom ?? null, null);
+    ok('abandon returns to setup', abandoned.screen.type === 'setup', abandoned.screen.type);
+    eq('abandon does not deal or count', abandoned.night.count, heldPtp.night.count);
+    ok('abandon input is not mutated', !!heldPtp.night.gatedCard);
+    const publicHold = { ...s, night: { ...s.night, gatedCard: { id: 'held-3', deck: 'extreme', type: 'dare', level: 8, text: 'held' }, gatedFrom: 'play' } };
+    ok('abandon refuses a public hold (returns same state)', reducer(publicHold, { type: 'GATE_ABANDON' }) === publicHold);
+  }
 
   // Source-level: the gate is wired where the UI can reach it.
   const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
   ok('Night lifecycle dispatches SET_SAFEWORD', lifecycle.includes("dispatch({ type: 'SET_SAFEWORD', word })"));
-  ok('Night lifecycle gates the private draw on NEGOTIATION_GATE', lifecycle.includes("c.level >= NEGOTIATION_GATE && !host.safeword.trim()"));
+  // #467: the gate is reducer truth now; the lifecycle must only dispatch and must not own a second gate.
+  ok('Night lifecycle delegates the private draw to the reducer', lifecycle.includes("dispatch({ type: 'PTP_NEXT' })"));
+  ok('Night lifecycle no longer owns a private gate', !lifecycle.includes('gatePrivate') && !lifecycle.includes('finishPrivate('));
   const setup = await readFile(path.join(ROOT, 'src/components/Setup.svelte'), 'utf8');
   const gorow = await readFile(path.join(ROOT, 'src/components/GoRow.svelte'), 'utf8');
   ok('Setup renders GoRow with the safeword field', setup.includes('<GoRow') && gorow.includes('data-testid="safeword-input"'));

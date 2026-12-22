@@ -147,7 +147,7 @@
   <p class="prompt" data-testid="signal-room-prompt">{view.prompt}</p>
 
   {#if mineToSet}
-    <p class="hint">Set what this means to you. Their phone will never be sent these numbers — only the two dials you hand over.</p>
+    <p class="hint">Set what this means to you. Their phone will never be sent these numbers — only the dials you hand over.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         <label class="dial" data-testid="signal-room-dial-{dial}">

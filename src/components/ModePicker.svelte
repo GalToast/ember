@@ -98,6 +98,17 @@
      being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
   .modes > .mode { flex: 0 0 auto; width: 136px; scroll-snap-align: start; padding: 6px 10px; }
   .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
+  /* Short screens (<=660px tall, e.g. 320x568): height is the scarce axis, so the strip
+     becomes one row of compact pills with no blurbs - every vibe is reachable, nothing
+     is cut mid-word. The default strip (with blurbs) is untouched above this height. */
+  @media (max-height: 660px) {
+    .modes { gap: 5px; }
+    .modes > .mode { width: auto; flex: 1 1 0; min-width: 0; padding: 7px 5px; align-items: center; }
+    .modes > .mode .m-name { font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
+    .modes > .mode .m-blurb { display: none; }
+    .modes > .mode .m-top { justify-content: center; gap: 3px; }
+    .modes > .mode .m-check { display: none; }
+  }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
     padding: 12px 16px; border-radius: var(--r-sm);
