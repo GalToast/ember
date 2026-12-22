@@ -1243,7 +1243,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .more-sheet .icon-btn.end { margin: 0 auto; }
   .dock .icon-btn.more { font-size: 20px; line-height: 1; }
-  .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); }
+  .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); position: relative; z-index: 32; }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
      The undo bar makes that recoverable; this makes it LESS LIKELY in the first place.
