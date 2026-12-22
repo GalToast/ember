@@ -125,15 +125,11 @@ async function settled(page, fn, ms = 3000) {
   await page.getByTestId('record-open').click();
   await page.getByTestId('record').waitFor({ state: 'visible', timeout: 5000 });
   check('kept: zero unnamed buttons', (await unnamedButtons()) === 0);
-  check('kept: note input has a label', await page.getByTestId('record-note').evaluate((el) => !!(el.labels && el.labels.length && el.labels[0].textContent.trim())));
+  // d5ca4fa4 (2026-12-22) hides the note row when nothing is kept - it was a false
+  // affordance (S23 audit). The old pin below tested the row that no longer renders.
+  check('kept: no note input with an empty book (no false affordance)', (await page.getByTestId('record-note').count()) === 0);
   check('kept: close control is a 44px target', await page.getByTestId('record-close').evaluate((el) => el.getBoundingClientRect().height >= 44));
-  await page.getByTestId('record-note-save').click();
-  await settled(page, () => /write a note first/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || ''));
-  check('kept: empty-note save announces instead of silently no-opping', await page.evaluate(() => /write a note first/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || '')));
-  await page.getByTestId('record-note').fill('a note with nothing kept yet');
-  await page.getByTestId('record-note-save').click();
-  await settled(page, () => /nothing kept/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || ''));
-  check('kept: empty-book save announces through the status region', await page.evaluate(() => /nothing kept/i.test(document.querySelector('[data-testid="record"] [role="status"]')?.textContent || '')));
+
   await page.getByTestId('record-close').click();
   await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 5000 });
 
