@@ -8,6 +8,7 @@
   import { loadThemes, themeLines } from '../lib/themes';
   import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import SetupHeader from './setup/SetupHeader.svelte';
+  import EmberBackdrop from './EmberBackdrop.svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -208,7 +209,8 @@
 </script>
 
 <div class="wrap enter" use:landAtTop>
-
+  <!-- same entry atmosphere as the age gate and splash; lighter here because setup is text-dense -->
+  <EmberBackdrop strength={0.22} />
   <SetupHeader bind:names {resumeLabel} bind:showFreshForm {onResume} {onRestart} />
 
   {#if !resumeLabel || showFreshForm}
