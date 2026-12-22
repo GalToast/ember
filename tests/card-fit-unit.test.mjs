@@ -17,7 +17,7 @@ ok('overflow exactly at tolerance fits', computeFitScale(() => ({ textOver: FIT_
 ok('shrinks until panels fit', near(computeFitScale((k) => ({ textOver: k > 0.8 ? 40 : 0, speakOver: 0 }), 0.68), 0.8));
 ok('speak overflow alone drives shrink', near(computeFitScale((k) => ({ textOver: 0, speakOver: k > 0.88 ? 9 : 1 }), 0.68), 0.88));
 ok('never shrinks below floor', computeFitScale(() => ({ textOver: 999, speakOver: 999 }), 0.68) === 0.68);
-ok('small-height floor is lower', fitFloorForHeight(499) === 0.54 && fitFloorForHeight(500) === 0.68 && fitFloorForHeight(800) === 0.68);
+ok('small-height floor is lower', fitFloorForHeight(599) === 0.54 && fitFloorForHeight(600) === 0.68 && fitFloorForHeight(800) === 0.68); // 600, not 500: 320x568 hit the 0.68 floor still clipped (UI audit 2026-12-22)
 ok('art cards get the low floor at any height', fitFloorForHeight(800, true) === 0.54 && fitFloorForHeight(800, false) === 0.68 && fitFloorForHeight(800) === 0.68);
 
 // measurer is consulted at successive scales (1, .96, .92, ...) — the DOM
