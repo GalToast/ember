@@ -2,6 +2,7 @@ import { mount } from 'svelte';
 import './app.css';
 import AppRoot from './AppRoot.svelte';
 import { watchServiceWorkerUpdate, type SwRegistrationLike } from './lib/sw-update';
+import { shouldShowUpdatePrompt } from './lib/sw-update-decision';
 
 // Install path: capture the deferred install prompt at boot — the browser fires
 // it once, early, and Privacy may not be mounted yet. The Install section
@@ -59,19 +60,22 @@ export default app;
 // Update prompt (50-shittiest 2026-12-14 Tier-1 #6): sw.js skipWaiting+claim means a
 // new deploy takes over silently while this page keeps the OLD bundle. When a new
 // worker activates on a page that already had a controller, offer a one-tap reload.
-function showUpdatePrompt(): void {
+function showUpdatePrompt(reg: any): void {
   if (document.querySelector('[data-testid="sw-update"]')) return;
   const el = document.createElement('div');
   el.className = 'sw-update';
   el.setAttribute('data-testid', 'sw-update');
   el.setAttribute('role', 'status');
   const text = document.createElement('span');
-  text.textContent = 'A new version of Ember is ready.';
+  text.textContent = 'A new version is ready - reload';
   const reload = document.createElement('button');
   reload.type = 'button';
   reload.setAttribute('data-testid', 'sw-update-reload');
   reload.textContent = 'Reload';
-  reload.addEventListener('click', () => location.reload());
+  reload.addEventListener('click', () => {
+    reg?.waiting?.postMessage ? reg.waiting.postMessage({ type: 'skipWaiting' }) : undefined;
+    location.reload();
+  });
   const dismiss = document.createElement('button');
   dismiss.type = 'button';
   dismiss.setAttribute('data-testid', 'sw-update-dismiss');
@@ -87,7 +91,9 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker
     .register('./sw.js')
     .then((reg) => {
-      watchServiceWorkerUpdate(reg as unknown as SwRegistrationLike, hadController, showUpdatePrompt);
+      // Wrap showUpdatePrompt to pass reg via closure
+      const promptWithReg = () => showUpdatePrompt(reg);
+      watchServiceWorkerUpdate(reg as unknown as SwRegistrationLike, hadController, promptWithReg);
       // Check for a newer build whenever the app returns to the foreground — a couple
       // keeps the app open across a deploy window and never hard-reloads.
       document.addEventListener('visibilitychange', () => {

@@ -1,15 +1,15 @@
-/**
- * Service-worker update watcher unit tests (50-shittiest 2026-12-14 Tier-1 #6).
+/** Service-worker update watcher unit tests (50-shittiest 2026-12-14 Tier-1 #6).
  * Pure decision tests with fake registration/worker objects — no DOM, no browser.
  * Run: node --experimental-strip-types --no-warnings tests/sw-update.test.mjs
  */
-import { watchServiceWorkerUpdate } from '../src/lib/sw-update.ts';
+import { watchServiceWorkerUpdate, shouldShowUpdatePrompt, isUpdateTransition } from '../src/lib/sw-update.ts';
 
 let pass = 0;
 const fails = [];
 function ok(name, cond, detail = '') {
   if (cond) { pass++; console.log('ok   ' + name); }
   else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
+
 }
 
 class FakeWorker {
@@ -33,6 +33,14 @@ class FakeReg {
     this._l.set(type, a);
   }
   emitUpdateFound() { for (const fn of this._l.get('updatefound') ?? []) fn(); }
+}
+
+// 0. new helper: shouldShowUpdatePrompt never returns true on first-ever install
+{
+  const reg = { installing: null, waiting: null };
+  ok('shouldShowUpdatePrompt: no controller → false', shouldShowUpdatePrompt(reg, false) === false);
+  ok('shouldShowUpdatePrompt: with controller but no waiting → false', shouldShowUpdatePrompt(reg, true) === false);
+  ok('shouldShowUpdatePrompt: with controller + waiting (installed) → true', shouldShowUpdatePrompt({ installing: null, waiting: { state: 'installed' } }, true) === true);
 }
 
 // 1. first-ever install (no controller yet) NEVER prompts
@@ -64,6 +72,20 @@ class FakeReg {
   ok('prompt fires at most once', shown === 1, String(shown));
 }
 
+// 2b. isUpdateTransition: activated fires true
+{
+  ok('isUpdateTransition: activated with controller → true', isUpdateTransition('activated', null, true) === true);
+  ok('isUpdateTransition: activated without controller → false', isUpdateTransition('activated', null, false) === false);
+  ok('isUpdateTransition: activated no regWaiting → true (activated always wins)', isUpdateTransition('activated', undefined, true) === true);
+}
+
+// 2c. isUpdateTransition: installed + waiting fires true
+{
+  ok('isUpdateTransition: installed + waiting with controller → true', isUpdateTransition('installed', { state: 'installed' }, true) === true);
+  ok('isUpdateTransition: installed + waiting without controller → false', isUpdateTransition('installed', { state: 'installed' }, false) === false);
+  ok('isUpdateTransition: installed without waiting → false', isUpdateTransition('installed', null, true) === false);
+}
+
 // 3. non-skipWaiting path: installed + waiting → prompt
 {
   const reg = new FakeReg();
@@ -75,6 +97,13 @@ class FakeReg {
   reg.waiting = w;
   w.setState('installed');
   ok('installed + waiting prompts', shown === 1, String(shown));
+}
+
+// 3b. shouldShowUpdatePrompt: pre-existing waiting worker
+{
+  const reg = { installing: null, waiting: { state: 'installed' } };
+  ok('shouldShowUpdatePrompt: with controller + waiting → true', shouldShowUpdatePrompt(reg, true) === true);
+  ok('shouldShowUpdatePrompt: without controller + waiting → false', shouldShowUpdatePrompt(reg, false) === false);
 }
 
 // 4. a worker already waiting at registration time prompts on a controlled page
@@ -99,6 +128,12 @@ class FakeReg {
   watchServiceWorkerUpdate(reg, true, () => shown++);
   reg.installing.setState('activated');
   ok('pre-existing installing worker is watched to activation', shown === 1, String(shown));
+}
+
+// 5b. shouldShowUpdatePrompt: installing worker watched to activation
+{
+  const reg = { installing: { state: 'activated' }, waiting: null };
+  ok('shouldShowUpdatePrompt: installing→activated with controller → false (no waiting yet)', shouldShowUpdatePrompt(reg, true) === false);
 }
 
 // 6. cancel function stops any future prompt

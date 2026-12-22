@@ -10,7 +10,11 @@
  *
  * Deliberately DOM-free (fakes in tests/sw-update.test.mjs): main.ts owns
  * the registration and the banner element.
+ * Pure decision helpers live in sw-update-decision.ts.
  */
+
+import { shouldShowUpdatePrompt, isUpdateTransition } from './sw-update-decision.ts';
+export { shouldShowUpdatePrompt, isUpdateTransition };
 
 export interface SwWorkerLike {
   state: string;
@@ -48,8 +52,15 @@ export function watchServiceWorkerUpdate(
   const watchWorker = (w: SwWorkerLike | null) => {
     if (!w) return;
     w.addEventListener('statechange', () => {
-      if (w.state === 'activated') fire();
-      else if (w.state === 'installed' && !!reg.waiting) fire();
+      // 'activated' transition: always prompt if hadController
+      if (w.state === 'activated') {
+        fire();
+        return;
+      }
+      // 'installed' transition with waiting worker: prompt
+      if (w.state === 'installed' && !!reg.waiting) {
+        fire();
+      }
     });
   };
 
