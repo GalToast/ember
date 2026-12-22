@@ -318,6 +318,7 @@
       </p>
     {/if}
     <h2 class="sec-h">On this phone</h2>
+    <p class="privacy-lead" data-testid="privacy-lead">Everything stays on this phone. Nothing is uploaded, and there is no account.</p>
     <div class="diag" data-testid="privacy-diagnostics">
       <p class="dim" data-testid="diag-saving">Saving on this phone: {$storageHealth.failed ? 'failing right now — export below' : 'ok'}</p>
       <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
@@ -421,6 +422,12 @@
 </div>
 
 <style>
+  /* Hierarchy (UI audit 2026-12-22): the screen opened with eleven dim technical lines.
+     The lead states the privacy fact; the diagnostics below are supporting detail. */
+  .privacy-lead { font-size: 14.5px; line-height: 1.5; color: var(--ink); margin: 2px 0 10px; }
+  .diag { font-size: 11.5px; line-height: 1.45; opacity: 0.82; display: flex; flex-direction: column; gap: 2px; }
+  .diag p { margin: 0; }
+
   .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); overflow-y: auto; z-index: 1; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--ember-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
