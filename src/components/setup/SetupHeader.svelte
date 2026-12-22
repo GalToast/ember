@@ -109,7 +109,22 @@
 {/if}
 
 <style>
-  header { text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+  header { position: relative; text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
+  /* Ambient ember glow: the dark band gets slow life instead of emptiness. CSS-only,
+     behind the content, and still under prefers-reduced-motion. */
+  header::before {
+    content: '';
+    position: absolute; inset: 4% 0 auto 0; height: 420px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 16%, transparent), transparent 72%);
+    animation: ember-breathe 9s ease-in-out infinite alternate;
+    pointer-events: none; z-index: 0;
+  }
+  header > * { position: relative; z-index: 1; }
+  @keyframes ember-breathe {
+    from { opacity: 0.5; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1.06); }
+  }
+  @media (prefers-reduced-motion: reduce) { header::before { animation: none; opacity: 0.7; } }
   .brand {
     display: inline-flex; align-items: center; gap: 9px; justify-content: center;
     font-family: var(--font-ui);
