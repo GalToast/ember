@@ -173,7 +173,7 @@ they were read. A message decays; this file is regenerated from measured facts a
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
   coverage 620 cards. Art registry totals: cards 1820, staged 1137, resolvable 1137, corpus 1137; 0 staged/corpus cards outside decks.
 - **Staged art: 1137 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk; EXA–EXL 600, afterdark 141, closer 96, inferno 200, spark 100).
-- **Suites: 72 journey files, 120 unit suites, 18 net suites** (`npm test` unit chain: 124 entries incl. net/strip) (`docs/counts-registry.json` `tests`;
+- **Suites: 72 journey files, 121 unit suites, 18 net suites** (`npm test` unit chain: 125 entries incl. net/strip) (`docs/counts-registry.json` `tests`;
   `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
   imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).
