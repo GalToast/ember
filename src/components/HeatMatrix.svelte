@@ -67,6 +67,12 @@
     ORDER.map((id) => model.rows.find((r) => r.id === id)).filter(Boolean) as typeof model.rows,
   );
 
+  /** Every deck already in play? Then the master chip is a no-op and reads pressed. */
+  const allOn = $derived(rows.length > 0 && rows.every((r) => r.on));
+  function selectAllDecks() {
+    for (const r of rows) if (!r.on) onToggle(r.id as DeckId);
+  }
+
   let track = $state<HTMLDivElement | null>(null);
   let innerTrack = $state<HTMLDivElement | null>(null);
   let dragging = $state(false);
@@ -206,6 +212,13 @@
     <details class="mx-decks" data-testid="decks-disclosure">
       <summary><span>Decks</span></summary>
       <div class="mx-chips" role="group" aria-label="Decks in play">
+        <button
+          type="button"
+          class="mx-chip mx-all"
+          data-testid="decks-all"
+          aria-pressed={allOn}
+          onclick={selectAllDecks}
+        >All decks</button>
         {#each rows as row (row.id)}
           <button
             type="button"
@@ -223,6 +236,13 @@
     </details>
   {:else if compact}
     <div class="mx-chips" role="group" aria-label="Decks in play">
+      <button
+        type="button"
+        class="mx-chip mx-all"
+        data-testid="decks-all"
+        aria-pressed={allOn}
+        onclick={selectAllDecks}
+      >All decks</button>
       {#each rows as row (row.id)}
         <button
           type="button"
@@ -253,6 +273,7 @@
     --deck-afterdark: #7b6cff;
     --deck-inferno: #ff5273;
     --deck-extreme: #ff7a3d;
+    --deck-mindfuck: #a58bff;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -528,6 +549,7 @@
   .mx-decks[open] > summary::after { content: '▴'; }
   .mx-decks > .mx-chips { margin-top: 4px; }
 
+  .mx-all { font-weight: 800; letter-spacing: 0.04em; }
   .mx-chips {
     display: flex;
     gap: 6px;
