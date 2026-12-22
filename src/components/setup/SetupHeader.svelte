@@ -118,7 +118,10 @@
      behind the content, and still under prefers-reduced-motion. */
   header::before {
     content: '';
-    position: absolute; inset: -4% 0 auto 0; height: 640px;
+    /* Fixed, not absolute: a decorative glow must never add to the page's
+       scrollable overflow (tap-targets measured +190px at 780x360 and +105px
+       at 320x568 on 2026-12-22). */
+    position: fixed; inset: 0;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 65%, transparent), transparent 72%),
                 radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 30%, transparent), transparent 50%),
                 linear-gradient(color-mix(in srgb, var(--ember) 8%, transparent), transparent 85%);
@@ -280,5 +283,6 @@
   @media (max-height: 480px) and (min-width: 640px) {
     .names { grid-area: names; }
     .teach { display: none; }
+
   }
 </style>
