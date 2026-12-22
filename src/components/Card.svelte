@@ -88,7 +88,11 @@
     run();
     // fonts land after first paint; re-run so the fit reflects the real metrics
     document.fonts?.ready.then(() => { if (!dead) run(); });
-    return () => { dead = true; };
+    // S24 device capture 2026-12-22: rotation changes the card zone and the fit floor, but the
+    // effect's dependencies (card copy) do not change - re-fit on resize so the card uses the
+    // landscape type sizes instead of keeping its portrait --fit.
+    window.addEventListener('resize', run);
+    return () => { dead = true; window.removeEventListener('resize', run); };
   });
 
   const sizeClass = $derived.by(() => {
@@ -456,7 +460,17 @@
        a speak panel and a timer. But landscape has 780px of WIDTH doing nothing, so the fix is
        two columns, not smaller type: prompt left, speak right, meta and timer spanning both.
        Decoration (hairline, badge) goes entirely. */
-    .hairline, :global(.badge-badge) { display: none; }
+    .hairline { display: none; }
+    /* The bomb/landing badge lives in CardMeta: a bare `:global(.badge-badge)` loses the
+       specificity tie with CardMeta's scoped `.badge-badge.svelte-*` rule (display:inline-flex),
+       so the badge stayed in the grid as an auto-placed row. Implicit rows take their content
+       height first, so the 1fr prompt row collapsed to 0 and the prompt vanished behind an
+       empty frame at font_scale 1.3 (S24 device capture 2026-12-22). Pin it to the empty
+       top-right corner of the meta row instead: out of flow, no row, signal kept. */
+    .card :global(div.badge-badge) {
+      position: absolute; top: 7px; right: 12px;
+      padding: 2px 8px; font-size: 10px;
+    }
     /* The decorative band (motif glyph / staged art) is a flex-column block; in this
        two-column grid it has no cell of its own and painted over the prompt ("Door locks"
        overlap, S21 landscape capture 2026-12-22). Landscape is text-only. */
@@ -466,10 +480,10 @@
          ~245px on a 780x360 phone (vmin is height-derived), collapsing both columns. */
       width: min(96vw, 760px);
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      column-gap: 14px; row-gap: 6px; align-items: start;
-      padding: 8px 12px;
+      column-gap: 12px; row-gap: 4px; align-items: start;
+      padding: 6px 10px;
       /* Even two columns cannot fit a prompt + speak + timer into the ~172px a 360px-tall phone
          leaves after the topbar and dock. Rather than shrink type into illegibility or hide the
          timer, the card scrolls in landscape — the content stays reachable and nothing is cut off
@@ -479,6 +493,7 @@
     }
     .card :global(header.meta) { grid-column: 1 / -1; grid-row: 1; }
     .timer, .safeword { grid-column: 1 / -1; }
+    .timer { padding: 1px 12px; }
   }
 
   /* UX-10(B) (audit 2026-11-10): the wide-screen card. Below 1024px nothing changes —

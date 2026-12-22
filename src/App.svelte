@@ -1379,6 +1379,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .dock .btn-primary { padding: 9px 10px; font-size: 12px; }
     .dock .btn-primary :global(svg) { display: none; }
   }
+  /* Landscape phones (<=480px tall): the first-night economy hint owns a full flex row, and
+     at font_scale 1.3 the wrapped topbar starved the card zone to 112px (prompt row 28px;
+     S24 device capture 2026-12-22). The hint stays in portrait; landscape trades it for card
+     height, and the stage padding/gap tighten to match. */
+  @media (max-height: 480px) {
+    .econ-hint { display: none; }
+    .stage { gap: 6px; padding: 8px 12px; }
+  }
   .retire { color: var(--ink-dim); }
 
   /* ---- pass-the-phone handoff screen ---- */

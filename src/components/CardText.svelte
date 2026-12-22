@@ -19,52 +19,40 @@
     speak?: string | undefined;
   } = $props();
 
-  // ---- prompt overflow tracking ----
+  // ---- prompt + speak overflow tracking ----
+  // One sync function for both panels: "more below" = scrollable AND not already scrolled to the end.
   let textWrap = $state<HTMLElement | null>(null);
+  let speakWrap = $state<HTMLElement | null>(null);
   let overflowing = $state(false);
-  function updateOverflow() {
-    const w = textWrap;
-    if (!w) { overflowing = false; return; }
-    // "more below" = scrollable AND not already scrolled to the end
-    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
-    if (more !== overflowing) overflowing = more;
+  let speakOverflowing = $state(false);
+  const moreBelow = (w: HTMLElement | null) => !!w && w.scrollHeight - w.scrollTop - w.clientHeight > 4;
+  function syncOverflow() {
+    const t = moreBelow(textWrap);
+    if (t !== overflowing) overflowing = t;
+    const s = moreBelow(speakWrap);
+    if (s !== speakOverflowing) speakOverflowing = s;
   }
   $effect(() => {
-    // re-evaluate whenever the card content or its size class changes
+    // re-evaluate whenever the card content or its size class changes, and on resize/rotation
+    // (the panel box changes without the copy changing; S24 capture 2026-12-22 showed a stale fade)
     const _text = text;
     const _cls = sizeClass;
     void _text; void _cls;
-    const t = setTimeout(updateOverflow, 0);
-    return () => clearTimeout(t);
-  });
-
-  // ---- speak overflow tracking (mirrors the textscroll pattern) ----
-  let speakWrap = $state<HTMLElement | null>(null);
-  let speakOverflowing = $state(false);
-  function updateSpeakOverflow() {
-    const w = speakWrap;
-    if (!w) { speakOverflowing = false; return; }
-    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
-    if (more !== speakOverflowing) speakOverflowing = more;
-  }
-  $effect(() => {
-    const _spk = speak;
-    const _cls = sizeClass;
-    void _spk; void _cls;
-    const t = setTimeout(updateSpeakOverflow, 0);
-    return () => clearTimeout(t);
+    const t = setTimeout(syncOverflow, 0);
+    window.addEventListener('resize', syncOverflow);
+    return () => { clearTimeout(t); window.removeEventListener('resize', syncOverflow); };
   });
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable prompt region: keyboard scroll needs focus (deliberate) -->
 <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
-     onscroll={() => updateOverflow()}>
+     onscroll={syncOverflow}>
   <p class="text {sizeClass}">{text}</p>
 </div>
 
 {#if speak}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable speak region: keyboard scroll needs focus (deliberate) -->
-  <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" aria-label="Say this while it happens" onscroll={() => updateSpeakOverflow()}>
+  <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" aria-label="Say this while it happens" onscroll={syncOverflow}>
     <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
     <p>{speak}</p>
   </aside>
@@ -216,9 +204,16 @@
      capture 2026-12-22). */
   @media (max-height: 480px) {
     .textscroll { grid-column: 1; grid-row: 2; min-height: 0; align-self: stretch; }
-    .speak { grid-column: 2; grid-row: 2; max-height: none; align-self: start; overflow-y: visible; }
-    .speak.more::after { display: none; }
-    .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
-    .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
+    /* Bound the speak panel to its own grid cell. With max-height:none + overflow visible,
+       a quote at font_scale 1.3 (WebView text zoom) grew past row 2 and ran under the timer
+       ("this2:58", S24 device capture 2026-12-22). Stretch to the cell, scroll inside it,
+       and keep the bottom fade as the cue when a quote still does not fit. */
+    .speak {
+      grid-column: 2; grid-row: 2; min-height: 0; max-height: 100%;
+      align-self: stretch; overflow-y: auto; padding: 6px 10px;
+    }
+    .speak p { font-size: clamp(14px, 2.9vmin, 19px); }
+    .text.lg { font-size: calc(clamp(14px, 3.6vmin, 20px) * var(--fit, 1)); line-height: 1.32; }
+    .text.xl { font-size: calc(clamp(15px, 3.9vmin, 23px) * var(--fit, 1)); line-height: 1.28; }
   }
 </style>
