@@ -48,8 +48,11 @@ check is mutation-proven (inject one assignment → FAIL → restore → PASS).
 | `persistNight` | 11 | **correct** — serialization |
 | `begin` | 14 | **transition** — night creation from the setup choices; `START_NIGHT` exists but expects the state pre-reset, so `begin` writes the setup fields first. The honest fix is for the event to carry them. |
 | `resume` | 8 | **hydration** — restoring `seen`/`loveCounts`/`drawIndex`/`lastBombIndex`/ceiling. Legitimate as hydration, but the reducer now owns the token/turn/release triple, so this function is half one and half the other: the split is the smell, not the writes. |
-| `nextPrivate` | 2 | **transition** — pass-the-phone. The remaining slice in #343: the private deal still
-  calls `draw()` in the lifecycle instead of dispatching `PTP_NEXT` (safeword-gate hold). |
+| `nextPrivate` / `finishPrivate` | 4 | **transition** — pass-the-phone. `nextPrivate` honors `dueSeed` like
+  `advanceNight` (f483d49), but the private deal still runs in the lifecycle: it calls `draw()` when no
+  seed is due instead of dispatching `PTP_NEXT` (safeword-gate hold). `finishPrivate` writes
+  `night.drawIndex`, `night.seen`, `loveCounts` (via `trackLove`) and `night.cardId` directly — the
+  remaining slice in #343. |
 
 ## Migrating a flow (the recipe that worked four times)
 
