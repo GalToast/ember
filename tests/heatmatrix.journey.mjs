@@ -190,9 +190,10 @@ async function main() {
   check('eligible-count contains number', eligible1Text && /^\d+$/.test(eligible1Text.trim()), eligible1Text);
 
   // ---- 5. Deck row toggles (compact mode: chips) change distribution ---------
-  // In compact mode, rows appear as chips. There are 7 deck chips.
+  // In compact mode, rows appear as chips - one per deck in ALL_DECKS (8).
+  // The count was pinned at 7 and silently hid Mindfuck's row; a per-id check is the real assertion.
   const chipCount = await page.locator('.mx-chip').count();
-  check('7 deck chips present in compact mode', chipCount === 7, String(chipCount));
+  check('every deck has a chip in compact mode (8)', chipCount === 8, String(chipCount));
 
   // Chips live inside the collapsed <details> disclosure (R1 decksCollapsed):
   // present in DOM but not visible/clickable until expanded (probe-verified).
