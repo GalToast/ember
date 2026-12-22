@@ -256,13 +256,14 @@
     <div class="hub-fade" aria-hidden="true"></div>
   {/if}
 
-  <!-- Tower table: four tower modes on the hub (Tower Pull hot-seat, Practice Tower solo,
-       Tower Pull — async one-device log, Gravity Tower physics). Each opens in its own veil. -->
-  <div class="tower-launch">
-    <button type="button" onclick={() => (towerOpen = true)}>Tower Pull</button>
-    <button type="button" onclick={() => (soloOpen = true)}>Practice Tower</button>
-    <button type="button" onclick={() => (asyncOpen = true)}>Tower Pull — async</button>
-    <button type="button" onclick={() => (gravOpen = true)}>Gravity Tower</button>
+  <!-- Tower table: four modes of ONE game, grouped under a label so they read as
+       variants rather than four unrelated games (UI audit 2026-12-22). -->
+  <div class="tower-launch" role="group" aria-label="Tower games">
+    <span class="tower-head">Tower</span>
+    <button type="button" onclick={() => (towerOpen = true)}>Pull <small>hot seat</small></button>
+    <button type="button" onclick={() => (soloOpen = true)}>Practice <small>solo</small></button>
+    <button type="button" onclick={() => (asyncOpen = true)}>Async <small>one device</small></button>
+    <button type="button" onclick={() => (gravOpen = true)}>Gravity <small>physics</small></button>
   </div>
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
@@ -328,6 +329,16 @@
     gap: 8px;
     padding: 0.5rem 1rem 0;
   }
+  .tower-head {
+    flex: 1 0 100%;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 800;
+  }
+  .tower-launch button small { font-size: 10px; color: var(--ink-dim); margin-left: 5px; font-weight: 500; }
   .tower-launch button {
     /* tap-targets CI (2026-12-16): measured 202x40 at 780x360 - pad-only sizing
        fell under the 44px floor once the hub line-height squeezed. */
