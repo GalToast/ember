@@ -641,7 +641,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function toggleDeck(id: DeckId) {
     decks = decks.includes(id) ? decks.filter((d) => d !== id) : [...decks, id];
-    if (decks.length === 0) decks = defaultDecksForMode('mixup');
+    // Do NOT silently repopulate: Start is already disabled with 'Pick at least one deck',
+    // and resetting to Mixup overrode the couple's explicit choice.
     // Consent is about adult content: only an adult deck change re-asks it.
     // Resetting on every toggle (even Spark) locked the adult path for no reason.
     if (hasAdultDeck([id])) adultConsent = false;
