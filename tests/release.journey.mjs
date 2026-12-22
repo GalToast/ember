@@ -59,6 +59,22 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await waitRelease(page, { holder: 'b', state: 'held' });
   check('release star shows while held', await page.getByTestId('release').count() === 1);
 
+  // S23 audit 2026-12-22 V1: at 360px the label is visually hidden, not removed from the
+  // accessibility tree - the star must still be named "release".
+  await page.setViewportSize({ width: 360, height: 780 });
+  const relA11y = await page.evaluate(() => {
+    const rel = document.querySelector('[data-testid="release"]');
+    const lbl = rel?.querySelector('.rel-lbl');
+    if (!rel || !lbl) return null;
+    const r = lbl.getBoundingClientRect();
+    return { display: getComputedStyle(lbl).display, w: Math.round(r.width), h: Math.round(r.height) };
+  });
+  const relNamed = await page.getByRole('button', { name: /release/i }).count();
+  check('360px: release label is visually hidden but still names the button',
+    !!relA11y && relA11y.display !== 'none' && relA11y.w <= 1 && relA11y.h <= 1 && relNamed === 1,
+    JSON.stringify({ relA11y, relNamed }));
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // 2. Fred holds it → the gift/keep buttons show on his turn
   const night0 = await readNight(page);
   check('release initialized (holder b, held)', night0.release?.holder === 'b' && night0.release?.state === 'held', JSON.stringify(night0.release));
