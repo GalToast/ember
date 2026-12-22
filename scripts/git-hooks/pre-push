@@ -34,7 +34,17 @@ run() {
   fi
 }
 
-run counts      node scripts/count-registry.mjs --check
+# Compare only tests+decks. artStaged resolves the MAIN tree's gitignored art-local in a linked
+# worktree, so it legitimately differs from the committed art-registry on a dev box (CI has none).
+counts_core() {
+  node -e 'const cp = require("child_process"), fs = require("fs");
+    const local = JSON.parse(cp.execFileSync(process.execPath, ["scripts/count-registry.mjs"], { encoding: "utf8" }));
+    const committed = JSON.parse(fs.readFileSync("docs/counts-registry.json", "utf8"));
+    const bad = ["tests", "decks"].filter((k) => JSON.stringify(local[k]) !== JSON.stringify(committed[k]));
+    if (bad.length) { console.error("counts drift in " + bad.join(", ") + " - regenerate with npm run counts, then commit"); process.exit(1); }
+    console.log("counts core matches (tests, decks)");'
+}
+run counts-core counts_core
 run status-md   node scripts/check-status.mjs
 run unit-list   node scripts/run-unit-tests.mjs --check
 if git rev-parse --verify -q origin/master >/dev/null 2>&1; then
