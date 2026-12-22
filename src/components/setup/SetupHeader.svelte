@@ -23,7 +23,7 @@
 </script>
 
 <header>
-  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
   <h1 class="display">Played best <em>tangled up</em> together.</h1>
   <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
@@ -134,7 +134,7 @@
     to   { opacity: 1; transform: scale(1.06); }
   }
   @media (prefers-reduced-motion: reduce) { header::before { animation: none; opacity: 0.7; } }
-  /* Drifting embers: motion reads when a tint does not. 8 dots, staggered, fading. */
+  /* Drifting embers: motion reads when a tint does not. 4 dots (bundle diet 2026-12-22). */
   .embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
   .embers i {
     position: absolute; bottom: 14%; width: 3px; height: 3px; border-radius: 50%;
@@ -145,10 +145,6 @@
   .embers i:nth-child(2) { left: 27%; animation-delay: 2.5s; animation-duration: 8s; }
   .embers i:nth-child(3) { left: 38%; animation-delay: 1.2s; animation-duration: 7s; }
   .embers i:nth-child(4) { left: 50%; animation-delay: 4s; animation-duration: 9s; }
-  .embers i:nth-child(5) { left: 61%; animation-delay: 0.8s; animation-duration: 7.5s; }
-  .embers i:nth-child(6) { left: 72%; animation-delay: 3.2s; animation-duration: 6.8s; }
-  .embers i:nth-child(7) { left: 84%; animation-delay: 5s; animation-duration: 8.5s; }
-  .embers i:nth-child(8) { left: 92%; animation-delay: 1.8s; animation-duration: 7.2s; }
   @keyframes ember-rise {
     0%   { transform: translateY(0) scale(0.6); opacity: 0; }
     15%  { opacity: 0.9; }

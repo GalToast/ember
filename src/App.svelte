@@ -26,7 +26,7 @@ import { GAMES } from './lib/closer';
 import { isMuted, setMuted, loadMuted, unlockAudio } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordCardSeen, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
-import { noteStorageWrite } from './lib/storage-health';
+import { noteStorageWrite, storageHealth } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { refreshWaitingRooms } from './lib/net/session';
@@ -711,6 +711,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   <Splash onBegin={() => { screen = 'setup'; }} />
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
+  {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
   <main class="stage" class:stage-mode={stagePeek.stageMode} class:chrome-peek={stagePeek.chromePeek} data-testid="stage" onpointerdown={peekChrome}>
     {#if stagePeek.stageMode && stagePeek.stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
     <div class="topbar" class:landing-econ={landing}>
@@ -987,6 +988,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .safeword-gate p { margin: 0; color: var(--ink-dim); line-height: 1.5; }
   .sg-field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; color: var(--ink-dim); }
   .sg-field input { min-height: 44px; padding: 12px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; text-align: center; }
+  /* A failed write used to be visible only inside Privacy; say it where it happens. */
+  .save-warn { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 70; margin: 0; font-size: 12px; color: var(--ember-soft); pointer-events: none; }
   .safeword-gate-fixed { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
   .safeword-gate-fixed .safeword-gate { width: min(92vw, 520px); }
   /* #4: the landing's two doors sit side by side; display:contents keeps the dock's flex row
