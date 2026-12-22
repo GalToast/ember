@@ -133,6 +133,8 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     typeRun: state.night.lastType === c.type ? (state.night.typeRun ?? 0) + 1 : 1,
     softenNext: false,
     timeRemaining: (state.night.softenNext ?? false) ? undefined : c.timebox,
+    // trackLove mutates the night it is given — copy the nested map so the input state stays pure
+    loveCounts: { ...state.night.loveCounts },
   };
   trackLove(night, c);
 
@@ -402,6 +404,8 @@ export function reducer(state: State, event: Event): State {
         drawIndex: state.night.drawIndex + 1,
         seen: [...state.night.seen, c.id],
         cardId: c.id,
+        // trackLove mutates the night it is given — copy the nested map so the input state stays pure
+        loveCounts: { ...state.night.loveCounts },
       };
       trackLove(night, c);
       return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
@@ -504,6 +508,8 @@ export function reducer(state: State, event: Event): State {
         typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
         softenNext: false,
         timeRemaining: wasSoft ? undefined : gated.timebox,
+        // trackLove mutates the night it is given — copy the nested map so the input state stays pure
+        loveCounts: { ...state.night.loveCounts },
       };
       trackLove(night, gated);
       return { ...state, screen: playScreen(gated, wasSoft, false), night };

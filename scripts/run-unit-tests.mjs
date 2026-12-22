@@ -62,6 +62,7 @@ export const UNIT_TESTS = [
   ['tests/resume-reducer.test.mjs'],
   ['tests/reducer-screen.test.mjs'],
   ['tests/ptp-current-focused.test.mjs'],
+  ['tests/reducer-ptp.test.mjs'],
   ['tests/apk-path.test.mjs'],
   ['tests/journey-runner-filter.test.mjs'],
   ['tests/journey-orphan-guard.test.mjs'],
