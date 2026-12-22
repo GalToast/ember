@@ -815,7 +815,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
                  now has a real heading and aria-labelledby. -->
-            <h2 id="dock-sheet-title" class="sr-only">More actions</h2>
+            <h2 id="dock-sheet-title" class="sheet-title">More actions</h2>
             <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
@@ -1222,6 +1222,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     z-index: 31; min-width: 210px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   }
   .more-sheet .btn { white-space: nowrap; width: 100%; }
+  .more-sheet .sheet-title {
+    margin: 0 0 4px; text-align: center;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);
+  }
   .more-sheet .icon-btn.end { margin: 0 auto; }
   .dock .icon-btn.more { font-size: 20px; line-height: 1; }
   .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); }
