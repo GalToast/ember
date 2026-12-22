@@ -58,9 +58,28 @@
     awardedRun = seed;
     oncomplete?.();
   });
+
+  // Focus management across phases (a11y audit 2026-12-22): after a phase swap the focus
+  // stayed on the button that caused it, so the next player had to hunt for the dials.
+  // Move focus to the first actionable thing of the new phase; never on first render.
+  let root: HTMLElement | undefined;
+  let lastPhase: string | null = null;
+  $effect(() => {
+    const phase = g.phase;
+    if (lastPhase === null) { lastPhase = phase; return; }
+    if (lastPhase === phase) return;
+    lastPhase = phase;
+    const sel =
+      phase === 'psychic' || phase === 'guess' ? 'input[type="range"]'
+      : phase === 'veil' ? '[data-testid="signal-pass"]'
+      : phase === 'reveal' ? '[data-testid="signal-next"]'
+      : null;
+    if (!sel) return;
+    root?.querySelector<HTMLElement>(sel)?.focus();
+  });
 </script>
 
-<div class="sig mg-shell" data-testid="signal" data-phase={g.phase}>
+<div class="sig mg-shell" data-testid="signal" data-phase={g.phase} bind:this={root}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="signal-meta">
