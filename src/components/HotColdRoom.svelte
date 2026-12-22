@@ -228,7 +228,7 @@
   .rungs { display: flex; gap: 8px; }
   .rungbtn { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; padding: 6px; }
   .rungbtn b { font-size: 14px; text-transform: capitalize; }
-  .rungbtn span { font-size: 10.5px; color: var(--ink-dim); }
+  .rungbtn span { font-size: 11px; color: var(--ink-dim); }
   .rungbtn.on { border-color: var(--ember); background: rgba(255, 140, 80, 0.12); }
   .field { position: relative; height: clamp(200px, 42vh, 340px); border-radius: 16px; border: 1px solid var(--edge-strong); background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.05), transparent 70%); touch-action: none; cursor: crosshair; }
   .field.wait { cursor: default; opacity: 0.8; }

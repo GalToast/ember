@@ -237,7 +237,7 @@
   .book h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 8px; }
   .book ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .book li { font-size: 13.5px; }
-  .book .kind { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); margin-right: 6px; }
+  .book .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); margin-right: 6px; }
   .book .note { color: var(--ink-dim); font-style: italic; }
   .empty { font-size: 13px; color: var(--ink-dim); margin: 0; }
   .shelf h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 8px; }
@@ -245,10 +245,10 @@
   .shelf-row { display: flex; gap: 12px; align-items: flex-end; }
   .mini-tower { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 22px; align-items: center; }
   .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px; background: var(--glass); border: 1px solid var(--edge, rgba(255,255,255,0.12)); }
-  .mini-tower .tile-more { font-size: 9px; color: var(--ink-dim); }
+  .mini-tower .tile-more { font-size: 11px; color: var(--ink-dim); }
   .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
   .shelf-date { font-weight: 700; }
-  .badge { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--edge); color: var(--ink-dim); }
+  .badge { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--edge); color: var(--ink-dim); }
   .counts { color: var(--ink-dim); }
   .reframe { font-style: italic; color: var(--ink-dim); flex-basis: 100%; }
   .scars { display: inline-flex; gap: 3px; flex-basis: 100%; }

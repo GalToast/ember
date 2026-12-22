@@ -213,7 +213,7 @@
   .strikeout { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 0 2px; }
   .strikeout-head { margin: 0; font-size: 12px; letter-spacing: 0.04em; }
   .tag-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .tag-group-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; min-width: 64px; }
+  .tag-group-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; min-width: 64px; }
   .tag-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
   .tag-chip.on { background: color-mix(in srgb, var(--ember) 45%, transparent); border-color: var(--ember); text-decoration: line-through; }
 
@@ -348,7 +348,7 @@
   }
   @media (max-height: 660px) {
     .go-row { gap: 2px 8px; }
-    .go-row .start-reason { font-size: 10.5px; }
+    .go-row .start-reason { font-size: 11px; }
     .consent-chip { min-height: 48px; }
     .start-btn { height: 44px; }
   }

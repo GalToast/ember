@@ -338,7 +338,7 @@
     color: var(--ink-dim);
     font-weight: 800;
   }
-  .tower-launch button small { font-size: 10px; color: var(--ink-dim); margin-left: 5px; font-weight: 500; }
+  .tower-launch button small { font-size: 11px; color: var(--ink-dim); margin-left: 5px; font-weight: 500; }
   .tower-launch button {
     /* tap-targets CI (2026-12-16): measured 202x40 at 780x360 - pad-only sizing
        fell under the 44px floor once the hub line-height squeezed. */

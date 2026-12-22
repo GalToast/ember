@@ -314,7 +314,7 @@
   /* Kick item 4: the rail had ARIA but no VISIBLE label or scale. */
   /* Kick item 4: visible label + 1-10 scale, overlaid INSIDE the existing 44px rail so the
      320x568@1.3 fold budget does not regress (measured +38.2px when they were in flow). */
-  .mx-railhead, .mx-railval { position: absolute; top: -2px; font-size: 10px; pointer-events: none; }
+  .mx-railhead, .mx-railval { position: absolute; top: -2px; font-size: 11px; pointer-events: none; }
   .mx-railhead { left: 84px; color: var(--ink-dim, #a49bb8); letter-spacing: 0.02em; }
   .mx-railval { right: 2px; color: var(--ink, #f3f0fa); font-weight: 600; font-variant-numeric: tabular-nums; }
   .mx-scale { position: absolute; left: 82px; right: 0; bottom: -1px; height: 9px; font-size: 7px; color: var(--ink-dim, #a49bb8); pointer-events: none; }
@@ -396,7 +396,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--ink-dim, #a49bb8);
     /* font-scale 1.3: deck names wrap rather than truncate (identity > tidiness) */
     white-space: normal;
@@ -413,7 +413,7 @@
   .mx-name em {
     margin-left: auto;
     font-style: normal;
-    font-size: 9px;
+    font-size: 11px;
     opacity: 0.8;
     flex: none;
   }
@@ -524,7 +524,7 @@
     cursor: pointer;
   }
   .mx-decks > summary::-webkit-details-marker { display: none; }
-  .mx-decks > summary::after { content: '▾'; font-size: 10px; opacity: 0.7; }
+  .mx-decks > summary::after { content: '▾'; font-size: 11px; opacity: 0.7; }
   .mx-decks[open] > summary::after { content: '▴'; }
   .mx-decks > .mx-chips { margin-top: 4px; }
 
@@ -572,7 +572,7 @@
   }
   .mx-chip em {
     font-style: normal;
-    font-size: 10px;
+    font-size: 11px;
     opacity: 0.7;
   }
   .mx-chip.off {
@@ -619,7 +619,7 @@
     }
 
     .mx-name {
-      font-size: 9px;
+      font-size: 11px;
     }
     .mx-name em {
       display: none;
