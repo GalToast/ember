@@ -303,7 +303,13 @@
        that resolves to the old 16-24px clamp. */
     padding: clamp(16px, 3vmin, 40px); /* top clearance now owned by #app (--safe-top) */
     z-index: 1; overflow-y: auto;
+    position: relative;
   }
+  /* Content paints ABOVE the entry backdrop. The backdrop is an absolutely positioned
+     first child, so static siblings painted UNDER it: in landscape the hero glow sat on
+     the right column and washed "Start the night" (enabled=true) to grey-on-orange (S21
+     capture 2026-12-22). No extra specificity, so the sticky .more rule still wins. */
+  .wrap > :global(*:not(.hero-bg)) { position: relative; z-index: 1; }
   /* eccentric touch: the brand heart breathes with ember light */
   @keyframes emberBreathe {
     0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.4)); }

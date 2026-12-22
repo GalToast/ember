@@ -15,6 +15,9 @@
     inset: 0;
     overflow: hidden;
     pointer-events: none;
+    /* explicit base layer: hosts lift their content above it (Setup did not, so the
+       hero glow painted over static text in landscape, S21 capture 2026-12-22) */
+    z-index: 0;
   }
   .hero-bg img {
     width: 100%;

@@ -457,6 +457,10 @@
        two columns, not smaller type: prompt left, speak right, meta and timer spanning both.
        Decoration (hairline, badge) goes entirely. */
     .hairline, :global(.badge-badge) { display: none; }
+    /* The decorative band (motif glyph / staged art) is a flex-column block; in this
+       two-column grid it has no cell of its own and painted over the prompt ("Door locks"
+       overlap, S21 landscape capture 2026-12-22). Landscape is text-only. */
+    .card :global(.band), .card :global(.art-treatment) { display: none; }
     .card {
       /* width follows the long axis here: the base min(92vw, 68vmin) strangles the card to
          ~245px on a 780x360 phone (vmin is height-derived), collapsing both columns. */

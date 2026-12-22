@@ -526,4 +526,30 @@
   .rp-code { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.18em; }
   .rp-line { margin: 0; font-size: 16px; max-width: 34ch; }
   .rp-sub { margin: 0; font-size: 12.5px; color: var(--ink-dim); max-width: 38ch; }
+
+  /* LANDSCAPE (780x360): the roster's scrollport is ~200px tall while a portrait tile
+     (name + meta + intro) is taller than that, so the tile centre sat outside the clip
+     box and the tap hit the fade/footer instead ("Spin the wheel" dead at its centre,
+     S21 landscape capture 2026-12-22). Short viewports drop the intro line and tighten
+     the tile so whole rows fit and stay tappable. Keep every control at the 44px floor
+     (tap-targets gate runs at 780x360). */
+  @media (max-height: 480px) {
+    .hub { padding: 8px 14px 6px; }
+    .hub-head h1 { font-size: clamp(18px, 4.2vmin, 26px); }
+    .hub-head p { margin-top: 0; font-size: 12px; }
+    .hub-thread { height: 14px; margin-top: 0; }
+    .hub-scroll { padding-top: 6px; padding-bottom: 6px; }
+    .hub-list { gap: 8px; }
+    h3 { margin-bottom: 4px; font-size: 10px; }
+    .rack { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+    .game { min-height: 44px; padding: 6px 10px; gap: 0; }
+    .chip-name { font-size: 13.5px; }
+    .chip-meta { font-size: 10.5px; }
+    .chip-badge { font-size: 10px; margin-left: 5px; padding: 0 5px; }
+    .chip-intro { display: none; }
+    .hub-fade { height: 22px; }
+    .tower-launch { padding-top: 4px; gap: 4px 6px; }
+    .tower-head { font-size: 10px; }
+    .tower-launch button { padding: 0.2em 0.5em; font-size: 11.5px; }
+  }
 </style>

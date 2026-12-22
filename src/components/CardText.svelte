@@ -128,16 +128,6 @@
     .text.xs { font-size: calc(clamp(20px, 3vmin, 38px) * var(--fit, 1)); }
   }
 
-  /* Short viewports (landscape phones): two-column placement for the panes.
-     Moved from Card.svelte's landscape block; the .card grid itself stays
-     in the parent — these rules only place this component's panes. */
-  @media (max-height: 480px) {
-    .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
-    .speak { grid-column: 2; grid-row: 2; max-height: none; }
-    .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
-    .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
-  }
-
   .speak {
     width: 100%;
     padding: clamp(10px, 1.6vmin, 15px) clamp(14px, 2.4vmin, 22px);
@@ -217,5 +207,18 @@
     font-size: clamp(18px, 3.2vmin, 30px);
     font-weight: 450;
     color: var(--ink);
+  }
+
+  /* Short viewports (landscape phones): two-column placement for the panes.
+     APPENDED AFTER the base rules on purpose: this block used to sit above them, so the
+     base `.speak { max-height: 34% }` won the cascade and collapsed the speak panel to
+     its label, pushing the quote out of view (empty "SAY THIS" box, S21 landscape
+     capture 2026-12-22). */
+  @media (max-height: 480px) {
+    .textscroll { grid-column: 1; grid-row: 2; min-height: 0; align-self: stretch; }
+    .speak { grid-column: 2; grid-row: 2; max-height: none; align-self: start; overflow-y: visible; }
+    .speak.more::after { display: none; }
+    .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
+    .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
   }
 </style>

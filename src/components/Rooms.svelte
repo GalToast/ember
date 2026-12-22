@@ -382,6 +382,16 @@
   let shared = $state('');
   /** the game picker is open — a room's game is chosen once, when it is created */
   let choosing = $state(false);
+  let pickerEl: HTMLDivElement | undefined = $state();
+  /** Open the game picker and bring it fully into view: it renders at the bottom of the
+      hub list, and a tap at its centre used to land on whatever covered the fold (sticky
+      TOWER launcher / scrollport clip) until the page was scrolled by hand (S21 capture
+      2026-12-22). `block: 'nearest'` only scrolls when the picker is actually cut off. */
+  async function openPicker() {
+    choosing = true;
+    await tick();
+    pickerEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
   /** only games with a two-phone surface; the hub's chips already say which those are */
   const TWO_PHONE_GAMES = [
     { id: 'signal', name: 'Signal' },
@@ -611,7 +621,7 @@
   {/if}
   {#if !choosing}
     <div class="newrow">
-      <button class="ghost" type="button" disabled={working} data-testid="rooms-new" onclick={() => (choosing = true)}>
+      <button class="ghost" type="button" disabled={working} data-testid="rooms-new" onclick={openPicker}>
         New room
       </button>
       {#if pushSupported}
@@ -624,7 +634,7 @@
   {:else}
     <!-- WHICH GAME, before the room exists. The room carries its game to both phones, so this is the only moment the
          choice can be made — and the previous single button silently made every room a Signal room. -->
-    <div class="gamepick" data-testid="rooms-gamepick">
+    <div class="gamepick" data-testid="rooms-gamepick" bind:this={pickerEl}>
       <p class="dim" style="margin: 0 0 10px">Which game?</p>
       {#each TWO_PHONE_GAMES as g (g.id)}
         <button
@@ -650,7 +660,7 @@
 
   {#if error}
     <p class="err" role="alert" data-testid="rooms-error">{error}</p>
-    <button class="ghost small" type="button" data-testid="rooms-error-new-room" onclick={() => { error = ''; choosing = true; }}>Start a new room</button>
+    <button class="ghost small" type="button" data-testid="rooms-error-new-room" onclick={() => { error = ''; void openPicker(); }}>Start a new room</button>
   {/if}
 </section>
 

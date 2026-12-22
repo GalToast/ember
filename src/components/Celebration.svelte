@@ -172,15 +172,20 @@
   <canvas class="ember-canvas" bind:this={canvas} aria-hidden="true"></canvas>
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
-    <!-- ember thread: static peak-end marker, echoes p1/p2 connection -->
-    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
+    <!-- ember thread: the peak-end connector, a slim drawn line under the crown (p1 -> ember -> p2).
+         It used to be an absolutely positioned full-panel svg with preserveAspectRatio="none" and no
+         non-scaling stroke, so the 2px stroke scaled by the panel height into a ~70px orange ribbon
+         that covered recap cards 1-3 (S23/S21 captures 2026-12-22). Now it is a flow ornament at its
+         own ratio, with a non-scaling hairline stroke. -->
+    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" viewBox="0 0 100 20" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stop-color="var(--p1)" />
+          <stop offset="50%" stop-color="var(--ember)" />
           <stop offset="100%" stop-color="var(--p2)" />
         </linearGradient>
       </defs>
-      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="var(--ember)" stroke-width="2" />
+      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="url(#emberConn)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" />
     </svg>
     <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
@@ -398,11 +403,27 @@
   .s-when { font-size: 11.5px; letter-spacing: 0.06em; }
   .s-boundary { font-size: clamp(12px, 1.6vmin, 14px); font-style: italic; margin-top: 2px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  /* ember thread: slim ornament under the crown; non-scaling stroke keeps it a hairline at
+     any width, and it draws in from the left once (the old stretched ribbon covered text). */
+  .ember-thread {
+    width: min(100%, 260px);
+    height: 26px;
+    flex: none;
+    margin-top: -6px;
+    overflow: visible;
+    filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.45));
+    /* Settle-in only. Do NOT dash this path: with non-scaling-stroke Chrome measures
+       dashes in screen px (not pathLength units), so a dasharray=100 draw-in left a
+       ~90px hole at the apex of the 260px-wide hairline (probe 2026-12-22). */
+    animation: thread-in 0.9s var(--spring) 0.15s both;
+  }
+  @keyframes thread-in {
+    from { opacity: 0; transform: translateY(4px) scaleX(0.86); }
+    to { opacity: 1; transform: none; }
+  }
   /* ember thread: static reduced-motion fallback in celebration */
   @media (prefers-reduced-motion: reduce) {
-    .ember-path {
-      stroke-opacity: 1;
-    }
+    .ember-thread { animation: none; }
   }
 
   .export { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }

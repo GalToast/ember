@@ -213,7 +213,7 @@
 
   <ol class="wheel-legend" data-testid="wheel-legend">
     {#each segments as segment, i (segment.id)}
-      <li>{i + 1} · {segment.label}</li>
+      <li class:landed={segment.id === landedId}>{i + 1} · {segment.label}</li>
     {/each}
   </ol>
 
@@ -278,19 +278,21 @@
     color: var(--ink);
     font-size: clamp(1.2rem, 4.4vmin, 1.9rem);
     font-weight: 700;
+    /* the landing beat: a short spring pop so the result reads as an arrival */
+    animation: landed-pop 0.42s var(--spring) both;
+  }
+  @keyframes landed-pop {
+    from { transform: scale(0.86); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wheel-landed { animation: none; }
   }
   .wheel-promise {
     margin: 0;
     color: var(--ink-dim);
     font-size: 0.95rem;
     max-width: 34ch;
-  }
-  /* Short viewports (landscape phones): the column must fit without
-     clipping — tighten gaps/padding and size the wheel by height. */
-  @media (max-height: 480px) {
-    .wheel-screen { gap: 8px; padding: clamp(8px, 2vmin, 14px); justify-content: flex-start; }
-    .wheel { width: min(70vw, 300px, 42vh); }
-    .wheel-landed { font-size: clamp(1rem, 3.4vmin, 1.4rem); }
   }
   .wheel-legend {
     display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
@@ -299,6 +301,7 @@
     max-width: 430px; width: min(92vw, 430px);
   }
   .wheel-legend li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wheel-legend li.landed { color: var(--ember-soft); font-weight: 700; }
   .wheel-actions {
     display: flex;
     flex-wrap: wrap;
@@ -307,5 +310,36 @@
   }
   .wheel-actions .btn {
     padding: 13px 16px;
+  }
+
+  /* LANDSCAPE (780x360): the old one-column stack pushed the legend and the action row
+     under the 360px fold and the screen does not scroll — Take it / Skip / Soften next /
+     Done were unreachable except by rotating back to portrait (S21 capture 2026-12-22).
+     Wide-and-short gets two columns: the disc on the left, result + legend + actions on
+     the right. The disc scales by height (not 42vh) so the segment numbers stay legible;
+     the media block is appended last so it wins over the base rules by source order. */
+  @media (max-height: 480px) {
+    .wheel-screen {
+      display: grid;
+      grid-template-columns: auto minmax(0, 470px);
+      grid-template-rows: auto auto auto auto auto;
+      column-gap: clamp(16px, 4vmin, 40px);
+      row-gap: 4px;
+      align-items: center;
+      justify-content: center;
+      justify-items: center;
+      align-content: safe center;
+      padding: clamp(8px, 2vmin, 14px);
+      overflow-y: auto;
+    }
+    .wheel-thread { grid-column: 1; grid-row: 1; width: min(36vw, 230px); }
+    .wheel { grid-column: 1; grid-row: 2 / span 4; width: min(64vh, 250px); }
+    .wheel text { font-size: 23px; }
+    .wheel-status, .wheel-landed, .wheel-promise, .wheel-legend, .wheel-actions { grid-column: 2; }
+    .wheel-status { grid-row: 1; }
+    .wheel-landed { grid-row: 2; font-size: clamp(1.1rem, 4.6vmin, 1.6rem); }
+    .wheel-promise { grid-row: 3; }
+    .wheel-legend { grid-row: 4; width: 100%; max-width: none; font-size: 12px; }
+    .wheel-actions { grid-row: 5; align-self: end; }
   }
 </style>
