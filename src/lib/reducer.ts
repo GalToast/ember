@@ -407,6 +407,12 @@ export function reducer(state: State, event: Event): State {
         undefined,
       );
       if (!c) return endNight(state);
+      // SAFEWORD GATE (P0), the same rule advanceNight applies: a level>=7 private card
+      // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
+      // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
+      if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
+        return { ...state, night: { ...state.night, gatedCard: c } };
+      }
       const night: NightState = {
         ...state.night,
         seeds,

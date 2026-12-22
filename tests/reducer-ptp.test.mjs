@@ -113,6 +113,17 @@ async function main() {
     eq('PTP_NEXT: seed marked with its card number', next.night.seeds?.[0]?.at, 3);
   }
 
+  // 1c. PTP_NEXT honors the safeword gate (the extreme deck is levels 7-10, so any draw is gated)
+  {
+    const state = baseState({ night: { decks: ['extreme'], safeword: '', heatCeiling: 10 } });
+    const gated = reducer(state, { type: 'PTP_NEXT' });
+    ok('PTP_NEXT: a level>=7 card is held in gatedCard without a safeword', !!gated.night.gatedCard);
+    eq('PTP_NEXT: gated draw does not advance drawIndex', gated.night.drawIndex, state.night.drawIndex);
+    eq('PTP_NEXT: gated draw does not add to seen', gated.night.seen.length, state.night.seen.length);
+    const released = reducer({ ...state, night: { ...state.night, safeword: 'red' } }, { type: 'PTP_NEXT' });
+    ok('PTP_NEXT: with a safeword the card deals', !released.night.gatedCard && released.night.drawIndex === state.night.drawIndex + 1);
+  }
+
   // 2. PTP_NEXT from setup works too (no current-screen guard)
   {
     const state = baseState({ screen: { type: 'setup' }, night: { count: 5 } });
