@@ -150,7 +150,7 @@
   /* ITEM 1: the deck summary line under the vibe tiles. */
   .returning-line { font-size: 12.5px; line-height: 1.35; text-align: center; margin: 0; color: var(--ember-soft); }
   .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
-  .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }
+  .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; }
   .linkbtn {
     display: inline-flex; align-items: center; min-height: 44px;
     background: none; border: none; color: var(--ember-soft); cursor: pointer;

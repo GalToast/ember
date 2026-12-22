@@ -272,7 +272,7 @@
     .teach { display: none; }
     /* RESTORED 2026-12-16: at 320x568 this keeps the h1 at 19px on ONE line. */
     h1 { font-size: 19px; margin: 4px 0 0; }
-    .brand { font-size: 10.5px; }
+    .brand { font-size: 11px; }
     .names { margin-top: 8px; }
     .plabel { display: none; }
   }

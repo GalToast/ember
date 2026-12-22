@@ -3,6 +3,8 @@
 @import './components/minigames/minigame-shared.css';
 
 :root {
+  /* Type scale (UI audit 2026-12-22). Floor: nothing readable below --fs-micro. */
+  --fs-micro: 11px; --fs-fine: 12px; --fs-body: 14px; --fs-lead: 15px; --fs-title: 20px;
   /* Device cutout (measured 2026-11-25 on the S23 via `dumpsys window displays`):
      displayCutout insets = Rect(0, 98 - 0, 0) at density 3.0, i.e. 32.7dp, bounding box
      x 510..570 / y 0..98 -- a centred punch-hole. env(safe-area-inset-top) resolves to 0 in this

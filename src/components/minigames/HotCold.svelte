@@ -210,7 +210,7 @@
   .rungs { display: flex; gap: 8px; width: 100%; }
   .rung { flex: 1; min-height: 56px; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; padding: 6px; }
   .rung b { font-size: 14px; text-transform: capitalize; }
-  .rung span { font-size: 10.5px; color: var(--ink-dim); text-align: center; }
+  .rung span { font-size: 11px; color: var(--ink-dim); text-align: center; }
   .rung.on { border-color: var(--ember); background: rgba(255,140,80,0.12); }
   .field { position: relative; flex: 1; min-height: 260px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); touch-action: manipulation; cursor: crosshair; }
   .field.hide { cursor: cell; }

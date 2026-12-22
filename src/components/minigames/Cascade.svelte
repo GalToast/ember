@@ -281,7 +281,7 @@
   }
   .opt.picked { border-color: var(--ember); background: rgba(255, 107, 53, 0.16); }
   /* the stake is part of the decision, so it is on the button, not in a legend */
-  .stake { display: block; margin-top: 4px; font-size: 10px; font-style: normal; letter-spacing: 0.12em;
+  .stake { display: block; margin-top: 4px; font-size: 11px; font-style: normal; letter-spacing: 0.12em;
     text-transform: uppercase; color: var(--gold); }
 
   .big { margin: 0; font-size: clamp(52px, 14vmin, 96px); line-height: 1; font-weight: 800; }

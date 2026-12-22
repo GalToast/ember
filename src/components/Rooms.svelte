@@ -699,7 +699,7 @@
   /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
      phone — "your move" on a loopback room is the same lie the hub banner tells about, one row down.
      The tag is the honest footer; the banner is the headline. */
-  .loopback-tag { font-style: normal; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); }
+  .loopback-tag { font-style: normal; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); }
   .room.mine .line { color: var(--ember); font-weight: 600; }
   .room-share {
     min-width: 44px;

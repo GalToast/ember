@@ -332,7 +332,7 @@
   .tower-head {
     flex: 1 0 100%;
     text-align: center;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--ink-dim);
