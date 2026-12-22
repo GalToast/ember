@@ -743,7 +743,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
     {#if persisted.nights.length === 0 && count <= 1}
       <!-- UX pass 2026-12-15: the three-clause economy explainer sat as a third chrome row under the
-           topbar on the first card. The pause screen is the night's manual (pause-legend); the
+           topbar on the first card. The dock sheet labels each action; the
            tokens carry a title. Removed from the play surface. -->
     {/if}
 
@@ -1187,7 +1187,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
   .icon-cluster { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
   .topbar .icon-btn { margin-left: 0; }
-  /* #9 shipped as the pause-screen legend (.pause-legend) plus the existing aria/title: a visible
+  /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
   /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).
      The warm ending is quiet: the economy steps out, pause/mute stay. */
