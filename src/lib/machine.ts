@@ -75,6 +75,8 @@ export type Event =
   | { type: 'PTP_EXIT' }
   | { type: 'PTP_NEXT' }
   | { type: 'PTP_DONE' }
+  // Undo of the last swipe: restores the snapshot taken just before NEXT/SKIP.
+  | { type: 'RESTORE_SWIPE'; night: NightState; screen: Screen }
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }

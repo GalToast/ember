@@ -39,7 +39,7 @@ await page.evaluate(() => {
   };
   localStorage.setItem('ember.practice.v1', JSON.stringify({ version: 1, prompts: [prompt] }));
 });
-await page.getByRole('button', { name: /Practice/ }).click();
+await page.getByRole('button', { name: /^Practice\b/ }).click();
 await page.getByTestId('tower-solo-veil').waitFor({ state: 'visible', timeout: 5000 });
 
 // solo copy discipline: rendered text must never claim a partner

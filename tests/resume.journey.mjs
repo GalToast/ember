@@ -89,6 +89,16 @@ await page.waitForFunction((before) => { const el = document.querySelector('[dat
   await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   const resumeVisible = await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).count();
   check('offer to resume after reload', resumeVisible > 0, `${resumeVisible} visible button(s)`);
+  // S23 audit 2026-12-22 V9: the screen-change focus effect parks focus on #app h1; the heading is
+  // not tab-reachable, so the browser's default focus ring must be suppressed (WebView painted a
+  // white box around the resume h1 on cold start).
+  const headingFocus = await page.evaluate(() => {
+    const h1 = document.querySelector('#app h1');
+    if (!h1) return null;
+    const cs = getComputedStyle(h1);
+    return { outline: cs.outlineStyle, tabindex: h1.getAttribute('tabindex'), active: document.activeElement?.tagName || '' };
+  });
+  check('resume heading takes focus without a UA focus ring', !!headingFocus && headingFocus.outline === 'none', JSON.stringify(headingFocus));
   // ROUND-4 #8 (2026-12-12): with a resumable night present, the new-night form must be
   // collapsed behind a disclosure so Resume is the single primary path on setup.
   const freshToggle = page.getByTestId('fresh-form-toggle');
@@ -98,6 +108,12 @@ await page.waitForFunction((before) => { const el = document.querySelector('[dat
     await freshToggle.click();
     await page.getByTestId('names').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
     check('toggle reveals new-night form', await page.getByTestId('names').isVisible());
+    // S23 audit 2026-12-22 V4: the fresh form's Start keeps the primary fill while a night can resume.
+    const startStyle = await page.getByTestId('start').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bgImage: cs.backgroundImage, bgColor: cs.backgroundColor };
+    });
+    check('fresh-form Start keeps the primary button fill', /gradient/.test(startStyle.bgImage) || startStyle.bgColor !== 'rgba(0, 0, 0, 0)', JSON.stringify(startStyle));
     await freshToggle.click();
     await page.getByTestId('names').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     check('toggle re-collapses new-night form', !(await page.getByTestId('names').isVisible()));

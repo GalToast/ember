@@ -120,10 +120,12 @@ if (isMain) {
     });
     const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`journey-one: ${journey} exit ${code} in ${elapsed}s`);
-    process.exit(code === 0 ? 0 : code === 3 ? 3 : 1);
+    // Set the exit code instead of calling process.exit(): process.exit skips `finally`, which
+    // leaked the preview server (and its port) after every journey.
+    process.exitCode = code === 0 ? 0 : code === 3 ? 3 : 1;
   } catch (err) {
     console.error(`journey-one: ${err.message}`);
-    process.exit(1);
+    process.exitCode = 1; // not process.exit(): finally must still kill the preview
   } finally {
     if (preview) killPreview(preview.pid);
   }

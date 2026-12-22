@@ -113,6 +113,17 @@ async function main() {
     eq('PTP_NEXT: seed marked with its card number', next.night.seeds?.[0]?.at, 3);
   }
 
+  // 1c. PTP_NEXT honors the safeword gate (the extreme deck is levels 7-10, so any draw is gated)
+  {
+    const state = baseState({ night: { decks: ['extreme'], safeword: '', heatCeiling: 10 } });
+    const gated = reducer(state, { type: 'PTP_NEXT' });
+    ok('PTP_NEXT: a level>=7 card is held in gatedCard without a safeword', !!gated.night.gatedCard);
+    eq('PTP_NEXT: gated draw does not advance drawIndex', gated.night.drawIndex, state.night.drawIndex);
+    eq('PTP_NEXT: gated draw does not add to seen', gated.night.seen.length, state.night.seen.length);
+    const released = reducer({ ...state, night: { ...state.night, safeword: 'red' } }, { type: 'PTP_NEXT' });
+    ok('PTP_NEXT: with a safeword the card deals', !released.night.gatedCard && released.night.drawIndex === state.night.drawIndex + 1);
+  }
+
   // 2. PTP_NEXT from setup works too (no current-screen guard)
   {
     const state = baseState({ screen: { type: 'setup' }, night: { count: 5 } });
@@ -301,6 +312,17 @@ async function main() {
     !/'(PTP_START|PTP_HANDOFF_DONE|PTP_END)'/.test(machineSrc));
   ok('API: PTP_EXIT, PTP_NEXT, PTP_DONE are declared',
     ['PTP_EXIT', 'PTP_NEXT', 'PTP_DONE'].every((e) => machineSrc.includes(`'${e}'`)));
+
+  // ---- RESTORE_SWIPE: the one-step swipe undo restores night + screen exactly ----
+  {
+    const playCard = { id: 'spark-1', deck: 'spark', text: 'Test', type: 'truth', level: 1, soften: 'Soft' };
+    const s0 = baseState({ screen: { type: 'play', card: playCard, soft: false, landing: false } });
+    const s1 = reducer(s0, { type: 'HOME' });
+    ok('HOME leaves the play screen', s1.screen.type === 'setup');
+    const s2 = reducer(s1, { type: 'RESTORE_SWIPE', night: s0.night, screen: s0.screen });
+    eq('RESTORE_SWIPE restores the screen', s2.screen, s0.screen);
+    ok('RESTORE_SWIPE restores the night', JSON.stringify(s2.night) === JSON.stringify(s0.night));
+  }
 
   // ---- Summary ----
   console.log(`\n${pass} passed, ${fails.length} failed`);

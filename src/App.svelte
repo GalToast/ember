@@ -1,7 +1,6 @@
 <script lang="ts">
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
-  import Splash from './components/Splash.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
   import { loadSeeds, saveSeeds, type Seed } from './lib/seeds';
@@ -340,7 +339,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const next = e.shiftKey ? items[(i - 1 + items.length) % items.length] : items[(i + 1) % items.length];
     next?.focus();
   }
-  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
+  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
 
   function persistNight() {
     night.decks = [...decks];
@@ -397,7 +396,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* benign: fullscreen unsupported/denied — stage mode state still flips below */ }
   }
 
-  function next() { haptics.next(); dispatch({ type: 'NEXT' }); }
+  function next() { if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -422,8 +421,36 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function skip() {
     if (skips <= 0) return;
+    if (screen === 'play') armSwipeUndo('Skipped');
     haptics.skip();
     dispatch({ type: 'SKIP' });
+  }
+
+  /** One-step undo for a swipe: the night + the card that was on screen, restored exactly. */
+  let swipeUndo = $state<{ night: never; card: never; soft: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  function armSwipeUndo(label: string) {
+    if (swipeUndo) clearTimeout(swipeUndo.timer);
+    swipeUndo = {
+      night: $state.snapshot(night) as never,
+      card: $state.snapshot(card) as never,
+      soft,
+      label,
+      timer: setTimeout(() => (swipeUndo = null), 5000),
+    };
+  }
+  function undoSwipe() {
+    if (!swipeUndo) return;
+    clearTimeout(swipeUndo.timer);
+    const snap = swipeUndo;
+    swipeUndo = null;
+    // the bar only arms on the play surface, so rebuilding that screen is exact
+    screen = 'play';
+    dispatch({
+      type: 'RESTORE_SWIPE',
+      night: snap.night,
+      screen: { type: 'play', card: snap.card, soft: snap.soft, landing: false, keepPlaying: false },
+    });
+    persistNight();
   }
 
   /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
@@ -474,7 +501,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Whether the one-time 'Get close.' ritual precedes this night. Only the FIRST night gets it:
   // a returning couple already knows the game, and SplashLate was costing them a mandatory tap
   // (its 2.2 s timer set a flag nothing read). See the splash block's comment.
-  
+
 
   // --- session counters: local only, no network, no PII -------------------------------------
   // Three questions this answers that the product could not answer before: did a night finish, at which
@@ -720,7 +747,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        couple here first ('splash' initial state when persisted.nights is empty); returning
        couples skip straight to setup, and setup's Start is the only tap into play. A room
        link never shows the splash (bootRoom lands on the hub). -->
-  <Splash onBegin={() => { screen = 'setup'; }} />
+  {#if lazyComp.splash}{@const SplashLazy = lazyComp.splash}<SplashLazy onBegin={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
@@ -733,7 +760,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
@@ -763,7 +790,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     {#if gateCardNow}
       {@render gatePrompt()}
     {:else}
-    <div class="cardzone">
+    <div class="cardzone" class:rel-open={relOpen}>
       <!-- Stack peek: the next card's edge, rising as you drag. Progress comes from
            Card's onprogress; it is 0 whenever no drag is active. -->
       <div class="stack-peek" aria-hidden="true" style="--peek:{Math.min(1, Math.abs(swipeProgress)).toFixed(2)}"></div>
@@ -780,6 +807,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
              you can't tell whether you nuked the card you loved without its text. -->
         <span>Never showing “{retiredUndo?.text}” again.</span>
         <button class="undobtn" onclick={undoRetire} data-testid="retire-undo-btn">Undo</button>
+      </div>
+    {/if}
+    {#if swipeUndo}
+      <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
+      <div class="undobar" data-testid="swipe-undo" role="status">
+        <span>{swipeUndo.label}.</span>
+        <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
       </div>
     {/if}
 
@@ -1131,10 +1165,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .rel-pop {
     position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 8px; align-items: stretch;
-    padding: 14px 18px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--ember);
-    z-index: 30; min-width: 240px;
+    padding: 14px 16px; border-radius: 22px;
+    /* Opaque panel (same recipe as .more-sheet): var(--glass) is 4.5% white and let the card
+       prompt read through the dialog (S23 audit 2026-12-22 V2). */
+    background: rgb(20, 16, 14); border: 1px solid var(--ember);
+    z-index: 30; width: min(300px, calc(100vw - 32px));
   }
+  .rel-pop .btn { white-space: nowrap; padding-inline: 14px; }
   .rel-h { margin: 0; font-size: 12px; text-align: center; }
   .icon-btn {
     margin-left: auto;
@@ -1192,6 +1229,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        (a) safe centring: fall back to start when the item overflows;
        (b) let the card scroll internally instead of growing the row. */
   .cardzone { flex: 1; display: grid; place-items: safe center; min-height: 0; overflow: hidden; position: relative; }
+  /* While the release dialog is open it owns the interaction: the card scroll region must not intercept its buttons (release journey, 2026-12-22). */
+  .cardzone.rel-open { pointer-events: none; }
   .cardzone > :global(.card) { position: relative; z-index: 1; }
   .stack-peek {
     /* Absolutely positioned: as a grid sibling it changed the card row's sizing and

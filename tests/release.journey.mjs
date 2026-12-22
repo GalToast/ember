@@ -81,6 +81,38 @@ const waitRelease = (page, want, timeout = WAIT) =>
   await page.getByTestId('release').click();
   await waitTestId(page, 'release-pop');
   check('popover opens with gift + keep', await page.getByTestId('release-pop').count() === 1 && await page.getByTestId('release-gift').count() === 1);
+  // S23 audit 2026-12-22 V2: the dialog must be an opaque panel, not glass the card reads through.
+  const popStyle = await page.getByTestId('release-pop').evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const m = cs.backgroundColor.match(/rgba?\(([^)]+)\)/);
+    const parts = m ? m[1].split(',').map((n) => parseFloat(n)) : [];
+    return { bg: cs.backgroundColor, alpha: parts.length === 4 ? parts[3] : 1 };
+  });
+  check('release popover is fully opaque (not see-through)', popStyle.alpha === 1, JSON.stringify(popStyle));
+  // S23 audit V2 + peer review nit 5: the tightest case is 320px with 1.3 text scale.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('*')) {
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs > 0) el.style.setProperty('font-size', (fs * 1.3) + 'px', 'important');
+    }
+  });
+  await page.waitForTimeout(150);
+  const pop320 = await page.evaluate(() => {
+    const pop = document.querySelector('[data-testid="release-pop"]');
+    if (!pop) return null;
+    const r = pop.getBoundingClientRect();
+    return {
+      l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), vw: innerWidth,
+      docW: document.documentElement.scrollWidth,
+      btns: [...pop.querySelectorAll('button')].map((b) => { const br = b.getBoundingClientRect(); return { rt: Math.round(br.right), over: b.scrollWidth - b.clientWidth }; }),
+    };
+  });
+  check('320px + 1.3 text scale: popover stays inside the viewport with no clipped buttons',
+    !!pop320 && pop320.l >= 0 && pop320.r <= 320 && pop320.docW <= 320 && pop320.btns.every((b) => b.over <= 1 && b.rt <= 320),
+    JSON.stringify(pop320));
+  await page.evaluate(() => { for (const el of document.querySelectorAll('*')) el.style.removeProperty('font-size'); });
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // 3. gift it → holder flips to b, buttons hide (not Fred's turn-holder anymore)
   await page.getByTestId('release-gift').click();
@@ -144,6 +176,60 @@ const waitRelease = (page, want, timeout = WAIT) =>
   check('celebration reached', await page.getByTestId('celebration').count() === 1);
   const relLine = await page.getByTestId('release-line').textContent() || '';
   check('celebration names the mutual last move', /last move together/.test(relLine), relLine);
+
+  // S23 audit 2026-12-22 V8: the native shell (Capacitor APK) must not register the service worker.
+  // Its bundle ships inside the install, so the "new version ready" toast is noise (on the S23 it
+  // popped over the setup footer and truncated at font_scale 1.3). Emulate the APK bridge
+  // (window.Capacitor.isNativePlatform() === true) and watch navigator.serviceWorker.register.
+  const nativeCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await nativeCtx.addInitScript(() => {
+    window.__swRegCalls = 0;
+    try {
+      const orig = navigator.serviceWorker && navigator.serviceWorker.register;
+      if (orig) navigator.serviceWorker.register = function (...args) { window.__swRegCalls++; return orig.apply(this, args); };
+    } catch {}
+    window.Capacitor = { isNativePlatform: () => true };
+  });
+  const nativePage = await nativeCtx.newPage();
+  await nativePage.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(nativePage);
+  await nativePage.waitForTimeout(800);
+  const nativeSw = await nativePage.evaluate(() => ({ calls: window.__swRegCalls, controlled: !!navigator.serviceWorker?.controller }));
+  check('native shell registers no service worker', nativeSw.calls === 0 && !nativeSw.controlled, JSON.stringify(nativeSw));
+  check('native shell shows no update banner', (await nativePage.getByTestId('sw-update').count()) === 0);
+  await nativeCtx.close();
+  // Peer review nit 4: the other native bridge (the APK's EmberPrivacy object, no Capacitor) must skip
+  // registration too, and the normal web build must still register (two-sided pin).
+  const bridgeCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await bridgeCtx.addInitScript(() => {
+    window.__swRegCalls = 0;
+    try {
+      const orig = navigator.serviceWorker && navigator.serviceWorker.register;
+      if (orig) navigator.serviceWorker.register = function (...args) { window.__swRegCalls++; return orig.apply(this, args); };
+    } catch {}
+    window.EmberPrivacy = { setSecure: () => {} };
+  });
+  const bridgePage = await bridgeCtx.newPage();
+  await bridgePage.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(bridgePage);
+  await bridgePage.waitForTimeout(800);
+  const bridgeSw = await bridgePage.evaluate(() => ({ calls: window.__swRegCalls, controlled: !!navigator.serviceWorker?.controller }));
+  check('EmberPrivacy-only shell registers no service worker', bridgeSw.calls === 0 && !bridgeSw.controlled, JSON.stringify(bridgeSw));
+  await bridgeCtx.close();
+  const webCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await webCtx.addInitScript(() => {
+    window.__swRegCalls = 0;
+    try {
+      const orig = navigator.serviceWorker && navigator.serviceWorker.register;
+      if (orig) navigator.serviceWorker.register = function (...args) { window.__swRegCalls++; return orig.apply(this, args); };
+    } catch {}
+  });
+  const webPage = await webCtx.newPage();
+  await webPage.goto(BASE, { waitUntil: 'networkidle' });
+  await webPage.waitForTimeout(800);
+  const webSw = await webPage.evaluate(() => ({ calls: window.__swRegCalls }));
+  check('web build still registers the service worker', webSw.calls >= 1, JSON.stringify(webSw));
+  await webCtx.close();
 
   check('zero console/page errors', errors.length === 0, errors[0] || '');
   await browser.close();
