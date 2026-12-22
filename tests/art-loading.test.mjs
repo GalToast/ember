@@ -119,15 +119,15 @@ try {
   delete globalThis.__EMBER_TEST_ART__;
 }
 
-// Registry contract: the committed registry must retain all 800 staged entries
+// Registry contract: the committed registry must retain all 1137 staged entries
 // and report that every staged frame is reachable through the resolver.
 const registry = JSON.parse(
   readFileSync(new URL('../docs/art-registry.json', import.meta.url), 'utf8'),
 );
 const staged = new Set(registry.staged);
-ok('registry staged total is 900', registry.totals.staged === 900, String(registry.totals.staged));
-ok('registry resolvable total is 900', registry.totals.resolvable === 900, String(registry.totals.resolvable));
-ok('registry retains 900 unique staged entries', staged.size === 900, String(staged.size));
+ok('registry staged total is 1137', registry.totals.staged === 1137, String(registry.totals.staged));
+ok('registry resolvable total is 1137', registry.totals.resolvable === 1137, String(registry.totals.resolvable));
+ok('registry retains 1137 unique staged entries', staged.size === 1137, String(staged.size));
 ok('all 200 inferno deck ids resolve to staged entries',
   registry.decks.inferno.ids.length === 200 && registry.decks.inferno.ids.every((id) => staged.has(id)));
 ok('all 600 staged extreme deck ids resolve to staged entries',
@@ -135,7 +135,7 @@ ok('all 600 staged extreme deck ids resolve to staged entries',
 const resolvableCount = Object.values(registry.decks)
   .flatMap((deck) => deck.ids)
   .filter((id) => staged.has(id) || staged.has(id.replace(/^extreme-/, ''))).length;
-ok('resolver count over registry deck ids is 900', resolvableCount === 900, String(resolvableCount));
+ok('resolver count over registry deck ids is 1137', resolvableCount === 1137, String(resolvableCount));
 
 console.log(failed ? `\nART-LOADING FAIL (${failed})` : '\nART-LOADING PASS');
 process.exit(failed ? 1 : 0);

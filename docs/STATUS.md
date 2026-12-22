@@ -6,7 +6,7 @@ they were read. A message decays; this file is regenerated from measured facts a
 
 <!-- status:head=f0a61bf -->
 <!-- status:as-of=2026-12-21T23:57:06Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":1137,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"afterdark":141,"closer":96,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"f0a61bf","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":1137,"resolvable":1137,"corpus":1137,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":1137}},"tests":{"journey":72,"unit":120,"net":18,"netJourney":10}} -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":1137,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"afterdark":141,"closer":96,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"c65290b","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":1137,"resolvable":1137,"corpus":1137,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":1137}},"tests":{"journey":72,"unit":120,"net":18,"netJourney":10}} -->
 
 ## State now — 2026-12-19 (measured at `4f87971`, 19:35Z; fanout-20261219-5 receipt added 20:05Z)
 
@@ -157,7 +157,7 @@ they were read. A message decays; this file is regenerated from measured facts a
   receipt is UNKNOWN** — screen-cast + fullscreen stage on a TV has no receipt; the D7 TV line ships only if
   it lands. (3) Real-device push delivery not tested — read-only probe run on 3 attached
   devices 2026-12-19, tag `ember-R7DQ` absent on all 3 (`tmp/fanout-20261219-5/push-probe-run.md`); needs a
-  subscribed phone on a live room + fresh partner move. (5) Staged art: `art-local/` holds 900 webp (EXA–EXL 600, inferno 200, spark 100) in
+  subscribed phone on a live room + fresh partner move. (5) Staged art: `art-local/` holds 1137 webp (EXA–EXL 600, afterdark 141, closer 96, inferno 200, spark 100) in
   `ember-work` and in the main worktree `C:/Users/HP/repos/ember` as of 2026-12-21 — the 800 webp restored
   2026-12-19 (fanout-6, from the 800-PNG candidate set `C:/tmp/anima-lora-800`, a generated candidate
   dataset, not proven official source art — `C:/tmp/reviews/fanout-ember-20261219/art-source-depth5.md`)
@@ -171,9 +171,9 @@ they were read. A message decays; this file is regenerated from measured facts a
   (`f3629f4`, receipts `422784f`/`932f129`; `manualChunks` not adopted). S21 always-on cutover still waits
   on the phone hostname.
 - **Decks/cards: 1820 across 8 decks** (`docs/counts-registry.json` `decks.total`; spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200, extreme 620, mindfuck 400). Extreme `art_spec`
-  coverage 620 cards. Art registry totals: cards 1820, staged 900, resolvable 900, corpus 900; 0 staged/corpus cards outside decks.
-- **Staged art: 900 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk; EXA–EXL 600, inferno 200, spark 100).
-- **Suites: 72 journey files, 118 unit suites, 17 net suites** (`npm test` unit chain: 121 suites incl. net/strip) (`docs/counts-registry.json` `tests`;
+  coverage 620 cards. Art registry totals: cards 1820, staged 1137, resolvable 1137, corpus 1137; 0 staged/corpus cards outside decks.
+- **Staged art: 1137 webp** (`docs/counts-registry.json` `artStaged.webp`, measured live from disk; EXA–EXL 600, afterdark 141, closer 96, inferno 200, spark 100).
+- **Suites: 72 journey files, 120 unit suites, 18 net suites** (`npm test` unit chain: 124 entries incl. net/strip) (`docs/counts-registry.json` `tests`;
   `npm run counts`). Counts source of truth: `docs/counts-registry.json` (generated, never hand-edit).
 - **Net tests run plain on Node 24** — `npm run test:rooms` passes without a custom loader (runtime relative
   imports in `src/lib/net` now carry `.ts`); hermetic room tests bind ephemeral ports (no fixed 8795/8797/8799/8899).
