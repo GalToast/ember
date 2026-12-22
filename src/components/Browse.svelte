@@ -176,6 +176,14 @@
     background: var(--glass); overflow: hidden;
   }
   .prog + .pos { margin-left: 10px; }
+  /* S23 audit 2026-12-22 V6: at 360 CSS px (and 1.3 text scale) the 72px bar plus the count
+     squeezed the screen title to "♥ Bro…". The count still gives position; the title is the
+     heading, so the decorative bar yields on phones. */
+  @media (max-width: 430px) {
+    .head { gap: 8px; }
+    .prog { display: none; }
+    .brand { flex: 1 1 auto; }
+  }
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
   .empty { text-align: center; padding: clamp(20px, 4vmin, 40px); font-size: clamp(13px, 1.8vmin, 16px); color: var(--ink-dim); }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }

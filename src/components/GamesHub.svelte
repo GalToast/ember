@@ -176,6 +176,7 @@
     <span class="ethread-cap to" aria-hidden="true"></span>
   </div>
 
+  <div class="hub-body">
   <section
     class="hub-scroll"
     aria-label="Games"
@@ -255,6 +256,7 @@
   {#if moreBelow}
     <div class="hub-fade" aria-hidden="true"></div>
   {/if}
+  </div>
 
   <!-- Tower table: four modes of ONE game, grouped under a label so they read as
        variants rather than four unrelated games (UI audit 2026-12-22). -->
@@ -322,15 +324,23 @@
 </div>
 
 <style>
+  /* Tower table: a 2x2 grid on phones, one row of four when there is width. The old wrapping flex
+     row stacked all four pills (~230px at 360 CSS px with font_scale 1.3) and squeezed the roster
+     into a sliver where Signal/Cascade were cut mid-card (S23 audit 2026-12-22 V3). */
   .tower-launch {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    padding: 0.5rem 1rem 0;
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+    padding: 8px 0 0;
+  }
+  @media (min-width: 720px) {
+    .tower-launch { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   .tower-head {
-    flex: 1 0 100%;
+    grid-column: 1 / -1;
     text-align: center;
     font-size: 11px;
     letter-spacing: 0.2em;
@@ -345,13 +355,17 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-    padding: 0.55em 1.1em;
+    justify-content: center;
+    text-align: center;
+    padding: 0.35em 0.6em;
     border-radius: 999px;
     border: 1px solid var(--edge);
     background: var(--glass);
     color: inherit;
     cursor: pointer;
     font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.2;
   }
   /* loopback builds: games first; the two-phones block (banner + rooms) sinks below them
      instead of eating the first screen (round-4 #1/#20). */
@@ -405,6 +419,16 @@
     margin: 2px auto 0;
     height: 24px;
   }
+  /* The roster's scrolling body: the fade is anchored to the scrollport's bottom edge, directly
+     above the tower launcher. It used to be absolute to .hub, so it sat behind the tower pills at
+     the very bottom of the screen and the roster's clip line had no cue (S23 audit 2026-12-22 V3). */
+  .hub-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .hub-scroll {
     flex: 1;
     min-height: 0;
@@ -430,6 +454,7 @@
     height: 44px;
     pointer-events: none;
     background: linear-gradient(to bottom, transparent, var(--bg) 78%);
+    z-index: 2;
   }
   h3 {
     margin: 0 0 6px;

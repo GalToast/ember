@@ -113,6 +113,15 @@ const box = (page, sel) => page.evaluate((s) => {
       return chips.filter((c) => { const r = c.getBoundingClientRect(); return r.right > w + 1 || r.x < -1; }).length;
     }, vw);
     check('browse: no chip outside viewport at 1.3', chipOut === 0, `out=${chipOut}`);
+    // S23 audit 2026-12-22 V6: the title must not elide to "Bro…" at 360px + 1.3 (the decorative
+    // progress bar yields on phones; the count still gives position).
+    const browseHead = await p1.evaluate(() => {
+      const brand = document.querySelector('[data-testid="browse"] .brand');
+      const prog = document.querySelector('[data-testid="browse"] .prog');
+      if (!brand) return null;
+      return { clip: brand.scrollWidth - brand.clientWidth, progDisplay: prog ? getComputedStyle(prog).display : 'none' };
+    });
+    check('browse: title not elided at 360px + 1.3', !!browseHead && browseHead.clip <= 1 && browseHead.progDisplay === 'none', JSON.stringify(browseHead));
   } else {
     check('browse: surface opened', false, 'browse-open did not land on Browse');
   }

@@ -60,7 +60,13 @@ export default app;
 // new deploy takes over silently while this page keeps the OLD bundle. When a new
 // worker activates on a page that already had a controller, offer a one-tap reload.
 
-if ('serviceWorker' in navigator) {
+// Native APK: the bundle ships inside the install, so the SW reload prompt is noise (V8).
+const isNativeShell = () => {
+  const w = window as unknown as { Capacitor?: { isNativePlatform?: () => boolean }; EmberPrivacy?: unknown };
+  return w.Capacitor?.isNativePlatform?.() === true || w.EmberPrivacy !== undefined;
+};
+
+if (!isNativeShell() && 'serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker
     .register('./sw.js')

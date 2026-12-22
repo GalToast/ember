@@ -89,6 +89,34 @@ async function assertHubLayout(page, errors, tag) {
   check(`[${tag}] Shoot+Wheel intros use .chip-intro (11 total)`, r.intros === 11, `intros=${r.intros}`);
   const bad = await introViolations(page);
   check(`[${tag}] every .chip-intro unclamped & fully visible`, bad.length === 0, bad.slice(0, 5).join('; '));
+  // S23 audit 2026-12-22 V3: the tower launcher is a compact grid (at most 2 rows on phones) so the
+  // roster keeps its scrollport, its labels fit, and the "more below" fade hugs the scrollport.
+  const tower = await page.evaluate(() => {
+    const launch = document.querySelector('.tower-launch');
+    const scroll = document.querySelector('.hub-scroll');
+    const fade = document.querySelector('.hub-fade');
+    if (!launch || !scroll) return null;
+    const lr = launch.getBoundingClientRect();
+    const sr = scroll.getBoundingClientRect();
+    const btns = [...launch.querySelectorAll('button')].map((b) => {
+      const br = b.getBoundingClientRect();
+      return { t: b.textContent.trim(), h: Math.round(br.height), w: Math.round(br.width), x: Math.round(br.x), over: b.scrollWidth - b.clientWidth };
+    });
+    return {
+      launchH: Math.round(lr.height), scrollH: Math.round(sr.height), btns,
+      fadeBottom: fade ? Math.round(fade.getBoundingClientRect().bottom) : null,
+      scrollBottom: Math.round(sr.bottom), vw: innerWidth,
+    };
+  });
+  const phoneTag = !!tower && tower.vw <= 480;
+  check(`[${tag}] tower launcher is a compact grid (<= 2 rows on phones)`, !!tower && tower.launchH <= (phoneTag ? 150 : 84),
+    JSON.stringify(tower && { launchH: tower.launchH, vw: tower.vw }));
+  check(`[${tag}] tower buttons fit their labels and the viewport`,
+    !!tower && tower.btns.length === 4 && tower.btns.every((b) => b.over <= 1 && b.x >= 0 && b.x + b.w <= tower.vw + 1),
+    JSON.stringify(tower && tower.btns));
+  check(`[${tag}] roster scrollport keeps room above the launcher`, !!tower && tower.scrollH >= (phoneTag ? 420 : 480), `scrollH=${tower && tower.scrollH}`);
+  check(`[${tag}] more-below fade hugs the scrollport bottom`, !!tower && (tower.fadeBottom === null || Math.abs(tower.fadeBottom - tower.scrollBottom) <= 2),
+    JSON.stringify(tower && { fadeBottom: tower.fadeBottom, scrollBottom: tower.scrollBottom }));
   check(`[${tag}] no page errors during layout checks`, errors.length === 0, errors[0] || '');
 }
 

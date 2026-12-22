@@ -413,9 +413,12 @@ async function threadGeometry(page) {
       const r = b.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top };
     });
+    const box = el.getBoundingClientRect();
     return {
       mask: cs.maskImage || cs.webkitMaskImage || '',
       scrollW: el.scrollWidth, clientW: el.clientWidth,
+      bandL: Math.round(box.left), bandR: Math.round(box.right),
+      bg: cs.backgroundImage,
       items,
       count: items.length,
       vw: window.innerWidth,
@@ -424,6 +427,9 @@ async function threadGeometry(page) {
   check('rail has no fade mask (nothing is faded/clipped)', !!rail && (rail.mask === '' || rail.mask === 'none'), rail ? rail.mask.slice(0, 60) : 'no rail');
   check('rail has no horizontal scroll', !!rail && rail.scrollW <= rail.clientW + 1, rail ? `${rail.scrollW} vs ${rail.clientW}` : 'no rail');
   check('all 7 rail entries are fully visible at 360px', !!rail && rail.count === 7 && rail.items.every((i) => i.left >= -1 && i.right <= rail.vw + 1), rail ? rail.items.map((i) => `${Math.round(i.left)}-${Math.round(i.right)}`).join(' ') : 'no rail');
+  // S23 audit 2026-12-22: the sticky gradient band behind the row spans the full viewport (it used
+  // to be bounded by the 92vw row and painted hard vertical edges on the warm page).
+  check('rail backdrop spans the full viewport', !!rail && /gradient/.test(rail.bg) && rail.bandL <= 1 && rail.bandR >= rail.vw - 1, rail ? `band=${rail.bandL}-${rail.bandR} of ${rail.vw} bg=${rail.bg.slice(0, 40)}` : 'no rail');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.innerWidth === 390, { timeout: 10000 }).catch(() => {});
 

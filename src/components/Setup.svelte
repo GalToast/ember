@@ -361,7 +361,7 @@
      (measured: 'Priva…' at 390px) behind a fade. A small wrap keeps every entry whole and visible
      at phone widths — no mask, no horizontal scroll. */
   .more {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; width: min(92vw, 560px);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px;
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
        basis, the flex column shrinks the horizontal scroller to 0px and its 44px buttons
        overflow the scroll container, leaving games-open unclickable below the fold. */
@@ -371,6 +371,14 @@
     position: sticky;
     bottom: 0;
     z-index: 3;
+    /* Full-bleed row (S23 audit 2026-12-22): the gradient used to be bounded by the row's
+       min(92vw, 560px) width and painted a dark band with hard vertical edges on the warm page.
+       The row itself now spans the viewport (the negative inline margin cancels .wrap's padding,
+       so it adds no horizontal scroll) and carries the gradient edge to edge; the buttons stay
+       inset by the row's padding. Desktop and landscape reset the width/background below. */
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: clamp(12px, 4vw, 20px);
     background: linear-gradient(to bottom, rgba(10, 6, 9, 0) 0%, var(--bg) 46%);
   }
   .more::-webkit-scrollbar { display: none; }
@@ -487,7 +495,8 @@
        otherwise push straight back out of the column. */
     .wrap > * { min-width: 0; max-width: 100%; }
     .matrix-inline { grid-area: matrix; }
-    .more { grid-area: more; margin-top: 4px; }
+    /* Back to the quiet centered row: two columns, no full-bleed band (S23 audit 2026-12-22). */
+    .more { grid-area: more; margin-top: 4px; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }
   }
 
   /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
@@ -516,7 +525,7 @@
   @media (min-width: 700px) {
     .more {
       flex-wrap: wrap; justify-content: center; row-gap: 6px;
-      width: min(92vw, 700px); overflow-x: visible;
+      width: min(92vw, 700px); margin-inline: 0; padding-inline: 0; background: none; overflow-x: visible;
       mask-image: none; -webkit-mask-image: none;
     }
   }
