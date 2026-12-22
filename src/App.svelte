@@ -811,7 +811,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         </button>
         <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
-          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-label="More actions" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
+          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
+            <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
+                 aria-label on a role=dialog div did not reach the Android node, so the sheet
+                 now has a real heading and aria-labelledby. -->
+            <h2 id="dock-sheet-title" class="sr-only">More actions</h2>
             <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
