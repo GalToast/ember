@@ -96,6 +96,12 @@ export function countsAgreement(markers, measuredRegistry) {
       return { ok: false, detail: 'count-registry output is not JSON' };
     }
   }
+  // artStaged derives from gitignored dev-box files (art-local) and legitimately
+  // differs per checkout - count-registry excludes it from its own drift gate for
+  // the same reason. CI has no art-local, so a documented art block would always
+  // read as drift there (measured absent) and fail every deploy.
+  if (documented && typeof documented === 'object') delete documented.artStaged;
+  if (measured && typeof measured === 'object') delete measured.artStaged;
   const fields = Object.keys(documented);
   // Named-path diff (2026-12-16): recurse nested plain objects so a single drifted
   // leaf reads 'decks.total: documented=999 measured=5' (what the status-md fixture
