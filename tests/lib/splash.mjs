@@ -12,17 +12,23 @@
  */
 /** Confirm the 18+ gate when it is on screen (fresh profile). Safe no-op otherwise. */
 export async function passAgeGate(page) {
-  const gate = page.getByTestId('age-gate');
-  // Wait for the gate OR the app content. Waiting only for the gate would burn
-  // the full timeout on every journey that legitimately has no gate.
-  await page.waitForFunction(
-    () => document.querySelector('[data-testid="age-gate"]') ||
-      document.querySelector('[data-testid="begin"], [data-testid="modes"], [data-testid="games-hub"], [data-testid="stage"], [data-testid="splash-sample"]'),
-    null,
-    { timeout: 8000 },
-  ).catch(() => {});
-  if (await gate.count()) {
-    await page.getByTestId('age-gate-confirm').click({ timeout: 2000 }).catch(() => {});
+  // The gate is a LAZY chunk since 2026-12-22, so under CI load it can appear
+  // after a fixed wait. Retry until the gate is genuinely gone (or app content
+  // shows), instead of clicking once and hoping.
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    const gate = page.getByTestId('age-gate');
+    if (await gate.count()) {
+      await page.getByTestId('age-gate-confirm').click({ timeout: 2000 }).catch(() => {});
+      await page.waitForTimeout(250);
+      if (!(await gate.count())) return;
+    } else {
+      const content = await page.evaluate(() => !!document.querySelector(
+        '[data-testid="begin"], [data-testid="modes"], [data-testid="games-hub"], [data-testid="stage"], [data-testid="splash-sample"], [data-testid="start"], [data-testid="privacy-open"]',
+      )).catch(() => false);
+      if (content) return;
+    }
+    await page.waitForTimeout(300);
   }
 }
 
@@ -31,7 +37,7 @@ export async function stepThroughSplash(page) {
   await passAgeGate(page);
   // 'begin-late' belonged to the deleted SplashLate; only 'begin' renders now.
   const el = page.getByTestId('begin').first();
-  const appeared = await el.waitFor({ state: 'visible', timeout: 1500 }).then(() => true).catch(() => false);
+  const appeared = await el.waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false);
   if (!appeared) return false;
   await el.click({ timeout: 2000 }).catch(() => {});
   return true;
