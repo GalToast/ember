@@ -145,6 +145,46 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   };
 }
 
+/**
+ * Deal one pass-the-phone private card through reducer truth: seeded authorship,
+ * the same level>=7 safeword hold as advanceNight, then the private transition.
+ * Shared by PTP_NEXT and the PTP-aware GATE_STAY_UNDER so they cannot diverge.
+ */
+function dealPrivateCard(state: State): State {
+  const nextCardNumber = state.night.drawIndex + 1;
+  const seed = dueSeed(state.night.seeds, nextCardNumber);
+  const seeded = seed ? seedToCard(seed, nextCardNumber) : null;
+  const seeds = seeded
+    ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
+    : state.night.seeds;
+  const c = seeded ?? draw(
+    state.night.mode,
+    state.night.decks,
+    state.persisted.retired,
+    state.night,
+    undefined,
+  );
+  if (!c) return endNight(state);
+  // SAFEWORD GATE (P0), the same rule advanceNight applies: a level>=7 private card
+  // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
+  // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
+  if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
+    return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp' } };
+  }
+  const night: NightState = {
+    ...state.night,
+    seeds,
+    count: state.night.count + 1,
+    drawIndex: nextCardNumber,
+    seen: [...state.night.seen, c.id],
+    cardId: c.id,
+    // trackLove mutates the night it is given - copy the nested map so the input state stays pure
+    loveCounts: { ...state.night.loveCounts },
+  };
+  trackLove(night, c);
+  return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
+}
+
 /** D5: the closing ritual screen — anchor (touch comfort pick intact) at END. */
 function closingRitualScreen(state: State): Screen {
   return {
@@ -390,41 +430,9 @@ export function reducer(state: State, event: Event): State {
       // Pass-the-phone private draws are reducer transitions: count, draw index,
       // seen list, love balance and cardId change together, and the card is hidden
       // behind the private screen instead of the public play card.
-      // Seeded authorship applies here exactly as in advanceNight (lib/seeds.ts):
-      // on its card number a seed REPLACES the normal draw, so a private draw can
-      // never starve a seed that is due.
-      const nextCardNumber = state.night.drawIndex + 1;
-      const seed = dueSeed(state.night.seeds, nextCardNumber);
-      const seeded = seed ? seedToCard(seed, nextCardNumber) : null;
-      const seeds = seeded
-        ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
-        : state.night.seeds;
-      const c = seeded ?? draw(
-        state.night.mode,
-        state.night.decks,
-        state.persisted.retired,
-        state.night,
-        undefined,
-      );
-      if (!c) return endNight(state);
-      // SAFEWORD GATE (P0), the same rule advanceNight applies: a level>=7 private card
-      // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
-      // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
-      if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
-        return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp' } };
-      }
-      const night: NightState = {
-        ...state.night,
-        seeds,
-        count: state.night.count + 1,
-        drawIndex: nextCardNumber,
-        seen: [...state.night.seen, c.id],
-        cardId: c.id,
-        // trackLove mutates the night it is given — copy the nested map so the input state stays pure
-        loveCounts: { ...state.night.loveCounts },
-      };
-      trackLove(night, c);
-      return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
+      // Seeded authorship, the safeword hold and the private transition all live in
+      // dealPrivateCard (shared with GATE_STAY_UNDER so the two cannot diverge).
+      return dealPrivateCard(state);
     }
 
     case 'RESTORE_SWIPE':
@@ -464,6 +472,15 @@ export function reducer(state: State, event: Event): State {
       // exactly — unless the pool is empty at ceiling 6 (Extreme-only), where
       // endNight's finale would over-count by the held card: un-count there.
       if (!state.night.gatedCard) return state;
+      // Pass-the-phone hold: the reducer owns this card and it was NOT counted,
+      // so re-deal privately at the lower ceiling instead of advanceNight's public
+      // deal (night-lifecycle did exactly this before #467).
+      if (state.night.gatedFrom === 'ptp') {
+        return dealPrivateCard({
+          ...state,
+          night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: 6 },
+        });
+      }
       const lowered: State = {
         ...state,
         night: { ...state.night, gatedCard: null, heatCeiling: 6 },
