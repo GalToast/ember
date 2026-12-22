@@ -340,7 +340,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const next = e.shiftKey ? items[(i - 1 + items.length) % items.length] : items[(i + 1) % items.length];
     next?.focus();
   }
-  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
+  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
 
   function persistNight() {
     night.decks = [...decks];
@@ -502,7 +502,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Whether the one-time 'Get close.' ritual precedes this night. Only the FIRST night gets it:
   // a returning couple already knows the game, and SplashLate was costing them a mandatory tap
   // (its 2.2 s timer set a flag nothing read). See the splash block's comment.
-  
+
 
   // --- session counters: local only, no network, no PII -------------------------------------
   // Three questions this answers that the product could not answer before: did a night finish, at which
@@ -761,7 +761,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
@@ -1166,10 +1166,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .rel-pop {
     position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 8px; align-items: stretch;
-    padding: 14px 18px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--ember);
-    z-index: 30; min-width: 240px;
+    padding: 14px 16px; border-radius: 22px;
+    /* Opaque panel (same recipe as .more-sheet): var(--glass) is 4.5% white and let the card
+       prompt read through the dialog (S23 audit 2026-12-22 V2). */
+    background: rgb(20, 16, 14); border: 1px solid var(--ember);
+    z-index: 30; width: min(300px, calc(100vw - 32px));
   }
+  .rel-pop .btn { white-space: nowrap; padding-inline: 14px; }
   .rel-h { margin: 0; font-size: 12px; text-align: center; }
   .icon-btn {
     margin-left: auto;
