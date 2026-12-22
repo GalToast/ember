@@ -70,6 +70,16 @@
 
   <EmberThread id="signal" energy={g.phase === 'intro' || g.phase === 'end' ? 0.32 : g.phase === 'reveal' ? 0.5 : 0.78} />
 
+  <!-- Phase changes were silent to screen readers (audit 2026-12-22): the visual phase swap
+       never reached assistive tech. One polite live region announces each step in words. -->
+  <p class="sr-only" aria-live="polite" data-testid="signal-phase-announce">
+    {g.phase === 'psychic' ? 'your turn: set the meaning with the dials' :
+     g.phase === 'veil' ? 'hide it, then pass the phone' :
+     g.phase === 'guess' ? 'their turn: read the hidden dials' :
+     g.phase === 'reveal' ? 'their meaning is revealed' :
+     g.phase === 'end' ? 'the reading is done' : ''}
+  </p>
+
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
       <h1>Signal</h1>
