@@ -227,7 +227,7 @@
     padding: clamp(20px, 3.6vmin, 40px);
     border-radius: var(--r-lg);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
-    text-align: center; align-items: center; justify-content: center;
+    text-align: center; align-items: center; justify-content: flex-start;
     background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
     border: 1px solid var(--edge);
     backdrop-filter: blur(28px) saturate(140%);
