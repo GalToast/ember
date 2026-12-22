@@ -138,6 +138,19 @@ async function main() {
     eq('SET_SAFEWORD after a play hold flips the turn', released2.night.turn, play.night.turn === 'a' ? 'b' : 'a');
   }
 
+  // 1e. "Stay under" after a PRIVATE hold deals privately to the same holder
+  {
+    // Construct the held state directly: an extreme-only deck would end the night at
+    // ceiling 6 (nothing under the gate), which is the documented un-count path, not this one.
+    const held = baseState({ night: { decks: ['extreme', 'spark'], safeword: '', heatCeiling: 10,
+      gatedCard: { id: 'extreme-1', deck: 'extreme', text: 'x', type: 'dare', level: 9 }, gatedFrom: 'ptp' } });
+    ok('stay-under: a private hold exists first', !!held.night.gatedCard);
+    const under = reducer(held, { type: 'GATE_STAY_UNDER' });
+    sameScreen('stay-under after a private hold -> private screen', under.screen, 'private');
+    eq('stay-under after a private hold keeps the holder', under.night.turn, held.night.turn);
+    eq('stay-under after a private hold lowers the ceiling', under.night.heatCeiling, 6);
+  }
+
   // 2. PTP_NEXT from setup works too (no current-screen guard)
   {
     const state = baseState({ screen: { type: 'setup' }, night: { count: 5 } });
