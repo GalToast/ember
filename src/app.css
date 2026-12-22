@@ -416,3 +416,6 @@ input[type='text']:focus {
   padding: 6px 8px;
   min-width: 32px;
 }
+
+/* v6 card language (ported d004155): deck cap mark carries deck identity (seed-safe). */
+.deck-watermark { color: var(--tint, var(--ember)); }

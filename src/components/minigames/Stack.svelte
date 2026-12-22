@@ -116,6 +116,7 @@
     seed = Math.floor(Math.random() * 1e6);
     awardedRun = -1;
     notifiedBeatCount = -1;
+    awardedRun = -1;
     stack = beginStack(stack);
   };
 

@@ -11,7 +11,7 @@
   <EmberBackdrop strength={0.40} />
   <div class="glass splash">
     <Icon name="heart" size={44} />
-    <h1 class="display">Get close.</h1>
+      <h1 class="display">Get close.</h1>
     <p>
       This game is played in close contact — ideally <em>cuddled or spooned</em>.
       The phone is the deck; fullscreen gives you a stage; the two of you are the whole point.
