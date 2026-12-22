@@ -118,6 +118,44 @@ await page.waitForFunction((before) => { const el = document.querySelector('[dat
     await page.getByTestId('names').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     check('toggle re-collapses new-night form', !(await page.getByTestId('names').isVisible()));
   }
+
+  // WCAG contrast assertions on the resume screen (before clicking resume). Both the
+  // button and the hint must paint an OPAQUE background: over the hero photo a
+  // translucent fill cannot be measured from computed styles, so we refuse to score it.
+  if (resumeVisible > 0) {
+    const contrast = await page.evaluate(() => {
+      const btn = document.querySelector('.resume');
+      const hint = document.querySelector('.resume-or');
+      if (!btn || !hint) return null;
+      const read = (el) => ({ color: getComputedStyle(el).color, bg: getComputedStyle(el).backgroundColor });
+      function parse(c) {
+        const m = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/);
+        if (!m) return null;
+        return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+      }
+      function lum(c) {
+        const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+      }
+      function score(el) {
+        const s = read(el);
+        const bg = parse(s.bg); const fg = parse(s.color);
+        if (!bg || !fg || bg.a < 1) return { ...s, opaque: false, ratio: 0 };
+        const l1 = lum(fg), l2 = lum(bg);
+        return { ...s, opaque: true, ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) };
+      }
+      return { btn: score(btn), hint: score(hint) };
+    });
+    if (contrast) {
+      for (const [name, s] of [['resume button', contrast.btn], ['resume hint', contrast.hint]]) {
+        console.log(`  contrast: ${name} = ${s.ratio.toFixed(2)}:1 (bg=${s.bg}, text=${s.color}, opaque=${s.opaque})`);
+        check(`${name} has an opaque background and >= 4.5:1 contrast`, s.opaque && s.ratio >= 4.5, `ratio=${s.ratio.toFixed(2)} bg=${s.bg}`);
+      }
+    } else {
+      check('contrast measurement available', false, 'could not find .resume or .resume-or');
+    }
+  }
+
   if (resumeVisible > 0) {
     await page.locator('button:visible', { hasText: /resume|continue|tonight/i }).first().click();
     await page.locator('[data-testid="card"] .text').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
