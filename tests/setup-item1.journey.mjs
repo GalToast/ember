@@ -172,9 +172,9 @@ async function threadGeometry(page) {
   check('the matrix fits the first screen', fits.matrixInView, JSON.stringify(fits));
   check('Start fits the first screen too', fits.startInView, JSON.stringify(fits));
   check('the setup screen does not scroll at all', !fits.pageScrolls, JSON.stringify(fits));
-  check('all 7 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 7);
+  check('all 8 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 8);
   // R1 (team vote 2026-11-29): the vibes are the only selector on the surface, so the chips live behind ONE
-  // disclosure. A <details> keeps its children in the DOM, so the count above still proves all seven exist;
+  // disclosure. A <details> keeps its children in the DOM, so the count above still proves all eight exist;
   // what matters here is that they are NOT selectable until the disclosure is opened, and that the thing
   // you tap to open them meets the 44px floor.
   const disclosure = page.getByTestId('decks-disclosure');
