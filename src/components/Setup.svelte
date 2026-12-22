@@ -341,6 +341,9 @@
      item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
+  /* Phone widths: the 1-10 tick row under the heat rail is 7px - below any legibility
+     floor. The visible "Heat ceiling" label and the "N of 10" value stay. */
+  @media (max-width: 420px) { .matrix-inline :global(.mx-scale) { display: none; } }
   @keyframes startGlow {
     0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
     50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
