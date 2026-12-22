@@ -2,7 +2,6 @@
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
   import Splash from './components/Splash.svelte';
-  import AgeGate from './components/AgeGate.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
   import { loadSeeds, saveSeeds, type Seed } from './lib/seeds';
@@ -113,7 +112,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const setupBegun = !!(persisted.names?.a?.trim() || persisted.names?.b?.trim());
     let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() || setupBegun ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
   let ageOk = $state(ageConfirmed());
-  $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); });
+  $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); if (!ageOk) void loadLazy('agegate'); });
   // Pause overlay is a rare mid-play surface, so it rides a lazy chunk; preload
   // it when a night enters play so the first pause is instant, and fetch it the
   // moment pause engages (covers the button, visibility auto-pause, and safeword
@@ -636,7 +635,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 <svelte:window onkeydown={onKey} />
 
 {#if !ageOk}
-  <AgeGate onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />
+  {#if lazyComp.agegate}{@const AgeGateLazy = lazyComp.agegate}<AgeGateLazy onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'setup'}
   <Setup
     bind:names

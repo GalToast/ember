@@ -5,9 +5,11 @@ import type { Component } from 'svelte';
  * Bundle A-slice: secondary screens load on first visit instead of riding the
  * first-paint chunk. Eager path stays Mesh/Setup/Splash/Card/Icon in App.
  */
-export type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record' | 'pause';
+export type LazyKey = 'agegate' | 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record' | 'pause';
 
 export const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<any> }>> = {
+  // First screen on a fresh install, never shown again once the age is confirmed.
+  agegate: () => import('../components/AgeGate.svelte'),
   browse: () => import('../components/Browse.svelte'),
   custom: () => import('../components/CustomDeck.svelte'),
   private: () => import('../components/PrivateCard.svelte'),
