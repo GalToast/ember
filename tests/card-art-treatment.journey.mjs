@@ -13,9 +13,10 @@
  * (PW_ROOT defaults to cwd.)
  */
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
@@ -71,7 +72,32 @@ const artNight = {
   release: { holder: 'a', state: 'held' },
 };
 
-const noArtNight = { ...artNight, mode: 'chill', decks: ['spark'], cardId: 'spark-001', heatCeiling: 6 };
+// No-art fixture is derived, not hardcoded: art batches land deck by deck (all 100
+// spark frames staged on 2026-12-22, so the old static 'spark-001' fixture started
+// rendering WITH art and failed the no-art leg). Pick the first low-heat card whose
+// staged frame is absent from art-local, using the same id -> filename rule as
+// src/lib/art.ts (extreme cards drop the 'extreme-' prefix; base decks keep the id).
+function pickNoArtNight() {
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const artDir = join(ROOT, 'art-local');
+  const staged = new Set(
+    existsSync(artDir)
+      ? readdirSync(artDir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5))
+      : [],
+  );
+  const artKey = (id) => (id.startsWith('extreme-') ? id.slice('extreme-'.length) : id);
+  const deckMode = { spark: 'chill', closer: 'chill', slowburn: 'mixup', afterdark: 'mixup', curious: 'mixup', mindfuck: 'mindfuck', inferno: 'inferno', extreme: 'extreme' };
+  for (const deck of ['spark', 'closer', 'slowburn', 'curious', 'mindfuck', 'afterdark', 'inferno', 'extreme']) {
+    let cards = [];
+    try {
+      cards = JSON.parse(readFileSync(join(ROOT, 'content', 'decks', `${deck}.json`), 'utf8')).cards || [];
+    } catch { continue; }
+    const card = cards.find((c) => (c.level || 1) <= 6 && !staged.has(artKey(c.id)));
+    if (card) return { ...artNight, mode: deckMode[deck], decks: [deck], cardId: card.id, heatCeiling: 6 };
+  }
+  return { ...artNight, mode: 'chill', decks: ['spark'], cardId: 'spark-001', heatCeiling: 6 };
+}
+const noArtNight = pickNoArtNight();
 
 async function enterCard(page, night) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
