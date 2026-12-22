@@ -36,7 +36,24 @@
 
   let seed = $state(4);
   let awardedRun = -1;
-  let g: SignalState = $state(initSignal(4));
+  // RESUME (a11y/robustness audit 2026-12-22): a refresh used to lose the whole run. The run is saved
+  // while it is live and the key is REMOVED the moment it ends or restarts - nothing outlives the run.
+  const RUN_KEY = 'ember:signal:run';
+  const loadRun = (): { seed: number; g: SignalState } | null => {
+    try {
+      const raw = localStorage.getItem(RUN_KEY);
+      if (!raw) return null;
+      const v = JSON.parse(raw) as { seed?: number; g?: SignalState };
+      if (typeof v?.seed !== 'number' || !v.g) return null;
+      if (v.g.phase === 'end' || v.g.phase === 'intro') return null;
+      return { seed: v.seed, g: v.g };
+    } catch {
+      return null; // private mode / corrupt - fresh run, no state change
+    }
+  };
+  const resumed = loadRun();
+  let g: SignalState = $state(resumed?.g ?? initSignal(4));
+  if (resumed) seed = resumed.seed;
 
   const start = () => {
     awardedRun = -1;
@@ -57,6 +74,16 @@
     if (g.phase !== 'end' || awardedRun === seed) return;
     awardedRun = seed;
     oncomplete?.();
+  });
+
+  // Persist the live run; clear it when nothing is worth resuming.
+  $effect(() => {
+    try {
+      if (g.phase === 'end' || g.phase === 'intro') localStorage.removeItem(RUN_KEY);
+      else localStorage.setItem(RUN_KEY, JSON.stringify({ seed, g }));
+    } catch {
+      /* storage health: the run still works unsaved */
+    }
   });
 
   // Focus management across phases (a11y audit 2026-12-22): after a phase swap the focus
