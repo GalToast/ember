@@ -184,8 +184,8 @@
       <p class="goal" data-testid="stack-goal-line">{closingLine(stack)}</p>
       <p class="best" data-testid="stack-best">Best together streak: {stack.bestTogether}</p>
       <div class="actions mg-actions">
-        <button class="primary" type="button" data-testid="stack-again" onclick={start}>Again</button>
-        <button class="ghost" type="button" data-testid="stack-exit" onclick={onclose}>Back</button>
+        <button class="primary" type="button" data-testid="stack-back-night" onclick={onclose}>Back to the night</button>
+        <button class="ghost" type="button" data-testid="stack-again" onclick={start}>Again</button>
       </div>
     </main>
   {/if}
