@@ -62,7 +62,7 @@
   });
 
   /** Layout order: gentlest first, so the grid reads as a descent. */
-  const ORDER = ['spark', 'closer', 'slowburn', 'curious', 'afterdark', 'inferno', 'extreme'];
+  const ORDER = ['spark', 'closer', 'slowburn', 'curious', 'afterdark', 'inferno', 'extreme', 'mindfuck'];
   const rows = $derived(
     ORDER.map((id) => model.rows.find((r) => r.id === id)).filter(Boolean) as typeof model.rows,
   );
