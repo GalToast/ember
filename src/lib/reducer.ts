@@ -390,7 +390,16 @@ export function reducer(state: State, event: Event): State {
       // Pass-the-phone private draws are reducer transitions: count, draw index,
       // seen list, love balance and cardId change together, and the card is hidden
       // behind the private screen instead of the public play card.
-      const c = draw(
+      // Seeded authorship applies here exactly as in advanceNight (lib/seeds.ts):
+      // on its card number a seed REPLACES the normal draw, so a private draw can
+      // never starve a seed that is due.
+      const nextCardNumber = state.night.drawIndex + 1;
+      const seed = dueSeed(state.night.seeds, nextCardNumber);
+      const seeded = seed ? seedToCard(seed, nextCardNumber) : null;
+      const seeds = seeded
+        ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
+        : state.night.seeds;
+      const c = seeded ?? draw(
         state.night.mode,
         state.night.decks,
         state.persisted.retired,
@@ -400,8 +409,9 @@ export function reducer(state: State, event: Event): State {
       if (!c) return endNight(state);
       const night: NightState = {
         ...state.night,
+        seeds,
         count: state.night.count + 1,
-        drawIndex: state.night.drawIndex + 1,
+        drawIndex: nextCardNumber,
         seen: [...state.night.seen, c.id],
         cardId: c.id,
         // trackLove mutates the night it is given — copy the nested map so the input state stays pure

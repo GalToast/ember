@@ -112,6 +112,8 @@ async function main() {
     const fn = /function privateDone\(\)\s*\{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
     ok('privateDone dispatches PTP_DONE', fn.includes("dispatch({ type: 'PTP_DONE' })"), fn.slice(0, 240));
     ok('privateDone has no direct turn assignment', !fn.includes('night.turn ='), fn.slice(0, 240));
+    const np = /function nextPrivate\(\)\s*\{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
+    ok('nextPrivate honors seeded authorship (dueSeed)', np.includes('dueSeed('), np.slice(0, 240));
   }
 
   console.log(fails.length === 0 ? `\nPTP CURRENT FOCUSED PASS (${pass} checks)` : `\nPTP CURRENT FOCUSED FAIL (${fails.length})`);

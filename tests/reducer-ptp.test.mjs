@@ -105,6 +105,14 @@ async function main() {
     ok('PTP_NEXT: returns a new night object', next.night !== state.night);
   }
 
+  // 1b. PTP_NEXT honors seeded authorship: on its card number a seed replaces the draw
+  {
+    const state = baseState({ night: { drawIndex: 2, seeds: [{ who: 'a', wish: 'say it once', boundary: 'no cameras' }] } });
+    const next = reducer(state, { type: 'PTP_NEXT' });
+    eq('PTP_NEXT: due seed dealt instead of a normal card', next.screen.card?.id, 'seed-a-3');
+    eq('PTP_NEXT: seed marked with its card number', next.night.seeds?.[0]?.at, 3);
+  }
+
   // 2. PTP_NEXT from setup works too (no current-screen guard)
   {
     const state = baseState({ screen: { type: 'setup' }, night: { count: 5 } });

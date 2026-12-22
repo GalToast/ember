@@ -14,7 +14,7 @@
  * resume() never renders a stored card publicly.
  */
 import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying } from '../game.svelte';
-import { loadSeeds, clearSeeds, seedCardById, type Seed } from '../seeds';
+import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, type Card } from '../schema';
 import { swell } from '../audio.svelte';
 import { recordCardSeen, recordNightStart, recordSessionStart } from '../instrument/session-counters';
@@ -117,7 +117,17 @@ export function createNightLifecycle(host: NightHost) {
     }
 
     function nextPrivate() {
-      const c = draw(host.mode, host.decks, persisted.retired, night, undefined);
+      // Seeded authorship applies to private draws too (lib/seeds.ts): on its card
+      // number a seed REPLACES the normal draw, exactly as in the reducer's advanceNight.
+      const nextCardNumber = night.drawIndex + 1;
+      const seed = dueSeed(night.seeds, nextCardNumber);
+      let c: Card | null;
+      if (seed) {
+        c = seedToCard(seed, nextCardNumber);
+        night.seeds = (night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: c!.id } : s));
+      } else {
+        c = draw(host.mode, host.decks, persisted.retired, night, undefined);
+      }
       if (!c) { end(); return; }
       // Safeword gate (P0) for the private path — same rule as the reducer-held
       // night card: a level>=7 private card cannot deal until the word is set.
