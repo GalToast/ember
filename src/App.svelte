@@ -791,7 +791,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     {#if gateCardNow}
       {@render gatePrompt()}
     {:else}
-    <div class="cardzone">
+    <div class="cardzone" class:rel-open={relOpen}>
       <!-- Stack peek: the next card's edge, rising as you drag. Progress comes from
            Card's onprogress; it is 0 whenever no drag is active. -->
       <div class="stack-peek" aria-hidden="true" style="--peek:{Math.min(1, Math.abs(swipeProgress)).toFixed(2)}"></div>
@@ -1230,6 +1230,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        (a) safe centring: fall back to start when the item overflows;
        (b) let the card scroll internally instead of growing the row. */
   .cardzone { flex: 1; display: grid; place-items: safe center; min-height: 0; overflow: hidden; position: relative; }
+  /* While the release dialog is open it owns the interaction: the card scroll region must not intercept its buttons (release journey, 2026-12-22). */
+  .cardzone.rel-open { pointer-events: none; }
   .cardzone > :global(.card) { position: relative; z-index: 1; }
   .stack-peek {
     /* Absolutely positioned: as a grid sibling it changed the card row's sizing and
