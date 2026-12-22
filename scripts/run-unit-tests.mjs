@@ -61,6 +61,7 @@ export const UNIT_TESTS = [
   ['tests/release-reducer.test.mjs'],
   ['tests/resume-reducer.test.mjs'],
   ['tests/reducer-screen.test.mjs'],
+  ['tests/plan-writes-completeness.test.mjs'],
   ['tests/ptp-current-focused.test.mjs'],
   ['tests/reducer-ptp.test.mjs'],
   ['tests/check-suite-budgets.test.mjs'],
