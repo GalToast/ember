@@ -190,6 +190,7 @@ export function planWrites(
 			// persistNight() at the end of dispatch cannot overwrite the new word.
 			safeword: n.safeword,
 			gatedCard: n.gatedCard ?? null,
+			gatedFrom: n.gatedFrom ?? null,
 			// Recap slice 2: the reducer owns the keeper pick; mirror it or persistNight
 			// would write the night back without it (and the recap UI would never flip).
 			keeper: n.keeper ?? null,
