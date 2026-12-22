@@ -74,7 +74,7 @@
     <div class="panel mg-panel">
       <h1>Signal</h1>
       <CoachLine gameId="signal" />
-      <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets two of those dials and has to read the rest.</p>
+      <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets some of those dials and has to read the rest.</p>
       <p class="hint">You take turns being the one who is read. Only the dials they were not shown are scored.</p>
       <button class="primary mg-primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
     </div>
