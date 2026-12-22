@@ -317,6 +317,7 @@
         This phone isn't saving Ember data right now (private mode or storage full) — tonight won't be here after a reload. Export everything below and keep the file somewhere private.
       </p>
     {/if}
+    <h2 class="sec-h">On this phone</h2>
     <div class="diag" data-testid="privacy-diagnostics">
       <p class="dim" data-testid="diag-saving">Saving on this phone: {$storageHealth.failed ? 'failing right now — export below' : 'ok'}</p>
       <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
@@ -327,6 +328,7 @@
         <p class="dim" data-testid="diag-comprehension">First-night coach: seen {comp.coachSeen} · dismissed {comp.coachDismissed}{#if comp.strikeToggles} · strike-outs set {comp.strikeToggles}{/if}{#if comp.installPromptShown} · install prompts {comp.installPromptShown} (accepted {comp.installAccepted}){/if}</p>
       {/if}
     </div>
+    <h2 class="sec-h">What's stored</h2>
     <div class="diag" data-testid="privacy-inventory">
       <p class="dim">Stored on this phone (ember.* keys only — values stay here): {privacyInventory.length} {privacyInventory.length === 1 ? 'key' : 'keys'}</p>
       {#if inventoryRows.length === 0}
@@ -345,12 +347,15 @@
         <button class="btn btn-ghost" data-testid="privacy-themes-clear" onclick={clearThemeRecord}>Clear themes</button>
       </div>
     {/if}
+    <h2 class="sec-h">What leaves this phone</h2>
     <p class="dim">Names, nights, custom cards, wishes, boundaries, and the current night stay in this browser’s local storage. Ember has no account and no cloud sync. Local storage is not encrypted at rest.</p>
+    <h2 class="sec-h">Controls</h2>
     <label class="secure-toggle">
       <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
       <span><strong>Block screenshots and recents previews</strong><small>Android app only. Uses FLAG_SECURE on this device.</small></span>
     </label>
     <div class="actions">
+      <h2 class="sec-h">Take it with you</h2>
       <button class="btn primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
       <label class="btn ghost import">
         Import everything
@@ -433,6 +438,7 @@
   .import-confirm p { margin: 0; font-size: 14px; line-height: 1.45; }
   .import-confirm .keys { font-size: 12px; word-break: break-word; }
   .storage-warning { color: var(--p2); font-size: 14px; font-weight: 700; margin: 0; line-height: 1.45; }
+  .sec-h { margin: 18px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); cursor: pointer; }
   .secure-toggle input { margin-top: 4px; accent-color: var(--ember); }
   .secure-toggle span { display: flex; flex-direction: column; gap: 4px; }
