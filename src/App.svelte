@@ -206,6 +206,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // (hover on desktop, tap on touch); the card itself never fades.
   // Stage/peek state machine lives in ./lib/engine/stage-peek.svelte (#18 seam-2).
   let skips = $state(6);
+  let swipeProgress = $state(0);
   let count = $state(0);
   let landing = $state(false);
   /* #4: whether the landing's "Keep playing" escape is true — the reducer probes the same draw
@@ -426,6 +427,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     dispatch({ type: 'SKIP' });
   }
 
+  /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
+  function onKey(e: KeyboardEvent) {
+    if (screen !== 'play' || !card || night.gatedCard) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); skip(); }
+  }
+
   function spendToken() {
     // spend the CURRENT player's token: their next card is a request they issue —
     // the draw engine serves it, and the card plays with request framing while skip/soften stay available.
@@ -622,6 +633,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{lifecycle.state.gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
   </div>
 {/snippet}
+<svelte:window onkeydown={onKey} />
+
 {#if !ageOk}
   <AgeGate onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />
 {:else if screen === 'setup'}
@@ -752,8 +765,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {@render gatePrompt()}
     {:else}
     <div class="cardzone">
+      <!-- Stack peek: the next card's edge, rising as you drag. Progress comes from
+           Card's onprogress; it is 0 whenever no drag is active. -->
+      <div class="stack-peek" aria-hidden="true" style="--peek:{Math.min(1, Math.abs(swipeProgress)).toFixed(2)}"></div>
       {#key card.id}
-        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
+        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} onprogress={(p) => (swipeProgress = p)} />
       {/key}
     </div>
     {/if}
@@ -1176,7 +1192,25 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      Two-part fix, because alignment alone cannot help content that is simply too tall:
        (a) safe centring: fall back to start when the item overflows;
        (b) let the card scroll internally instead of growing the row. */
-  .cardzone { flex: 1; display: grid; place-items: safe center; min-height: 0; overflow: hidden; }
+  .cardzone { flex: 1; display: grid; place-items: safe center; min-height: 0; overflow: hidden; position: relative; }
+  .cardzone > :global(.card) { position: relative; z-index: 1; }
+  .stack-peek {
+    /* Absolutely positioned: as a grid sibling it changed the card row's sizing and
+       pushed the speak panel 19px into overflow (card-fit journey caught it). */
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(92vw, 68vmin);
+    height: 100%;
+    max-height: 100%;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--edge);
+    background: var(--glass-strong, rgba(255, 255, 255, 0.05));
+    transform: translateY(calc(10px - 10px * var(--peek))) scale(calc(0.94 + 0.05 * var(--peek)));
+    opacity: calc(0.3 + 0.5 * var(--peek));
+    pointer-events: none;
+    z-index: 0;
+  }
   .cardzone > :global(*) { max-height: 100%; }
   /* S23 play-test defect 3 (2026-11-10): quiet undo for the irreversible retire action.
      A modal would interrupt the moment (the wrong fix in this context); a 6s inline bar with a

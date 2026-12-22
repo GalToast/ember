@@ -30,6 +30,7 @@
     /** D2: this card was dealt as a minigame award — CardMeta shows the quiet framing line */
     award = false,
     onSwipe,
+    onprogress,
   }: {
     card: Card;
     playerColor: 'p1' | 'p2';
@@ -44,6 +45,8 @@
     remainingSeconds?: number;
     onRemaining?: (seconds: number) => void;
     onSwipe?: (dir: 'next' | 'skip') => void;
+    /** Signed drag progress (-1..1) for the stack-peek layer behind the card. */
+    onprogress?: (p: number) => void;
   } = $props();
 
   const isSoft = $derived(soft === true);
@@ -144,6 +147,7 @@
   let lastT = 0;
   let vx = 0;
   let crossed = false;
+  let activePointer: number | null = null;
 
   function down(e: PointerEvent) {
     if (fly !== 'none') return;
@@ -151,6 +155,10 @@
     // for tilt/tap, not a swipe — capturing it here would retarget the click away
     // from the art button and kill tap-to-stage. Swiping from the text still works.
     if ((e.target as HTMLElement).closest?.('[data-testid="card-art-open"], .art-stage')) return;
+    // Multi-touch: only the first pointer owns the drag. A second finger landing
+    // mid-swipe used to hijack the coordinates.
+    if (activePointer !== null) return;
+    activePointer = e.pointerId;
     dragging = true;
     settling = false;
     crossed = false;
@@ -163,31 +171,40 @@
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
-    if (!dragging) return;
-    const nx = e.clientX - startX;
+    if (!dragging || e.pointerId !== activePointer) return;
+    const raw = e.clientX - startX;
     const ny = e.clientY - startY;
     // vertical intent → hand the gesture back to native scrolling
-    if (Math.abs(ny) > Math.abs(nx) && Math.abs(ny) > 14) {
+    if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14) {
       dragging = false;
       dx = 0;
+      activePointer = null;
       return;
     }
+    // Rubber-band past 60% of the viewport: the drag resists instead of following
+    // 1:1, so the fling reads as released tension rather than a slide.
+    const limit = innerWidth * 0.6;
+    const nx = Math.abs(raw) <= limit ? raw : Math.sign(raw) * (limit + (Math.abs(raw) - limit) * 0.35);
     const now = performance.now();
     if (lastT) vx = (e.clientX - lastX) / Math.max(1, now - lastT);
     lastX = e.clientX;
     lastT = now;
     dx = nx;
+    onprogress?.(Math.max(-1, Math.min(1, nx / (innerWidth * 0.6))));
     // one light tick when the swipe becomes a real decision
     if (!crossed && Math.abs(nx) >= THRESHOLD) { crossed = true; haptics.tap(); }
   }
-  function up() {
+  function up(e?: PointerEvent) {
     if (!dragging) return;
+    if (e && e.pointerId !== activePointer) return;
     dragging = false;
+    activePointer = null;
     const fling = Math.abs(vx) > 0.5 && Math.abs(dx) > 40;
     if (dx > THRESHOLD || (fling && vx > 0)) flyCard('right');
     else if (dx < -THRESHOLD || (fling && vx < 0)) flyCard('left');
     else { settling = true; dx = 0; setTimeout(() => (settling = false), 280); }
     vx = 0;
+    onprogress?.(0);
   }
   function flyCard(dir: 'right' | 'left') {
     fly = dir;
