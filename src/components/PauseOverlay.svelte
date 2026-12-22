@@ -26,10 +26,10 @@
   <div class="pause-card glass">
     <h2 class="display">Take your time.</h2>
     <p class="dim">The cards and timers are paused. Nothing moves until you’re ready.</p>
-    <!-- UI audit 2026-12-10 #9: the night's economy (request tokens, the release) had no
-         on-device explanation — only title tooltips, which do not exist on touch. The pause
-         screen is the night's manual: the dock legend lives here, at zero play-screen cost. -->
-    <p class="pause-legend dim">your dock — soften · skip · games · next · more (request, never again, end)</p>
+    <!-- UI audit 2026-12-10 #9 asked for the night's economy to be explained on-device.
+         The dock legend used to live here as prose; the dock sheet now labels every action
+         (Request / Never again / End) and the top bar shows the tokens and the release, so
+         the pause screen no longer repeats it. -->
     <div class="pause-recap" data-testid="pause-recap">
       {#if recapArc}
         <svg class="heat-arc" viewBox="0 0 280 44" preserveAspectRatio="none" role="img" aria-label={`heat across ${recapArc.points.length} card${recapArc.points.length === 1 ? '' : 's'} played tonight`} data-testid="pause-heat-arc" data-points={recapArc.points.length}>
@@ -79,7 +79,6 @@
   .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(18px); }
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }
-  .pause-legend { font-size: 11.5px; letter-spacing: 0.04em; }
   .pause-recap { display: flex; flex-direction: column; gap: 10px; }
   .heat-arc { width: 100%; height: 44px; overflow: visible; }
   .kept-row { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
