@@ -27,5 +27,9 @@ export function showUpdatePrompt(reg: { waiting?: { postMessage: (m: unknown) =>
   dismiss.addEventListener('click', () => el.remove());
   el.append(text, reload, dismiss);
   document.body.appendChild(el);
+  // Sit ABOVE the bottom nav instead of over it: measure it (the dock wraps to two rows
+  // at phone widths), so Reload never covers Prev/Next or the dock's own buttons.
+  const nav = document.querySelector('nav');
+  el.style.bottom = `${Math.round(nav?.getBoundingClientRect().height ?? 64) + 16}px`;
 }
 
