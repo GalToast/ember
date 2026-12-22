@@ -39,7 +39,7 @@
   const holderName = $derived(holder === 'a' ? (names.a || 'you') : (names.b || 'you'));
   const otherName = $derived(holder === 'a' ? (names.b || 'them') : (names.a || 'them'));
   const canSeal = $derived(wish.trim().length >= 4);
-  const sealReason = $derived(!canSeal ? 'Wish must be at least 4 characters' : '');
+  const sealReason = $derived(wish.trim().length > 0 && !canSeal ? 'Wish must be at least 4 characters' : '');
 
   function seal() {
     if (!canSeal) return;
