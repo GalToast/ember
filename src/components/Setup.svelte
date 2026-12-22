@@ -128,9 +128,6 @@
   // offered Inferno — setMode overwrites `decks`, toggleDeck edits it: two controls, one
   // state, no stated order. The vibe tiles now own that order and say so.
   let advancedOpen = $state(false);
-  // Two-beat fresh flow (design lab 2026-12-22): names first, then the night's settings.
-  // A resumed night keeps the single-screen flow.
-  let step = $state<'who' | 'how'>('who');
   const vibeDecks = $derived(decksFor(mode));
   // A first-load selection is the vibe's NON-ADULT default (audit 2026-12-14 #4):
   // that is still "Tonight:", not "Your decks" — overrides differ from BOTH the
@@ -216,13 +213,6 @@
   <EmberBackdrop strength={0.22} />
   <SetupHeader bind:names {resumeLabel} bind:showFreshForm {onResume} {onRestart} />
 
-  {#if (!resumeLabel || showFreshForm) && step === 'who'}
-  <!-- Beat 1 of the fresh flow: the names are the only question on this screen. -->
-  <p class="beat-hint dim">Two names. That&rsquo;s the only thing this asks.</p>
-  <button class="btn btn-primary beat-continue" disabled={!names.a?.trim() || !names.b?.trim()}
-          onclick={() => (step = 'how')} data-testid="setup-continue">Continue</button>
-  {:else}
-
   {#if !resumeLabel || showFreshForm}
 
   <!-- ITEM 1: ONE primary selector. The vibe tiles choose the content; the deck pills are
@@ -285,11 +275,6 @@
       <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
     </button>
   </div>
-
-  {#if !resumeLabel || showFreshForm}
-    <button class="linkbtn setup-back" onclick={() => (step = 'who')} data-testid="setup-back">Back to names</button>
-  {/if}
-  {/if}
 
 </div>
 
@@ -561,8 +546,4 @@
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
     .more > .browse-btn { scroll-snap-align: start; }
   }
-  /* Two-beat flow */
-  .beat-hint { text-align: center; margin: 28px 10px 6px; font-size: 13px; }
-  .beat-continue { width: min(92vw, 420px); margin: 6px auto 0; }
-  .setup-back { display: block; margin: 12px auto 0; }
 </style>
