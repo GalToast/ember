@@ -26,7 +26,7 @@
       {/if}
     </button>
     <!-- ember thread: echo of the connecting line, visible in splash -->
-    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
+    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 28px; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
       <defs>
         <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stop-color="var(--p1)" />
