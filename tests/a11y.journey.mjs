@@ -176,11 +176,11 @@ async function settled(page, fn, ms = 3000) {
   check('focused control shows a visible focus ring', ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 1, JSON.stringify(ring));
   // stage first-entry hint appears (top50-v2 #29): entering stage mode shows the
   // one-time hint naming how fading chrome returns.
-  await page.getByLabel('Fullscreen').click();
+  await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
   await page.locator('.stage-hint').first().waitFor({ state: 'visible', timeout: 5000 });
   const hintCount = await page.locator('.stage-hint').count();
   check('stage first-entry hint shows', hintCount === 1 && /tap the stage/i.test((await page.locator('.stage-hint').textContent()) || ''));
-  await page.getByLabel('Fullscreen').click(); // exit stage
+  await page.getByRole('button', { name: 'Fullscreen', exact: true }).click(); // exit stage
   await page.locator('.stage-hint').first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
 
   // 4b. card surface itself (audit 2026-12-15: Card.svelte aria inventory was 2 hits —

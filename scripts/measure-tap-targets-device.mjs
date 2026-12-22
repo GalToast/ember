@@ -30,11 +30,25 @@ const expr = `(() => {
     // for a checkbox wrapped in a label, the LABEL is the hit area — report the wrapper size too
     const wrap = el.closest('label');
     const wr = wrap ? wrap.getBoundingClientRect() : null;
+    // A hit area can be expanded by an absolutely-positioned ::after (the release star and the
+    // coach dismiss both do exactly that). The element rect alone would then UNDER-report the
+    // real touch target and flag a fixed control as broken.
+    let aw = r.width, ah = r.height;
+    const af = getComputedStyle(el, '::after');
+    if (af && af.content && af.content !== 'none' && af.position === 'absolute') {
+      const t = parseFloat(af.top), l = parseFloat(af.left), rr = parseFloat(af.right), b = parseFloat(af.bottom);
+      if ([t, l, rr, b].every((v) => !Number.isNaN(v))) {
+        aw = Math.max(aw, r.width - l - rr);
+        ah = Math.max(ah, r.height - t - b);
+      }
+    }
     out.push({
       tag: el.tagName.toLowerCase(),
       label,
-      w: Math.round(r.width * 10) / 10,
-      h: Math.round(r.height * 10) / 10,
+      w: Math.round(aw * 10) / 10,
+      h: Math.round(ah * 10) / 10,
+      rectW: Math.round(r.width * 10) / 10,
+      rectH: Math.round(r.height * 10) / 10,
       wrapW: wr ? Math.round(wr.width * 10) / 10 : null,
       wrapH: wr ? Math.round(wr.height * 10) / 10 : null,
     });
