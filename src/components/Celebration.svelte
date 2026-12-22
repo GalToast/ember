@@ -328,6 +328,11 @@
     padding: clamp(26px, 4.6vmin, 52px);
     display: flex; flex-direction: column; align-items: center;
     gap: clamp(12px, 2.2vmin, 22px); text-align: center;
+    /* The ambient Mesh orb sits BEHIND the panel, but .glass is only 4.5% white, so the
+       orange blob bled through and the dim recap text became unreadable (probe 2026-12-22:
+       div.orb 722x722 under .wrap z=1 - a contrast problem, not a stacking one). A real
+       dark base keeps the warmth while the text stays legible over any background. */
+    background: color-mix(in srgb, #140d12 80%, transparent);
     box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
