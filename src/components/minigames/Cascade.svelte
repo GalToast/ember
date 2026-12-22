@@ -175,7 +175,7 @@
       <p class="beat-line">{run.lastBeat.event.text}</p>
       <div class="beat-choices">
         <span class="pick" data-testid="cascade-beat-a">{run.lastBeat.event.options[run.lastBeat.a ?? 0]}</span>
-        <span class="mark" class:same={run.lastBeat.matched}>{run.lastBeat.matched ? '✓' : '✗'}</span>
+        <span class="mark" class:same={run.lastBeat.matched}>{run.lastBeat.matched ? '✓' : '✗'}<span class="sr-only">{run.lastBeat.matched ? 'you matched' : 'you split'}</span></span>
         <span class="pick" data-testid="cascade-beat-b">{run.lastBeat.event.options[run.lastBeat.b ?? 1]}</span>
       </div>
       <p class="beat-verdict">{run.lastBeat.matched ? 'the same' : 'not the same'}</p>
@@ -190,8 +190,9 @@
         <p class="anchor" data-testid="cascade-anchor">{anchorLine(finish.anchors)}</p>
       {/if}
       <div class="actions mg-actions">
-        <button class="begin" type="button" data-testid="cascade-again" onclick={start}>Again</button>
-        <button class="exit2 mg-ghost" type="button" onclick={onclose}>Back to the games</button>
+        <!-- the night is the payoff: returning to it is the primary action, replaying the game is not -->
+        <button class="begin" type="button" data-testid="cascade-back-night" onclick={onclose}>Back to the night</button>
+        <button class="exit2 mg-ghost" type="button" data-testid="cascade-again" onclick={start}>Again</button>
       </div>
     </div>
   {/if}
