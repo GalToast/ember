@@ -1029,7 +1029,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
-  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: none; }
+  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
+     row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
+     full row at phone widths is deterministic - no width assumption can collide. */
+  @media (max-width: 420px) {
+    .turn-ind { flex: 1 1 100%; order: 9; text-align: center; white-space: normal; overflow: visible; }
+    /* The label is the widest thing in a 360px row and painted over the skips tally
+       (device 2026-12-22). The star keeps its title/aria and the popover explains it. */
+    .rel-lbl { display: none; }
+  }
   .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
   .skips-lbl {
     font-size: 11px;
@@ -1048,7 +1057,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     background: var(--ember-soft);
     box-shadow: 0 0 6px rgba(255, 179, 92, 0.45);
   }
-  .tokens { display: inline-flex; gap: 6px; align-items: center; }
+  .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
   .tk {
     min-width: 22px; height: 22px; padding: 0 5px;
     display: grid; place-items: center;

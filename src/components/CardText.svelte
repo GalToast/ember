@@ -79,6 +79,9 @@
     line-height: 1.16;
     text-wrap: pretty;
     overflow-wrap: break-word;
+    /* Prefer real hyphenation opportunities over an arbitrary mid-word break
+       (device 2026-12-22: "thunderstorm-and-candles" split as "thunderstor|m-and-"). */
+    hyphens: auto;
     width: 100%;
   }
   .textscroll {
