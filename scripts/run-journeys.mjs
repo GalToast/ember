@@ -214,7 +214,9 @@ const timeouts = [];
 const SUITE_TIMEOUT_MS = Number(process.env.JOURNEY_TIMEOUT_MS || 300000);
 for (const f of files) {
   const t0 = Date.now();
-  const r = spawnSync('node', [`tests/${f}`], { stdio: 'inherit', timeout: SUITE_TIMEOUT_MS });
+  // Pass BASE explicitly: a child that fell back to the default port hit a stale
+  // preview and rendered a blank page (a11y, 2026-12-23). BASE wins over PREVIEW_PORT.
+  const r = spawnSync('node', [`tests/${f}`], { stdio: 'inherit', timeout: SUITE_TIMEOUT_MS, env: { ...process.env, BASE: BASE_URL } });
   const wall = (Date.now() - t0) / 1000;
   timings.push({ f, wall });
   if (r.status === SKIP_CODE) {
