@@ -62,6 +62,8 @@ check('the rating is fed back to the writer', (await text('cr-last-rating')).inc
 check('the rater becomes the next writer', /player two/i.test(await text('cr-who')), await text('cr-who'));
 
 // ---- the second exchange flips the turn back ----------------------------------------------------
+// The component debounces accidental double-submits for 300 ms; this is a new line, so wait past it.
+await page.waitForTimeout(350);
 await page.locator('[data-testid="cr-input"] textarea').fill('You make ordinary evenings feel like a plan.');
 await page.getByTestId('cr-submit').click();
 await page.getByTestId('cr-veil').waitFor({ timeout: 4000 });
