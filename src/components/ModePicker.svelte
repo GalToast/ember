@@ -63,16 +63,16 @@
       {#each MODES as m (m.id)}
         <button
           class="mode"
-          class:on={mode === m.id}
+          class:on={mode === m.id && !customDecks}
           class:deep={m.id === 'extreme' || m.id === 'mindfuck'}
           data-mode={m.id}
           data-testid="mode-{m.id}"
-          aria-pressed={mode === m.id}
+          aria-pressed={mode === m.id && !customDecks}
           onclick={() => selectVibe(m)}
         >
           <span class="m-top">
             <span class="m-name">{m.name}</span>
-            {#if mode === m.id}<span class="m-check" aria-hidden="true">✓</span>{/if}
+            {#if mode === m.id && !customDecks}<span class="m-check" aria-hidden="true">✓</span>{/if}
           </span>
           <span class="m-blurb dim">{m.blurb}</span>
         </button>
