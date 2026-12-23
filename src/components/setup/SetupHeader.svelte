@@ -90,14 +90,14 @@
        does not lose the role when the visible label changes to a name. -->
   <div class="nfield">
     <label class="plabel p1" for="name-a">
-      <span class="dot p1"></span><span class="pname">{names.a.trim() || 'Player one'}</span>
+      <span class="dot p1"></span><span class="pname">You</span>
     </label>
     <input id="name-a" data-testid="name-a" type="text" class="p1" placeholder="Your name" maxlength="14" aria-label="Your name (player one)" bind:value={names.a} />
   </div>
   <div class="amp display">&</div>
   <div class="nfield">
     <label class="plabel p2" for="name-b">
-      <span class="pname">{names.b.trim() || 'Player two'}</span><span class="dot p2"></span>
+      <span class="pname">Them</span><span class="dot p2"></span>
     </label>
     <input id="name-b" data-testid="name-b" type="text" class="p2" placeholder="Their name" maxlength="14" aria-label="Their name (player two)" bind:value={names.b} />
   </div>
