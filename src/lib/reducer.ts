@@ -56,7 +56,7 @@ function wheelDrawOpts(
   };
 }
 
-function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): State {
+function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[] }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
   // shape as any other card and carries no author badge — the finale names the
@@ -351,9 +351,9 @@ export function reducer(state: State, event: Event): State {
           retired: state.persisted.retired,
           seen: started.night.seen ?? [],
         });
-        if (opts) return advanceNight(started, undefined, opts);
+        if (opts) return advanceNight(started, undefined, event.boost?.length ? { ...opts, boost: event.boost } : opts);
       }
-      return advanceNight(started);
+      return advanceNight(started, undefined, event.boost?.length ? { boost: event.boost } : undefined);
     }
 
     case 'NEXT':
