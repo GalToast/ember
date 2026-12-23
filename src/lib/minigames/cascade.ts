@@ -21,8 +21,8 @@ export type Category = 'money' | 'family' | 'time' | 'mess' | 'play' | 'work';
  * Every option carries a STAKE. This is the difference between a coin flip and a decision: before stakes, both
  * options were free and matching was always correct, so the only question was "what will they press".
  *
- *  safe — matching grows the chain by one and restores nothing. Splitting still costs a thread.
- *  bold — matching grows the chain by TWO and gives a thread back. Splitting costs the same single thread.
+ *  safe — matching grows the chain by one and restores nothing. Splitting costs 1 thread if both picks are safe.
+ *  bold — matching grows the chain by TWO and gives a thread back. Splitting costs 2 threads if at least one pick is bold.
  *
  * So bold is only right when you think you are both going bold, and a pair that always plays safe bleeds threads
  * it can never earn back. That is the tension the game was missing.
@@ -194,7 +194,7 @@ export function tap(state: CascadeState, player: 'a' | 'b', option: 0 | 1): Casc
 /**
  * Advance the clock. The window closing resolves the event:
  *  - both picked the same option → chain + 1, thread restored by one (max 3)
- *  - they diverged → chain 0, thread - 1, and the divergence is recorded as a fragment
+ *  - they diverged → chain 0, thread - 1 if both picks are safe, -2 if at least one pick is bold, and the divergence is recorded as a fragment
  *  - nobody answered in time → chain 0, thread - 1 (the pair went quiet, which is also a miss)
  * The run ends when the thread hits 0 or the event cap is reached.
  */
@@ -226,11 +226,14 @@ export function advance(
     if (bold) thread = Math.min(START_THREAD, thread + 1);
   } else {
     chain = 0;
-    thread -= 1;
     if (a !== null && b !== null) {
+      const bold = state.current.stakes[a] === 'bold' || state.current.stakes[b] === 'bold';
+      thread -= bold ? 2 : 1;
       const key = `${state.current.category}:${a}`;
       divergences = [...divergences, key];
       split = { ...split, [state.current.category]: split[state.current.category] + 1 };
+    } else {
+      thread -= 1;
     }
   }
 

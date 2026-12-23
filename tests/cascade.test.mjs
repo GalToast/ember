@@ -106,10 +106,11 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
 // ---- divergence: chain dies, thread pays, fragment recorded -----------------------------
 {
   let s = begin(initRun(), 5);
-  const cat = s.current.category;
-  s = step(s, 0, 1);
+  const safeEvent = EVENTS.find((e) => e.stakes[0] === 'safe');
+  const cat = safeEvent.category;
+  s = step({ ...s, current: safeEvent }, 0, 1);
   check('a split resets the chain', s.chain === 0, s.chain);
-  check('a split costs a thread', s.thread === START_THREAD - 1, s.thread);
+  check('a split costs two threads', s.thread === START_THREAD - 2, s.thread);
   check('the split is recorded under its category', s.split[cat] === 1, s.split);
   check('the divergence key is category:choice', s.divergences[0].startsWith(`${cat}:`), s.divergences);
 }
@@ -126,14 +127,23 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   let s = begin(initRun(), 11);
   s = step(s, 0, 1);
   s = step(s, 1, 0);
-  check('two splits leave one thread', s.thread === 1, s.thread);
-  check('the run is still live after the beat', s.phase === 'run' && s.won === false);
-  const beat3 = resolve(s, 0, 1);
-  check('the third split lands in a beat, not an end', beat3.phase === 'beat', beat3.phase);
-  const ended = endBeat(beat3, 11);
-  check('closing that beat ends the run', ended.phase === 'result', ended.phase);
-  check('and it is a loss', ended.won === false, ended.won);
-  check('no event is left on the table', ended.current === null);
+  check('two splits leave no thread and end the run', s.thread <= 0 && s.phase === 'result', { thread: s.thread, phase: s.phase });
+  check('the run is lost', s.won === false, s.won);
+  check('no event is left on the table', s.current === null, s.current);
+}
+
+// ---- boundary thread cost for bold split -------------------------------------------------------
+{
+  let s = begin(initRun(), 13);
+  s.thread = 1;
+  const safeEvent = EVENTS.find((e) => e.stakes[0] === 'safe');
+  s = step({ ...s, current: safeEvent }, 0, 1);
+  check('bold split from 1 thread ends run', s.thread <= 0 && s.phase === 'result', { thread: s.thread, phase: s.phase });
+
+  s = begin(initRun(), 14);
+  s.thread = 2;
+  s = step({ ...s, current: safeEvent }, 0, 1);
+  check('bold split from 2 threads ends run', s.thread <= 0 && s.phase === 'result', { thread: s.thread, phase: s.phase });
 }
 
 // ---- one tap per player per event ---------------------------------------------------------
