@@ -27,7 +27,7 @@ export function fitFloorForHeight(innerHeightPx: number, hasArt = false): number
   // 600, not 500 (2026-12-22 UI audit): at 320x568 the card hit the 0.68 floor with a long
   // prompt still clipped, leaving hidden scroll as the only way to read a sentence. One more
   // shrink notch is preferable to a mid-sentence cut; the scroll fallback still exists below.
-  return hasArt || innerHeightPx < 600 ? 0.54 : 0.68;
+  return hasArt || innerHeightPx < 700 ? 0.54 : 0.68;
 }
 
 /**

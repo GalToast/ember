@@ -145,7 +145,18 @@ const box = (page, sel) => page.evaluate((s) => {
   await ctx1.close();
 
   // ---- Surface 2: play card (seeded night, card-fit pattern) ----
-  const ctx2 = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  // Front B (10/10 sequence 1825): the fit residual was only asserted leniently. Run the
+  // card surface at three sizes and PIN textscroll scrollHeight == clientHeight where the
+  // audit measured hidden overflow (360x640 ~67px, 390x844 ~35px).
+  const VPS = [
+    { width: 360, height: 780, strict: false },
+    { width: 360, height: 640, strict: true },
+    { width: 390, height: 844, strict: true },
+  ];
+  // CARD_VP=360x640 lets a developer isolate one size while debugging; CI runs all three.
+  for (const vp of (process.env.CARD_VP ? VPS.filter((v) => `${v.width}x${v.height}` === process.env.CARD_VP) : VPS)) {
+  const tag = `${vp.width}x${vp.height}`;
+  const ctx2 = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
   const p2 = await ctx2.newPage();
   p2.on('pageerror', (e) => errors.push('card pageerror: ' + e.message));
   await p2.goto(BASE, { waitUntil: 'networkidle' });
@@ -157,7 +168,7 @@ const box = (page, sel) => page.evaluate((s) => {
       retired: []
     }));
     localStorage.setItem('ember.night', JSON.stringify({
-      mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-006', count: 1,
+      mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-091', count: 1,
       skips: 6, seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -1,
       safeword: '', landing: false, heatCeiling: 6,
       tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }
@@ -175,9 +186,9 @@ const box = (page, sel) => page.evaluate((s) => {
     const ts = document.querySelector('.textscroll');
     return card && ts ? ts.getBoundingClientRect().bottom <= card.bottom + 2 : null;
   });
-  check('card: control at 1.0 textscroll inside card bounds', baseGeo === true);
+  check(tag + ' card: control at 1.0 textscroll inside card bounds', baseGeo === true);
   const scaled2 = await applyFontScale(p2);
-  check('card: font-scale applied to elements', scaled2 > 100, scaled2 + ' elements');
+  check(tag + ' card: font-scale applied to elements', scaled2 > 100, scaled2 + ' elements');
   // The fit loop runs after a font-scale change: wait for the card/textscroll
   // geometry to stop changing (and for fonts to be ready) instead of a fixed 700ms.
   await p2.evaluate(() => document.fonts?.ready).catch(() => {});
@@ -189,7 +200,11 @@ const box = (page, sel) => page.evaluate((s) => {
     else { window.__fsLast = now; window.__fsStable = 0; }
     return window.__fsStable >= 10;
   }, null, { timeout: 10000, polling: 50 }).catch(() => {});
-  check('card: no horizontal overflow at 1.3', (await hOverflow(p2)) <= 1,
+  // The fit effect listens for resize; the 1.3 emulation mutates styles without one, so ask
+  // for the refit before judging geometry (otherwise --fit is stale and the pin is an artifact).
+  await p2.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await p2.waitForTimeout(400);
+  check(tag + ' card: no horizontal overflow at 1.3', (await hOverflow(p2)) <= 1,
     'overflow=' + (await hOverflow(p2)) + 'px');
   const geo = await p2.evaluate(() => {
     const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
@@ -220,13 +235,17 @@ const box = (page, sel) => page.evaluate((s) => {
   // means 'scrolls inside the card', not 'clipped'. The regression class this pin was born for
   // is the panel OUTGROWING the card (129px pre-fix -> tsInCard false). So: pass if it fits /
   // fit-compensated, or the panel is inside the card and scrolls at most ~2 lines.
-  check('card: prompt fits, is fit-compensated, or scrolls inside the card at 1.3',
+  check(tag + ' card: prompt fits, is fit-compensated, or scrolls inside the card at 1.3',
     geo.tsGap <= 4 || (geo.fitVar !== '' && parseFloat(geo.fitVar) < 1) || (geo.tsInCard === true && geo.tsGap <= 60),
     `gap=${geo.tsGap}px fit=${geo.fitVar || 'n/a'} tsInCard=${geo.tsInCard}`);
-  check('card: textscroll inside card bounds at 1.3', geo.tsInCard === true,
+  // Front B pin (10/10 sequence 1825): at the audited sizes the prompt must FULLY fit -
+  // no hidden overflow behind the scroll region.
+  if (vp.strict) check(tag + ' card: textscroll fully fits (scrollHeight == clientHeight)', geo.tsGap === 0, `gap=${geo.tsGap}px`);
+  check(tag + ' card: textscroll inside card bounds at 1.3', geo.tsInCard === true,
     JSON.stringify(geo));
-  check('card: safeword strip does not overlap prompt at 1.3', geo.swOverlap === false);
+  check(tag + ' card: safeword strip does not overlap prompt at 1.3', geo.swOverlap === false);
   await ctx2.close();
+  }
 
   // ---- Surface 3: Setup landscape 780x360 at 1.3, Extreme vibe ----
   // Pins the S22 follow-up defects: the 480px .picker slid under the right-column Start button,

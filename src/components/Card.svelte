@@ -493,8 +493,8 @@
      in-flow badge and 14px gaps filled the whole card and left the prompt 0px (makeover audit
      2026-12-23). Compact the chrome: badge out of flow (same recipe as landscape), smaller
      band, tighter padding/gaps. The prompt keeps the freed height. */
-  @media (max-height: 600px) and (orientation: portrait) {
-    .card { padding: 10px 12px; gap: 5px; }
+  @media (max-height: 700px) and (orientation: portrait) {
+    .card { padding: 8px 10px; gap: 4px; }
     /* Short-screen layout: the prompt is the product. Drop the motif/art band and closed-deck
        stamp entirely (they cost 48-72px + a gap), as proposed in pi-main's card audit addendum 2
        (2026-12-23); the badge stays in flow so it never covers the meta row. */
