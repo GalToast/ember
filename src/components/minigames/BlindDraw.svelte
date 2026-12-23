@@ -40,7 +40,7 @@
   let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   // The seed is injectable so a journey can pin the run (window.__blindSeed) instead of racing Math.random.
-  const rollSeed = () => (typeof (globalThis as { __blindSeed?: number }).__blindSeed === 'number' ? (globalThis as { __blindSeed: number }).__blindSeed : Math.floor(Math.random() * 1000));
+  const rollSeed = () => { const g = globalThis as unknown as { __blindSeed?: number }; return typeof g.__blindSeed === 'number' ? g.__blindSeed : Math.floor(Math.random() * 1000); };
   let round: Round = $state(initRound(rollSeed()));
   let draft: Stroke = $state([]);
   let drawing = $state(false);
