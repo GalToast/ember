@@ -104,7 +104,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       state.night,
       except,
       state.persisted.custom ?? [],
-      { minLevel: opts.minLevel },
+      { minLevel: opts.minLevel, boost: opts.boost },
     );
   }
   if (!c) return endNight(state);
@@ -351,8 +351,10 @@ export function reducer(state: State, event: Event): State {
           retired: state.persisted.retired,
           seen: started.night.seen ?? [],
         });
-        if (opts) return advanceNight(started, undefined, event.boost?.length ? { ...opts, boost: event.boost } : opts);
+        if (opts) return advanceNight(started, undefined, { ...opts, boost: event.boost });
       }
+      // Cascade carry: the lifecycle read the record once and passed promoted
+      // anchors as boost; it leans this first deal only, never the whole night.
       return advanceNight(started, undefined, event.boost?.length ? { boost: event.boost } : undefined);
     }
 

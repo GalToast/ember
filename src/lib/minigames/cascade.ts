@@ -307,25 +307,6 @@ export function promoteAnchors(history: string[]): Category[] {
   return anchors;
 }
 
-/** Cascade category -> the card love-language it most plausibly biases. Mirrors the map
-/** drawWarmLanding() uses; keep the two in step if a category is renamed. */
-export const LOVE_FOR_CATEGORY: Record<Category, string> = {
-  money: 'gifts', family: 'words', time: 'time', mess: 'service', play: 'touch', work: 'words',
-};
-
-/** One-shot deal boost carried from Cascade into a night: promoted anchors (categories split
- *  on 2+ times) expanded to their love language plus the raw category tag. Empty when no
- *  anchor has been promoted, so callers can pass it unconditionally. */
-export function boostFromRecord(record: Record<string, number>): string[] {
-  const history = Object.keys(record).flatMap((k) => Array(record[k]).fill(k));
-  const out = new Set<string>();
-  for (const cat of promoteAnchors(history)) {
-    out.add(cat);
-    const love = LOVE_FOR_CATEGORY[cat];
-    if (love) out.add(love);
-  }
-  return [...out];
-}
 /** Merge this run's fragments into the soul's record; returns the new record and the anchors. */
 export function mergeRecord(
   record: Record<string, number>,
