@@ -650,7 +650,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 </script>
 
-<Mesh />
+<Mesh dim={screen === 'celebrate'} />
 
 {#snippet gatePrompt()}
   <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>

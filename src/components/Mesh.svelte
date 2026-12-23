@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  /** Celebration screen: the orange orb competed with the recap, so it fades back (Ballot #1 Q3 A). */
+  let { dim = false }: { dim?: boolean } = $props();
   // animated aurora mesh — the 2030 floor. Blue + red orbs drifting, meeting in ember light.
   let hue1 = Math.random() * 360;
   let hue2 = Math.random() * 360;
@@ -16,13 +18,14 @@
   });
 </script>
 
-<div class="mesh" aria-hidden="true">
+<div class="mesh" class:dim aria-hidden="true">
   <div class="orb blue" style="--h:{hue1}"></div>
   <div class="orb red" style="--h:{hue2}"></div>
   <div class="grain"></div>
 </div>
 
 <style>
+  .mesh.dim .orb { opacity: 0.12; }
   .mesh {
     position: fixed;
     inset: 0;

@@ -173,7 +173,9 @@
       {#each segments as segment, i (segment.id)}
         <path
           d={wedgePath(i)}
-          fill={segment.category === 'card' ? 'var(--ember-soft)' : 'var(--ink-dim)'}
+          /* Ballot #1 Q2 (B): the ember palette, not gold/grey. Measured with the
+             dark label: ember 5.7:1, p2 5.7:1 - both clear 4.5:1. */
+          fill={segment.category === 'card' ? 'var(--ember)' : 'var(--p2)'}
           stroke="var(--edge)"
           stroke-width="1"
           data-segment={segment.id}
