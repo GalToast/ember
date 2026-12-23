@@ -19,13 +19,19 @@ export const FOUND_RADIUS = 0.07;
  *
  * The field is read in STEP-sized units, and the classic found radius is TWO steps — so `close` is exactly the
  * radius this game always had, and the other two rungs are multiples of it. Before each hide the hider picks a
- * rung: how big a spot the seeker has to hit. A tight spot is hard to survive and pays well; a loose one is easy
- * to survive and pays little. Both sides wager the same stake: survive it and the hider takes it, get found and
- * the seeker does. The reach and the reward are exact inverses (reward x radius is constant), so no rung is a
- * free lunch: `close` = 6, `wide` = 4, `far` = 3, and the reachable area doubles from rung to rung.
+ * rung: how big a spot the seeker has to hit. The rung is a bet against the pair's SHARED TAP POCKET (TAP_POOL,
+ * 18 taps for the whole run), not a free lunch for either side:
+ * - a TIGHT rung (`close`, radius 0.07) is the smallest spot — the hardest for the seeker to land in — and it
+ *   pays the hider the most: `close` = 6, `wide` = 4, `far` = 3. A loose rung is easy to find and pays less.
+ * - the cost lands on the PAIR, not the hider: when the hider picks a tight rung and the seeker hunts long, the
+ *   taps burn the shared pocket and the pair can miss the find-all-three goal.
+ *
+ * Both sides wager the same stake: survive it and the hider banks it, get found and the seeker does. Reward x
+ * radius is constant across the rungs (the reward is the pool divided by the step count, so reward x radius =
+ * REWARD_POOL x STEP — pinned in the tests), i.e. a rung's payoff is the exact inverse of its reach.
  */
 export const STEP = FOUND_RADIUS / 2;
-/** Stake x reach is this constant; the reward for a rung is the pool divided by its step count. */
+/** The reward for a rung is this pool divided by its step count; reward x radius is then pool x step on every rung. */
 export const REWARD_POOL = 12;
 
 export const DIFFICULTIES = [
@@ -278,6 +284,18 @@ export function totalPayout(state: GameState): { hider: number; seeker: number }
     else seeker += p.reward;
   }
   return { hider, seeker };
+}
+
+/**
+ * The reveal line: which rung was played, what it paid, and who banked it — the hider's stake made visible.
+ * Role words, not names: the hider alternates every round, so the surface decides how to say who. Null while
+ * the round can still be played (the reveal only shows a finished round; the end panel uses totalPayout).
+ */
+export function payoutLine(state: GameState, index = state.roundIndex): string | null {
+  const p = roundPayout(state, index);
+  if (!p) return null;
+  const rung = state.rounds[index]?.difficulty ?? 'close';
+  return `${rung} rung · ${p.reward} to the ${p.to} — ${p.status === 'found' ? 'the spot was found' : 'the hide survived'}`;
 }
 
 /** Total taps across round(s) that were found; rounds not found cost the tap budget. */

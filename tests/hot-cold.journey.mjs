@@ -1,5 +1,5 @@
 /**
- * Hot & Cold — played against the built bundle. The rules live in tests/hot-cold.test.mjs (34 assertions);
+ * Hot & Cold — played against the built bundle. The rules live in tests/hot-cold.test.mjs (74 assertions);
  * this proves the surface carries them, above all that the hidden point is NOT in the DOM while searching.
  */
 import { chromium } from 'playwright';

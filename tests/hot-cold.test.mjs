@@ -19,6 +19,7 @@ import {
   rewardFor,
   roundPayout,
   totalPayout,
+  payoutLine,
   DIFFICULTIES,
   STEP,
   REWARD_POOL,
@@ -253,6 +254,32 @@ check('an unplayed game has a line too', closingLine(initGame()).length > 5);
   check('moving the spot keeps the rung', moved.rounds[0].difficulty === 'close' && moved.rounds[0].hidden.x === 0.2, moved.rounds[0]);
   check('the rung cannot be picked once the phone changes hands', chooseDifficulty(passVeil(confirmHide(locked)), 'far').rounds[0].difficulty === 'close');
   check('and every new round asks again', nextRound(seek(passVeil(confirmHide(locked)), P(0.5, 0.5))).rounds[1].difficulty === null);
+}
+
+// ---- the payout line: the hider's stake, pinned so the surface copy cannot drift ---------------------------
+{
+  const burnAll = (gid) => {
+    let s = passVeil(confirmHide(hide(arm(beginGame(initGame()), gid), P(0.5, 0.5))));
+    for (let i = 0; i < MAX_TAPS; i++) s = seek(s, P(0.05, 0.05));
+    return s;
+  };
+  const sLine = payoutLine(burnAll('close'));
+  check('the payout line names the rung, the reward, and who banked it', /close/.test(sLine) && /6/.test(sLine) && /hider/.test(sLine), sLine);
+
+  let found = passVeil(confirmHide(hide(arm(beginGame(initGame()), 'wide'), P(0.5, 0.5))));
+  found = seek(found, P(0.5, 0.5));
+  const fLine = payoutLine(found);
+  check('a found round puts the money on the seeker', /wide/.test(fLine) && /4/.test(fLine) && /seeker/.test(fLine), fLine);
+  check('a round still in play has no payout line', payoutLine(passVeil(confirmHide(hide(arm(beginGame(initGame()), 'close'), P(0.5, 0.5))))) === null);
+
+  // the running totals sum across finished rounds: a survived close hide (hider +6) then a found wide hide (seeker +4)
+  let sums = burnAll('close');
+  sums = nextRound(sums);
+  sums = passVeil(confirmHide(hide(arm(sums, 'wide'), P(0.5, 0.5))));
+  sums = seek(sums, P(0.5, 0.5));
+  const t = totalPayout(sums);
+  check('totals sum across rounds: survived close pays 6 to the hider, found wide pays 4 to the seeker', t.hider === 6 && t.seeker === 4, t);
+  check("the second round's payout line points at the seeker", payoutLine(sums, 1) === 'wide rung · 4 to the seeker — the spot was found', payoutLine(sums, 1));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
