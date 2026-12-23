@@ -71,7 +71,7 @@
         </div>
       {/if}
     </div>
-    <button class="btn primary" onclick={onresume} data-testid="pause-resume">Resume the night</button>
+    <button class="btn btn-primary" onclick={onresume} data-testid="pause-resume">Resume the night</button>
   </div>
 </div>
 

@@ -146,7 +146,7 @@
     <button class="btn retire" class:on={isRetired} onclick={toggleRetire}>
       <Icon name="ban" /> {isRetired ? 'Restore' : 'Never again'}
     </button>
-    <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
+    <button class="btn btn-primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>

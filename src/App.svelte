@@ -731,10 +731,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <div class="crown-sm"><Icon name="heart" size={26} /></div>
       <h2 class="display">Pass the phone.</h2>
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
-      <button class="btn primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
+      <button class="btn btn-primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
-        <button class="btn ghost" onclick={() => { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
-        <button class="btn ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
+        <button class="btn btn-ghost" onclick={() => { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
+        <button class="btn btn-ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
       </div>
     </div>
   </div>
@@ -1000,8 +1000,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <div class="wheel-pick" data-testid="wheel-end-confirm" role="alertdialog" aria-label="End the night?">
       <p>End the night here?</p>
       <div class="wheel-pick-row">
-        <button class="btn ghost" onclick={() => (wheelEndArmed = false)} data-testid="wheel-end-no">Keep playing</button>
-        <button class="btn primary" onclick={() => { wheelEndArmed = false; end(); }} data-testid="wheel-end-yes">End it</button>
+        <button class="btn btn-ghost" onclick={() => (wheelEndArmed = false)} data-testid="wheel-end-no">Keep playing</button>
+        <button class="btn btn-primary" onclick={() => { wheelEndArmed = false; end(); }} data-testid="wheel-end-yes">End it</button>
       </div>
     </div>
   {/if}
@@ -1411,14 +1411,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .crown-sm { color: var(--ember); }
   .handoff-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .btn.primary {
-    background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent;
-    box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); color: #fff;
-  }
-  .btn.ghost {
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
-    padding: 10px 18px; font-size: clamp(12px, 1.6vmin, 14px);
-  }
   .handoff-card h2 { font-size: clamp(26px, 4.6vmin, 44px); }
   .handoff-card p { font-size: clamp(14px, 2vmin, 18px); line-height: 1.4; max-width: 40ch; }
 </style>

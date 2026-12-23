@@ -358,7 +358,7 @@
     <div class="actions">
       <h2 class="sec-h">Take it with you</h2>
       <button class="btn btn-primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
-      <label class="btn ghost import">
+      <label class="btn btn-ghost import">
         Import everything
         <input type="file" accept="application/json" aria-label="Import everything from a JSON file" data-testid="privacy-import" onchange={importAll} />
       </label>
