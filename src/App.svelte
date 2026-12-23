@@ -304,6 +304,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     get heatCeiling() { return heatCeiling; }, set heatCeiling(v) { heatCeiling = v; },
     get adultConsent() { return adultConsent; }, set adultConsent(v) { adultConsent = v; },
     get safeword() { return safeword; }, set safeword(v) { safeword = v; },
+    get strikeOut() { return strikeOut; }, set strikeOut(v) { strikeOut = v; },
     get screen() { return screen; }, set screen(v) { screen = v; },
     get count() { return count; }, set count(v) { count = v; },
     get card() { return card; }, set card(v) { card = v; },

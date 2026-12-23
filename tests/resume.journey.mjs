@@ -38,6 +38,13 @@ function check(name, cond, detail) {
   await nameInputs.nth(1).fill('Christen');
   }
   await acceptAdultConsent(page);
+  // trust defect (b) 2026-12-23: strike-outs are persisted on the night; a resume must not erase them.
+  // Toggle one when the pool exposes tag chips, and assert it after the resume below.
+  const railsSummary = page.locator('[data-testid="rails"] summary').first();
+  if (await railsSummary.count()) await railsSummary.click().catch(() => {});
+  const tagChip = page.locator('[data-testid^="tag-"]').first();
+  const struckTag = (await tagChip.count()) ? ((await tagChip.getAttribute('data-testid')) || '').replace(/^tag-/, '') : null;
+  if (struckTag) await tagChip.click().catch(() => {});
   await page.getByTestId('start').click();
 await page.locator('[data-testid="card"] .text').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
 
@@ -168,6 +175,12 @@ await page.waitForFunction((before) => { const el = document.querySelector('[dat
     check('resumed night kept seen[] intact', liveIds.length >= stored.seen.length, `${liveIds.length} >= ${stored.seen.length}`);
     const texts = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || 'null')?.seen || []);
     check('resumed card id is not in the seen set repeated', new Set(texts).size === texts.length);
+    if (struckTag) {
+      const resumedStrike = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || 'null')?.strikeOut || []);
+      check('resumed night kept strike-outs', resumedStrike.includes(struckTag), `${struckTag} in [${resumedStrike.join(',')}]`);
+    } else {
+      console.log('  SKIP strike-out resume pin: no tag chips rendered in this pool');
+    }
   }
 
   // 6. deck integrity in the served bundle

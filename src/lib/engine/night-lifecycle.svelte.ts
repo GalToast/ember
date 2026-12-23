@@ -29,6 +29,8 @@ export interface NightHost {
   heatCeiling: HeatLevel;
   adultConsent: boolean;
   safeword: string;
+  /** tonight's strike-out tags; restored on resume so a reload cannot erase them */
+  strikeOut: string[];
   screen: string;
   count: number;
   card: Card | null;
@@ -224,6 +226,10 @@ export function createNightLifecycle(host: NightHost) {
       night.softenNext = n.softenNext;
       host.skips = n.skips;
       host.count = n.count;
+      // Strike-outs are persisted on the night; without this the next persistNight()
+      // copied App's empty array over them and a resume silently un-struck them.
+      host.strikeOut = n.strikeOut ?? [];
+      night.strikeOut = n.strikeOut ?? [];
       host.landing = n.landing || false;
       dispatch({
         type: 'RESUME',
