@@ -125,8 +125,20 @@ export function psychicFor(roundIndex: number): Who {
   return roundIndex % 2 === 0 ? 'a' : 'b';
 }
 
+/**
+ * The prompt a round deals. Rounds 0-1 open two prompts; rounds 2-3 RE-DEAL them in the same order — the
+ * second visit has fewer hints and the partner's first read of that prompt is now information you carry in.
+ * That is the run's compounding: what you learned in round 1 is re-tested in round 3, not thrown away.
+ */
+export function promptIndexFor(seed: number, roundIndex: number): number {
+  const n = PROMPTS.length;
+  const base = Math.abs(Math.floor(seed)) % n;
+  const pair = [base, (base + 5) % n];
+  return pair[Math.max(0, Math.floor(roundIndex)) % 2];
+}
+
 export function beginSignal(state: SignalState, seed = 0): SignalState {
-  const promptIndex = Math.abs(Math.floor(seed)) % PROMPTS.length;
+  const promptIndex = promptIndexFor(seed, 0);
   return {
     ...state,
     phase: 'psychic',
@@ -177,7 +189,7 @@ export function nextRound(state: SignalState, seed = 0): SignalState {
   if (state.phase !== 'reveal') return state;
   const next = state.roundIndex + 1;
   if (next >= ROUNDS) return { ...state, phase: 'end' };
-  const promptIndex = (Math.abs(Math.floor(seed)) + next * 5) % PROMPTS.length;
+  const promptIndex = promptIndexFor(seed, next);
   return {
     ...state,
     phase: 'psychic',

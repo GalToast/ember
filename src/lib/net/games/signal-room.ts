@@ -18,6 +18,7 @@
 import {
   PROMPTS,
   ROUNDS,
+  promptIndexFor,
   hiddenForRound,
   hintsForRound,
   scoreDial,
@@ -32,7 +33,7 @@ export interface SignalSend {
   payload: unknown;
 }
 
-const promptFor = (i: number) => PROMPTS[i % PROMPTS.length];
+const promptFor = (i: number) => PROMPTS[promptIndexFor(0, i)];
 
 /** Round i belongs to seat a when i is even — the same alternation the one-phone game uses. */
 export function psychicSeat(roundIndex: number): Seat {

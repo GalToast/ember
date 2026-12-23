@@ -13,6 +13,8 @@ import {
   hintsForRound,
   hiddenForRound,
   currentPrompt,
+  promptIndexFor,
+  actForRound,
   scoreDial,
   run,
   goalPoints,
@@ -157,6 +159,40 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   check('no closing line mentions a score out of a maximum', lines.every((l) => !/of\s+\d+\s*(pts|points)?\s*$/.test(l)), lines);
   check('the goal is a threshold a run can miss', GOAL > 0 && GOAL < 6 * 3, GOAL);
   check('four rounds of hidden dials is six readings', ROUNDS === 4 && [0, 1, 2, 3].reduce((n, i) => n + hiddenForRound(i).length, 0) === 6);
+}
+
+// ---- compounding: rounds 2-3 re-deal rounds 0-1's prompts, with fewer hints ----------------------
+{
+  check('round 0 opens the seed prompt', promptIndexFor(7, 0) === 7, promptIndexFor(7, 0));
+  check('round 1 opens a second prompt', promptIndexFor(7, 1) === (7 + 5) % PROMPTS.length, promptIndexFor(7, 1));
+  check('round 2 re-deals round 0\'s prompt', promptIndexFor(7, 2) === promptIndexFor(7, 0), [promptIndexFor(7, 0), promptIndexFor(7, 2)]);
+  check('round 3 re-deals round 1\'s prompt', promptIndexFor(7, 3) === promptIndexFor(7, 1), [promptIndexFor(7, 1), promptIndexFor(7, 3)]);
+  check('the two act-1 prompts differ', promptIndexFor(7, 0) !== promptIndexFor(7, 1));
+
+  let s = beginSignal(initSignal(0), 7);
+  s = setDial(s, 'heat', 8);
+  s = commitPsychic(s);
+  s = passVeil(s);
+  s = commitGuess(s);
+  s = nextRound(s, 7);
+  s = setDial(s, 'heat', 8);
+  s = commitPsychic(s);
+  s = passVeil(s);
+  s = commitGuess(s);
+  s = nextRound(s, 7);
+  check('round 2 shows the prompt round 0 showed', s.rounds[2].promptIndex === s.rounds[0].promptIndex, s.rounds.map((r) => r.promptIndex));
+  check('round 2 has fewer hints than round 0', hintsForRound(2).length < hintsForRound(0).length);
+  check('round 2 asks for more hidden dials than round 0', hiddenForRound(2).length > hiddenForRound(0).length);
+  s = setDial(s, 'heat', 8);
+  s = commitPsychic(s);
+  s = passVeil(s);
+  s = commitGuess(s);
+  s = nextRound(s, 7);
+  check('round 3 shows the prompt round 1 showed', s.rounds[3].promptIndex === s.rounds[1].promptIndex, s.rounds.map((r) => r.promptIndex));
+  check('all four rounds are dealt on the same two prompts', new Set(s.rounds.map((r) => r.promptIndex)).size === 2);
+  check('the current prompt follows the re-dealt index', currentPrompt(s) === PROMPTS[promptIndexFor(7, 3)], currentPrompt(s));
+
+  check('act 1 is Warm-up and act 2 is Bare hints', actForRound(0).label === 'Warm-up' && actForRound(2).label === 'Bare hints');
 }
 
 // ---- determinism ---------------------------------------------------------------------------------

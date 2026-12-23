@@ -19,6 +19,7 @@
     hiddenForRound,
     currentPrompt,
     currentRound,
+    actForRound,
     goalPoints,
     won,
     closingLine,
@@ -110,7 +111,7 @@
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
     <span class="meta" data-testid="signal-meta">
-      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
+      {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `${actForRound(g.roundIndex).label} · round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
 
