@@ -296,6 +296,17 @@ const box = (page, sel) => page.evaluate((s) => {
   const ctx4 = await browser.newContext({ viewport: { width: 320, height: 568 } });
   const p4 = await ctx4.newPage();
   p4.on('pageerror', (e) => errors.push('card320 pageerror: ' + e.message));
+  // The dealt card is random (game.svelte.ts uses Math.random) and 1,477 of the 1,820 cards have no
+  // `speak` line, while the assertions below pin the prompt + SAY THIS layout. Without a pinned RNG this
+  // check flaked on every card that had no speak panel (measured 2026-12-23: CI run 51437272630 spH=0).
+  // Seed 42 deals a curious-deck card with a speak line, so the compact layout is always measured.
+  await p4.addInitScript(() => {
+    let s = 42 >>> 0;
+    Math.random = () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  });
   await p4.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(p4);
   if (!(await p4.getByTestId('name-a').waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false))) await stepThroughSplash(p4);
