@@ -5,6 +5,8 @@
   import { onMount, onDestroy } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
+  import CardMeta from './CardMeta.svelte';
+  import CardText from './CardText.svelte';
 
   let {
     retired = [],
@@ -111,21 +113,8 @@
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
       data-testid="browse-card"
     >
-      {#if shown.bomb && !isSoft}
-        <div class="badge"><Icon name="bomb" size={14} /> SPICE BOMB</div>
-      {/if}
-      <header class="meta">
-        <span class="type"><Icon name={typeIcon} size={15} /> {shown.type.toUpperCase()}</span>
-        <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
-        <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
-      </header>
-      <p class="text {sizeClass}" aria-live="polite">{shown.text}</p>
-      {#if shown.speak && !isSoft}
-        <aside class="speak">
-          <div class="speak-label"><Icon name="truth" size={12} /> say this while it happens</div>
-          <p>{shown.speak}</p>
-        </aside>
-      {/if}
+      <CardMeta {typeIcon} typeName={shown.type.toUpperCase()} level={shown.level} bomb={shown.bomb && !isSoft} hideBadge={false} />
+      <CardText text={shown.text} {sizeClass} speak={isSoft ? undefined : shown.speak} />
       {#if isRetired}
         <div class="retirednote">retired — this card will never draw during nights</div>
       {/if}
@@ -253,41 +242,7 @@
     background: linear-gradient(160deg, rgba(255,122,61,0.10), rgba(255,82,115,0.06)), var(--glass-strong);
     border-color: rgba(255, 140, 70, 0.4);
   }
-  .bcard.retired { opacity: 0.45; }
-  .badge {
-    position: absolute; top: 10px; right: 14px;
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 5px 11px; border-radius: var(--r-pill);
-    font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
-    color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a);
-  }
-  .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
-  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.4vmin, 12px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
-  .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
-  .text {
-    /* long card text is worth selecting to re-read or share (audit #11) */
-    user-select: text; -webkit-user-select: text;
-    font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
-    font-weight: 580; letter-spacing: -0.01em; line-height: 1.16; text-wrap: pretty;
-    overflow-wrap: break-word;
-  }
-  .text.xl { font-size: clamp(25px, 5.8vmin, 58px); }
-  .text.lg { font-size: clamp(23px, 5vmin, 48px); }
-  .text.md { font-size: clamp(20px, 4.2vmin, 40px); line-height: 1.22; }
-  .text.sm { font-size: clamp(18px, 3.6vmin, 33px); line-height: 1.3; }
-  .speak {
-    width: 100%; padding: clamp(10px, 1.8vmin, 16px);
-    border-radius: var(--r-sm);
-    background: rgba(255, 179, 92, 0.07); border-left: 2px solid var(--ember-soft);
-    text-align: left;
-  }
-  .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(10.5px, 1.3vmin, 12px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
-  .speak p { font-family: var(--font-display); font-style: italic; font-size: clamp(15px, 2.3vmin, 23px); color: var(--ink); }
-  .retirednote { font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim); }
+  .bcard.retired { opacity: 0.45; }  .retirednote { font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim); }
   .controls { display: flex; gap: clamp(8px, 1.6vmin, 14px); justify-content: center; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 7px;
@@ -298,7 +253,5 @@
   }
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }
-  .btn.retire.on { color: var(--p2); border-color: var(--p2); }
-  .btn.primary { background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent; box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
-  .btn:disabled { opacity: 0.4; }
+  .btn.retire.on { color: var(--p2); border-color: var(--p2); }  .btn:disabled { opacity: 0.4; }
 </style>
