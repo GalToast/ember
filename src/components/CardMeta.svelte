@@ -31,7 +31,7 @@
 {/if}
 
 <header class="meta" class:bombtype={bomb}>
-  <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>
+  <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>{' '}
   <span class="lvl" data-testid="heat-level">Heat {level} of 10</span>
   <span class="dots" aria-hidden="true" title="heat level {level} of 10">
     {#each heatDots(level) as state, i (i)}

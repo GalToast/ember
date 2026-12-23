@@ -873,7 +873,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
                  now has a real heading and aria-labelledby. -->
             <h2 id="dock-sheet-title" class="sheet-title">More actions</h2>
-            <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+            <button class="btn btn-ghost token" aria-label="Spend a request token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
             <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
