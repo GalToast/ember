@@ -15,7 +15,6 @@ import { pathToFileURL } from 'node:url';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(os.tmpdir(), 'ember-test-bundle-cboost');
 const ENTRY = path.join(OUT, 'game.mjs');
-const CASCADE_ENTRY = path.join(OUT, 'cascade.mjs');
 
 let pass = 0;
 const fails = [];
@@ -49,12 +48,6 @@ async function main() {
     outfile: ENTRY, logLevel: 'silent', loader: { '.json': 'json' },
   });
   ok('bundle emitted', existsSync(ENTRY), ENTRY);
-  await build({
-    entryPoints: [path.join(ROOT, 'src/lib/minigames/cascade.ts')],
-    bundle: true, format: 'esm', platform: 'neutral', write: true,
-    outfile: CASCADE_ENTRY, logLevel: 'silent',
-  });
-  const cas = await import(pathToFileURL(CASCADE_ENTRY).href + '?v=' + Date.now());
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
 
   const realRandom = Math.random;
@@ -104,11 +97,66 @@ async function main() {
   const loveBoost = run(lovePool, ['touch']);
   ok('a boosted love language deals more often', count(loveBoost, 'l1') > count(run(lovePool, undefined), 'l1'));
 
-  // --- Cascade record -> boost tags ------------------------------------
-  ok('empty record promotes nothing', JSON.stringify(cas.boostFromRecord({})) === '[]');
-  ok('one split is not an anchor yet', JSON.stringify(cas.boostFromRecord({ money: 1 })) === '[]');
-  ok('two splits promote the category and its love language', (() => { const b = cas.boostFromRecord({ money: 2 }); return b.includes('money') && b.includes('gifts') && b.length === 2; })(), JSON.stringify(cas.boostFromRecord({ money: 2 })));
-  ok('mapped tags are de-duplicated', (() => { const b = cas.boostFromRecord({ work: 2, family: 2 }); return b.filter((x) => x === 'words').length === 1; })(), JSON.stringify(cas.boostFromRecord({ work: 2, family: 2 })));
+  // --- record shape: ember:cascade:record keys are "category:choice" -----
+  // mergeRecord writes fragment keys, so counts sum across choices before the
+  // 2+ promotion bar. A category->count reader (the retired 080a6e5) returns
+  // [] on every real record; these asserts pin the real shape.
+  const loves = (rec) => g.cascadeBoostLoves(rec).sort().join(',');
+  ok('splits sum across choices to promote', loves({ 'money:0': 1, 'money:1': 1 }) === 'gifts',
+    loves({ 'money:0': 1, 'money:1': 1 }));
+  ok('promoted anchors map to love languages', loves({ 'money:0': 2, 'play:1': 2, 'family:0': 1 }) === 'gifts,touch',
+    loves({ 'money:0': 2, 'play:1': 2, 'family:0': 1 }));
+  ok('one split is below the bar', loves({ 'play:0': 1 }) === '');
+  ok('shared love language dedupes', loves({ 'family:0': 2, 'work:1': 3 }) === 'words',
+    loves({ 'family:0': 2, 'work:1': 3 }));
+  ok('absent/corrupt/unknown record is inert',
+    loves(null) === '' && loves('junk') === '' && loves({ 'bogus:0': 9, 'money:0': 'x' }) === '');
+
+  // --- wiring: START_NIGHT boost leans the first deal through the reducer -
+  const REDUCER_ENTRY = path.join(OUT, 'reducer.mjs');
+  await build({
+    stdin: {
+      contents: "export { reducer } from './src/lib/reducer.ts';\n" +
+        "export { seedSeen, forgetRecent } from './src/lib/game.svelte.ts';\n",
+      resolveDir: ROOT, loader: 'ts',
+    },
+    bundle: true, format: 'esm', platform: 'neutral', write: true,
+    outfile: REDUCER_ENTRY, logLevel: 'silent', loader: { '.json': 'json' },
+  });
+  const r = await import(pathToFileURL(REDUCER_ENTRY).href + '?v=' + Date.now());
+  const firstDeals = (boost, n = 200) => {
+    let seed = 42;
+    Math.random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      if (r.forgetRecent) r.forgetRecent();
+      r.seedSeen([]);
+      const state = {
+        screen: { type: 'setup' },
+        night: {
+          mode: 'custom', decks: [], cardId: null, count: 0, skips: 6, seen: [],
+          loveCounts: {}, drawIndex: 0, lastBombIndex: -99, safeword: 'x', landing: false,
+          tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'b', state: 'held' },
+          gatedCard: null, heatCeiling: 10, seeds: [],
+        },
+        persisted: { names: { a: 'A', b: 'B' }, nights: [{}], retired: [], custom: lovePool },
+        stageMode: false,
+      };
+      const next = r.reducer(state, {
+        type: 'START_NIGHT', mode: 'custom', decks: [], heatCeiling: 10,
+        safeword: 'x', seeds: [], seen: [], boost,
+      });
+      out.push(next.screen.card?.id ?? null);
+    }
+    Math.random = realRandom;
+    return out;
+  };
+  const plainFirst = firstDeals(undefined);
+  const boostedFirst = firstDeals(['touch']);
+  ok('START_NIGHT boost leans the first deal', count(boostedFirst, 'l1') > count(plainFirst, 'l1'),
+    `boost=${count(boostedFirst, 'l1')} plain=${count(plainFirst, 'l1')} of 200`);
+  ok('START_NIGHT without boost still deals', plainFirst.every((id) => id === 'l1' || id === 'l2'));
+
   console.log(fails.length === 0 ? `\nCASCADE-BOOST PASS (${pass} checks)` : `\n${fails.length} FAILED: ${fails.join('; ')}`);
   process.exit(fails.length === 0 ? 0 : 1);
 }
