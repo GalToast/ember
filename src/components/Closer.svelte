@@ -121,9 +121,11 @@
         <div class="comfort-pick" data-testid="closer-comfort">
           <p class="comfort-ask">How do you want to land?</p>
           <div class="comfort-row">
-            <button class="chip" onclick={() => { onpickcomfort('hands'); onbegin(); }} data-testid="closer-comfort-hands">Hands</button>
-            <button class="chip" onclick={() => { onpickcomfort('shoulder'); onbegin(); }} data-testid="closer-comfort-shoulder">Shoulder</button>
-            <button class="chip" onclick={() => { onpickcomfort('close'); onbegin(); }} data-testid="closer-comfort-close">Just close</button>
+            <!-- Audit 2026-12-22 #29: Skip was visually brighter than the real choices.
+                 The comfort pick is the actual way in, so it wears the primary weight. -->
+            <button class="btn btn-primary comfort-choice" onclick={() => { onpickcomfort('hands'); onbegin(); }} data-testid="closer-comfort-hands">Hands</button>
+            <button class="btn btn-primary comfort-choice" onclick={() => { onpickcomfort('shoulder'); onbegin(); }} data-testid="closer-comfort-shoulder">Shoulder</button>
+            <button class="btn btn-primary comfort-choice" onclick={() => { onpickcomfort('close'); onbegin(); }} data-testid="closer-comfort-close">Just close</button>
           </div>
         </div>
       {/if}
@@ -141,7 +143,9 @@
 
   {:else if stage === 'run'}
     <div class="closer-card" data-testid="closer-run">
-      <p class="timer" data-testid="closer-timer">{round.secondsLeft}</p>
+      <!-- Audit 2026-12-22 #29: a bare number ("68") read as dead decoration. The unit
+           sits under the digits; closer-timer keeps the bare number for existing probes. -->
+      <p class="timer"><span data-testid="closer-timer">{round.secondsLeft}</span><span class="timer-unit">seconds left</span></p>
       {#if prompt}
         <p class="prompt" data-testid="closer-prompt">{prompt}</p>
       {/if}
@@ -238,13 +242,25 @@
     color: var(--ink-dim);
   }
   .comfort-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .comfort-choice { min-height: 48px; min-width: 88px; }
   .timer {
     margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
     font-size: clamp(52px, 12vmin, 96px);
     font-weight: 700;
     line-height: 1;
     color: var(--ember-soft);
     font-variant-numeric: tabular-nums;
+  }
+  .timer-unit {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
   }
   .prompt {
     margin: 0;

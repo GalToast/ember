@@ -49,16 +49,22 @@ await page.getByTestId('dock-more').click();
 await page.locator('.icon-btn.end').first().click({ timeout: 5000 });
 await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 await page.getByTestId('end-confirm-yes').click({ timeout: 5000 });
+// Audit 2026-12-22 #3: END lands on the warm landing; its "End the night warm" finishes the
+// night at Celebration, and THAT is where the single record-book entry is written.
+await page.getByTestId('finish').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+const finishBtn = page.getByTestId('finish');
+if (await finishBtn.count()) await finishBtn.first().click({ timeout: 5000 });
+await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
 await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.book') || '[]').length >= 1; } catch { return false; } }, null, { timeout: 10000 }).catch(() => {});
 
 const raw = await page.evaluate(() => localStorage.getItem('ember.book'));
 const book = raw ? JSON.parse(raw) : [];
-check('ending the night writes a book entry', book.length >= 1, raw);
+check('ending the night writes ONE book entry', book.length === 1, raw);
 check('the entry is a night with a card count', book[0]?.kind === 'night' && (book[0]?.counts?.cards ?? 0) >= 1, book[0]);
 
 // and the record screen shows it
-// After ending a night the app lands on the closing screen, not setup — a reload returns to setup
-// (with the resume chip), which is where the record link lives.
+// Celebration is on screen now; a reload boots to setup (the night is cleared), which is
+// where the record link lives.
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
 await stepThroughSplash(page); // reload before the night is booked lands on splash-first

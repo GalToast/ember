@@ -280,9 +280,14 @@ export function createNightLifecycle(host: NightHost) {
       // extreme night can reach END with the landing base absent — drawWarmLanding
       // then returns null and the night skips the landing straight to celebration.
       // Ensure the base is resident first (no-op when already loaded).
-      await loadDecks(['spark', 'closer']);
+      // END must never be dead: a failed deck chunk (or a cached rejected load) used
+      // to reject here BEFORE dispatch, so the button did nothing at all (audit
+      // 2026-12-22 #3). The warm landing is a nicety; ending is not.
+      try { await loadDecks(['spark', 'closer']); } catch { /* end without the landing card */ }
       dispatch({ type: 'END' });
-      keep('night', 'A night of cards', { cards: host.count });
+      // One book entry per finished night: log it when the night really completes
+      // (Celebration), not on the landing step that only precedes it.
+      if (host.screen === 'celebrate') keep('night', 'A night of cards', { cards: host.count });
       void unlockScreen();
       swell();
     }

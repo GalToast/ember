@@ -113,28 +113,32 @@ function check(name, cond, detail = '') {
   check('the night is back, dock visible', await page.getByTestId('dock').count() === 1);
   check('hub closed', await page.getByTestId('games-hub').count() === 0);
 
-  // ---- Test 5: the comfort pick is the way in (anchor closing ritual at END) ----
-  console.log('\n--- Test 5: the comfort pick is the way in ---');
-  // D5: anchor is the closing ritual, reached from END, not from the games hub.
+  // ---- Test 5: the closing ritual is an optional door on the warm landing ----
+  console.log('\n--- Test 5: the comfort pick is the way in (optional closing ritual) ---');
+  // Audit 2026-12-22 #3: END -> warm landing -> "End the night warm" -> Celebration directly.
+  // The anchor ritual is still offered from the landing ("Close together"), never forced.
   await page.getByTestId('dock-more').click();
   await page.locator('.icon-btn.end').click();
   await page.getByTestId('end-confirm-yes').click();
   await page.waitForFunction(
-    () => !!document.querySelector('[data-testid="finish"], [data-testid="closer-skip-intro"], [data-testid="closer-comfort"]'),
+    () => !!document.querySelector('[data-testid="finish"], [data-testid="celebration"]'),
     null,
     { timeout: 15000, polling: 50 },
   );
-  // Warm landing may sit before the ritual; its finish button is the second END.
-  const finish = page.getByTestId('finish');
-  if (await finish.count()) await finish.first().click({ timeout: 15000 });
+  check('END lands on the warm landing, not the ritual', (await page.getByTestId('finish').count()) === 1 && (await page.getByTestId('closer-screen').count()) === 0);
+  const closeTogether = page.getByRole('button', { name: 'Close together' });
+  await closeTogether.waitFor({ state: 'visible', timeout: 10000 });
+  await closeTogether.click({ timeout: 10000 });
   await page.waitForSelector('[data-testid="closer-comfort"]', { state: 'visible', timeout: 15000 });
   const ritualGame = await page.getByTestId('closer-screen').getAttribute('data-game');
-  check('closing ritual opens anchor', ritualGame === 'anchor', `game=${ritualGame}`);
+  check('optional closing ritual opens anchor', ritualGame === 'anchor', `game=${ritualGame}`);
   check('comfort pick visible', await page.getByTestId('closer-comfort').count() === 1);
   check('no separate Begin button for a touch game', await page.getByTestId('closer-begin').count() === 0);
   await page.getByTestId('closer-comfort-hands').click();
   await page.waitForSelector('[data-testid="closer-timer"]', { state: 'visible', timeout: 10000 });
   check('choosing how to land starts the round', (await stage()) === 'run', `stage=${await stage()}`);
+  const timerText = ((await page.locator('.timer').textContent()) || '').replace(/\s+/g, ' ').trim();
+  check('countdown names its unit', /seconds left/i.test(timerText), timerText);
   const comfortPersisted = await page.evaluate(() => {
     const night = localStorage.getItem('ember.night') || '';
     return night.includes('comfort');

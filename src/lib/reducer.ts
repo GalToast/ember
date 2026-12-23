@@ -185,7 +185,7 @@ function dealPrivateCard(state: State): State {
   return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
 }
 
-/** D5: the closing ritual screen — anchor (touch comfort pick intact) at END. */
+/** D5 (optional door, audit 2026-12-22): the closing ritual screen — anchor (touch comfort pick intact). */
 function closingRitualScreen(state: State): Screen {
   return {
     type: 'closer',
@@ -260,9 +260,11 @@ function endNight(state: State): State {
     }
   }
 
-  // D5: the closing ritual sits between the landing (or the deck's end) and the
-  // finale. Its close stage calls CLOSER_CLOSE -> finishNight — the night is logged only then.
-  return { ...state, screen: closingRitualScreen(state) };
+  // Audit 2026-12-22 (#3, D5 reopened): END must actually end. From the landing (or
+  // when no warm landing card exists) the night goes straight to Celebration. The
+  // anchor closing ritual is an OPTIONAL door on the landing (CLOSING_START), never
+  // a mandatory stop that reads as "the night cannot end".
+  return finishNight(state);
 }
 
 // ---- The reducer ----
@@ -316,6 +318,20 @@ export function reducer(state: State, event: Event): State {
             loveCounts: {},
             drawIndex: 0,
             lastBombIndex: -99,
+            // Fresh-night identity (audit 2026-12-22 #3/#7): the previous night's
+            // count, skips, outcomes, keeper, landing flag and award tally belong to
+            // THAT night. Without these, Keep going counted its first card as "2",
+            // a Pass from home inherited 5 cards, and a finished landing leaked in.
+            count: 0,
+            skips: 6,
+            outcomes: undefined,
+            keeper: null,
+            landing: false,
+            awardsDealt: 0,
+            lastAwardCardId: undefined,
+            lastType: undefined,
+            typeRun: undefined,
+            gatedFrom: null,
             mode: event.mode ?? state.night.mode,
             decks: event.decks ? [...event.decks] : state.night.decks,
             heatCeiling: event.heatCeiling ?? state.night.heatCeiling,
@@ -569,6 +585,12 @@ export function reducer(state: State, event: Event): State {
       trackLove(night, gated);
       return { ...state, screen: fromPtp ? { type: 'private', card: gated, turn: state.night.turn } : playScreen(gated, wasSoft, false), night };
     }
+
+    case 'CLOSING_START':
+      // The optional closing ritual (anchor): offered on the warm landing as a quiet
+      // second door. Only legal there — from anywhere else it is a no-op.
+      if (state.screen.type !== 'play' || !state.screen.landing) return state;
+      return { ...state, screen: closingRitualScreen(state) };
 
     case 'END':
       // Ending is legal from the private/handoff screens too: a couple can decide to

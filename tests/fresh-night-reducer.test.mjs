@@ -59,16 +59,19 @@ async function main() {
     eq('legacy caller state is not mutated', s.night.count, 4);
   }
 
-  // Silent fresh payload resets night without dealing or changing screen/count/skips/cardId/landing.
+  // Silent fresh payload resets night without dealing or changing screen. Audit 2026-12-22
+  // #3/#7: it DOES reset the previous night's tallies (count/skips/landing/keeper) — the old
+  // "keep" behavior made a Pass from home inherit 5 cards and Keep going count its first
+  // card as 2.
   {
     const s = makeState();
     const event = { ...freshEvent(), silent: true };
     const n = reducer(s, event);
     eq('silent reset keeps screen', n.screen.type, 'setup');
-    eq('silent reset keeps count', n.night.count, 4);
-    eq('silent reset keeps skips', n.night.skips, 2);
+    eq('silent reset resets count to 0', n.night.count, 0);
+    eq('silent reset refills skips to 6', n.night.skips, 6);
     eq('silent reset keeps cardId', n.night.cardId, 'old-card');
-    eq('silent reset keeps landing flag', n.night.landing, true);
+    eq('silent reset clears landing flag', n.night.landing, false);
     eq('silent reset clears seen to payload', JSON.stringify(n.night.seen), JSON.stringify(['base-1']));
     eq('silent reset clears love counts', JSON.stringify(n.night.loveCounts), '{}');
     eq('silent reset resets draw index', n.night.drawIndex, 0);
@@ -98,7 +101,7 @@ async function main() {
     const event = freshEvent();
     const n = reducer(s, event);
     eq('fresh START_NIGHT enters play', n.screen.type, 'play');
-    eq('fresh START_NIGHT increments count once', n.night.count, 5);
+    eq('fresh START_NIGHT counts the first card once', n.night.count, 1);
     eq('fresh START_NIGHT resets tokens', JSON.stringify(n.night.tokens), JSON.stringify({ a: 3, b: 3 }));
     eq('fresh START_NIGHT advances turn after reset', n.night.turn, 'b');
     eq('fresh START_NIGHT keeps release holder', n.night.release.holder, 'b');

@@ -1,13 +1,13 @@
 /**
  * Finish the night from the warm landing through the D5 closing ritual to Celebration.
  *
- * D5 (2026-12-18): END on a live night shows the warm landing; its `finish` button sends a
- * second END that opens the anchor closing ritual (lazy-loaded Closer), not Celebration
- * directly. The ritual's intro has `closer-skip-intro` ("Skip this one"), which moves the
- * closing ritual to its close stage; its primary button `closer-back` (labelled "Finish the
- * night") dispatches CLOSER_CLOSE and lands on Celebration. This helper walks that flow with
- * condition waits (no fixed sleeps) and tolerates both the landing-present path and the
- * landing-absent path (END straight to the closing ritual).
+ * Audit 2026-12-22 #3: END on a live night shows the warm landing; its `finish` button sends
+ * a second END that lands on Celebration directly. (The anchor closing ritual is an optional
+ * door on the landing since then — `close-together` / CLOSING_START — never forced.) The
+ * helper keeps tolerating the older ritual-between-landing-and-Celebration shape too: if a
+ * `closer-skip-intro` appears (lazy-loaded Closer), it skips to the close stage and presses
+ * `closer-back` ("Finish the night") to land on Celebration. Condition waits only, no fixed
+ * sleeps.
  *
  * Returns the visible Celebration locator; throws if the flow times out.
  */

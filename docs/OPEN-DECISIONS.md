@@ -91,6 +91,10 @@ calls stand. Status below is measured at 2026-12-18 ~22:07Z on branch `work/next
   content lane receipt (`tmp/fanout-20261218-3/d5-prompt-games.md`). The closing ritual now runs END → warm landing
   (finish) → END → anchor closer intro/skip/close → celebration (`tests/first-night.test.mjs` pins it); 12 journeys
   were migrated to that flow through the shared helper `tests/lib/closing.mjs` (`finishToCelebration`).
+  **Superseded 2026-12-22 (audit finding #3, task #469):** the ritual is no longer a mandatory gate.
+  END → warm landing → "End the night warm" → Celebration directly; the anchor ritual is an optional
+  door on the landing (`CLOSING_START`, button "Close together"). Pinned by `tests/first-night.test.mjs`,
+  `tests/closer.journey.mjs` and `tests/night-end.journey.mjs`.
 - **D6 — first-night path.** Wiring is committed (485f06b; fanout-3 first-night slice: `src/lib/first-night.ts`,
   `GamesHub.svelte` "Start here" badge, `App.svelte` `firstNight` prop; `tests/first-night.test.mjs` PASS 82 assertions;
   `tests/fresh-night-reducer.test.mjs` 47 PASS). First-night helpers take the couple's own ceiling;
