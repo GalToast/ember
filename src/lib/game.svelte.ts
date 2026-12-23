@@ -105,6 +105,10 @@ export function loadDeck(id: DeckId): Promise<void> {
   let pending = deckLoading.get(id);
   if (!pending) {
     pending = DECK_LOADERS[id]().then((m) => { DECKS[id] = m.default as unknown as Deck; decksStore.update((cur) => ({ ...cur, [id]: DECKS[id] })); deckLoading.delete(id); });
+    // A rejected chunk load must not poison the cache forever: without this, one
+    // transient import failure made every later await loadDecks() reject (audit
+    // 2026-12-22 #3 — END awaited loadDecks and silently did nothing).
+    pending = pending.catch((err) => { deckLoading.delete(id); throw err; });
     deckLoading.set(id, pending);
   }
   return pending;

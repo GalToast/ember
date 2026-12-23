@@ -10,6 +10,7 @@
     onkeeperpick,
     onkeeperclear,
     onresume,
+    onend,
   }: {
     recapArc: ArcGeometry | null;
     recapLine: RecapStats;
@@ -19,6 +20,8 @@
     onkeeperpick: (cardId: string) => void;
     onkeeperclear: () => void;
     onresume: () => void;
+    /** audit 2026-12-22 #3: one End control is always reachable — pause carries one too */
+    onend: () => void;
   } = $props();
 </script>
 
@@ -71,7 +74,10 @@
         </div>
       {/if}
     </div>
-    <button class="btn btn-primary" onclick={onresume} data-testid="pause-resume">Resume the night</button>
+    <div class="pause-actions">
+      <button class="btn btn-primary" onclick={onresume} data-testid="pause-resume">Resume the night</button>
+      <button class="btn btn-ghost" onclick={onend} data-testid="pause-end">End the night</button>
+    </div>
   </div>
 </div>
 
@@ -79,6 +85,8 @@
   .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(18px); }
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }
+  .pause-actions { display: flex; flex-direction: column; gap: 10px; }
+  .pause-actions .btn { min-height: 48px; }
   .pause-recap { display: flex; flex-direction: column; gap: 10px; }
   .heat-arc { width: 100%; height: 44px; overflow: visible; }
   .kept-row { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }

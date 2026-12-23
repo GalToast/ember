@@ -122,7 +122,7 @@ async function main() {
     }
   }
 
-  // ---- D5: END -> warm landing -> END -> anchor closing ritual -> celebrate ----
+  // ---- audit 2026-12-22 #3: END -> warm landing -> END -> Celebration (no forced gate) ----
   {
     let s = startNight(makeState());
     const landingState = reducer(s, { type: 'END' });
@@ -130,8 +130,16 @@ async function main() {
     eq('landing does not log a night yet', landingState.persisted.nights.length, 0);
     const countAtLanding = landingState.night.count;
 
-    const closingState = reducer(landingState, { type: 'END' });
-    ok('second END opens the closer screen', closingState.screen.type === 'closer', closingState.screen.type);
+    const done = reducer(landingState, { type: 'END' });
+    eq('second END celebrates directly (no forced closing ritual)', done.screen.type, 'celebrate');
+    eq('END logs one night', done.persisted.nights.length, 1);
+    eq('celebrate reports the logged night count', done.screen.nights, 1);
+    eq('celebrate keeps the card count', done.screen.cards, countAtLanding);
+    eq('celebrate cleared landing flag', done.night.landing, false);
+
+    // The anchor closing ritual stays available as an OPTIONAL door on the landing.
+    const closingState = reducer(landingState, { type: 'CLOSING_START' });
+    ok('CLOSING_START on the landing opens the closer screen', closingState.screen.type === 'closer', closingState.screen.type);
     eq('closing ritual is the anchor', closingState.screen.game, 'anchor');
     eq('closing ritual is flagged closing', closingState.screen.closing, true);
     eq('closing ritual starts at intro', closingState.screen.stage, 'intro');
@@ -147,19 +155,21 @@ async function main() {
     eq('ticks land on the close stage', run.screen.stage, 'close');
     eq('close stage still has not logged', run.persisted.nights.length, 0);
 
-    const done = reducer(run, { type: 'CLOSER_CLOSE' });
-    eq('CLOSER_CLOSE on closing close stage celebrates', done.screen.type, 'celebrate');
-    eq('closing ritual logs one night', done.persisted.nights.length, 1);
-    eq('celebrate reports the logged night count', done.screen.nights, 1);
-    eq('celebrate keeps the card count', done.screen.cards, countAtLanding);
-    eq('celebrate cleared landing flag', done.night.landing, false);
+    const viaRitual = reducer(run, { type: 'CLOSER_CLOSE' });
+    eq('CLOSER_CLOSE on closing close stage celebrates', viaRitual.screen.type, 'celebrate');
+    eq('closing ritual logs one night', viaRitual.persisted.nights.length, 1);
+    eq('closing ritual celebrates the landing card count', viaRitual.screen.cards, countAtLanding);
+
+    // CLOSING_START is only legal on the landing.
+    eq('CLOSING_START does nothing mid-night', reducer(s, { type: 'CLOSING_START' }).screen.type, 'play');
+    eq('CLOSING_START does nothing on setup', reducer(makeState(), { type: 'CLOSING_START' }).screen.type, 'setup');
   }
 
-  // ---- D5: CLOSER_SKIP -> close stage (still closing) -> CLOSER_CLOSE -> celebrate ----
+  // ---- D5 (optional door): CLOSER_SKIP -> close stage (still closing) -> CLOSER_CLOSE -> celebrate ----
   {
     let s = startNight(makeState());
     s = reducer(s, { type: 'END' });
-    s = reducer(s, { type: 'END' });
+    s = reducer(s, { type: 'CLOSING_START' });
     eq('skip-path reaches closing ritual', s.screen.closing, true);
     const skipped = reducer(s, { type: 'CLOSER_SKIP' });
     eq('CLOSER_SKIP moves closing ritual to close', skipped.screen.stage, 'close');
@@ -174,7 +184,7 @@ async function main() {
   {
     let s = startNight(makeState());
     s = reducer(s, { type: 'END' });
-    s = reducer(s, { type: 'END' });
+    s = reducer(s, { type: 'CLOSING_START' });
     let r = reducer(s, { type: 'CLOSER_BEGIN' });
     r = reducer(r, { type: 'CLOSER_CLOSE' });
     ok('CLOSER_CLOSE mid-run goes to close stage', r.screen.type === 'closer' && r.screen.stage === 'close', JSON.stringify(r.screen.stage));
@@ -188,20 +198,20 @@ async function main() {
   {
     let s = startNight(makeState());
     s = reducer(s, { type: 'END' });
-    s = reducer(s, { type: 'END' });
+    s = reducer(s, { type: 'CLOSING_START' });
     const ended = reducer(s, { type: 'END' });
     eq('END inside closing ritual celebrates', ended.screen.type, 'celebrate');
     eq('END inside closing logs one night', ended.persisted.nights.length, 1);
 
     let s2 = startNight(makeState());
     s2 = reducer(s2, { type: 'END' });
-    s2 = reducer(s2, { type: 'END' });
+    s2 = reducer(s2, { type: 'CLOSING_START' });
     const left = reducer(s2, { type: 'CLOSER_LEAVE' });
     eq('CLOSER_LEAVE inside closing ritual celebrates', left.screen.type, 'celebrate');
     eq('CLOSER_LEAVE inside closing logs one night', left.persisted.nights.length, 1);
   }
 
-  // ---- D5: no warm landing available -> END goes straight to the closing ritual ----
+  // ---- audit 2026-12-22 #3: no warm landing available -> END goes straight to Celebration ----
   {
     const spark = JSON.parse(await readFile(path.join(ROOT, 'content/decks/spark.json'), 'utf8'));
     const closer = JSON.parse(await readFile(path.join(ROOT, 'content/decks/closer.json'), 'utf8'));
@@ -213,11 +223,28 @@ async function main() {
       night: { ...base.night, count: 1, cardId: 'spark-001' },
     };
     const noLanding = reducer(play, { type: 'END' });
-    eq('END with no warm landing goes straight to closer', noLanding.screen.type, 'closer');
-    eq('no-landing closing ritual is anchor', noLanding.screen.game, 'anchor');
-    eq('no-landing closing ritual is closing', noLanding.screen.closing, true);
-    eq('no-landing closing ritual logs nothing yet', noLanding.persisted.nights.length, 0);
+    eq('END with no warm landing goes straight to Celebration', noLanding.screen.type, 'celebrate');
+    eq('no-landing END logs the night', noLanding.persisted.nights.length, 1);
     ok('retired list covers spark + closer', retired.length === 200, String(retired.length));
+  }
+
+  // ---- audit 2026-12-22 #3/#7: a fresh START_NIGHT resets the previous night's tallies ----
+  {
+    let s = startNight(makeState());
+    s = reducer(s, { type: 'END' });
+    s = reducer(s, { type: 'END' });
+    eq('precondition: previous night logged', s.persisted.nights.length, 1);
+    // White-box the failure mode: stale tallies left on the live night object (as the
+    // pre-fix state did — landing flag, keeper, awards) must not survive a fresh start.
+    const stale = { ...s, screen: { type: 'setup' }, night: { ...s.night, count: 5, skips: 2, landing: true, keeper: 'spark-001', awardsDealt: 2, outcomes: { 'spark-001': { skipped: 2, softened: 0 } } } };
+    const fresh = reducer(stale, { type: 'START_NIGHT', mode: 'mixup', decks: ['spark', 'closer'], heatCeiling: 6, adultConsent: false, safeword: 'ember', seeds: [], seen: [] });
+    eq('fresh START_NIGHT counts the first card once', fresh.night.count, 1);
+    eq('fresh START_NIGHT refills skips', fresh.night.skips, 6);
+    eq('fresh START_NIGHT clears the previous keeper', fresh.night.keeper ?? null, null);
+    eq('fresh START_NIGHT clears the landing flag', fresh.night.landing, false);
+    eq('fresh START_NIGHT clears the award tally', fresh.night.awardsDealt ?? 0, 0);
+    ok('fresh START_NIGHT clears the previous outcomes', fresh.night.outcomes === undefined || Object.keys(fresh.night.outcomes).length === 0, JSON.stringify(fresh.night.outcomes));
+    eq('fresh START_NIGHT restores the tokens', JSON.stringify(fresh.night.tokens), JSON.stringify({ a: 3, b: 3 }));
   }
 
   // ---- source wiring ----
