@@ -318,7 +318,11 @@
       </p>
     {/if}
     <h2 class="sec-h">On this phone</h2>
-    <p class="privacy-lead" data-testid="privacy-lead">Everything stays on this phone. Nothing is uploaded, and there is no account.</p>
+    <!-- Two-phone rooms sync through the room server when one is configured (see roomsCopy below),
+         so the lead must not promise that nothing is ever uploaded. -->
+    <p class="privacy-lead" data-testid="privacy-lead">{roomsBase && !isLoopback()
+      ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
+      : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p>
     <div class="diag" data-testid="privacy-diagnostics">
       <p class="dim" data-testid="diag-saving">Saving on this phone: {$storageHealth.failed ? 'failing right now — export below' : 'ok'}</p>
       <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
