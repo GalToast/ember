@@ -51,6 +51,13 @@ await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5
 await page.getByTestId('end-confirm-yes').click({ timeout: 5000 });
 await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.book') || '[]').length >= 1; } catch { return false; } }, null, { timeout: 10000 }).catch(() => {});
 
+const afterEnd = await page.evaluate(() => ({
+  night: localStorage.getItem('ember.night'),
+  completed: JSON.parse(localStorage.getItem('ember.counters') || '{}').nightsCompleted ?? 0,
+}));
+check('ending the night clears the saved night (no resurrection)', afterEnd.night === null, afterEnd.night);
+check('ending the night records a completed night', afterEnd.completed >= 1, afterEnd.completed);
+
 const raw = await page.evaluate(() => localStorage.getItem('ember.book'));
 const book = raw ? JSON.parse(raw) : [];
 check('ending the night writes a book entry', book.length >= 1, raw);
@@ -68,6 +75,7 @@ await page.getByTestId('record').waitFor({ timeout: 8000 });
 const kept = (await page.getByTestId('record-book').textContent()) || '';
 check('the record shows the night that was just kept', /A night of cards/.test(kept), kept.slice(0, 80));
 check('the kept count is at least one', (await page.getByTestId('record-entries').textContent())?.includes('1'), await page.getByTestId('record-entries').textContent());
+check('one finished night leaves exactly one book entry', book.length === 1, book.length);
 check('zero console/page errors', errors.length === 0, errors[0] || '');
 
 await b.close();

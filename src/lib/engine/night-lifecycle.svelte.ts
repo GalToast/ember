@@ -17,7 +17,7 @@ import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSee
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, type Card } from '../schema';
 import { swell } from '../audio.svelte';
-import { recordCardSeen, recordNightStart, recordSessionStart } from '../instrument/session-counters';
+import { recordCardSeen, recordNightEnd, recordNightStart, recordSessionStart } from '../instrument/session-counters';
 import type { Event } from '../machine';
 import type { Mode, NightState, Persisted, DeckId } from '../game.svelte';
 import type { HeatLevel } from '../schema';
@@ -289,6 +289,11 @@ export function createNightLifecycle(host: NightHost) {
       await loadDecks(['spark', 'closer']);
       dispatch({ type: 'END' });
       keep('night', 'A night of cards', { cards: host.count });
+      // A finished night must stop being resumable (it resurrected via Pass/Games),
+      // and it is a COMPLETED night for the counters - recordNightEnd had no caller.
+      countNow((s) => recordNightEnd('completed', s));
+      clearNight();
+      host.resumeAvailable = null;
       void unlockScreen();
       swell();
     }
