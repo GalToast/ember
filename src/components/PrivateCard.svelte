@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { Card } from '../lib/schema';
   import Icon from './Icon.svelte';
-  import CardMeta from './CardMeta.svelte';
-  import CardText from './CardText.svelte';
+  import CardFace from './CardFace.svelte';
 
   /**
    * PrivateCard — the pass-the-phone reveal.
@@ -84,8 +83,7 @@
         : `Private card for ${holderName}, sealed. Press and hold to read.`}
     >
       {#if visible}
-        <CardMeta typeIcon={card.type as 'truth'} typeName={card.type.toUpperCase()} level={card.level} hideBadge={true} />
-        <CardText text={card.text} {sizeClass} speak={card.speak} />
+        <CardFace variant="private" card={card} {sizeClass} typeIcon={card.type as 'truth'} typeName={card.type.toUpperCase()} hideBadge={true} />
         {#if card.timebox}
           <div class="pc-time"><Icon name="skip" size={12} /> {Math.floor(card.timebox / 60)}:{String(card.timebox % 60).padStart(2, '0')} — go somewhere private</div>
         {/if}

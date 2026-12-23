@@ -23,6 +23,7 @@
     hideBadge = false,
     landing = false,
     award = false,
+    variant = 'play',
   }: {
     /** `shown` from Card: text is already filled and may be absent on odd payloads. */
     card: Omit<Card, 'text'> & { text?: string };
@@ -33,14 +34,18 @@
     hideBadge?: boolean;
     landing?: boolean;
     award?: boolean;
+    /** 'play' keeps the play chrome (hairline, watermark, art band); the private and browse faces are meta + prompt only. */
+    variant?: 'play' | 'private' | 'browse';
   } = $props();
 </script>
 
-<div class="hairline" aria-hidden="true"></div>
-<DeckWatermark deck={card.deck} />
-<!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
-     gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
-<CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
+{#if variant === 'play'}
+  <div class="hairline" aria-hidden="true"></div>
+  <DeckWatermark deck={card.deck} />
+  <!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
+       gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
+  <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
+{/if}
 
 <CardMeta
   {typeIcon}

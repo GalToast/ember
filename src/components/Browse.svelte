@@ -5,8 +5,7 @@
   import { onMount, onDestroy } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
-  import CardMeta from './CardMeta.svelte';
-  import CardText from './CardText.svelte';
+  import CardFace from './CardFace.svelte';
 
   let {
     retired = [],
@@ -113,8 +112,7 @@
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
       data-testid="browse-card"
     >
-      <CardMeta {typeIcon} typeName={shown.type.toUpperCase()} level={shown.level} bomb={shown.bomb && !isSoft} hideBadge={false} />
-      <CardText text={shown.text} {sizeClass} speak={isSoft ? undefined : shown.speak} />
+      <CardFace variant="browse" card={shown} {sizeClass} {typeIcon} typeName={shown.type.toUpperCase()} {isSoft} />
       {#if isRetired}
         <div class="retirednote">retired — this card will never draw during nights</div>
       {/if}
