@@ -90,6 +90,38 @@ const box = (page, sel) => page.evaluate((s) => {
       JSON.stringify({ x: Math.round(b.x), right: Math.round(b.right), bottom: Math.round(b.bottom) }));
   }
 
+  // Makeover audit 2026-12-23: the disabled Start kept the full primary gradient at opacity .6
+  // and read as the live CTA. Disabled must drop the gradient and glow, at full opacity.
+  const startLook = await page.evaluate(() => {
+    const b = document.querySelector('[data-testid="start"]');
+    if (!b) return null;
+    const cs = getComputedStyle(b);
+    return { disabled: b.disabled, bgImage: cs.backgroundImage, shadow: cs.boxShadow, opacity: cs.opacity };
+  });
+  check('320x568@1.3: disabled Start has no gradient or glow',
+    !!startLook && startLook.disabled && startLook.bgImage === 'none' && startLook.shadow === 'none' && Number(startLook.opacity) > 0.95,
+    JSON.stringify(startLook));
+
+  // Makeover audit 2026-12-23: the six vibe tiles shrank to 44px and "Extreme"/"Mindfuck"
+  // labels painted over each other at 320x568 + 1.3. Tiles must keep their label width.
+  const tileGeo = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('.modes > .mode')].map((el) => {
+      const name = el.querySelector('.m-name');
+      const tr = el.getBoundingClientRect();
+      const nr = name ? name.getBoundingClientRect() : tr;
+      return { name: name ? name.textContent.trim() : '', tile: { l: tr.left, r: tr.right, t: tr.top, b: tr.bottom }, lab: { l: nr.left, r: nr.right, t: nr.top, b: nr.bottom } };
+    });
+    const pairs = [];
+    for (let i = 0; i < tiles.length; i++) for (let j = i + 1; j < tiles.length; j++) {
+      const a = tiles[i].lab, b = tiles[j].lab;
+      if (a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1) pairs.push(tiles[i].name + ' | ' + tiles[j].name);
+    }
+    const outside = tiles.filter((x) => x.lab.l < x.tile.l - 1 || x.lab.r > x.tile.r + 1).map((x) => x.name);
+    return { pairs, outside, n: tiles.length };
+  });
+  check('320x568@1.3: vibe tile labels do not overlap', tileGeo.n > 0 && tileGeo.pairs.length === 0, JSON.stringify(tileGeo));
+  check('320x568@1.3: vibe tile labels stay inside their tiles', tileGeo.n > 0 && tileGeo.outside.length === 0, JSON.stringify(tileGeo.outside));
+
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
   await browser.close();
   console.log(`fontscale13-small: ${fail === 0 ? 'ALL PASS' : fail + ' FAIL'}`);

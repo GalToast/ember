@@ -40,7 +40,11 @@
     void _text; void _cls;
     const t = setTimeout(syncOverflow, 0);
     window.addEventListener('resize', syncOverflow);
-    return () => { clearTimeout(t); window.removeEventListener('resize', syncOverflow); };
+    // Card.svelte's fit loop re-runs its measure after resize/fonts and changes --fit without
+    // a window resize; re-check the fades then so a fitted prompt does not keep a stale fade.
+    const cardEl = textWrap?.closest('[data-testid="card"]');
+    cardEl?.addEventListener('ember:card-fit', syncOverflow);
+    return () => { clearTimeout(t); window.removeEventListener('resize', syncOverflow); cardEl?.removeEventListener('ember:card-fit', syncOverflow); };
   });
 </script>
 
@@ -195,6 +199,16 @@
     font-size: clamp(18px, 3.2vmin, 30px);
     font-weight: 450;
     color: var(--ink);
+  }
+
+  /* Small portrait phones (<=600px tall, e.g. 320x568): at font_scale 1.3 the card's chrome
+     (art band, in-flow badge, 14px gaps) consumed the whole card and flex shrank the prompt
+     panel to 0px and the speak panel to 20px (makeover audit 2026-12-23). A min-height floor
+     keeps at least two prompt lines and the speak label on screen; the panels keep their own
+     overflow scroll if the copy still needs more room. */
+  @media (max-height: 600px) and (orientation: portrait) {
+    .textscroll { min-height: 44px; }
+    .speak { min-height: 34px; }
   }
 
   /* Short viewports (landscape phones): two-column placement for the panes.

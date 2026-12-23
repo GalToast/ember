@@ -8,6 +8,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -251,6 +252,53 @@ const box = (page, sel) => page.evaluate((s) => {
   check('landscape 1.3 Extreme: warning stays inside the viewport width', land.warnInWidth, JSON.stringify(land.warn));
   check('landscape 1.3 Extreme: Start button inside the viewport', land.startInView, JSON.stringify(land.start));
   await ctx3.close();
+
+  // ---- Surface 4: 320x568 @1.3 play card (makeover audit 2026-12-23) ----
+  // At 320x568 + font_scale 1.3 the coach row pushed the topbar to 186px and the card's
+  // chrome (band, in-flow badge, 14px gaps) filled the 240px card: the prompt panel collapsed
+  // to 0px and SAY THIS to 20px. Pin the compact layout: prompt >= 2 lines, speak visible,
+  // card does not overflow its own box, meta row inside the card.
+  const ctx4 = await browser.newContext({ viewport: { width: 320, height: 568 } });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', (e) => errors.push('card320 pageerror: ' + e.message));
+  await p4.goto(BASE, { waitUntil: 'networkidle' });
+  await stepThroughSplash(p4);
+  if (!(await p4.getByTestId('name-a').waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false))) await stepThroughSplash(p4);
+  await p4.getByTestId('name-a').fill('Alex');
+  await p4.getByTestId('name-b').fill('Sam');
+  await p4.getByTestId('mode-mixup').click();
+  await acceptAdultConsent(p4);
+  await p4.getByTestId('start').click();
+  await p4.waitForSelector('[data-testid="card"]', { state: 'visible', timeout: 15000 });
+  if (await p4.getByTestId('begin').count()) await p4.getByTestId('begin').click().catch(() => {});
+  await p4.waitForTimeout(900);
+  await applyFontScale(p4);
+  // The fit loop re-measures on resize; real WebView textZoom is already in effect at mount.
+  await p4.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await p4.waitForTimeout(600);
+  const small = await p4.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]');
+    const cr = card?.getBoundingClientRect();
+    const ts = card?.querySelector('.textscroll');
+    const sp = card?.querySelector('.speak');
+    const meta = card?.querySelector('header.meta');
+    const mr = meta?.getBoundingClientRect();
+    return {
+      docOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      cardH: cr ? Math.round(cr.height) : 0,
+      cardScroll: card ? card.scrollHeight - card.clientHeight : null,
+      tsH: ts ? ts.clientHeight : 0, tsScroll: ts ? ts.scrollHeight : 0,
+      spH: sp ? sp.clientHeight : 0, spScroll: sp ? sp.scrollHeight : 0,
+      metaInside: !!(cr && mr && mr.left >= cr.left - 1 && mr.right <= cr.right + 1),
+      fit: card ? getComputedStyle(card).getPropertyValue('--fit').trim() : '',
+    };
+  });
+  check('320x568 card @1.3: no horizontal overflow', small.docOver <= 1, 'overflow=' + small.docOver + 'px');
+  check('320x568 card @1.3: card does not overflow its own box', small.cardScroll !== null && small.cardScroll <= 2, 'scrollH-clientH=' + small.cardScroll);
+  check('320x568 card @1.3: prompt panel shows at least 2 lines', small.tsH >= 40, `tsH=${small.tsH} scrollH=${small.tsScroll} fit=${small.fit}`);
+  check('320x568 card @1.3: SAY THIS panel is visible', small.spH >= 30, `spH=${small.spH} scrollH=${small.spScroll}`);
+  check('320x568 card @1.3: meta row stays inside the card', small.metaInside === true, 'cardH=' + small.cardH);
+  await ctx4.close();
 
   check('no pageerrors', errors.length === 0, errors.join(' | '));
   await browser.close();

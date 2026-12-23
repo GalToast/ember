@@ -168,12 +168,21 @@ h1[tabindex='-1']:focus { outline: none; }
   transition: transform 0.25s var(--spring), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.6; }
+/* Disabled must read disabled (makeover audit 2026-12-23): a 60%-opacity primary gradient still
+   looked like the live CTA next to the enabled state (Setup empty: bright Start + reason line).
+   Keep full opacity, drop the gradient and glow, and use a flat muted fill + dim label instead. */
+.btn:disabled { opacity: 1; cursor: not-allowed; box-shadow: none; }
 
 .btn-primary {
   background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);
   color: #fff;
   box-shadow: 0 10px 36px rgba(255, 82, 115, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.btn-primary:disabled {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border: 1px solid var(--edge);
+  color: var(--ink-dim);
+  box-shadow: none;
 }
 
 .btn-ghost {

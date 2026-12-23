@@ -84,6 +84,9 @@
         };
       }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
       cardEl.style.setProperty('--fit', String(k));
+      // The fit change resizes the prompt/speak panels without a window resize:
+      // tell CardText to re-evaluate its overflow fades against the final --fit.
+      cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
     };
     run();
     // fonts land after first paint; re-run so the fit reflects the real metrics
@@ -497,6 +500,20 @@
     .card :global(header.meta) { grid-column: 1 / -1; grid-row: 1; }
     .timer, .safeword { grid-column: 1 / -1; }
     .timer { padding: 1px 12px; }
+  }
+
+  /* Small portrait phones (<=600px tall, e.g. 320x568): at font_scale 1.3 the art band,
+     in-flow badge and 14px gaps filled the whole card and left the prompt 0px (makeover audit
+     2026-12-23). Compact the chrome: badge out of flow (same recipe as landscape), smaller
+     band, tighter padding/gaps. The prompt keeps the freed height. */
+  @media (max-height: 600px) and (orientation: portrait) {
+    .card { padding: 12px 12px; gap: 7px; }
+    .card :global(div.badge-badge) { position: absolute; top: 8px; right: 10px; padding: 2px 8px; }
+    .card :global(.band), .card.texty :global(.band) { height: 30px; }
+    .card :global(.art-treatment) { max-height: 20%; }
+    /* At font_scale 1.3 the meta row (CHALLENGE + Heat 6 of 10 + dots) is wider than a
+       218px card; nowrap clipped both ends ("HALLENGE"). Let it wrap and center instead. */
+    .card :global(header.meta) { flex-wrap: wrap; justify-content: center; row-gap: 2px; column-gap: 8px; padding-bottom: 4px; }
   }
 
   /* UX-10(B) (audit 2026-11-10): the wide-screen card. Below 1024px nothing changes —

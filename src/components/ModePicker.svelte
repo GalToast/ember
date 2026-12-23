@@ -201,6 +201,14 @@
     .mode .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   }
 
+@media (max-height: 660px) and (max-width: 480px) {
+    /* Short portrait phones (e.g. 320x568 at font_scale 1.3): flex:1 1 0 shrank the six tiles to
+       44px and made "Extreme"/"Mindfuck" paint over each other (makeover audit 2026-12-23).
+       Keep each tile at least as wide as its label; the strip already scrolls horizontally with
+       a fade mask, so the fourth tile stays a peek affordance instead of overlapping neighbours. */
+    .modes > .mode { flex: 0 0 auto; min-width: max-content; }
+  }
+
 @media (max-height: 480px) and (min-width: 640px) {
     /* Landscape grid cell, not the 480px phone column: size to the track so the last vibe tile
        cannot slide under the right-column Start button. */
