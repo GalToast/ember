@@ -183,10 +183,10 @@ async function threadGeometry(page) {
   check('the deck list is collapsed by default — one selector on the surface', (await disclosure.count()) === 1 && !(await disclosure.evaluate((d) => d.open)));
   const summaryBox = await disclosure.locator('summary').boundingBox();
   check('the deck disclosure itself is a 44px target', !!summaryBox && summaryBox.height >= 44, summaryBox ? `${Math.round(summaryBox.width)}x${Math.round(summaryBox.height)}` : 'no box');
-  check('a chip is NOT visible while the disclosure is closed', !(await page.getByTestId('matrix-row-spark').isVisible()));
+  check('a deck row is NOT visible while the disclosure is closed', !(await page.getByTestId('matrix-row-spark').isVisible()));
   await disclosure.locator('summary').click();
   await page.getByTestId('matrix-row-spark').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
-  check('opening it reveals the chips', await page.getByTestId('matrix-row-spark').isVisible());
+  check('opening it reveals the rows', await page.getByTestId('matrix-row-spark').isVisible());
   // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
   const track = page.getByTestId('heat-matrix-track');
   const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent())?.trim();

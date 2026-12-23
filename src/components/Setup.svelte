@@ -4,7 +4,7 @@
   import HeatMatrix from './HeatMatrix.svelte';
   import GoRow from './GoRow.svelte';
   import WarnBlock from './WarnBlock.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { loadThemes, themeLines } from '../lib/themes';
   import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import SetupHeader from './setup/SetupHeader.svelte';
@@ -16,7 +16,7 @@
   // all 8 decks speculatively on every setup mount (~1MB, data-saver included). Speculative
   // warming now waits for the deck selection to settle and loads only the chosen decks,
   // under quota/saveData guards (see lib/pwa/prefetch.svelte.ts). Opening Advanced is
-  // explicit intent for the full matrix counts, so that path still loads everything.
+  // explicit intent for the full matrix counts, so HeatMatrix loads everything on open.
   import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
 
   let {
@@ -127,7 +127,6 @@
   // disclosure with explicit precedence copy, because both sets chose content and both
   // offered Inferno — setMode overwrites `decks`, toggleDeck edits it: two controls, one
   // state, no stated order. The vibe tiles now own that order and say so.
-  let advancedOpen = $state(false);
   const vibeDecks = $derived(decksFor(mode));
   // A first-load selection is the vibe's NON-ADULT default (audit 2026-12-14 #4):
   // that is still "Tonight:", not "Your decks" — overrides differ from BOTH the
@@ -203,9 +202,6 @@
     const t = setTimeout(() => schedulePrefetchDecksIdle(ids), 1500);
     return () => clearTimeout(t);
   });
-  $effect(() => {
-    if (advancedOpen) void loadAllDecks();
-  });
 </script>
 
 <div class="wrap enter" use:landAtTop>
@@ -228,10 +224,9 @@
   <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
 
   {#if !resumeLabel || showFreshForm}
-  <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
-       deck rows, so it sits on the page between the vibes and the call to action, and the page stays one
-       screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
-       a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
+  <!-- THE SURFACE (2026-11-28, #59 option C 2026-12-23): the matrix IS the edge, and fine deck
+       control is the one closed-by-default "Advanced" disclosure inside it (per-deck rows), so the
+       default page stays one screen and the vibe stays the only selector on the surface. -->
   <div class="matrix-inline" data-testid="matrix-inline">
     <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>

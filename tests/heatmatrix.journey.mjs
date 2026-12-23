@@ -189,24 +189,24 @@ async function main() {
   const eligible1Text = await eligible1.textContent();
   check('eligible-count contains number', eligible1Text && /^\d+$/.test(eligible1Text.trim()), eligible1Text);
 
-  // ---- 5. Deck row toggles (compact mode: chips) change distribution ---------
-  // In compact mode, rows appear as chips - one per deck in ALL_DECKS (8).
+  // ---- 5. Deck row toggles (compact mode: Advanced rows) change distribution --
+  // In compact mode, rows live in the Advanced disclosure - one per deck in ALL_DECKS (8).
   // The count was pinned at 7 and silently hid Mindfuck's row; a per-id check is the real assertion.
-  const chipCount = await page.locator('.mx-chip[data-testid^="matrix-row-"]').count();
-  check('every deck has a chip in compact mode (8)', chipCount === 8, String(chipCount));
+  const chipCount = await page.locator('.mx-row[data-testid^="matrix-row-"]').count();
+  check('every deck has a row in compact mode (8)', chipCount === 8, String(chipCount));
 
-  // Chips live inside the collapsed <details> disclosure (R1 decksCollapsed):
+  // Rows live inside the collapsed Advanced <details> disclosure (#59 option C):
   // present in DOM but not visible/clickable until expanded (probe-verified).
   const disclosure = page.getByTestId('decks-disclosure');
   await disclosure.scrollIntoViewIfNeeded();
   await disclosure.locator('summary').click();
   await page.getByTestId('matrix-row-inferno').waitFor({ state: 'visible', timeout: 5000 });
-  check('decks disclosure opens, chips visible', await page.getByTestId('matrix-row-inferno').isVisible());
+  check('Advanced disclosure opens, rows visible', await page.getByTestId('matrix-row-inferno').isVisible());
 
-  // Check that each chip has aria-pressed (distinguishes on/off state)
+  // Check that each row has aria-pressed (distinguishes on/off state)
   for (const deckId of ['spark', 'closer', 'inferno']) {
     const chip = page.getByTestId(`matrix-row-${deckId}`);
-    check(`chip ${deckId} has aria-pressed`, (await chip.getAttribute('aria-pressed')) !== null);
+    check(`row ${deckId} has aria-pressed`, (await chip.getAttribute('aria-pressed')) !== null);
   }
 
   // Check that chips have distinguishable states (off class when not selected)
@@ -217,9 +217,9 @@ async function main() {
 
   // Default chill selection (probe-verified 2026-12-15): spark/closer/slowburn ON,
   // curious/afterdark/inferno/extreme OFF. (Previous draft assumed spark/closer off.)
-  check('spark chip starts pressed (no off)', (await sparkChip.getAttribute('aria-pressed')) === 'true' && !(await sparkChip.getAttribute('class')).includes('off'));
-  check('closer chip starts pressed (no off)', (await closerChip.getAttribute('aria-pressed')) === 'true' && !(await closerChip.getAttribute('class')).includes('off'));
-  check('inferno chip starts off (adult deck, unselected)', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
+  check('spark row starts pressed (no off)', (await sparkChip.getAttribute('aria-pressed')) === 'true' && !(await sparkChip.getAttribute('class')).includes('off'));
+  check('closer row starts pressed (no off)', (await closerChip.getAttribute('aria-pressed')) === 'true' && !(await closerChip.getAttribute('class')).includes('off'));
+  check('inferno row starts off (adult deck, unselected)', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
 
   // Adult decks toggle only with consent accepted (probe: click without consent is a no-op)
   await acceptAdultConsent(page);
@@ -227,25 +227,25 @@ async function main() {
   await infernoChip.click({ timeout: 5000 });
   await waitChip('inferno', 'true');
   await waitCountAbove(eligibleBefore);
-  check('inferno chip pressed after consent toggle', (await infernoChip.getAttribute('aria-pressed')) === 'true' && !(await infernoChip.getAttribute('class')).includes('off'));
+  check('inferno row pressed after consent toggle', (await infernoChip.getAttribute('aria-pressed')) === 'true' && !(await infernoChip.getAttribute('class')).includes('off'));
   const eligibleInfernoOn = Number(await eligible1.textContent());
   check('eligible-count rises with inferno on', eligibleInfernoOn > eligibleBefore, `${eligibleBefore} -> ${eligibleInfernoOn}`);
   await infernoChip.click({ timeout: 5000 });
   await waitChip('inferno', 'false');
   await waitCount(eligibleBefore);
-  check('inferno chip restored to off state', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
+  check('inferno row restored to off state', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
   check('eligible-count restored after inferno off', Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
 
   // Spark toggle both ways (non-adult, always available)
   await sparkChip.click({ timeout: 5000 });
   await waitChip('spark', 'false');
   await waitCountBelow(eligibleBefore);
-  check('spark chip off after toggle', (await sparkChip.getAttribute('aria-pressed')) === 'false' && (await sparkChip.getAttribute('class')).includes('off'));
+  check('spark row off after toggle', (await sparkChip.getAttribute('aria-pressed')) === 'false' && (await sparkChip.getAttribute('class')).includes('off'));
   check('eligible-count drops with spark off', Number(await eligible1.textContent()) < eligibleBefore, await eligible1.textContent());
   await sparkChip.click({ timeout: 5000 });
   await waitChip('spark', 'true');
   await waitCount(eligibleBefore);
-  check('spark chip restored on', (await sparkChip.getAttribute('aria-pressed')) === 'true' && Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
+  check('spark row restored on', (await sparkChip.getAttribute('aria-pressed')) === 'true' && Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
 
   // ---- 6. Eligible-count is consistent with slider position -------------------
   // With default chill decks restored (§5), edge 10 awakes every selected card:
@@ -266,7 +266,7 @@ async function main() {
   // All-decks master last: it mutates the selection, so nothing after it may depend on the prior state.
   // All-decks master: one tap selects every deck (the missing whole-set gesture).
   const allChip = page.getByTestId('decks-all');
-  check('All decks master chip exists', (await allChip.count()) === 1);
+  check('All decks master button exists', (await allChip.count()) === 1);
   await allChip.click();
   const pressedAll = await page.locator('[data-testid^="matrix-row-"][aria-pressed="true"]').count();
   check('All decks selects every deck', pressedAll === 8, String(pressedAll));
