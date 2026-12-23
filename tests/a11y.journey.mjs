@@ -37,7 +37,14 @@ async function settled(page, fn, ms = 3000) {
   // splash-first boot (2026-12-11): a cleared-storage first night lands on the
   // splash; step through it so the setup checks below run on the setup screen.
   await stepThroughSplash(page);
-  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 });
+  // On failure keep the evidence: a screenshot + the mounted testids, so the full-run
+  // boot state that hides this button can be read instead of guessed at.
+  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
+    const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid')).slice(0, 20)).catch(() => []);
+    await page.screenshot({ path: 'C:/tmp/a11y-fail.png' }).catch(() => {});
+    console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids));
+    throw e;
+  });
 
   // 1. every button on setup has an accessible name
   const setupUnnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
@@ -66,7 +73,14 @@ async function settled(page, fn, ms = 3000) {
   await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'privacy-delete');
   check('privacy: cancelling returns focus to Delete all data', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete'));
   await page.getByTestId('privacy-close').click();
-  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 });
+  // On failure keep the evidence: a screenshot + the mounted testids, so the full-run
+  // boot state that hides this button can be read instead of guessed at.
+  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
+    const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid')).slice(0, 20)).catch(() => []);
+    await page.screenshot({ path: 'C:/tmp/a11y-fail.png' }).catch(() => {});
+    console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids));
+    throw e;
+  });
 
   // --- CustomDeck tour ---
   await page.getByTestId('custom-open').click();
