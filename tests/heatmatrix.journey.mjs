@@ -271,6 +271,68 @@ async function main() {
   const pressedAll = await page.locator('[data-testid^="matrix-row-"][aria-pressed="true"]').count();
   check('All decks selects every deck', pressedAll === 8, String(pressedAll));
 
+  // ---- 7. Vibe ceiling lift is reversible (P0 2026-12-23) -------------------
+  {
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p2 = await ctx2.newPage();
+    await p2.goto(BASE, { waitUntil: 'networkidle' });
+    await p2.evaluate(() => localStorage.clear());
+    await p2.reload({ waitUntil: 'networkidle' });
+    await stepThroughSplash(p2);
+    await p2.waitForSelector('[data-testid="heat-matrix"]', { state: 'visible', timeout: 15000 });
+    const tr2 = p2.getByTestId('heat-matrix-track');
+    const edge2 = async () => Number(await tr2.getAttribute('aria-valuenow'));
+    await tr2.focus();
+    await p2.keyboard.press('Home');
+    for (let i = 0; i < 4; i++) await p2.keyboard.press('ArrowRight');
+    await p2.waitForTimeout(150);
+    check('regression setup: manual ceiling set to 5', (await edge2()) === 5, String(await edge2()));
+    await p2.getByTestId('mode-extreme').click();
+    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '8', { timeout: 5000 }).catch(() => {});
+    const raised = await edge2();
+    const note = ((await p2.getByTestId('ceiling-raised-note').textContent().catch(() => '')) || '').trim();
+    check('Extreme vibe still lifts ceiling 5 -> 8 with note', raised === 8 && /raised to 8/.test(note), `${raised} ${note}`);
+    await p2.getByTestId('mode-chill').click();
+    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '5', { timeout: 5000 }).catch(() => {});
+    check('Switching to non-boost vibe restores pre-boost ceiling 5 (no ratchet)', (await edge2()) === 5 && (await p2.getByTestId('ceiling-raised-note').count()) === 0, `ceiling=${await edge2()} note=${await p2.getByTestId('ceiling-raised-note').count()}`);
+    await ctx2.close();
+  }
+
+  // ---- 8. Vertical scroll gesture starting on the rail must not move it ----
+  {
+    const ctxT = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const pt = await ctxT.newPage();
+    await pt.goto(BASE, { waitUntil: 'networkidle' });
+    await pt.evaluate(() => localStorage.clear());
+    await pt.reload({ waitUntil: 'networkidle' });
+    await stepThroughSplash(pt);
+    await pt.waitForSelector('[data-testid="heat-matrix"]', { state: 'visible', timeout: 15000 });
+    // Make the setup scrollport scrollable without touching the app's state.
+    await pt.getByTestId('decks-disclosure').locator('summary').click();
+    await pt.waitForTimeout(120);
+    const geo = await pt.evaluate(() => {
+      const wrap = document.querySelector('.wrap');
+      wrap.scrollTop = 0;
+      const inner = document.querySelector('.mx-rail-inner').getBoundingClientRect();
+      return {
+        scrollable: wrap.scrollHeight > wrap.clientHeight,
+        x: inner.left + inner.width * 0.46,
+        y: inner.top + inner.height / 2,
+      };
+    });
+    const cdp = await ctxT.newCDPSession(pt);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1, id: 1 }] });
+    await touch('touchStart', geo.x, geo.y);
+    await touch('touchMove', geo.x + 1, geo.y - 70);
+    await touch('touchEnd', 0, 0);
+    await pt.waitForTimeout(300);
+    const after = await pt.evaluate(() => ({ aria: Number(document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow')), scrollTop: document.querySelector('.wrap').scrollTop }));
+    check('vertical touch scroll on rail keeps ceiling 6 (was 6 -> 5)', after.aria === 6, `aria=${after.aria} scrollTop=${after.scrollTop}`);
+    check('vertical touch gesture on rail scrolls the page instead of being eaten', geo.scrollable && after.scrollTop > 0, `scrollable=${geo.scrollable} scrollTop=${after.scrollTop}`);
+    await cdp.detach().catch(() => {});
+    await ctxT.close();
+  }
+
   // ---- Teardown -------------------------------------------------------------
   await browser.close();
 

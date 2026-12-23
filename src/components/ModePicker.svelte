@@ -2,6 +2,24 @@
   import { MODES, type Mode } from '../lib/game.svelte';
   import type { HeatLevel } from '../lib/schema';
 
+  // Remember the ceiling the user had before a vibe check auto-lifted it, so switching
+  // to a vibe that does not need the lift restores that value instead of ratcheting.
+  // Fred GO 2026-12-15 (#8499): lift to 8, not deck-min 7 — staged art is levels 8-10 only.
+  let boostedFrom = 0;
+  function selectVibe(m: { id: Mode }) {
+    setMode(m.id);
+    const lift = m.id === 'extreme' || m.id === 'mindfuck';
+    warn = lift || m.id === 'inferno';
+    if (lift && heatCeiling < 8) {
+      if (!ceilingRaised) boostedFrom = heatCeiling;
+      heatCeiling = 8;
+      ceilingRaised = true;
+    } else if (!lift) {
+      if (ceilingRaised && heatCeiling === 8 && boostedFrom) heatCeiling = boostedFrom as HeatLevel;
+      ceilingRaised = false;
+      boostedFrom = 0;
+    }
+  }
   // Extracted from Setup.svelte (#19 slice 2): the vibe strip + deckline.
   // mode/heatCeiling/ceilingRaised/warn are $bindable (Setup owns the
   // matrix/go-row that also write them); setMode is App's via Setup props.
@@ -48,15 +66,7 @@
           data-mode={m.id}
           data-testid="mode-{m.id}"
           aria-pressed={mode === m.id}
-          onclick={() => {
-            setMode(m.id);
-            warn = m.id === 'inferno' || m.id === 'extreme' || m.id === 'mindfuck';
-            ceilingRaised = false;
-            // Fred GO 2026-12-15 (#8499): lift to 8, not deck-min 7 — staged art is levels 8-10 only,
-            // so 7 opened zero-art Extreme nights. Level-7 cards stay in pool (<=8). Audit: /c/tmp/extreme-ceiling-audit.md
-            if (m.id === 'extreme' && heatCeiling < 8) { heatCeiling = 8; ceilingRaised = true; }
-            if (m.id === 'mindfuck' && heatCeiling < 8) { heatCeiling = 8; ceilingRaised = true; }
-          }}
+          onclick={() => selectVibe(m)}
         >
           <span class="m-top">
             <span class="m-name">{m.name}</span>
@@ -69,7 +79,7 @@
   <p class="deckline dim" data-testid="deck-summary">
     {#if customDecks}
       <span class="custom-flag">Your decks</span> {deckSummary}
-      <button class="linkbtn" data-testid="back-to-vibe" onclick={() => setMode(mode)}>back to {modeName}</button>
+      <button class="linkbtn" data-testid="back-to-vibe" onclick={() => selectVibe({ id: mode })}>back to {modeName}</button>
     {:else}
       Tonight: {deckSummary}
     {/if}

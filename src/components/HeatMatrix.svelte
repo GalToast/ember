@@ -75,7 +75,17 @@
 
   let track = $state<HTMLDivElement | null>(null);
   let innerTrack = $state<HTMLDivElement | null>(null);
-  let dragging = $state(false);
+  // Pointer intent: never change the ceiling on pointerdown. A touch scroll starting on the
+  // rail used to set the edge immediately (6 -> 5) and swallow the scroll. Wait for either a
+  // horizontal drag (established past a small threshold) or a release tap.
+  let pointerId = -1;
+  let pointerX = 0;
+  let pointerY = 0;
+  let pointerDrag = false;
+
+  function applyCeiling(next: HeatLevel) {
+    if (next !== heatCeiling) heatCeiling = next;
+  }
 
   /**
    * Pointer -> level. MEASURED BUG (caught by a parallel lane, 2026-11-28): this used the OUTER rail rect,
@@ -96,23 +106,36 @@
   }
 
   function onPointerDown(e: PointerEvent) {
-    dragging = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    heatCeiling = levelAt(e.clientX) as HeatLevel;
+    pointerId = e.pointerId;
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    pointerDrag = false;
   }
   function onPointerMove(e: PointerEvent) {
-    if (!dragging) return;
-    heatCeiling = levelAt(e.clientX) as HeatLevel;
+    if (pointerId !== e.pointerId) return;
+    const dx = e.clientX - pointerX;
+    const dy = e.clientY - pointerY;
+    if (!pointerDrag) {
+      if (dx * dx + dy * dy < 36) return;
+      // Vertical intent belongs to the page scroller (touch-action: pan-y); drop the drag.
+      if (dy * dy >= dx * dx) { pointerId = -1; return; }
+      pointerDrag = true;
+    }
+    applyCeiling(levelAt(e.clientX) as HeatLevel);
   }
   function onPointerUp(e: PointerEvent) {
-    dragging = false;
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    if (pointerId !== e.pointerId) return;
+    const tap = !pointerDrag;
+    pointerId = -1;
+    // A simple press/release is a tap/click: apply at release, not at touchstart.
+    if (tap) applyCeiling(levelAt(e.clientX) as HeatLevel);
   }
+  function onPointerCancel() { pointerId = -1; }
   function onKey(e: KeyboardEvent) {
     const next = stepCeiling(heatCeiling, e.key);
     if (next !== heatCeiling) {
       e.preventDefault();
-      heatCeiling = next as HeatLevel;
+      applyCeiling(next as HeatLevel);
     }
   }
 
@@ -188,7 +211,7 @@
       onpointerdown={onPointerDown}
       onpointermove={onPointerMove}
       onpointerup={onPointerUp}
-      onpointercancel={onPointerUp}
+      onpointercancel={onPointerCancel}
       onkeydown={onKey}
     >
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
@@ -325,7 +348,9 @@
     padding-left: 82px;
     box-sizing: border-box;
     cursor: ew-resize;
-    touch-action: none;
+    /* Allow vertical page scrolling to win when a touch gesture begins on the rail; only
+       horizontal drags are claimed by the slider (and taps still select on release). */
+    touch-action: pan-y;
     z-index: 3;
     outline: none;
   }
