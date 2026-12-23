@@ -72,7 +72,7 @@ signal, reduced motion, pure reducers, resumable, one device first).
 
 ## Verification (2026-12-23, branch `feat/games-10x10-20261223`)
 
-- `npm test` — **ALL UNIT SUITES PASS — 128/128** in 207.2 s. The game suites: pulse 66, net/pulse-room 80,
+- `npm test` — **ALL UNIT SUITES PASS — 128/128** in 191.6 s (at code commit `911052e`). The game suites: pulse 66, net/pulse-room 80,
   cascade 46 (+14 boost), signal 49, net/signal-room 32, blind-draw 92, net/blind-draw-room 43, hot-cold 74,
   net/hot-cold-room 24, trade 73, net/trade-room 48, stack 99, compliment-rally 69, tower-pull 67,
   tower-room-replay 33, tower-async-core 33, tower-async 31, tower-counters 10, gravity-tower pass.
@@ -80,8 +80,8 @@ signal, reduced motion, pure reducers, resumable, one device first).
   hot collapses 907 vs 535).
 - `npm run check:types` — PASS (0 errors, 0 new). `npm run check:svelte` — 0 errors / 0 warnings across
   381 files. `npm run lint` — OK (one pinned lint-fit offender within baseline).
-- `npm run build` — chunk budgets OK (final clean-tree build): index 199,018 B (budget 200,000); total JS
-  1,336,771 B (budget 1,550,000); total CSS 199,334 B (budget 200,000 — the first build after the slices was
+- `npm run build` — chunk budgets OK (final clean-tree build at `911052e`): index 199,018 B (budget 200,000); total JS
+  1,336,923 B (budget 1,550,000); total CSS 199,350 B (budget 200,000 — the first build after the slices was
   200,993 B, 993 B over; the new game CSS was trimmed / reused instead of raising the budget); largest chunk
   312,118 B (budget 700,000).
 - Journeys against the built bundle (all PASS): cascade 17 ok, signal 17 ok, blind-draw 39 ok, hot-cold
