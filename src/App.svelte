@@ -774,7 +774,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {/if}
       <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
-        <span class="skips-lbl">skips</span>
+        <span class="skips-lbl">skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
         {#each Array(skips) as _}<i></i>{/each}
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
@@ -1088,6 +1088,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
+  /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
+  .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
   .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
