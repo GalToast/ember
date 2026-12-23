@@ -4,6 +4,8 @@ import { stepThroughSplash } from './lib/splash.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--mute-audio'] });
 const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+// Pin the minigame seed so the run is reproducible (BlindDraw reads window.__blindSeed).
+await page.addInitScript(() => { window.__blindSeed = 7; });
 page.on('pageerror', (e) => console.log(`  pageerror: ${e.message}`));
 
 let pass = 0;
