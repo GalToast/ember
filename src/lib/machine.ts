@@ -56,7 +56,8 @@ export type Event =
       safeword?: NightState['safeword'];
       seeds?: NightState['seeds'];
       seen?: NightState['seen'];
-      /** one-shot Cascade carry: soft tag bias for the FIRST deal only */
+      // Cascade carry: promoted-anchor love languages, read once at night
+      // start by the lifecycle; boosts the first deal only.
       boost?: string[];
     }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }

@@ -13,13 +13,12 @@
  * App-local safeword BEFORE dispatch/persist; begin() silent path skips
  * START_NIGHT; resume() never renders a stored card publicly.
  */
-import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying } from '../game.svelte';
+import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying, cascadeBoostLoves } from '../game.svelte';
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, type Card } from '../schema';
 import { swell } from '../audio.svelte';
 import { recordCardSeen, recordNightStart, recordSessionStart } from '../instrument/session-counters';
 import type { Event } from '../machine';
-  import { boostFromRecord } from '../minigames/cascade';
 import type { Mode, NightState, Persisted, DeckId } from '../game.svelte';
 import type { HeatLevel } from '../schema';
 import type { State as CountersState } from '../instrument/session-counters';
@@ -91,18 +90,20 @@ export function createNightLifecycle(host: NightHost) {
       st.pendingSeeds = [];
       seedSeen([]);
       if (nextSeen.length) seedSeen(nextSeen);
+      // Cascade carry: read the record ONCE at night start; promoted anchors
+      // (categories split 2+ times) lean the first deal via START_NIGHT boost.
+      // A preference, never a gate: any storage failure starts the night plain.
+      let cascadeBoost: string[] = [];
+      if (!silent) {
+        try {
+          cascadeBoost = cascadeBoostLoves(JSON.parse(localStorage.getItem('ember:cascade:record') || 'null'));
+        } catch { /* benign: corrupt/private storage — no boost, night starts normally */ }
+      }
       // Local UI resets stay in the lifecycle; night initialization is owned by START_NIGHT.
       st.ptp = false;
       st.privateCard = null;
       st.gateWord = '';
       st.gateEndArmed = false;
-      // Cascade carry (10/10 ledger NEXT RUNG): a night's FIRST deal is softly biased by the
-      // anchors a couple's splitting Cascade runs promoted. Read once here, passed once.
-      let boost: string[] = [];
-      try {
-        const raw = localStorage.getItem('ember:cascade:record');
-        if (raw) boost = boostFromRecord(JSON.parse(raw) as Record<string, number>);
-      } catch { /* benign: corrupt or blocked storage means no carry */ }
       dispatch({
         type: 'START_NIGHT',
         silent,
@@ -113,7 +114,7 @@ export function createNightLifecycle(host: NightHost) {
         safeword: host.safeword,
         seeds: nextSeeds,
         seen: nextSeen,
-        ...(boost.length ? { boost } : {}),
+        boost: cascadeBoost.length ? cascadeBoost : undefined,
       });
     }
 

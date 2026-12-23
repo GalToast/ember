@@ -617,6 +617,36 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   return card;
 }
 
+/** D1 mapping (team discussion #9228): Cascade scenario categories are not love
+ *  languages; map semantically. One authority for drawWarmLanding and the
+ *  Cascade carry below. Card tags carry no Cascade categories (they are kink
+ *  tags), so the love language is the only axis a boost can lean on. */
+export const CASCADE_LOVE_FOR_CATEGORY: Record<string, string> = { money: 'gifts', family: 'words', time: 'time', mess: 'service', play: 'touch', work: 'words' };
+
+/** Love languages to lean the next deal toward, from the Cascade record.
+ *  The record (ember:cascade:record, written by Cascade.svelte via
+ *  mergeRecord) keys fragments as "category:choice" -> split count, so counts
+ *  sum across choices before the promotion bar: a category split 2+ times in
+ *  total is an anchor (promoteAnchors' rule in minigames/cascade.ts). Pure:
+ *  the caller reads storage once at night start and passes the parsed record.
+ *  Anything unusable returns [] so the deal is untouched. */
+export function cascadeBoostLoves(record: unknown): string[] {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return [];
+  const splits = new Map<string, number>();
+  for (const [key, n] of Object.entries(record as Record<string, unknown>)) {
+    if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) continue;
+    const cat = key.split(':')[0];
+    if (!(cat in CASCADE_LOVE_FOR_CATEGORY)) continue;
+    splits.set(cat, (splits.get(cat) ?? 0) + n);
+  }
+  const loves: string[] = [];
+  for (const [cat, n] of splits) {
+    const love = CASCADE_LOVE_FOR_CATEGORY[cat];
+    if (n >= 2 && !loves.includes(love)) loves.push(love);
+  }
+  return loves;
+}
+
 export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null {
   const retiredSet = new Set(retired);
   const base = (['spark', 'closer'] as DeckId[]).flatMap((id) => (DECKS[id] ? DECKS[id].cards : []));
@@ -636,14 +666,13 @@ export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null
           if (a > bestN) { bestN = a; best = cat; }
         }
         if (best) {
-          // D1 mapping (team discussion #9228): cascade scenario categories are not
-          // love languages; map semantically, direct match wins when names align.
-          const LOVE_FOR_CATEGORY: Record<string, string> = { money: 'gifts', family: 'words', time: 'time', mess: 'service', play: 'touch', work: 'words' };
+          // D1 mapping: direct match wins when names align, else the shared
+          // category -> love-language map (CASCADE_LOVE_FOR_CATEGORY).
           const_theming: {
             const direct = pool.filter((c) => c.love === best);
             if (direct.length > 0) themed = direct;
-            else if (LOVE_FOR_CATEGORY[best]) {
-              const mapped = pool.filter((c) => c.love === LOVE_FOR_CATEGORY[best]);
+            else if (CASCADE_LOVE_FOR_CATEGORY[best]) {
+              const mapped = pool.filter((c) => c.love === CASCADE_LOVE_FOR_CATEGORY[best]);
               if (mapped.length > 0) themed = mapped;
             }
           }
