@@ -723,6 +723,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
     onClose={() => { dispatch({ type: 'BROWSE_CLOSE' }); }}
+    bind:adultConsent
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'custom'}
   {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
