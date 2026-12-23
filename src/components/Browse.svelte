@@ -13,6 +13,7 @@
     onUnretire,
     onClose,
     adultConsent = $bindable(false),
+    heatCeiling = 10,
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
@@ -20,6 +21,8 @@
     onClose?: () => void;
     /** The couple's mutual 18+ opt-in, shared with Setup - browsing an adult deck must not bypass it. */
     adultConsent?: boolean;
+    /** The night's heat edge: Browse shows what tonight could deal, and labels the rest. */
+    heatCeiling?: number;
   } = $props();
 
   let deck = $state<DeckId>('spark');
@@ -42,10 +45,19 @@
     if (i < 0) return;
     initialized = true;
     deck = d;
+    // Reviewing a retire is deliberate, and `i` is an index in the FULL deck list while the
+    // edge filter shortens `cards` - so reveal beyond-edge here or the jump lands on the wrong
+    // card and the Restore control never renders (browse journey: retirement survives reload).
+    showBeyond = true;
     index = i;
   });
 
-  const cards = $derived.by(() => $decksStore[deck]?.cards ?? []);
+  let showBeyond = $state(false);
+  const allCards = $derived.by(() => $decksStore[deck]?.cards ?? []);
+  /* Fred ruling 2026-12-23 (board 1854): Browse respects the night's heat edge - filter by
+     default, LABEL what is hidden, and one deliberate tap shows the rest. */
+  const aboveEdge = $derived(allCards.filter((c) => (c.level ?? 0) > heatCeiling).length);
+  const cards = $derived(showBeyond ? allCards : allCards.filter((c) => (c.level ?? 0) <= heatCeiling));
   const counts = $derived.by(() => {
     const loaded = $decksStore;
     const o: Record<string, number | string> = {};
@@ -53,7 +65,10 @@
     return o;
   });
   const adultDeck = $derived(deck !== 'custom' && Boolean(DECK_META[deck as Exclude<DeckId, 'custom'>]?.adult));
-  const card = $derived(cards[index] as Card | undefined);
+  // The visible set changes with the deck, the edge and the override: clamp for DISPLAY
+  // instead of writing index in an effect (that effect raced the retire-review jump).
+  const safeIndex = $derived(Math.min(index, Math.max(0, cards.length - 1)));
+  const card = $derived(cards[safeIndex] as Card | undefined);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
   const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: undefined } : card);
@@ -100,6 +115,10 @@
       <div class="prog-fill" data-deck={deck} style="width: {((index + 1) / cards.length) * 100}%"></div>
     </div>
     <span class="dim pos">{cards.length ? index + 1 : 0} / {cards.length}</span>
+    {#if aboveEdge > 0}
+      <button class="edge-note" data-testid="browse-above-edge" onclick={() => (showBeyond = !showBeyond)}
+        title="cards above tonight's heat edge">{showBeyond ? 'hiding nothing' : `${aboveEdge} above your heat edge`} · {showBeyond ? 'respect the edge' : 'show them'}</button>
+    {/if}
   </header>
 
   <nav class="deckrow" data-testid="browse-decks">
@@ -217,7 +236,8 @@
     border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
   .dchip.adult:not(.on) { border-color: rgba(255, 82, 115, 0.35); }
-  .adult-gate { display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; padding: 18px; border-radius: 18px; }
+  .edge-note { margin-left: auto; border: 1px solid var(--edge); background: none; color: var(--ink-dim); border-radius: 999px; padding: 6px 10px; font-size: 11px; }
+  .adult-gate { display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 18px; }
   .adult-gate h2 { margin: 0; font-size: 18px; }
   .adult-gate p { margin: 0; font-size: 13px; line-height: 1.45; }
 
