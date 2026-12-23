@@ -72,15 +72,27 @@ signal, reduced motion, pure reducers, resumable, one device first).
 
 ## Verification (2026-12-23, branch `feat/games-10x10-20261223`)
 
-- Unit suites (see the branch receipt for the exact run): `npm test` — all 128+ suites PASS.
-- Focused: pulse 66, net/pulse-room 80, cascade 46 (+14 boost), signal 49, net/signal-room 32,
-  blind-draw 92, net/blind-draw-room 43, hot-cold 74, net/hot-cold-room 24, trade 73, net/trade-room 48,
-  stack 99, compliment-rally 69, tower-pull 67, tower-room-replay 33, tower-async-core 33, tower-async 31,
-  tower-counters 10, tower-pull-sim SIM BANDS OK, gravity-tower pass.
-- Journeys after `npm run build`: cascade, signal, blind-draw, hot-cold, trade, stack, compliment-rally,
-  tower-pull, tower-solo, tower-async, tower-rooms (plus rooms-cascade-pulse where the room store is
-  available).
-- `npm run check:types`, `npm run check:svelte`, `npm run lint`, `npm run build` — see receipt.
+- `npm test` — **ALL UNIT SUITES PASS — 128/128** in 207.2 s. The game suites: pulse 66, net/pulse-room 80,
+  cascade 46 (+14 boost), signal 49, net/signal-room 32, blind-draw 92, net/blind-draw-room 43, hot-cold 74,
+  net/hot-cold-room 24, trade 73, net/trade-room 48, stack 99, compliment-rally 69, tower-pull 67,
+  tower-room-replay 33, tower-async-core 33, tower-async 31, tower-counters 10, gravity-tower pass.
+- `tests/tower-pull-sim.mjs` — SIM BANDS OK (minhold 0% summit, maxhold 86.3%, riskaware 96.7% median 18;
+  hot collapses 907 vs 535).
+- `npm run check:types` — PASS (0 errors, 0 new). `npm run check:svelte` — 0 errors / 0 warnings across
+  381 files. `npm run lint` — OK (one pinned lint-fit offender within baseline).
+- `npm run build` — chunk budgets OK: index 199,018 B (budget 200,000); total JS 1,336,799 B (budget
+  1,550,000); total CSS 199,177 B (budget 200,000 — the first build was 993 B over and the new game CSS
+  was trimmed / reused instead of raising the budget); largest chunk 312,118 B (budget 700,000).
+- Journeys against the built bundle (all PASS): cascade 17 ok, signal 17 ok, blind-draw 39 ok, hot-cold
+  51 ok, trade 50 ok, stack 36 ok, compliment-rally 18 ok (new journey), tower-pull, tower-solo,
+  tower-async; `rooms-cascade-pulse` 16 ok; `tower-rooms`; and the two-phone QA gate
+  (`node scripts/rooms-qa.mjs --build --spawn-store`): **ROOMS QA PASS — 10/10** in 165.7 s (two-phones 25,
+  cascade 14, pulse 14, hot-cold 15, trade 15, blind-draw 12, room-link-join 7, room-tap-floors 12,
+  rooms-double-submit 5, rooms-push-fetch-timeout 2).
+
+> Note for re-runs on this box: the default preview port 4173 was held by another lane's preview and 8891 by
+> a gateway proxy, so the QA gate was run with `ROOM_PORT=8895 PREVIEW_PORT=4210` (the script regenerates the
+> room-bound build itself). The final committed dist is the plain `npm run build`.
 
 ## Residuals (stated, not hidden)
 
