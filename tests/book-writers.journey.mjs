@@ -46,15 +46,15 @@ check('no night entry while the night is still running', beforeEnd === null, bef
 
 // end the night: arm, then confirm
 await page.getByTestId('dock-more').click();
-await page.locator('.icon-btn.end').first().click({ timeout: 5000 });
+await page.locator('.icon-btn.end').first().click({ timeout: 20000 });
 await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-await page.getByTestId('end-confirm-yes').click({ timeout: 5000 });
+await page.getByTestId('end-confirm-yes').click({ timeout: 20000 });
 await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.book') || '[]').length >= 1; } catch { return false; } }, null, { timeout: 10000 }).catch(() => {});
 
 // The end-of-night save is async: under load the read below ran before the clear/counter
 // happened (it failed in the full run and passed alone). Wait for the expected state.
-await page.waitForFunction(() => localStorage.getItem('ember.night') === null, null, { timeout: 5000 }).catch(() => {});
-await page.waitForFunction(() => (JSON.parse(localStorage.getItem('ember.counters') || '{}').nightsCompleted ?? 0) >= 1, null, { timeout: 5000 }).catch(() => {});
+await page.waitForFunction(() => localStorage.getItem('ember.night') === null, null, { timeout: 20000 }).catch(() => {});
+await page.waitForFunction(() => (JSON.parse(localStorage.getItem('ember.counters') || '{}').nightsCompleted ?? 0) >= 1, null, { timeout: 20000 }).catch(() => {});
 const afterEnd = await page.evaluate(() => ({
   night: localStorage.getItem('ember.night'),
   completed: JSON.parse(localStorage.getItem('ember.counters') || '{}').nightsCompleted ?? 0,
