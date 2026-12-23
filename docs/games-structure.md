@@ -65,8 +65,16 @@ and the glimpse as an escalating supply rather than a fixed three).
 
 | game | state |
 |---|---|
-| Cascade | **restructured to the template** — goal, three acts, beat, win/lose |
-| Hot & Cold | **restructured** — one shared tap pocket for the whole run, a goal (all three spots), closer/farther feedback, win or loss |
-| Signal | **restructured** — four rounds, a goal (24 of 36 reads), two acts where the evidence NARROWS, win or lose |
-| Trade, Blind Draw | **restructured** — Trade: bank 16 combined points across three acts (60 s → 45 s → 30 s clocks) with named win/lose; Blind Draw: three-shape run with shrinking glimpses (3 → 2 → 1) and a 4-read goal the drawer judges |
+| Cascade | **restructured to the template** — goal, three acts, beat, win/lose; 2026-12-23: a split now costs 2 threads (bold failure is priced) |
+| Hot & Cold | **restructured** — one shared tap pocket for the whole run, a goal (all three spots), closer/farther feedback, win or loss; 2026-12-23: rung payout shown at the reveal and end |
+| Signal | **restructured** — four rounds, a goal (12 of 18 hidden reads), two acts where the evidence NARROWS (announced), and rounds 3–4 re-deal rounds 1–2's prompts so a gap is re-tested; win or lose |
+| Trade, Blind Draw | **restructured** — Trade: bank 16 combined points across three acts (60 s → 45 s → 30 s clocks) with named win/lose; Blind Draw: three-shape run with shrinking glimpses (3 → 2 → 1, shared across a shape's retry) and a 4-read goal the drawer judges (top band gated on 40% overlap, 2026-12-23) |
 | A Life | already structured like a game; untouched |
+
+## 2026-12-23: the games audit follow-through (`docs/games-10x10.md`)
+
+A code audit of all ten entries against the five tests (decision with wrong cost, learnable skill, compounding,
+partner asymmetry, run shape) found and fixed: Pulse's unwired push, Compliment Rally's self-rated heat and
+missing goal, Tower Pull's pure-cost hold, Stack's zero decisions, Cascade's unpriced split, Blind Draw's
+uncosted drawer verdict and free retry, Hot & Cold's backwards risk copy and hidden payout, Signal's fresh
+prompt every round (no compounding) and silent acts, and Trade's hard-coded 60 s button.

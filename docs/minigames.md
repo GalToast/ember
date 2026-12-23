@@ -68,6 +68,12 @@ chapter card, the secret halves, and the life's record (no resource meters — s
 
 ## Spec 1 — Signal (cooperative deduction, hidden information)
 
+> **Superseded by the shipped Signal v3 (see Status below).** Both Signal spec blocks here describe the
+> abandoned card-guessing version (3 rounds, max 27). What ships: a prompt; one player (the psychic) sets the
+> three dials to mean it; the other is told 2 dials in rounds 1–2 and 1 dial in rounds 3–4 and infers the
+> rest; 4 rounds, 6 hidden readings, max 18, goal 12; rounds 3–4 re-deal rounds 1–2's prompts; the acts
+> Warm-up / Bare hints are announced in the meta line. Truth: `src/lib/minigames/signal.ts`.
+
 **Groups:** closeness · **2 players, one device** · ~4 minutes · no content gate beyond the current ceiling.
 
 The app draws a card but does **not** show it to either partner. Both get three dials to describe it:
@@ -174,8 +180,11 @@ persistence. It is the smallest complete minigame and the best proof of the fram
    and draws it in one stroke. A's stroke is stored, not shown.
 2. **B copies (blind).** B draws the same shape in one stroke, seeing only a **warmth field**: where B's finger
    is close to A's stroke, the screen warms; far away it cools. The stroke itself is never visible.
-3. **Reveal.** Both strokes appear; overlap is scored as the percentage of B's path within 30 px of A's.
-4. The pair may retry once — best of two. Score is a percentage, framed as "you read each other's hand".
+3. **Reveal.** Both strokes appear; overlap is measured against A's stroke (`HIT_RADIUS` = 6% of the canvas).
+   The **drawer** judges the band — not it (0), close (1), or you read my hand (2) — and the top band only
+   banks when overlap reaches `TOP_BAND_MIN_SCORE` (0.4); below that the claim is capped to close.
+4. One retry per shape shares that shape's glimpse supply (3 → 2 → 1 across the three shapes; no refund).
+   Goal: 4 banked band points across the three shapes.
 
 **Off-screen beat:** hands over hands on one phone, which is the point.
 
@@ -193,31 +202,34 @@ decides otherwise). Each ranks them 1-3 privately, in the order they would actua
 rankings are revealed side by side and the pair get **60 seconds to agree** on which single prompt the round
 plays.
 
-The game is the negotiation, not the reveal. A round where both put the same prompt first is a free pick and
-scores 3. A round that ends in agreement after a scramble scores 2. A round where the 60 seconds run out scores
-0 and the round plays the prompt **whoever ranked it first twice** — which is a real outcome, not a punishment.
+The game is the negotiation, not the reveal. Every dealt prompt carries a private **value 1–5 for each player**
+(`dealValues`). When the pair settle on a prompt, each banks their own value for it; the combined haul must reach
+**16 points** across three rounds. An expired round still plays the fallback prompt (`fallbackPick`) but pays
+**nothing** — the clock has teeth. The negotiation clocks shrink per act: **60 s → 45 s → 30 s**.
 
 ### State machine (`src/lib/minigames/trade.ts`)
 
 ```
-intro → rank (A, private) → veil → rank (B, private) → negotiate (60s) → play → next round | end
+intro → rank (A, private) → veil → rank (B, private) → negotiate → play → next round | end
 ```
 
-- `dealTrade(seed)` → three distinct prompts from a pool of 24.
-- `rank(state, promptId, position)` — drag or tap-to-move, one rank per prompt, first player only while private.
-- `commitRank(state)` → veil → the other player's turn with a fresh order.
-- `openNegotiation(state)` → both orders visible, clock starts (60 s, pausable).
-- `settle(state, promptId | null)` — a pick ends the round; `null` when the clock expires.
-- `scoreRound` — same top pick = 3, agreed within the clock = 2, expired = 0 plus the first-ranked-twice prompt.
-- `nextRound` → after three rounds, `end` with counts (free picks / agreed / expired) and no verdict.
+- `deal(seed, roundIndex)` → three distinct prompts from the pool; `dealValues(seed, roundIndex, deal)` → each
+  player's secret 1–5 value table.
+- `rank(state, promptId, position)` — one rank per prompt, active player only while private.
+- `commitRank(state)` / `passVeil(state)` → veil → the other player's turn with a fresh order.
+- `openNegotiation(state)` → both orders visible; the clock starts at `clockForRound(roundIndex)` (60 / 45 / 30 s).
+- `settle(state, promptId)` → explicit agreement (banks both players' values for that prompt).
+- `tick(state, dtMs)` → at zero the round expires: `fallbackPick(round)` plays, nobody scores.
+- `playRound(state)` → next round, or `end` with `goalProgress` / `tally` (free / agreed / expired) and win/lose.
 
-### Scoring rules to assert
+### Scoring rules (asserted in `tests/trade.test.mjs`)
 
-1. Both rank the same prompt first → 3, and the clock never starts.
-2. Different tops, agreed in 5 s → 2.
-3. Different tops, clock expires → 0, and the round still plays a prompt (never a dead end).
-4. A rank set must contain each prompt exactly once (a partial order is refused).
-5. Three rounds, max 9; the closing line carries the counts and asks one question.
+1. Same top pick → a free pick (`openNegotiation` is never needed) and the prompt settles; each banks their value.
+2. Different tops, agreed within the clock → both values banked; tally counts it under `agreed`.
+3. Clock expires → `fallbackPick` plays, **no points** to either side, tally counts it under `expired`.
+4. Values differ per player; the same prompt can be worth 5 to one and 2 to the other.
+5. A rank set must contain each prompt exactly once (a partial order is refused).
+6. Three rounds; combined banked total ≥ 16 wins, below 16 loses; `goalLine` says how short, never shames.
 
 ### Rails
 
@@ -262,17 +274,20 @@ That leaves the twelve placeholders reduced to zero, and seven games that each p
 
 | game | state |
 |---|---|
-| **A Life** | **shipped** — 75 reducer assertions (`tests/life.test.mjs`) + 31 journey assertions; two veils, 14 chapters, endings, the record |
-| **Cascade** | **shipped** — 47 reducer assertions + 17 journey assertions; three acts, stake (safe/bold), beat, win/lose |
-| **Signal** | **shipped** — 37 reducer assertions + 17 journey assertions; 4 rounds, goal 12, narrowing hints, win/lose |
-| **Blind Draw** | **shipped** — 78 reducer assertions + 28 journey assertions; 3-shape run, glimpses 3→2→1, 4-read goal, drawer-judged bands, win/lose; A's stroke absent from the DOM during copy |
-| **Hot & Cold** | **shipped** — 69 reducer assertions + 51 journey assertions; shared tap pocket, 3 rounds, hider rung stake, win/lose |
-| **Trade** | **shipped** — 73 reducer assertions + 20 journey assertions; 3 rounds, secret values, 3 acts with shrinking negotiation clocks (60s→45s→30s), goal 16 combined points, win/lose |
-| **Stack** | **shipped** — 66 reducer assertions (`tests/stack.test.mjs`) + `tests/stack.journey.mjs`; 3 acts × 30 s (80/104/128 BPM), tower 8→12, together bonus +3, win/lose |
-| **Compliment Rally** | **shipped** — 50 reducer assertions (`tests/compliment-rally.test.mjs`); 60s rally, heat 1–3, best-line reveal, win/lose; coach line wired (`COACH_LINES['compliment-rally']`, pinned by `tests/minigame-coach.test.mjs`) |
+| **A Life** | **shipped** — 82 reducer assertions (`tests/life.test.mjs`) + 31 journey assertions; two veils, 14 chapters, endings, the record |
+| **Cascade** | **shipped** — 46 reducer assertions (+14 boost checks) + 17 journey assertions; three acts, stake (safe/bold; a split costs 2 threads), beat, win/lose |
+| **Signal** | **shipped** — 49 reducer assertions + 17 journey assertions; 4 rounds (max 18, goal 12), rounds 3–4 re-deal rounds 1–2's prompts with fewer hints, acts announced, win/lose |
+| **Blind Draw** | **shipped** — 92 reducer assertions + 28 journey assertions; 3-shape run, glimpses 3→2→1 (shared across a shape's retry), 4-read goal, drawer-judged bands with the top band gated at 40% overlap, win/lose; A's stroke absent from the DOM during copy |
+| **Hot & Cold** | **shipped** — 74 reducer assertions + 51 journey assertions; shared 18-tap pocket, 3 rounds, hider rung stake, payout shown at reveal/end, win/lose |
+| **Trade** | **shipped** — 73 reducer assertions + 20 journey assertions; 3 rounds, secret values 1–5, 3 acts with shrinking negotiation clocks (60s→45s→30s) shown on the button, goal 16 combined points, win/lose |
+| **Stack** | **shipped** — act stakes (steady/bold, hidden simultaneous pick between partners; both bold ×2, mismatch costs 1 tower), 3 acts × 30 s (80/104/128 BPM), tower 8→12, win/lose (`tests/stack.test.mjs`, `tests/stack.journey.mjs`) |
+| **Compliment Rally** | **shipped** — 69 reducer assertions (`tests/compliment-rally.test.mjs`) + `tests/compliment-rally.journey.mjs`; the writer adds a line and the PARTNER rates it warm/hot/scorching (1–3 = points), 12 points in 60 s wins, 3 acts (Warm-up/Rally/Blitz), win/lose; coach line wired (`COACH_LINES['compliment-rally']`, pinned by `tests/minigame-coach.test.mjs`) |
+| **Pulse (two-phone room)** | **shipped** — push decision wired (`tests/pulse.test.mjs` 66, `tests/net/pulse-room.test.mjs` 80): a push makes the next beat 30% faster; together on it gives +2 streak, a miss costs 2 slips; one per run |
+| **Tower Pull (hub tile, 4 modes)** | **shipped** — TUNING v3: 60-point summit in 30 pulls, `blockValue` (1–4) × `chargeFor(hold)` (1–2.5) = points, tremble priced 0.1×–6.1×, drag overrun adds tremble, a collapse takes 8 banked points, `exhausted` is the warm loss (`tests/tower-pull.test.mjs` 67, `tests/tower-pull-sim.mjs` bands OK) |
 | the two prompt-games | still live (`hold-thought`, `anchor` with `closingRitual: true`); retired one per replacement above |
 
-*Counts re-measured 2026-12-18 by running the unit suites; journey counts from the same tip.*
+*Last refreshed 2026-12-23 after the 10/10 overhaul (see `docs/games-10x10.md`). Journey counts are from the
+same-day tips.*
 
 ### A Life: content depth
 

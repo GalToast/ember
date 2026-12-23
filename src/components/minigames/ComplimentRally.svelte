@@ -113,8 +113,8 @@
   {:else if g.phase === 'run'}
     <div class="cr-run">
       <div class="cr-scorebar">
-        <span class="cr-score-label" data-testid="cr-act">{act.label}</span>
-        <span class="cr-goal" data-testid="cr-goal">
+        <span class="meta" data-testid="cr-act">{act.label}</span>
+        <span data-testid="cr-goal">
           <span class="cr-score" data-testid="cr-score">{g.score}</span> / {RALLY_GOAL}
         </span>
       </div>
@@ -122,9 +122,9 @@
       {#if g.mode === 'rate' && g.pending}
         <div class="cr-veil" data-testid="cr-veil">
           <p class="who" data-testid="cr-who">Pass to {nameOf(rater)}</p>
-          <p class="cr-pending-label">{nameOf(g.pending.by)} wrote:</p>
+          <p>{nameOf(g.pending.by)} wrote:</p>
           <p class="cr-pending-line" data-testid="cr-pending-line">“{g.pending.text}”</p>
-          <p class="cr-rate-ask">How good was it? ({nameOf(rater)} rates it)</p>
+          <p>How good was it? ({nameOf(rater)} rates it)</p>
           <div class="heat-picker" data-testid="cr-heat" role="group" aria-label="Rate the compliment">
             {#each [1, 2, 3] as h (h)}
               <button
@@ -134,8 +134,7 @@
                 aria-label={`${HEAT_LABELS[h as Heat]} (+${h})`}
                 onclick={() => rate(h as Heat)}
               >
-                <span class="heat-n">{h}</span>
-                <span>{HEAT_LABELS[h as Heat]}</span>
+                <span>{h} · {HEAT_LABELS[h as Heat]}</span>
               </button>
             {/each}
           </div>
@@ -166,7 +165,7 @@
 
       {#if g.compliments.length > 0}
         <div class="cr-log" data-testid="cr-log">
-          <p class="cr-tally" data-testid="cr-tally">Rally · {totalRally(g)} rated</p>
+          <p data-testid="cr-tally">Rally · {totalRally(g)} rated</p>
           {#each g.compliments.slice().reverse() as c (c.atMs + '-' + c.by)}
             <div class="cr-entry" data-testid="cr-entry-{c.atMs}-{c.by}">
               <span class="cr-by">{nameOf(c.by)} · rated by {nameOf(c.ratedBy)}</span>
@@ -185,7 +184,7 @@
   {:else if g.phase === 'end'}
     <div class="panel mg-panel">
       <p class="outcome" data-testid="cr-outcome">{g.outcome === 'won' ? 'You got there' : 'Time.'}</p>
-      <p class="cr-final-score" data-testid="cr-goal">
+      <p data-testid="cr-goal">
         <span class="cr-score" data-testid="cr-score">{g.score}</span> / {RALLY_GOAL}
       </p>
       {#if bestLine(g)}
@@ -193,7 +192,7 @@
         <p class="of" data-testid="cr-best-heat">{HEAT_LABELS[bestHeat(g) as Heat]} · rated by your partner</p>
       {/if}
       <p class="line" data-testid="cr-closing">{closingLine(g)}</p>
-      <p class="cr-tally" data-testid="cr-tally">Rally · {totalRally(g)} rated</p>
+      <p data-testid="cr-tally">Rally · {totalRally(g)} rated</p>
       <div class="actions mg-actions">
         <button class="primary mg-primary" type="button" data-testid="cr-again" onclick={start}>Again</button>
         <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
@@ -217,37 +216,11 @@
     gap: 14px;
     margin: 2px 0 6px;
   }
-  .cr-score-label {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-  .cr-goal {
-    font-size: 14px;
-    color: var(--ink-dim);
-    font-variant-numeric: tabular-nums;
-  }
   .cr-score {
     font-size: 28px;
     font-weight: 700;
     color: var(--ember-soft);
   }
-  .cr-tally {
-    margin: 0 0 6px;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-  .cr-last {
-    margin: 4px 0 0;
-    text-align: center;
-    font-size: 13px;
-    color: var(--ink);
-  }
-  .cr-last strong { color: var(--ember-soft); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
 
   .cr-veil {
     display: flex;
@@ -256,14 +229,7 @@
     gap: 8px;
     max-width: 480px;
     margin: 6px auto 0;
-    padding: 14px 14px 12px;
-    border-radius: var(--r-md);
-    border: 1px solid color-mix(in srgb, var(--ember) 40%, var(--edge));
-    background: var(--glass);
   }
-  .cr-pending-label { margin: 0; font-size: 12px; color: var(--ink-dim); }
-  .cr-pending-line { margin: 0; font-size: clamp(17px, 3vmin, 22px); line-height: 1.35; text-align: center; font-style: italic; }
-  .cr-rate-ask { margin: 2px 0 0; font-size: 13px; color: var(--ink-dim); }
 
   .heat-picker {
     display: flex;
@@ -274,7 +240,6 @@
   .heat-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     min-height: 44px;
     padding: 8px 14px;
     border-radius: 999px;
@@ -284,23 +249,9 @@
     font: inherit;
     font-size: 13px;
     cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
   }
-  .heat-btn:hover, .heat-btn:focus-visible {
-    border-color: var(--ember-soft);
-    background: color-mix(in srgb, var(--ember) 15%, transparent);
-  }
+  .heat-btn:hover, .heat-btn:focus-visible { border-color: var(--ember-soft); }
   .heat-btn:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .heat-n {
-    display: inline-grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--ember) 25%, transparent);
-    font-size: 11px;
-    font-weight: 700;
-  }
 
   .cr-input {
     display: flex;

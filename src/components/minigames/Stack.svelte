@@ -173,9 +173,9 @@
       {:else}
         <p class="stake-turn" data-testid="stack-stake-turn">A: chosen · Pass to Player B</p>
       {/if}
-      <div class="stake-taps">
-        <button class="stake-btn" type="button" data-testid="stack-stake-steady" aria-label="Pick steady for this act" onclick={() => pickStake('steady')}>Steady</button>
-        <button class="stake-btn" type="button" data-testid="stack-stake-bold" aria-label="Pick bold for this act" onclick={() => pickStake('bold')}>Bold</button>
+      <div class="taps">
+        <button class="tap-btn" type="button" data-testid="stack-stake-steady" aria-label="Pick steady for this act" onclick={() => pickStake('steady')}>Steady</button>
+        <button class="tap-btn" type="button" data-testid="stack-stake-bold" aria-label="Pick bold for this act" onclick={() => pickStake('bold')}>Bold</button>
       </div>
       <p class="goal">Both steady = ×1 · both bold = ×2 · a mismatch costs the tower 1</p>
     </main>
@@ -259,11 +259,7 @@
   .tap-btn { min-height: 52px; min-width: 120px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background var(--motion-fast) ease; }
   .tap-btn:hover { background: var(--glass); }
   .feedback { margin: 0; min-height: 18px; font-size: 13px; color: var(--ink-dim); }
-.stake-taps { display: flex; gap: 12px; margin: 6px 0; width: 100%; justify-content: center; }
-.stake-btn { min-height: 52px; min-width: 120px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background var(--motion-fast) ease; }
-.stake-btn:hover { background: var(--glass); }
-.stake-turn { margin: 0; font-size: 13px; color: var(--ember-soft); }
-.stake-result { margin: 0; font-size: 13px; color: var(--ember-soft); }
+.stake-turn, .stake-result { margin: 0; font-size: 13px; color: var(--ember-soft); }
 .mult-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--ember); background: var(--glass); font-size: 12px; font-weight: 700; }
 .beat-cue {
   position: absolute;
