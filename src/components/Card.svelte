@@ -1,13 +1,10 @@
 <script lang="ts">
   import type { Card } from '../lib/schema';
+  import CardFace from './CardFace.svelte';
   import { heatBand } from '../lib/heat';
-  import DeckWatermark from './DeckWatermark.svelte';
-  import CardArt from './CardArt.svelte';
   import { haptics } from '../lib/haptics';
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
-  import CardMeta from './CardMeta.svelte';
-  import CardText from './CardText.svelte';
 
   let cardEl = $state<HTMLElement | null>(null);
 
@@ -334,28 +331,22 @@
   onpointerup={up}
   onpointercancel={up}
 >
-  <div class="hairline" aria-hidden="true"></div>
-  <DeckWatermark deck={shown.deck} />
-  <!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
-       gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
-  <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
+
 
   {#if hint}
     <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(dx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
-  <CardMeta
-    typeIcon={typeIcon}
-    typeName={typeName}
-    isSoft={isSoft}
-    level={shown.level}
-    bomb={shown.bomb}
-    hideBadge={hideBadge}
-    landing={landing}
+  <CardFace
+    card={shown}
+    {sizeClass}
+    {typeIcon}
+    {typeName}
+    {isSoft}
+    {hideBadge}
+    {landing}
     {award}
   />
-
-  <CardText text={shown.text ?? ''} {sizeClass} speak={!isSoft ? shown.speak : undefined} />
 
   {#if safeword && shown.level >= 7 && !isSoft}
     <div class="safeword">safe word <strong>{safeword}</strong> — say it anytime, no questions</div>
@@ -414,14 +405,7 @@
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
   .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
-  .hairline {
-    position: absolute;
-    top: 0; left: 24px; right: 24px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--p1) 20%, var(--ember) 50%, var(--p2) 80%, transparent);
-    opacity: 0.7;
-  }
-  .card.bomb .hairline { background: linear-gradient(90deg, transparent, var(--ember-soft), var(--p2), transparent); opacity: 0.9; }
+
 
   .swipe-hint {
     /* Top band, not the middle: at 50% the stamp sat ON the prompt text at half swipe. */
@@ -470,7 +454,6 @@
        a speak panel and a timer. But landscape has 780px of WIDTH doing nothing, so the fix is
        two columns, not smaller type: prompt left, speak right, meta and timer spanning both.
        Decoration (hairline, badge) goes entirely. */
-    .hairline { display: none; }
     /* The bomb/landing badge lives in CardMeta: a bare `:global(.badge-badge)` loses the
        specificity tie with CardMeta's scoped `.badge-badge.svelte-*` rule (display:inline-flex),
        so the badge stayed in the grid as an auto-placed row. Implicit rows take their content
@@ -614,7 +597,6 @@
     background: radial-gradient(700px circle at 50% 28%, rgba(255, 122, 61, 0.07), transparent 48%);
     pointer-events: none;
   }
-  .card.bomb .hairline { opacity: 1; }
   .card.bomb :global(.dots) { color: var(--ember-soft); }
   .card.l4 {
     border-color: rgba(255, 122, 61, 0.3);
@@ -636,8 +618,6 @@
   .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }
   .card[data-level="9"],
   .card[data-level="10"] { box-shadow: var(--shadow-card), 0 0 48px rgba(255, 61, 110, 0.18); }
-  .card[data-level="9"] .hairline,
-  .card[data-level="10"] .hairline { opacity: 1; background: linear-gradient(90deg, transparent, var(--p2), var(--ember), transparent); }
 
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
