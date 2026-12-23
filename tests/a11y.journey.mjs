@@ -29,7 +29,7 @@ async function settled(page, fn, ms = 3000) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  const bootResp = await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
@@ -42,7 +42,7 @@ async function settled(page, fn, ms = 3000) {
   await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid')).slice(0, 20)).catch(() => []);
     await page.screenshot({ path: 'C:/tmp/a11y-fail.png' }).catch(() => {});
-    console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids));
+    console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids), '| boot status:', bootResp?.status());
     throw e;
   });
 
@@ -78,7 +78,7 @@ async function settled(page, fn, ms = 3000) {
   await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid')).slice(0, 20)).catch(() => []);
     await page.screenshot({ path: 'C:/tmp/a11y-fail.png' }).catch(() => {});
-    console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids));
+    console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids), '| boot status:', bootResp?.status());
     throw e;
   });
 
