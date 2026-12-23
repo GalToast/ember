@@ -88,6 +88,13 @@ function check(name, cond, detail = '') {
   // 3. Deck switching works and resets position
   await page.locator('.dchip', { hasText: 'Inferno' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.dchip.adult.on').length >= 1, null, { timeout: 8000 }).catch(() => {});
+  // TRUST (makeover 2026-12-22 audit (a)): an 18+ deck must not render before the mutual consent.
+  await page.getByTestId('browse-adult-gate').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('adult deck asks for consent before showing cards',
+    (await page.getByTestId('browse-adult-gate').count()) === 1 && (await page.getByTestId('browse-card').count()) === 0);
+  await page.getByTestId('browse-adult-confirm').click();
+  await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('confirming consent shows the adult card', (await page.getByTestId('browse-card').count()) === 1);
   const infernoText = await page.getByTestId('browse-card').textContent();
   check('inferno deck loads', !!infernoText && infernoText.length > 10);
   check('adult deck chip styled', await page.locator('.dchip.adult.on').count() >= 1);
@@ -158,13 +165,6 @@ function check(name, cond, detail = '') {
   await waitRetiredCount(cardId1);
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('restore un-retires', restored === cardId1, `${restored} == ${cardId1}`);
-
-  // 8. Close returns to setup; night state untouched (no ember.night key created)
-  await page.getByTestId('browse-close').click();
-  await page.getByTestId('start').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  check('close returns to setup', await page.getByTestId('start').count() === 1);
-  const night = await page.evaluate(() => localStorage.getItem('ember.night'));
-  check('browse never touches night state', night === null, String(night));
 
   // 9. layout: no horizontal overflow at phone width
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

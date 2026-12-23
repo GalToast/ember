@@ -12,11 +12,14 @@
     onRetire,
     onUnretire,
     onClose,
+    adultConsent = $bindable(false),
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
     onUnretire?: (id: string) => void;
     onClose?: () => void;
+    /** The couple's mutual 18+ opt-in, shared with Setup - browsing an adult deck must not bypass it. */
+    adultConsent?: boolean;
   } = $props();
 
   let deck = $state<DeckId>('spark');
@@ -49,6 +52,7 @@
     for (const id of ALL_DECKS) o[id] = loaded[id]?.cards.length ?? '…';
     return o;
   });
+  const adultDeck = $derived(deck !== 'custom' && Boolean(DECK_META[deck as Exclude<DeckId, 'custom'>]?.adult));
   const card = $derived(cards[index] as Card | undefined);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
@@ -106,7 +110,15 @@
     {/each}
   </nav>
 
-  {#if shown}
+  {#if adultDeck && !adultConsent}
+    <!-- Trust defect (a): Browse used to show 18+ card text with no mutual consent. Same gate as Setup. -->
+    <div class="adult-gate glass" data-testid="browse-adult-gate" role="group" aria-labelledby="browse-adult-q">
+      <h2 id="browse-adult-q">These decks are 18+</h2>
+      <p class="dim">Confirm you are both 18 or older to look at them. Nothing is shown until you do.</p>
+      <button class="btn btn-primary" onclick={() => (adultConsent = true)} data-testid="browse-adult-confirm">We're both 18+ - show these</button>
+      <button class="btn btn-ghost" onclick={() => pickDeck('spark')} data-testid="browse-adult-back">Back to gentle decks</button>
+    </div>
+  {:else if shown}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
@@ -205,6 +217,9 @@
     border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
   .dchip.adult:not(.on) { border-color: rgba(255, 82, 115, 0.35); }
+  .adult-gate { display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; padding: 18px; border-radius: 18px; }
+  .adult-gate h2 { margin: 0; font-size: 18px; }
+  .adult-gate p { margin: 0; font-size: 13px; line-height: 1.45; }
 
   .bcard {
     position: relative;
