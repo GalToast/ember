@@ -345,7 +345,6 @@
   }
 
   .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
-  .cr-final-score { margin: 6px 0 0; font-size: 16px; color: var(--ink-dim); }
   .big { margin: 8px 0 0; font-size: clamp(20px, 4vmin, 28px); line-height: 1.3; font-style: italic; }
   .of { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 8px 0 0; font-size: 16px; max-width: 34ch; color: var(--ember-soft); }
