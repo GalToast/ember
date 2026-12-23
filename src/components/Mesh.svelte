@@ -3,8 +3,10 @@
   /** Celebration screen: the orange orb competed with the recap, so it fades back (Ballot #1 Q3 A). */
   let { dim = false }: { dim?: boolean } = $props();
   // animated aurora mesh — the 2030 floor. Blue + red orbs drifting, meeting in ember light.
-  let hue1 = Math.random() * 360;
-  let hue2 = Math.random() * 360;
+  // $state: with $props() this component is in runes mode, where a plain `let`
+  // updated by the interval would not re-render the orbs (svelte-check caught it).
+  let hue1 = $state(Math.random() * 360);
+  let hue2 = $state(Math.random() * 360);
   // B11 (audit 2026-12-13): this interval used to start at module scope and never
   // stop — it outlived the component for the app's lifetime. Start on mount, clear on
   // destroy; and hold still for reduced motion (the hue drift is decoration).
