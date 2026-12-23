@@ -350,8 +350,10 @@
        fold budget — the primary CTA stays above the fold either way. */
     min-height: 44px;
     min-width: 44px;
-    padding: 11px 14px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
+    /* shape grammar (team thread): entries read as TABS, not pills - no capsule,
+       no glass slab; a quiet underline carries the affordance */
+    padding: 11px 12px 9px; border-radius: 0;
+    background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-dim);
     font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
     transition: all 0.2s var(--spring);
   }
