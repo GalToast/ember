@@ -518,7 +518,7 @@ export function deckWeight(deckId: string, nightsLog: NightLog[]): number {
 }
 
 
-export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
+export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number; boost?: string[] }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
   // into a deck would be dealt to couples who never opted into that band. `night.heatCeiling` is the
@@ -535,6 +535,10 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   // The filter lives INSIDE the draw so the pool rules - ceiling, seen, retired,
   // bomb pacing - stay in one place and a wheel draw can never slip past them.
   const typeFilter = opts?.types;
+  // Cascade carry (10/10 ledger NEXT RUNG): a one-shot soft bias toward the tags a
+  // couple's splitting Cascade runs promoted. Absent/empty must be bit-identical, and it
+  // only reweights - it can never remove a card from the pool (strike-out owns exclusion).
+  const boost = opts?.boost && opts.boost.length > 0 ? new Set(opts.boost) : null;
   const minLevel = opts?.minLevel;
   const fits = (c: Card) =>
     (!typeFilter || typeFilter.includes(c.type)) &&
@@ -589,6 +593,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     let total = 0;
     const weights = pool.map((c) => {
       let w = themeWeight(c, record);
+      if (boost && (c.tags?.some((t) => boost.has(t)) || (c.love && boost.has(c.love)))) w *= 1.5;
       if (adaptive) {
         const cardDeckId = c.id.split('-')[0];
         w *= cardWeight(c.id, ns.outcomes) * (deckWeight(cardDeckId, nightsLog) || 1);
