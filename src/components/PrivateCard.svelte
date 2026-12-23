@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Card } from '../lib/schema';
-  import { heatDots } from '../lib/heat';
   import Icon from './Icon.svelte';
+  import CardMeta from './CardMeta.svelte';
+  import CardText from './CardText.svelte';
 
   /**
    * PrivateCard — the pass-the-phone reveal.
@@ -26,6 +27,15 @@
   let holdCount = $state(0);
 
   const holderName = $derived(holder === 'a' ? (names.a || 'Player 1') : (names.b || 'Player 2'));
+  // Same size ladder Card uses, so the shared CardText renders at the same scale.
+  const sizeClass = $derived.by(() => {
+    const len = card ? card.text.length + (card.speak ? card.speak.length * 1.6 : 0) + (card.timebox ? 40 : 0) : 0;
+    if (len <= 80) return 'xl';
+    if (len <= 145) return 'lg';
+    if (len <= 210) return 'md';
+    if (len <= 260) return 'sm';
+    return 'xs';
+  });
   const visible = $derived(holding || revealed);
 
   function down() {
@@ -74,15 +84,8 @@
         : `Private card for ${holderName}, sealed. Press and hold to read.`}
     >
       {#if visible}
-        <header class="pc-top">
-          <span class="type"><Icon name={card.type as 'truth'} size={15} /> {card.type.toUpperCase()}</span>
-          <span class="lvl" data-testid="heat-level">Heat {card.level} of 10</span>
-          <span class="dots" aria-hidden="true">{#each heatDots(card.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
-        </header>
-        <p class="pc-text">{card.text}</p>
-        {#if card.speak}
-          <aside class="pc-speak"><Icon name="truth" size={12} /> {card.speak}</aside>
-        {/if}
+        <CardMeta typeIcon={card.type as 'truth'} typeName={card.type.toUpperCase()} level={card.level} hideBadge={true} />
+        <CardText text={card.text} {sizeClass} speak={card.speak} />
         {#if card.timebox}
           <div class="pc-time"><Icon name="skip" size={12} /> {Math.floor(card.timebox / 60)}:{String(card.timebox % 60).padStart(2, '0')} — go somewhere private</div>
         {/if}
@@ -146,9 +149,6 @@
   .pc-top { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
   .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.4vmin, 12px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
   .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
-  .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
   .pc-text {
     font-family: var(--font-display);
     font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;

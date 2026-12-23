@@ -43,14 +43,14 @@ function check(name, cond, detail = '') {
   const holder = await page.getByTestId('pc-holder').textContent() || '';
   check('holder name shown', /Fred/.test(holder), holder);
   check('card starts sealed', await page.locator('.pcard.sealed').count() === 1);
-  const cardText = await page.locator('.pc-text').count();
+  const cardText = await page.locator('.pcard.open .textscroll').count();
   check('text hidden while sealed', cardText === 0);
 
   // 2. press-and-hold reveals while held
   const pcard = page.locator('.pcard');
   await pcard.dispatchEvent('pointerdown');
   await page.locator('.pcard.open').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
-  check('holding reveals text', await page.locator('.pc-text').count() === 1 && await page.locator('.pcard.open').count() === 1);
+  check('holding reveals text', await page.locator('.pcard.open .textscroll').count() === 1 && await page.locator('.pcard.open').count() === 1);
   await pcard.dispatchEvent('pointerup');
   await page.locator('.pcard.sealed').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
   check('release re-hides', await page.locator('.pcard.sealed').count() === 1);
@@ -63,14 +63,14 @@ function check(name, cond, detail = '') {
   await pcard.focus();
   await page.keyboard.down('Space');
   await page.locator('.pcard.open').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
-  check('Space hold reveals text', await page.locator('.pc-text').count() === 1 && await page.locator('.pcard.open').count() === 1);
+  check('Space hold reveals text', await page.locator('.pcard.open .textscroll').count() === 1 && await page.locator('.pcard.open').count() === 1);
   check('pad announces revealed state', /revealed/i.test(await pcard.getAttribute('aria-label') || ''));
   await page.keyboard.up('Space');
   await page.locator('.pcard.sealed').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
   check('Space release re-hides', await page.locator('.pcard.sealed').count() === 1);
   await page.keyboard.down('Enter');
   await page.locator('.pcard.open').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
-  check('Enter hold reveals text', await page.locator('.pc-text').count() === 1);
+  check('Enter hold reveals text', await page.locator('.pcard.open .textscroll').count() === 1);
   await page.keyboard.up('Enter');
   await page.locator('.pcard.sealed').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
 
