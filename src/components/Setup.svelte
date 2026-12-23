@@ -372,6 +372,9 @@
      (measured: 'Priva…' at 390px) behind a fade. A small wrap keeps every entry whole and visible
      at phone widths — no mask, no horizontal scroll. */
   .more {
+    /* composition: pin the entries to the bottom so the empty space sits above a
+       deliberate footer instead of under an orphaned nav */
+    margin-top: auto;
     display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px;
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
        basis, the flex column shrinks the horizontal scroller to 0px and its 44px buttons
