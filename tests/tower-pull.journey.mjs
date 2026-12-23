@@ -11,6 +11,8 @@ import { stepThroughSplash } from './lib/splash.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+// Pin the tower's roll so the controls' enabled state is reproducible (TowerPull reads window.__towerRoll).
+await page.addInitScript(() => { window.__towerRoll = () => 0.5; });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

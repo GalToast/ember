@@ -203,7 +203,9 @@
 
   function commitPull(id: string, peak: number) {
     const puller = tower.turn;
-    const r = pull(tower, id, () => Math.random(), peak);
+    // The roll is injectable so a journey can pin it (window.__towerRoll) instead of
+    // racing an unseeded Math.random - the tower's controls depend on the outcome.
+    const r = pull(tower, id, () => (typeof (globalThis as { __towerRoll?: () => number }).__towerRoll === 'function' ? (globalThis as { __towerRoll: () => number }).__towerRoll() : Math.random()), peak);
     selectedId = null;
     bumpTowerEvent('pull');
     if (r.ok === 'collapsed') {
