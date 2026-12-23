@@ -92,23 +92,64 @@ function check(name, cond, detail = '') {
   await page.getByTestId('browse-adult-gate').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check('adult deck asks for consent before showing cards',
     (await page.getByTestId('browse-adult-gate').count()) === 1 && (await page.getByTestId('browse-card').count()) === 0);
+  check('no heat level leaks behind the gate', (await page.getByTestId('heat-level').count()) === 0);
+  check('no controls behind the gate (cannot retire/navigate an unseen card)',
+    (await page.getByTestId('browse-controls').count()) === 0);
+  check('no ceiling override offered before consent',
+    (await page.getByTestId('browse-ceiling-bar').count()) === 0 && (await page.getByTestId('browse-above-edge').count()) === 0);
   await page.getByTestId('browse-adult-confirm').click();
   await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check('confirming consent shows the adult card', (await page.getByTestId('browse-card').count()) === 1);
   // Fred ruling 2026-12-23 (board 1854): respect the night's heat edge, label what is hidden,
   // and one deliberate tap shows the rest.
-  await page.getByTestId('browse-above-edge').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-  check('browse labels the cards above the heat edge', (await page.getByTestId('browse-above-edge').count()) === 1,
-    (await page.getByTestId('browse-above-edge').textContent()) || 'no label');
-  const posBefore = (await page.locator('.pos').textContent()) || '';
-  await page.getByTestId('browse-above-edge').click();
+  await page.getByTestId('browse-ceiling-bar').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  const ceilingLabel = (await page.getByTestId('browse-ceiling-bar').textContent()) || '';
+  check('browse labels how many cards the ceiling hides', /\d+ cards? above your ceiling 6/.test(ceilingLabel), ceilingLabel.trim());
+  const lvlBefore = Number(((await page.getByTestId('heat-level').textContent()) || '').match(/Heat (\d+)/)?.[1]);
+  check('default Browse card is within the ceiling', lvlBefore <= 6, `level=${lvlBefore}`);
+  const posBefore = ((await page.locator('.pos').textContent()) || '').trim();
+  const cardBefore = await page.getByTestId('browse-card').textContent();
+  await page.getByTestId('browse-above-edge').click(); // Show anyway
   await page.waitForTimeout(150);
-  const posAfter = (await page.locator('.pos').textContent()) || '';
+  const posAfter = ((await page.locator('.pos').textContent()) || '').trim();
   check('the deliberate override reveals beyond-edge cards',
     posBefore.includes('/') && posAfter.includes('/') && posAfter.split('/')[1] !== posBefore.split('/')[1],
-    `${posBefore.trim()} -> ${posAfter.trim()}`);
-  await page.getByTestId('browse-above-edge').click(); // back to respecting the edge
+    `${posBefore} -> ${posAfter}`);
+  check('override keeps your place (same card)', (await page.getByTestId('browse-card').textContent()) === cardBefore);
+  // Wrap to the last card of the full deck, then hide again: position must land
+  // inside the filtered set on that same card, never past its end.
+  await page.getByTestId('browse-controls').locator('button', { hasText: 'Prev' }).click();
   await page.waitForTimeout(150);
+  await page.getByTestId('browse-controls').locator('button', { hasText: 'Prev' }).click();
+  await page.waitForTimeout(150);
+  const posWrap = ((await page.locator('.pos').textContent()) || '').trim();
+  const cardWrap = await page.getByTestId('browse-card').textContent();
+  check('prev wraps to the last beyond-edge-included card', posWrap === '200 / 200', posWrap);
+  await page.getByTestId('browse-above-edge').click(); // Hide them
+  await page.waitForTimeout(150);
+  const posHidden = ((await page.locator('.pos').textContent()) || '').trim();
+  check('hiding again clamps position inside the filtered set', posHidden === '67 / 67', posHidden);
+  check('hiding again keeps the surviving card', (await page.getByTestId('browse-card').textContent()) === cardWrap);
+  await page.getByTestId('browse-controls').locator('button', { hasText: 'Next' }).click();
+  await waitPos('1');
+  // A deck entirely above the ceiling (Extreme is levels 7-10) shows no card by
+  // default, says so, and the override is per-deck (Inferno re-filters on return).
+  await page.locator('.dchip', { hasText: 'Extreme' }).click();
+  await page.waitForTimeout(300);
+  check('all-above-ceiling deck renders no card by default',
+    (await page.getByTestId('browse-card').count()) === 0 && (await page.getByTestId('browse-all-above-edge').count()) === 1);
+  check('all-above-ceiling position is 0 / 0', ((await page.locator('.pos').textContent()) || '').trim() === '0 / 0');
+  await page.getByTestId('browse-above-edge').click(); // Show anyway
+  await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  const lvlExtreme = Number(((await page.getByTestId('heat-level').textContent()) || '').match(/Heat (\d+)/)?.[1]);
+  check('override reveals the all-above-ceiling deck', lvlExtreme > 6, `level=${lvlExtreme}`);
+  check('revealed card is labelled above your ceiling', (await page.getByTestId('browse-over-ceiling').count()) === 1);
+  await page.locator('.dchip', { hasText: 'Inferno' }).click();
+  await page.waitForTimeout(300);
+  const posReturn = ((await page.locator('.pos').textContent()) || '').trim();
+  check('switching decks re-applies the ceiling (override does not carry)', posReturn === '1 / 67', posReturn);
+  const browseOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check('no horizontal overflow with ceiling bar at phone width', browseOverflow <= 0, `docOverflow=${browseOverflow}`);
   const infernoText = await page.getByTestId('browse-card').textContent();
   check('inferno deck loads', !!infernoText && infernoText.length > 10);
   check('adult deck chip styled', await page.locator('.dchip.adult.on').count() >= 1);
@@ -173,12 +214,26 @@ function check(name, cond, detail = '') {
   await waitBrowseText('browse');
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
+  // Reopening on a retired adult card re-gates after reload (consent is not
+  // persisted by Browse); confirming reveals the retired card for Restore.
+  if (await page.getByTestId('browse-adult-gate').count()) {
+    await page.getByTestId('browse-adult-confirm').click();
+    await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  }
+  check('retired adult card is visible after re-consent', (await page.getByTestId('browse-card').count()) === 1);
 
   // 7. Restore un-retires (explicit Restore button path)
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Restore' }).click();
   await waitRetiredCount(cardId1);
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('restore un-retires', restored === cardId1, `${restored} == ${cardId1}`);
+
+  // 8. Close returns to setup; night state untouched (no ember.night key created)
+  await page.getByTestId('browse-close').click();
+  await page.getByTestId('start').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+  check('close returns to setup', await page.getByTestId('start').count() === 1);
+  const night = await page.evaluate(() => localStorage.getItem('ember.night'));
+  check('browse never touches night state', night === null, String(night));
 
   // 9. layout: no horizontal overflow at phone width
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

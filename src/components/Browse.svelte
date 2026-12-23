@@ -12,7 +12,7 @@
     onUnretire,
     onClose,
     adultConsent = $bindable(false),
-    heatCeiling = 10,
+    heatCeiling = 6,
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
@@ -76,9 +76,23 @@
     deck = id;
     index = 0;
     soft = false;
+    // The beyond-edge override is one deliberate tap per deck: switching decks
+    // re-applies the ceiling instead of carrying the reveal into a hotter deck.
+    showBeyond = false;
   }
-  function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } }
-  function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } }
+  function next() { if (!cards.length) return; index = safeIndex < cards.length - 1 ? safeIndex + 1 : 0; soft = false; }
+  function prev() { if (!cards.length) return; index = safeIndex > 0 ? safeIndex - 1 : cards.length - 1; soft = false; }
+  // One deliberate tap reveals/hides beyond-edge cards without losing your place
+  // (review 1863 note a): keep the current card if it survives the filter, else
+  // clamp to the last visible card - never leave index past the visible set.
+  function toggleBeyond() {
+    const currentId = card?.id;
+    const nextCards = showBeyond ? allCards.filter((c) => (c.level ?? 0) <= heatCeiling) : allCards;
+    showBeyond = !showBeyond;
+    const kept = currentId ? nextCards.findIndex((c) => c.id === currentId) : -1;
+    index = kept >= 0 ? kept : Math.min(safeIndex, Math.max(0, nextCards.length - 1));
+    if (kept < 0) soft = false;
+  }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   onDestroy(clearUndo); // timer-audit nit: never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
@@ -111,13 +125,9 @@
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
-      <div class="prog-fill" data-deck={deck} style="width: {((index + 1) / cards.length) * 100}%"></div>
+      <div class="prog-fill" data-deck={deck} style="width: {cards.length ? ((safeIndex + 1) / cards.length) * 100 : 0}%"></div>
     </div>
-    <span class="dim pos">{cards.length ? index + 1 : 0} / {cards.length}</span>
-    {#if aboveEdge > 0}
-      <button class="edge-note" data-testid="browse-above-edge" onclick={() => (showBeyond = !showBeyond)}
-        title="cards above tonight's heat edge">{showBeyond ? 'hiding nothing' : `${aboveEdge} above your heat edge`} · {showBeyond ? 'respect the edge' : 'show them'}</button>
-    {/if}
+    <span class="dim pos">{cards.length ? safeIndex + 1 : 0} / {cards.length}</span>
   </header>
 
   <nav class="deckrow" data-testid="browse-decks">
@@ -148,6 +158,7 @@
       <header class="meta">
         <span class="type"><Icon name={typeIcon} size={15} /> {shown.type.toUpperCase()}</span>
         <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+        {#if shown.level > heatCeiling}<span class="overceiling" data-testid="browse-over-ceiling">above your ceiling</span>{/if}
         <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
       </header>
       <p class="text {sizeClass}" aria-live="polite">{shown.text}</p>
@@ -163,12 +174,25 @@
     </div>
   {:else if $decksStore[deck] === undefined}
     <p class="empty" role="status" data-testid="browse-loading">Loading cards…</p>
+  {:else if aboveEdge > 0 && !showBeyond}
+    <p class="empty" role="status" data-testid="browse-all-above-edge">
+      All {aboveEdge} cards here are above your heat ceiling {heatCeiling} — hidden until you show them.
+    </p>
   {:else}
     <p class="empty" role="status" data-testid="browse-empty">
       No cards here yet. Pick another deck above — or, in Custom, write your first one.
     </p>
   {/if}
 
+  {#if !(adultDeck && !adultConsent)}
+  {#if aboveEdge > 0}
+    <div class="ceilingbar" data-testid="browse-ceiling-bar">
+      <span>{showBeyond
+        ? `Showing ${aboveEdge} card${aboveEdge === 1 ? '' : 's'} above your ceiling ${heatCeiling}.`
+        : `${aboveEdge} card${aboveEdge === 1 ? '' : 's'} above your ceiling ${heatCeiling} — hidden.`}</span>
+      <button class="btn" data-testid="browse-above-edge" onclick={toggleBeyond}>{showBeyond ? 'Hide them' : 'Show anyway'}</button>
+    </div>
+  {/if}
   <nav class="controls" data-testid="browse-controls">
     <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
@@ -179,6 +203,7 @@
     </button>
     <button class="btn btn-primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
+  {/if}
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
   {/if}
@@ -249,7 +274,9 @@
     border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
   .dchip.adult:not(.on) { border-color: rgba(255, 82, 115, 0.35); }
-  .edge-note { margin-left: auto; border: 1px solid var(--edge); background: none; color: var(--ink-dim); border-radius: 999px; padding: 6px 10px; font-size: 11px; }
+  .ceilingbar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-dim); text-align: center; }
+  .ceilingbar .btn { min-height: 44px; padding: 6px 14px; }
+  .overceiling { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); border: 1px solid var(--edge-strong); border-radius: var(--r-pill); padding: 2px 8px; }
   .adult-gate { display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; padding: 18px; border-radius: 18px; }
   .adult-gate h2 { margin: 0; font-size: 18px; }
   .adult-gate p { margin: 0; font-size: 13px; line-height: 1.45; }
