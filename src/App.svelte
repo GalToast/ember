@@ -1249,7 +1249,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     max-height: 100%;
     border-radius: var(--r-lg);
     border: 1px solid var(--edge);
-    background: var(--glass-strong, rgba(255, 255, 255, 0.05));
+    background: var(--glass-strong);
     transform: translateY(calc(10px - 10px * var(--peek))) scale(calc(0.94 + 0.05 * var(--peek)));
     opacity: calc(0.3 + 0.5 * var(--peek));
     pointer-events: none;
@@ -1320,7 +1320,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     backdrop-filter: blur(18px);
     z-index: 31; min-width: 210px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   }
-  .sheet-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(8, 6, 5, 0.55); }
+  .sheet-scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); }
   .more-sheet .btn { white-space: nowrap; width: 100%; }
   .more-sheet .sheet-title {
     margin: 0 0 4px; text-align: center;
