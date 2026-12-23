@@ -207,8 +207,8 @@
      keeps at least two prompt lines and the speak label on screen; the panels keep their own
      overflow scroll if the copy still needs more room. */
   @media (max-height: 600px) and (orientation: portrait) {
-    .textscroll { min-height: 44px; }
-    .speak { min-height: 34px; }
+    .textscroll { min-height: 80px; }
+    .speak { min-height: 46px; max-height: 42%; }
   }
 
   /* Short viewports (landscape phones): two-column placement for the panes.

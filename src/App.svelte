@@ -1382,12 +1382,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .dock .btn-primary { padding: 9px 10px; font-size: 12px; }
     .dock .btn-primary :global(svg) { display: none; }
   }
-  /* Short phones (<=600px tall): the first-night economy hint owns a full flex row, and
+  /* Landscape phones (<=480px tall): the first-night economy hint owns a full flex row, and
      at font_scale 1.3 the wrapped topbar starved the card zone to 112px (prompt row 28px;
-     S24 device capture 2026-12-22 landscape; 320x568 portrait makeover audit 2026-12-23:
-     prompt collapsed to 0px and the coach row took 68px). Trade the hint for card height
-     at every short height, and tighten the stage padding/gap to match. */
-  @media (max-height: 600px) {
+     S24 device capture 2026-12-22). The hint stays in portrait; landscape trades it for card
+     height, and the stage padding/gap tighten to match. (Portrait short phones keep the hint:
+     consent-release pins its Got it control at 320x568, so the card fix lives in Card.svelte.) */
+  @media (max-height: 480px) {
     .econ-hint { display: none; }
     .stage { gap: 6px; padding: 8px 12px; }
   }

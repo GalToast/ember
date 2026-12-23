@@ -507,10 +507,11 @@
      2026-12-23). Compact the chrome: badge out of flow (same recipe as landscape), smaller
      band, tighter padding/gaps. The prompt keeps the freed height. */
   @media (max-height: 600px) and (orientation: portrait) {
-    .card { padding: 12px 12px; gap: 7px; }
-    .card :global(div.badge-badge) { position: absolute; top: 8px; right: 10px; padding: 2px 8px; }
-    .card :global(.band), .card.texty :global(.band) { height: 30px; }
-    .card :global(.art-treatment) { max-height: 20%; }
+    .card { padding: 10px 12px; gap: 5px; }
+    /* Short-screen layout: the prompt is the product. Drop the motif/art band and closed-deck
+       stamp entirely (they cost 48-72px + a gap), as proposed in pi-main's card audit addendum 2
+       (2026-12-23); the badge stays in flow so it never covers the meta row. */
+    .card :global(.band), .card :global(.art-treatment), .card :global(.decksk) { display: none !important; }
     /* At font_scale 1.3 the meta row (CHALLENGE + Heat 6 of 10 + dots) is wider than a
        218px card; nowrap clipped both ends ("HALLENGE"). Let it wrap and center instead. */
     .card :global(header.meta) { flex-wrap: wrap; justify-content: center; row-gap: 2px; column-gap: 8px; padding-bottom: 4px; }
