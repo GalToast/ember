@@ -193,8 +193,8 @@
       {/each}
       <p class="question" data-testid="life-question">{profile.question}</p>
       <div class="actions">
-        <button class="primary" type="button" data-testid="life-again" onclick={newLife}>Another life</button>
-        <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
+        <button class="primary" type="button" data-testid="life-back-night" onclick={onclose}>Back to the night</button>
+        <button class="ghost mg-ghost" type="button" data-testid="life-again" onclick={newLife}>Another life</button>
       </div>
     </div>
   {/if}

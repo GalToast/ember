@@ -192,7 +192,7 @@ async function main() {
   // ---- 5. Deck row toggles (compact mode: chips) change distribution ---------
   // In compact mode, rows appear as chips - one per deck in ALL_DECKS (8).
   // The count was pinned at 7 and silently hid Mindfuck's row; a per-id check is the real assertion.
-  const chipCount = await page.locator('.mx-chip').count();
+  const chipCount = await page.locator('.mx-chip[data-testid^="matrix-row-"]').count();
   check('every deck has a chip in compact mode (8)', chipCount === 8, String(chipCount));
 
   // Chips live inside the collapsed <details> disclosure (R1 decksCollapsed):
@@ -262,6 +262,14 @@ async function main() {
   await waitEdge(1);
   const awakeAt1b = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
   check('eligible-count at edge 1 is settled level-1 subset', (await getAriaNow()) === 1 && awakeAt1b > 0 && awakeAt1b < awakeAt10, `edge1=${awakeAt1b}`);
+
+  // All-decks master last: it mutates the selection, so nothing after it may depend on the prior state.
+  // All-decks master: one tap selects every deck (the missing whole-set gesture).
+  const allChip = page.getByTestId('decks-all');
+  check('All decks master chip exists', (await allChip.count()) === 1);
+  await allChip.click();
+  const pressedAll = await page.locator('[data-testid^="matrix-row-"][aria-pressed="true"]').count();
+  check('All decks selects every deck', pressedAll === 8, String(pressedAll));
 
   // ---- Teardown -------------------------------------------------------------
   await browser.close();
