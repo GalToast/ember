@@ -1,20 +1,42 @@
 /* eslint-env es2022 */
 
 /**
- * Stack — alternating taps, shared tower, timing.
+ * Stack — alternating taps, shared tower, timing, and act stakes.
  *
  * Pure reducer: no DOM, no storage, no Date.now, no timers.
- * Spec: docs/stack-minigame-spec.md (corrected 2026-12-18).
+ * Spec: docs/stack-minigame-spec.md (corrected 2026-12-18); act-stakes addendum 2026-12-23.
  *
- * Rules: 3 acts x 30 s (90 s total). Each beat has a target time inside its act; a player's
- * tap is "in tolerance" when its offset from the target is within +/- tolerance for that act.
- * Both players in tolerance -> +3 (two taps + together bonus); exactly one -> +1; neither ->
- * -penalty for the act (once per beat). Tower is clamped to [0, 12] and reaching 0 loses
- * immediately. Surviving to 90 s with tower > 0 wins.
+ * Rules: 3 acts x 30 s of run clock (90 s total), with a hidden simultaneous
+ * stake pick between the partners before EACH act (including act 1). Phase
+ * machine: intro -> stake -> run -> stake -> run -> stake -> run -> end.
+ *
+ * Stake resolution for the act:
+ *   - both steady  -> multiplier 1 on that act's gains and penalties.
+ *   - both bold    -> multiplier 2 on that act's gains and penalties.
+ *   - mismatch     -> multiplier 1 AND the tower takes -1 immediately (the
+ *                     overreach costs). If that brings the tower to 0 the
+ *                     run is lost at the boundary.
+ * The run clock is frozen during 'stake'; t only advances inside 'run', so the
+ * total run clock is 90 s of run time, excluding stake pauses. Tower,
+ * together streak and beat records carry across acts.
+ *
+ * Each beat: target time inside the act; taps within +/- tolerance count.
+ * Both in -> +3 (x multiplier); exactly one -> +1 (x multiplier); neither ->
+ * -penalty for the act (x multiplier). Tower clamps to [0, 12]; reaching 0
+ * loses immediately. Surviving to 90 s of run clock with tower > 0 wins.
  */
 
-export type StackPhase = 'intro' | 'run' | 'end';
+export type StackPhase = 'intro' | 'stake' | 'run' | 'end';
 export type Seat = 'a' | 'b';
+export type Stake = 'steady' | 'bold';
+export type StakeWord = 'both-steady' | 'both-bold' | 'mismatch';
+
+export interface StakeResult {
+  a: Stake;
+  b: Stake;
+  word: StakeWord;
+  multiplier: number;
+}
 
 export interface BeatResult {
   index: number;
@@ -26,7 +48,7 @@ export interface BeatResult {
 
 export interface StackState {
   phase: StackPhase;
-  t: number; // ms since run start; 0 during intro; ends at STACK_GOAL_MS
+  t: number; // ms of run clock; 0 during intro; frozen during stake; ends at STACK_GOAL_MS
   actIndex: 0 | 1 | 2;
   beatIndex: number; // next beat to resolve within the current act
   tower: number; // 0..STACK_MAX_TOWER
@@ -35,12 +57,17 @@ export interface StackState {
   togetherStreak: number;
   bestTogether: number;
   beats: BeatResult[];
+  stakePick: { a: Stake | null; b: Stake | null }; // hidden picks for the pending act
+  multiplier: number; // active multiplier for the current/pending act (1 or 2)
+  lastStakeResult: StakeResult | null; // reveal beat after the second pick resolves
   outcome: 'running' | 'won' | 'lost';
 }
 
 export const STACK_GOAL_MS = 90_000;
 export const STACK_START_TOWER = 8;
 export const STACK_MAX_TOWER = 12;
+/** Immediate tower cost when the partners' stakes mismatch. */
+export const STACK_MISMATCH_COST = 1;
 
 export const STACK_ACTS = [
   { startMs: 0, endMs: 30_000, intervalMs: 750, toleranceMs: 120, penalty: 1 },
@@ -69,13 +96,20 @@ export function initStack(_seed = 0): StackState {
     togetherStreak: 0,
     bestTogether: 0,
     beats: [],
+    stakePick: { a: null, b: null },
+    multiplier: 1,
+    lastStakeResult: null,
     outcome: 'running',
   };
 }
 
+/**
+ * A run opens on the act-1 stake screen (hidden simultaneous pick), not on the
+ * run clock. beginStack resets everything for a fresh run.
+ */
 export function beginStack(_state: StackState): StackState {
   return {
-    phase: 'run',
+    phase: 'stake',
     t: 0,
     actIndex: 0,
     beatIndex: 0,
@@ -85,18 +119,52 @@ export function beginStack(_state: StackState): StackState {
     togetherStreak: 0,
     bestTogether: 0,
     beats: [],
+    stakePick: { a: null, b: null },
+    multiplier: 1,
+    lastStakeResult: null,
     outcome: 'running',
   };
 }
 
-/** Resolve the current beat using the recorded taps (seconds = state.taps) or miss. */
+/**
+ * Record one partner's hidden pick for the pending act. When both seats have
+ * picked, the act resolves: both bold -> multiplier 2; both steady -> 1;
+ * mismatch -> 1 plus STACK_MISMATCH_COST off the tower (0 loses the run right
+ * at the boundary). The run clock stays frozen until this completes.
+ */
+export function chooseStake(state: StackState, seat: Seat, stake: Stake): StackState {
+  if (state.phase !== 'stake' || state.outcome !== 'running') return state;
+  if (stake !== 'steady' && stake !== 'bold') return state;
+  if (state.stakePick[seat] !== null) return state; // one pick per seat; the second seat's pick resolves
+  const picks: { a: Stake | null; b: Stake | null } = { ...state.stakePick, [seat]: stake };
+  if (picks.a === null || picks.b === null) return { ...state, stakePick: picks };
+
+  const word: StakeWord = picks.a === picks.b ? (picks.a === 'bold' ? 'both-bold' : 'both-steady') : 'mismatch';
+  const multiplier = word === 'both-bold' ? 2 : 1;
+  const rawDelta = word === 'mismatch' ? -STACK_MISMATCH_COST : 0;
+  const tower = Math.max(0, Math.min(STACK_MAX_TOWER, state.tower + rawDelta));
+  const lost = tower <= 0;
+  return {
+    ...state,
+    phase: lost ? 'end' : 'run',
+    outcome: lost ? 'lost' : state.outcome,
+    stakePick: picks,
+    multiplier,
+    tower,
+    lastStakeResult: { a: picks.a, b: picks.b, word, multiplier },
+    taps: { a: null, b: null },
+  };
+}
+
+/** Resolve the current beat using the recorded taps (offsets = state.taps) or a miss. */
 function resolveCurrentBeat(state: StackState): StackState {
   const act = STACK_ACTS[state.actIndex];
+  const m = state.multiplier;
   const tol = act.toleranceMs;
   const aIn = state.taps.a !== null && Math.abs(state.taps.a) <= tol;
   const bIn = state.taps.b !== null && Math.abs(state.taps.b) <= tol;
   const together = aIn && bIn;
-  const rawDelta = together ? 3 : aIn || bIn ? 1 : -act.penalty;
+  const rawDelta = (together ? 3 : aIn || bIn ? 1 : -act.penalty) * m;
   const tower = Math.max(0, Math.min(STACK_MAX_TOWER, state.tower + rawDelta));
   const togetherStreak = together ? state.togetherStreak + 1 : 0;
   const beat: BeatResult = {
@@ -132,6 +200,7 @@ export function tap(state: StackState, seat: Seat, atMs: number): StackState {
 }
 
 export function tick(state: StackState, dtMs: number): StackState {
+  // The run clock is frozen outside 'run' — including the stake pauses between acts.
   if (state.phase !== 'run' || state.outcome !== 'running' || !(dtMs > 0)) return state;
 
   let t = state.t + dtMs;
@@ -143,9 +212,12 @@ export function tick(state: StackState, dtMs: number): StackState {
   let togetherStreak = state.togetherStreak;
   let bestTogether = state.bestTogether;
   let taps = { ...state.taps };
+  let stakePick = { ...state.stakePick };
+  let lastStakeResult = state.lastStakeResult;
   const beats = [...state.beats];
   let outcome: 'running' | 'won' | 'lost' = 'running';
   let phase: StackPhase = 'run';
+  const multiplier = state.multiplier;
 
   for (;;) {
     const act = STACK_ACTS[actIndex];
@@ -159,7 +231,7 @@ export function tick(state: StackState, dtMs: number): StackState {
       const aIn = taps.a !== null && Math.abs(taps.a) <= tol;
       const bIn = taps.b !== null && Math.abs(taps.b) <= tol;
       const together = aIn && bIn;
-      const rawDelta = together ? 3 : aIn || bIn ? 1 : -act.penalty;
+      const rawDelta = (together ? 3 : aIn || bIn ? 1 : -act.penalty) * multiplier;
       const nextTower = Math.max(0, Math.min(STACK_MAX_TOWER, tower + rawDelta));
       beats.push({ index: beatIndex, aIn, bIn, together, delta: nextTower - tower });
       togetherStreak = together ? togetherStreak + 1 : 0;
@@ -179,13 +251,18 @@ export function tick(state: StackState, dtMs: number): StackState {
     // Current act's beats are exhausted.
     if (actIndex < 2) {
       if (t >= act.endMs) {
+        // Act boundary: stop the run clock and open the next act's stake pick.
         actIndex += 1;
         beatIndex = 0;
-        continue;
+        taps = { a: null, b: null };
+        stakePick = { a: null, b: null };
+        lastStakeResult = null;
+        phase = 'stake';
+        break;
       }
       break;
     }
-    // Act 3 exhausted: the run ends at 90 s.
+    // Act 3 exhausted: the run ends at 90 s of run time.
     if (t >= STACK_GOAL_MS) {
       outcome = tower > 0 ? 'won' : 'lost';
       phase = 'end';
@@ -206,6 +283,8 @@ export function tick(state: StackState, dtMs: number): StackState {
     bestTogether,
     taps,
     beats,
+    stakePick,
+    lastStakeResult,
   };
 }
 

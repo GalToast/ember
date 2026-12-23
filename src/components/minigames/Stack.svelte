@@ -5,11 +5,13 @@
     beginStack,
     tap,
     tick,
+    chooseStake,
     closingLine,
     BEAT_COUNTS,
     STACK_MAX_TOWER,
     STACK_ACTS,
     stackBeatTarget,
+    type Stake,
   } from '../../lib/minigames/stack.ts';
   import { haptics } from '../../lib/haptics.ts';
 
@@ -50,7 +52,7 @@
     if (!testClock) return;
     type StackTestClock = {
       advance(ms: number): void;
-      state(): { t: number; actIndex: number; beatIndex: number; phase: string; outcome: string; tower: number; bestTogether: number; beats: number };
+      state(): { t: number; actIndex: number; beatIndex: number; phase: string; outcome: string; tower: number; bestTogether: number; beats: number; multiplier: number; stakePick: { a: string | null; b: string | null }; stakeWord: string | null };
     };
     const w = window as unknown as { __emberStackTestClock?: StackTestClock };
     w.__emberStackTestClock = {
@@ -65,6 +67,9 @@
           tower: stack.tower,
           bestTogether: stack.bestTogether,
           beats: stack.beats.length,
+          multiplier: stack.multiplier,
+          stakePick: { a: stack.stakePick.a, b: stack.stakePick.b },
+          stakeWord: stack.lastStakeResult?.word ?? null,
         };
       },
     };
@@ -77,6 +82,23 @@
     if (last.together) return 'perfect';
     if (last.aIn || last.bIn) return 'together';
     return 'miss';
+  });
+
+  // Stake screen: whoever has not picked yet chooses (a first, then b behind the veil).
+  const pickStake = (stake: Stake) => {
+    stack = chooseStake(stack, stack.stakePick.a === null ? 'a' : 'b', stake);
+  };
+
+  // Reveal beat: the resolved stake stays on the run screen until the act's first beat lands.
+  const beatsBefore = $derived(
+    stack.actIndex === 0 ? 0 : stack.actIndex === 1 ? BEAT_COUNTS[0] : BEAT_COUNTS[0] + BEAT_COUNTS[1],
+  );
+  const revealLine = $derived.by(() => {
+    const r = stack.lastStakeResult;
+    if (!r || stack.phase !== 'run' || stack.beats.length > beatsBefore) return '';
+    if (r.word === 'mismatch') return `A: ${r.a} · B: ${r.b} — mismatch, −1`;
+    if (r.word === 'both-bold') return `A: bold · B: bold — both bold, ×2`;
+    return `A: steady · B: steady — both steady, ×1`;
   });
 
   const feedbackText = $derived.by(() => {
@@ -143,9 +165,27 @@
       </p>
       <button class="primary" type="button" data-testid="stack-begin" onclick={start}>Begin</button>
     </main>
+  {:else if stack.phase === 'stake'}
+    <main class="panel mg-panel" data-testid="stack-stake">
+      <h2 data-testid="stack-stake-title">Act {stack.actIndex + 1} — pick a stake</h2>
+      {#if stack.stakePick.a === null}
+        <p class="stake-turn" data-testid="stack-stake-turn">Player A picks first — steady or bold?</p>
+      {:else}
+        <p class="stake-turn" data-testid="stack-stake-turn">A: chosen · Pass to Player B</p>
+      {/if}
+      <div class="stake-taps">
+        <button class="stake-btn" type="button" data-testid="stack-stake-steady" aria-label="Pick steady for this act" onclick={() => pickStake('steady')}>Steady</button>
+        <button class="stake-btn" type="button" data-testid="stack-stake-bold" aria-label="Pick bold for this act" onclick={() => pickStake('bold')}>Bold</button>
+      </div>
+      <p class="goal">Both steady = ×1 · both bold = ×2 · a mismatch costs the tower 1</p>
+    </main>
   {:else if stack.phase === 'run'}
     <main class="panel mg-panel" data-testid="stack-run">
-      <h2 data-testid="stack-act">Act {stack.actIndex + 1} of 3</h2>
+      <h2 data-testid="stack-act">Act {stack.actIndex + 1} of 3{#if stack.multiplier > 1}<span class="mult-badge" data-testid="stack-mult">×{stack.multiplier}</span>{/if}</h2>
+
+      {#if revealLine}
+        <p class="stake-result" data-testid="stack-stake-result">{revealLine}</p>
+      {/if}
 
       <div class="tower-wrap">
         <div
@@ -219,6 +259,12 @@
   .tap-btn { min-height: 52px; min-width: 120px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background var(--motion-fast) ease; }
   .tap-btn:hover { background: var(--glass); }
   .feedback { margin: 0; min-height: 18px; font-size: 13px; color: var(--ink-dim); }
+.stake-taps { display: flex; gap: 12px; margin: 6px 0; width: 100%; justify-content: center; }
+.stake-btn { min-height: 52px; min-width: 120px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background var(--motion-fast) ease; }
+.stake-btn:hover { background: var(--glass); }
+.stake-turn { margin: 0; font-size: 13px; color: var(--ember-soft); }
+.stake-result { margin: 0; font-size: 13px; color: var(--ember-soft); }
+.mult-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--ember); background: var(--glass); font-size: 12px; font-weight: 700; }
 .beat-cue {
   position: absolute;
   top: -7px;
