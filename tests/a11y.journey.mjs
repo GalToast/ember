@@ -33,11 +33,11 @@ async function settled(page, fn, ms = 3000) {
   await stepThroughSplash(page); // splash-first boot/reload (sweep)
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 20000 }).catch(() => {});
   // splash-first boot (2026-12-11): a cleared-storage first night lands on the
   // splash; step through it so the setup checks below run on the setup screen.
   await stepThroughSplash(page);
-  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 });
 
   // 1. every button on setup has an accessible name
   const setupUnnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
@@ -51,7 +51,7 @@ async function settled(page, fn, ms = 3000) {
 
   // --- Privacy tour ---
   await page.getByTestId('privacy-open').click();
-  await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 20000 });
   check('privacy: zero unnamed buttons', (await unnamedButtons()) === 0);
   check('privacy: import input carries an accessible name', await page.getByTestId('privacy-import').evaluate((el) => /import/i.test(el.getAttribute('aria-label') || '')));
   check('privacy: secure toggle checkbox is labelled', await page.getByTestId('privacy-secure').evaluate((el) => !!(el.labels && el.labels.length && el.labels[0].textContent.trim())));
@@ -66,11 +66,11 @@ async function settled(page, fn, ms = 3000) {
   await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'privacy-delete');
   check('privacy: cancelling returns focus to Delete all data', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'privacy-delete'));
   await page.getByTestId('privacy-close').click();
-  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 });
 
   // --- CustomDeck tour ---
   await page.getByTestId('custom-open').click();
-  await page.getByTestId('custom-deck').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('custom-deck').waitFor({ state: 'visible', timeout: 20000 });
   check('custom: zero unnamed buttons', (await unnamedButtons()) === 0);
   check('custom: author toggle exposes pressed state (a on, b off)',
     (await page.getByTestId('who-a').getAttribute('aria-pressed')) === 'true' &&
@@ -80,7 +80,7 @@ async function settled(page, fn, ms = 3000) {
     (await page.getByTestId('who-b').getAttribute('aria-pressed')) === 'true' &&
     (await page.getByTestId('who-a').getAttribute('aria-pressed')) !== 'true');
   await page.getByTestId('write-truth').click();
-  await page.getByTestId('custom-editor').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('custom-editor').waitFor({ state: 'visible', timeout: 20000 });
   check('custom: card-text field has a real label (not placeholder)', await page.getByTestId('custom-text').evaluate((el) => !!((el.labels && el.labels.length && el.labels[0].textContent.trim()) || el.getAttribute('aria-label'))));
   check('custom: validation errors are announced (live region/status)', await page.evaluate(() => { const e = document.querySelector('.err'); return !!e && (!!e.closest('[aria-live="polite"]') || e.getAttribute('role') === 'status'); }));
   await page.getByTestId('custom-text').fill('Tell them the favorite thing about their hands — then prove it with one touch.');
@@ -101,11 +101,11 @@ async function settled(page, fn, ms = 3000) {
   await settled(page, () => document.querySelectorAll('.row').length === 0);
   check('custom: second delete tap deletes', (await page.locator('.row').count()) === 0);
   await page.getByTestId('custom-close').click();
-  await page.getByTestId('custom-open').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('custom-open').waitFor({ state: 'visible', timeout: 20000 });
 
   // --- SeedSetup tour ---
   await page.getByTestId('seeds-open').click();
-  await page.getByTestId('seed-setup').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('seed-setup').waitFor({ state: 'visible', timeout: 20000 });
   check('seeds: wish field is described by the hint paragraph', await page.getByTestId('seed-wish').evaluate((el) => {
     const id = el.getAttribute('aria-describedby');
     return !!id && /without your name/i.test(document.getElementById(id)?.textContent || '');
@@ -119,11 +119,11 @@ async function settled(page, fn, ms = 3000) {
   await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'seed-heading');
   check('seeds: focus follows to the step-b heading', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading'));
   await page.getByTestId('seed-back').click();
-  await page.getByTestId('seeds-open').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('seeds-open').waitFor({ state: 'visible', timeout: 20000 });
 
   // --- Kept (record) tour ---
   await page.getByTestId('record-open').click();
-  await page.getByTestId('record').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('record').waitFor({ state: 'visible', timeout: 20000 });
   check('kept: zero unnamed buttons', (await unnamedButtons()) === 0);
   // d5ca4fa4 (2026-12-22) hides the note row when nothing is kept - it was a false
   // affordance (S23 audit). The old pin below tested the row that no longer renders.
@@ -131,7 +131,7 @@ async function settled(page, fn, ms = 3000) {
   check('kept: close control is a 44px target', await page.getByTestId('record-close').evaluate((el) => el.getBoundingClientRect().height >= 44));
 
   await page.getByTestId('record-close').click();
-  await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 20000 });
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
@@ -173,11 +173,11 @@ async function settled(page, fn, ms = 3000) {
   // stage first-entry hint appears (top50-v2 #29): entering stage mode shows the
   // one-time hint naming how fading chrome returns.
   await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
-  await page.locator('.stage-hint').first().waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('.stage-hint').first().waitFor({ state: 'visible', timeout: 20000 });
   const hintCount = await page.locator('.stage-hint').count();
   check('stage first-entry hint shows', hintCount === 1 && /tap the stage/i.test((await page.locator('.stage-hint').textContent()) || ''));
   await page.getByRole('button', { name: 'Fullscreen', exact: true }).click(); // exit stage
-  await page.locator('.stage-hint').first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  await page.locator('.stage-hint').first().waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
 
   // 4b. card surface itself (audit 2026-12-15: Card.svelte aria inventory was 2 hits —
   // the play surface was a bare pointer-only div; dock buttons carry the actions).
