@@ -126,8 +126,10 @@ async function threadGeometry(page) {
   check('exactly two name inputs', (await page.locator('input[data-testid^="name-"]').count()) === 2);
   const labelA = ((await page.locator('label[for="name-a"]').textContent()) || '').trim();
   const labelB = ((await page.locator('label[for="name-b"]').textContent()) || '').trim();
-  check('player one label shows the typed name', labelA.includes('Fred'), labelA);
-  check('player two label shows the typed name', labelB.includes('Christen'), labelB);
+  // Owner call 2026-12-23: the label stays a role word - the typed name lives in the field only
+  // (the old "label shows the typed name" duplicated it on screen).
+  check('player one label stays the role word', labelA === 'You', labelA);
+  check('player two label stays the role word', labelB === 'Them', labelB);
   check('player one keeps its blue dot', (await page.locator('label[for="name-a"] .dot.p1').count()) === 1);
   check('player two keeps its pink dot', (await page.locator('label[for="name-b"] .dot.p2').count()) === 1);
   const p1 = await page.locator('label[for="name-a"]').evaluate((el) => getComputedStyle(el).color);
