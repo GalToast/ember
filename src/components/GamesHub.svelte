@@ -16,8 +16,7 @@
   // thread (see the block in src/app.css). Here it is the rule the roster hangs from,
   // and it wakes when you reach for a game — pointer or keyboard, the same response.
 
-  import Icon from './Icon.svelte';
-  import type { IconName } from './Icon.svelte';
+  import GameArt from './GameArt.svelte';
   import Rooms from './Rooms.svelte';
   import { isLoopback } from '../lib/net/session';
   import SignalRoom from './SignalRoom.svelte';
@@ -70,19 +69,13 @@
   const byGroup = (id: string) => rows.filter((g) => g.group === id);
   const span = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : `${s}s`);
 
-  // Game identity marks (no invented colours: every tone is a shared token). These are
-  // decorative, pointer-transparent watermarks behind the readable tile copy.
-  const GAME_ICON: Record<string, IconName> = {
-    shoot: 'target', wheel: 'flame', life: 'heart', 'blind-draw': 'target',
-    signal: 'volume', cascade: 'challenge', trade: 'request', 'hot-cold': 'flame',
-    stack: 'challenge', 'compliment-rally': 'truth', 'hold-thought': 'timer',
-  };
+  // Shared token tones for the game art bands (no invented colours).
   const GAME_TONE: Record<string, string> = {
-    shoot: 'var(--ember)', wheel: 'var(--p2)', life: 'var(--p2)', 'blind-draw': 'var(--p1)',
-    signal: 'var(--p1)', cascade: 'var(--ember)', trade: 'var(--p2)', 'hot-cold': 'var(--ember)',
-    stack: 'var(--p1)', 'compliment-rally': 'var(--p2)', 'hold-thought': 'var(--p1)',
+    shoot: 'var(--ember)', wheel: 'var(--p2)', tower: 'var(--ember)', pulse: 'var(--p2)',
+    life: 'var(--p2)', 'blind-draw': 'var(--p1)', signal: 'var(--p1)', cascade: 'var(--ember)',
+    trade: 'var(--p2)', 'hot-cold': 'var(--ember)', stack: 'var(--p1)',
+    'compliment-rally': 'var(--p2)', 'hold-thought': 'var(--p1)',
   };
-  const iconOf = (id: string): IconName => GAME_ICON[id] ?? 'heart';
   const toneOf = (id: string): string => GAME_TONE[id] ?? 'var(--ember)';
 
   // The thread's energy: resting when you arrive, awake while you are reaching for
@@ -247,42 +240,53 @@
               onclick={() => onplay(firstNightGame)}
               title={firstNightGame.intro}
             >
+              <span class="sh-mark" aria-hidden="true"><GameArt id={firstNightGame.id} className="sh-motif" /></span>
               <span class="sh-label">Start here</span>
               <span class="sh-name">{firstNightGame.name}</span>
               <span class="sh-go" aria-hidden="true">→</span>
             </button>
           {/if}
           <div class="rack">
-            <button class="game" onclick={onshoot} data-testid="games-shoot" data-game="shoot" style="--accent:{toneOf('shoot')}" title="Tap what you see. The camera is optional.">
-              <span class="chip-mark" aria-hidden="true"><Icon name={iconOf('shoot')} size={46} /></span>
-              <span class="chip-name">Shoot</span>
-              <span class="chip-meta">camera optional</span>
-              <span class="chip-intro">Tap what you see.</span>
+            <button class="game game-box" onclick={onshoot} data-testid="games-shoot" data-game="shoot" style="--accent:{toneOf('shoot')}" title="Tap what you see. The camera is optional.">
+              <span class="game-art" aria-hidden="true"><GameArt id="shoot" className="game-motif" /></span>
+              <span class="game-copy">
+                <span class="chip-name">Shoot</span>
+                <span class="chip-meta">camera optional</span>
+                <span class="chip-intro">Tap what you see.</span>
+              </span>
             </button>
-            <button class="game" onclick={onwheel} data-testid="games-wheel" data-game="wheel" style="--accent:{toneOf('wheel')}" title="It picks. It tells you what it picked. You decide.">
-              <span class="chip-mark" aria-hidden="true"><Icon name={iconOf('wheel')} size={46} /></span>
-              <span class="chip-name">Spin the wheel</span>
-              <span class="chip-meta">you decide</span>
-              <span class="chip-intro">It picks. It tells you what it picked.</span>
+            <button class="game game-box" onclick={onwheel} data-testid="games-wheel" data-game="wheel" style="--accent:{toneOf('wheel')}" title="It picks. It tells you what it picked. You decide.">
+              <span class="game-art" aria-hidden="true"><GameArt id="wheel" className="game-motif" /></span>
+              <span class="game-copy">
+                <span class="chip-name">Spin the wheel</span>
+                <span class="chip-meta">you decide</span>
+                <span class="chip-intro">It picks. It tells you what it picked.</span>
+              </span>
             </button>
-            <button class="game" type="button" onclick={() => (towerChooserOpen = true)} data-testid="games-tower" data-game="tower" style="--accent:var(--ember)" title="Tower Pull — four ways to play.">
-              <span class="chip-mark" aria-hidden="true"><Icon name="challenge" size={46} /></span>
-              <span class="chip-name">Tower Pull</span>
-              <span class="chip-meta">4 ways to play</span>
-              <span class="chip-intro">Pull a block. Build the night.</span>
+            <button class="game game-box tower-game" type="button" onclick={() => (towerChooserOpen = true)} data-testid="games-tower" data-game="tower" style="--accent:{toneOf('tower')}" title="Tower Pull — four ways to play.">
+              <span class="game-art" aria-hidden="true"><GameArt id="tower" className="game-motif" /></span>
+              <span class="game-copy">
+                <span class="chip-name">Tower Pull</span>
+                <span class="chip-meta">4 ways to play</span>
+                <span class="chip-intro">Pull a block. Build the night.</span>
+              </span>
             </button>
-            <button class="game" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:var(--p2)" title="Pulse — two phones, one rhythm.">
-              <span class="chip-mark" aria-hidden="true"><Icon name="timer" size={46} /></span>
-              <span class="chip-name">Pulse</span>
-              <span class="chip-meta">two phones · room</span>
-              <span class="chip-intro">Tap together, beat by beat.</span>
+            <button class="game game-box" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:{toneOf('pulse')}" title="Pulse — two phones, one rhythm.">
+              <span class="game-art" aria-hidden="true"><GameArt id="pulse" className="game-motif" /></span>
+              <span class="game-copy">
+                <span class="chip-name">Pulse</span>
+                <span class="chip-meta">two phones · room</span>
+                <span class="chip-intro">Tap together, beat by beat.</span>
+              </span>
             </button>
             {#each realGames as g (g.id)}
-              <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
-                <span class="chip-mark" aria-hidden="true"><Icon name={iconOf(g.id)} size={46} /></span>
-                <span class="chip-name">{g.name}</span>
-                <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
-                <span class="chip-intro">{g.intro}</span>
+              <button class="game game-box" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
+                <span class="game-copy">
+                  <span class="chip-name">{g.name}</span>
+                  <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
+                  <span class="chip-intro">{g.intro}</span>
+                </span>
               </button>
             {/each}
           </div>
@@ -295,11 +299,13 @@
               <h3>{group.label}</h3>
               <div class="rack">
                 {#each prompts as g (g.id)}
-                  <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
-                    <span class="chip-mark" aria-hidden="true"><Icon name={iconOf(g.id)} size={46} /></span>
-                    <span class="chip-name">{g.name}</span>
-                    <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
-                    <span class="chip-intro">{g.intro}</span>
+                  <button class="game game-box" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                    <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
+                    <span class="game-copy">
+                      <span class="chip-name">{g.name}</span>
+                      <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
+                      <span class="chip-intro">{g.intro}</span>
+                    </span>
                   </button>
                 {/each}
               </div>
@@ -523,6 +529,8 @@
   }
   .start-here:hover, .start-here:focus-visible { border-color: var(--ember); }
   .start-here:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+  .sh-mark { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--ember); }
+  .sh-mark :global(.sh-motif) { width: 24px; height: 24px; }
   .sh-label { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
   .sh-name { flex: 1; font-weight: 650; font-size: 14px; }
   .sh-go { color: var(--ember); font-size: 16px; }
@@ -531,34 +539,46 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 2px;
     min-height: 52px;
-    padding: 10px 14px;
+    padding: 0;
     border-radius: var(--r-md);
-    background:
-      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent, var(--ember)) 18%, transparent), transparent 66%),
-      var(--glass);
-    border: 1px solid color-mix(in srgb, var(--accent, var(--ember)) 24%, var(--edge));
+    border: 1px solid color-mix(in srgb, var(--accent, var(--ember)) 28%, var(--edge));
+    background: var(--bg-2);
     color: var(--ink);
     cursor: pointer;
     text-align: left;
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--bg) 78%, transparent);
     transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
-  .chip-mark {
-    position: absolute;
-    right: 6px;
-    bottom: 4px;
-    color: var(--accent, var(--ember));
-    opacity: 0.16;
-    pointer-events: none;
-    z-index: 0;
-    transform: rotate(-8deg);
+  .game-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 72px;
+    flex: none;
+    overflow: hidden;
+    border-bottom: 1px solid color-mix(in srgb, var(--accent, var(--ember)) 35%, var(--edge));
+    background:
+      radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent, var(--ember)) 44%, var(--bg)), transparent 72%),
+      linear-gradient(135deg, color-mix(in srgb, var(--accent, var(--ember)) 24%, var(--bg-2)), var(--bg));
+    color: var(--ink);
   }
-  .chip-name, .chip-meta, .chip-intro { position: relative; z-index: 1; }
+  .game-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 22%, transparent) 0.8px, transparent 1px);
+    background-size: 5px 5px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .game-art :global(.game-motif) { position: relative; z-index: 1; width: 54px; height: 54px; }
+  .tower-game .game-art { background: linear-gradient(135deg, var(--ember), var(--ember-soft) 60%, var(--p2)); color: var(--bg); }
+  .game-copy { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 9px; }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.97); }
   .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
-  .chip-name { font-weight: 650; font-size: clamp(14px, 1.9vmin, 16px); line-height: 1.15; }
+  .chip-name { font-family: var(--font-display); font-weight: 600; font-size: clamp(15px, 2vmin, 17px); line-height: 1.15; }
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
   .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }
 
@@ -633,12 +653,17 @@
     .hub-list { gap: 8px; }
     h3 { margin-bottom: 4px; font-size: 10px; }
     .rack { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-    .game { min-height: 44px; padding: 6px 10px; gap: 0; }
+    .game { min-height: 44px; gap: 0; }
+    .game-art { height: 42px; }
+    .game-art :global(.game-motif) { width: 32px; height: 32px; }
+    .game-copy { padding: 4px 9px 5px; }
     .chip-name { font-size: 13.5px; }
     .chip-meta { font-size: 10.5px; }
     .chip-intro { display: none; }
     .hub-fade { height: 22px; }
     .start-here { margin-bottom: 6px; padding: 6px 10px; }
+    .sh-mark { width: 18px; height: 18px; }
+    .sh-mark :global(.sh-motif) { width: 18px; height: 18px; }
     .sh-label { font-size: 9.5px; }
     .sh-name { font-size: 12.5px; }
     .tower-chooser { padding: 10px 14px; gap: 10px; }

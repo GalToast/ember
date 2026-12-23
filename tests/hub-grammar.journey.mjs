@@ -89,6 +89,17 @@ async function assertHubLayout(page, errors, tag) {
   check(`[${tag}] hub intros use .chip-intro (13 total: Shoot+Wheel+Tower+Pulse+9 roster)`, r.intros === 13, `intros=${r.intros}`);
   const bad = await introViolations(page);
   check(`[${tag}] every .chip-intro unclamped & fully visible`, bad.length === 0, bad.slice(0, 5).join('; '));
+  const art = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('.game')];
+    return tiles.map((el) => ({
+      game: el.dataset.game || '',
+      motif: el.querySelector('.game-art svg[data-art]')?.getAttribute('data-art') || '',
+      hasBand: !!el.querySelector('.game-art .game-motif'),
+    }));
+  });
+  check(`[${tag}] all 13 tiles carry their own Game Boxes art band + motif`,
+    art.length === 13 && art.every((a) => a.hasBand && a.motif === a.game) && new Set(art.map((a) => a.motif)).size === 13,
+    JSON.stringify(art));
   const layout = await page.evaluate(() => {
     const scroll = document.querySelector('.hub-scroll');
     const fade = document.querySelector('.hub-fade');
