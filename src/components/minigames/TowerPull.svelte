@@ -557,9 +557,14 @@
         type="button"
         class="pull-btn"
         disabled={!selected || tower.phase !== 'build'}
-        onpointerdown={startHold}
+        onpointerdown={(e) => {
+          // Capture the pointer: the button label changes length while holding (and the sibling
+          // buttons relabel too), which can reflow the button out from under the pointer on a slow
+          // runner and fire pointerleave -> endHold -> abort. Capture keeps pointerup on the button.
+          try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
+          startHold();
+        }}
         onpointerup={endHold}
-        onpointerleave={endHold}
         onpointercancel={cancelHold}
         onkeydown={(e) => {
           if ((e.key === ' ' || e.key === 'Spacebar') && !e.repeat) {
