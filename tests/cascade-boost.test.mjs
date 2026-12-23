@@ -15,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(os.tmpdir(), 'ember-test-bundle-cboost');
 const ENTRY = path.join(OUT, 'game.mjs');
+const CASCADE_ENTRY = path.join(OUT, 'cascade.mjs');
 
 let pass = 0;
 const fails = [];
@@ -48,6 +49,12 @@ async function main() {
     outfile: ENTRY, logLevel: 'silent', loader: { '.json': 'json' },
   });
   ok('bundle emitted', existsSync(ENTRY), ENTRY);
+  await build({
+    entryPoints: [path.join(ROOT, 'src/lib/minigames/cascade.ts')],
+    bundle: true, format: 'esm', platform: 'neutral', write: true,
+    outfile: CASCADE_ENTRY, logLevel: 'silent',
+  });
+  const cas = await import(pathToFileURL(CASCADE_ENTRY).href + '?v=' + Date.now());
   const g = await import(pathToFileURL(ENTRY).href + '?v=' + Date.now());
 
   const realRandom = Math.random;
@@ -97,6 +104,11 @@ async function main() {
   const loveBoost = run(lovePool, ['touch']);
   ok('a boosted love language deals more often', count(loveBoost, 'l1') > count(run(lovePool, undefined), 'l1'));
 
+  // --- Cascade record -> boost tags ------------------------------------
+  ok('empty record promotes nothing', JSON.stringify(cas.boostFromRecord({})) === '[]');
+  ok('one split is not an anchor yet', JSON.stringify(cas.boostFromRecord({ money: 1 })) === '[]');
+  ok('two splits promote the category and its love language', (() => { const b = cas.boostFromRecord({ money: 2 }); return b.includes('money') && b.includes('gifts') && b.length === 2; })(), JSON.stringify(cas.boostFromRecord({ money: 2 })));
+  ok('mapped tags are de-duplicated', (() => { const b = cas.boostFromRecord({ work: 2, family: 2 }); return b.filter((x) => x === 'words').length === 1; })(), JSON.stringify(cas.boostFromRecord({ work: 2, family: 2 })));
   console.log(fails.length === 0 ? `\nCASCADE-BOOST PASS (${pass} checks)` : `\n${fails.length} FAILED: ${fails.join('; ')}`);
   process.exit(fails.length === 0 ? 0 : 1);
 }
