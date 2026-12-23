@@ -447,14 +447,12 @@
     </div>
   </div>
 
-  {#if holding}
-    <div class="charge-readout" data-testid="tower-charge">
-      ×{holdCharge.toFixed(1)} — release to bank it
-    </div>
-  {/if}
-  {#if lastGain !== null}
-    <p class="gain-line" data-testid="tower-gain">+{lastGain} points banked</p>
-  {/if}
+  <!-- reserved-height rows: inserting/removing these mid-hold would move the pull button under the
+       pointer and fire pointerleave -> endHold (measured 2026-12-23: the hold never engaged). -->
+  <div class="charge-readout" class:active={holding} data-testid="tower-charge">
+    {#if holding}×{holdCharge.toFixed(1)} — release to bank it{/if}
+  </div>
+  <p class="gain-line" data-testid="tower-gain">{lastGain !== null ? `+${lastGain} points banked` : ''}</p>
 
   <div
     class="tower-wrap"
@@ -876,14 +874,21 @@
     margin-left: 0.3em;
   }
   .charge-readout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.9em;
+    padding: 0 0.6em;
     font-size: 0.85em;
-    padding: 0.3em 0.6em;
     border: 1px dashed rgb(232 135 58 / 0.6);
     border-radius: 999px;
     text-align: center;
+    visibility: hidden;
   }
+  .charge-readout.active { visibility: visible; }
   .gain-line {
     margin: 0;
+    min-height: 1.25em;
     font-size: 0.85em;
     opacity: 0.85;
   }
