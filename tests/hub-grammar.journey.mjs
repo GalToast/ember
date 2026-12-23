@@ -104,17 +104,23 @@ async function assertHubLayout(page, errors, tag) {
     });
     return {
       launchH: Math.round(lr.height), scrollH: Math.round(sr.height), btns,
+      inScroll: scroll.contains(launch), labels: btns.map((b) => b.t),
       fadeBottom: fade ? Math.round(fade.getBoundingClientRect().bottom) : null,
       scrollBottom: Math.round(sr.bottom), vw: innerWidth,
     };
   });
   const phoneTag = !!tower && tower.vw <= 480;
+  check(`[${tag}] tower launcher is inside the scrollable roster (not a permanent footer)`,
+    !!tower && tower.inScroll === true, JSON.stringify(tower && { inScroll: tower.inScroll }));
+  check(`[${tag}] tower launcher uses product names`,
+    !!tower && ['Tower Pull', 'Practice Tower', 'Tower Pull — async', 'Gravity Tower'].every((n, i) => (tower.labels?.[i] || '').startsWith(n)),
+    JSON.stringify(tower && tower.labels));
   check(`[${tag}] tower launcher is a compact grid (<= 2 rows on phones)`, !!tower && tower.launchH <= (phoneTag ? 150 : 84),
     JSON.stringify(tower && { launchH: tower.launchH, vw: tower.vw }));
   check(`[${tag}] tower buttons fit their labels and the viewport`,
     !!tower && tower.btns.length === 4 && tower.btns.every((b) => b.over <= 1 && b.x >= 0 && b.x + b.w <= tower.vw + 1),
     JSON.stringify(tower && tower.btns));
-  check(`[${tag}] roster scrollport keeps room above the launcher`, !!tower && tower.scrollH >= (phoneTag ? 420 : 480), `scrollH=${tower && tower.scrollH}`);
+  check(`[${tag}] roster scrollport has a usable phone/desktop height`, !!tower && tower.scrollH >= (phoneTag ? 420 : 480), `scrollH=${tower && tower.scrollH}`);
   check(`[${tag}] more-below fade hugs the scrollport bottom`, !!tower && (tower.fadeBottom === null || Math.abs(tower.fadeBottom - tower.scrollBottom) <= 2),
     JSON.stringify(tower && { fadeBottom: tower.fadeBottom, scrollBottom: tower.scrollBottom }));
   check(`[${tag}] no page errors during layout checks`, errors.length === 0, errors[0] || '');
@@ -141,6 +147,17 @@ async function assertHubLayout(page, errors, tag) {
     return sec(s) === sec(g) && sec(w) === sec(g);
   });
   check('shoot+wheel tiles share the Games grid section', sameGrid);
+  const tileCopy = await page.evaluate(() => {
+    const text = (id) => (document.querySelector(`[data-testid="${id}"]`)?.textContent || '').toLowerCase();
+    return {
+      shootMeta: text('games-shoot').split('\n').map((s) => s.trim()).filter(Boolean),
+      wheelMeta: text('games-wheel').split('\n').map((s) => s.trim()).filter(Boolean),
+    };
+  });
+  check('Shoot copy is not duplicated between meta and intro',
+    (tileCopy.shootMeta.join(' ').match(/camera (is )?optional/g) || []).length === 1, JSON.stringify(tileCopy.shootMeta));
+  check('Wheel copy is not duplicated between meta and intro',
+    (tileCopy.wheelMeta.join(' ').match(/you decide/g) || []).length === 1, JSON.stringify(tileCopy.wheelMeta));
 
   // --- X3 behavior assertions migrated from games-frame-contract ---
   // the hub renders every roster row EXCEPT closingRitual games (anchor is
