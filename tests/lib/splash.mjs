@@ -37,8 +37,11 @@ export async function stepThroughSplash(page) {
   await passAgeGate(page);
   // 'begin-late' belonged to the deleted SplashLate; only 'begin' renders now.
   const el = page.getByTestId('begin').first();
-  const appeared = await el.waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false);
-  if (!appeared) return false;
-  await el.click({ timeout: 2000 }).catch(() => {});
+  // 4s was too short when the full suite saturates the box: the journey then waited forever
+  // for a screen the still-mounted splash was hiding. Give it the same budget as the
+  // individual waits, and say so loudly instead of returning false into silence.
+  const appeared = await el.waitFor({ state: 'visible', timeout: 20000 }).then(() => true).catch(() => false);
+  if (!appeared) { console.warn('stepThroughSplash: the begin CTA never appeared within 20s'); return false; }
+  await el.click({ timeout: 5000 }).catch(() => {});
   return true;
 }
