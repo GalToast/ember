@@ -205,7 +205,7 @@
     const puller = tower.turn;
     // The roll is injectable so a journey can pin it (window.__towerRoll) instead of
     // racing an unseeded Math.random - the tower's controls depend on the outcome.
-    const r = pull(tower, id, () => (typeof (globalThis as { __towerRoll?: () => number }).__towerRoll === 'function' ? (globalThis as { __towerRoll: () => number }).__towerRoll() : Math.random()), peak);
+    const r = pull(tower, id, () => { const g = globalThis as unknown as { __towerRoll?: () => number }; return typeof g.__towerRoll === 'function' ? g.__towerRoll() : Math.random(); }, peak);
     selectedId = null;
     bumpTowerEvent('pull');
     if (r.ok === 'collapsed') {
