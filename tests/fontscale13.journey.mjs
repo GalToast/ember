@@ -41,13 +41,29 @@ async function applyFontScale(page) {
     throw new Error(`Fraunces Variable not available for the prompt text (check=${fontInfo.check}; faces=${fontInfo.faces.join(', ') || 'none registered'}) — 1.3 measurements would use fallback metrics; refusing to judge clip geometry`);
   }
   return page.evaluate((k) => {
-    let n = 0;
+    // Snapshot-then-write: reading computed size after a parent was already
+    // scaled inline compounds relative (em/%/inherit) sizes per nesting
+    // level (audit 2026-12-22: meta measured 100.4px vs true 20.8px).
+    // Read every size first, then write; skip elements already scaled so a
+    // re-apply (e.g. Browse surface) only scales new DOM.
+    const plan = [];
     for (const el of document.querySelectorAll('*')) {
-      const cs = getComputedStyle(el);
-      const fs = parseFloat(cs.fontSize);
-      if (fs > 0) { el.style.setProperty('font-size', (fs * k) + 'px', 'important'); n++; }
+      if (el.dataset.fsScaled) continue;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs > 0) plan.push([el, fs]);
     }
-    return n;
+    for (const [el, fs] of plan) {
+      el.style.setProperty('font-size', (fs * k) + 'px', 'important');
+      el.dataset.fsScaled = '1';
+    }
+    // Self-check: no element may end up scaled more than k (compounding).
+    let worst = 0;
+    for (const [el, fs] of plan) {
+      const now = parseFloat(getComputedStyle(el).fontSize);
+      if (fs > 0) worst = Math.max(worst, now / fs);
+    }
+    if (worst > k + 0.02) throw new Error(`font-scale compounding: worst ratio ${worst.toFixed(3)} > ${k}`);
+    return plan.length;
   }, SCALE);
 }
 
