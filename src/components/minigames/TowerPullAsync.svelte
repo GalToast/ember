@@ -14,7 +14,7 @@
     type AsyncLog,
     type Seat,
   } from '../../lib/minigames/tower-async';
-  import { legalPulls, type TowerBlock } from '../../lib/minigames/tower-pull';
+  import { legalPulls, blockValue, chargeFor, MIN_HOLD_MS, type TowerBlock } from '../../lib/minigames/tower-pull';
   import { bumpTowerEvent } from '../../lib/instrument/session-counters';
   import type { TowerRoomEvent } from '../../lib/minigames/tower-room';
   import type { RoomClient } from '../../lib/net/transport';
@@ -81,7 +81,7 @@
   const legal = $derived(new Set(legalPulls(tower).map((l) => l.blockId)));
   const selected = $derived(tower.layers.flat().find((b) => b.id === selectedId) ?? null);
   const selectedFace = $derived(selected ? faceForId(selected.id) : null);
-  const canAct = $derived(tower.phase !== 'summit' && myTurn && !holding);
+  const canAct = $derived(tower.phase !== 'summit' && tower.phase !== 'exhausted' && myTurn && !holding);
   const lastMove = $derived(log[log.length - 1]);
   const canAdmit = $derived(lastMove?.by === seat && lastMove.ev.type === 'pull');
 
@@ -203,8 +203,9 @@
     const peak = peakTremble;
     const id = selectedId;
     tremble = 0;
-    if (heldMs < 250 || !id) return; // abort free, like hot-seat
-    void act({ type: 'pull', blockId: id, roll: Math.random(), tremble: peak });
+    if (heldMs < MIN_HOLD_MS || !id) return; // abort free, like hot-seat
+    // the hold is a wager: charge = chargeFor(heldMs) is recorded on the event
+    void act({ type: 'pull', blockId: id, roll: Math.random(), tremble: peak, charge: chargeFor(heldMs) });
     selectedId = null;
   }
 
@@ -266,6 +267,9 @@
               onclick={() => (selectedId = selectedId === block.id ? null : block.id)}
             >
               <span class="pips" aria-hidden="true">{'●'.repeat(Math.ceil(block.heat / 3))}</span>
+              {#if legal.has(block.id) && tower.phase === 'build'}
+                <span class="worth">worth {blockValue(block, li, tower.layers.length)}</span>
+              {/if}
             </button>
           {/each}
         </div>
@@ -382,6 +386,7 @@
   .block.held { transform: translateY(6px) scale(1.04); box-shadow: 0 0 0 2px #e8873a; }
   .block:disabled { cursor: default; opacity: 0.92; }
   .block .pips { font-size: 0.55em; letter-spacing: 0.1em; pointer-events: none; }
+  .block .worth { font-size: 0.55em; opacity: 0.85; margin-left: 0.3em; }
   .empty { opacity: 0.75; }
   .fall-pile { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; font-size: 0.85em; }
   .chip { padding: 0.1em 0.5em; border-radius: 999px; background: #7c2d1e; }

@@ -1,11 +1,38 @@
 /**
- * Monte-Carlo tuning sim for tower-pull (GD-B prototype falsifier).
+ * Monte-Carlo tuning sim for Tower Pull (v3: points goal + hold-as-wager + move budget).
  * Run: node --experimental-strip-types --no-warnings tests/tower-pull-sim.mjs
- * Prints collapse-turn distribution + summit rate per policy; exits 1 if the
- * tuned bands miss: early-collapse(<move8) <15%, median end 12–24 moves,
- * mixed-policy summit 25–65%.
+ *
+ * Policies (N seeds each):
+ *   minhold   the old dominant choice: lowest-heat block, release at the minimum hold (300 ms)
+ *   midhold   highest-value block, fixed 800 ms hold
+ *   maxhold   highest-value block, hold to the charge cap (1500 ms)
+ *   riskaware highest-value block, hold short on hot blocks (heat>=7: 300ms, 4-6: 700ms, 1-3: 1500ms)
+ *
+ * The hold tremble model matches the surface's startHold loop (TowerPull.svelte):
+ *   every 50 ms: tremble = clamp(tremble + (0.1 + heat*0.055)*(1+wobble)*0.05 + (rng()-0.42)*0.05, 0, 1)
+ * so hot blocks shake apart faster and want shorter holds.
+ *
+ * Bands asserted:
+ *   (a) minhold is strictly worse than riskaware (summit rate and median moves)
+ *   (b) maxhold is strictly worse than riskaware (summit rate) and collapses more on hot blocks
+ *   (c) riskaware median moves sits in the documented 14-24 move session band
  */
-import { initialTower, pull, steady, legalPulls, mulberry32 } from '../src/lib/minigames/tower-pull.ts';
+import {
+  initialTower,
+  pull,
+  legalPulls,
+  steady,
+  resumeBuild,
+  mulberry32,
+  blockValue,
+  chargeFor,
+  MAX_MOVES,
+  COLLAPSE_LOSS,
+  CHARGE_MAX,
+} from '../src/lib/minigames/tower-pull.ts';
+
+const N = 300;
+const MAX_HOLD_MS = 1500; // chargeFor saturates at CHARGE_MAX here
 
 function deck(seed, n = 54) {
   const rng = mulberry32(seed);
@@ -16,48 +43,117 @@ function deck(seed, n = 54) {
   }));
 }
 
-function play(policy, seed) {
-  const rng = mulberry32(seed);
-  let s = initialTower(deck(seed + 777)); // summitAt = TUNING.summitAt (24)
-  const blocks = new Map(s.layers.flat().map((b) => [b.id, b]));
-  let moves = 0;
-  while (s.phase === 'build' && moves < 120) {
-    const legal = legalPulls(s);
-    if (!legal.length) break;
-    let pick = legal[Math.floor(rng() * legal.length)];
-    if (policy === 'rusher') pick = legal.reduce((a, b) => (blocks.get(b.blockId).heat > blocks.get(a.blockId).heat ? b : a));
-    if (policy === 'farmer') pick = legal.reduce((a, b) => (blocks.get(b.blockId).heat < blocks.get(a.blockId).heat ? b : a));
-    // occasional steady ask when wobble is high (both players do this)
-    if (s.wobble > 0.55 && (s.tokens.a > 0 || s.tokens.b > 0)) {
-      s = steady(s, s.tokens[s.turn] > 0 ? s.turn : s.turn === 'a' ? 'b' : 'a');
-    }
-    const tremble = policy === 'rusher' ? 0.85 : policy === 'farmer' ? 0.25 : rng();
-    const r = pull(s, pick.blockId, rng, tremble);
-    s = r.state;
-    moves++;
-    if (r.ok === 'collapsed') return { moves, end: 'collapsed' };
+/** Tremble reached by holding `heldMs` on a block of `heat` while the tower wobbles `wobble` (surface model). */
+function trembleForHold(heat, heldMs, wobble, rng) {
+  let tr = 0;
+  const rate = (0.1 + heat * 0.055) * (1 + wobble);
+  const ticks = Math.floor(heldMs / 50);
+  for (let i = 0; i < ticks; i++) {
+    tr = Math.min(1, Math.max(0, tr + rate * 0.05 + (rng() - 0.42) * 0.05));
   }
-  return { moves, end: s.phase === 'summit' ? 'summit' : 'stalled' };
+  return tr;
 }
 
-const policies = ['random', 'rusher', 'farmer'];
-let allOk = true;
-for (const policy of policies) {
-  const N = 2000;
-  const results = Array.from({ length: N }, (_, i) => play(policy, 1000 + i));
-  const ends = results.map((r) => r.moves).sort((a, b) => a - b);
-  const median = ends[Math.floor(N / 2)];
-  const p25 = ends[Math.floor(N * 0.25)];
-  const p75 = ends[Math.floor(N * 0.75)];
-  const early = results.filter((r) => r.end === 'collapsed' && r.moves < 8).length / N;
-  const summit = results.filter((r) => r.end === 'summit').length / N;
-  const collapsed = results.filter((r) => r.end === 'collapsed').length / N;
-  console.log(`${policy.padEnd(7)} median=${median} p25=${p25} p75=${p75} early(<8)=${(early * 100).toFixed(1)}% summit=${(summit * 100).toFixed(1)}% collapsed=${(collapsed * 100).toFixed(1)}%`);
-  if (policy === 'random') {
-    if (early > 0.15) { console.log('  BAND MISS: early collapse >15%'); allOk = false; }
-    if (median < 12 || median > 24) { console.log('  BAND MISS: median outside 12-24'); allOk = false; }
-    if (summit < 0.25 || summit > 0.65) { console.log('  BAND MISS: summit outside 25-65%'); allOk = false; }
+function chooseBlock(policy, s, legal, blocks) {
+  if (policy === 'minhold') {
+    // the old dominant choice: lowest heat wins
+    return legal.reduce((a, b) => (blocks.get(b.blockId).heat < blocks.get(a.blockId).heat ? b : a));
   }
+  // highest value, tie -> lowest heat (the prize, safely)
+  return legal.reduce((a, b) => {
+    const vb = blockValue(blocks.get(b.blockId), b.layer, s.layers.length);
+    const va = blockValue(blocks.get(a.blockId), a.layer, s.layers.length);
+    if (vb !== va) return vb > va ? b : a;
+    return blocks.get(b.blockId).heat < blocks.get(a.blockId).heat ? b : a;
+  });
 }
-console.log(allOk ? 'SIM BANDS OK (random policy)' : 'SIM BANDS MISSED — retune TUNING');
+
+function holdFor(policy, heat) {
+  if (policy === 'minhold') return 300;
+  if (policy === 'maxhold') return MAX_HOLD_MS;
+  if (policy === 'midhold') return 800;
+  if (heat >= 7) return 300;
+  if (heat >= 4) return 700;
+  return MAX_HOLD_MS;
+}
+
+function play(policy, seed) {
+  const rng = mulberry32(seed);
+  let s = initialTower(deck(seed + 777));
+  const blocks = new Map(s.layers.flat().map((b) => [b.id, b]));
+  let collapses = 0;
+  let hotCollapses = 0;
+  let guard = 0;
+  while (s.phase !== 'summit' && s.phase !== 'exhausted' && guard++ < 80) {
+    const legal = legalPulls(s);
+    if (!legal.length) break;
+    const pick = chooseBlock(policy, s, legal, blocks);
+    const b = blocks.get(pick.blockId);
+    if (s.wobble > 0.55 && (s.tokens.a > 0 || s.tokens.b > 0)) {
+      const spender = s.tokens[s.turn] > 0 ? s.turn : s.turn === 'a' ? 'b' : 'a';
+      s = steady(s, spender);
+    }
+    const held = holdFor(policy, b.heat);
+    const tremble = trembleForHold(b.heat, held, s.wobble, rng);
+    const r = pull(s, pick.blockId, rng, tremble, chargeFor(held));
+    if (r.ok === 'collapsed') {
+      collapses++;
+      if (b.heat >= 4) hotCollapses++;
+      s = resumeBuild(r.state);
+    } else if (r.ok === true) {
+      s = r.state;
+    } else {
+      break;
+    }
+  }
+  return { moves: s.moves, summit: s.phase === 'summit', exhausted: s.phase === 'exhausted', collapses, hotCollapses };
+}
+
+function stats(policy) {
+  const rs = Array.from({ length: N }, (_, i) => play(policy, 100000 + i));
+  const mv = rs.map((r) => r.moves).sort((a, b) => a - b);
+  return {
+    policy,
+    median: mv[Math.floor(N / 2)],
+    p25: mv[Math.floor(N * 0.25)],
+    p75: mv[Math.floor(N * 0.75)],
+    summitRate: rs.filter((r) => r.summit).length / N,
+    exhaustedRate: rs.filter((r) => r.exhausted).length / N,
+    collapses: rs.reduce((n, r) => n + r.collapses, 0) / N,
+    hotCollapses: rs.reduce((n, r) => n + r.hotCollapses, 0),
+  };
+}
+
+const policies = ['minhold', 'midhold', 'maxhold', 'riskaware'];
+const table = policies.map(stats);
+
+console.log(`Tower Pull sim — N=${N}, goal=${initialTower(deck(1)).summitAt} pts, MAX_MOVES=${MAX_MOVES}, COLLAPSE_LOSS=${COLLAPSE_LOSS}, CHARGE_MAX=${CHARGE_MAX}`);
+console.log('policy      median  p25  p75   summit%  exhausted%  collapses/run  hotCollapses');
+for (const t of table) {
+  console.log(
+    `${t.policy.padEnd(11)} ${String(t.median).padStart(6)} ${String(t.p25).padStart(4)} ${String(t.p75).padStart(4)}  ${(t.summitRate * 100).toFixed(1).padStart(6)}%  ${(t.exhaustedRate * 100).toFixed(1).padStart(9)}%  ${t.collapses.toFixed(2).padStart(12)}  ${String(t.hotCollapses).padStart(11)}`,
+  );
+}
+
+const mn = table.find((t) => t.policy === 'minhold');
+const mh = table.find((t) => t.policy === 'midhold');
+const mx = table.find((t) => t.policy === 'maxhold');
+const ra = table.find((t) => t.policy === 'riskaware');
+
+let allOk = true;
+const a = mn.summitRate < ra.summitRate - 0.05 && mn.median >= ra.median;
+console.log(`(a) minhold strictly worse than riskaware: ${a ? 'YES' : 'NO'} (minhold summit=${(mn.summitRate * 100).toFixed(1)}% median=${mn.median}; riskaware summit=${(ra.summitRate * 100).toFixed(1)}% median=${ra.median})`);
+if (!a) allOk = false;
+
+const b = mx.summitRate < ra.summitRate - 0.05 && ra.hotCollapses < mx.hotCollapses;
+console.log(`(b) maxhold strictly worse than riskaware: ${b ? 'YES' : 'NO'} (maxhold summit=${(mx.summitRate * 100).toFixed(1)}% hotCollapses=${mx.hotCollapses}; riskaware summit=${(ra.summitRate * 100).toFixed(1)}% hotCollapses=${ra.hotCollapses})`);
+if (!b) allOk = false;
+
+const c = ra.median >= 14 && ra.median <= 24;
+console.log(`(c) riskaware median in 14-24 move band: ${c ? 'YES' : 'NO'} (median=${ra.median})`);
+if (!c) allOk = false;
+
+console.log(`(info) midhold: summit=${(mh.summitRate * 100).toFixed(1)}% median=${mh.median} collapses=${mh.collapses.toFixed(2)} (heat-aware riskaware collapses=${ra.collapses.toFixed(2)})`);
+
+console.log(allOk ? 'SIM BANDS OK' : 'SIM BANDS MISSED — retune TUNING');
 process.exit(allOk ? 0 : 1);

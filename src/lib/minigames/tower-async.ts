@@ -64,7 +64,7 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
       if (by !== state.turn) return { ok: false, reason: 'wrong-seat', log };
       break;
     case 'steady':
-      if (state.phase === 'summit') return { ok: false, reason: 'wrong-phase', log };
+      if (state.phase === 'summit' || state.phase === 'exhausted') return { ok: false, reason: 'wrong-phase', log };
       if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
       break; // either seat may steady (actor spends own token) — the ask is the partner's verb
     case 'pause':
@@ -106,11 +106,11 @@ export function validateChain(log: AsyncLog): { ok: true } | { ok: false; reason
   return { ok: true };
 }
 
-/** Whose move is it? 'done' at summit; 'either' in repair/fallen (rebuild is shared). */
+/** Whose move is it? 'done' at summit or exhausted; 'either' in repair/fallen (rebuild is shared). */
 export function pendingTurn(log: AsyncLog): { seat: Seat } | { either: true } | { done: true } {
   if (!log.length) return { either: true }; // host to init
   const state = replayAsync(log);
-  if (state.phase === 'summit') return { done: true };
+  if (state.phase === 'summit' || state.phase === 'exhausted') return { done: true };
   if (state.phase === 'repair' || state.phase === 'fallen') return { either: true };
   return { seat: state.turn };
 }

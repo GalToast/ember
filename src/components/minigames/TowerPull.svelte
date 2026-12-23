@@ -29,6 +29,10 @@
     resumeBuild,
     legalPulls,
     mulberry32,
+    blockValue,
+    chargeFor,
+    MIN_HOLD_MS,
+    DRAG_FREE_MS,
     type TowerState,
     type TowerBlock,
   } from '../../lib/minigames/tower-pull';
@@ -126,6 +130,13 @@
   let holdInt: ReturnType<typeof setInterval> | null = null;
   let holdStart = 0;
   let peakTremble = 0;
+  // points banked by the last resolved pull (null = none yet)
+  let lastGain = $state<number | null>(null);
+  // live charge readout while holding (chargeFor of the current hold)
+  let holdCharge = $state(1);
+  // drag timing: elapsed since drag start + overrun penalty past DRAG_FREE_MS
+  let dragStartT = 0;
+  let dragOverrunPenalty = 0;
 
   const legal = $derived(new Set(legalPulls(tower).map((l) => l.blockId)));
   const lean = $derived((tower.wobble * 6).toFixed(2));
@@ -167,6 +178,7 @@
     tremble = 0;
     peakTremble = 0;
     holdStart = performance.now();
+    holdCharge = chargeFor(0);
     const heat = selected.heat;
     const journalScale = solo && journal.trim() ? 0.7 : 1;
     const steadyScale = solo && steadierNext ? 0.85 : 1;
@@ -175,6 +187,7 @@
       const rate = (0.1 + heat * 0.055) * (1 + tower.wobble) * (damped ? 0.5 : 1) * journalScale * steadyScale;
       tremble = Math.min(1, Math.max(0, tremble + rate * 0.05 + (Math.random() - 0.42) * 0.05));
       peakTremble = Math.max(peakTremble, tremble);
+      holdCharge = chargeFor(Math.max(0, performance.now() - holdStart));
     }, 50);
   }
 
@@ -194,20 +207,23 @@
     const id = selectedId;
     tremble = 0;
     damped = false;
-    if (heldMs < 250 || !id) {
+    if (heldMs < MIN_HOLD_MS || !id) {
       if (id) tower = scrapeAbort(tower); // priced abort (GD verdict #2)
       return;
     }
-    commitPull(id, peak);
+    // the hold is a wager: the surface prices the release via chargeFor(heldMs)
+    commitPull(id, peak, chargeFor(heldMs));
   }
 
-  function commitPull(id: string, peak: number) {
+  function commitPull(id: string, peak: number, charge: number = 1) {
     const puller = tower.turn;
     // The roll is injectable so a journey can pin it (window.__towerRoll) instead of
     // racing an unseeded Math.random - the tower's controls depend on the outcome.
-    const r = pull(tower, id, () => { const g = globalThis as unknown as { __towerRoll?: () => number }; return typeof g.__towerRoll === 'function' ? g.__towerRoll() : Math.random(); }, peak);
+    const r = pull(tower, id, () => { const g = globalThis as unknown as { __towerRoll?: () => number }; return typeof g.__towerRoll === 'function' ? g.__towerRoll() : Math.random(); }, peak, charge);
     selectedId = null;
     bumpTowerEvent('pull');
+    // points banked by this pull (null on collapse/abort)
+    lastGain = r.ok === true ? r.state.placements - tower.placements : null;
     if (r.ok === 'collapsed') {
       bumpTowerEvent('collapse');
       recordShelf({ t: 'collapse', fallen: r.state.fallen });
@@ -225,6 +241,8 @@
         recordShelf({ t: 'summit' });
         chime();
         haptics.landed();
+        oncomplete?.();
+      } else if (r.state.phase === 'exhausted') {
         oncomplete?.();
       }
     }
@@ -260,6 +278,8 @@
     dragOriginX = e.clientX;
     dragOriginY = e.clientY;
     dragLastT = performance.now();
+    dragStartT = performance.now();
+    dragOverrunPenalty = 0;
     dragLastDir = 0;
     dragReversals = 0;
     dragPeakSpeed = 0;
@@ -276,6 +296,9 @@
       if (!isDragging) return;
       dragDx += (dragPtrX - dragOriginX - dragDx) * 0.35;
       dragDy += (dragPtrY - dragOriginY - 8 - dragDy) * 0.35; // 8px above finger (occlusion, GD feel)
+      // drag time cost: elapsed past DRAG_FREE_MS adds to the peak tremble
+      const elapsedDrag = performance.now() - dragStartT;
+      dragOverrunPenalty = Math.min(1, Math.max(0, elapsedDrag - DRAG_FREE_MS) / DRAG_FREE_MS);
       dragRaf = requestAnimationFrame(loop);
     };
     dragRaf = requestAnimationFrame(loop);
@@ -318,8 +341,11 @@
     if (!id) return;
     if (progress >= 0.7) {
       justDragged = true;
-      const peak = Math.min(1, dragReversals * 0.15 + dragPeakSpeed * 0.4) * dragScale * (damped ? 0.5 : 1);
-      commitPull(id, Math.min(1, Math.max(0, peak)));
+      const dragPeak = Math.min(1, dragReversals * 0.15 + dragPeakSpeed * 0.4) * dragScale * (damped ? 0.5 : 1);
+      const elapsedDrag = Math.max(0, performance.now() - dragStartT);
+      const overrunPenalty = Math.min(1, Math.max(0, elapsedDrag - DRAG_FREE_MS) / DRAG_FREE_MS);
+      const peak = Math.min(1, dragPeak + overrunPenalty);
+      commitPull(id, peak);
     } else if (moved) {
       justDragged = true;
       tower = scrapeAbort(tower); // priced abort (drag fell short)
@@ -387,6 +413,8 @@
   <p class="turn-line" aria-live="polite">
     {#if tower.phase === 'summit'}
       {solo ? 'It stands. You built it.' : 'The tower stands. You built it together.'}
+    {:else if tower.phase === 'exhausted'}
+      Out of pulls — {tower.placements} of {tower.summitAt} points. {solo ? 'Pull again?' : 'Again together?'}
     {:else if tower.phase === 'fallen'}
       It fell — {lastFall.length} blocks down. That's information, not failure. {solo ? 'Rebuild.' : 'Rebuild together?'}
     {:else if tower.phase === 'repair'}
@@ -412,12 +440,21 @@
         <span class="pip" class:off={i >= 5 - wobblePips}></span>
       {/each}
     </div>
-    <div class="meter grow" aria-label={`Placements ${tower.placements} of ${tower.summitAt}`}>
-      <span>Built</span>
+    <div class="meter grow" aria-label={`Points ${tower.placements} of ${tower.summitAt}`}>
+      <span>Points</span>
       <div class="bar"><div class="bar-fill" style="width:{progress}%"></div></div>
       <span>{tower.placements}/{tower.summitAt}</span>
     </div>
   </div>
+
+  {#if holding}
+    <div class="charge-readout" data-testid="tower-charge">
+      ×{holdCharge.toFixed(1)} — release to bank it
+    </div>
+  {/if}
+  {#if lastGain !== null}
+    <p class="gain-line" data-testid="tower-gain">+{lastGain} points banked</p>
+  {/if}
 
   <div
     class="tower-wrap"
@@ -450,6 +487,9 @@
               }}
             >
               <span class="pips" aria-hidden="true">{'●'.repeat(Math.ceil(block.heat / 3))}</span>
+              {#if legal.has(block.id) && tower.phase === 'build'}
+                <span class="worth">worth {blockValue(block, li, tower.layers.length)}</span>
+              {/if}
             </button>
           {/each}
         </div>
@@ -587,7 +627,7 @@
   </div>
 
   <p class="hint">
-    Tap a block, then hold PULL. The hotter the block, the faster your hand shakes — stay in the green
+    Tap a block, then hold PULL. Hold longer to bank more points (the charge is ×1.0 at the 250ms minimum up to ×2.5), but your hand shakes more. The hotter the block, the faster your hand shakes — stay in the green
     zone, cool it first{solo ? ', name what feels shaky, or steady yourself while you hold' : ', or have your partner steady you while you hold'}. Pulling from low layers hollows
     the tower.
   </p>
@@ -829,6 +869,23 @@
     font-size: 0.55em;
     letter-spacing: 0.1em;
     pointer-events: none;
+  }
+  .block .worth {
+    font-size: 0.55em;
+    opacity: 0.85;
+    margin-left: 0.3em;
+  }
+  .charge-readout {
+    font-size: 0.85em;
+    padding: 0.3em 0.6em;
+    border: 1px dashed rgb(232 135 58 / 0.6);
+    border-radius: 999px;
+    text-align: center;
+  }
+  .gain-line {
+    margin: 0;
+    font-size: 0.85em;
+    opacity: 0.85;
   }
   .tower-shadow {
     height: 0.5em;

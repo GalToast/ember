@@ -1,5 +1,5 @@
 // Tower Pull move-log replay – two-phone sync via ordered events
-// Events: init{seed}, pull{blockId,roll,?tremble}, steady{by}, pause, resume, redeal{seed}
+// Events: init{seed}, pull{blockId,roll,?tremble,?charge}, steady{by}, pause, resume, redeal{seed}
 // applyEvent(state, ev) delegates to the tower-pull engine; replay(events) -> state
 
 import {
@@ -32,6 +32,8 @@ export interface PullEvent {
   roll: number;
   /** optional tremble amplitude for future v3 tremor effect */
   tremble?: number;
+  /** optional charge (hold-length wager); absent = charge 1 (legacy logs) */
+  charge?: number;
 }
 
 export interface SteadyEvent {
@@ -92,7 +94,8 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
     case 'pull':
       // rng is a single-value generator () => ev.roll as described in the spec
       const rng = () => ev.roll;
-      return pull(state, ev.blockId, rng, ev.tremble ?? 0.5).state;
+      // charge absent (legacy logs) = 1, so old replays are unchanged
+      return pull(state, ev.blockId, rng, ev.tremble ?? 0.5, ev.charge ?? 1).state;
 
     case 'steady':
       return steady(state, ev.by); // actor spends own token (schema fix: was turn-implicit)

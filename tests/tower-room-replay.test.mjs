@@ -13,7 +13,7 @@
  */
 
 import { replay, applyEvent, mulberry32, buildDeckFromSeed } from '../src/lib/minigames/tower-room.ts';
-import { initialTower, legalPulls } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, legalPulls, blockValue } from '../src/lib/minigames/tower-pull.ts';
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -21,8 +21,8 @@ function makeInit(seed) {
   return { type: 'init', seed };
 }
 
-function makePull(blockId, roll, tremble) {
-  return { type: 'pull', blockId, roll, tremble };
+function makePull(blockId, roll, tremble, charge) {
+  return { type: 'pull', blockId, roll, tremble, charge };
 }
 
 function makeSteady(by = 'a') {
@@ -157,7 +157,7 @@ const check = (name, ok, detail) => {
 }
 
 // ---- 7. host-log vs guest-replay: identical states (summit path) ---------
-// (Rewritten main-lane: summit needs summitAt=24 successful placements;
+// (Rewritten main-lane: summit needs 60 points (v3 goal), each pull banks blockValue x charge; a 30-pull budget;
 // roll 0.999 beats any risk (max 0.95) so a legal-pull loop summits reliably.)
 
 {
@@ -204,7 +204,11 @@ const check = (name, ok, detail) => {
   // pull (real deck id, high roll = success path)
   const realId = afterInit.layers[0][0].id;
   const afterPull = applyEvent(afterInit, makePull(realId, 0.999));
-  check('applyEvent pull places the block', afterPull.placements === 1 && afterPull.turn === 'b');
+  const expectedGain = blockValue(afterInit.layers[0][0], 0, afterInit.layers.length);
+  check('applyEvent pull banks the block value as points', afterPull.placements === expectedGain && afterPull.turn === 'b', `placements=${afterPull.placements} expected=${expectedGain}`);
+  // the hold charge in the event multiplies the gain; absent charge replays as 1 (legacy logs)
+  const afterCharged = applyEvent(afterInit, makePull(realId, 0.999, 0.05, 2));
+  check('applyEvent pull uses the charge wager', afterCharged.placements === Math.max(1, Math.round(expectedGain * 2)), `placements=${afterCharged.placements} expected=${Math.round(expectedGain * 2)}`);
   // steady
   const afterSteady = applyEvent(afterPull, makeSteady());
   check('applyEvent steady works', afterSteady.phase !== undefined);
@@ -222,9 +226,9 @@ const check = (name, ok, detail) => {
 // ---- 11. consts versioning through init --------------------------------------
 {
   const s2 = replay([{ type: 'init', seed: 42, constsV: 2 }]);
-  check('init constsV=2 lands on state', s2.constsV === 2 && s2.summitAt === 20);
+  check('init constsV=2 lands on state (legacy summitAt 20)', s2.constsV === 2 && s2.summitAt === 20);
   const s1 = replay([{ type: 'init', seed: 42 }]);
-  check('init without constsV defaults current v1', s1.constsV === 1 && s1.summitAt === 24);
+  check('init without constsV defaults to the current v3 tuning (60 points)', s1.constsV === 3 && s1.summitAt === 60);
 }
 
 // ---- summary ---------------------------------------------------------------

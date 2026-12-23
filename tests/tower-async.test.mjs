@@ -44,7 +44,7 @@ const pull = (blockId, roll, tremble) => ({ type: 'pull', blockId, roll, tremble
   ok('seat a pull accepted', r.ok === true, JSON.stringify(r.ok === false && r.reason));
   log = r.log;
   const st = replayAsync(log);
-  ok('placement recorded', st.placements === 1);
+  ok('placement recorded as points (v3: blockValue x charge)', st.placements >= 1, st.placements);
   ok('pendingTurn = b after a pulls', pendingTurn(log).seat === 'b');
   // wrong seat rejected
   const wrong = appendMove(log, 'a', pull(firstId, 0.999));

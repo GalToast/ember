@@ -11,8 +11,12 @@
  * out lower rows; placed blocks fill the top row, opening a new row when full.
  * Risk compounds from FOUR sources: height of the pull layer, block heat,
  * inherited wobble from the previous move, and hollow fraction below.
- * Summit = N successful placements (the strip rebuilt clean), tuned by
- * tests/tower-pull-sim.mjs Monte Carlo to land median end at moves 14–24.
+ * Summit = N points (the strip rebuilt clean); each successful pull adds
+ * blockValue * charge (integer, min 1) to `placements`, so the goal is
+ * points, not pull count. The hold is a wager: chargeFor(heldMs) prices the
+ * released hold (min-hold = minimum charge, max-hold = the cap) and the
+ * best heat-aware policy holds short on hot blocks. tests/tower-pull-sim.mjs
+ * Monte Carlo lands median end at moves 14–24.
  */
 
 export interface TowerBlock {
@@ -22,7 +26,7 @@ export interface TowerBlock {
   weight: number;
 }
 
-export type TowerPhase = 'build' | 'repair' | 'fallen' | 'summit';
+export type TowerPhase = 'build' | 'repair' | 'fallen' | 'summit' | 'exhausted';
 
 export interface TowerState {
   /** layers bottom→top; each layer has 0..3 blocks (top may be partial) */
@@ -33,9 +37,12 @@ export interface TowerState {
   turn: 'a' | 'b';
   /** steadying tokens per player (spend = ASK partner to steady) */
   tokens: { a: number; b: number };
-  /** successful placements needed for summit */
+  /** points needed to reach summit (the goal is points) */
   summitAt: number;
+  /** points banked: each successful pull adds blockValue * charge (clamped at summitAt) */
   placements: number;
+  /** pulls allowed in the run (MAX_MOVES); at the limit without summit the run is exhausted */
+  maxMoves: number;
   /** tuning version this session replays under (async log integrity) */
   constsV: number;
   /** seat whose next pull is eased (post-pull admit landed) */
@@ -57,17 +64,19 @@ export const TUNING = {
   wobbleInheritance: 1.0,
   /** hollowed-out lower structure multiplies risk by (1 + hollowFactor*hollow) */
   hollowFactor: 1.2,
-  /** tremble multiplier: effectiveRisk = risk * (trembleBase + trembleScale*tremble), tremble in [0,1] (0.5 = neutral 1.0x) */
-  trembleBase: 0.4,
-  trembleScale: 1.2,
+  /** tremble multiplier: effectiveRisk = risk * (trembleBase + trembleScale*tremble), tremble in [0,1].
+   *  v3 (hold wager): a steady hand (0) is nearly safe (0.1x) and shaking apart (1) is 6.1x — so the
+   *  hold length is a real bet and hot blocks (which tremble faster) want shorter holds. */
+  trembleBase: 0.1,
+  trembleScale: 6,
   /** steady-token COOL use: reduce a block's heat by this much (min 1) */
   coolAmount: 2,
   /** successful placement settles wobble by this much (min 0) */
   settle: 0.12,
   /** placement adds wobble proportional to source height + heat */
   pullWobble: 0.04,
-  /** successful pulls to summit (session length target 14–24 moves) */
-  summitAt: 24,
+  /** points needed for the summit (v3: points = blockValue x charge, median session 14–24 moves) */
+  summitAt: 60,
 } as const;
 
 /**
@@ -84,14 +93,49 @@ export interface RiskTuning {
   wobbleInheritance: number;
   hollowFactor: number;
   summitAt: number;
+  trembleBase: number;
+  trembleScale: number;
 }
-export const TUNING_CURRENT_VERSION = 1;
+export const TUNING_CURRENT_VERSION = 3;
 export const TUNING_VERSIONS: Record<number, RiskTuning> = {
-  1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24 },
-  2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20 },
+  1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24, trembleBase: 0.4, trembleScale: 1.2 },
+  2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20, trembleBase: 0.4, trembleScale: 1.2 },
+  /** v3 (2026-12-23): points goal + hold-as-wager (hold tremble is priced 0.1x..6.1x; 8-point collapse bite) */
+  3: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.1, trembleScale: 6 },
 };
 export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
   return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
+}
+
+// ---------------------------------------------------------------------------
+// Block value + hold charge (the wager): points are the goal
+// ---------------------------------------------------------------------------
+
+/** Minimum hold before a pull commits (release under this = free abort). */
+export const MIN_HOLD_MS = 250;
+/** Hold-length cap: charge saturates at CHARGE_MAX (reached at 1500ms). */
+export const CHARGE_MAX = 2.5;
+/** Charge for a hold of `heldMs`: ≥1, monotone, capped at CHARGE_MAX (1500ms). */
+export function chargeFor(heldMs: number): number {
+  if (!Number.isFinite(heldMs) || heldMs < 0) return 1;
+  return Math.min(CHARGE_MAX, Math.round((1 + heldMs / 1000) * 10) / 10);
+}
+
+/** Drag free window: elapsed drag time past this adds to the drag peak tremor. */
+export const DRAG_FREE_MS = 1500;
+/** Points lost from the banked total when the tower collapses (floor 0). */
+export const COLLAPSE_LOSS = 8;
+/** Pulls allowed in the run. At the limit without the summit the run ends 'exhausted' (warm loss). */
+export const MAX_MOVES = 30;
+
+/**
+ * Block value — the prize of pulling it (a small integer, visible to the
+ * player). layerCount is kept for call-shape parity (the spec signature);
+ * the formula keys on the layer position (bottom layer = layer 0) and heat.
+ */
+export function blockValue(block: TowerBlock, layerIdx: number, layerCount: number): number {
+  void layerCount;
+  return 1 + (block.heat >= 4 ? 1 : 0) + (block.heat >= 7 ? 1 : 0) + (layerIdx === 0 ? 1 : 0);
 }
 
 /** Deterministic PRNG (mulberry32) — same seed+choices = same session. */
@@ -106,7 +150,7 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: number = TUNING_CURRENT_VERSION): TowerState {
+export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: number = TUNING_CURRENT_VERSION, maxMoves: number = MAX_MOVES): TowerState {
   const tp = TUNING_VERSIONS[constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
   const layers: TowerBlock[][] = [];
   for (let i = 0; i < blocks.length; i += 3) layers.push(blocks.slice(i, i + 3));
@@ -116,6 +160,7 @@ export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: n
     turn: 'a',
     tokens: { a: 2, b: 2 },
     summitAt: summitAt ?? tp.summitAt,
+    maxMoves,
     constsV,
     easedNext: null,
     placements: 0,
@@ -152,18 +197,21 @@ export type PullOutcome =
 
 /**
  * Attempt to extract `blockId` and place it on top (fills the top row, else
- * opens a new row). rng() supplies the collapse roll. On collapse the top
- * layers scatter into the fall pile — lower structure stands — and the game
- * enters the repair beat (phase 'fallen').
+ * opens a new row). rng() supplies the collapse roll.
+ * `charge` is the wager (hold length); default 1 keeps every old caller/replay
+ * compatible. A successful pull banks max(1, round(blockValue * charge))
+ * points. On collapse the top layers scatter into the fall pile — lower
+ * structure stands — and the game enters the repair beat (phase 'fallen').
  */
-/** Risk after the player's tremble input (sustained-extraction patch, §9):
- *  tremble 0 (rock steady) cuts risk to 40%, 0.5 is neutral, 1.0 (shaking apart) raises it 1.6x. */
+/** Risk after the player's tremble input (hold wager, v3):
+ *  the tremble multiplier runs from 0.1x (rock steady) to 6.1x (shaking apart) under the current tuning. */
 export function effectiveRisk(state: TowerState, block: TowerBlock, layerIdx: number, tremble: number): number {
   const t = Math.min(1, Math.max(0, tremble));
-  return Math.min(0.95, pullRisk(state, block, layerIdx) * (TUNING.trembleBase + TUNING.trembleScale * t));
+  const tp = riskTuning(state);
+  return Math.min(0.95, pullRisk(state, block, layerIdx) * (tp.trembleBase + tp.trembleScale * t));
 }
 
-export function pull(state: TowerState, blockId: string, rng: () => number, tremble = 0.5): PullOutcome {
+export function pull(state: TowerState, blockId: string, rng: () => number, tremble = 0.5, charge = 1): PullOutcome {
   if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', state };
   let found: { layer: number; idx: number; block: TowerBlock } | null = null;
   state.layers.forEach((layer, li) => {
@@ -175,6 +223,9 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   const eased = state.easedNext === state.turn;
   const effTremble = eased ? tremble * 0.85 : tremble;
   const risk = effectiveRisk(state, f.block, f.layer, effTremble);
+  // the wager: charge (hold length) prices this pull's points
+  const ch = Math.min(CHARGE_MAX, Math.max(1, charge));
+  const layerCount = state.layers.length;
   const layers = state.layers.map((l) => l.filter((b) => b.id !== blockId)).filter((l) => l.length > 0);
   if (rng() < risk) {
     const fallen: TowerBlock[] = [f.block];
@@ -190,7 +241,8 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
         layers: layers.length ? layers : [[f.block]],
         fallen,
         wobble: 0.3,
-        phase: 'fallen',
+        placements: Math.max(0, state.placements - COLLAPSE_LOSS),
+        phase: state.moves + 1 >= state.maxMoves ? 'exhausted' : 'fallen',
         moves: state.moves + 1,
       },
     };
@@ -198,7 +250,11 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   const topLayer = layers[layers.length - 1];
   if (topLayer && topLayer.length < 3) topLayer.push(f.block);
   else layers.push([f.block]);
-  const placements = state.placements + 1;
+  // points: the pull banks max(1, round(blockValue * charge)) points; the
+  // counter clamps at summitAt, so the goal is points (summit check >=).
+  const value = blockValue(f.block, f.layer, layerCount);
+  const gain = Math.max(1, Math.round(value * ch));
+  const placements = Math.min(state.summitAt, state.placements + gain);
   const wobble = Math.max(0, state.wobble - TUNING.settle + TUNING.pullWobble * (f.layer + 1) * (f.block.heat / 10));
   return {
     ok: true,
@@ -209,7 +265,7 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
       wobble: Math.min(1, wobble),
       turn: state.turn === 'a' ? 'b' : 'a',
       placements,
-      phase: placements >= state.summitAt ? 'summit' : 'build',
+      phase: placements >= state.summitAt ? 'summit' : state.moves + 1 >= state.maxMoves ? 'exhausted' : 'build',
       moves: state.moves + 1,
     },
   };
@@ -250,7 +306,7 @@ export function admit(state: TowerState, by: 'a' | 'b'): TowerState {
 }
 
 export function steady(state: TowerState, by: 'a' | 'b'): TowerState {
-  if (state.tokens[by] <= 0 || state.phase === 'summit') return state;
+  if (state.tokens[by] <= 0 || state.phase === 'summit' || state.phase === 'exhausted') return state;
   return {
     ...state,
     tokens: { ...state.tokens, [by]: state.tokens[by] - 1 },
@@ -260,7 +316,7 @@ export function steady(state: TowerState, by: 'a' | 'b'): TowerState {
 
 /** Safeword pause: freeze to the repair beat at mid-wobble, never a fail. */
 export function safewordPause(state: TowerState): TowerState {
-  if (state.phase === 'summit') return state;
+  if (state.phase === 'summit' || state.phase === 'exhausted') return state;
   return { ...state, phase: 'repair', wobble: 0.2 };
 }
 
