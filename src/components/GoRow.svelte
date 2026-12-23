@@ -250,8 +250,8 @@
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* Figure-ground on a warm backdrop: the button is fully opaque yet read as disabled
-     against the lit haze. A dark separation ring underneath makes it an object again. */
-  .start-btn:not(:disabled) { box-shadow: 0 4px 14px rgba(10, 4, 8, 0.45), 0 10px 36px rgba(255, 82, 115, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+     against the lit haze. The shared card shadow (a token, not a raw colour) lifts it back. */
+  .start-btn:not(:disabled) { box-shadow: var(--shadow-card); }
   /* reference text, not a decision: it lives under the CTA only when there is room.
      Visibility is defined ONCE here: display:none below 661px, block from 661px up,
      safeword-needed exception. Do NOT re-declare `.go-row .rails { display:none }`

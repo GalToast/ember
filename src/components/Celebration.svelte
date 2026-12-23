@@ -338,7 +338,7 @@
        div.orb 722x722 under .wrap z=1 - a contrast problem, not a stacking one). A real
        dark base keeps the warmth while the text stays legible over any background. */
     background: color-mix(in srgb, #140d12 80%, transparent);
-    box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
+    box-shadow: var(--shadow-card), 0 0 40px var(--deep);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
   h1 { font-size: clamp(28px, 5.6vmin, 52px); }
