@@ -130,7 +130,10 @@
     // A simple press/release is a tap/click: apply at release, not at touchstart.
     if (tap) applyCeiling(levelAt(e.clientX) as HeatLevel);
   }
-  function onPointerCancel() { pointerId = -1; }
+  function onPointerCancel() {
+    pointerId = -1;
+    pointerDrag = false;
+  }
   function onKey(e: KeyboardEvent) {
     const next = stepCeiling(heatCeiling, e.key);
     if (next !== heatCeiling) {

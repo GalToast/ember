@@ -4,6 +4,8 @@
 
   // Remember the ceiling the user had before a vibe check auto-lifted it, so switching
   // to a vibe that does not need the lift restores that value instead of ratcheting.
+  // If the user manually moves the slider away from 8 while a lift vibe is active, that
+  // is explicit user control and the pre-lift value is not restored later.
   // Fred GO 2026-12-15 (#8499): lift to 8, not deck-min 7 — staged art is levels 8-10 only.
   let boostedFrom = 0;
   function selectVibe(m: { id: Mode }) {

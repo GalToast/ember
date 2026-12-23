@@ -285,15 +285,15 @@ async function main() {
     await tr2.focus();
     await p2.keyboard.press('Home');
     for (let i = 0; i < 4; i++) await p2.keyboard.press('ArrowRight');
-    await p2.waitForTimeout(150);
+    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '5', { timeout: 5000 });
     check('regression setup: manual ceiling set to 5', (await edge2()) === 5, String(await edge2()));
     await p2.getByTestId('mode-extreme').click();
-    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '8', { timeout: 5000 }).catch(() => {});
+    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '8', { timeout: 5000 });
     const raised = await edge2();
     const note = ((await p2.getByTestId('ceiling-raised-note').textContent().catch(() => '')) || '').trim();
     check('Extreme vibe still lifts ceiling 5 -> 8 with note', raised === 8 && /raised to 8/.test(note), `${raised} ${note}`);
     await p2.getByTestId('mode-chill').click();
-    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '5', { timeout: 5000 }).catch(() => {});
+    await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '5', { timeout: 5000 });
     check('Switching to non-boost vibe restores pre-boost ceiling 5 (no ratchet)', (await edge2()) === 5 && (await p2.getByTestId('ceiling-raised-note').count()) === 0, `ceiling=${await edge2()} note=${await p2.getByTestId('ceiling-raised-note').count()}`);
     await ctx2.close();
   }
@@ -309,7 +309,7 @@ async function main() {
     await pt.waitForSelector('[data-testid="heat-matrix"]', { state: 'visible', timeout: 15000 });
     // Make the setup scrollport scrollable without touching the app's state.
     await pt.getByTestId('decks-disclosure').locator('summary').click();
-    await pt.waitForTimeout(120);
+    await pt.waitForFunction(() => document.querySelector('[data-testid="decks-disclosure"]')?.hasAttribute('open'), { timeout: 5000 });
     const geo = await pt.evaluate(() => {
       const wrap = document.querySelector('.wrap');
       wrap.scrollTop = 0;
@@ -325,7 +325,7 @@ async function main() {
     await touch('touchStart', geo.x, geo.y);
     await touch('touchMove', geo.x + 1, geo.y - 70);
     await touch('touchEnd', 0, 0);
-    await pt.waitForTimeout(300);
+    await pt.waitForFunction(() => document.querySelector('.wrap').scrollTop > 0, { timeout: 5000 });
     const after = await pt.evaluate(() => ({ aria: Number(document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow')), scrollTop: document.querySelector('.wrap').scrollTop }));
     check('vertical touch scroll on rail keeps ceiling 6 (was 6 -> 5)', after.aria === 6, `aria=${after.aria} scrollTop=${after.scrollTop}`);
     check('vertical touch gesture on rail scrolls the page instead of being eaten', geo.scrollable && after.scrollTop > 0, `scrollable=${geo.scrollable} scrollTop=${after.scrollTop}`);
