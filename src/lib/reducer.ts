@@ -56,7 +56,7 @@ function wheelDrawOpts(
   };
 }
 
-function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): State {
+function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[] }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
   // shape as any other card and carries no author badge — the finale names the
@@ -104,7 +104,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       state.night,
       except,
       state.persisted.custom ?? [],
-      { minLevel: opts.minLevel },
+      { minLevel: opts.minLevel, boost: opts.boost },
     );
   }
   if (!c) return endNight(state);
@@ -351,9 +351,11 @@ export function reducer(state: State, event: Event): State {
           retired: state.persisted.retired,
           seen: started.night.seen ?? [],
         });
-        if (opts) return advanceNight(started, undefined, opts);
+        if (opts) return advanceNight(started, undefined, { ...opts, boost: event.boost });
       }
-      return advanceNight(started);
+      // Cascade carry: the lifecycle read the record once and passed promoted
+      // anchors as boost; it leans this first deal only, never the whole night.
+      return advanceNight(started, undefined, event.boost?.length ? { boost: event.boost } : undefined);
     }
 
     case 'NEXT':

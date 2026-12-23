@@ -13,7 +13,7 @@
  * App-local safeword BEFORE dispatch/persist; begin() silent path skips
  * START_NIGHT; resume() never renders a stored card publicly.
  */
-import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying } from '../game.svelte';
+import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying, cascadeBoostLoves } from '../game.svelte';
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, type Card } from '../schema';
 import { swell } from '../audio.svelte';
@@ -90,6 +90,15 @@ export function createNightLifecycle(host: NightHost) {
       st.pendingSeeds = [];
       seedSeen([]);
       if (nextSeen.length) seedSeen(nextSeen);
+      // Cascade carry: read the record ONCE at night start; promoted anchors
+      // (categories split 2+ times) lean the first deal via START_NIGHT boost.
+      // A preference, never a gate: any storage failure starts the night plain.
+      let cascadeBoost: string[] = [];
+      if (!silent) {
+        try {
+          cascadeBoost = cascadeBoostLoves(JSON.parse(localStorage.getItem('ember:cascade:record') || 'null'));
+        } catch { /* benign: corrupt/private storage — no boost, night starts normally */ }
+      }
       // Local UI resets stay in the lifecycle; night initialization is owned by START_NIGHT.
       st.ptp = false;
       st.privateCard = null;
@@ -105,6 +114,7 @@ export function createNightLifecycle(host: NightHost) {
         safeword: host.safeword,
         seeds: nextSeeds,
         seen: nextSeen,
+        boost: cascadeBoost.length ? cascadeBoost : undefined,
       });
     }
 

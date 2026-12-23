@@ -56,6 +56,9 @@ export type Event =
       safeword?: NightState['safeword'];
       seeds?: NightState['seeds'];
       seen?: NightState['seen'];
+      // Cascade carry: promoted-anchor love languages, read once at night
+      // start by the lifecycle; boosts the first deal only.
+      boost?: string[];
     }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
   | { type: 'NEXT' }
