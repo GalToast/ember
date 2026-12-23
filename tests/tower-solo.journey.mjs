@@ -77,6 +77,9 @@ await pullBtn.scrollIntoViewIfNeeded();
 const box = await pullBtn.boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.mouse.down();
+// Wait for the hold to engage before timing it: on a loaded runner pointerdown+pointerup can dispatch
+// back-to-back in one task (< the 250 ms minimum hold) and the release becomes a free abort.
+await page.locator('.tower-pull .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
 await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is part of the pull gesture input
 await page.mouse.up();
 await page.waitForFunction(() => {

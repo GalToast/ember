@@ -74,7 +74,10 @@ await pullBtn.scrollIntoViewIfNeeded();
 const box = await pullBtn.boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.mouse.down();
-await page.waitForTimeout(600);
+// Wait for the hold to engage before timing it: on a loaded runner pointerdown+pointerup can dispatch
+// back-to-back in one task (< the 250 ms minimum hold) and the release becomes a free abort.
+await page.locator('.tower-pull .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
+await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold duration is the interaction the app requires
 check('hold engages struggling state', await page.locator('.tower-pull .tower-wrap').evaluate((el) => el.classList.contains('struggling')));
 const trembleNow = await page.locator('.tower-pull [role="meter"]').getAttribute('aria-valuenow');
 check('tremble meter rises while holding', Number(trembleNow) > 0, trembleNow);

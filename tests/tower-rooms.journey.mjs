@@ -42,6 +42,9 @@ async function holdPull(page) {
   const box = await btn.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
+  // Wait for the hold to engage before timing it: on a loaded runner pointerdown+pointerup can dispatch
+  // back-to-back in one task (< the 250 ms minimum hold) and the release becomes a free abort.
+  await page.locator('.tower-async .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
   await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold-pull gesture - its DURATION is the interaction the app requires
   await page.mouse.up();
   await page.waitForFunction(() => [...document.querySelectorAll('.tower-async button')].some((b) => /Hold to pull/i.test(b.textContent || '')), null, { timeout: 5000 }).catch(() => {});
