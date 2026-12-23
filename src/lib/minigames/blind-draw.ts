@@ -37,6 +37,8 @@ export interface Round {
   band: string | null;
   /** the ordered value of the band, 0..1 */
   bandValue: number | null;
+  /** true when the drawer's 'you read my hand' was capped to 'close' by the honesty gate */
+  bandCapped: boolean;
   /** best band value the drawer has given this shape across its attempts (drawer-authoritative) */
   judgedBest: number;
   /**
@@ -57,8 +59,9 @@ export const GLIMPSE_MS = 400;
 
 /**
  * THE RUN (games-structure template): three shapes (acts) with a shrinking glimpse supply and a target the
- * pair can miss. Round 0 gives 3 glimpses, round 1 gives 2, round 2 gives 1 — the resource escalates instead
- * of refilling identically, so spending them early costs the shapes that come after.
+ * pair can miss. The supply runs 3 → 2 → 1 across the three shapes, and it is one allowance per shape, shared
+ * between that shape's two attempts — a retry keeps whatever is left (never a refund), so spending all of a
+ * shape's glimpses leaves the next attempt a blind copy.
  */
 export const RUN_ROUNDS = 3;
 export const GLIMPSE_ACTS = [
@@ -83,6 +86,14 @@ export const GOAL_READS = 4;
 
 /** How far from A's line a point may sit and still count. 6% of the canvas. */
 export const HIT_RADIUS = 0.06;
+
+/**
+ * THE HONESTY GATE on the top band. The drawer judges the band, but a 'you read my hand' claim only banks
+ * when the lines back it: the machine's score must reach this tier — the same 40% cut revealLine uses for
+ * "you found the edges". Below it, the top claim is capped to 'close'; 'close' and 'not it' remain the
+ * drawer's call entirely. One number, shared by the cap and the reveal line so they can never drift.
+ */
+export const TOP_BAND_MIN_SCORE = 0.4;
 
 /** The shape words. Plain, drawable in one stroke, no artistic skill needed. */
 export const WORDS = [
@@ -116,6 +127,7 @@ export function initRound(seed = 0, roundIndex = 0): Round {
     score: null,
     band: null,
     bandValue: null,
+    bandCapped: false,
     judgedBest: 0,
     glimpsesLeft: glimpsesForRound(index),
     flashMs: 0,
@@ -191,6 +203,7 @@ export function submitCopy(round: Round, stroke: Stroke): Round {
     score,
     band: null,
     bandValue: null,
+    bandCapped: false,
     best: Math.max(round.best ?? 0, score),
   };
 }
@@ -200,30 +213,40 @@ export function submitCopy(round: Round, stroke: Stroke): Round {
    * with an automatic grader" — the machine was scoring a thing two people were doing together, so the moment the
    * percentage appeared the couple stopped looking at each other. The bands are ordered, the drawer's word wins,
    * and `best` now means "the best band you were given", not "the best fraction you hit".
+   *
+   * One honesty gate keeps the verdict costed: the drawer judges the band, EXCEPT the top claim needs visible
+   * truth behind it — if the machine scored this copy below TOP_BAND_MIN_SCORE, 'you read my hand' is capped to
+   * 'close'. Without it the drawer could bank 2+2+2 on any copy and the run was a guaranteed win.
    */
 export function judgeCopy(round: Round, band: string): Round {
   if (round.phase !== 'judge') return round;
-  const value = bandValue(band);
+  const capped = band === 'you read my hand' && (round.score ?? 0) < TOP_BAND_MIN_SCORE;
+  const awarded = capped ? 'close' : band;
+  const value = bandValue(awarded);
   const judgedBest = Math.max(round.judgedBest ?? 0, value);
-  // the drawer's word banks this shape's points; a retried shape keeps its best judged band
+  // the drawer's word banks this shape's points (the capped band when the gate fired); a retried shape keeps its best judged band
   const scores = round.scores.slice(0, round.roundIndex);
   scores[round.roundIndex] = Math.round(judgedBest * 2);
   return {
     ...round,
     phase: 'reveal',
-    band,
+    band: awarded,
     bandValue: value,
+    bandCapped: capped,
     judgedBest,
     scores,
     best: Math.max(round.best ?? 0, value),
   };
 }
 
-  /** The one retry: back to copy with A's stroke kept, B's erased. */
+  /**
+   * The one retry: back to copy with A's stroke kept, B's erased. The glimpse supply is NOT refunded — it is one
+   * allowance per shape shared across both attempts, so a retried shape plays with whatever it still has.
+   */
 export function retry(round: Round): Round {
   if ((round.phase !== 'judge' && round.phase !== 'reveal') || round.attempt >= 1) return round;
-  // a retry is a fresh attempt, so this shape's glimpse allowance comes back: the point of a retry is "try again properly"
-  return { ...round, phase: 'copy', b: null, score: null, attempt: 1, glimpsesLeft: glimpsesForRound(round.roundIndex), glimpsesUsed: 0, flashMs: 0 };
+  // keep glimpsesLeft/glimpsesUsed/judgedBest: the retried shape keeps its spent supply and its best judged band
+  return { ...round, phase: 'copy', b: null, score: null, attempt: 1, flashMs: 0 };
 }
 
 /** Distance from a point to a segment, the primitive everything here is built on. */
@@ -348,7 +371,7 @@ export function revealLine(score: number): string {
   const pct = Math.round(score * 100);
   if (pct >= 90) return `${pct}% of your line landed on theirs. You read that hand.`;
   if (pct >= 70) return `${pct}% landed. Close enough that the shape survived.`;
-  if (pct >= 40) return `${pct}% landed. You found the edges, not the middle.`;
+  if (score >= TOP_BAND_MIN_SCORE) return `${pct}% landed. You found the edges, not the middle.`;
   if (pct > 0) return `${pct}% landed. You were drawing two different things.`;
   return `${pct}% landed. Nothing of yours touched theirs.`;
 }

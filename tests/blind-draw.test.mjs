@@ -34,6 +34,8 @@ import {
   GOAL_READS,
   RUN_ROUNDS,
   GLIMPSE_ACTS,
+  TOP_BAND_MIN_SCORE,
+  verdictLine,
 } from '../src/lib/minigames/blind-draw.ts';
 
 let pass = 0;
@@ -188,10 +190,11 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('and records how many were used', d.glimpsesUsed === GLIMPSES, d.glimpsesUsed);
   check('the clock cannot go negative', tick(d, 99999).flashMs === 0);
 
-  // the retry refunds them, because a retry is a fresh attempt
+  // F7: a retry keeps the spent supply — one allowance per shape, shared across both attempts, no refund
   d = submitCopy(d, line());
   const retried = retry(d);
-  check('a retry refills the glimpses', retried.glimpsesLeft === GLIMPSES && retried.glimpsesUsed === 0, retried.glimpsesLeft);
+  check('a retry does not refund the spent glimpses', retried.glimpsesLeft === 0 && retried.glimpsesUsed === GLIMPSES, { left: retried.glimpsesLeft, used: retried.glimpsesUsed });
+  check('the retried attempt plays blind with what is left', retried.phase === 'copy' && retried.flashMs === 0 && retried.attempt === 1 && retried.b === null);
 }
 
 // ---- rendering helpers -------------------------------------------------------------------
@@ -226,10 +229,10 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('each shape gets its own word', initRound(5, 0).word !== initRound(5, 1).word, [initRound(5, 0).word, initRound(5, 1).word]);
 
   const strokeAt = (dy = 0.2) => line().map((p) => ({ x: p.x, y: p.y + dy }));
-  const judge = (round, band) => {
+  const judge = (round, band, dy = 0.2) => {
     let r = submitDraw(round, line());
     r = { ...r, phase: 'copy' };
-    r = submitCopy(r, strokeAt());
+    r = submitCopy(r, strokeAt(dy));
     return judgeCopy(r, band);
   };
 
@@ -240,8 +243,8 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('judging banks the band as points for the shape', r.phase === 'reveal' && r.scores[0] === 1, r.scores);
   r = nextRound(r);
   check('nextRound opens shape 2 in play with the act supply', r.phase === 'draw' && r.roundIndex === 1 && r.glimpsesLeft === 2 && r.scores[0] === 1, { phase: r.phase, idx: r.roundIndex, g: r.glimpsesLeft, scores: r.scores });
-  r = judge(r, 'you read my hand');
-  check('a read is worth two points', r.scores[1] === 2, r.scores);
+  r = judge(r, 'you read my hand', 0.05);
+  check('a top band the lines back is worth two points', r.scores[1] === 2 && r.band === 'you read my hand' && r.bandCapped === false, { scores: r.scores, band: r.band });
   r = nextRound(r);
   check('shape 3 is the last shape with one glimpse', r.roundIndex === 2 && r.glimpsesLeft === 1, { idx: r.roundIndex, g: r.glimpsesLeft });
   r = judge(r, 'close');
@@ -251,6 +254,15 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = nextRound(r);
   check('after shape 3 the run ends with a win', r.phase === 'end' && r.won === true, { phase: r.phase, won: r.won });
   check('the payoff names the goal and the win', /you read each other/.test(goalLine(r)) && goalLine(r).includes('4'), goalLine(r));
+
+  // F1: the old guaranteed win — three 'you read my hand' claims on any low copy — is dead
+  let g = beginRun(19);
+  for (let i = 0; i < RUN_ROUNDS; i++) {
+    g = judge(g, 'you read my hand');   // low copy every time: the top claim is capped to 'close' (1 pt each)
+    g = nextRound(g);
+  }
+  check('three unbacked top claims bank 1 each and lose the run', g.phase === 'end' && g.won === false && g.scores.join(',') === '1,1,1', { scores: g.scores, won: g.won });
+  check('the loss line stays warm', /short, not this time/.test(goalLine(g)), goalLine(g));
 
   // missable: three "not it" bands lose the run
   let l = beginRun(11);
@@ -263,16 +275,46 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('three missed reads end as a loss', l.phase === 'end' && l.won === false, { phase: l.phase, won: l.won });
   check('a lost run says how short it fell, not a judgement', /short, not this time/.test(goalLine(l)) && !/fail|bad|wrong/i.test(goalLine(l)), goalLine(l));
 
-  // retry keeps the drawer's best band for the shape
+  // retry keeps the drawer's best band for the shape — and keeps the spent glimpse supply (F7)
   let rt = beginRun(13);
   rt = submitDraw(rt, line());
   rt = { ...rt, phase: 'copy' };
-  rt = submitCopy(rt, strokeAt());
+  for (let gl = 0; gl < 3; gl++) rt = tick(useGlimpse(rt), GLIMPSE_MS);
+  check('the first attempt can spend all three glimpses', rt.glimpsesLeft === 0 && rt.glimpsesUsed === 3, { left: rt.glimpsesLeft, used: rt.glimpsesUsed });
+  rt = submitCopy(rt, strokeAt(0.05));
   rt = judgeCopy(rt, 'you read my hand');
+  check('an honest top band banks two points', rt.scores[0] === 2 && rt.bandCapped === false, rt.scores);
   rt = retry(rt);
-  rt = submitCopy({ ...rt, phase: 'copy' }, strokeAt());
+  check('the retry keeps the spent glimpse supply, no refund', rt.glimpsesLeft === 0 && rt.glimpsesUsed === 3 && rt.attempt === 1, { left: rt.glimpsesLeft, used: rt.glimpsesUsed });
+  rt = submitCopy(rt, strokeAt());
   rt = judgeCopy(rt, 'not it');
   check('a retried shape keeps its best judged band', rt.scores[0] === 2, rt.scores);
+}
+
+// ---- F1: the honesty gate on the top band ------------------------------------------------------
+{
+  const strokeAt = (dy = 0.2) => line().map((p) => ({ x: p.x, y: p.y + dy }));
+  const toJudge = (stroke) => {
+    let r = beginRun(17);
+    r = submitDraw(r, line());
+    r = { ...r, phase: 'copy' };
+    return submitCopy(r, stroke);
+  };
+  const low = judgeCopy(toJudge(strokeAt(0.2)), 'you read my hand');
+  check('a top band the lines do not back is capped to close', low.band === 'close' && low.bandValue === bandValue('close') && low.bandCapped === true, { band: low.band, capped: low.bandCapped });
+  check('the capped band banks one point', low.scores[0] === 1, low.scores);
+  check('the verdict line reads close, not read', /close/i.test(verdictLine(low.band)), verdictLine(low.band));
+  check('the reveal line does not claim the edges tier', !/found the edges/.test(revealLine(low.score)), revealLine(low.score));
+  const hi = judgeCopy(toJudge(strokeAt(0.05)), 'you read my hand');
+  check('a top band at full score banks two, uncapped', hi.band === 'you read my hand' && hi.bandValue === 1 && hi.bandCapped === false && hi.scores[0] === 2, { band: hi.band, s: hi.scores[0] });
+  // 8 of 20 points on the line: the boundary copy scores exactly the tier and is NOT capped
+  const boundary = line().map((p, i) => (i < 8 ? p : { x: p.x, y: p.y + 0.3 }));
+  const bt = judgeCopy(toJudge(boundary), 'you read my hand');
+  check('a top band at exactly the tier is not capped', bt.score === TOP_BAND_MIN_SCORE && bt.band === 'you read my hand' && bt.bandCapped === false && bt.scores[0] === 2, { score: bt.score, band: bt.band, s: bt.scores[0] });
+  const c = judgeCopy(toJudge(strokeAt(0.2)), 'close');
+  check('close is the drawer\'s call, unaffected', c.band === 'close' && c.bandValue === bandValue('close') && c.bandCapped === false && c.scores[0] === 1);
+  const n = judgeCopy(toJudge(strokeAt(0.2)), 'not it');
+  check('not it is the drawer\'s call, unaffected', n.band === 'not it' && n.bandValue === 0 && n.bandCapped === false && n.scores[0] === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

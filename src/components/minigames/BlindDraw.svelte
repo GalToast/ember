@@ -271,6 +271,9 @@
   {:else if round.phase === 'reveal'}
     <p class="score" data-testid="blind-draw-verdict" role="status" aria-live="polite">{verdictLine(round.band)}</p>
     <p class="line" data-testid="blind-draw-line">{revealLine(round.score ?? 0)}</p>
+    {#if round.bandCapped}
+      <p class="hint" data-testid="blind-draw-capped">the read needed the lines to meet it — close is what landed, so close is what you banked</p>
+    {/if}
     <svg class="canvas reveal" viewBox="0 0 100 100" preserveAspectRatio="none" data-testid="blind-draw-reveal">
       <polyline class="ink theirs" points={aPath} />
       <polyline class="ink yours" points={round.b ? toSvgPoints(round.b) : ''} />
