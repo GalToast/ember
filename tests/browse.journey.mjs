@@ -95,6 +95,20 @@ function check(name, cond, detail = '') {
   await page.getByTestId('browse-adult-confirm').click();
   await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check('confirming consent shows the adult card', (await page.getByTestId('browse-card').count()) === 1);
+  // Fred ruling 2026-12-23 (board 1854): respect the night's heat edge, label what is hidden,
+  // and one deliberate tap shows the rest.
+  await page.getByTestId('browse-above-edge').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  check('browse labels the cards above the heat edge', (await page.getByTestId('browse-above-edge').count()) === 1,
+    (await page.getByTestId('browse-above-edge').textContent()) || 'no label');
+  const posBefore = (await page.locator('.pos').textContent()) || '';
+  await page.getByTestId('browse-above-edge').click();
+  await page.waitForTimeout(150);
+  const posAfter = (await page.locator('.pos').textContent()) || '';
+  check('the deliberate override reveals beyond-edge cards',
+    posBefore.includes('/') && posAfter.includes('/') && posAfter.split('/')[1] !== posBefore.split('/')[1],
+    `${posBefore.trim()} -> ${posAfter.trim()}`);
+  await page.getByTestId('browse-above-edge').click(); // back to respecting the edge
+  await page.waitForTimeout(150);
   const infernoText = await page.getByTestId('browse-card').textContent();
   check('inferno deck loads', !!infernoText && infernoText.length > 10);
   check('adult deck chip styled', await page.locator('.dchip.adult.on').count() >= 1);
