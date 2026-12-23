@@ -80,9 +80,10 @@ signal, reduced motion, pure reducers, resumable, one device first).
   hot collapses 907 vs 535).
 - `npm run check:types` — PASS (0 errors, 0 new). `npm run check:svelte` — 0 errors / 0 warnings across
   381 files. `npm run lint` — OK (one pinned lint-fit offender within baseline).
-- `npm run build` — chunk budgets OK: index 199,018 B (budget 200,000); total JS 1,336,799 B (budget
-  1,550,000); total CSS 199,177 B (budget 200,000 — the first build was 993 B over and the new game CSS
-  was trimmed / reused instead of raising the budget); largest chunk 312,118 B (budget 700,000).
+- `npm run build` — chunk budgets OK (final clean-tree build): index 199,018 B (budget 200,000); total JS
+  1,336,771 B (budget 1,550,000); total CSS 199,334 B (budget 200,000 — the first build after the slices was
+  200,993 B, 993 B over; the new game CSS was trimmed / reused instead of raising the budget); largest chunk
+  312,118 B (budget 700,000).
 - Journeys against the built bundle (all PASS): cascade 17 ok, signal 17 ok, blind-draw 39 ok, hot-cold
   51 ok, trade 50 ok, stack 36 ok, compliment-rally 18 ok (new journey), tower-pull, tower-solo,
   tower-async; `rooms-cascade-pulse` 16 ok; `tower-rooms`; and the two-phone QA gate
