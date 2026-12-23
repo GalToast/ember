@@ -206,7 +206,7 @@
 
 <div class="wrap enter" use:landAtTop>
   <!-- same entry atmosphere as the age gate and splash; lighter here because setup is text-dense -->
-  <EmberBackdrop strength={0.22} />
+  <EmberBackdrop strength={0.45} lift />
   <SetupHeader bind:names {resumeLabel} bind:showFreshForm {onResume} {onRestart} />
 
   {#if !resumeLabel || showFreshForm}
