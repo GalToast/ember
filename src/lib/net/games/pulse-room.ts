@@ -2,17 +2,28 @@
  * Pulse, across two phones.
  *
  * Pure projection over the room event log, sharing Cascade's clock model: a start event whose store `at` is the
- * origin, then a fixed click schedule derived from it. Every phone computes the same click times, deadlines,
- * and verdicts.
+ * origin. Every phone computes the same click times, deadlines, and verdicts.
  *
  * A beat's tap counts when it is the first admissible tap for that seat and beat in sequence order and reached
  * the store by the deadline (click + tolerance + grace). Presence is any admissible tap, even an off-beat one.
- * The beat resolves at the deadline. The single-device push mechanic is omitted; abandon rule matches Cascade.
+ * The beat resolves at the deadline. Abandon rule matches Cascade.
+ *
+ * The click schedule is sequential from the origin, not a closed form: beat n's click = previous click +
+ * beatMs(act(n)) * (n was pushed ? PUSH_INTERVAL_MULT : 1); beat 0 is never pushed. A push event
+ * ({ kind: 'push', beat: N }) is admissible when sent by seat a or b, N >= 1, the push window was open on beat
+ * N-1 (streak >= 3, no push used yet), and it reached the store by beat N's unpushed deadline — the deadline
+ * the beat would have closed at full tempo, so a fast-schedule push can never retro-void itself. First
+ * admissible push by seq wins; a second push (same or later beat) is ignored. A pushed beat scores
+ * PUSH_STREAK_GAIN on a together, and PUSH_SLIP_COST on a slip or a skipped beat (a skipped pushed beat pays
+ * the double's cost: nobody tapped, so the 'nothing' of double-or-nothing lands).
  */
 import {
   BEAT_TOLERANCE_MS,
   GOAL_STREAK,
   MAX_SLIPS,
+  PUSH_INTERVAL_MULT,
+  PUSH_SLIP_COST,
+  PUSH_STREAK_GAIN,
   actForBeat,
   beatMs,
   closingLine,
@@ -34,6 +45,12 @@ export function startSend(): PulseSend {
 
 export function tapSend(beat: number, tappedAt: number): PulseSend {
   return { type: 'move', payload: { beat, kind: 'tap', tappedAt } };
+}
+
+/** A double-or-nothing push on beat `beat`: that beat arrives PUSH_INTERVAL_MULT sooner and scores at the
+ * pushed rule (PUSH_STREAK_GAIN on a together, PUSH_SLIP_COST on a slip or a skip). */
+export function pushSend(beat: number): PulseSend {
+  return { type: 'move', payload: { kind: 'push', beat } };
 }
 
 export const PULSE_RESOLVE_GRACE_MS = 300;
@@ -61,6 +78,12 @@ export interface PulseRoomView {
   needStart: boolean;
   ended: boolean;
   line: string;
+  /** push window open on the pending beat: run phase, streak >= 3, and no push used this run */
+  pushWindow: boolean;
+  /** a push has been used this run (one push per run) */
+  pushUsed: boolean;
+  /** the pending beat is a pushed one: it arrived PUSH_INTERVAL_MULT sooner and scores at the pushed rule */
+  pushed: boolean;
 }
 
 const objectPayload = (p: unknown): Record<string, unknown> | null =>
@@ -73,14 +96,15 @@ function orderedEvents(events: RoomEvent[]): RoomEvent[] {
     .sort((a, b) => a.seq - b.seq);
 }
 
-/** When the click for beat `beat` lands, measured from the start event's store stamp. */
+/** When the click for beat `beat` lands on the UNPUSHED schedule, measured from the start event's store stamp.
+ * Reference closed form: with no pushes it equals the sequential schedule beat-for-beat. */
 export function clickAtFor(origin: number, beat: number): number {
   let t = origin + beatMs(actForBeat(0).bpm);
   for (let i = 1; i <= beat; i++) t += beatMs(actForBeat(i).bpm);
   return t;
 }
 
-/** When beat `beat` can be judged: the click plus on-beat tolerance and arrival grace. */
+/** When beat `beat` can be judged on the unpushed schedule: the click plus on-beat tolerance and arrival grace. */
 export function beatDeadlineFor(origin: number, beat: number): number {
   return clickAtFor(origin, beat) + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
 }
@@ -96,6 +120,26 @@ function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number)
     return tappedAt;
   }
   return null;
+}
+
+/**
+ * The first admissible push for beat `beat` in seq order, or null: the push window must have been open on beat
+ * `beat - 1` (windowOpen), it must target this beat, and it must have reached the store by the UNPUSHED
+ * deadline of the beat — the deadline the beat would have closed at full tempo. A push that misses that
+ * moment can never make the beat fast, so admissibility is judged against the schedule the beat would have had
+ * without it (and not retroactively against the faster deadline a landed push creates).
+ */
+function pushFor(events: RoomEvent[], beat: number, windowOpen: boolean, unpushedDeadline: number): boolean {
+  if (beat === 0) return false; // beat 0 is never pushed
+  if (!windowOpen) return false;
+  for (const e of events) {
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
+    const p = objectPayload(e.payload);
+    if (!p || p.kind !== 'push' || p.beat !== beat) continue;
+    if (!Number.isFinite(e.at) || e.at > unpushedDeadline) continue;
+    return true; // first admissible push by seq wins; later pushes are ignored
+  }
+  return false;
 }
 
 function introView(): PulseRoomView {
@@ -121,6 +165,9 @@ function introView(): PulseRoomView {
     needStart: true,
     ended: false,
     line: '',
+    pushWindow: false,
+    pushUsed: false,
+    pushed: false,
   };
 }
 
@@ -146,6 +193,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   let abandoned = false;
   let absent: Seat | null = null;
   let ended = false;
+  let pushUsed = false; // one push per run
   const missStreak: Record<Seat, number> = { a: 0, b: 0 };
   const otherTappedDuring: Record<Seat, boolean> = { a: false, b: false };
 
@@ -155,9 +203,20 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   let deadline: number | null = null;
   let liveA: number | null = null;
   let liveB: number | null = null;
+  let livePushed = false; // the pending beat is a pushed one
+
+  let prevClick = origin; // beat n's unpushed click sits on prevClick + full beat; a landed push moves it in
 
   for (let n = 0; n < MAX_BEATS; n++) {
-    const click = clickAtFor(origin, n);
+    const baseInterval = beatMs(actForBeat(n).bpm);
+    // The unpushed schedule, beat for beat: this deadline is the moment beat n would close at full tempo, and
+    // it is the yardstick for whether a push on beat n lands in time to make it fast.
+    const unpushedClick = prevClick + baseInterval;
+    const unpushedDeadline = unpushedClick + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
+    const pushed = pushFor(ordered, n, streak >= 3 && !pushUsed, unpushedDeadline);
+    if (pushed) pushUsed = true;
+    // Beat n's click = previous click + beatMs * (n was pushed ? PUSH_INTERVAL_MULT : 1).
+    const click = pushed ? prevClick + baseInterval * PUSH_INTERVAL_MULT : unpushedClick;
     const deadlineN = click + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
     const tapA = tapFor(ordered, n, 'a', deadlineN);
     const tapB = tapFor(ordered, n, 'b', deadlineN);
@@ -170,6 +229,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
       phase = 'run';
       liveA = tapA;
       liveB = tapB;
+      livePushed = pushed;
       break;
     }
 
@@ -194,6 +254,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
       phase = 'result';
       liveA = null;
       liveB = null;
+      livePushed = false;
       break;
     }
 
@@ -206,11 +267,15 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     };
     history = [...history, record];
     if (verdict === 'together') {
-      streak += 1;
+      // Score the beat after a push by the pushed rule: +2 instead of +1; the streak accumulates.
+      streak += pushed ? PUSH_STREAK_GAIN : 1;
       best = Math.max(best, streak);
     } else {
       streak = 0;
-      if (verdict === 'slip') slips += 1;
+      // A pushed beat that is not together costs PUSH_SLIP_COST — including a skipped one: a double-or-nothing
+      // bet that nobody taps still loses the double, so the penalty attaches (mirrors the reducer exactly).
+      if (pushed) slips += PUSH_SLIP_COST;
+      else if (verdict === 'slip') slips += 1;
     }
     lastVerdict = verdict;
     won = streak >= GOAL_STREAK;
@@ -218,14 +283,17 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     ended = won || lost || n + 1 >= MAX_BEATS;
     liveA = null;
     liveB = null;
+    livePushed = false;
     if (ended) {
       phase = 'result';
       break;
     }
+    prevClick = click;
   }
 
   const act = actForBeat(beat);
-  const span = Math.max(1, beatMs(act.bpm));
+  // The ring measures against the pending beat's REAL interval: a pushed beat runs PUSH_INTERVAL_MULT shorter.
+  const span = Math.max(1, beatMs(act.bpm) * (livePushed ? PUSH_INTERVAL_MULT : 1));
   const phaseOf =
     phase === 'run' && clickAt !== null ? Math.max(0, Math.min(1, (now - (clickAt - span)) / span)) : 0;
   const myLive = phase === 'run' ? (seat === 'a' ? liveA : liveB) : null;
@@ -234,6 +302,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     a: phase === 'run' && liveA !== null,
     b: phase === 'run' && liveB !== null,
   };
+  const pushWindow = phase === 'run' && streak >= 3 && !pushUsed;
 
   return {
     phase,
@@ -257,5 +326,8 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     needStart: false,
     ended,
     line: closingLine({ won, best, beatIndex: beat } as PulseState),
+    pushWindow,
+    pushUsed,
+    pushed: livePushed,
   };
 }

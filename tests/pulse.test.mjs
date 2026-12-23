@@ -17,6 +17,9 @@ import {
   MAX_SLIPS,
   BEAT_TOLERANCE_MS,
   PAIR_TOLERANCE_MS,
+  PUSH_INTERVAL_MULT,
+  PUSH_SLIP_COST,
+  PUSH_STREAK_GAIN,
 } from '../src/lib/minigames/pulse.ts';
 
 let pass = 0;
@@ -132,97 +135,148 @@ check('both inside tolerance and close together is a together', judgeBeat(click,
   check('judging is stable', judgeBeat(1000, 950, 1050) === judgeBeat(1000, 950, 1050));
 }
 
-// ---- PUSH mechanic: a decision inside the timing --------------------------------------------
-{
-  // Build a 3-streak to open the push window
-  let s = beginPulse(initPulse());
-  for (let i = 0; i < 3; i++) {
-    s = tap(s, 'a', s.beatAt);
-    s = tap(s, 'b', s.beatAt);
-    s = tick(s, beatMs(actForBeat(s.beatIndex).bpm));
+// ---- the push: a double-or-nothing bet on the next beat ----------------------------------------
+// land `count` togethers: tap both on each pending beat, then advance just past its click
+const togethers = (s, count) => {
+  let out = s;
+  for (let i = 0; i < count; i++) {
+    out = { ...out, t: out.beatAt };
+    out = tap(out, 'a', out.beatAt);
+    out = tap(out, 'b', out.beatAt);
+    out = tick(out, 2);
   }
-  // After 3 togethers, the NEXT beat should have pushWindow open
-  check('push window opens after a 3-streak', s.pushWindow === true, s.pushWindow);
-  check('push window only at 3-streak, not before', s.streak === 3, s.streak);
+  return out;
+};
+// Resolve exactly the pending beat: advance just past its click.
+const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
+{
+  // The bet's numbers are exported, not hard-coded
+  check('a pushed beat arrives PUSH_INTERVAL_MULT sooner', Math.abs(PUSH_INTERVAL_MULT - 0.7) < 1e-9, PUSH_INTERVAL_MULT);
+  check('a pushed miss costs PUSH_SLIP_COST slips', PUSH_SLIP_COST === 2, PUSH_SLIP_COST);
+  check('a pushed together adds PUSH_STREAK_GAIN', PUSH_STREAK_GAIN === 2, PUSH_STREAK_GAIN);
 
-  // Advance to the current beat's click so taps land on time
-  s = { ...s, t: s.beatAt };
+  // --- push refused with no window (streak < 3) ---
+  {
+    let s = beginPulse(initPulse());
+    const fresh = push(s, 'a');
+    check('push is refused on a fresh run (no window)', fresh === s, { changed: fresh !== s });
+    s = togethers(s, 2); // streak 2: still no window
+    const refused = push(s, 'a');
+    check('push is refused below a 3-streak', refused === s && !refused.pushUsedThisRound && refused.nextIntervalMult === 1);
+  }
 
-  // Push shortens the next interval
-  const normalInterval = beatMs(actForBeat(s.beatIndex).bpm);
-  const currentBeatAt = s.beatAt;
+  // --- the window opens at a 3-streak and the push never resets the streak ---
+  let s = togethers(beginPulse(initPulse()), 3);
+  check('the window opens at a 3-streak', s.pushWindow === true && s.streak === 3, { pushWindow: s.pushWindow, streak: s.streak });
+  s = push(s, 'a');
+  check('a push keeps the streak (it never resets it)', s.streak === 3, s.streak);
+  check('a push arms the shortened interval', s.nextIntervalMult === PUSH_INTERVAL_MULT, s.nextIntervalMult);
+  check('the window closes the moment the push is used', s.pushWindow === false && s.pushUsedThisRound === true);
+
+  // --- exactly the NEXT beat is pushed: the pending beat scores normally, the next arrives 0.7 sooner ---
+  const pendingClick = s.beatAt; // the pending (unpushed) beat's click
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s);
+  check('the pending (unpushed) beat scores a normal +1', s.streak === 4, s.streak);
+  check('the scheduled next beat is marked pushed (doubled gain armed)', s.nextTogetherMult === PUSH_STREAK_GAIN, s.nextTogetherMult);
+  const pushedInterval = s.beatAt - pendingClick; // interval INTO the pushed beat
+  check('the pushed beat arrives PUSH_INTERVAL_MULT sooner', Math.abs(pushedInterval - beatMs(actForBeat(s.beatIndex - 1).bpm) * PUSH_INTERVAL_MULT) < 1, { pushedInterval, expected: beatMs(actForBeat(s.beatIndex - 1).bpm) * PUSH_INTERVAL_MULT });
+  // now resolve the pushed beat: both tap on it
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s);
+  check('a pushed together adds PUSH_STREAK_GAIN (+2, not +1)', s.streak === 4 + PUSH_STREAK_GAIN, s.streak);
+  check('the multipliers reset after the pushed beat', s.nextIntervalMult === 1 && s.nextTogetherMult === 1, { i: s.nextIntervalMult, g: s.nextTogetherMult });
+}
+{
+  // --- the interval AFTER the pushed beat is normal again ---
+  let s = togethers(beginPulse(initPulse()), 3);
   s = push(s, 'a');
   s = tap(s, 'a', s.beatAt);
   s = tap(s, 'b', s.beatAt);
-  s = tick(s, 1); // just cross the current click
-  const pushedInterval = s.beatAt - currentBeatAt;
-  check('pushing shortens the next interval', pushedInterval < normalInterval, { normalInterval, pushedInterval });
-
-  // Push doubles the next together's streak gain (streak was reset to 0, then +2)
-  check('pushing doubles the next together streak gain', s.streak === 2, s.streak);
-
-  // Push resets the together streak to zero (before the doubled gain applies)
-  check('pushing resets the streak to zero before the doubled gain', s.history[s.history.length - 1].verdict === 'together');
-
-  // A second push in the same round is refused
-  let s2 = beginPulse(initPulse());
-  for (let i = 0; i < 3; i++) {
-    s2 = tap(s2, 'a', s2.beatAt);
-    s2 = tap(s2, 'b', s2.beatAt);
-    s2 = tick(s2, beatMs(actForBeat(s2.beatIndex).bpm));
-  }
-  s2 = { ...s2, t: s2.beatAt };
-  s2 = push(s2, 'a');
-  s2 = tap(s2, 'a', s2.beatAt);
-  s2 = tap(s2, 'b', s2.beatAt);
-  s2 = tick(s2, 1);
-  for (let i = 0; i < 3; i++) {
-    s2 = { ...s2, t: s2.beatAt };
-    s2 = tap(s2, 'a', s2.beatAt);
-    s2 = tap(s2, 'b', s2.beatAt);
-    s2 = tick(s2, 1);
-  }
-  s2 = { ...s2, t: s2.beatAt };
-  s2 = push(s2, 'a');
-  check('push allowed in a new round after streak rebuild', s2.pushUsedThisRound === true);
-  s2 = push(s2, 'b');
-  check('second push in same round is refused', s2.pushUsedThisRound === true);
-
-  // Refusing (not pushing) keeps the safe tempo
-  let s3 = beginPulse(initPulse());
-  for (let i = 0; i < 3; i++) {
-    s3 = tap(s3, 'a', s3.beatAt);
-    s3 = tap(s3, 'b', s3.beatAt);
-    s3 = tick(s3, beatMs(actForBeat(s3.beatIndex).bpm));
-  }
-  s3 = { ...s3, t: s3.beatAt };
-  const currentBeatAt3 = s3.beatAt;
-  s3 = tap(s3, 'a', s3.beatAt);
-  s3 = tap(s3, 'b', s3.beatAt);
-  s3 = tick(s3, 1);
-  const refusedInterval = s3.beatAt - currentBeatAt3;
-  check('refusing keeps the safe tempo', refusedInterval === normalInterval, { refusedInterval, normalInterval });
-  check('refusing does not reset streak', s3.streak === 4, s3.streak);
-
-  // The round still ends on its normal end condition (3 slips or 12 streak)
-  let s4 = beginPulse(initPulse());
-  for (let i = 0; i < 3; i++) {
-    s4 = tap(s4, 'a', s4.beatAt);
-    s4 = tap(s4, 'b', s4.beatAt);
-    s4 = tick(s4, beatMs(actForBeat(s4.beatIndex).bpm));
-  }
-  s4 = { ...s4, t: s4.beatAt };
-  s4 = push(s4, 'a');
-  s4 = tap(s4, 'a', s4.beatAt);
-  s4 = tap(s4, 'b', s4.beatAt);
-  s4 = tick(s4, 1);
-  for (let i = 0; i < 3; i++) {
-    s4 = { ...s4, t: s4.beatAt };
-    s4 = tap(s4, 'a', s4.beatAt);
-    s4 = tick(s4, 1);
-  }
-  check('round still ends on normal end condition (3 slips)', s4.phase === 'result' && s4.won === false, { phase: s4.phase, won: s4.won, slips: s4.slips });
+  s = resolveBeat(s); // pending beat resolves normal; the pushed beat is now scheduled 0.7 sooner
+  const pushedClick = s.beatAt;
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s); // the pushed beat resolves
+  const normalInterval = s.beatAt - pushedClick;
+  check('the beat AFTER the pushed one runs at normal tempo', Math.abs(normalInterval - beatMs(actForBeat(s.beatIndex - 1).bpm)) < 1, { normalInterval, expected: beatMs(actForBeat(s.beatIndex - 1).bpm) });
 }
-
+{
+  // --- a pushed SLIP costs PUSH_SLIP_COST slips ---
+  let s = togethers(beginPulse(initPulse()), 3);
+  s = push(s, 'a');
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s); // pending beat resolves normal (streak 4)
+  s = tap(s, 'a', s.beatAt); // only one taps the pushed beat: a slip
+  s = resolveBeat(s); // resolve the pushed beat
+  check('a pushed slip costs PUSH_SLIP_COST slips', s.slips === PUSH_SLIP_COST, s.slips);
+  check('a pushed slip resets the streak', s.streak === 0, s.streak);
+  check('a pushed slip is recorded as a slip', s.history[s.history.length - 1].verdict === 'slip', s.history[s.history.length - 1].verdict);
+}
+{
+  // --- a skipped PUSHED beat pays the double's cost: +2 slips and a reset ---
+  let s = togethers(beginPulse(initPulse()), 3);
+  s = push(s, 'a');
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s); // pending beat: together (streak 4)
+  s = resolveBeat(s); // nobody taps the pushed beat: skipped
+  check('a skipped pushed beat costs PUSH_SLIP_COST slips', s.slips === PUSH_SLIP_COST, s.slips);
+  check('a skipped pushed beat resets the streak', s.streak === 0, s.streak);
+  check('the skipped pushed beat is recorded as skipped', s.history[s.history.length - 1].verdict === 'skipped', s.history[s.history.length - 1].verdict);
+}
+{
+  // --- an UNPUSHED skipped beat still costs nothing (normal beats unchanged) ---
+  let s = togethers(beginPulse(initPulse()), 3);
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s);
+  s = resolveBeat(s); // skipped, unpushed
+  check('an unpushed skipped beat costs no slips', s.slips === 0, s.slips);
+  check('an unpushed slip still costs exactly one', (() => {
+    let r = togethers(beginPulse(initPulse()), 1);
+    r = tap(r, 'a', r.beatAt);
+    r = resolveBeat(r); // slip (only a taps)
+    return r.slips === 1 && r.streak === 0;
+  })());
+}
+{
+  // --- one push per run: a second push is refused ---
+  let s = togethers(beginPulse(initPulse()), 3);
+  s = push(s, 'a');
+  const twice = push(s, 'b');
+  check('a second push in the same run is refused', twice === s, { changed: twice !== s });
+  check('the refusal leaves the armed push in place', s.nextIntervalMult === PUSH_INTERVAL_MULT && s.pushUsedThisRound === true);
+  const inResult = { ...s, phase: 'result' };
+  check('outside the run phase a push is refused', push(inResult, 'a') === inResult);
+}
+{
+  // --- a miss on the pushed beat still ends the run on the normal 3 slips ---
+  let s = togethers(beginPulse(initPulse()), 3);
+  s = push(s, 'a');
+  s = tap(s, 'a', s.beatAt);
+  s = resolveBeat(s); // pending beat: slip (only a) — unpushed, +1 slip
+  s = tap(s, 'a', s.beatAt);
+  s = resolveBeat(s); // pushed beat: slip — +2 slips -> 3 -> lost
+  check('pushed-miss slips end the run at MAX_SLIPS', s.phase === 'result' && s.won === false && s.slips === MAX_SLIPS, { phase: s.phase, won: s.won, slips: s.slips });
+}
+{
+  // --- the doubled gain counts toward GOAL_STREAK ---
+  let s = togethers(beginPulse(initPulse()), 10);
+  check('the window is open at a 10-streak', s.pushWindow === true, s.pushWindow);
+  s = push(s, 'a');
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s); // pending beat: +1 -> 11
+  check('the pending beat still scores +1 at an 11-streak', s.streak === 11 && s.phase === 'run', { streak: s.streak, phase: s.phase });
+  s = tap(s, 'a', s.beatAt);
+  s = tap(s, 'b', s.beatAt);
+  s = resolveBeat(s); // pushed beat: +2 -> 13 >= 12 = win
+  check('a pushed together carries the run to the goal', s.phase === 'result' && s.won === true && s.streak === 13, { phase: s.phase, won: s.won, streak: s.streak });
+  check('a win resets the push multipliers', s.nextIntervalMult === 1 && s.nextTogetherMult === 1);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
