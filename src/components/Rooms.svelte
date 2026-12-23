@@ -28,12 +28,17 @@
     onopen,
     store,
     transport = getTransport(),
+    gameFocus = '',
+    gameFocusNonce = 0,
   }: {
     /** open a room: the shell decides which game and which screen */
     onopen?: (code: string, game: string) => void;
     store?: KeyValueStore;
     /** defaults to the session's transport, so the list and the router can never disagree about where rooms live */
     transport?: Transport;
+    /** a hub game tile asking for the room picker; highlights this game id once per nonce */
+    gameFocus?: string;
+    gameFocusNonce?: number;
   } = $props();
 
   /** The web shell's store. A phone passes Capacitor Preferences in through `store`. */
@@ -383,6 +388,18 @@
   /** the game picker is open — a room's game is chosen once, when it is created */
   let choosing = $state(false);
   let pickerEl: HTMLDivElement | undefined = $state();
+  let lastFocusNonce = 0;
+  /** Hub tile shortcut: open the room picker and focus/highlight the requested game. */
+  $effect(() => {
+    if (!gameFocusNonce || gameFocusNonce === lastFocusNonce) return;
+    lastFocusNonce = gameFocusNonce;
+    choosing = true;
+    void tick().then(() => {
+      pickerEl?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const btn = pickerEl?.querySelector<HTMLButtonElement>(`[data-testid="rooms-new-${gameFocus}"]`);
+      btn?.focus({ preventScroll: true });
+    });
+  });
   /** Open the game picker and bring it fully into view: it renders at the bottom of the
       hub list, and a tap at its centre used to land on whatever covered the fold (sticky
       TOWER launcher / scrollport clip) until the page was scrolled by hand (S21 capture
@@ -639,6 +656,7 @@
       {#each TWO_PHONE_GAMES as g (g.id)}
         <button
           class="gamebtn"
+          class:picked={g.id === gameFocus}
           type="button"
           disabled={working}
           data-testid="rooms-new-{g.id}"
@@ -777,5 +795,6 @@
   .gamepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .gamepick .dim { grid-column: 1 / -1; }
   .gamebtn { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+  .gamebtn.picked { border-color: var(--ember); background: color-mix(in srgb, var(--ember) 12%, transparent); color: var(--ink); }
   .ghost.small { min-height: 44px; flex: 1 1 100%; }
 </style>

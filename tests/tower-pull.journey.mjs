@@ -51,6 +51,8 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+await page.getByTestId('games-tower').click();
+await page.getByTestId('tower-chooser-veil').waitFor({ state: 'visible', timeout: 3000 });
 await page.getByTestId('tower-mode-pull').click();
 await page.getByTestId('tower-veil').waitFor({ state: 'visible', timeout: 5000 });
 const totalBlocks = await page.locator('.tower-pull .block').count();

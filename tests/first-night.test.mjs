@@ -230,7 +230,7 @@ async function main() {
     ok('App unlocks wake lock when closing finishes', app.includes('endedNight'));
     const hub = await readFile(path.join(ROOT, 'src/components/GamesHub.svelte'), 'utf8');
     ok('GamesHub imports first-night helper', hub.includes('firstNightSuggestion'));
-    ok('GamesHub badges first-night suggestion', hub.includes('data-testid="games-first-night"') && hub.includes('class:first-pick'));
+    ok('GamesHub surfaces first-night suggestion as a Start here row', hub.includes('data-testid="games-first-night"') && hub.includes('class="start-here first-pick"') && !hub.includes('class="chip-badge"'));
     ok('GamesHub does not reorder realGames', /const realGames = \$derived\(rows\.filter\(\(g\) => g\.kind === 'minigame'\)\)/.test(hub));
     const reducerSrc = await readFile(path.join(ROOT, 'src/lib/reducer.ts'), 'utf8');
     ok('reducer first-night floor ignores seen cards', reducerSrc.includes('seen: started.night.seen ?? []'));

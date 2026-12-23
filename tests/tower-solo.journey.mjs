@@ -39,6 +39,8 @@ await page.evaluate(() => {
   };
   localStorage.setItem('ember.practice.v1', JSON.stringify({ version: 1, prompts: [prompt] }));
 });
+await page.getByTestId('games-tower').click();
+await page.getByTestId('tower-chooser-veil').waitFor({ state: 'visible', timeout: 3000 });
 await page.getByTestId('tower-mode-solo').click();
 await page.getByTestId('tower-solo-veil').waitFor({ state: 'visible', timeout: 5000 });
 

@@ -59,6 +59,7 @@
   const realGames = $derived(rows.filter((g) => g.kind === 'minigame'));
   /** D6: the first-night suggestion id, or null — never re-orders the roster */
   const firstNightPick = $derived(firstNightSuggestion(rows, firstNight));
+  const firstNightGame = $derived(rows.find((g) => g.id === firstNightPick) ?? null);
 
   const groups = [
     { id: 'closeness', label: 'Closeness' },
@@ -107,10 +108,19 @@
    */
   let room = $state<{ code: string; seat: Seat; client: RoomClient; game: string } | null>(null);
   let towerOpen = $state(false);
+  let towerChooserOpen = $state(false);
   let soloOpen = $state(false);
   let asyncOpen = $state(false);
   let gravOpen = $state(false);
+  let roomPickerFocus = $state('');
+  let roomPickerNonce = $state(0);
   let roomError = $state('');
+
+  /** Pulse is room-only: bring the room game picker into view with Pulse highlighted. */
+  function openPulsePicker() {
+    roomPickerFocus = 'pulse';
+    roomPickerNonce += 1;
+  }
 
   /** The deep link opens once, and only if this phone is actually in that room. */
   $effect(() => {
@@ -217,7 +227,7 @@
             Two phones need a room store this build doesn't have — the games here need nothing.
           </p>
         {/if}
-        <Rooms onopen={(code) => void openRoom(code)} />
+        <Rooms onopen={(code) => void openRoom(code)} gameFocus={roomPickerFocus} gameFocusNonce={roomPickerNonce} />
       </section>
 
       <!-- One grammar (round-5 #13): Shoot + Wheel are rack tiles like every other
@@ -228,6 +238,20 @@
              made effort indistinguishable from filler, and the couple had no way to tell which was which. -->
         <section>
           <h3>Games</h3>
+          {#if firstNightGame}
+            <!-- First-night suggestion: stay above the fold without re-ordering the roster. -->
+            <button
+              class="start-here first-pick"
+              type="button"
+              data-testid="games-first-night"
+              onclick={() => onplay(firstNightGame)}
+              title={firstNightGame.intro}
+            >
+              <span class="sh-label">Start here</span>
+              <span class="sh-name">{firstNightGame.name}</span>
+              <span class="sh-go" aria-hidden="true">→</span>
+            </button>
+          {/if}
           <div class="rack">
             <button class="game" onclick={onshoot} data-testid="games-shoot" data-game="shoot" style="--accent:{toneOf('shoot')}" title="Tap what you see. The camera is optional.">
               <span class="chip-mark" aria-hidden="true"><Icon name={iconOf('shoot')} size={46} /></span>
@@ -241,10 +265,22 @@
               <span class="chip-meta">you decide</span>
               <span class="chip-intro">It picks. It tells you what it picked.</span>
             </button>
+            <button class="game" type="button" onclick={() => (towerChooserOpen = true)} data-testid="games-tower" data-game="tower" style="--accent:var(--ember)" title="Tower Pull — four ways to play.">
+              <span class="chip-mark" aria-hidden="true"><Icon name="challenge" size={46} /></span>
+              <span class="chip-name">Tower Pull</span>
+              <span class="chip-meta">4 ways to play</span>
+              <span class="chip-intro">Pull a block. Build the night.</span>
+            </button>
+            <button class="game" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:var(--p2)" title="Pulse — two phones, one rhythm.">
+              <span class="chip-mark" aria-hidden="true"><Icon name="timer" size={46} /></span>
+              <span class="chip-name">Pulse</span>
+              <span class="chip-meta">two phones · room</span>
+              <span class="chip-intro">Tap together, beat by beat.</span>
+            </button>
             {#each realGames as g (g.id)}
-              <button class="game" class:first-pick={g.id === firstNightPick} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+              <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
                 <span class="chip-mark" aria-hidden="true"><Icon name={iconOf(g.id)} size={46} /></span>
-                <span class="chip-name">{g.name}{#if g.id === firstNightPick}<span class="chip-badge" data-testid="games-first-night">Start here</span>{/if}</span>
+                <span class="chip-name">{g.name}</span>
                 <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
                 <span class="chip-intro">{g.intro}</span>
               </button>
@@ -270,16 +306,6 @@
             </section>
           {/if}
         {/each}
-
-        <!-- Tower is a normal roster group, not a permanent footer: it scrolls with the
-             list so the first screen belongs to the games. Product names per ux-copy-rules. -->
-        <div class="tower-launch" role="group" aria-label="Tower games">
-          <span class="tower-head">Tower</span>
-          <button type="button" data-testid="tower-mode-pull" onclick={() => (towerOpen = true)}>Tower Pull <small>hot seat</small></button>
-          <button type="button" data-testid="tower-mode-solo" onclick={() => (soloOpen = true)}>Practice Tower <small>solo</small></button>
-          <button type="button" data-testid="tower-mode-async" onclick={() => (asyncOpen = true)}>Tower Pull — async <small>one device</small></button>
-          <button type="button" data-testid="tower-mode-gravity" onclick={() => (gravOpen = true)}>Gravity Tower <small>physics</small></button>
-        </div>
     </div>
   </section>
 
@@ -287,6 +313,37 @@
     <div class="hub-fade" aria-hidden="true"></div>
   {/if}
   </div>
+  {#if towerChooserOpen}
+    <div class="room-veil tower-chooser-veil" data-testid="tower-chooser-veil">
+      <div class="tower-chooser" role="dialog" aria-modal="true" aria-labelledby="tower-chooser-title">
+        <header class="tc-head">
+          <div>
+            <p class="tc-kicker">Tower Pull</p>
+            <h2 id="tower-chooser-title">Choose how to play</h2>
+          </div>
+          <button class="x" type="button" data-testid="tower-chooser-close" aria-label="Close Tower Pull modes" onclick={() => (towerChooserOpen = false)}>✕</button>
+        </header>
+        <div class="tower-modes">
+          <button type="button" data-testid="tower-mode-pull" onclick={() => { towerChooserOpen = false; towerOpen = true; }}>
+            <span class="tm-name">Tower Pull</span>
+            <span class="tm-desc">Hot seat — pass one phone back and forth.</span>
+          </button>
+          <button type="button" data-testid="tower-mode-solo" onclick={() => { towerChooserOpen = false; soloOpen = true; }}>
+            <span class="tm-name">Practice Tower</span>
+            <span class="tm-desc">Solo — learn the pull at your own pace.</span>
+          </button>
+          <button type="button" data-testid="tower-mode-async" onclick={() => { towerChooserOpen = false; asyncOpen = true; }}>
+            <span class="tm-name">Tower Pull — async</span>
+            <span class="tm-desc">One device — take your turn when you can.</span>
+          </button>
+          <button type="button" data-testid="tower-mode-gravity" onclick={() => { towerChooserOpen = false; gravOpen = true; }}>
+            <span class="tm-name">Gravity Tower</span>
+            <span class="tm-desc">Physics — drag blocks and let gravity settle them.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
       <TowerPull onclose={() => (towerOpen = false)} />
@@ -344,49 +401,6 @@
 </div>
 
 <style>
-  /* Tower table: a 2x2 grid on phones, one row of four when there is width. The old wrapping flex
-     row stacked all four pills (~230px at 360 CSS px with font_scale 1.3) and squeezed the roster
-     into a sliver where Signal/Cascade were cut mid-card (S23 audit 2026-12-22 V3). */
-  .tower-launch {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-    max-width: 760px;
-    margin-inline: auto;
-    padding: 8px 0 0;
-  }
-  @media (min-width: 720px) {
-    .tower-launch { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
-  .tower-head {
-    grid-column: 1 / -1;
-    text-align: center;
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-    font-weight: 800;
-  }
-  .tower-launch button small { font-size: 11px; color: var(--ink-dim); margin-left: 5px; font-weight: 500; }
-  .tower-launch button {
-    /* tap-targets CI (2026-12-16): measured 202x40 at 780x360 - pad-only sizing
-       fell under the 44px floor once the hub line-height squeezed. */
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0.35em 0.6em;
-    border-radius: 999px;
-    border: 1px solid var(--edge);
-    background: var(--glass);
-    color: inherit;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 12.5px;
-    line-height: 1.2;
-  }
   /* loopback builds: games first; the two-phones block (banner + rooms) sinks below them
      instead of eating the first screen (round-4 #1/#20). */
   .hub.loopback section[data-testid='hub-rooms'] { order: 10; }
@@ -440,9 +454,8 @@
     height: 24px;
   }
   /* The roster's scrolling body: the fade is anchored to the scrollport's bottom edge and
-     cues the remaining roster (including the Tower group) below. It used to be absolute
-     to .hub and sit behind the tower pills at the very bottom of the screen (S23 audit
-     2026-12-22 V3); the Tower group is now part of the scroll content, not a footer. */
+     cues the remaining roster below. It used to be absolute to .hub and sit behind the
+     old tower pills at the very bottom of the screen (S23 audit 2026-12-22 V3). */
   .hub-body {
     position: relative;
     flex: 1;
@@ -492,6 +505,27 @@
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 10px;
   }
+  .start-here {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid color-mix(in srgb, var(--ember) 48%, var(--edge));
+    background: color-mix(in srgb, var(--ember) 10%, var(--glass));
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .start-here:hover, .start-here:focus-visible { border-color: var(--ember); }
+  .start-here:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+  .sh-label { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
+  .sh-name { flex: 1; font-weight: 650; font-size: 14px; }
+  .sh-go { color: var(--ember); font-size: 16px; }
   .game {
     position: relative;
     overflow: hidden;
@@ -510,7 +544,6 @@
     text-align: left;
     transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
-  .game.first-pick { border-color: var(--ember); box-shadow: 0 0 20px color-mix(in srgb, var(--ember) 16%, transparent); }
   .chip-mark {
     position: absolute;
     right: 6px;
@@ -522,20 +555,6 @@
     transform: rotate(-8deg);
   }
   .chip-name, .chip-meta, .chip-intro { position: relative; z-index: 1; }
-  .chip-badge {
-    display: inline-block;
-    margin-left: 8px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
-    background: color-mix(in srgb, var(--ember) 14%, transparent);
-    color: var(--ember);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    vertical-align: middle;
-  }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.97); }
   .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
@@ -543,6 +562,42 @@
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
   .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }
 
+  .tower-chooser-veil { display: flex; }
+  .tower-chooser {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+    padding: clamp(16px, 3vmin, 32px);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .tc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .tc-kicker { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ember); }
+  .tc-head h2 { margin: 0; font-size: clamp(22px, 4vmin, 34px); letter-spacing: -0.01em; }
+  .tower-modes { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 720px) { .tower-modes { grid-template-columns: 1fr 1fr; } }
+  .tower-modes button {
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    border: 1px solid color-mix(in srgb, var(--ember) 24%, var(--edge));
+    background:
+      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ember) 16%, transparent), transparent 66%),
+      var(--glass);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tower-modes button:hover, .tower-modes button:focus-visible { border-color: var(--ember); }
+  .tower-modes button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+  .tm-name { font-weight: 700; font-size: 15px; }
+  .tm-desc { font-size: 12px; line-height: 1.35; color: var(--ink-dim); }
   .room-veil {
     position: absolute;
     inset: 0;
@@ -581,11 +636,16 @@
     .game { min-height: 44px; padding: 6px 10px; gap: 0; }
     .chip-name { font-size: 13.5px; }
     .chip-meta { font-size: 10.5px; }
-    .chip-badge { font-size: 10px; margin-left: 5px; padding: 0 5px; }
     .chip-intro { display: none; }
     .hub-fade { height: 22px; }
-    .tower-launch { padding-top: 4px; gap: 4px 6px; }
-    .tower-head { font-size: 10px; }
-    .tower-launch button { padding: 0.2em 0.5em; font-size: 11.5px; }
+    .start-here { margin-bottom: 6px; padding: 6px 10px; }
+    .sh-label { font-size: 9.5px; }
+    .sh-name { font-size: 12.5px; }
+    .tower-chooser { padding: 10px 14px; gap: 10px; }
+    .tc-head h2 { font-size: 20px; }
+    .tower-modes { gap: 8px; }
+    .tower-modes button { min-height: 52px; padding: 8px 12px; }
+    .tm-name { font-size: 14px; }
+    .tm-desc { font-size: 11px; }
   }
 </style>

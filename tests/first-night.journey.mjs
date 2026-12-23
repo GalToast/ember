@@ -87,25 +87,25 @@ try {
   const persistedBefore = await readJson(page, 'ember.v1');
   check('no night logged before END', (persistedBefore?.nights?.length ?? 0) === 0, JSON.stringify(persistedBefore?.nights?.length));
 
-  // ---- 4. first-night hub: Cascade badged "Start here", roster not reordered ----
+  // ---- 4. first-night hub: Start here row for Cascade, roster not reordered ----
   await page.getByTestId('games-open').click();
   await page.getByTestId('games-hub').waitFor({ state: 'visible', timeout: 15000 });
   const hub = await page.evaluate(() => {
     const tiles = [...document.querySelectorAll('[data-testid^="games-game-"]')];
-    const badge = document.querySelector('[data-testid="games-first-night"]');
-    const badgeTile = badge ? badge.closest('[data-testid^="games-game-"]')?.getAttribute('data-testid') || '' : '';
+    const hero = document.querySelector('[data-testid="games-first-night"]');
     return {
       tileCount: tiles.length,
-      badgeCount: document.querySelectorAll('[data-testid="games-first-night"]').length,
-      badge: badge ? (badge.textContent || '').trim() : null,
-      badgeTile,
+      heroCount: document.querySelectorAll('[data-testid="games-first-night"]').length,
+      heroText: hero ? (hero.textContent || '').replace(/\s+/g, ' ').trim() : null,
+      heroTile: hero ? (hero.closest('[data-testid^="games-game-"]')?.getAttribute('data-testid') || '') : '',
       firstPicks: [...document.querySelectorAll('.first-pick')].map((el) => el.getAttribute('data-testid') || ''),
+      cascadeBadge: !!document.querySelector('[data-testid="games-game-cascade"] .chip-badge'),
     };
   });
   check('hub roster is 9 games-game-* tiles', hub.tileCount === 9, String(hub.tileCount));
-  check('exactly one first-night badge reading "Start here"', hub.badgeCount === 1 && hub.badge === 'Start here', JSON.stringify(hub));
-  check('the badge sits on Cascade', hub.badgeTile === 'games-game-cascade', hub.badgeTile);
-  check('Cascade is the only first-pick tile', hub.firstPicks.length === 1 && hub.firstPicks[0] === 'games-game-cascade', JSON.stringify(hub.firstPicks));
+  check('exactly one Start here row naming Cascade', hub.heroCount === 1 && !!hub.heroText && /Start here/i.test(hub.heroText) && /Cascade/i.test(hub.heroText), JSON.stringify(hub));
+  check('Start here is a separate row, not a badge on a roster tile', hub.heroTile === '' && !hub.cascadeBadge, JSON.stringify(hub));
+  check('Start here is the only first-pick control', hub.firstPicks.length === 1 && hub.firstPicks[0] === 'games-first-night', JSON.stringify(hub.firstPicks));
 
   await page.getByTestId('games-game-cascade').click();
   await page.getByTestId('cascade').waitFor({ state: 'visible', timeout: 15000 });

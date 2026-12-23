@@ -86,43 +86,54 @@ async function assertHubLayout(page, errors, tag) {
   const r = await rosterState(page);
   check(`[${tag}] roster is 9 games-game-* tiles, no anchor`, r.count === 9 && !r.anchor,
     `count=${r.count} anchor=${r.anchor} ids=${r.ids}`);
-  check(`[${tag}] Shoot+Wheel intros use .chip-intro (11 total)`, r.intros === 11, `intros=${r.intros}`);
+  check(`[${tag}] hub intros use .chip-intro (13 total: Shoot+Wheel+Tower+Pulse+9 roster)`, r.intros === 13, `intros=${r.intros}`);
   const bad = await introViolations(page);
   check(`[${tag}] every .chip-intro unclamped & fully visible`, bad.length === 0, bad.slice(0, 5).join('; '));
-  // S23 audit 2026-12-22 V3: the tower launcher is a compact grid (at most 2 rows on phones) so the
-  // roster keeps its scrollport, its labels fit, and the "more below" fade hugs the scrollport.
-  const tower = await page.evaluate(() => {
-    const launch = document.querySelector('.tower-launch');
+  const layout = await page.evaluate(() => {
     const scroll = document.querySelector('.hub-scroll');
     const fade = document.querySelector('.hub-fade');
-    if (!launch || !scroll) return null;
-    const lr = launch.getBoundingClientRect();
+    const tower = document.querySelector('[data-testid="games-tower"]');
+    const pulse = document.querySelector('[data-testid="games-pulse"]');
+    const shoot = document.querySelector('[data-testid="games-shoot"]');
+    if (!scroll || !tower || !pulse || !shoot) return null;
     const sr = scroll.getBoundingClientRect();
-    const btns = [...launch.querySelectorAll('button')].map((b) => {
-      const br = b.getBoundingClientRect();
-      return { t: b.textContent.trim(), h: Math.round(br.height), w: Math.round(br.width), x: Math.round(br.x), over: b.scrollWidth - b.clientWidth };
-    });
     return {
-      launchH: Math.round(lr.height), scrollH: Math.round(sr.height), btns,
-      inScroll: scroll.contains(launch), labels: btns.map((b) => b.t),
+      inScroll: scroll.contains(tower) && scroll.contains(pulse),
+      sameSection: tower.closest('section') === shoot.closest('section') && pulse.closest('section') === shoot.closest('section'),
+      scrollH: Math.round(sr.height),
       fadeBottom: fade ? Math.round(fade.getBoundingClientRect().bottom) : null,
-      scrollBottom: Math.round(sr.bottom), vw: innerWidth,
+      scrollBottom: Math.round(sr.bottom),
+      vw: innerWidth,
+      legacyFooter: !!document.querySelector('.tower-launch'),
     };
   });
-  const phoneTag = !!tower && tower.vw <= 480;
-  check(`[${tag}] tower launcher is inside the scrollable roster (not a permanent footer)`,
-    !!tower && tower.inScroll === true, JSON.stringify(tower && { inScroll: tower.inScroll }));
-  check(`[${tag}] tower launcher uses product names`,
-    !!tower && ['Tower Pull', 'Practice Tower', 'Tower Pull — async', 'Gravity Tower'].every((n, i) => (tower.labels?.[i] || '').startsWith(n)),
-    JSON.stringify(tower && tower.labels));
-  check(`[${tag}] tower launcher is a compact grid (<= 2 rows on phones)`, !!tower && tower.launchH <= (phoneTag ? 150 : 84),
-    JSON.stringify(tower && { launchH: tower.launchH, vw: tower.vw }));
-  check(`[${tag}] tower buttons fit their labels and the viewport`,
-    !!tower && tower.btns.length === 4 && tower.btns.every((b) => b.over <= 1 && b.x >= 0 && b.x + b.w <= tower.vw + 1),
-    JSON.stringify(tower && tower.btns));
-  check(`[${tag}] roster scrollport has a usable phone/desktop height`, !!tower && tower.scrollH >= (phoneTag ? 420 : 480), `scrollH=${tower && tower.scrollH}`);
-  check(`[${tag}] more-below fade hugs the scrollport bottom`, !!tower && (tower.fadeBottom === null || Math.abs(tower.fadeBottom - tower.scrollBottom) <= 2),
-    JSON.stringify(tower && { fadeBottom: tower.fadeBottom, scrollBottom: tower.scrollBottom }));
+  const phoneTag = !!layout && layout.vw <= 480;
+  check(`[${tag}] Tower + Pulse are first-class Games-grid tiles (no legacy tower footer)`,
+    !!layout && layout.inScroll && layout.sameSection && !layout.legacyFooter, JSON.stringify(layout));
+  check(`[${tag}] roster scrollport has a usable phone/desktop height`, !!layout && layout.scrollH >= (phoneTag ? 420 : 480), `scrollH=${layout && layout.scrollH}`);
+  check(`[${tag}] more-below fade hugs the scrollport bottom`, !!layout && (layout.fadeBottom === null || Math.abs(layout.fadeBottom - layout.scrollBottom) <= 2),
+    JSON.stringify(layout && { fadeBottom: layout.fadeBottom, scrollBottom: layout.scrollBottom }));
+
+  // Tower card opens a mode chooser; all four product names are real controls that fit.
+  await page.getByTestId('games-tower').click();
+  await page.getByTestId('tower-chooser-veil').waitFor({ state: 'visible', timeout: 3000 });
+  const chooser = await page.evaluate(() => {
+    const btns = [...document.querySelectorAll('.tower-modes button')].map((b) => {
+      const br = b.getBoundingClientRect();
+      return { t: b.textContent.replace(/\s+/g, ' ').trim(), h: Math.round(br.height), w: Math.round(br.width), x: Math.round(br.x), over: b.scrollWidth - b.clientWidth };
+    });
+    const close = document.querySelector('[data-testid="tower-chooser-close"]')?.getBoundingClientRect();
+    return { btns, vw: innerWidth, close: close ? { h: Math.round(close.height), w: Math.round(close.width) } : null };
+  });
+  const names = ['Tower Pull', 'Practice Tower', 'Tower Pull — async', 'Gravity Tower'];
+  check(`[${tag}] Tower mode chooser opens with 4 product-named modes`,
+    chooser.btns.length === 4 && names.every((n, i) => chooser.btns[i].t.startsWith(n)), JSON.stringify(chooser.btns.map((b) => b.t)));
+  check(`[${tag}] Tower mode buttons and close hit the 44px floor and fit viewport`,
+    chooser.btns.every((b) => b.h >= 44 && b.over <= 1 && b.x >= 0 && b.x + b.w <= chooser.vw + 1) && !!chooser.close && chooser.close.h >= 44 && chooser.close.w >= 44,
+    JSON.stringify(chooser));
+  await page.getByTestId('tower-chooser-close').click();
+  check(`[${tag}] Tower chooser closes back to the hub`,
+    (await page.getByTestId('tower-chooser-veil').count()) === 0 && (await page.getByTestId('games-hub').count()) === 1);
   check(`[${tag}] no page errors during layout checks`, errors.length === 0, errors[0] || '');
 }
 
@@ -158,6 +169,37 @@ async function assertHubLayout(page, errors, tag) {
     (tileCopy.shootMeta.join(' ').match(/camera (is )?optional/g) || []).length === 1, JSON.stringify(tileCopy.shootMeta));
   check('Wheel copy is not duplicated between meta and intro',
     (tileCopy.wheelMeta.join(' ').match(/you decide/g) || []).length === 1, JSON.stringify(tileCopy.wheelMeta));
+
+  // Start-here is a single row above the roster, not a badge buried on the 6th tile.
+  const startHere = page.getByTestId('games-first-night');
+  check('first-night Start here row is present once', (await startHere.count()) === 1);
+  const hero = await page.evaluate(() => {
+    const s = document.querySelector('[data-testid="games-first-night"]');
+    const cascade = document.querySelector('[data-testid="games-game-cascade"]');
+    if (!s) return null;
+    const r = s.getBoundingClientRect();
+    return {
+      text: s.textContent.replace(/\s+/g, ' ').trim(),
+      h: Math.round(r.height), w: Math.round(r.width),
+      tileBadge: !!(cascade && cascade.querySelector('.chip-badge')),
+    };
+  });
+  check('Start here points at Cascade without re-badging its roster tile',
+    !!hero && /start here/i.test(hero.text) && /cascade/i.test(hero.text) && !hero.tileBadge, JSON.stringify(hero));
+  check('Start here row is a full-width >=44px control',
+    !!hero && hero.h >= 44 && hero.w > 200, JSON.stringify(hero));
+
+  // Pulse parity: clicking the hub tile opens the room game picker with Pulse highlighted.
+  await page.getByTestId('games-pulse').click();
+  await page.getByTestId('rooms-gamepick').waitFor({ state: 'visible', timeout: 3000 });
+  const pulsePick = await page.evaluate(() => {
+    const btn = document.querySelector('[data-testid="rooms-new-pulse"]');
+    return { present: !!btn, picked: !!btn?.classList.contains('picked'), focused: document.activeElement === btn };
+  });
+  check('Pulse tile opens the room picker with Pulse highlighted/focused',
+    pulsePick.present && pulsePick.picked && pulsePick.focused, JSON.stringify(pulsePick));
+  await page.getByTestId('rooms-new-cancel').click();
+  check('room game picker cancels back to hub', (await page.getByTestId('rooms-gamepick').count()) === 0);
 
   // --- X3 behavior assertions migrated from games-frame-contract ---
   // the hub renders every roster row EXCEPT closingRitual games (anchor is

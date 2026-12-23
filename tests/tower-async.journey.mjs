@@ -50,6 +50,8 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+await page.getByTestId('games-tower').click();
+await page.getByTestId('tower-chooser-veil').waitFor({ state: 'visible', timeout: 3000 });
 await page.getByTestId('tower-mode-async').click();
 await page.getByTestId('tower-async-veil').waitFor({ state: 'visible', timeout: 5000 });
 check('async veil opens empty', (await turnText()).includes('No tower yet'));

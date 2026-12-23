@@ -47,6 +47,8 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
 await page.getByTestId('games-open').click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+await page.getByTestId('games-tower').click();
+await page.getByTestId('tower-chooser-veil').waitFor({ state: 'visible', timeout: 3000 });
 await page.getByTestId('tower-mode-gravity').click();
 await page.getByTestId('tower-grav-veil').waitFor({ state: 'visible', timeout: 8000 });
 check('gravity veil opens, canvas present', (await page.locator('.tower-physics .tower-canvas').count()) === 1);
