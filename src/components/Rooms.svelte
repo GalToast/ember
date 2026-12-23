@@ -358,7 +358,10 @@
       await persist({
         code,
         seat,
-        cursor: pull.head,
+        // Start at cursor 0: a phone joining with the code must replay the room's
+        // existing history. Storing pull.head made the joiner skip every earlier
+        // event, so async surfaces opened with an empty log (device smoke 2026-12-23).
+        cursor: 0,
         turn: pull.turn,
         // the game comes from the ROOM: a joiner cannot know what they are joining otherwise
         game: pull.game || 'unknown',

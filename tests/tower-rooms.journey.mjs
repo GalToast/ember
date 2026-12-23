@@ -2,9 +2,11 @@
  * Tower Pull async — two phones, one room store (rooms mode).
  *
  * Phone A creates a 'tower-async' room from the picker, starts the tower and
- * pulls a block. Phone B joins by deep link (?room=CODE), sees the same log,
- * and pulls back. Store-assigned seq + catchUp pulls are the wire; the UI
- * only ever replays. Needs a room-bound build (VITE_ROOMS_URL) + live store:
+ * pulls a block. Phone B joins by entering the four-letter code (the Join
+ * button path — regression: cursor used to start at pull.head, skipping the
+ * room's existing events), sees the same log, and pulls back. Store-assigned
+ * seq + catchUp pulls are the wire; the UI only ever replays. Needs a
+ * room-bound build (VITE_ROOMS_URL) + live store:
  *   VITE_ROOMS_URL=http://127.0.0.1:8891 node node_modules/vite/bin/vite.js build
  *   BASE=http://127.0.0.1:5223 node tests/tower-rooms.journey.mjs
  */
@@ -86,24 +88,18 @@ await waitTurn(A.page, 'Waiting for').catch(() => {});
 const aAfter = await turnOf(A.page);
 check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
 
-// ---- phone B: deep-link join, sees A's log, pulls back ----------------------
+// ---- phone B: Join-by-code path (the Rooms Join button), sees A's log, pulls back ----
+// This is the path a partner uses on a phone that does not have the deep link: enter the
+// four-letter code and tap Join. It must replay the room's existing history (cursor 0),
+// not start at the current head and show an empty tower.
 const B = await openPhone();
-await B.page.goto(`${BASE}/?room=${code}&nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
+await B.page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(B.page);
-// CI runners are ~10x slower than this box (101s vs 11s for this suite), so a 15s
-// deep-link wait expires there and the hub fallback below must be tolerant too -
-// the old uncaught 10s wait is what crashed the deploy. Every wait is now bounded
-// and caught; the check() after the block is the real assertion.
+await B.page.getByTestId('games-open').click().catch(() => {});
+await B.page.getByTestId('games-hub').waitFor({ timeout: 20000 });
+await B.page.getByTestId('rooms-code').fill(code);
+await B.page.getByTestId('rooms-join').click();
 await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
-if ((await B.page.locator('.tower-async').count()) === 0) {
-  // deep link may land on hub list first; open the room from there
-  await B.page.getByTestId('games-open').click().catch(() => {});
-  await B.page.getByTestId('games-hub').waitFor({ timeout: 30000 }).catch(() => {});
-  const roomRow = B.page.locator(`[data-testid="room-open-${code}"]`);
-  await roomRow.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
-  await roomRow.click().catch(() => {});
-  await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 30000 }).catch(() => {});
-}
 check('B: landed in the tower', (await B.page.locator('.tower-async').count()) > 0);
 check('B: joins and sees the tower (54 blocks)', (await B.page.locator('.tower-async .block').count()) === 54);
 await waitTurn(B.page, 'Your move').catch(() => {});
