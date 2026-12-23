@@ -316,11 +316,11 @@ async function auditFocus(page, tag, hard) {
     await page.waitForTimeout(300);
     surfaces.hub = await measure('hub');
     // X3 behavior migration (next-50 #41): thread geometry identity across surfaces.
-    const threadGeom = async (label) => page.evaluate(() => {
+    const threadGeom = async (label) => page.evaluate((label) => {
       const t = document.querySelector('[data-testid="ember-thread"]');
       const line = t?.querySelector('.ethread-line');
       return { label, present: !!t, d: line ? line.getAttribute('d') : null };
-    });
+    }, label);
     surfaces.threadGeom = { hub: await threadGeom('hub') };
     await shot('hub');
     surfaces.hubFocus = await auditFocus(page, `${vp.name} hub`, hard);

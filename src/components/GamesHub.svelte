@@ -17,6 +17,7 @@
   // and it wakes when you reach for a game — pointer or keyboard, the same response.
 
   import Icon from './Icon.svelte';
+  import type { IconName } from './Icon.svelte';
   import Rooms from './Rooms.svelte';
   import { isLoopback } from '../lib/net/session';
   import SignalRoom from './SignalRoom.svelte';
@@ -67,6 +68,21 @@
 
   const byGroup = (id: string) => rows.filter((g) => g.group === id);
   const span = (s: number) => (s >= 60 ? `${Math.round(s / 60)} min` : `${s}s`);
+
+  // Game identity marks (no invented colours: every tone is a shared token). These are
+  // decorative, pointer-transparent watermarks behind the readable tile copy.
+  const GAME_ICON: Record<string, IconName> = {
+    shoot: 'target', wheel: 'flame', life: 'heart', 'blind-draw': 'target',
+    signal: 'volume', cascade: 'challenge', trade: 'request', 'hot-cold': 'flame',
+    stack: 'challenge', 'compliment-rally': 'truth', 'hold-thought': 'timer',
+  };
+  const GAME_TONE: Record<string, string> = {
+    shoot: 'var(--ember)', wheel: 'var(--p2)', life: 'var(--p2)', 'blind-draw': 'var(--p1)',
+    signal: 'var(--p1)', cascade: 'var(--ember)', trade: 'var(--p2)', 'hot-cold': 'var(--ember)',
+    stack: 'var(--p1)', 'compliment-rally': 'var(--p2)', 'hold-thought': 'var(--p1)',
+  };
+  const iconOf = (id: string): IconName => GAME_ICON[id] ?? 'heart';
+  const toneOf = (id: string): string => GAME_TONE[id] ?? 'var(--ember)';
 
   // The thread's energy: resting when you arrive, awake while you are reaching for
   // something. The hub is handed no heat/turn/timer (App.svelte passes only the four
@@ -213,18 +229,21 @@
         <section>
           <h3>Games</h3>
           <div class="rack">
-            <button class="game" onclick={onshoot} data-testid="games-shoot" title="Tap what you see. The camera is optional.">
+            <button class="game" onclick={onshoot} data-testid="games-shoot" data-game="shoot" style="--accent:{toneOf('shoot')}" title="Tap what you see. The camera is optional.">
+              <span class="chip-mark" aria-hidden="true"><Icon name={iconOf('shoot')} size={46} /></span>
               <span class="chip-name">Shoot</span>
               <span class="chip-meta">camera optional</span>
-              <span class="chip-intro">Tap what you see. The camera is optional.</span>
+              <span class="chip-intro">Tap what you see.</span>
             </button>
-            <button class="game" onclick={onwheel} data-testid="games-wheel" title="It picks. It tells you what it picked. You decide.">
+            <button class="game" onclick={onwheel} data-testid="games-wheel" data-game="wheel" style="--accent:{toneOf('wheel')}" title="It picks. It tells you what it picked. You decide.">
+              <span class="chip-mark" aria-hidden="true"><Icon name={iconOf('wheel')} size={46} /></span>
               <span class="chip-name">Spin the wheel</span>
               <span class="chip-meta">you decide</span>
-              <span class="chip-intro">It picks. It tells you what it picked. You decide.</span>
+              <span class="chip-intro">It picks. It tells you what it picked.</span>
             </button>
             {#each realGames as g (g.id)}
-              <button class="game" class:first-pick={g.id === firstNightPick} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
+              <button class="game" class:first-pick={g.id === firstNightPick} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                <span class="chip-mark" aria-hidden="true"><Icon name={iconOf(g.id)} size={46} /></span>
                 <span class="chip-name">{g.name}{#if g.id === firstNightPick}<span class="chip-badge" data-testid="games-first-night">Start here</span>{/if}</span>
                 <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
                 <span class="chip-intro">{g.intro}</span>
@@ -240,7 +259,8 @@
               <h3>{group.label}</h3>
               <div class="rack">
                 {#each prompts as g (g.id)}
-                  <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} title={g.intro}>
+                  <button class="game" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                    <span class="chip-mark" aria-hidden="true"><Icon name={iconOf(g.id)} size={46} /></span>
                     <span class="chip-name">{g.name}</span>
                     <span class="chip-meta">{span(g.seconds)}{twoPhoneLabel(g.id)}</span>
                     <span class="chip-intro">{g.intro}</span>
@@ -250,22 +270,22 @@
             </section>
           {/if}
         {/each}
+
+        <!-- Tower is a normal roster group, not a permanent footer: it scrolls with the
+             list so the first screen belongs to the games. Product names per ux-copy-rules. -->
+        <div class="tower-launch" role="group" aria-label="Tower games">
+          <span class="tower-head">Tower</span>
+          <button type="button" data-testid="tower-mode-pull" onclick={() => (towerOpen = true)}>Tower Pull <small>hot seat</small></button>
+          <button type="button" data-testid="tower-mode-solo" onclick={() => (soloOpen = true)}>Practice Tower <small>solo</small></button>
+          <button type="button" data-testid="tower-mode-async" onclick={() => (asyncOpen = true)}>Tower Pull — async <small>one device</small></button>
+          <button type="button" data-testid="tower-mode-gravity" onclick={() => (gravOpen = true)}>Gravity Tower <small>physics</small></button>
+        </div>
     </div>
   </section>
 
   {#if moreBelow}
     <div class="hub-fade" aria-hidden="true"></div>
   {/if}
-  </div>
-
-  <!-- Tower table: four modes of ONE game, grouped under a label so they read as
-       variants rather than four unrelated games (UI audit 2026-12-22). -->
-  <div class="tower-launch" role="group" aria-label="Tower games">
-    <span class="tower-head">Tower</span>
-    <button type="button" onclick={() => (towerOpen = true)}>Pull <small>hot seat</small></button>
-    <button type="button" onclick={() => (soloOpen = true)}>Practice <small>solo</small></button>
-    <button type="button" onclick={() => (asyncOpen = true)}>Async <small>one device</small></button>
-    <button type="button" onclick={() => (gravOpen = true)}>Gravity <small>physics</small></button>
   </div>
   {#if towerOpen}
     <div class="room-veil" data-testid="tower-veil">
@@ -419,9 +439,10 @@
     margin: 2px auto 0;
     height: 24px;
   }
-  /* The roster's scrolling body: the fade is anchored to the scrollport's bottom edge, directly
-     above the tower launcher. It used to be absolute to .hub, so it sat behind the tower pills at
-     the very bottom of the screen and the roster's clip line had no cue (S23 audit 2026-12-22 V3). */
+  /* The roster's scrolling body: the fade is anchored to the scrollport's bottom edge and
+     cues the remaining roster (including the Tower group) below. It used to be absolute
+     to .hub and sit behind the tower pills at the very bottom of the screen (S23 audit
+     2026-12-22 V3); the Tower group is now part of the scroll content, not a footer. */
   .hub-body {
     position: relative;
     flex: 1;
@@ -472,20 +493,35 @@
     gap: 10px;
   }
   .game {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-height: 52px;
     padding: 10px 14px;
     border-radius: var(--r-md);
-    background: var(--glass);
-    border: 1px solid var(--edge);
+    background:
+      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent, var(--ember)) 18%, transparent), transparent 66%),
+      var(--glass);
+    border: 1px solid color-mix(in srgb, var(--accent, var(--ember)) 24%, var(--edge));
     color: var(--ink);
     cursor: pointer;
     text-align: left;
     transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
-  .game.first-pick { border-color: var(--ember); }
+  .game.first-pick { border-color: var(--ember); box-shadow: 0 0 20px color-mix(in srgb, var(--ember) 16%, transparent); }
+  .chip-mark {
+    position: absolute;
+    right: 6px;
+    bottom: 4px;
+    color: var(--accent, var(--ember));
+    opacity: 0.16;
+    pointer-events: none;
+    z-index: 0;
+    transform: rotate(-8deg);
+  }
+  .chip-name, .chip-meta, .chip-intro { position: relative; z-index: 1; }
   .chip-badge {
     display: inline-block;
     margin-left: 8px;
