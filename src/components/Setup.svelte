@@ -255,21 +255,21 @@
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   <!-- The secondary entries keep every handler and testid but sit in a two-column grid, so the fold ends after Start. -->
   <div class="more" data-testid="more">
-    <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
+    <button class="browse-btn" onclick={onGames} data-testid="games-open" aria-label="Play a game" title="spin the wheel, shoot, and play the closeness games">
       <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
-    <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
+    <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" aria-label="Browse decks" title="flip through any deck without starting a night">
       <Icon name="truth" size={15} /> <span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
-    <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
+    <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" aria-label="Pass the phone" title="pass-the-phone: private cards each player reads alone">
       <Icon name="skip" size={15} /> <span class="blbl">Pass the phone</span><span class="bsm">Pass</span>
     </button>
-    <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
+    <button class="browse-btn" onclick={onCustom} data-testid="custom-open" aria-label="Write a card" title="write your own cards — dealt into every mode">
       <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
     </button>
-    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><span class="blbl">the record</span><span class="bsm">Record</span></button>
-    <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
-      <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
+    <button class="browse-btn" onclick={onRecord} data-testid="record-open" aria-label="The record" title="what you two have kept: counted, never scored"><Icon name="topic" size={15} /><span class="blbl">the record</span><span class="bsm">Record</span></button>
+    <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" aria-label="Privacy and data" title="export, import, or delete everything Ember stores">
+      <Icon name="warning" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
     <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" aria-label={seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
       <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
@@ -452,7 +452,7 @@
     .wrap { gap: 6px; padding-block: 9px; }
     .more { gap: 5px; }
     .browse-btn { padding: 8px 9px; font-size: 11.5px; min-height: 44px; }
-    .browse-btn :global(svg) { display: none; }
+    /* only where the text label shows; the <=430px dock is icon-only */
   }
   .browse-btn:active { transform: scale(0.96); }
   .browse-btn:hover { color: var(--ink); border-color: var(--edge-strong); }
@@ -557,5 +557,18 @@
       mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
     .more > .browse-btn { scroll-snap-align: start; }
+  }
+  /* 2026-12-23 home/dock redesign - LAST in the cascade on purpose: seven text entries
+     wrapped to two rows and the second row sat off-screen at 1.3. One row of 44px icon
+     targets keeps every entry and every name (aria-label) without the text wall:
+     7*44 + 6*4 = 332 <= 358 at 390px. */
+  @media (max-width: 430px) {
+    /* 23px still over at 390x844 @1.3 after the one-row dock: five 12px gaps -> 8px
+       (-20) and no dock top margin (-6) makes the setup fit without scroll. */
+    .wrap { gap: 6px; padding-block: 6px; }
+    .more { margin-top: 0; }
+    .more { flex-wrap: nowrap; gap: 4px; justify-content: center; }
+    .more > .browse-btn { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+    .more > .browse-btn .blbl, .more > .browse-btn .bsm { display: none; }
   }
 </style>
