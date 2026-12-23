@@ -86,9 +86,4 @@
   .kept-chip.picked { border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember-soft) 28%, transparent); font-weight: 700; }
   .keeper-line { font-size: 11.5px; margin: 2px 0 0; }
   .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
-  /* App's scoped .btn.primary rule cannot cross this component boundary. */
-  .btn.primary {
-    background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%); border-color: transparent;
-    box-shadow: 0 10px 30px var(--glow-warm); color: var(--ink);
-  }
 </style>
