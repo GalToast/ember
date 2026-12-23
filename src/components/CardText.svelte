@@ -75,9 +75,14 @@
        (device 2026-12-22: "thunderstorm-and-candles" split as "thunderstor|m-and-"). */
     hyphens: auto;
     width: 100%;
+    /* Centre the prompt in its scroll box when there is room; auto margins collapse
+       to 0 under overflow, so nothing becomes unreachable (card-fit middle-band pin). */
+    margin-block: auto;
   }
   .textscroll {
     position: relative;
+    display: flex;
+    flex-direction: column;
     /* explicit: residual overflow (below the fit floor) must stay touch-scrollable
        even though .card sets touch-action:none for swipe capture (S23 clip frame) */
     touch-action: pan-y;

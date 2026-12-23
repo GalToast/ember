@@ -378,7 +378,11 @@
 <style>
   .card {
     position: relative;
-    width: min(92vw, 68vmin);
+    /* 2026-12-23 card audit: 68vmin strangled the portrait card to 265px on a 390px phone
+       (a third of the width unused) while the prompt hid 74px at 1.3. Measured at 390x844 @1.3:
+       265px -> prompt 205/279, speak 119/155; 359px -> prompt 216/216, speak 108/108, 8 -> 6
+       lines. The landscape block below keeps its own long-axis width. */
+    width: min(92vw, 520px);
     /* Height-capped so it can never outgrow .cardzone (defect 5); the inner .text absorbs the
        slack and scrolls, everything else stays fixed. */
     max-height: 100%;
