@@ -1181,8 +1181,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .rel-h { margin: 0; font-size: 12px; text-align: center; }
   .icon-btn {
     margin-left: auto;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     display: grid;
     place-items: center;
@@ -1204,7 +1204,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: currentColor;
     opacity: 0.85;
   }
-  .icon-btn { position: relative; width: auto; min-width: 44px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
+  .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
   .icon-btn.end { margin-left: 0; color: var(--ink-dim); }
   .icon-btn.end.armed { color: var(--ink); border-color: var(--edge-strong); }
