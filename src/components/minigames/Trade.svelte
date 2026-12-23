@@ -160,7 +160,7 @@
     </div>
 
     <button class="primary mg-primary" type="button" data-testid="trade-open" onclick={() => (g = openNegotiation(g))}>
-      {sameTop(g) ? 'You picked the same — play it' : 'Start talking (60s)'}
+      {sameTop(g) ? 'You picked the same — play it' : `Start talking (${Math.ceil(act.clockMs / 1000)}s)`}
     </button>
 
     {#if sameTop(g)}
