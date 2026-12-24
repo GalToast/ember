@@ -193,8 +193,6 @@
   .band {
     flex: 0 0 auto;
     width: 100%;
-    /* the letterbox budget: never more than a third of the card, never less than a hint */
-    height: clamp(72px, 26%, 200px);
     display: grid;
     place-items: center;
     overflow: hidden;
@@ -211,13 +209,11 @@
   }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
-  .band.motif { height: clamp(56px, 14%, 120px); }
   /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
      cards, so it earns presence: stronger opacity + a slow breathe. Drift animates the
      standalone `translate` property so it composes with the hash transform (scaleX/rotate)
      instead of replacing it. Text-heavy cards (compact from Card sizeClass sm/xs) collapse
      the band so the prompt keeps the room. */
-  .band.motif.compact { height: clamp(40px, 9%, 72px); }
   /* ── card-art treatment (staged art only) ──────────────────────────────
      Full-width at the image's real aspect: height follows the natural ratio
      (object-fit: contain, never the old cover-crop letterbox). The Ken Burns
@@ -240,7 +236,6 @@
        The prompt scroll area yields instead — it is built to scroll. */
     flex: 0 0 auto;
     min-height: 0;
-    max-height: 28%;
     display: flex;
     flex-direction: column;
     gap: 8px;

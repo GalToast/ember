@@ -39,12 +39,23 @@
     const _cls = sizeClass;
     void _text; void _cls;
     const t = setTimeout(syncOverflow, 0);
+    // The fit loop can settle after the timeout fires (sheet/absolute art change the measure
+    // sequence); re-check on the next two frames so a fitted prompt never keeps a stale fade.
+    const raf1 = requestAnimationFrame(() => requestAnimationFrame(syncOverflow));
+    // The deal-in animation (0.8s) overflows transiently; every earlier sync races it. Re-check
+    // after it settles so a fitted prompt never keeps a stale fade.
+    const settle = setTimeout(syncOverflow, 1000);
+    // Size changes (sheet reposition, --fit) can happen after the timeout/rAF; observe both panels
+    // so the fade can never stay stale against a now-fitted box.
+    const ro = new ResizeObserver(() => syncOverflow());
+    if (textWrap) ro.observe(textWrap);
+    if (speakWrap) ro.observe(speakWrap);
     window.addEventListener('resize', syncOverflow);
     // Card.svelte's fit loop re-runs its measure after resize/fonts and changes --fit without
     // a window resize; re-check the fades then so a fitted prompt does not keep a stale fade.
     const cardEl = textWrap?.closest('[data-testid="card"]');
     cardEl?.addEventListener('ember:card-fit', syncOverflow);
-    return () => { clearTimeout(t); window.removeEventListener('resize', syncOverflow); cardEl?.removeEventListener('ember:card-fit', syncOverflow); };
+    return () => { clearTimeout(t); clearTimeout(settle); cancelAnimationFrame(raf1); ro.disconnect(); window.removeEventListener('resize', syncOverflow); cardEl?.removeEventListener('ember:card-fit', syncOverflow); };
   });
 </script>
 

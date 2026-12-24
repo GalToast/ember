@@ -200,7 +200,9 @@ await page.waitForFunction(() => {
     return { present, cardTop: card.top, cardH: card.height, bandH: band.height, promptCenterPct: ((txt.top + txt.height / 2) - card.top) / card.height };
   });
   check('art-less motif band is compact (<=124px)', !!stageMetrics && stageMetrics.bandH <= 124, stageMetrics ? `bandH=${Math.round(stageMetrics.bandH)}` : 'missing ' + JSON.stringify(stageMetrics?.present));
-  check('prompt sits in card middle band (38%-68% of card height)', !!stageMetrics && stageMetrics.promptCenterPct >= 0.38 && stageMetrics.promptCenterPct <= 0.68, stageMetrics ? `promptCenter=${Math.round(stageMetrics.promptCenterPct * 100)}%` : 'missing ' + JSON.stringify(stageMetrics?.present));
+  // Option 3 (locked 2026-12-24): the play face is full-bleed art with the prompt in a floating
+  // bottom sheet, so the focal band is the lower half, not the old middle band.
+  check('prompt sits in the Option-3 sheet band (lower half of card)', !!stageMetrics && stageMetrics.promptCenterPct >= 0.5 && stageMetrics.promptCenterPct <= 0.98, stageMetrics ? `promptCenter=${Math.round(stageMetrics.promptCenterPct * 100)}%` : 'missing ' + JSON.stringify(stageMetrics?.present));
 
   check('no console/page errors', errors.length === 0, errors[0] || '');
 
