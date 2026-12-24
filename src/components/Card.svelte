@@ -812,9 +812,9 @@
   /* ---- timer ring polish ---- */
   .timer.urgent {
     color: var(--ember-soft);
-    animation: pulse 1.2s ease-in-out infinite;
+    animation: card-edge-pulse 1.2s ease-in-out infinite;
   }
-  @keyframes pulse {
+  @keyframes card-edge-pulse {
     0%, 100% { filter: brightness(1); color: var(--ember-soft); }
     50% { filter: brightness(1.35); color: var(--p2); }
   }

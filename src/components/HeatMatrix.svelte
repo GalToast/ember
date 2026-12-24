@@ -26,6 +26,7 @@
     onToggle,
     locked = false,
     compact = false,
+    rowsOnly = false,
     libraryTotal,
   }: {
     heatCeiling: HeatLevel;
@@ -38,6 +39,8 @@
      *  and a single strip of deck chips. The 7x10 grid is the detail view, not the default — it costs
      *  308px of a 746px screen and made the page scroll. */
     compact?: boolean;
+    /** Render ONLY the per-deck rows (the Advanced disclosure in Setup). */
+    rowsOnly?: boolean;
     /** R1 (team vote 2026-11-29): on the setup surface the vibes are the only SELECTOR, so the deck list
      *  collapses behind one disclosure. The chips keep their handler and testids — fine control survives
      *  behind a link (which is what pi-0037's falsifier asked for) — but nothing on the bare screen
@@ -60,7 +63,9 @@
   });
 
   /** Layout order: gentlest first, so the grid reads as a descent. */
-  const ORDER = ['spark', 'closer', 'slowburn', 'curious', 'afterdark', 'inferno', 'extreme'];
+  // The roster is the registry, never a hand list: the hardcoded 7-deck ORDER silently
+  // dropped mindfuck (8 decks on disk) from the matrix and from the Advanced chooser.
+  const ORDER = ALL_DECKS;
   const rows = $derived(
     ORDER.map((id) => model.rows.find((r) => r.id === id)).filter(Boolean) as typeof model.rows,
   );
@@ -112,6 +117,44 @@
   const maxLevel = $derived(Math.max(1, ...model.perLevel));
 </script>
 
+{#snippet deckRows()}
+  <div class="mx-rows">
+    {#each rows as row (row.id)}
+      <button
+        type="button"
+        class="mx-row"
+        class:off={!row.on}
+        data-testid="matrix-row-{row.id}"
+        aria-pressed={row.on}
+        disabled={locked}
+        onclick={() => onToggle(row.id as DeckId)}
+      >
+        <span class="mx-name">
+          <i style="background:var(--deck-{row.id})"></i>{row.name}
+          {#if !row.on}<em>off</em>{:else if row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
+        </span>
+        <span class="mx-cells" style="color:var(--deck-{row.id})">
+          {#each row.cells as cell (cell.level)}
+            <span
+              class="mx-cell"
+              class:absent={cell.state === 'absent'}
+              class:awake={cell.state === 'awake'}
+              class:asleep={cell.state === 'asleep'}
+              class:offd={cell.state === 'off'}
+              title={cell.state === 'absent' ? '' : `${cell.count} cards at level ${cell.level}`}
+            ></span>
+          {/each}
+        </span>
+      </button>
+    {/each}
+  </div>
+{/snippet}
+
+{#if rowsOnly}
+  <div class="mx" data-testid="advanced-deck-rows">
+    {@render deckRows()}
+  </div>
+{:else}
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
     <b>{model.awake}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
@@ -129,38 +172,7 @@
     </div>
 
     {#if !compact}
-    <div class="mx-rows">
-      {#each rows as row (row.id)}
-        <button
-          type="button"
-          class="mx-row"
-          class:off={!row.on}
-          data-testid="matrix-row-{row.id}"
-          aria-pressed={row.on}
-          disabled={locked}
-          onclick={() => onToggle(row.id as DeckId)}
-        >
-          <span class="mx-name">
-            <i style="background:var(--deck-{row.id})"></i>{row.name}
-            <!-- the ratio only earns its space when it explains a partial deck: 67/200 says 'part of Inferno is
-                 awake'. For a fully-awake deck it was noise that clipped the name at 360px. -->
-            {#if !row.on}<em>off</em>{:else if row.awake < row.total}<em>{row.awake}/{row.total}</em>{/if}
-          </span>
-          <span class="mx-cells" style="color:var(--deck-{row.id})">
-            {#each row.cells as cell (cell.level)}
-              <span
-                class="mx-cell"
-                class:absent={cell.state === 'absent'}
-                class:awake={cell.state === 'awake'}
-                class:asleep={cell.state === 'asleep'}
-                class:offd={cell.state === 'off'}
-                title={cell.state === 'absent' ? '' : `${cell.count} cards at level ${cell.level}`}
-              ></span>
-            {/each}
-          </span>
-        </button>
-      {/each}
-    </div>
+      {@render deckRows()}
     {/if}
 
     <!-- THE CONTROL: a real slider rail, 44px tall. Dragging anywhere on the rail sets the edge, and the
@@ -203,6 +215,7 @@
   <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
 </div>
+{/if}
 
 <style>
   .mx {
@@ -382,7 +395,7 @@
   .mx-name em {
     margin-left: auto;
     font-style: normal;
-    font-size: 9px;
+    font-size: 11px;
     opacity: 0.8;
     flex: none;
   }
@@ -480,7 +493,7 @@
     display: grid;
     grid-template-columns: repeat(10, 1fr);
     gap: 3px;
-    font-size: 8.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.35);
     text-align: center;
   }

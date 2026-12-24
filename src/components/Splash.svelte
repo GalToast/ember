@@ -54,8 +54,8 @@
     gap: clamp(14px, 2.6vmin, 24px);
     text-align: center;
   }
-  .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); animation: breathe 7s ease-in-out infinite; }
-  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); animation: splash-breathe 7s ease-in-out infinite; }
+  @keyframes splash-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   h1, h2 { font-size: clamp(30px, 6vmin, 56px); }
   p {
     font-size: clamp(16px, 2.3vmin, 22px);

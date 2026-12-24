@@ -1,6 +1,6 @@
 /**
  * Ember stage-mode peek journey — UI/UX round-4 #17 (code slice).
- * Contract: entering stage mode fades chrome to 0.22 and shows a first-entry hint
+ * Contract: entering stage mode fades chrome to 0.5 and shows a first-entry hint
  * that tells the truth about the gesture ("tap", not "press and hold"); tapping
  * the stage toggles the chrome back on and it STAYS on (no timed expiry while
  * someone is trying to read the controls in the dark); tapping again fades it.
@@ -69,7 +69,7 @@ async function tapStage(page) {
   await page.waitForTimeout(500);
   let s = await stageState(page);
   check('stage mode entered', s.stageMode, JSON.stringify(s));
-  check('chrome faded in stage mode', s.dockOpacity > 0 && s.dockOpacity < 0.5, `opacity=${s.dockOpacity}`);
+  check('chrome faded in stage mode', s.dockOpacity >= 0.4 && s.dockOpacity <= 0.6, `opacity=${s.dockOpacity}`);
   check('first-entry hint shows', !!s.hintText, s.hintText || 'absent');
   check('hint says TAP (not press-and-hold)', !!s.hintText && /tap/i.test(s.hintText) && !/press and hold/i.test(s.hintText), s.hintText || '');
   check('peek starts off', !s.peek);
@@ -85,7 +85,7 @@ async function tapStage(page) {
   // tap again -> fade back
   check('second stage tap lands', await tapStage(page));
   s = await stageState(page);
-  check('second tap fades chrome again', !s.peek && s.dockOpacity < 0.5, `peek=${s.peek} opacity=${s.dockOpacity}`);
+  check('second tap fades chrome again', !s.peek && s.dockOpacity >= 0.4 && s.dockOpacity <= 0.6, `peek=${s.peek} opacity=${s.dockOpacity}`);
 
   // exit stage mode cleanly
   await page.getByRole('button', { name: 'Fullscreen' }).click();

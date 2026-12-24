@@ -374,9 +374,9 @@
   .band path {
     stroke-dasharray: 120;
     stroke-dashoffset: 120;
-    animation: draw 900ms cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
+    animation: art-draw 900ms cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
   }
-  @keyframes draw {
+  @keyframes art-draw {
     to { stroke-dashoffset: 0; }
   }
   @media (prefers-reduced-motion: reduce) {

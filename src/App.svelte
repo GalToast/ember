@@ -775,6 +775,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       persistNight();
       return;
     }
+    // Begun-but-undealt night: count=0, no cardId, no gatedCard.
+    // The night was persisted by begin() but reloaded before the first deal.
+    // Restore night state and deal the first card via NEXT (same as START_NIGHT path).
+    const isBegunNight = n.count === 0 && !n.cardId && !n.gatedCard;
+    
     const deckId = n.cardId?.split('-')[0] as DeckId;
     // A dealt seed is not in any deck — rebuild it from the night's own seeds,
     // or a resumed night would silently step over the card the couple was on.
@@ -791,10 +796,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       night.loveCounts = n.loveCounts || {};
       night.drawIndex = n.drawIndex || 0;
       night.lastBombIndex = n.lastBombIndex ?? -99;
+      night.seeds = n.seeds || [];
       seedSeen(card.id ? [...night.seen, card.id] : night.seen);
       countNow((s) => recordCardSeen(count, s));
       screen = 'play';
       persistNight();
+    } else if (isBegunNight) {
+      // Restore the begun night's state (seeds, etc.) then deal first card
+      night.seen = n.seen || [];
+      night.loveCounts = n.loveCounts || {};
+      night.drawIndex = n.drawIndex || 0;
+      night.lastBombIndex = n.lastBombIndex ?? -99;
+      night.seeds = n.seeds || [];
+      seedSeen(night.seen);
+      next(); // deals first card, increments count
     } else {
       next();
     }
@@ -1015,6 +1030,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'browse'}
   {#if lazyComp.browse}{@const BrowseLazy = lazyComp.browse}  <BrowseLazy
+    heatCeiling={heatCeiling}
     retired={persisted.retired}
     onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
@@ -1387,7 +1403,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      unchanged so the primary button keeps its stretch. */
   .landing-dock { display: contents; }
   .stage.stage-mode .topbar,
-  .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
+  .stage.stage-mode .dock { opacity: 0.5; transition: opacity 0.3s ease; }
   .stage.stage-mode .topbar:hover,
   .stage.stage-mode .dock:hover,
   .stage.stage-mode .topbar:focus-within,
@@ -1512,7 +1528,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .ib-lbl {
     position: absolute;
     bottom: 3px;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1;
     letter-spacing: 0.04em;
     text-transform: uppercase;
