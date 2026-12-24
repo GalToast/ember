@@ -40,27 +40,27 @@
 </script>
 
 {#if variant === 'play'}
-  <!-- Option 3 (locked 2026-12-24): full-bleed art layer behind a floating glass sheet. -->
-  <div class="bleed" aria-hidden="true">
-    <DeckWatermark deck={card.deck} />
-    <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
-  </div>
-  <div class="sheet glass">
-    <div class="hairline" aria-hidden="true"></div>
-    <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
-    <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
-  </div>
-{:else}
-  <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
-  <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
+  <div class="hairline" aria-hidden="true"></div>
+  <DeckWatermark deck={card.deck} />
+  <!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
+       gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
+  <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
 {/if}
 
+<CardMeta
+  {typeIcon}
+  {typeName}
+  {isSoft}
+  level={card.level}
+  bomb={card.bomb}
+  {hideBadge}
+  {landing}
+  {award}
+/>
+
+<CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
+
 <style>
-  /* Option 3: full-bleed art + floating frosted sheet. Sheet reuses .glass; card is already
-     positioned and DOM order stacks the sheet above the bleed, so no extra positioning needed. */
-  .bleed { position: absolute; inset: 0; overflow: hidden; }
-  .bleed > * { position: absolute; inset: 0; }
-  .sheet { position: absolute; inset: auto 12px 12px; padding: 12px 14px; }
   .hairline {
     height: 1px;
     flex: none;
