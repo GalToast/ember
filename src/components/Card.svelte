@@ -358,7 +358,7 @@
         {#if remaining === 0}
           <span>take your time anyway</span>
         {:else}
-          {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+          <span class="timer-lbl">time left</span>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
         {/if}
       </div>
     </div>
@@ -557,6 +557,7 @@
     flex: 0 1 auto;
     min-height: 0;
   }
+  .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { filter: brightness(1.5); } }
