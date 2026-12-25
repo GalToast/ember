@@ -586,4 +586,17 @@
     .more > .browse-btn { scroll-snap-align: start; flex: 0 0 auto; }
     .more > .browse-btn.primary { grid-column: auto; }
   }
+  /* 320x568 floor (2026-12-25): the short-screen flex scroller gave each door width:100%
+     (~294px), so 6 of 7 doors were 1800px off-screen horizontally while tap-targets stayed green
+     via its inHScroller exemption. Keep all 7 doors wholly visible in one 44px row here;
+     360/390 keep the team's 4-column x 2-row grid untouched. Long labels remain accessible
+     via aria-label/title; the short .bsm + 15px icon are the visual label. */
+  @media (max-height: 600px) and (max-width: 340px) {
+    .more { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px;
+      padding-inline: 2px; justify-content: center; overflow-x: visible;
+      mask-image: none; -webkit-mask-image: none; }
+    .more > .browse-btn { width: 100%; min-width: 44px; flex-direction: column; gap: 2px;
+      padding: 4px 0; font-size: 9px; align-items: center; justify-content: center; }
+    .more > .browse-btn .blbl { display: none; }
+  }
 </style>

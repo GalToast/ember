@@ -149,6 +149,13 @@ for (const [name, testid] of SCREENS) {
       });
       ok(`${at}: the setup screen fits without vertical scroll`, budget.over <= 2, `content exceeds the wrap by ${budget.over}px`);
       ok(`${at}: Start is on the first screen`, budget.startBottom !== null && budget.startBottom <= budget.vh + 1, `bottom=${budget.startBottom} vh=${budget.vh}`);
+      // 320-floor guard (2026-12-25): horizontal scrollers previously hid 6 of 7 dock doors
+      // while passing the generic overflow check. Every door must be wholly inside the viewport.
+      const doors = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('[data-testid="more"] .browse-btn')];
+        return { count: all.length, offscreen: all.filter((d) => { const r = d.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map((d) => d.getAttribute('data-testid')) };
+      });
+      ok(`${at}: all dock doors are wholly visible`, doors.count === 7 && doors.offscreen.length === 0, JSON.stringify(doors));
     }
   }
 }
