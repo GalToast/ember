@@ -6,7 +6,7 @@
 </script>
 
 <div class="hero-bg" aria-hidden="true">
-  <img src="/hero-entry.webp" alt="" style="opacity: {strength}" />
+  <img src={`${import.meta.env.BASE_URL}hero-entry.webp`} alt="" style="opacity: {strength}" />
 </div>
 
 <style>
