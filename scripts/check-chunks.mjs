@@ -33,7 +33,9 @@ export const BUDGETS = {
   // Ratcheted again 2026-12-25 (W1 #473 counts honesty recipe): measured index
   // 202,040B on 595ae24 + the single canonical count primitive + visible recipe
   // (40B over the 202k cap). New cap keeps the tripwire (~0.48% headroom).
-  indexBytesMax: 203_000,
+  // Ratcheted 2026-12-25 (UX rescue on 749bff7): measured index 203,134B;
+  // welcome-back card + 7 icon nav tabs land ~134B over the 203k cap.
+  indexBytesMax: 204_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M — a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -44,7 +46,9 @@ export const BUDGETS = {
   // Ratcheted again 2026-12-25 (UI material polish): measured 202,559B after the
   // deterministic deck+heat material wash, velvet grain, art-less heat strip and corner
   // fold on play + Browse cards. Tripwire stays ~0.2% above the measured value.
-  totalCssBytesMax: 203_000,
+  // Ratcheted 2026-12-25 (UX rescue on 749bff7): measured 204,086B after the
+  // resume welcome-back card, 360x780 icon+label nav tabs and opaque card sheet.
+  totalCssBytesMax: 205_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
