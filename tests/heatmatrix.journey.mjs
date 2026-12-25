@@ -249,6 +249,11 @@ async function main() {
   await waitCountBelow(eligibleBefore);
   check('spark row off after toggle', (await sparkChip.getAttribute('aria-pressed')) === 'false' && (await sparkChip.getAttribute('class')).includes('off'));
   check('eligible-count drops with spark off', Number(await eligible1.textContent()) < eligibleBefore, await eligible1.textContent());
+  // Custom-deck mode: the recipe names the selected decks once, with NO duplicated '+ term'.
+  const customRecipe = (await page.getByTestId('count-recipe').textContent()) ?? '';
+  check('custom-deck recipe has no duplicated + additions',
+    customRecipe.startsWith(`${eligible1Text ? (await eligible1.textContent())?.trim() : ''} = `) && !/ \+ /.test(customRecipe),
+    customRecipe);
   await sparkChip.click({ timeout: 5000 });
   await waitChip('spark', 'true');
   await waitCount(eligibleBefore);

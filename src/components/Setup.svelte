@@ -226,7 +226,7 @@
        control is the one closed-by-default "Advanced" disclosure inside it (per-deck rows), so the
        default page stays one screen and the vibe stays the only selector on the surface. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} modeName={customDecks ? null : modeName} vibeDecks={customDecks ? [] : vibeDecks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} modeName={customDecks ? null : modeName} vibeDecks={customDecks ? null : vibeDecks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
   {/if}
 

@@ -133,6 +133,12 @@ eq('recipe flags a still-loading deck honestly', partial.complete, false);
 eq('recipe names both exclusions and additions',
   poolRecipe({ selected: [...mixupIds, 'inferno'], vibeName: 'Mixup', vibeDecks: mixupIds, ceiling: 6, loaded, deckNames })
     .recipe.endsWith(' = Mixup + Inferno, heat ≤ 6'), true);
+const custom = poolRecipe({
+  selected: ['spark', 'slowburn'], vibeName: null, vibeDecks: null,
+  ceiling: 6, loaded, deckNames,
+});
+eq('custom mode names selected decks once, no duplicate + terms',
+  custom.recipe, `${custom.count} = Spark · Slow Burn, heat ≤ 6`);
 
 console.log('');
 if (failures) {
