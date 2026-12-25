@@ -48,6 +48,7 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
       lastBombIndex: -1,
       safeword: '',
       landing: false,
+      adultConsent: true, // slowburn is adult-gated since 2026-12-24
       heatCeiling: 6,
       tokens: { a: 3, b: 3 },
       turn: 'a',

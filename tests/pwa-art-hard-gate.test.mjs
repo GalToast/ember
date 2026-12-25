@@ -37,7 +37,7 @@ for (const f of readdirSync('content/decks').filter((f) => f.endsWith('.json')))
   const d = JSON.parse(readFileSync(`content/decks/${f}`, 'utf8'));
   for (const c of d.cards || []) cards.set(c.id.toUpperCase(), { deck: d.id, heat: c.level, adult: !!d.adult });
 }
-const baseDecks = new Set(['spark', 'closer', 'slowburn']);
+const baseDecks = new Set(['spark', 'closer']);
 ok('every allowed id is staged, non-adult, base deck, heat < 10',
   allowed.every((id) => {
     const c = cards.get(id.toUpperCase());
@@ -45,7 +45,7 @@ ok('every allowed id is staged, non-adult, base deck, heat < 10',
   }));
 
 const pwaTs = readFileSync('src/lib/art.pwa.ts', 'utf8');
-ok('art.pwa.ts runtime guard pins public id shape', /PUBLIC_ID\s*=\s*\/\^\(\?:spark\|closer\|slowburn\)/.test(pwaTs));
+ok('art.pwa.ts runtime guard pins public id shape', /PUBLIC_ID\s*=\s*\/\^\(\?:spark\|closer\)/.test(pwaTs));
 const viteTs = readFileSync('vite.config.ts', 'utf8');
 ok('vite.config.ts uses committed public/art via publicDir', viteTs.includes('public/art') && !viteTs.includes('pwaArtFilesPlugin'));
 

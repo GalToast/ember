@@ -20,9 +20,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PUBLIC_PWA_DECKS = ['spark', 'closer', 'slowburn'];
+export const PUBLIC_PWA_DECKS = ['spark', 'closer'];
 export const PWA_HEAT_CEILING = 9; // heat-10 never reaches public PWA
-export const ADULT_DECKS = ['afterdark', 'curious', 'inferno', 'extreme', 'mindfuck'];
+export const ADULT_DECKS = ['slowburn', 'afterdark', 'curious', 'inferno', 'extreme', 'mindfuck'];
 
 const QUARANTINE_DIRS = ['C:/tmp/art-quarantine-20261224-veto4', 'C:/tmp/art-quarantine-20261222'];
 

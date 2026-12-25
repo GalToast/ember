@@ -19,9 +19,9 @@
 export const ART: Record<string, () => Promise<{ default: string }>> = {};
 export const artManifestEnabled = true;
 
-// Base non-explicit decks only (spark, closer, slowburn), heat 1-9. Banned
+// Base non-explicit decks only (spark, closer), heat 1-9. Banned
 // explicit/anatomical/extreme/heat-10 vocabulary is rejected before lookup.
-const PUBLIC_ID = /^(?:spark|closer|slowburn)-\d{3}$/i;
+const PUBLIC_ID = /^(?:spark|closer)-\d{3}$/i;
 
 let manifest: Promise<Set<string>> | null = null;
 function loadManifest(): Promise<Set<string>> {

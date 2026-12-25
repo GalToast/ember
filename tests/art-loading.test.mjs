@@ -137,6 +137,12 @@ ok('198 non-quarantined inferno deck ids resolve to staged entries',
 ok('quarantined veto frames do not resolve (ratified 2026-12-24 quarantine)',
   !staged.has('afterdark-130') && !staged.has('afterdark-073')
     && !staged.has('inferno-117') && !staged.has('inferno-134'));
+// Slow Burn reclassified adult 2026-12-24 (Fred GO, branch slowburn/adult-stage67-20261224).
+// 67 non-explicit keepers + 15 earlier selected seeds, 4 overlapping = 83 staged union;
+// explicit-flag 034/041/074 held; 028/072 stay APK corpus only (never in public/art).
+ok('83 slowburn ids staged, explicit-held 034/041/074 absent',
+  registry.decks.slowburn.ids.filter((id) => staged.has(id)).length === 83
+  && !staged.has('slowburn-034') && !staged.has('slowburn-041') && !staged.has('slowburn-074'));
 ok('all 600 staged extreme deck ids resolve to staged entries',
   registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 600);
 const resolvableCount = Object.values(registry.decks)

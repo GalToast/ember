@@ -48,7 +48,7 @@
   // Explicit-adult art belongs only to the 18+ decks; the gentler decks keep the original motif.
   // mindfuck joins the adult set: 400 cards at heat 8-10 (kick 8 item 1). Without it the deck
   // renders the gentle motif and skips the 18+ treatment - the silent failure site 10/11 exists for.
-  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno', 'extreme', 'mindfuck']);
+  const ADULT_DECKS = new Set<DeckId>(['slowburn', 'afterdark', 'curious', 'inferno', 'extreme', 'mindfuck']);
   const adult = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck

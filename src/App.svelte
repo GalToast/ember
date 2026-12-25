@@ -71,7 +71,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if (names.a || names.b) save({ ...persisted, names });
   });
   let mode = $state<Mode>('mixup');
-  // FIRST LOAD preselects the Mixup vibe's NON-ADULT decks only (spark/closer/slowburn).
+  // FIRST LOAD preselects the Mixup vibe's NON-ADULT decks only (spark/closer; slowburn is adult since 2026-12-24).
   // Audit 2026-12-14 Tier-1 #4: the old default (`ALL_DECKS` minus inferno/extreme/mindfuck)
   // included afterdark + curious — 18+ decks preselected on first load, so consent was
   // one checkbox on top of default adult content. Adult decks now come in only via an
