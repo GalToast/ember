@@ -271,7 +271,10 @@ input[type='text']:focus {
     /* device-walk 2026-12-25 (audit #19): the 60%/50% @ 50% 78% glow with inset -20% read as a
        muddy orange smudge across the setup/landing mid-field. Wider + lower + pushed down =
        atmosphere, not stain. */
-    radial-gradient(78% 42% at 50% 88%, var(--glow) 0%, transparent 68%),
+    /* wave-3 (device p45/p49): geometry fix alone left the LANDING's empty mid-field smudging —
+       the landing has no content column to break the glow. Attenuate the radial to 55% alpha so
+       both surfaces read as atmosphere; setup keeps its clean field, landing loses the stain. */
+    radial-gradient(78% 42% at 50% 88%, color-mix(in srgb, var(--glow) 55%, transparent) 0%, transparent 68%),
     radial-gradient(80% 60% at 50% 100%, var(--deep) 0%, transparent 65%);
   opacity: calc(0.35 + var(--heat, 0) * 0.65);
   animation: heatBreath var(--period, 2.6s) ease-in-out infinite;
