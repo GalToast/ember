@@ -329,9 +329,6 @@
         <i class:on={state === 'on'} class:half={state === 'half'}></i>
       {/each}
     </span>
-    {#if shown.level >= 7 && !safeword.trim()}
-      <div class="safeword-required">Safeword required</div>
-    {/if}
   </header>
 
   <div class="textscroll" class:more={overflowing} bind:this={textWrap}
@@ -621,16 +618,6 @@
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
-  .safeword-required {
-    background: rgba(255, 82, 115, 0.15);
-    border: 1px solid rgba(255, 82, 115, 0.4);
-    border-radius: var(--r-pill);
-    padding: 2px 8px;
-    font-size: clamp(10px, 1.2vmin, 12px);
-    color: rgba(255, 82, 115, 0.8);
-    margin-left: 8px;
-    white-space: nowrap;
-  }
 
   /* The timer RING is 112px of decoration. On a text-heavy card (sizeClass sm/xs) that is the
      single biggest non-essential consumer, and taking it back is what lets the prompt fit instead of

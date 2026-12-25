@@ -148,7 +148,7 @@
   const sameDecks = (a: DeckId[], b: DeckId[]) => a.length === b.length && b.every((d) => a.includes(d));
   const customDecks = $derived(!sameDecks(decks, vibeDecks) && !sameDecks(decks, defaultDecksForMode(mode)));
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
-  const deckSummary = $derived.by(() => decks.map((d) => DECK_META[d as Exclude<DeckId, 'custom'>]?.name ?? d).join(' · '));
+  const deckSummary = $derived.by(() => decks.map((d) => DECK_META[d as Exclude<DeckId, 'custom'>]?.name ?? $decksStore[d]?.name ?? d).join(' · '));
   const infernoVibe = $derived(mode === 'inferno');
   // OWNER RULING 2026-11-28: Extreme is its own vibe (board 1794520594375). Like Inferno it is one
   // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
@@ -387,7 +387,7 @@
       />
       {#if !resumeLabel}
         <p class="advanced-verify dim" data-testid="advanced-verify">
-          {canStart ? 'Decks valid — ready to start' : 'Select at least one deck valid for the chosen vibe'}
+          {decks.length > 0 ? 'Deck selection valid' : 'Select at least one deck'}
         </p>
       {/if}
     </details>
@@ -791,7 +791,12 @@
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: block; background: var(--glass); border: 1px solid var(--edge); padding: 12px 16px; }
+  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  @media (min-height: 661px) {
+    .go-row .rails { display: block; }
+  }
+  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
+     The space is paid for by the strip and the rail, not by shrinking a target. */
   .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
     justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
@@ -834,7 +839,12 @@
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: block; background: var(--glass); border: 1px solid var(--edge); padding: 12px 16px; }
+  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  @media (min-height: 661px) {
+    .go-row .rails { display: block; }
+  }
+  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
+     The space is paid for by the strip and the rail, not by shrinking a target. */
   .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
     justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
@@ -975,7 +985,12 @@
     box-shadow: none;
   }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: block; background: var(--glass); border: 1px solid var(--edge); padding: 12px 16px; }
+  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
+  @media (min-height: 661px) {
+    .go-row .rails { display: block; }
+  }
+  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
+     The space is paid for by the strip and the rail, not by shrinking a target. */
   .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
     justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
