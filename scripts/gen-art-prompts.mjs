@@ -125,7 +125,7 @@ if (isMain) {
     const deck = JSON.parse(readFileSync(path.join(ROOT, 'content/decks', `${deckName}.json`), 'utf8'));
     const regPath = path.join(ROOT, 'docs/art-registry.json');
     const stagedCodes = existsSync(regPath) ? new Set(JSON.parse(readFileSync(regPath, 'utf8')).staged ?? []) : new Set();
-    const adult = deckName === 'slowburn' || deckName === 'afterdark' || deckName === 'curious' || deckName === 'inferno' || deckName === 'extreme' || deckName === 'mindfuck';
+    const adult = deckName === 'afterdark' || deckName === 'curious' || deckName === 'inferno' || deckName === 'extreme' || deckName === 'mindfuck';
     rows = deck.cards
       .filter((c) => !stagedCodes.has(c.id.slice(deckName.length + 1)))
       .map((c) => ({ ...c, deck: deckName, adult }));
@@ -133,7 +133,7 @@ if (isMain) {
     console.error('usage: --deck <name> | --queue <jsonl> [--limit N] [--wave W] [--seed-start N] --out <file|->');
     process.exit(2);
   }
-  const adultByDeck = { slowburn: true, afterdark: true, curious: true, inferno: true, extreme: true, mindfuck: true };
+  const adultByDeck = { afterdark: true, curious: true, inferno: true, extreme: true, mindfuck: true };
   const records = rows.slice(0, limit).map((c) => {
     const rec = buildPrompt({ ...c, adult: c.adult ?? adultByDeck[c.deck] ?? false }, { wave, seed });
     seed += 2;

@@ -98,12 +98,6 @@ async function main() {
   eq('mindfuck = mindfuck only', g.decksFor('mindfuck').join(','), 'mindfuck');
   ok('mixup does not pick up extreme', !g.decksFor('mixup').includes('extreme'));
   ok('mixup does not pick up mindfuck', !g.decksFor('mixup').includes('mindfuck'));
-  // Slow Burn reclassified adult 2026-12-24 (Fred GO): consent gate applies and
-  // first-load preselect (non-adult subset) must exclude it, while Mixup/Heat
-  // membership above still includes it once explicitly chosen.
-  ok('slowburn is adult-gated', g.hasAdultDeck(['slowburn']) === true);
-  eq('mixup preselect excludes adult slowburn', g.defaultDecksForMode('mixup').join(','), 'spark,closer');
-  eq('heat preselect is empty (all adult)', g.defaultDecksForMode('heat').join(','), '');
   // ONE AUTHORITY: the reducer's mapping must never disagree with the screen's (this is the bug the
   // seven-site gate caught — decksForMode used to re-derive from ALL_DECKS.filter).
   const vibes = ['chill', 'heat', 'mixup', 'inferno', 'extreme', 'mindfuck'];
