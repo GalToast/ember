@@ -4,6 +4,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { computePwaArtAllowlist } from './scripts/pwa-art-allowlist.mjs';
 
 /**
  * D10 artstrip (fanout 2026-12-19) — deck JSON ships `art_spec` to the browser
@@ -83,15 +84,21 @@ function pwaArtFilesPlugin(): Plugin {
       const src = resolve(process.cwd(), 'art-local');
       const out = resolve(process.cwd(), 'dist', 'art');
       if (!existsSync(src)) return;
-      const files = readdirSync(src).filter((f) => f.endsWith('.webp'));
+      const list = computePwaArtAllowlist(process.cwd());
       mkdirSync(out, { recursive: true });
-      const ids: string[] = [];
-      for (const f of files) {
-        copyFileSync(resolve(src, f), resolve(out, f));
-        ids.push(f.replace(/\.webp$/, ''));
+      for (const id of list.allowed) {
+        copyFileSync(resolve(src, `${id}.webp`), resolve(out, `${id}.webp`));
       }
-      writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(ids));
-      this.info(`pwa-art-files: copied ${files.length} keeper frames into dist/art/`);
+      writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(list.allowed));
+      writeFileSync(resolve(out, 'audit.json'), JSON.stringify({
+        totals: list.totals,
+        countsByDeckHeat: list.countsByDeckHeat,
+        excludedCounts: Object.fromEntries(
+          Object.entries(list.excluded).map(([reason, ids]) => [reason, ids.length]),
+        ),
+        excludedIds: list.excluded,
+      }, null, 2));
+      this.info(`pwa-art-files: copied ${list.allowed.length} NON-EXPLICIT frames into dist/art/ (excluded ${list.totals.excluded})`);
     },
   };
 }

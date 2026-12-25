@@ -1,30 +1,41 @@
 /**
- * PWA/Pages art manifest — static lazy keeper frames (owner ruling 2026-12-25, supersedes 5864).
+ * PWA/Pages art manifest — NON-EXPLICIT lazy keeper frames only.
  *
- * Fred: "I think we should use images anywhere that they help." vite.config.ts's
- * `ember:pwa-art-files` plugin copies gitignored art-local/*.webp into dist/art/ and writes
- * dist/art/manifest.json of staged ids. This module fetches that tiny manifest ONCE on first
- * card render and resolves `./art/<id>.webp` for cards that actually have a frame.
+ * Hard gate (Fred 2026-12-25, muse-vm 1798180796515 / 1798180796520):
+ * explicit / anatomical / heat-10 / extreme-deck keeper frames stay in the
+ * sideloaded APK only. Public PWA (GitHub Pages) gets NON-EXPLICIT art only.
  *
- * No `import.meta.glob` here: that would emit 1,415 dynamic-import stubs into the index chunk
- * (measured 341,967B vs the 204,000B first-paint cap). Per-card images load lazily on demand;
- * art-less cards fall back to the deck+heat poster in CardArt.svelte.
+ * vite.config.ts's `ember:pwa-art-files` copies ONLY the fail-closed allow-list
+ * computed by scripts/pwa-art-allowlist.mjs into dist/art/ and writes
+ * dist/art/manifest.json + audit.json; scripts/assert-no-art.mjs fails the
+ * deploy if any banned frame reaches dist/art or the manifest. The runtime
+ * pattern guard below is defense-in-depth against a stale or hand-edited manifest.
+ *
+ * No `import.meta.glob` here: that would emit 1,415 dynamic-import stubs into
+ * the index chunk (measured 341,967B vs the 204,000B first-paint cap). Per-card
+ * images load lazily on demand; art-less cards fall back to the deck+heat poster
+ * in CardArt.svelte.
  */
 export const ART: Record<string, () => Promise<{ default: string }>> = {};
 export const artManifestEnabled = true;
+
+// Base non-explicit decks only (spark, closer, slowburn), heat 1-9. Banned
+// explicit/anatomical/extreme/heat-10 vocabulary is rejected before lookup.
+const PUBLIC_ID = /^(?:spark|closer|slowburn)-\d{3}$/i;
 
 let manifest: Promise<Set<string>> | null = null;
 function loadManifest(): Promise<Set<string>> {
   if (!manifest) {
     manifest = fetch('./art/manifest.json')
       .then((r) => (r.ok ? r.json() : []))
-      .then((ids: string[]) => new Set(ids))
+      .then((ids: string[]) => new Set(ids.filter((id) => typeof id === 'string' && PUBLIC_ID.test(id))))
       .catch(() => new Set<string>());
   }
   return manifest;
 }
 
 export async function resolveArtUrl(cardId: string): Promise<string | null> {
+  if (!PUBLIC_ID.test(cardId)) return null;
   const ids = await loadManifest();
   return ids.has(cardId) ? `./art/${cardId}.webp` : null;
 }

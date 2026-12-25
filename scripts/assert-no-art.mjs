@@ -1,32 +1,37 @@
 #!/usr/bin/env node
 /**
- * assert-no-art-in-git.mjs — G2 gate (filename kept for deploy.yml compatibility).
+ * assert-no-art.mjs — G2 deploy gate (filename kept for deploy.yml compatibility).
  *
- * Owner ruling 2026-12-25 supersedes board 5864's sideload-only policy:
- * "I think we should use images anywhere that they help." PWA/Pages now renders
- * lazy per-card keeper art via `@art-manifest` -> src/lib/art.apk.ts.
- *
- * The POLICY THAT REMAINS: art-local/ is gitignored and must NEVER be tracked by
- * git (tracked art would be committed to the public repo and survive in history).
- * Built output is allowed and expected to contain registered keeper .webp assets;
- * vite.config.ts still refuses to inline art-local/ as data: URIs so first-paint
- * JS chunk budgets stay green.
+ * Owner hard gate 2026-12-25 (Fred / muse-vm 1798180796515 + 1798180796520):
+ *   explicit / anatomical / heat-10 / extreme-deck keeper frames are SIDELOAD-APK
+ *   ONLY. Public PWA (GitHub Pages) gets NON-EXPLICIT art only.
  *
  * CONTRACT
- *   node scripts/assert-no-art.mjs [distDir]   (distDir ignored; kept for CI compatibility)
- *   exit 0 -> nothing under art-local/ is tracked by git
- *   exit 1 -> tracked art found
+ *   node scripts/assert-no-art.mjs [distDir]   (distDir defaults to ./dist)
+ *   exit 0 -> art-local/ untracked AND dist/art contains ONLY allow-listed
+ *             non-explicit frames, manifest matches the allow-list exactly,
+ *             and audit.json is present and consistent.
+ *   exit 1 -> ANY banned frame in dist/art or manifest, stale/missing audit,
+ *             or tracked art-local/ files. Deploy MUST fail.
  */
 import { execSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { computePwaArtAllowlist } from './pwa-art-allowlist.mjs';
 
 // Matcher constants retained from the original art-free gate (source-pinned by
-// tests/art-id-base-decks.test.mjs); they still define the staged art filename
-// vocabulary used by registry/audit scripts even though dist/ art is now allowed.
+// tests/art-id-base-decks.test.mjs); they define the staged art filename
+// vocabulary and also catch any art leaked into non-art dist paths.
 const IMAGE = /\.(webp|png|jpe?g|avif)$/i;
 const ART_DIR = /(^|[/\\])(art|art-local)[/\\]/;
 const STAGED = /(^|[/\\])(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})(-[A-Za-z0-9_-]{4,})?\.(webp|png|jpe?g|avif)$/;
 const COMFY = /(^|[/\\])batch\d+_(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_\.(webp|png|jpe?g|avif)$/;
 const KEEPER_SHAPE = new RegExp(`${ART_DIR.source}|${STAGED.source}|${COMFY.source}`);
+
+const distDir = resolve(process.argv[2] || 'dist');
+const artDir = resolve(distDir, 'art');
+const fails = [];
+const fail = (line) => fails.push(line);
 
 let tracked = '';
 try {
@@ -35,9 +40,68 @@ try {
   /* not a git checkout (CI tarball, etc.) — nothing to assert */
 }
 if (tracked) {
-  console.error('FAIL: art-local/ must never be tracked in the public repo.');
-  console.error('      keeper art stays gitignored and is injected at build time only.');
-  for (const f of tracked.split('\n').slice(0, 20)) console.error(`  - ${f}`);
+  fail('art-local/ must never be tracked in the public repo');
+  for (const f of tracked.split('\n').slice(0, 20)) fail(`  - ${f}`);
+}
+
+const list = computePwaArtAllowlist(process.cwd());
+const allowed = new Set(list.allowed);
+const bannedByReason = new Map();
+for (const [reason, ids] of Object.entries(list.excluded)) {
+  for (const id of ids) bannedByReason.set(id, reason);
+}
+
+if (existsSync(artDir)) {
+  const onDisk = readdirSync(artDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, ''));
+  for (const id of onDisk) {
+    if (!allowed.has(id)) fail(`BANNED frame in dist/art: ${id}.webp (${bannedByReason.get(id) || 'not allow-listed'})`);
+  }
+  const missing = list.allowed.filter((id) => !onDisk.includes(id));
+  if (missing.length) fail(`dist/art missing ${missing.length} allow-listed frames (stale build?)`);
+
+  const manifestPath = resolve(artDir, 'manifest.json');
+  if (!existsSync(manifestPath)) fail('dist/art/manifest.json missing');
+  else {
+    let ids = [];
+    try { ids = JSON.parse(readFileSync(manifestPath, 'utf8')); }
+    catch { fail('dist/art/manifest.json invalid JSON'); }
+    if (Array.isArray(ids)) {
+      for (const id of ids) {
+        if (!allowed.has(id)) fail(`BANNED id in dist/art/manifest.json: ${id} (${bannedByReason.get(id) || 'not allow-listed'})`);
+      }
+      for (const id of list.allowed) if (!ids.includes(id)) fail(`manifest.json missing allow-listed id: ${id}`);
+    } else fail('dist/art/manifest.json is not an array of ids');
+  }
+
+  const auditPath = resolve(artDir, 'audit.json');
+  if (!existsSync(auditPath)) fail('dist/art/audit.json missing (cannot prove exclusion item-by-item)');
+  else {
+    let audit;
+    try { audit = JSON.parse(readFileSync(auditPath, 'utf8')); }
+    catch { fail('dist/art/audit.json invalid JSON'); }
+    if (audit) {
+      if (audit.totals?.allowed !== list.totals.allowed) fail(`audit.json allowed count ${audit.totals?.allowed} != ${list.totals.allowed}`);
+      if (JSON.stringify(audit.countsByDeckHeat) !== JSON.stringify(list.countsByDeckHeat)) {
+        fail('audit.json countsByDeckHeat mismatch (stale build?)');
+      }
+    }
+  }
+}
+
+if (existsSync(distDir)) {
+  const assetsDir = resolve(distDir, 'assets');
+  if (existsSync(assetsDir)) {
+    const leaked = readdirSync(assetsDir).filter((f) => IMAGE.test(f) && STAGED.test(`assets/${f}`));
+    for (const f of leaked) fail(`BANNED art asset in dist/assets: ${f}`);
+  }
+}
+void KEEPER_SHAPE;
+void COMFY;
+
+if (fails.length) {
+  console.error(`FAIL: explicit-art sideload-only gate — ${fails.length} violation(s):`);
+  for (const f of fails.slice(0, 30)) console.error(`  ${f}`);
+  if (fails.length > 30) console.error(`  ... and ${fails.length - 30} more`);
   process.exit(1);
 }
-console.log('ok: no art-local/ files tracked in git (PWA art allowed by owner ruling 2026-12-25)');
+console.log(`ok: public PWA art gate PASS — ${list.totals.allowed} non-explicit frames allowed, ${list.totals.excluded} excluded; art-local/ untracked.`);
