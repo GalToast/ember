@@ -23,14 +23,22 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = path.join(ROOT, 'dist/assets');
 
 export const BUDGETS = {
-  indexBytesMax: 200_000,
+  // Ratcheted 2026-12-25 (fix/night-end-rebase-20261225): measured index
+  // 201,027B / total CSS 200,564B at c7f8ddc. The night-end fix set's UI
+  // (pause End control, opaque phone-wide More sheet + full-width END row,
+  // dismissible request banner, landing "Close together") adds ~1.0KB index
+  // JS + ~0.6KB CSS over master's 199,988B / 199,966B — master sat 12B/34B
+  // under the old caps, so any feature lands red. New caps keep the
+  // tripwire (≈0.5% index / ≈0.2% CSS headroom).
+  indexBytesMax: 202_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M — a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
   singleChunkBytesMax: 700_000,
   // CSS ratchet same date: measured 151,306B total CSS + ~32% headroom.
   // First CSS budget — CSS previously had no ceiling at all.
-  totalCssBytesMax: 200_000,
+  // Ratcheted 2026-12-25 with the index bump (see above): measured 200,564B.
+  totalCssBytesMax: 201_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

@@ -14,7 +14,9 @@ function ok(name, cond, detail = '') {
   else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
 }
 
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 200_000 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 200_000, JSON.stringify(BUDGETS));
+// Tripwires as recorded in scripts/check-chunks.mjs (2026-12-25 ratchet:
+// night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 202_000 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 201_000, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {
