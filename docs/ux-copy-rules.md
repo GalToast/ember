@@ -46,7 +46,7 @@ rails a human or agent checks before shipping copy.
 - Decorative art gets `alt=""` (and `aria-hidden="true"` where it is a standalone flourish) — never file names to
   assistive tech.
 - No stale counts in alt text or meta copy; counts come from `docs/counts-registry.json`.
-- Staged keeper art is APK-only; the PWA build carries zero keeper frames.
+- Explicit / anatomical / heat-10 / extreme-deck keeper frames are **APK-only** (Fred hard gate, 2026-12-25). Public PWA carries only the fail-closed non-explicit allow-list from `scripts/pwa-art-allowlist.mjs` (215 frames at committed registry 1351); `scripts/assert-no-art.mjs` fails deploy if any banned frame reaches `dist/art`, `manifest.json`, or `dist/assets`.
 
 ## Gates
 

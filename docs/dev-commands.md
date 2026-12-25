@@ -7,7 +7,7 @@
 
 ## Build APK
 
-- `npm run build:apk` — runs `node node_modules/vite/bin/vite.js build --mode apk` (alias `@art-manifest` → `art.apk.ts`), then `postbuild:apk` (same chain as `build`: `stamp-sw` → `preview.mjs --record` → `check-chunks --apk`). The `--apk` flag uses `APK_BUDGETS`: the entry chunk carries the staged-art manifest, measured index 287,042 B / total JS 1,466,510 B at 900 staged webp on 2026-12-20 (PWA budgets: 200,000 B / 1,550,000 B). It overwrites `dist/` with the APK variant, stamped and recorded like the PWA build.
+- `npm run build:apk` — runs `node node_modules/vite/bin/vite.js build --mode apk` (alias `@art-manifest` → `art.apk.ts`), then `postbuild:apk` (same chain as `build`: `stamp-sw` → `preview.mjs --record` → `check-chunks --apk`). The `--apk` flag uses `APK_BUDGETS`: the entry chunk carries the staged-art manifest, ratcheted 2026-12-25 to index 340,000 B / total JS 1,700,000 B (measured 338,390 B / 1,603,311 B at 1,415 staged webp); PWA budgets: index 204,000 B / total JS 1,550,000 B, CSS 206,000 B. It overwrites `dist/` with the APK variant, stamped and recorded like the PWA build.
 - npm does not run `postbuild` for `build:apk`; `postbuild:apk` exists for that reason. Run `npm run build` afterward to restore the PWA variant before preview, `tests/sw-cache.test.mjs`, or any journey.
 
 ## Wrapper: journey-head-run-safe
