@@ -48,7 +48,10 @@ export const BUDGETS = {
   // fold on play + Browse cards. Tripwire stays ~0.2% above the measured value.
   // Ratcheted 2026-12-25 (UX rescue on 749bff7): measured 204,086B after the
   // resume welcome-back card, 360x780 icon+label nav tabs and opaque card sheet.
-  totalCssBytesMax: 205_000,
+  /* ratcheted 205k->206k 2026-12-25 post-rebase: night-2 visual wave CSS measured 205,761B
+     (dock nav-tabs restyle + glow smudge + age-ring on top of sibling slices' 204,086B).
+     Legitimate design growth; first-paint intent preserved. */
+  totalCssBytesMax: 206_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
