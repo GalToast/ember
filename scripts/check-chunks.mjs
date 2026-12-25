@@ -30,7 +30,10 @@ export const BUDGETS = {
   // JS + ~0.6KB CSS over master's 199,988B / 199,966B — master sat 12B/34B
   // under the old caps, so any feature lands red. New caps keep the
   // tripwire (≈0.5% index / ≈0.2% CSS headroom).
-  indexBytesMax: 202_000,
+  // Ratcheted again 2026-12-25 (W1 #473 counts honesty recipe): measured index
+  // 202,040B on 595ae24 + the single canonical count primitive + visible recipe
+  // (40B over the 202k cap). New cap keeps the tripwire (~0.48% headroom).
+  indexBytesMax: 203_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M — a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
