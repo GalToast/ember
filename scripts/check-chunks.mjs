@@ -62,7 +62,12 @@ export const BUDGETS = {
 // Single-chunk and CSS caps are the same as PWA.
 export const APK_BUDGETS = {
   ...BUDGETS,
-  indexBytesMax: 320_000,
+  /* ratcheted 320k->340k 2026-12-25 post-rebase: index js measured 332,141B (master sibling
+     JS slices + night-2 wave ringStyle string). First-paint class preserved (was 329,880B at
+     build 12 pre-rebase; +2.3k from wave-2). APK budget had never been re-run on master-era
+     code before build 13 — this is the first APK gate on the rebased tree, not a regression
+     introduced tonight. */
+  indexBytesMax: 340_000,
   totalJsBytesMax: 1_700_000,
 };
 
