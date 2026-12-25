@@ -1,5 +1,6 @@
 package com.fredcouples.ember;
 
+import android.util.Log;
 import com.getcapacitor.BridgeActivity;
 import android.os.Bundle;
 import android.view.View;
@@ -7,6 +8,8 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 
 public class MainActivity extends BridgeActivity {
+  private static volatile boolean nightLive = false;
+
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -22,6 +25,27 @@ public class MainActivity extends BridgeActivity {
         });
       }
     }, "EmberPrivacy");
+    // Task #480 (device walk): hardware BACK while a night is live must pause the night IN-APP,
+    // not background the app. The SPA reports night-liveness through this interface; onBackPressed
+    // dispatches 'ember:hardware-back' instead of exiting while a night is live.
+    getBridge().getWebView().addJavascriptInterface(new Object() {
+      @JavascriptInterface
+      public void setNightLive(final boolean live) {
+        Log.d("EmberBack", "setNightLive -> " + live);
+        nightLive = live;
+      }
+    }, "EmberBack");
+  }
+
+  @Override
+  public void onBackPressed() {
+    Log.d("EmberBack", "onBackPressed fired; nightLive=" + nightLive);
+    if (nightLive) {
+      getBridge().getWebView().evaluateJavascript(
+          "window.dispatchEvent(new CustomEvent('ember:hardware-back'))", null);
+      return;
+    }
+    super.onBackPressed();
   }
 
   @Override

@@ -135,6 +135,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let wheelPick = $state<'wildcard' | 'your-call' | null>(null);
   /** a night is in progress - the shoot round deals a card, so it needs one */
   const nightLive = () => count > 0 || (night.drawIndex ?? 0) > 0;
+  // Device BACK (Android): MainActivity intercepts the hardware back button while a night is
+  // live and dispatches 'ember:hardware-back', so the night pauses IN-APP instead of
+  // backgrounding the app (task #480 — device walk: BACK exited to the previous task; the
+  // visibilitychange auto-pause below kept the night safe but left the app).
+  const nativeBack = () => (window as unknown as { EmberBack?: { setNightLive: (live: boolean) => void } }).EmberBack;
+  $effect(() => { nativeBack()?.setNightLive(nightLive()); });
   const canBeginNight = () => names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0
     && (!hasAdultDeck(decks) || adultConsent);
@@ -419,10 +425,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (document.hidden && screen === 'play' && nightLive()) paused = true;
       if (!document.hidden) recheckRooms();
     };
+    const onHardwareBack = () => { if (screen === 'play' && nightLive()) paused = true; };
+    window.addEventListener('ember:hardware-back', onHardwareBack);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', recheckRooms);
     recheckRooms();
     return () => {
+      window.removeEventListener('ember:hardware-back', onHardwareBack);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', recheckRooms);
     };
@@ -1331,7 +1340,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      recovery control is not itself hard to hit in the dark. */
   .undobar {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(96px + env(safe-area-inset-bottom));
+    /* device-walk 2026-12-25: at bottom:96px the undo pill sat ON the card prompt (walk shot
+       p14). Transient status belongs under the topbar, never over the words you're reading. */
+    top: calc(58px + env(safe-area-inset-top));
     z-index: 40;
     display: flex; align-items: center; gap: 14px;
     padding: 12px 14px 12px 18px; border-radius: var(--r-pill);

@@ -298,7 +298,10 @@
 
   const ringStyle = $derived(
     total > 0
-      ? `background: linear-gradient(to right, currentColor ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
+      ? /* device-walk 2026-12-25: the fill used currentColor, and the timer's TEXT color is a
+           desaturated ember-soft/ink-dim mix = a pale tan slab that read as a frozen loading bar.
+           Fill is now ember; the digits keep their scrim + color for legibility on any art. */
+          `background: linear-gradient(to right, var(--ember) ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
       : '',
   );
   /**
@@ -553,6 +556,9 @@
     border-radius: 999px;
     display: flex; align-items: center; justify-content: flex-end;
     color: color-mix(in oklab, var(--ember-soft) 45%, var(--ink-dim));
+    /* device walk 2026-12-25 (S23, w09/w19): the number sat pale-on-pale over light art.
+       A tight dark scrim keeps it legible on any art without redesigning the bar. */
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.62), 0 0 8px rgb(0 0 0 / 0.35);
     padding: 3px 12px;
     flex: 0 1 auto;
     min-height: 0;

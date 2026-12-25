@@ -181,7 +181,10 @@
   /* the button is auto-focused by dialogFocus: make the ring deliberate, not a
      yellow double border */
   .age-primary:focus-visible {
-    outline: 2px solid var(--ink);
+    /* was var(--ink) = near-white: on first run the a11y focus lands here and the white ring
+       read as a sticker around the orange pill (device p09, 2026-12-25). Ember-soft keeps the
+       ring visible on the dark card and on-brand. */
+    outline: 2px solid var(--ember-soft);
     outline-offset: 3px;
   }
   .age-decline {
