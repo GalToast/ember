@@ -38,7 +38,14 @@ async function stageState(page) {
 async function tapStage(page, expects = 'shown') {
   const box = await page.getByTestId('stage').boundingBox();
   if (!box) return false;
-  await page.mouse.click(box.x + Math.max(10, box.width * 0.06), box.y + box.height * 0.45);
+  // PWA art (owner ruling 2026-12-25) makes the card's .art-frame nearly full-width;
+  // the old fixed 6%-of-stage point now lands on the art button and opens the fullscreen
+  // art dialog. Target the stage BACKGROUND left of the card instead, so this journey
+  // still tests chrome peek rather than card-art interaction.
+  const cardLeft = await page.evaluate(() => document.querySelector('[data-testid="card"]')?.getBoundingClientRect().left ?? -1);
+  const x = cardLeft > box.x + 8 ? box.x + (cardLeft - box.x) * 0.5 : box.x + Math.max(10, box.width * 0.06);
+  const y = box.y + box.height * 0.45;
+  await page.mouse.click(x, y);
   // Wait for the transition to reach the state the caller asserts. Waiting for
   // 'settled' was wrong: before the fade starts, opacity is still 1 (settled).
   await page.waitForFunction((mode) => {
