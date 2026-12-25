@@ -188,6 +188,9 @@ await page.waitForFunction(() => {
   check('timer is a slim hairline (height <= 30px, width >= 72% of card)', !!ringMetrics && ringMetrics.h <= 30 && ringMetrics.w >= ringMetrics.cardW * 0.72, ringMetrics ? `timer=${Math.round(ringMetrics.w)}x${Math.round(ringMetrics.h)} cardW=${Math.round(ringMetrics.cardW)}` : '');
   check('timer color desaturated (sat <= 0.45)', !!ringMetrics && ringMetrics.sat <= 0.45, ringMetrics ? 'sat=' + ringMetrics.sat.toFixed(2) : '');
   check('prompt type dominates timer type (>=1.4x)', !!ringMetrics && ringMetrics.promptFont >= ringMetrics.timerFont * 1.4, ringMetrics ? `prompt=${ringMetrics.promptFont}px timer=${ringMetrics.timerFont}px` : '');
+  // UI slice 4 pin: the slim timer must name its unit so a bare MM:SS cannot drift back.
+  const timerCopy = ((await page.locator('.timer').textContent()) || '').trim();
+  check('timer names its unit (time left)', /time left/i.test(timerCopy), timerCopy);
 
   // ---- next-50 A16 (round-5 #3 remainder): art-less stage — compact band, prompt not stranded low ----
   // PWA build has no raster art anywhere, so the pinned card exercises the motif fallback.
