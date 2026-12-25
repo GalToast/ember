@@ -6,12 +6,14 @@
   let {
     names = $bindable(),
     resumeLabel = '',
+    resumeConsentPending = false,
     showFreshForm = $bindable(false),
     onResume,
     onRestart,
   }: {
     names: Names;
     resumeLabel: string;
+    resumeConsentPending?: boolean;
     showFreshForm: boolean;
     onResume: () => void;
     onRestart: () => void;
@@ -50,14 +52,16 @@
        controls below the header were hidden, producing a 2/10 wireframe on the S23.
        One composed welcome-back card gives the return visit a real focal point while
        keeping every testid, label and handler intact. -->
-  <section class="resume-card" aria-label="Your night in progress">
+  <section class="resume-card" class:consent-pending={resumeConsentPending} aria-label="Your night in progress">
     <p class="resume-eyebrow">Your night is still open</p>
     <div class="resume-row" data-testid="resume-row">
       <button class="resume" onclick={onResume}>
         <Icon name="pass" size={17} /> {resumeLabel}
       </button>
     </div>
-    <p class="resume-or">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is. Nothing is lost.'}</p>
+    <p class="resume-or">{resumeConsentPending
+      ? 'Confirm you are both 18+ below to resume your night.'
+      : showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is. Nothing is lost.'}</p>
     <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
   </section>
   <!-- One new-night control on the default resumed screen (2026-12-20): 'start fresh'
@@ -194,6 +198,13 @@
     background: color-mix(in srgb, var(--bg) 94%, var(--ember) 6%);
     border: 1px solid color-mix(in srgb, var(--ember-soft) 35%, transparent);
     box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+  }
+  /* Consent P0 (device 2026-12-25): when a saved adult night lacks mutual consent,
+     only the 18+ consent row below is the real action. De-emphasize the resume CTA
+     so two bright CTAs do not compete; it stays clickable for the consent journey. */
+  .resume-card.consent-pending .resume {
+    background: var(--glass); border-color: var(--edge-strong); color: var(--ink-dim);
+    box-shadow: none;
   }
   .resume-eyebrow {
     margin: 0; font-family: var(--font-ui); font-size: 11px; font-weight: 700;

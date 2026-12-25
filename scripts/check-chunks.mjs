@@ -37,7 +37,9 @@ export const BUDGETS = {
   // welcome-back card + 7 icon nav tabs land ~134B over the 203k cap.
   // Ratcheted 2026-12-25 (Dock B IA: 5 destination doors + accessible sub-panels
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
-  indexBytesMax: 208_000,
+  // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
+  // while saved adult night awaits 18+ consent): measured 208,075B.
+  indexBytesMax: 209_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M — a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
