@@ -4,6 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -46,10 +47,10 @@ function check(name, cond, detail = '') {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
-  await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
+  await (await dockOpen(page, 'browse-open')).waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
 
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
-  await page.getByTestId('browse-open').click();
+  await (await dockOpen(page, 'browse-open')).click();
   await page.getByTestId('browse').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
@@ -176,8 +177,8 @@ function check(name, cond, detail = '') {
   // reload and confirm it survived
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // reload with no completed night lands on splash-first
-  await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
-  await page.getByTestId('browse-open').click();
+  await (await dockOpen(page, 'browse-open')).waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
+  await (await dockOpen(page, 'browse-open')).click();
   await waitBrowseText('browse');
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { finishToCelebration } from './lib/closing.mjs';
 
@@ -183,7 +184,7 @@ const timedCard = [{
   await stepThroughSplash(page);
   await page.getByRole('button', { name: /resume/i }).click();
   check('legacy adult night requires renewed consent', await page.getByTestId('adult-consent').count() === 1 && await page.getByTestId('start').isDisabled());
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-wheel').click();
   check('legacy adult night cannot launch the wheel before renewed consent', await page.getByTestId('wheel-screen').count() === 0 && await page.getByTestId('start').isVisible());
   await page.getByTestId('adult-consent').check();
@@ -279,7 +280,7 @@ const timedCard = [{
     localStorage.setItem('ember.secure', '1');
     localStorage.setItem('ember.night', JSON.stringify({ mode: 'chill', decks: ['spark'], cardId: 'spark-001', count: 1, skips: 6, seen: ['spark-001'], loveCounts: {}, drawIndex: 1, lastBombIndex: -99, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a' }));
   }, timedCard);
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-lead').waitFor({ state: 'visible', timeout: 8000 });
   // W1 #473: diagnostics are hidden from the human screen; the actionable storage
   // warning (absent on a healthy store) is the only saving-health surface.
@@ -333,7 +334,7 @@ const timedCard = [{
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   await page.getByTestId('mode-chill').click();
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-wheel').click();
   await page.getByTestId('wheel-screen').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('delete-all also clears the in-memory live night', await page.getByTestId('wheel-screen').count() === 1 && await page.locator('[data-segment="H11"]').count() === 0 && await page.locator('[data-segment="H14"]').count() === 0);
@@ -348,7 +349,7 @@ const timedCard = [{
   await start(page, { mode: 'chill' });
   const chillNight = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}'));
   check('Chill start persists the selected non-adult decks', chillNight.mode === 'chill' && chillNight.decks.join(',') === 'spark,closer', JSON.stringify({ mode: chillNight.mode, decks: chillNight.decks }));
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-wheel').click();
   await page.waitForSelector('[data-testid="wheel-screen"]');
   check('Chill wheel excludes H02', await page.locator('[data-segment=\"H02\"]').count() === 0);
@@ -361,7 +362,7 @@ const timedCard = [{
   await page.getByRole('button', { name: /resume/i }).click();
   await page.waitForSelector('[data-testid="dock"]');
   await page.evaluate(() => { Math.random = () => 0.70; });
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-wheel').click();
   await page.waitForSelector('[data-testid="wheel-landed"]', { state: 'visible', timeout: 10000 });
   check('deterministic wheel lands H07', /Soften Only/i.test(await page.getByTestId('wheel-landed').textContent() || ''));
@@ -372,7 +373,7 @@ const timedCard = [{
   check('H07 does not soften the following card', !(await page.getByTestId('card').evaluate(el => el.classList.contains('soft'))));
 
   await page.evaluate(() => { Math.random = () => 0.99; });
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-wheel').click();
   await page.waitForSelector('[data-testid="wheel-landed"]', { state: 'visible', timeout: 10000 });
   check('deterministic wheel lands H14', /End the Night/i.test(await page.getByTestId('wheel-landed').textContent() || ''));

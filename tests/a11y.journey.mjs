@@ -5,6 +5,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
@@ -39,7 +40,7 @@ async function settled(page, fn, ms = 3000) {
   await stepThroughSplash(page);
   // On failure keep the evidence: a screenshot + the mounted testids, so the full-run
   // boot state that hides this button can be read instead of guessed at.
-  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
+  await (await dockOpen(page, 'privacy-open')).waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid')).slice(0, 20)).catch(() => []);
     await page.screenshot({ path: 'C:/tmp/a11y-fail.png' }).catch(() => {});
     console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids), '| boot status:', bootResp?.status());
@@ -57,7 +58,7 @@ async function settled(page, fn, ms = 3000) {
   const unnamedButtons = () => page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
 
   // --- Privacy tour ---
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 20000 });
   check('privacy: zero unnamed buttons', (await unnamedButtons()) === 0);
   check('privacy: import input carries an accessible name', await page.getByTestId('privacy-import').evaluate((el) => /import/i.test(el.getAttribute('aria-label') || '')));
@@ -75,7 +76,7 @@ async function settled(page, fn, ms = 3000) {
   await page.getByTestId('privacy-close').click();
   // On failure keep the evidence: a screenshot + the mounted testids, so the full-run
   // boot state that hides this button can be read instead of guessed at.
-  await page.getByTestId('privacy-open').waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
+  await (await dockOpen(page, 'privacy-open')).waitFor({ state: 'visible', timeout: 20000 }).catch(async (e) => {
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid')).slice(0, 20)).catch(() => []);
     await page.screenshot({ path: 'C:/tmp/a11y-fail.png' }).catch(() => {});
     console.error('a11y: privacy-open missing. mounted testids:', JSON.stringify(ids), '| boot status:', bootResp?.status());
@@ -83,7 +84,7 @@ async function settled(page, fn, ms = 3000) {
   });
 
   // --- CustomDeck tour ---
-  await page.getByTestId('custom-open').click();
+  await (await dockOpen(page, 'custom-open')).click();
   await page.getByTestId('custom-deck').waitFor({ state: 'visible', timeout: 20000 });
   check('custom: zero unnamed buttons', (await unnamedButtons()) === 0);
   check('custom: author toggle exposes pressed state (a on, b off)',
@@ -115,10 +116,10 @@ async function settled(page, fn, ms = 3000) {
   await settled(page, () => document.querySelectorAll('.row').length === 0);
   check('custom: second delete tap deletes', (await page.locator('.row').count()) === 0);
   await page.getByTestId('custom-close').click();
-  await page.getByTestId('custom-open').waitFor({ state: 'visible', timeout: 20000 });
+  await (await dockOpen(page, 'custom-open')).waitFor({ state: 'visible', timeout: 20000 });
 
   // --- SeedSetup tour ---
-  await page.getByTestId('seeds-open').click();
+  await (await dockOpen(page, 'seeds-open')).click();
   await page.getByTestId('seed-setup').waitFor({ state: 'visible', timeout: 20000 });
   check('seeds: wish field is described by the hint paragraph', await page.getByTestId('seed-wish').evaluate((el) => {
     const id = el.getAttribute('aria-describedby');
@@ -133,10 +134,10 @@ async function settled(page, fn, ms = 3000) {
   await settled(page, () => document.activeElement?.getAttribute('data-testid') === 'seed-heading');
   check('seeds: focus follows to the step-b heading', await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'seed-heading'));
   await page.getByTestId('seed-back').click();
-  await page.getByTestId('seeds-open').waitFor({ state: 'visible', timeout: 20000 });
+  await (await dockOpen(page, 'seeds-open')).waitFor({ state: 'visible', timeout: 20000 });
 
   // --- Kept (record) tour ---
-  await page.getByTestId('record-open').click();
+  await (await dockOpen(page, 'record-open')).click();
   await page.getByTestId('record').waitFor({ state: 'visible', timeout: 20000 });
   check('kept: zero unnamed buttons', (await unnamedButtons()) === 0);
   // d5ca4fa4 (2026-12-22) hides the note row when nothing is kept - it was a false
@@ -145,7 +146,7 @@ async function settled(page, fn, ms = 3000) {
   check('kept: close control is a 44px target', await page.getByTestId('record-close').evaluate((el) => el.getBoundingClientRect().height >= 44));
 
   await page.getByTestId('record-close').click();
-  await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 20000 });
+  await (await dockOpen(page, 'record-open')).waitFor({ state: 'visible', timeout: 20000 });
 
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');

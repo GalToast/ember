@@ -12,6 +12,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:5223';
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -45,7 +46,7 @@ async function openPhone(label) {
 async function bootToHub(page) {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 }
 
@@ -121,7 +122,7 @@ check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
 const B = await openPhone('B');
 await B.page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(B.page);
-await B.page.getByTestId('games-open').click().catch(() => {});
+await (await dockOpen(B.page, 'games-open')).click().catch(() => {});
 await B.page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 await B.page.getByTestId('rooms-code').fill(code);
 await B.page.getByTestId('rooms-join').click();

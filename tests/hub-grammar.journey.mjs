@@ -13,6 +13,7 @@
  * Run: node scripts/run-journeys.mjs --only=hub-grammar  (needs preview on :4173 or BASE set)
  */
 import { createRequire } from 'node:module';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -38,7 +39,7 @@ async function openHub(browser, viewport) {
     const ready = page.getByRole('button', { name: /ready|begin/i }).first();
     if (await ready.count()) { await ready.click().catch(() => {}); await page.waitForTimeout(400); }
   }
-  const gamesBtn = page.getByTestId('games-open');
+  const gamesBtn = (await dockOpen(page, 'games-open'));
   if (await gamesBtn.count()) await gamesBtn.click();
   await page.getByTestId('games-hub').waitFor({ timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(600);

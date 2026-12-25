@@ -11,6 +11,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
@@ -40,7 +41,7 @@ await page.evaluate(() => {
   localStorage.setItem('unrelated.sentinel', 'do-not-touch');
 });
 
-await page.getByTestId('privacy-open').click();
+await (await dockOpen(page, 'privacy-open')).click();
 await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
 
 const importFile = (f) => page.getByTestId('privacy-import').setInputFiles(f);

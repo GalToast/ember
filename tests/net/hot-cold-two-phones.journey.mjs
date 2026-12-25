@@ -6,6 +6,7 @@
  * arrangement, over the wire, with two isolated browser contexts.
  */
 import { stepThroughSplash } from '../lib/splash.mjs';
+import { dockOpen } from '../lib/dock.mjs';
 import { chromium } from 'playwright';
 // The store port is a run-time choice (rooms-qa spawns it on ROOM_PORT); the app learns it
 // from the build, this file must learn it from the env or it pins itself to a port
@@ -29,7 +30,7 @@ for (const [n, p] of [['A', A], ['B', B]]) {
 const boot = async (page) => {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 };
 await boot(A);

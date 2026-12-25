@@ -2,6 +2,7 @@
 // the pointer IS the segment that takes effect, and the promise on screen is kept.
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
@@ -81,7 +82,7 @@ const SEGMENT_OUTCOME = {
 
   // ---- Test 1: the hub offers the wheel ------------------------------------
   console.log('\n--- Test 1: the hub offers the wheel ---');
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   check('the wheel is in the hub', (await page.getByTestId('games-wheel').count()) === 1);
 
@@ -240,7 +241,7 @@ const SEGMENT_OUTCOME = {
   await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 8000 }).catch(() => {});
   await stepThroughSplash(rm);
   await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
-  await rm.getByTestId('games-open').click();
+  await (await dockOpen(rm, 'games-open')).click();
   await rm.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   const t0 = Date.now();
   await rm.getByTestId('games-wheel').click();
@@ -292,7 +293,7 @@ const SEGMENT_OUTCOME = {
     await ls.waitForSelector('[data-testid="dock"]', { state: "visible", timeout: 8000 }).catch(() => {});
     await stepThroughSplash(ls);
     await ls.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
-    await ls.getByTestId('games-open').click();
+    await (await dockOpen(ls, 'games-open')).click();
     await ls.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 }).catch(() => {});
     await ls.getByTestId('games-wheel').click().catch(() => {});
     await ls.waitForSelector('[data-testid="wheel-screen"]', { state: 'visible', timeout: 10000 }).catch(() => {});

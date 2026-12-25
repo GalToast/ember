@@ -7,6 +7,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -55,7 +56,7 @@ async function driveToResult(page) {
   await page.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 10000 });
 
   // play cascade to a result (deliberate splits), capturing one event's option texts
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-game-cascade').click();
   await page.getByTestId('cascade').waitFor({ timeout: 15000 });
   await page.getByTestId('cascade-begin').click();
@@ -82,10 +83,10 @@ async function driveToResult(page) {
   check('no option text stored (optB)', !optB || !dump.includes(optB), optB);
 
   // Privacy surface: counted sentence + one-tap clear
-  await page.getByTestId('games-open').click().catch(() => {});
+  await (await dockOpen(page, 'games-open')).click().catch(() => {});
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 5000 });
   const section = page.getByTestId('privacy-themes');
   check('themes section present on Privacy', (await section.count()) === 1);
@@ -118,7 +119,7 @@ async function driveToResult(page) {
       return orig.call(this, k, v);
     };
   });
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-game-cascade').click();
   await page.getByTestId('cascade').waitFor({ timeout: 15000 });
   await page.getByTestId('cascade-begin').click();
@@ -128,8 +129,8 @@ async function driveToResult(page) {
   await driveToResult(page);
   await page.getByTestId('cascade-exit').click();
   await page.getByTestId('games-close').click();
-  await page.getByTestId('privacy-open').waitFor({ timeout: 10000 });
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).waitFor({ timeout: 10000 });
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 5000 });
   check('failing cascade/themes writes surface storage warning', (await page.getByTestId('privacy-storage-warning').count()) === 1);
 

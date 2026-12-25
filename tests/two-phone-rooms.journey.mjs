@@ -18,6 +18,7 @@
  * VITE_ROOMS_URL pointing at it (`npm run build` with VITE_ROOMS_URL set).
  */
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -34,7 +35,7 @@ const mkPage = async () => {
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
   await stepThroughSplash(page); // splash-first boot: CTA is 'begin'
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
   return page;
 };

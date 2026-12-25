@@ -24,6 +24,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { passAgeGate } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -311,7 +312,7 @@ async function auditFocus(page, tag, hard) {
     const surfaces = {};
 
     // ---- hub ----
-    await page.getByTestId('games-open').click();
+    await (await dockOpen(page, 'games-open')).click();
     await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     await page.waitForTimeout(300);
     surfaces.hub = await measure('hub');
@@ -382,8 +383,8 @@ async function auditFocus(page, tag, hard) {
     await page.waitForTimeout(400);
 
     // ---- wheel ----
-    if (await page.getByTestId('games-open').count()) {
-      await page.getByTestId('games-open').click();
+    if (await (await dockOpen(page, 'games-open')).count()) {
+      await (await dockOpen(page, 'games-open')).click();
       await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     }
     await page.getByTestId('games-wheel').click();
@@ -416,7 +417,7 @@ async function auditFocus(page, tag, hard) {
     const openHub = async () => {
       // Hub may already be open (loop iterations) or need opening from the dock.
       if (await page.locator('[data-testid="games-hub"]').isVisible().catch(() => false)) return;
-      const opener = page.getByTestId('games-open');
+      const opener = (await dockOpen(page, 'games-open'));
       if (await opener.count()) {
         await opener.scrollIntoViewIfNeeded().catch(() => {});
         await opener.click().catch(() => {});
@@ -506,7 +507,7 @@ async function auditFocus(page, tag, hard) {
     }
 
     // ---- trade measurement
-    if (await page.getByTestId('games-open').count()) { await page.getByTestId('games-open').click(); }
+    if (await (await dockOpen(page, 'games-open')).count()) { await (await dockOpen(page, 'games-open')).click(); }
     await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     await page.waitForTimeout(300);
     await page.getByTestId('games-game-trade').click();
@@ -523,7 +524,7 @@ async function auditFocus(page, tag, hard) {
     await page.waitForTimeout(400);
 
     // ---- blind-draw measurement
-    if (await page.getByTestId('games-open').count()) { await page.getByTestId('games-open').click(); }
+    if (await (await dockOpen(page, 'games-open')).count()) { await (await dockOpen(page, 'games-open')).click(); }
     await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     await page.waitForTimeout(300);
     await page.getByTestId('games-game-blind-draw').click();
@@ -552,7 +553,7 @@ async function auditFocus(page, tag, hard) {
     await rm.getByTestId('start').click();
     await rm.waitForTimeout(500);
     await rm.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
-    await rm.getByTestId('games-open').click();
+    await (await dockOpen(rm, 'games-open')).click();
     await rm.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     await rm.waitForTimeout(250);
     const rmThread = await rm.evaluate(() => {

@@ -6,6 +6,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:5221';
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
@@ -22,7 +23,7 @@ const check = (name, ok, detail) => {
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 // seed a partner-left prompt (Stage-3 delivery) before launching solo
 await page.evaluate(() => {

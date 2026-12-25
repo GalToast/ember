@@ -7,6 +7,7 @@
  * Requires: the store on ROOM_URL (default 127.0.0.1:8891) and a build made with VITE_ROOMS_URL pointing at it.
  */
 import { stepThroughSplash, passAgeGate } from '../lib/splash.mjs';
+import { dockOpen } from '../lib/dock.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -61,7 +62,7 @@ const mountRoom = async (page, testid, label) => {
 const boot = async (page) => {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
   await stepThroughSplash(page); // splash-first boot (2026-12-11): CTA is now 'begin'; splash-cta died in that rework and these boots timed out on games-open
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 };
 

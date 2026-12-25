@@ -8,6 +8,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--mute-audio'] });
@@ -29,7 +30,7 @@ await stepThroughSplash(page); // splash-first boot
 // for a category to reach the carry threshold; on a clean profile the line never appeared. A test that depends
 // on the previous run's storage is not testing this run.
 await page.evaluate(() => localStorage.setItem('ember:life:carry', JSON.stringify({ money: 2 })));
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists A Life', (await page.getByTestId('games-game-life').count()) === 1);
 

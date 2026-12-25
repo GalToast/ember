@@ -13,6 +13,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
@@ -66,7 +67,7 @@ const waitCardChange = async (prev, ms = 10000) => {
   await names.nth(1).fill('Christen');
 
   // ---- plant: A ----
-  await page.getByTestId('seeds-open').click();
+  await (await dockOpen(page, 'seeds-open')).click();
   await page.getByTestId('seed-setup').waitFor({ state: 'visible', timeout: 5000 });
   check('seed entry opens', true);
   // font-size floor: the wish/boundary fields must stay >=16px at phone width or iOS Safari
@@ -101,7 +102,7 @@ const waitCardChange = async (prev, ms = 10000) => {
 
   // ---- back on setup: both sealed, neither revealed ----
   const setupText = await body(page);
-  const seedsBtnLabel = await page.getByTestId('seeds-open').getAttribute('aria-label');
+  const seedsBtnLabel = await (await dockOpen(page, 'seeds-open')).getAttribute('aria-label');
   check('setup shows both seeds sealed', /Planted — 2 sealed/i.test(setupText) || /Planted — 2 sealed/i.test(seedsBtnLabel ?? ''), setupText.slice(0, 120));
   check('setup does not reveal either wish', !setupText.includes(WISH_A) && !setupText.includes(WISH_B));
 

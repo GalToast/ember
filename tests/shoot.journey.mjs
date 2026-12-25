@@ -19,6 +19,7 @@
 
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -74,7 +75,7 @@ function check(name, cond, detail = '') {
 
   // ---- Test 1: the round is reachable -------------------------------------
   console.log('\n--- Test 1: the round is reachable ---');
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   await page.getByTestId('games-shoot').click();
   await page.waitForSelector('[data-testid="shoot-screen"]', { state: 'visible', timeout: 10000 });
@@ -155,7 +156,7 @@ function check(name, cond, detail = '') {
 
   // ---- Test 6: the exit button returns to the night -----------------------
   console.log('\n--- Test 6: the exit button returns to the night ---');
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   await page.getByTestId('games-shoot').click();
   await page.waitForSelector('[data-testid="shoot-screen"]', { state: 'visible', timeout: 10000 });
@@ -183,7 +184,7 @@ function check(name, cond, detail = '') {
   await page2.waitForFunction(() => true, null, { timeout: 5000 });
   await stepThroughSplash(page2);
   await page2.waitForSelector('[data-testid="dock"]', { state: 'visible', timeout: 15000 });
-  await page2.getByTestId('games-open').click();
+  await (await dockOpen(page2, 'games-open')).click();
   await page2.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   await page2.getByTestId('games-shoot').click();
   await page2.waitForSelector('[data-testid="shoot-screen"]', { state: 'visible', timeout: 10000 });

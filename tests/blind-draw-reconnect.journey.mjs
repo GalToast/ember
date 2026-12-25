@@ -16,6 +16,7 @@
  * anything else is a real failure. Requires the store on ROOMS_URL and a preview serving the env build.
  */
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -42,7 +43,7 @@ const mkPage = async () => {
   const page = await ctx.newPage();
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
   await stepThroughSplash(page); // splash-first boot
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
   return { ctx, page };
 };

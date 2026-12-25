@@ -7,6 +7,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -23,7 +24,7 @@ const check = (name, ok, detail) => {
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists Stack', (await page.getByTestId('games-game-stack').count()) === 1);
 await page.getByTestId('games-game-stack').click();
@@ -89,7 +90,7 @@ const errors2 = [];
 page2.on('pageerror', (e) => errors2.push(String(e)));
 await page2.goto(`${BASE}/?nodemo&staticDev=1&stackTestClock=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page2);
-await page2.getByTestId('games-open').click();
+await (await dockOpen(page2, 'games-open')).click();
 await page2.getByTestId('games-hub').waitFor({ timeout: 15000 });
 await page2.getByTestId('games-game-stack').click();
 await page2.getByTestId('stack').waitFor({ timeout: 15000 });

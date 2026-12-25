@@ -5,6 +5,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio'] });
@@ -24,7 +25,7 @@ const scoreNum = async () => Number((await text('cr-score')) || NaN);
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub lists Compliment Rally', (await page.getByTestId('games-game-compliment-rally').count()) === 1);
 await page.getByTestId('games-game-compliment-rally').click();

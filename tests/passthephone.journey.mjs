@@ -4,6 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -33,7 +34,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
-  await page.getByTestId('ptp-open').click();
+  await (await dockOpen(page, 'ptp-open')).click();
   // Bounded wait instead of a fixed 600ms sleep: the card renders right at that
   // boundary on this box (deterministically failing), and slower on CI runners.
   await page.getByTestId('private-card').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
@@ -127,7 +128,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
-  await page.getByTestId('ptp-open').click();
+  await (await dockOpen(page, 'ptp-open')).click();
   await page.getByTestId('private-card').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
   const pc = page.locator('.pcard');
   for (let i = 0; i < 3; i++) { await pc.dispatchEvent('pointerdown'); await pc.dispatchEvent('pointerup'); await page.locator('.pcard.sealed').first().waitFor({ state: 'attached', timeout: 3000 }).catch(() => {}); }

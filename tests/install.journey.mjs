@@ -7,6 +7,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -34,7 +35,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
 
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 5000 });
 
   check('install section present on Privacy', (await page.getByTestId('install-section').count()) === 1);

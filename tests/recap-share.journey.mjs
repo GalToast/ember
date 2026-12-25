@@ -11,6 +11,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
@@ -103,7 +104,7 @@ async function reachFinale(page) {
       value: (d) => !!(d && d.files && d.files.length), configurable: true,
     });
   });
-  await p1.locator('[data-testid="record-open"]').click();
+  await (await dockOpen(p1, 'record-open')).click();
   await p1.waitForSelector('[data-testid="record"]', { state: 'visible', timeout: 10000 });
   const btn = p1.locator('[data-testid="record-share"]');
   check('share button present', await btn.count() === 1);
@@ -140,7 +141,7 @@ async function reachFinale(page) {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
   });
-  await p2.locator('[data-testid="record-open"]').click();
+  await (await dockOpen(p2, 'record-open')).click();
   await p2.waitForSelector('[data-testid="record"]', { state: 'visible', timeout: 10000 });
   const dlPromise = p2.waitForEvent('download', { timeout: 8000 }).catch(() => null);
   await p2.locator('[data-testid="record-share"]').click();
