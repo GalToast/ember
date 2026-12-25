@@ -15,7 +15,7 @@
    *  - prefers-reduced-motion stops the breathing on sleeping cells.
    */
   import { decksStore, DECK_META, ALL_DECKS, loadAllDecks } from '../lib/game.svelte';
-  import { buildMatrix, stepCeiling } from '../lib/heat-matrix';
+  import { buildMatrix, stepCeiling, poolRecipe } from '../lib/heat-matrix';
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
   import type { DeckId, HeatLevel } from '../lib/schema';
@@ -23,6 +23,8 @@
   let {
     heatCeiling = $bindable<HeatLevel>(6),
     decks = [],
+    modeName = null,
+    vibeDecks = null,
     onToggle,
     locked = false,
     compact = false,
@@ -31,6 +33,9 @@
   }: {
     heatCeiling: HeatLevel;
     decks: DeckId[];
+    /** Active vibe name + deck set, supplied by Setup to show the count's derivation. */
+    modeName?: string | null;
+    vibeDecks?: string[] | null;
     onToggle: (id: DeckId) => void;
     /** A fixed vibe (Inferno, Extreme) owns its deck, so the rows are locked — same rule the pill list
      *  had. The slider stays live: the edge still means something even when the deck is fixed. */
@@ -61,6 +66,16 @@
     const all = ALL_DECKS.map((id) => loaded[id] ?? { id, name: DECK_META[id as Exclude<DeckId, 'custom'>].name, adult: DECK_META[id as Exclude<DeckId, 'custom'>].adult, cards: [] });
     return buildMatrix(all as never[], decks as string[], heatCeiling, 10, libraryTotal);
   });
+
+  // Counts honesty: ONE function derives both the eligible count and its printed recipe.
+  const pool = $derived(poolRecipe({
+    selected: decks as string[],
+    vibeName: modeName,
+    vibeDecks: vibeDecks ? (vibeDecks as string[]) : null,
+    ceiling: heatCeiling,
+    loaded: $decksStore as Record<string, { cards: { level?: number }[] } | undefined>,
+    deckNames: Object.fromEntries(ALL_DECKS.map((id) => [id, DECK_META[id as Exclude<DeckId, 'custom'>].name])),
+  }));
 
   /** Layout order: gentlest first, so the grid reads as a descent. The registry is the
    *  roster, never this list alone: a hand list silently dropped mindfuck once (7 rows for
@@ -187,7 +202,8 @@
 
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{model.awake}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
+    <b>{pool.count}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
+    <span class="dim" data-testid="count-recipe">{pool.recipe}</span>
   </p>
 
   <div class="mx-gridwrap">

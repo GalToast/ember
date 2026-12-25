@@ -137,6 +137,66 @@ export function buildMatrix(
   return { rows, awake, asleep, off, total, ceiling, decksOn, decksTotal: rows.length, perLevel, summary };
 }
 
+/**
+ * The ONE primitive for "how many cards are at or below the edge" — shared by the
+ * matrix, Browse and the count recipe so no surface can invent its own arithmetic.
+ */
+export function cardsAtOrBelow(cards: { level?: number }[], ceilingRaw: number): number {
+  const ceiling = clampLevel(ceilingRaw);
+  let count = 0;
+  for (const card of cards ?? []) {
+    if (clampLevel(card.level ?? 1) <= ceiling) count++;
+  }
+  return count;
+}
+
+export interface PoolCounts {
+  /** Cards in selected (loaded) decks at or below the edge. */
+  count: number;
+  /** False while any selected deck's lazy chunk is still unloaded. */
+  complete: boolean;
+  /** Human-readable derivation, e.g. "579 = Mixup − Inferno, heat ≤ 5". */
+  recipe: string;
+}
+
+/**
+ * Counts honesty (W1 / ruling #59 option A): vibes are named filters within the heat
+ * ceiling, deck picks are the only other authority, and the count comes from one function
+ * that shows its own recipe. Pure — the caller supplies the vibe's deck set and names.
+ */
+export function poolRecipe(opts: {
+  selected: string[];
+  vibeName: string | null;
+  vibeDecks: string[] | null;
+  ceiling: number;
+  loaded: Record<string, { cards: { level?: number }[] } | undefined>;
+  deckNames: Record<string, string>;
+}): PoolCounts {
+  const { selected, vibeName, vibeDecks, loaded, deckNames } = opts;
+  const ceiling = clampLevel(opts.ceiling);
+  const selectedSet = new Set(selected);
+  let count = 0;
+  let complete = true;
+  for (const id of selected) {
+    const deck = loaded[id];
+    if (!deck) { complete = false; continue; }
+    count += cardsAtOrBelow(deck.cards, ceiling);
+  }
+  const name = (id: string) => deckNames[id] ?? id;
+  const excluded = vibeDecks ? vibeDecks.filter((id) => !selectedSet.has(id)) : [];
+  const added = vibeDecks ? selected.filter((id) => !vibeDecks.includes(id)) : [];
+  const base = vibeName && vibeDecks
+    ? vibeName
+    : selected.map(name).join(' · ') || 'No decks';
+  const terms = [
+    base,
+    ...excluded.map((id) => `− ${name(id)}`),
+    ...added.map((id) => `+ ${name(id)}`),
+  ].join(' ');
+  const recipe = `${count} = ${terms}, heat ≤ ${ceiling}${complete ? '' : ' (some decks still loading)'}`;
+  return { count, complete, recipe };
+}
+
 /** Arrow-key semantics for the slider, in one place so the component and its test agree. */
 export function stepCeiling(current: number, key: string): number {
   const now = clampLevel(current);

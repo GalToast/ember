@@ -12,7 +12,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buildMatrix, stepCeiling } from '../src/lib/heat-matrix.ts';
+import { buildMatrix, stepCeiling, cardsAtOrBelow, poolRecipe } from '../src/lib/heat-matrix.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const REG = JSON.parse(readFileSync(`${ROOT}docs/counts-registry.json`, 'utf8'));
@@ -105,6 +105,34 @@ eq('End is 10', stepCeiling(6, 'End'), 10);
 eq('ArrowRight at 10 stays 10', stepCeiling(10, 'ArrowRight'), 10);
 eq('ArrowLeft at 1 stays 1', stepCeiling(1, 'ArrowLeft'), 1);
 eq('unknown key changes nothing', stepCeiling(6, 'Tab'), 6);
+
+// ---- counts honesty: one primitive + a recipe that explains the number --------------------------
+const loaded = Object.fromEntries(decks.map((d) => [d.id, d]));
+const deckNames = Object.fromEntries(decks.map((d) => [d.id, d.name ?? d.id]));
+eq('cardsAtOrBelow agrees with buildMatrix.awake (mixup@6)',
+  cardsAtOrBelow(mixupIds.flatMap((id) => loaded[id].cards), 6), mixup.awake);
+const selectedMixup = mixupIds.filter((id) => id !== 'slowburn');
+const recipe = poolRecipe({
+  selected: selectedMixup,
+  vibeName: 'Mixup',
+  vibeDecks: mixupIds,
+  ceiling: 6,
+  loaded,
+  deckNames,
+});
+eq('recipe count matches buildMatrix for the selected decks',
+  recipe.count, buildMatrix(decks, selectedMixup, 6).awake);
+eq('recipe shows the vibe, the exclusion and the heat edge',
+  recipe.recipe, `${recipe.count} = Mixup − Slow Burn, heat ≤ 6`);
+eq('recipe is complete when all selected decks are loaded', recipe.complete, true);
+const partial = poolRecipe({
+  selected: ['spark', 'slowburn'], vibeName: 'Mixup', vibeDecks: mixupIds,
+  ceiling: 6, loaded: { spark: loaded.spark }, deckNames,
+});
+eq('recipe flags a still-loading deck honestly', partial.complete, false);
+eq('recipe names both exclusions and additions',
+  poolRecipe({ selected: [...mixupIds, 'inferno'], vibeName: 'Mixup', vibeDecks: mixupIds, ceiling: 6, loaded, deckNames })
+    .recipe.endsWith(' = Mixup + Inferno, heat ≤ 6'), true);
 
 console.log('');
 if (failures) {

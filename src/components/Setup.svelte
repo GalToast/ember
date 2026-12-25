@@ -84,8 +84,6 @@
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
   }
   const adultSelected = $derived(hasAdultDeck(decks));
-  const eligibleCount = $derived.by(() => decks.reduce((sum, id) =>
-    sum + ($decksStore[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent));
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
@@ -228,7 +226,7 @@
        control is the one closed-by-default "Advanced" disclosure inside it (per-deck rows), so the
        default page stays one screen and the vibe stays the only selector on the surface. -->
   <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+    <HeatMatrix bind:heatCeiling {decks} modeName={customDecks ? null : modeName} vibeDecks={customDecks ? [] : vibeDecks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
   {/if}
 

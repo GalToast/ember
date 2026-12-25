@@ -2,6 +2,7 @@
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
+  import { cardsAtOrBelow } from '../lib/heat-matrix';
   import { onMount, onDestroy } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
@@ -56,7 +57,8 @@
   const allCards = $derived.by(() => $decksStore[deck]?.cards ?? []);
   /* Fred ruling 2026-12-23 (board 1854): Browse respects the night's heat edge - filter by
      default, LABEL what is hidden, and one deliberate tap shows the rest. */
-  const aboveEdge = $derived(allCards.filter((c) => (c.level ?? 0) > heatCeiling).length);
+  // Counts honesty: the hidden count comes from the ONE primitive used by poolRecipe + buildMatrix.
+  const aboveEdge = $derived(allCards.length - cardsAtOrBelow(allCards, heatCeiling));
   const cards = $derived(showBeyond ? allCards : allCards.filter((c) => (c.level ?? 0) <= heatCeiling));
   const counts = $derived.by(() => {
     const loaded = $decksStore;
