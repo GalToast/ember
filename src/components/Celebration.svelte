@@ -200,7 +200,7 @@
       {/if}
       {#if recap.outcomesSentences && recap.outcomesSentences.length > 0}
         <div class="outcomes" data-testid="finale-outcomes">
-          {#each recap.outcomesSentences as sentence (sentence)}
+          {#each recap.outcomesSentences as sentence, i (sentence + i)}
             <p class="dim">{sentence}</p>
           {/each}
         </div>
@@ -267,14 +267,17 @@
       </div>
     {/if}
     <ol>
-      {#each lines as line (line)}
+      {#each lines as line, i (line + i)}
         <li>{line}</li>
       {/each}
     </ol>
     {#if recent.length > 0}
       <div class="history">
         <div class="h-label dim">your nights</div>
-        {#each recent as n (n.date + n.mode)}
+        <!-- Key by date+mode+slot: two nights finished the same day in the same mode (Keep
+             going -> play -> end again) used to collide with each_key_duplicate and crashed
+             Celebration into the recovery screen (reproduced 2026-12-22, audit #3). -->
+        {#each recent as n, i (n.date + n.mode + i)}
           <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {modeName(n.mode)}</span>
           {#if n.outcomesTop?.skipped?.length}
             <span class="h-chip" data-testid="night-outcomes-skipped">skipped most ×{n.outcomesTop.skipped[0].count}</span>

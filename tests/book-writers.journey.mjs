@@ -9,6 +9,10 @@
  *   - the dock's END arms on the first tap and confirms on the second (`end-confirm-yes`);
  *   - names go to `name-a`/`name-b` by testid, because `fill('input', …)` twice writes the same field
  *     and leaves Start disabled.
+ *
+ * Audit 2026-12-22 #3 (night-end): END lands on the warm landing; its "End the night warm" finishes
+ * the night at Celebration, and THAT is where the single record-book entry is written, where the
+ * saved night is cleared (no resurrection) and where the night is counted as completed.
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
@@ -49,10 +53,21 @@ await page.getByTestId('dock-more').click();
 await page.locator('.icon-btn.end').first().click({ timeout: 20000 });
 await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
 await page.getByTestId('end-confirm-yes').click({ timeout: 20000 });
-await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.book') || '[]').length >= 1; } catch { return false; } }, null, { timeout: 10000 }).catch(() => {});
-
+// Audit 2026-12-22 #3: END lands on the warm landing; "End the night warm" finishes the night
+// at Celebration — the single book entry, the cleared saved night and the completed count all
+// happen there. (With no warm-landing card, END goes straight to Celebration and there is no
+// finish button to click.)
+await page.waitForFunction(
+  () => !!document.querySelector('[data-testid="finish"], [data-testid="celebration"]'),
+  null,
+  { timeout: 15000, polling: 50 },
+);
+const finishBtn = page.getByTestId('finish');
+if (await finishBtn.count()) await finishBtn.first().click({ timeout: 5000 });
+await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
 // The end-of-night save is async: under load the read below ran before the clear/counter
 // happened (it failed in the full run and passed alone). Wait for the expected state.
+await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('ember.book') || '[]').length >= 1; } catch { return false; } }, null, { timeout: 10000 }).catch(() => {});
 await page.waitForFunction(() => localStorage.getItem('ember.night') === null, null, { timeout: 20000 }).catch(() => {});
 await page.waitForFunction(() => (JSON.parse(localStorage.getItem('ember.counters') || '{}').nightsCompleted ?? 0) >= 1, null, { timeout: 20000 }).catch(() => {});
 const afterEnd = await page.evaluate(() => ({
@@ -64,12 +79,12 @@ check('ending the night records a completed night', afterEnd.completed >= 1, aft
 
 const raw = await page.evaluate(() => localStorage.getItem('ember.book'));
 const book = raw ? JSON.parse(raw) : [];
-check('ending the night writes a book entry', book.length >= 1, raw);
+check('ending the night writes exactly one book entry', book.length === 1, raw);
 check('the entry is a night with a card count', book[0]?.kind === 'night' && (book[0]?.counts?.cards ?? 0) >= 1, book[0]);
 
 // and the record screen shows it
-// After ending a night the app lands on the closing screen, not setup — a reload returns to setup
-// (with the resume chip), which is where the record link lives.
+// Celebration is on screen now; a reload boots to setup (the night is cleared), which is
+// where the record link lives.
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
 await stepThroughSplash(page); // reload before the night is booked lands on splash-first
@@ -79,7 +94,6 @@ await page.getByTestId('record').waitFor({ timeout: 8000 });
 const kept = (await page.getByTestId('record-book').textContent()) || '';
 check('the record shows the night that was just kept', /A night of cards/.test(kept), kept.slice(0, 80));
 check('the kept count is at least one', (await page.getByTestId('record-entries').textContent())?.includes('1'), await page.getByTestId('record-entries').textContent());
-check('one finished night leaves exactly one book entry', book.length === 1, book.length);
 check('zero console/page errors', errors.length === 0, errors[0] || '');
 
 await b.close();

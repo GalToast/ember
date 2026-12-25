@@ -370,8 +370,10 @@ async function threadGeometry(page) {
   check('copy: the safe-word rail matches the card threshold', /level 7 or higher/i.test(railText) && !/say it any time/i.test(railText), railText);
 
   // the teaching line's "stop whenever you want" must be backed by a real control: the
-  // two-step end-the-night button in the top bar (src/App.svelte:552, UX-2)
-  check('code: an end-the-night control is always available', /dockMoreOpen = false; requestEnd\(\)/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
+  // two-step end-the-night button in the dock (src/App.svelte ~930, UX-2). The night-end
+  // rebase replaced the old flat "end the night warm" copy with the armed two-step
+  // ("Tap again to end the night") + warm landing; the warm door itself is Closer's.
+  check('code: an end-the-night control is always available', /dockMoreOpen = false; requestEnd\(\)/.test(appSrc) && /Tap again to end the night/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
   check('code: the dock has a More sheet (UX v2: Soften/Skip/Next + dock-more)', /data-testid="dock-more"/.test(appSrc) && /data-testid="dock-sheet"/.test(appSrc));
   check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(pauseSrc));
   check('copy: the teaching line says you can stop', /stop whenever you want/.test(teachText), teachText);

@@ -263,6 +263,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     endArmed = false;
     if (endArmTimer) { clearTimeout(endArmTimer); endArmTimer = null; }
   }
+  // Request banner (audit 2026-12-22 #11/#22): dismissible (✕) and hidden while the More
+  // sheet is open, so it can never sit over or under the END control. A new request
+  // re-shows it (spendToken resets the flag).
+  let bannerDismissed = $state(false);
+  /** audit 2026-12-22 #3: pause carries the same End control as the dock. */
+  function endFromPause() { paused = false; requestEnd(); }
   let resumeAvailable = $state(loadNight());
   let resumeConsentPending = $state(false);
   /** S23 play-test defect 3 (2026-11-10): 'Never again' is irreversible AND sits 180px from
@@ -473,6 +479,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if ((night.tokens?.[who] ?? 0) <= 0) return;
     dispatch({ type: 'COMMAND' });
     commanding = who; // AFTER dispatch — advance clears it; this card is now the command
+    bannerDismissed = false;
     persistNight();
   }
 
@@ -537,6 +544,39 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     void wakeLock.unlock();
     resumeAvailable = loadNight();
   }
+
+  // ---- Back never exits mid-night (audit 2026-12-22 #3 / #33) ----
+  // Android's hardware/gesture Back calls WebView.goBack(). With no history entry to return
+  // to, Capacitor finishes the activity and the couple is thrown out of a live night. One
+  // sentinel entry keeps the WebView on the page while an in-night screen is up: Back fires
+  // popstate, we consume it and route it in-app — play pauses, a round or the hub steps back
+  // to the night — then re-arm the sentinel. Leaving the night lets the sentinel be consumed
+  // silently, so Back on Home/Celebration behaves like a normal (non-exiting) browser Back.
+  const BACK_GUARDED = new Set(['play', 'private', 'handoff', 'closer', 'wheel', 'shoot', 'games']);
+  let backGuardOn = false;
+  function armBackGuard() {
+    if (backGuardOn) return;
+    try { history.pushState(0, ''); backGuardOn = true; } catch { /* no history */ }
+  }
+  function closeGamesHub() { screen = gamesFrom === 'play' ? 'play' : 'setup'; }
+  function leavePtp() { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }
+  function onBackGuardPop() {
+    backGuardOn = false;
+    const s = screen;
+    if (!BACK_GUARDED.has(s)) return;
+    if (s === 'play') paused = true;
+    else if (s === 'closer') dispatch({ type: 'CLOSER_LEAVE' });
+    else if (s === 'wheel') dispatch({ type: 'WHEEL_EXIT' });
+    else if (s === 'shoot') dispatch({ type: 'SHOOT_EXIT' });
+    else if (s === 'games') closeGamesHub();
+    else leavePtp();
+    if (BACK_GUARDED.has(screen)) armBackGuard();
+  }
+  $effect(() => {
+    if (BACK_GUARDED.has(screen)) armBackGuard();
+    window.addEventListener('popstate', onBackGuardPop);
+    return () => window.removeEventListener('popstate', onBackGuardPop);
+  });
 
   function restoreData() {
     const restoredState = createInitialState();
@@ -736,7 +776,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
       <button class="btn btn-primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
-        <button class="btn btn-ghost" onclick={() => { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }} data-testid="ptp-exit">Leave private mode</button>
+        <button class="btn btn-ghost" onclick={leavePtp} data-testid="ptp-exit">Leave private mode</button>
         <button class="btn btn-ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
       </div>
     </div>
@@ -789,11 +829,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {/if}
       </span>
     </div>
-    {#if persisted.nights.length === 0 && count <= 1}
-      <!-- UX pass 2026-12-15: the three-clause economy explainer sat as a third chrome row under the
-           topbar on the first card. The dock sheet labels each action; the
-           tokens carry a title. Removed from the play surface. -->
-    {/if}
 
     {#if gateCardNow}
       {@render gatePrompt()}
@@ -829,21 +864,30 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
          inside the swipe-back swipe surface, with a cryptic glyph. The labeled entry now rides the
          dock, where a label costs no swipe area. -->
 
+    {#if dockMoreOpen}
+      <!-- Audit 2026-12-22 #22: the scrim was a fixed child of the backdrop-filtered dock, so it
+           only dimmed the dock's own rectangle. As a stage sibling it covers the whole screen. -->
+      <div class="sheet-scrim" aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
+    {/if}
     <nav class="dock glass" data-testid="dock">
       {#if landing}
         <span class="landing-dock">
           {#if keepPlaying}
             <button class="btn btn-ghost" onclick={() => dispatch({ type: 'KEEP_PLAYING' })} data-testid="keep-playing" title="the night is not over — deal the next card">Keep playing</button>
           {/if}
+          <!-- Audit 2026-12-22 #3/#29: the anchor closing ritual is an invitation here, never a
+               gate — "End the night warm" goes straight to Celebration; this door is optional. -->
+          <button class="btn btn-ghost" onclick={() => dispatch({ type: 'CLOSING_START' })}>Close together</button>
           <button class="btn btn-primary" onclick={end} data-testid="finish">
             End the night warm <Icon name="heart" />
           </button>
         </span>
       {:else}
-        {#if commanding}
+        {#if commanding && !bannerDismissed && !dockMoreOpen}
           <div class="commandbanner" data-testid="command-banner">
             <Icon name="request" size={15} />
             {commanding === 'a' ? (names.a || 'You') : (names.b || 'They')} made a request — skip or soften anytime.
+            <button class="cb-close" onclick={() => (bannerDismissed = true)} aria-label="Close">✕</button>
           </div>
         {/if}
         <button class="btn btn-ghost" onclick={() => dispatch({ type: 'SOFTEN' })} disabled={!card.soften} title="show the softer variant">
@@ -869,7 +913,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         </button>
         <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
-          <div class="sheet-scrim" aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
           <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
             <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
@@ -881,7 +924,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
               <Icon name="ban" /> <span class="lbl">Never again</span>
             </button>
-            <button class="icon-btn end" class:armed={endArmed} onclick={() => { dockMoreOpen = false; requestEnd(); }} title="end the night warm" aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="ib-lbl">end</span></button>
+            <!-- Audit 2026-12-22 #22: a full-width labeled row — the old round icon-btn stacked the
+                 icon on top of its own "end" micro-label. Keeps the .icon-btn.end hook the
+                 journeys drive, and a stable testid for the new night-end journey. -->
+            <button class="icon-btn end" class:armed={endArmed} onclick={() => { dockMoreOpen = false; requestEnd(); }} aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="lbl">End the night</span></button>
           </div>
         {/if}
         <!-- UX-2: two-step end. Tap 1 arms (pill shows), tap 2 or 'End it' confirms.
@@ -905,6 +951,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         onkeeperpick={(cardId: string) => dispatch({ type: 'KEEPER_PICK', cardId })}
         onkeeperclear={() => dispatch({ type: 'KEEPER_CLEAR' })}
         onresume={togglePause}
+        onend={endFromPause}
       />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
     {/if}
   </main>
@@ -923,7 +970,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
       dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
     }}
-    onclose={() => { screen = gamesFrom === 'play' ? 'play' : 'setup'; }}
+    onclose={closeGamesHub}
     onwheel={async () => {
       // Same legacy-consent rule as Shoot: a live saved night is not proof of opt-in.
       if (!canBeginNight()) { screen = 'setup'; return; }
@@ -1049,9 +1096,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .save-warn { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 70; margin: 0; font-size: 12px; color: var(--ember-soft); pointer-events: none; }
   .safeword-gate-fixed { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
   .safeword-gate-fixed .safeword-gate { width: min(92vw, 520px); }
-  /* #4: the landing's two doors sit side by side; display:contents keeps the dock's flex row
-     unchanged so the primary button keeps its stretch. */
+  /* #4: the landing's doors sit side by side; display:contents keeps the dock's flex row
+     unchanged so the primary button keeps its stretch. Audit 2026-12-22: three doors
+     (Keep playing / Close together / End the night warm) must wrap at 360px, never clip. */
   .landing-dock { display: contents; }
+  .dock:has(.landing-dock) { flex-wrap: wrap; }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
   .stage.stage-mode .topbar:hover,
@@ -1152,6 +1201,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     white-space: normal; text-align: center;
     z-index: 4;
   }
+  .commandbanner .cb-close {
+    position: relative; flex: 0 0 auto; width: 36px; height: 36px; margin: -8px -12px -8px 0;
+    display: grid; place-items: center; border-radius: 50%;
+    background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .commandbanner .cb-close::after { content: ''; position: absolute; inset: -4px; }
   .rel {
     position: relative; /* anchor for the 44px hit area below */
     min-width: 22px; height: 22px; padding: 0 10px;
@@ -1216,8 +1271,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .end-confirm {
     display: flex; align-items: center; gap: 10px;
     padding: 8px 10px 8px 16px; border-radius: var(--r-pill);
-    background: rgba(20, 16, 14, 0.94); border: 1px solid var(--edge-strong);
-    backdrop-filter: blur(18px);
+    background: rgb(20, 16, 14); border: 1px solid var(--edge-strong);
     font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink);
     white-space: nowrap;
     flex: 1 1 100%;
@@ -1320,17 +1374,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 8px; align-items: stretch;
     padding: 12px 14px; border-radius: 22px;
-    background: rgba(20, 16, 14, 0.96); border: 1px solid var(--edge-strong);
-    backdrop-filter: blur(18px);
-    z-index: 31; min-width: 210px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    /* Audit 2026-12-22 #22: opaque panel (no backdrop-filter — text bled through and WebView
+       compositing made it fight the banner), and phone-wide so the rows read as one sheet. */
+    background: rgb(20, 16, 14); border: 1px solid var(--edge-strong);
+    z-index: 31; width: min(92vw, 360px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   }
-  .sheet-scrim { position: fixed; inset: 0; z-index: 30; background: var(--scrim); }
-  .more-sheet .btn { white-space: nowrap; width: 100%; }
+  /* Stage-level scrim: under the dock's stacking level (z-index 2 inside .stage), over the
+     card (z-index 1) and the topbar — it dims the whole screen, not the dock's rectangle. */
+  .sheet-scrim { position: fixed; inset: 0; z-index: 1; background: var(--scrim); }
+  .more-sheet .btn { white-space: nowrap; width: 100%; min-height: 48px; }
   .more-sheet .sheet-title {
     margin: 0 0 4px; text-align: center;
     font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);
   }
-  .more-sheet .icon-btn.end { margin: 0 auto; }
+  /* Audit 2026-12-22 #22: full-width labeled row (icon beside the label, never on top of it). */
+  .more-sheet .icon-btn.end {
+    width: 100%; height: 48px; min-height: 48px; margin: 2px 0 0; padding: 0 14px;
+    flex-direction: row; gap: 8px; border-radius: 999px; color: var(--ink-dim);
+    font-size: clamp(13px, 1.7vmin, 16px);
+  }
+  .more-sheet .icon-btn.end .lbl { letter-spacing: 0.02em; }
   .dock .icon-btn.more { font-size: 20px; line-height: 1; }
   .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); position: relative; z-index: 32; }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
@@ -1339,21 +1402,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      Destructive actions get: extra separation (a real gap, not just the dock rhythm), a divider
      rule so the boundary is visible rather than inferred, and a muted resting weight so it does
      not read as a peer of Skip. Measured target: >= 1 finger-width of clear space to its left. */
-  .dock .retire {
-    margin-left: clamp(14px, 3.2vmin, 26px);
-    position: relative;
-    opacity: 0.72;
-    font-weight: 500;
-  }
-  .dock .retire::before {
-    content: '';
-    position: absolute;
-    left: calc(-1 * clamp(7px, 1.6vmin, 13px));
-    top: 18%; bottom: 18%; width: 1px;
-    background: var(--edge-strong);
-  }
-  .dock .retire:active,
-  .dock .retire:focus-visible { opacity: 1; }
+  /* Audit 2026-12-22 #22: Never again lives in the More sheet now. The old dock-only dim
+     weight + divider leaked into the sheet through `.dock .retire` and made it look
+     disabled for no reason; the sheet renders it as an ordinary quiet row. */
+  .more-sheet .retire { opacity: 0.9; }
   .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; }
   /* small screens: ghost buttons drop their labels (icons carry the meaning) so the dock never overflows the viewport */
   @media (max-width: 560px) {
@@ -1365,13 +1417,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        Two prior labeled-dock builds were withdrawn on card-fit (speak budget); this
        gate decides — if card-fit/tap-targets go red, the hidden-label status quo
        stands with a third measurement behind it. */
-    .dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
-    .dock .btn-ghost .lbl { font-size: 11px; line-height: 1.1; letter-spacing: 0.01em; }
-    .dock .retire .lbl { font-size: 11px; }
-    .dock .btn-primary { padding: 10px 14px; }
-    /* the separation survives as a divider, not as 14px of dead space */
-    .dock .retire { margin-left: 6px; }
-    .dock .retire::before { left: -3px; }
+    /* Only DIRECT dock children (and the landing's doors): the old descendant selectors also
+       restyled the sheet's buttons into stacked micro-label columns (audit 2026-12-22 #22). */
+    .dock > .btn-ghost, .landing-dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
+    .dock > .btn-ghost .lbl { font-size: 11px; line-height: 1.1; letter-spacing: 0.01em; }
+    .dock > .btn-primary, .landing-dock .btn-primary { padding: 10px 14px; }
   }
   /* Smallest supported phone (320x568): the topbar's informational labels and the dock's Next
      glyph yield space, never touch area. The release star becomes a real 44px target here instead

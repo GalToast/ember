@@ -70,6 +70,8 @@ export type Event =
   | { type: 'RELEASE_GIFT' }
   | { type: 'RELEASE_SPEND' }
   | { type: 'END' }
+  // audit 2026-12-22 #3: the anchor closing ritual is an optional door on the landing
+  | { type: 'CLOSING_START' }
   | { type: 'HOME' }
   | { type: 'BROWSE' }
   | { type: 'BROWSE_CLOSE' }
