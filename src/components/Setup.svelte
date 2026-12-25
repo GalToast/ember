@@ -248,7 +248,7 @@
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   <!-- The secondary entries keep every handler and testid but sit in a two-column grid, so the fold ends after Start. -->
   <div class="more" data-testid="more">
-    <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
+    <button class="browse-btn primary" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
       <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
     <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
@@ -403,9 +403,12 @@
      6+1, orphaning "Wishes" on its own line. A ~25% basis forces 4+3 rows, still centred by
      justify-content, with every pill >= 44px. */
   @media (max-width: 430px) {
-    /* UX rescue 2026-12-25: 0-grow basis lets the 3-item second row centre under the
-       4-item first row instead of hanging left in a 4-column grid. */
-    .more > .browse-btn { flex: 0 1 calc(25% - 8px); max-width: calc(25% - 8px); }
+    /* UX hierarchy 2026-12-25: 4-column grid, primary Play spans 2 columns on row 1
+       (Play | Browse | Pass), other six fill row 2 (Write | Wishes | Record | Privacy).
+       Same 2-row vertical budget as before, now with an unmistakable primary action. */
+    .more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .more > .browse-btn { flex: none; width: 100%; max-width: none; }
+    .more > .browse-btn.primary { grid-column: span 2; }
   }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
@@ -547,6 +550,15 @@
     gap: 6px;
   }
   .more > .browse-btn:hover { color: var(--ink); }
+  /* UX hierarchy 2026-12-25: 'Play a game' is the primary next-step on Setup, not a
+     seventh identical grey tab. Placed last so it wins the flat-nav cascade above. */
+  .more > .browse-btn.primary {
+    background: linear-gradient(120deg, var(--ember-soft), var(--ember));
+    border: 1px solid var(--ember-soft);
+    color: #160b09;
+    font-weight: 800;
+    box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
 
   /* MEASURED 2026-12-09 (desktop 1424x800): .more stayed a 560px horizontal scroller even with
      ~1300px of free width, so 'the record' was half-clipped and Privacy & data + Plant a wish sat
@@ -565,10 +577,13 @@
      screens (<=600px tall) the zero-scroll budget cannot take a second row, so fall back to the
      single-row scroller with the fade there. */
   @media (max-height: 600px) {
-    .more { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
+    /* Short screens keep the zero-scroll single-row scroller: undo the 4-column
+       phone grid above so the 2-row grid cannot add height past the 320x568 fold. */
+    .more { display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
       scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
       mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
-    .more > .browse-btn { scroll-snap-align: start; }
+    .more > .browse-btn { scroll-snap-align: start; flex: 0 0 auto; }
+    .more > .browse-btn.primary { grid-column: auto; }
   }
 </style>
