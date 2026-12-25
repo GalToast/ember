@@ -87,13 +87,15 @@ function check(name, cond, detail = '') {
 
   // 3. Deck switching works and resets position
   await page.locator('.dchip', { hasText: 'Inferno' }).click();
-  await page.waitForFunction(() => document.querySelectorAll('.dchip.adult.on').length >= 1, null, { timeout: 8000 }).catch(() => {});
+  // CI-load hardening: never swallow these state waits (a silent 5s timeout used to masquerade
+  // as a consent regression when the 4-col dock CSS shifted layout timing under load).
+  await page.waitForFunction(() => document.querySelectorAll('.dchip.adult.on').length >= 1, null, { timeout: 15000 });
   // TRUST (makeover 2026-12-22 audit (a)): an 18+ deck must not render before the mutual consent.
-  await page.getByTestId('browse-adult-gate').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await page.getByTestId('browse-adult-gate').waitFor({ state: 'visible', timeout: 15000 });
   check('adult deck asks for consent before showing cards',
     (await page.getByTestId('browse-adult-gate').count()) === 1 && (await page.getByTestId('browse-card').count()) === 0);
   await page.getByTestId('browse-adult-confirm').click();
-  await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 15000 });
   check('confirming consent shows the adult card', (await page.getByTestId('browse-card').count()) === 1);
   // Fred ruling 2026-12-23 (board 1854): respect the night's heat edge, label what is hidden,
   // and one deliberate tap shows the rest.
