@@ -721,4 +721,11 @@
       animation: none;
     }
   }
+  /* Alignment polish (next-wave board "vibe/topbar polish", 2026-12-25): on wide screens the
+     meta rows (count line, heat slider, ADVANCED) ran edge-to-edge while the rest of setup sits
+     in a centered column; constrain to the column only where the column exists (mobile stays
+     full-bleed). */
+  @media (min-width: 900px) {
+    .mx { max-width: 880px; margin-inline: auto; }
+  }
 </style>
