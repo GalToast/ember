@@ -351,7 +351,11 @@
   @keyframes art-rise {
     to { transform: translateY(-360px) translateX(22px); opacity: 0; }
   }
+  /* UX rescue 2026-12-25: with Option 3's floating sheet, an eyebrow below the art
+     landed right on top of the meta/prompt and read as a collision. Place the deck
+     label above the art frame as an intentional gold caption instead. */
   .art-eyebrow {
+    order: -1;
     text-align: center;
     font-family: sans-serif;
     font-size: 12px;
@@ -359,6 +363,7 @@
     letter-spacing: 0.35em;
     color: #d4a45a;
     text-transform: uppercase;
+    padding-top: 8px;
   }
   /* fullscreen/TV stage: a native dialog rides the top layer, so it escapes the
      card's overflow/backdrop-filter containing block instead of clipping to the card */

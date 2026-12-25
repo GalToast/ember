@@ -73,7 +73,15 @@
      inset:0). A scoped `.bleed > *` rule can never match a child component's root (it carries
      the CHILD's scope attribute, not this one) — svelte-check css_unused_selector, fixed
      2026-12-25. Removing it is a pixel-identity change: the rule was dead on arrival. */
-  .sheet { position: absolute; inset: auto 12px 12px; padding: 12px 14px; }
+  /* UX rescue 2026-12-25: a translucent .glass sheet let the art caption and the gold
+     deck eyebrow bleed through the top of the prompt (visible on the S23 w09/w12).
+     A solid warm-dark surface keeps the floating sheet legible over any art frame. */
+  .sheet {
+    position: absolute; inset: auto 12px 12px; padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--edge-strong);
+    backdrop-filter: none;
+  }
   .hairline {
     height: 1px;
     flex: none;

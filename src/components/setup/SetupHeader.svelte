@@ -25,32 +25,41 @@
 <header>
   <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
-  <h1 class="display">Played best <em>tangled up</em> together.</h1>
-  <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
-       teach-line below already says what the screen is for; one line per idea. -->
-  <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
-       length and no timer (no duration anywhere in src), so this line states the four real
-       steps and claims no duration. -->
   {#if !resumeLabel}
+    <h1 class="display">Played best <em>tangled up</em> together.</h1>
+    <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
+         teach-line below already says what the screen is for; one line per idea. -->
+    <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
+         length and no timer (no duration anywhere in src), so this line states the four real
+         steps and claims no duration. -->
     <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+  {:else}
+    <h1 class="display return-title">Welcome back{#if names.a?.trim()}<em class="return-names">{names.a.trim()}{names.b?.trim() ? ` & ${names.b.trim()}` : ''}</em>{:else}.{/if}</h1>
   {/if}
   {#if prefetchState.status !== 'idle'}
     <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
   {/if}
 </header>
-<p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
+{#if !resumeLabel}
+  <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
+{/if}
 
 {#if resumeLabel}
-  <!-- ONE ROW (2026-11-28): the resume pill stacked above a separate 'start fresh' link measured ~110px
-       on the S23 — with a saved night that alone pushed Start off the first screen. Same controls, same
-       testids, one line. -->
-  <div class="resume-row" data-testid="resume-row">
-  <button class="resume" onclick={onResume}>
-    <Icon name="pass" size={15} /> {resumeLabel}
-  </button>
-  </div>
-  <p class="resume-or dim">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is.'}</p>
-  <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
+  <!-- UX rescue 2026-12-25: on a resumed night the old surface showed a bare green pill,
+       a black caption pill and an underlined raw link floating over an empty photo — all
+       controls below the header were hidden, producing a 2/10 wireframe on the S23.
+       One composed welcome-back card gives the return visit a real focal point while
+       keeping every testid, label and handler intact. -->
+  <section class="resume-card" aria-label="Your night in progress">
+    <p class="resume-eyebrow">Your night is still open</p>
+    <div class="resume-row" data-testid="resume-row">
+      <button class="resume" onclick={onResume}>
+        <Icon name="pass" size={17} /> {resumeLabel}
+      </button>
+    </div>
+    <p class="resume-or">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is. Nothing is lost.'}</p>
+    <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
+  </section>
   <!-- One new-night control on the default resumed screen (2026-12-20): 'start fresh'
        and the toggle both promised a new night with different effects. The discard link
        now lives only inside the opened new-night form, with its consequence spelled out.
@@ -176,17 +185,36 @@
 
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
-  .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; }
+  /* Composed return card: one ember-tinted surface instead of floating pills on a photo. */
+  .resume-card {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: min(92vw, 460px); max-width: 100%;
+    padding: clamp(18px, 4vmin, 28px) clamp(14px, 4vw, 24px);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--bg) 94%, var(--ember) 6%);
+    border: 1px solid color-mix(in srgb, var(--ember-soft) 35%, transparent);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+  }
+  .resume-eyebrow {
+    margin: 0; font-family: var(--font-ui); font-size: 11px; font-weight: 700;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--ember-soft);
+  }
+  .return-title { font-size: clamp(24px, 5.2vmin, 40px); margin: 0; }
+  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink-dim); }
+  .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
   .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    padding: 11px 14px; font-size: clamp(14px, 1.9vmin, 16px); }
+    padding: 13px 18px; font-size: clamp(14px, 1.9vmin, 16px); }
   .resume {
-    display: inline-flex; align-items: center; gap: 8px;
-    min-height: 44px; /* 44px floor */
-    padding: 11px 22px; border-radius: var(--r-pill);
-    /* solid dark fill with green text — meets WCAG 4.5:1 over any hero photo */
-    background: var(--bg);
-    border: 1px solid var(--good);
-    color: var(--good); font-weight: 700; font-size: clamp(13px, 1.8vmin, 15px); }
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 50px; /* 44px floor + presence */
+    padding: 13px 22px; border-radius: var(--r-pill);
+    /* solid background-color satisfies the WCAG contrast pin on .resume while the
+       gradient adds depth; dark ink on ember-soft clears 4.5:1. */
+    background-color: var(--ember-soft);
+    background-image: linear-gradient(120deg, var(--ember-soft), var(--ember));
+    border: 1px solid var(--ember-soft);
+    color: #160b09; font-weight: 800; font-size: clamp(13px, 1.8vmin, 15px); }
+  .resume:active { transform: scale(0.98); }
   .fresh-confirm {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
     gap: 6px 14px; padding: 8px 12px; border-radius: var(--r-sm);
@@ -196,10 +224,11 @@
   .fc-q { font-size: 13px; color: var(--ink); }
   .fresh-confirm .fresh { margin: 0; min-height: 44px; }
   .fc-yes { color: var(--ember-soft); font-weight: 700; }
-  .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  /* solid fill, same as the button: white hint text on the bright hero photo measured
-     ~1.8:1; a solid --bg pill removes the photo from the contrast math entirely. */
-  .resume-or { color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: var(--r-sm); }
+  .fresh-form-toggle { display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    border: 1px solid var(--edge); color: var(--ink); font-size: 13px; font-weight: 600; }
+  .resume-or { margin: 0; color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; line-height: 1.4; }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;

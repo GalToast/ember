@@ -260,7 +260,7 @@
     <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
       <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
     </button>
-    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><span class="blbl">the record</span><span class="bsm">Record</span></button>
+    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><Icon name="target" size={15} /><span class="blbl">the record</span><span class="bsm">Record</span></button>
     <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
       <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
@@ -348,11 +348,13 @@
        fold budget — the primary CTA stays above the fold either way. */
     min-height: 44px;
     min-width: 44px;
-    /* shape grammar (team thread): entries read as TABS, not pills - no capsule,
-       no glass slab; a quiet underline carries the affordance */
-    padding: 11px 12px 9px; border-radius: 0;
-    background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-dim);
-    font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
+    /* UX rescue 2026-12-25: these read as real navigation tabs — icon + short label
+       on a quiet tinted plate — not a bare word list. Full-bleed gradient footer
+       keeps them grounded against the hero photo. */
+    padding: 8px 8px 7px; border-radius: 12px;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    border: 1px solid var(--edge); color: var(--ink);
+    font-size: clamp(11.5px, 1.5vmin, 13px); font-weight: 650; text-align: center;
     transition: all 0.2s var(--spring);
   }
   /* Row 18 (round 2): at phone widths the full labels clipped mid-word in the first viewport
@@ -401,7 +403,9 @@
      6+1, orphaning "Wishes" on its own line. A ~25% basis forces 4+3 rows, still centred by
      justify-content, with every pill >= 44px. */
   @media (max-width: 430px) {
-    .more > .browse-btn { flex: 1 1 calc(25% - 8px); max-width: calc(25% - 8px); }
+    /* UX rescue 2026-12-25: 0-grow basis lets the 3-item second row centre under the
+       4-item first row instead of hanging left in a 4-column grid. */
+    .more > .browse-btn { flex: 0 1 calc(25% - 8px); max-width: calc(25% - 8px); }
   }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
@@ -448,9 +452,11 @@
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
     .wrap { gap: 6px; padding-block: 9px; }
-    .more { gap: 5px; }
-    .browse-btn { padding: 8px 9px; font-size: 11.5px; min-height: 44px; }
-    .browse-btn :global(svg) { display: none; }
+    .more { gap: 6px; }
+    /* S23 is 360x780 CSS px: hiding the icons here turned the footer into 7 bare words.
+       Stack a compact icon above the short label so every tab is recognisable at a glance. */
+    .browse-btn { flex-direction: column; gap: 2px; padding: 5px 4px 4px; font-size: 11px; min-height: 44px; }
+    .browse-btn :global(svg) { width: 15px; height: 15px; color: var(--ember-soft); }
   }
   .browse-btn:active { transform: scale(0.96); }
   .browse-btn:hover { color: var(--ink); border-color: var(--edge-strong); }
