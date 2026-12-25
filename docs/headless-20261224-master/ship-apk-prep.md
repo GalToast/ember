@@ -17,6 +17,17 @@ Generated 2026-12-24T19:16:53-06:00 by supervisor fix-forward (lane ACKed, then 
 - ember-apk-release-3a87876.apk 25997583B 2026-12-22T22:37:26
 - ember-apk-release-ac8fe7f.apk 25997419B 2026-12-22T22:34:14
 
+## Version Reconcile (2026-12-24, ship lane)
+- **ship-wt package.json**: version **2.9.2** (current HEAD 4eef47c)
+- **ship-wt package-lock.json**: version **2.9.2**
+- **master branch package.json**: version **2.8.0** (commit a09cc4e is the merge base; last 2.8.0 commit)
+- **origin/master package.json**: version **2.9.2** (merged via ee70e54 Merge origin/master into fix/makeover-visual-20261223)
+- **commit e49b071** (prior receipt's branch fix/cardface-unused-css-20261225): version **2.9.2** — the prior receipt incorrectly claimed 2.8.0; 2.8.0 originated from ~297 staged file reverts in C:\tmp\ember-master-20261224-wt (read-only, not modified), not from e49b071's package.json
+- **A build from current landed master** (commit 4eef47c) would carry **version 2.9.2** via versionName in android/app/build.gradle (derived from pkg.version.tokenize('.'))
+
+### Version flow summary
+master (local) → 2.8.0 | origin/master → 2.9.2 | ship-wt HEAD (4eef47c) → 2.9.2 | build apk → versionName 2.9.2
+
 ## Build script steps (scripts/build-apk-release.sh, read not built)
 ```
 step "JAVA_HOME=$JAVA_HOME_PICKED"
@@ -60,3 +71,23 @@ art-local webp recount after packet generation: 1410 total, slowburn=78 (was 15 
 1347 total). 63 slowburn webp appeared on disk during the evening from work outside these lanes
 (these lanes/supervisor staged nothing). Registry/branch staged count remains 1347 until regenerated.
 Reconcile slowburn 78 vs registry before any merge/APK art assert; do not assert 1347 blindly.
+
+## Version Reconcile — Corrected Gated Sequence (2026-12-24)
+The following sequence corrects errors in the prior packet:
+1. **JDK >= 21 verification** — `pick_java` function prefers JAVA_HOME already >= 21, else probes:
+   - `/c/Program Files/BellSoft/LibericaJDK-21-Lite`
+   - `/c/Program Files/Microsoft/jdk-21*`
+   - `/c/Program Files/Java/latest`
+   - FAIL if none found (gradlew will fail without JDK 21; wrapper is DAMAGED)
+2. **Staged art at art-local** — `$ROOT/art-local` must exist with `.webp` files (>0); count asserted
+   - art-local must be junctioned from main tree (one level down), NOT copied to /tmp
+   - Without it, APK silently bundles zero art (art-free fallback)
+3. **Keystore present** — Both `android/keystore.properties` and `android/ember-release.keystore` must exist
+   - If neither exists, `gradlew assembleRelease` fails at signing step
+   - These are gitignored; copy from main tree by owner only — never commit them
+4. **`npm run build:apk`** — Vite build in --mode apk
+5. **`npx cap sync android`** — copies dist/ into Android assets
+6. **`verify staging sync`** — `node scripts/verify-apk.mjs --staging` (APK path + dist sync check)
+7. **`gradle assembleRelease`** — `(cd android && ./gradlew assembleRelease)`
+   - Only runs after steps 1-3 pass; gradlew may need repair (standing DAMAGED record)
+8. **`verify-apk (in-APK assets vs dist)`** — `node scripts/verify-apk.mjs`; exit 0 = in sync
