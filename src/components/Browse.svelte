@@ -28,6 +28,7 @@
   let deck = $state<DeckId>('spark');
   let index = $state(0);
   let soft = $state<boolean>(false);
+  let announcement = $state('');
   let undoRetireId = $state<string | null>(null);
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -78,8 +79,10 @@
     index = 0;
     soft = false;
   }
-  function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } }
-  function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } }
+  // Port of cc6d11f (ci/journey-gate): Next/Prev past the end used to wrap silently -
+  // say so in the live region so screen-reader users are not teleported without a word.
+  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announcement = wrap ? 'Back to the first card.' : ''; }
+  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announcement = wrap ? 'Back to the last card.' : ''; }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   onDestroy(clearUndo); // timer-audit nit: never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
@@ -156,6 +159,7 @@
     </p>
   {/if}
 
+  <p class="sr-only" role="status" aria-live="polite" data-testid="browse-announcement">{announcement}</p>
   <nav class="controls" data-testid="browse-controls">
     <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>

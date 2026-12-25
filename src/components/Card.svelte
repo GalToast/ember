@@ -621,6 +621,17 @@
   .card[data-level="9"],
   .card[data-level="10"] { box-shadow: var(--shadow-card), 0 0 48px rgba(255, 61, 110, 0.18); }
 
+  /* Port of eca58af (ci/journey-gate): the hot card's rim BREATHES - opacity only
+     (cheap to paint), 4s alternate, and it stops under prefers-reduced-motion. */
+  @keyframes heatbreath { from { opacity: 0.65; } to { opacity: 1; } }
+  .card[data-level="7"]::after, .card[data-level="8"]::after,
+  .card[data-level="9"]::after, .card[data-level="10"]::after {
+    animation: heatbreath 4s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card::after { animation: none !important; }
+  }
+
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
   .card[data-type="truth"] { border-left: 3px solid rgba(74, 158, 255, 0.35); }
