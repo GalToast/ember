@@ -22,10 +22,23 @@ const check = (name, ok, detail) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
 };
 
-async function openPhone() {
+async function openPhone(label) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.log('  pageerror:', e.message));
+  // Loaded CI root cause (#479): startTower() uses Date.now() and endHold() uses
+  // Math.random() for seed/roll/tremble, so a 600ms hold randomly collapses on
+  // some runs. Pin a deterministic PRNG in the test context only — no app hook,
+  // same gameplay, replayable seed/roll across phones.
+  await page.addInitScript(() => {
+    let a = 0x9e3779b9 >>> 0;
+    Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  });
+  await page.addInitScript((who) => {
+    // Distinct QA identity per phone: a shared Math.random seed would otherwise
+    // make both contexts generate the same room identity and B's join 409s.
+    localStorage.setItem('ember.identity.v1', JSON.stringify({ id: 'qa-tower-' + who, name: who, rooms: [] }));
+  }, label);
+  page.on('pageerror', (e) => console.log('  pageerror:', e.message)); page.on('console', (m) => { if (m.type()==='error') console.log('  console:', m.text().slice(0,160)); });
   return { ctx, page };
 }
 
@@ -44,10 +57,19 @@ async function holdPull(page) {
   await page.mouse.down();
   // Wait for the hold to engage before timing it: on a loaded runner pointerdown+pointerup can dispatch
   // back-to-back in one task (< the 250 ms minimum hold) and the release becomes a free abort.
-  await page.locator('.tower-async .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 4000 }).catch(() => {});
+  // Require engagement; on loaded CI a swallowed 4s abort produced state-divergence failures.
+  await page.locator('.tower-async .tower-wrap.struggling').waitFor({ state: 'attached', timeout: 12000 });
+  const turnBefore = await turnOf(page);
   await page.waitForTimeout(600); // KEPT ON PURPOSE: the hold-pull gesture - its DURATION is the interaction the app requires
   await page.mouse.up();
-  await page.waitForFunction(() => [...document.querySelectorAll('.tower-async button')].some((b) => /Hold to pull/i.test(b.textContent || '')), null, { timeout: 5000 }).catch(() => {});
+  // In rooms mode a successful pull flips the turn ('Waiting for'), so there is no
+  // 'Hold to pull' button to return to. Accept either a reset button or a turn change.
+  await page.waitForFunction(
+    (before) => [...document.querySelectorAll('.tower-async button')].some((b) => /Hold to pull/i.test(b.textContent || ''))
+      || (document.querySelector('.tower-async .turn-line')?.textContent || '').trim() !== before,
+    turnBefore,
+    { timeout: 20000 },
+  );
 }
 
 const turnOf = async (page) => ((await page.locator('.tower-async .turn-line').textContent()) || '').trim();
@@ -57,12 +79,13 @@ async function waitTurn(page, substr) {
   await page.waitForFunction(
     (t) => document.querySelector('.tower-async .turn-line')?.textContent?.includes(t),
     substr,
-    { timeout: 10000 },
+    // Loaded CI shards can lag catchUp past 10s; poll up to 30s.
+    { timeout: 30000 },
   );
 }
 
 // ---- phone A: create tower-async room, start tower, pull -------------------
-const A = await openPhone();
+const A = await openPhone('A');
 await bootToHub(A.page);
 await A.page.getByTestId('rooms-new').click();
 await A.page.getByTestId('rooms-new-tower-async').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
@@ -81,7 +104,7 @@ const code = codeText;
 await A.page.locator(`[data-testid="room-open-${code}"]`).click();
 await A.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 20000 });
 await A.page.getByRole('button', { name: /Start the tower/ }).click();
-await A.page.locator('.tower-async .block.legal').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+await A.page.locator('.tower-async .block.legal').first().waitFor({ state: 'visible', timeout: 25000 }).catch(() => {});
 check('A: init sent, your move', (await turnOf(A.page)).includes('Your move'), await turnOf(A.page));
 await A.page.locator('.tower-async .block.legal').first().click();
 await A.page.locator('.tower-async .face-text').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
@@ -95,14 +118,14 @@ check('A: pull sent, now waiting on B', aAfter.includes('Waiting for'), aAfter);
 // This is the path a partner uses on a phone that does not have the deep link: enter the
 // four-letter code and tap Join. It must replay the room's existing history (cursor 0),
 // not start at the current head and show an empty tower.
-const B = await openPhone();
+const B = await openPhone('B');
 await B.page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(B.page);
 await B.page.getByTestId('games-open').click().catch(() => {});
 await B.page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 await B.page.getByTestId('rooms-code').fill(code);
 await B.page.getByTestId('rooms-join').click();
-await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 45000 }).catch(() => {});
+await B.page.locator('.tower-async').waitFor({ state: 'visible', timeout: 60000 }).catch(() => {});
 check('B: landed in the tower', (await B.page.locator('.tower-async').count()) > 0);
 check('B: joins and sees the tower (54 blocks)', (await B.page.locator('.tower-async .block').count()) === 54);
 await waitTurn(B.page, 'Your move').catch(() => {});
