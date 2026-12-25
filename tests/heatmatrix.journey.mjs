@@ -261,14 +261,16 @@ async function main() {
 
   // ---- 6. Eligible-count is consistent with slider position -------------------
   // With default chill decks restored (§5), edge 10 awakes every selected card:
-  // spark+closer+slowburn = 300. Edge 1 awakes only level-1 cards (settled value
+  // Non-adult default preselect = spark+closer = 200 (slowburn reclassified adult
+  // 2026-12-24, so it no longer enters the default pool without consent). Edge 1 awakes
+  // only level-1 cards (settled value
   // measured 90 in the failing run — assert strictly-between, not a magic number).
   await track.focus();
   await page.keyboard.press('End');
   await waitEdge(10);
-  await waitCount(300);
+  await waitCount(200);
   const awakeAt10 = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
-  check('eligible-count at edge 10 = all selected cards (300)', (await getAriaNow()) === 10 && awakeAt10 === 300, `edge=${await getAriaNow()} awake=${awakeAt10}`);
+  check('eligible-count at edge 10 = all selected cards (200)', (await getAriaNow()) === 10 && awakeAt10 === 200, `edge=${await getAriaNow()} awake=${awakeAt10}`);
   await track.focus();
   await page.keyboard.press('Home');
   await waitEdge(1);
