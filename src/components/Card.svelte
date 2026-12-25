@@ -396,7 +396,6 @@
        where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      radial-gradient(100% 58% at 50% 100%, color-mix(in srgb, var(--ember) var(--heat-b, 12%), transparent), transparent 74%),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--glass-strong);

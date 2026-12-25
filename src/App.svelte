@@ -814,7 +814,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {#if !coachShown && persisted.nights.length === 0}
         <p class="econ-hint" data-testid="economy-coach">3 request tokens each · release is a one-time pass · skips refill every night <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
-      <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
+      <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
         <span class="skips-lbl">skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
         {#each Array(skips) as _}<i></i>{/each}
@@ -1111,10 +1111,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
-  .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
-  /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
-     Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
-  .econ-hint button { position: relative; background: none; border: 0; padding: 0; color: var(--ember-soft); font: inherit; font-weight: 700; cursor: pointer; }
+  /* UI-polish 2026-12-25: a contained quiet pill instead of a full-width sentence above the card. */
+  .econ-hint { margin: 0 auto; padding: 3px 4px 3px 12px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
+  .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
   .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
   .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
@@ -1141,7 +1140,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
   .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+  /* Whose turn at a glance: player-colored dot + label, not a dim monochrome word. */
+  .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex: none; background: currentColor; }
+  .turn-ind.a { color: var(--p1); } .turn-ind.b { color: var(--p2); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
