@@ -28,6 +28,7 @@ const STAGED = /(^|[/\\])(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowbur
 const COMFY = /(^|[/\\])batch\d+_(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_\.(webp|png|jpe?g|avif)$/;
 const KEEPER_SHAPE = new RegExp(`${ART_DIR.source}|${STAGED.source}|${COMFY.source}`);
 
+const publicArtDir = resolve(process.cwd(), 'public/art');
 const distDir = resolve(process.argv[2] || 'dist');
 const artDir = resolve(distDir, 'art');
 const fails = [];
@@ -51,6 +52,26 @@ for (const [reason, ids] of Object.entries(list.excluded)) {
   for (const id of ids) bannedByReason.set(id, reason);
 }
 
+// Owner GO 2026-12-25: ONLY allow-listed non-explicit frames may be git-tracked in public/art/.
+let trackedPublic = '';
+try {
+  trackedPublic = execSync('git ls-files public/art', { encoding: 'utf8' }).trim();
+} catch {
+  /* not a git checkout — CI artifact still checked via dist/art below */
+}
+const allowedSet = new Set(list.allowed);
+if (trackedPublic) {
+  for (const rel of trackedPublic.split('\n')) {
+    const base = rel.replace(/^public\/art\//, '');
+    if (base === 'manifest.json' || base === 'audit.json') continue;
+    if (!base.endsWith('.webp')) { fail(`non-frame file tracked in public/art: ${rel}`); continue; }
+    const id = base.replace(/\.webp$/, '');
+    if (!allowedSet.has(id)) fail(`BANNED id tracked in git public/art: ${id}.webp`);
+  }
+}
+if (!existsSync(artDir) || readdirSync(artDir).filter((f) => f.endsWith('.webp')).length === 0) {
+  fail('dist/art is empty or missing (PWA art must ship allow-listed frames)');
+}
 if (existsSync(artDir)) {
   const onDisk = readdirSync(artDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, ''));
   for (const id of onDisk) {

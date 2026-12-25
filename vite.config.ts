@@ -2,8 +2,6 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { computePwaArtAllowlist } from './scripts/pwa-art-allowlist.mjs';
 
 /**
@@ -71,40 +69,14 @@ function stripArtSpecPlugin(): Plugin {
  * ever git-tracked (public repo), and vite.config.ts refuses to inline art-local/ as data URIs.
  */
 /**
- * Owner ruling 2026-12-25: PWA serves the same lazy keeper frames as the APK, WITHOUT
- * `import.meta.glob` (which would inline all 1,415 dynamic-import stubs into the index chunk,
- * measured 341,967B > 204,000B cap). Instead, copy art-local/*.webp into dist/art/ and emit
- * a tiny manifest.json; src/lib/art.pwa.ts fetches it once and resolves ./art/<id>.webp lazily.
- * First-paint JS stays unchanged; each card loads only its own single image.
+ * Owner GO 2026-12-25 (PWA art option A): the 279 allow-listed non-explicit frames
+ * are committed in public/art/ with manifest.json + audit.json. Vite copies public/
+ * verbatim into dist/, so CI and local builds ship the identical art set without
+ * needing gitignored art-local/ on the runner. scripts/assert-no-art.mjs fails deploy
+ * on any non-allowlist id tracked in git, empty dist/art, or banned frame in dist.
  */
-function pwaArtFilesPlugin(): Plugin {
-  return {
-    name: 'ember:pwa-art-files',
-    closeBundle() {
-      const src = resolve(process.cwd(), 'art-local');
-      const out = resolve(process.cwd(), 'dist', 'art');
-      if (!existsSync(src)) return;
-      const list = computePwaArtAllowlist(process.cwd());
-      mkdirSync(out, { recursive: true });
-      for (const id of list.allowed) {
-        copyFileSync(resolve(src, `${id}.webp`), resolve(out, `${id}.webp`));
-      }
-      writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(list.allowed));
-      writeFileSync(resolve(out, 'audit.json'), JSON.stringify({
-        totals: list.totals,
-        countsByDeckHeat: list.countsByDeckHeat,
-        excludedCounts: Object.fromEntries(
-          Object.entries(list.excluded).map(([reason, ids]) => [reason, ids.length]),
-        ),
-        excludedIds: list.excluded,
-      }, null, 2));
-      this.info(`pwa-art-files: copied ${list.allowed.length} NON-EXPLICIT frames into dist/art/ (excluded ${list.totals.excluded})`);
-    },
-  };
-}
-
 export default defineConfig(({ mode }) => ({
-  plugins: [stripArtSpecPlugin(), svelte(), ...(mode === 'apk' ? [] : [pwaArtFilesPlugin()])],
+  plugins: [stripArtSpecPlugin(), svelte()],
   base: './',
   resolve: {
     alias: {

@@ -5,7 +5,7 @@
  *
  * FAIL-CLOSED allow-list, never a denylist: an id is public-PWA safe ONLY if
  * ALL of these hold, checked item-by-item:
- *   1. it is a .webp file in art-local/
+ *   1. it is a .webp file in public/art/ (committed PWA frames) or art-local/ (local/APK staging)
  *   2. it is listed in docs/art-registry.json `staged` (vetted corpus)
  *   3. it resolves to a real card in content/decks/*.json
  *   4. its deck is non-adult (adult === false) AND in PUBLIC_PWA_DECKS
@@ -44,12 +44,16 @@ function loadQuarantinedIds() {
  *             totals: { files:number, allowed:number, excluded:number } }}
  */
 export function computePwaArtAllowlist(root = process.cwd()) {
-  const artDir = resolve(root, 'art-local');
+  const localDir = resolve(root, 'art-local');
+  const publicDir = resolve(root, 'public/art');
   const registryPath = resolve(root, 'docs/art-registry.json');
   const decksDir = resolve(root, 'content/decks');
-  const files = existsSync(artDir)
-    ? readdirSync(artDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, ''))
-    : [];
+  // Candidate universe = committed public/art frames UNION gitignored art-local frames.
+  // CI has only public/art/; local builds have both. The same fail-closed rules vet both.
+  const files = [...new Set([
+    ...(existsSync(publicDir) ? readdirSync(publicDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')) : []),
+    ...(existsSync(localDir) ? readdirSync(localDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')) : []),
+  ])].sort();
   const staged = new Set(JSON.parse(readFileSync(registryPath, 'utf8')).staged);
 
   const cardById = new Map();
