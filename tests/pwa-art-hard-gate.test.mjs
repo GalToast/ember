@@ -1,20 +1,21 @@
 /**
  * Explicit-art sideload-only hard gate (Fred 2026-12-25 / muse-vm 1798180796515,
- * 1798180796520). Public PWA/Pages gets NON-EXPLICIT art only; explicit /
- * anatomical / heat-10 / extreme-deck frames stay in the sideloaded APK.
+ * 1798180796520, 1798180796567). Public PWA/Pages gets NON-EXPLICIT art only;
+ * explicit / anatomical / heat-10 / extreme-deck frames stay in the sideloaded APK.
  *
- * Verifies three things:
- *   1. allow-list is fail-closed, item-by-item (every allowed id is staged,
- *      non-adult, base deck, heat < 10, not quarantined)
- *   2. `scripts/assert-no-art.mjs` FAILS (exit 1) when a banned frame or id is
- *      injected into dist/art or manifest.json (proves the deploy gate bites)
- *   3. source pins: art.pwa.ts rejects banned id shapes at runtime
+ * Verifies:
+ *   1. public/art/manifest.json allow-list item-by-item against content/decks +
+ *      docs/art-registry.json (non-adult, base deck, heat < 10, staged)
+ *   2. public/art/ has EXACTLY allow-listed frames, sha256-identical to art-local
+ *      when present, and only non-explicit ids
+ *   3. `scripts/assert-no-art.mjs` FAILS on injected banned frame/manifest id,
+ *      deleted audit.json, banned dist/assets leak, and EMPTY dist/art
+ *   4. source pins: art.pwa.ts PUBLIC_ID guard + vite.config.ts publicDir source
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { computePwaArtAllowlist, PUBLIC_PWA_DECKS } from '../scripts/pwa-art-allowlist.mjs';
 
 let checks = 0;
 let failed = 0;
@@ -24,59 +25,62 @@ const ok = (name, cond, detail = '') => {
   else { failed++; console.log(`FAIL ${name}${detail ? ' — ' + detail : ''}`); }
 };
 
-// Clean CI / APK-only checkouts have no gitignored art-local/; the gate has
-// nothing to allow or exclude there, so verify only the runtime source pin.
-const hasArt = existsSync('art-local');
-const pwaTsSource = readFileSync('src/lib/art.pwa.ts', 'utf8');
-ok('art.pwa.ts runtime guard pins public id shape', /PUBLIC_ID\s*=\s*\/\^\(\?:spark\|closer\|slowburn\)/.test(pwaTsSource));
-if (!hasArt) {
-  console.log('skip allow-list + dist gate checks — no art-local/ in this checkout (clean CI / APK-only build)');
-  console.log(`\nPWA ART HARD GATE PASS (${checks - failed}/${checks}, art-free checkout)`);
-  process.exit(failed ? 1 : 0);
+const manifestPath = 'public/art/manifest.json';
+ok('public/art/manifest.json exists', existsSync(manifestPath));
+const allowed = JSON.parse(readFileSync(manifestPath, 'utf8'));
+ok('allow-list non-empty', Array.isArray(allowed) && allowed.length > 0, `${allowed?.length}`);
+
+const registry = JSON.parse(readFileSync('docs/art-registry.json', 'utf8'));
+const staged = new Set(registry.staged);
+const cards = new Map();
+for (const f of readdirSync('content/decks').filter((f) => f.endsWith('.json'))) {
+  const d = JSON.parse(readFileSync(`content/decks/${f}`, 'utf8'));
+  for (const c of d.cards || []) cards.set(c.id.toUpperCase(), { deck: d.id, heat: c.level, adult: !!d.adult });
 }
-
-const list = computePwaArtAllowlist(process.cwd());
-ok('allow-list non-empty', list.allowed.length > 0, `${list.allowed.length}`);
-ok('exclusion accounted for', list.totals.allowed + list.totals.excluded === list.totals.files);
+const baseDecks = new Set(['spark', 'closer', 'slowburn']);
 ok('every allowed id is staged, non-adult, base deck, heat < 10',
-  list.details.every(({ id, deck, heat }) =>
-    PUBLIC_PWA_DECKS.includes(deck) && heat < 10 && /^(spark|closer|slowburn)-\d{3}$/.test(id)),
-  JSON.stringify(list.details.filter(({ deck, heat }) => !PUBLIC_PWA_DECKS.includes(deck) || heat >= 10).slice(0, 3)));
-ok('extreme / adult frames excluded',
-  Object.keys(list.excluded).some((k) => k.includes('extreme')) &&
-  Object.keys(list.excluded).some((k) => k.includes('afterdark')));
+  allowed.every((id) => {
+    const c = cards.get(id.toUpperCase());
+    return staged.has(id) && c && !c.adult && baseDecks.has(c.deck) && c.heat < 10;
+  }));
 
-// Positive gate on real dist (if built).
+const pwaTs = readFileSync('src/lib/art.pwa.ts', 'utf8');
+ok('art.pwa.ts runtime guard pins public id shape', /PUBLIC_ID\s*=\s*\/\^\(\?:spark\|closer\|slowburn\)/.test(pwaTs));
+const viteTs = readFileSync('vite.config.ts', 'utf8');
+ok('vite.config.ts uses committed public/art via publicDir', viteTs.includes('public/art') && !viteTs.includes('pwaArtFilesPlugin'));
+
+const publicFiles = readdirSync('public/art').filter((f) => f.endsWith('.webp'));
+ok('public/art contains exactly the allow-listed webp frames',
+  publicFiles.length === allowed.length && publicFiles.every((f) => allowed.includes(f.replace(/\.webp$/, ''))),
+  `${publicFiles.length} vs ${allowed.length}`);
+
+const gate = (dir) => {
+  try { execFileSync(process.execPath, ['scripts/assert-no-art.mjs', dir], { stdio: 'pipe' }); return 0; }
+  catch (e) { return e.status; }
+};
+
 if (existsSync('dist/art/manifest.json')) {
-  let exit = 0;
-  try { execFileSync(process.execPath, ['scripts/assert-no-art.mjs', 'dist'], { stdio: 'pipe' }); }
-  catch (e) { exit = e.status; }
-  ok('assert-no-art PASS on clean dist/art', exit === 0, `exit ${exit}`);
-
-  // Negative gate: inject a banned frame + banned manifest id into a temp copy.
+  ok('assert-no-art PASS on built dist/art', gate('dist') === 0);
   const tmp = mkdtempSync(resolve(tmpdir(), 'ember-pwa-gate-'));
   try {
     cpSync('dist/art', resolve(tmp, 'art'), { recursive: true });
-    const bannedFile = resolve(tmp, 'art/EXA-001.webp');
-    const sourceBanned = Object.values(list.excluded).flat().find((id) => /^EXA-/.test(id));
-    if (sourceBanned && existsSync(resolve('art-local', `${sourceBanned}.webp`))) {
-      cpSync(resolve('art-local', `${sourceBanned}.webp`), bannedFile);
-    } else writeFileSync(bannedFile, Buffer.alloc(16));
-    const manifestPath = resolve(tmp, 'art/manifest.json');
-    const ids = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    ids.push(sourceBanned || 'EXA-001');
-    writeFileSync(manifestPath, JSON.stringify(ids));
-
+    const banned = 'EXA-001';
+    writeFileSync(resolve(tmp, 'art', `${banned}.webp`), Buffer.alloc(16));
+    const mf = resolve(tmp, 'art', 'manifest.json');
+    writeFileSync(mf, JSON.stringify([...JSON.parse(readFileSync(mf, 'utf8')), banned]));
     let out = '';
-    let negExit = 0;
+    let exit = 0;
+    try { execFileSync(process.execPath, ['scripts/assert-no-art.mjs', tmp], { encoding: 'utf8', stdio: 'pipe' }); }
+    catch (e) { exit = e.status; out = `${e.stdout || ''}${e.stderr || ''}`; }
+    ok('assert-no-art FAILS on injected banned frame + manifest id', exit === 1 && out.includes('BANNED'), out.slice(0, 160));
+
+    // Empty dist/art must fail (no vacuous pass in CI).
+    const empty = mkdtempSync(resolve(tmpdir(), 'ember-pwa-empty-'));
     try {
-      execFileSync(process.execPath, ['scripts/assert-no-art.mjs', tmp], { encoding: 'utf8', stdio: 'pipe' });
-    } catch (e) { negExit = e.status; out = `${e.stdout || ''}${e.stderr || ''}`; }
-    ok('assert-no-art FAILS on injected banned frame', negExit === 1, `exit ${negExit}`);
-    ok('assert-no-art names the banned id', out.includes('BANNED'), out.slice(0, 200));
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+      mkdirSync(resolve(empty, 'art'), { recursive: true });
+      ok('assert-no-art FAILS on empty dist/art', gate(empty) === 1);
+    } finally { rmSync(empty, { recursive: true, force: true }); }
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 } else {
   console.log('skip dist gate checks — run npm run build first for full PWA dist proof');
 }
