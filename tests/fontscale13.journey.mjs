@@ -171,7 +171,7 @@ const box = (page, sel) => page.evaluate((s) => {
     localStorage.setItem('ember.night', JSON.stringify({
       mode: 'mixup', decks: ['slowburn'], cardId: 'slowburn-091', count: 1,
       skips: 6, seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -1,
-      safeword: '', landing: false, heatCeiling: 6,
+      safeword: '', landing: false, adultConsent: true, heatCeiling: 6,
       tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }
     }));
   });
