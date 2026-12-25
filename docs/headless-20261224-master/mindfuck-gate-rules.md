@@ -1,0 +1,23 @@
+# Mindfuck reroll gate rules (201 cards)
+
+Base: branch headless/mindfuck-20261224-master (be79ca5, base f9cec4c; origin/master now e49b071). No renders/staging/merge/push.
+Supervisor fix-forward 2026-12-24 21:38 CST: lane validated 201 rows then provider-hung x3; polish script-verified by supervisor.
+
+## Queue
+- 201 cards = REGRADE 191 + KILL 10 (mindfuck-174,181,184,190,191,195,196,208,216,262; rewrite_needed=true, concept rewrite not reseed-only).
+- 201 x 2 seeds (21000-21401, unique) = 402 frames; ~4.4h serial at batch-7 rate; BLOCKED on GPU hold. Fred decision: approve queue for when hold lifts.
+
+## Prompt gates (every revised_prompt in mindfuck-reroll-201.jsonl)
+1. Both heads and faces fully in frame, eyes visible; wide shot (no faceless/close-up).
+2. Exactly two people; no third person/ghosts/extras.
+3. No lettering/text/speech bubbles/glyphs/numerals; verbal beats (say/whisper/moan/count aloud) rewritten as body language only.
+4. Fully rendered figures, not silhouettes.
+5. Hands simple; style/crop/match/clean graded as separate axes at native res vs reference.
+
+## Polish receipt
+- Rows changed by gate polish: 201/201. Residual gate violations after polish: {'silhouette': 1}.
+- Changed ids: mindfuck-001, mindfuck-002, mindfuck-003, mindfuck-006, mindfuck-007, mindfuck-009, mindfuck-010, mindfuck-013, mindfuck-014, mindfuck-015, mindfuck-016, mindfuck-017, mindfuck-018, mindfuck-019, mindfuck-021, mindfuck-022, mindfuck-024, mindfuck-027, mindfuck-029, mindfuck-037, mindfuck-042, mindfuck-052, mindfuck-054, mindfuck-055, mindfuck-057, mindfuck-060, mindfuck-063, mindfuck-064, mindfuck-065, mindfuck-066, mindfuck-071, mindfuck-075, mindfuck-079, mindfuck-081, mindfuck-082, mindfuck-084, mindfuck-085, mindfuck-086, mindfuck-087, mindfuck-088, mindfuck-089, mindfuck-091, mindfuck-092, mindfuck-095, mindfuck-099, mindfuck-101, mindfuck-102, mindfuck-103, mindfuck-105, mindfuck-107, mindfuck-108, mindfuck-110, mindfuck-111, mindfuck-112, mindfuck-114, mindfuck-117, mindfuck-119, mindfuck-120, mindfuck-121, mindfuck-122, mindfuck-123, mindfuck-124, mindfuck-127, mindfuck-128, mindfuck-129, mindfuck-130, mindfuck-131, mindfuck-135, mindfuck-140, mindfuck-142, mindfuck-143, mindfuck-144, mindfuck-148, mindfuck-149, mindfuck-151, mindfuck-155, mindfuck-157, mindfuck-159, mindfuck-160, mindfuck-161, mindfuck-162, mindfuck-163, mindfuck-164, mindfuck-165, mindfuck-167, mindfuck-170, mindfuck-174, mindfuck-175, mindfuck-176, mindfuck-177, mindfuck-181, mindfuck-182, mindfuck-184, mindfuck-185, mindfuck-186, mindfuck-187, mindfuck-190, mindfuck-191, mindfuck-194, mindfuck-195, mindfuck-196, mindfuck-201, mindfuck-202, mindfuck-204, mindfuck-207, mindfuck-208, mindfuck-209, mindfuck-213, mindfuck-215, mindfuck-216, mindfuck-217, mindfuck-219, mindfuck-225, mindfuck-226, mindfuck-227, mindfuck-229, mindfuck-232, mindfuck-235, mindfuck-241, mindfuck-243, mindfuck-244, mindfuck-245, mindfuck-249, mindfuck-255, mindfuck-257, mindfuck-260, mindfuck-262, mindfuck-266, mindfuck-267, mindfuck-270, mindfuck-272, mindfuck-273, mindfuck-275, mindfuck-277, mindfuck-279, mindfuck-282, mindfuck-283, mindfuck-284, mindfuck-286, mindfuck-287, mindfuck-290, mindfuck-291, mindfuck-292, mindfuck-293, mindfuck-295, mindfuck-296, mindfuck-298, mindfuck-299, mindfuck-300, mindfuck-302, mindfuck-303, mindfuck-304, mindfuck-307, mindfuck-308, mindfuck-309, mindfuck-310, mindfuck-311, mindfuck-313, mindfuck-315, mindfuck-318, mindfuck-319, mindfuck-322, mindfuck-323, mindfuck-324, mindfuck-325, mindfuck-329, mindfuck-333, mindfuck-334, mindfuck-335, mindfuck-336, mindfuck-340, mindfuck-341, mindfuck-342, mindfuck-343, mindfuck-345, mindfuck-346, mindfuck-348, mindfuck-354, mindfuck-356, mindfuck-357, mindfuck-358, mindfuck-360, mindfuck-363, mindfuck-364, mindfuck-367, mindfuck-371, mindfuck-373, mindfuck-376, mindfuck-377, mindfuck-379, mindfuck-381, mindfuck-382, mindfuck-383, mindfuck-384, mindfuck-386, mindfuck-389, mindfuck-394, mindfuck-395, mindfuck-397, mindfuck-398, mindfuck-400
+
+## Concept-rewrite flags
+- 31 additional rows carry baked-in count/word/glyph concept beats that segment edits cannot fix; rewrite_needed=true set (total rewrite_needed 41/201 incl. KILL-10): mindfuck-144, mindfuck-148, mindfuck-160, mindfuck-161, mindfuck-202, mindfuck-217, mindfuck-225, mindfuck-243, mindfuck-249, mindfuck-266, mindfuck-273, mindfuck-282, mindfuck-283, mindfuck-290, mindfuck-299, mindfuck-302, mindfuck-303, mindfuck-322, mindfuck-324, mindfuck-333, mindfuck-340, mindfuck-342, mindfuck-346, mindfuck-363, mindfuck-367, mindfuck-382, mindfuck-383, mindfuck-384, mindfuck-386, mindfuck-394, mindfuck-398
+- These need concept-level prompt rewrites before rendering, not reseed-only.
