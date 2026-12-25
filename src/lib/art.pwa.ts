@@ -1,13 +1,30 @@
 /**
- * PWA/Pages art manifest — DELIBERATELY EMPTY (board 5864, sideload-only ruling).
+ * PWA/Pages art manifest — static lazy keeper frames (owner ruling 2026-12-25, supersedes 5864).
  *
- * This file exists so the public build has an art module that CANNOT resolve a single keeper
- * frame: there is no `import.meta.glob` here at all. vite.config.ts aliases `@art-manifest` to
- * this file whenever the mode is not `apk`.
+ * Fred: "I think we should use images anywhere that they help." vite.config.ts's
+ * `ember:pwa-art-files` plugin copies gitignored art-local/*.webp into dist/art/ and writes
+ * dist/art/manifest.json of staged ids. This module fetches that tiny manifest ONCE on first
+ * card render and resolves `./art/<id>.webp` for cards that actually have a frame.
  *
- * Why an alias and not a runtime check: `import.meta.glob` is expanded at TRANSFORM time and its
- * imports are emitted even when the surrounding branch is statically dead — a `VITE_ART` ternry
- * still put two .webp files into the Pages artifact on 2026-12-05. Removing the glob from the
- * module is the only version that cannot leak.
+ * No `import.meta.glob` here: that would emit 1,415 dynamic-import stubs into the index chunk
+ * (measured 341,967B vs the 204,000B first-paint cap). Per-card images load lazily on demand;
+ * art-less cards fall back to the deck+heat poster in CardArt.svelte.
  */
 export const ART: Record<string, () => Promise<{ default: string }>> = {};
+export const artManifestEnabled = true;
+
+let manifest: Promise<Set<string>> | null = null;
+function loadManifest(): Promise<Set<string>> {
+  if (!manifest) {
+    manifest = fetch('./art/manifest.json')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((ids: string[]) => new Set(ids))
+      .catch(() => new Set<string>());
+  }
+  return manifest;
+}
+
+export async function resolveArtUrl(cardId: string): Promise<string | null> {
+  const ids = await loadManifest();
+  return ids.has(cardId) ? `./art/${cardId}.webp` : null;
+}

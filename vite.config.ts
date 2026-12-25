@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /**
  * D10 artstrip (fanout 2026-12-19) — deck JSON ships `art_spec` to the browser
@@ -56,20 +58,46 @@ function stripArtSpecPlugin(): Plugin {
 }
 
 /**
- * A4 / board 5864 — the sideload-only ruling is enforced by WHICH MODULE the build can see.
+ * OWNER RULING 2026-12-25 (supersedes board 5864 sideload-only): Fred — "I think we should
+ * use images anywhere that they help". `@art-manifest` resolves to src/lib/art.apk.ts for
+ * ALL builds, so PWA/Pages renders the same lazy per-card keeper frames as the APK.
  *
- * `@art-manifest` resolves to:
- *   --mode apk        -> src/lib/art.apk.ts   (glob over ../../art-local/*.webp)
- *   every other build -> src/lib/art.pwa.ts   (empty object; contains no glob at all)
+ * A runtime `import.meta.env.VITE_ART` ternary was tried in 2026-12-05 and was NOT enough:
+ * `import.meta.glob` expands at transform time, so conditional dead branches still emitted
+ * .webp files. The alias now always includes the glob by construction.
  *
- * A runtime `import.meta.env.VITE_ART` ternary was tried first and was NOT enough: `import.meta.glob`
- * is expanded at transform time, so the Pages build still emitted the keeper .webp files even
- * though nothing referenced them. The alias removes the glob from the module graph entirely.
- *
- * Belt and braces: scripts/assert-no-art.mjs runs in deploy.yml before the artifact is uploaded.
+ * Policy guard retained: scripts/assert-no-art.mjs still fails deploy.yml if art-local/ is
+ * ever git-tracked (public repo), and vite.config.ts refuses to inline art-local/ as data URIs.
  */
+/**
+ * Owner ruling 2026-12-25: PWA serves the same lazy keeper frames as the APK, WITHOUT
+ * `import.meta.glob` (which would inline all 1,415 dynamic-import stubs into the index chunk,
+ * measured 341,967B > 204,000B cap). Instead, copy art-local/*.webp into dist/art/ and emit
+ * a tiny manifest.json; src/lib/art.pwa.ts fetches it once and resolves ./art/<id>.webp lazily.
+ * First-paint JS stays unchanged; each card loads only its own single image.
+ */
+function pwaArtFilesPlugin(): Plugin {
+  return {
+    name: 'ember:pwa-art-files',
+    closeBundle() {
+      const src = resolve(process.cwd(), 'art-local');
+      const out = resolve(process.cwd(), 'dist', 'art');
+      if (!existsSync(src)) return;
+      const files = readdirSync(src).filter((f) => f.endsWith('.webp'));
+      mkdirSync(out, { recursive: true });
+      const ids: string[] = [];
+      for (const f of files) {
+        copyFileSync(resolve(src, f), resolve(out, f));
+        ids.push(f.replace(/\.webp$/, ''));
+      }
+      writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(ids));
+      this.info(`pwa-art-files: copied ${files.length} keeper frames into dist/art/`);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [stripArtSpecPlugin(), svelte()],
+  plugins: [stripArtSpecPlugin(), svelte(), ...(mode === 'apk' ? [] : [pwaArtFilesPlugin()])],
   base: './',
   resolve: {
     alias: {

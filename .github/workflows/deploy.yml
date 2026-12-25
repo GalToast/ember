@@ -108,8 +108,9 @@ jobs:
       # SIDELOAD-ONLY RULING (board 5864, Fred 2026-12-05): explicit heat-10 keeper art ships in
       # the sideloaded APK only. `public/` is a TRACKED dir, so art there would be COMMITTED to
       # this public repo and survive in history — hence a hard gate before the artifact is
-      # uploaded, not a convention. This job builds the PWA, so it must be art-free.
-      - name: assert no explicit art in the Pages artifact
+      # uploaded, not a convention. Owner ruling 2026-12-25 allows art in the PWA build;
+      # the gate now asserts art-local/ is never git-tracked.
+      - name: assert art-local is not git-tracked
         run: node scripts/assert-no-art.mjs dist
       - uses: actions/configure-pages@v5
       # ARTIFACT UPLOAD AND DEPLOY MUST BE DIFFERENT JOBS (Fred, 2026-12-14):

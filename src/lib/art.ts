@@ -1,15 +1,14 @@
 /**
  * art.ts — keeper-frame resolution for the SIDELOAD (APK) build only.
  *
- * THE RULING (board 5864, Fred 2026-12-05): explicit heat-10 keeper art ships in the sideloaded
- * APK. The public Pages build and the public repo carry none of it.
+ * RULING UPDATE (Fred 2026-12-25): 'I think we should use images anywhere that they help'
+ * supersedes board 5864's sideload-only policy — PWA/Pages now resolves the same lazy
+ * per-card keeper art. art-local/ remains gitignored and never enters the public repo.
  *
  * HOW THE TWO BUILDS DIFFER
  * `VITE_ART` is replaced by a literal at build time (Vite env), so the ternary below collapses:
- *   npm run build        (PWA / Pages)  -> VITE_ART unset -> ART = {}          -> no art in the bundle
- *   npm run build:apk    (sideload)     -> VITE_ART=1     -> glob is real     -> art in APK only
- * With the condition statically false, Rollup drops the glob and no frame ever enters dist/.
- * That makes the Pages build art-free BY CONSTRUCTION, not by remembering to clean a directory.
+ *   npm run build / build:apk -> @art-manifest -> src/lib/art.apk.ts -> same lazy keeper glob
+ * The alias (not a runtime ternary) decides resolution; assert-no-art.mjs guards git tracking.
  *
  * ASSETS COME FROM art-local/, WHICH IS GITIGNORED
  * `public/` is tracked in this repo, so art there would be committed to a public repository and
@@ -25,7 +24,7 @@ type ArtMap = Record<string, () => Promise<{ default: string }>>;
 //   @art-manifest -> src/lib/art.pwa.ts  (empty object, NO glob)             [every other build]
 // A runtime `VITE_ART` ternary was tried first and was NOT sufficient: import.meta.glob is
 // expanded during transform, so the Pages build still emitted the .webp files (2026-12-05).
-import { ART as ART_MODULE } from '@art-manifest';
+import { ART as ART_MODULE, resolveArtUrl as staticResolveArtUrl, artManifestEnabled } from '@art-manifest';
 
 const ART: ArtMap = ART_MODULE;
 
@@ -48,7 +47,7 @@ for (const [path, load] of Object.entries(ART)) {
 const keyFor = (cardId: string) => (BY_CARD[cardId] ? cardId : cardId.replace(/^extreme-/, ''));
 
 /** True when this build is allowed to carry keeper art at all. */
-export const artEnabled: boolean = Object.keys(BY_CARD).length > 0;
+export const artEnabled: boolean = artManifestEnabled ?? (Object.keys(BY_CARD).length > 0);
 
 /** Does this card have a keeper frame in this build? */
 export function hasArt(cardId: string): boolean {
@@ -61,7 +60,9 @@ export function hasArt(cardId: string): boolean {
  * 600 cards does not pull 80 images at boot.
  */
 export async function artUrl(cardId: string): Promise<string | null> {
-  const load = BY_CARD[keyFor(cardId)];
+  const id = keyFor(cardId);
+  if (staticResolveArtUrl) return staticResolveArtUrl(id);
+  const load = BY_CARD[id];
   if (!load) return null;
   try {
     const mod = await load();

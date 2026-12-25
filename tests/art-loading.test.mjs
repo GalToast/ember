@@ -62,10 +62,12 @@ ok(
 // Resolver contract: exercise the real src/lib/art.ts against a mocked APK
 // manifest so inferno filenames cannot silently regress behind the Vite alias.
 const artSource = readFileSync(new URL('../src/lib/art.ts', import.meta.url), 'utf8');
-const artImport = /import\s*\{\s*ART\s+as\s+ART_MODULE\s*\}\s*from\s*['"]@art-manifest['"];?/;
-const instrumentedArt = artSource.replace(
-  artImport,
-  'const ART_MODULE = globalThis.__EMBER_TEST_ART__;',
+// 2026-12-25 PWA art: @art-manifest now also exports staticResolveArtUrl/artManifestEnabled.
+const artImport = /import\s*\{[^}]*\}\s*from\s*['"]@art-manifest['"];?/g;
+const instrumentedArt = artSource.replace(artImport, (stmt) =>
+  /\bART\s+as\s+ART_MODULE\b/.test(stmt)
+    ? 'const ART_MODULE = globalThis.__EMBER_TEST_ART__, staticResolveArtUrl = null, artManifestEnabled = false;'
+    : 'const staticResolveArtUrl = null, artManifestEnabled = false;',
 );
 ok('art resolver can be exercised with a mocked APK manifest', instrumentedArt !== artSource);
 
