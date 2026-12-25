@@ -149,6 +149,17 @@ for (const [name, testid] of SCREENS) {
       });
       ok(`${at}: the setup screen fits without vertical scroll`, budget.over <= 2, `content exceeds the wrap by ${budget.over}px`);
       ok(`${at}: Start is on the first screen`, budget.startBottom !== null && budget.startBottom <= budget.vh + 1, `bottom=${budget.startBottom} vh=${budget.vh}`);
+      // 320-floor guard (team 10/10 synthesis 2026-12-25): the old inHScroller exemption let a
+      // clipped 'Wishes' door pass silently on 320x568. Every dock door must be wholly visible.
+      const dockFit = await page.evaluate(() => {
+        const more = document.querySelector('[data-testid="more"]');
+        if (!more) return null;
+        const doors = [...more.querySelectorAll('.browse-btn')];
+        return { over: more.scrollWidth - more.clientWidth, right: Math.max(0, ...doors.map((d) => d.getBoundingClientRect().right)), vw: innerWidth };
+      });
+      ok(`${at}: dock doors have zero horizontal clipping`,
+        !!dockFit && dockFit.over <= 1 && dockFit.right <= dockFit.vw + 1,
+        dockFit ? `scrollOver=${dockFit.over}px right=${Math.round(dockFit.right)} vw=${dockFit.vw}` : 'no dock');
     }
   }
 }
