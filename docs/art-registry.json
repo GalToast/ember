@@ -5,9 +5,9 @@
  },
  "totals": {
   "cards": 1820,
-  "staged": 1352,
-  "resolvable": 1352,
-  "corpus": 1352,
+  "staged": 1351,
+  "resolvable": 1351,
+  "corpus": 1351,
   "stagedNotInDecks": [],
   "corpusNotInDecks": []
  },
@@ -3222,7 +3222,6 @@
   "spark-099",
   "spark-100",
   "slowburn-053",
-  "slowburn-077",
   "slowburn-081",
   "slowburn-093",
   "slowburn-094"
