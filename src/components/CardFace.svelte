@@ -59,7 +59,10 @@
   /* Option 3: full-bleed art + floating frosted sheet. Sheet reuses .glass; card is already
      positioned and DOM order stacks the sheet above the bleed, so no extra positioning needed. */
   .bleed { position: absolute; inset: 0; overflow: hidden; }
-  .bleed > * { position: absolute; inset: 0; }
+  /* Children position themselves (DeckWatermark root is absolute; CardArt layers are absolute
+     inset:0). A scoped `.bleed > *` rule can never match a child component's root (it carries
+     the CHILD's scope attribute, not this one) — svelte-check css_unused_selector, fixed
+     2026-12-25. Removing it is a pixel-identity change: the rule was dead on arrival. */
   .sheet { position: absolute; inset: auto 12px 12px; padding: 12px 14px; }
   .hairline {
     height: 1px;
