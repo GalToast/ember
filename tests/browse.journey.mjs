@@ -100,6 +100,14 @@ function check(name, cond, detail = '') {
   await page.getByTestId('browse-above-edge').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   check('browse labels the cards above the heat edge', (await page.getByTestId('browse-above-edge').count()) === 1,
     (await page.getByTestId('browse-above-edge').textContent()) || 'no label');
+  // Counts honesty (W1 #473): the hidden count comes from the SAME primitive as the eligible count.
+  const edgeLabel = (await page.getByTestId('browse-above-edge').textContent()) || '';
+  const edgeNum = Number(edgeLabel.match(/(\d+)\s+above/)?.[1]);
+  const shownTotal = Number((((await page.locator('.pos').textContent()) || '').split('/')[1]) || '0');
+  const chipTotal = Number((await page.locator('.dchip.on .count').textContent()) || '0');
+  check('browse hidden count = deck cards − shown count',
+    Number.isFinite(edgeNum) && chipTotal > shownTotal && edgeNum === chipTotal - shownTotal,
+    `${edgeNum} = ${chipTotal} − ${shownTotal}`);
   const posBefore = (await page.locator('.pos').textContent()) || '';
   await page.getByTestId('browse-above-edge').click();
   await page.waitForTimeout(150);
