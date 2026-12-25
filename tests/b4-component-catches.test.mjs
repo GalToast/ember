@@ -57,7 +57,7 @@ ok('no bare storage-nicety swallow remains on Life clearCarry', !/storage is a n
 
 // --- benign sites keep intent comments (spot pins) ---
 ok('App wake-lock catch declares benign intent', /benign: wake lock unsupported/.test(app + '\n' + wakelock));
-ok('Privacy probe catch declares itself the report', /The probe IS the diagnostics surface/.test(privacy));
+ok('Privacy probe catch declares the actionable surface', /Storage-health warning below is the actionable surface/.test(privacy));
 ok('Rooms push catch declares benign intent', /benign: permission denied \/ no SW \/ no VAPID/.test(rooms));
 
 // --- CustomDeck import names the failure (UX50 #30) ---
