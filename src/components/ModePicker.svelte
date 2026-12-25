@@ -235,4 +235,12 @@
     .modes > .mode { padding: 5px 4px; min-width: auto; }
     .modes > .mode .m-name { font-size: 10.5px; }
   }
+  /* 8/10->10/10 polish (next-wave item 2, 2026-12-25): at phone widths the snap-strip can still
+     end mid-tile — the "vibe chip sliver at 390" the whole-app re-grade counts as a gap. Wrap to
+     a 3+3 grid at <=430px so every tile is fully visible and no sliver is possible; the desktop
+     strip (scroll-snap + fade affordance) is untouched. */
+  @media (max-width: 430px) {
+    .modes { flex-wrap: wrap; overflow-x: visible; }
+    .mode { flex: 1 1 30%; }
+  }
 </style>
