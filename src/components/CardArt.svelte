@@ -27,10 +27,9 @@
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
 
-  // A4 (board 5864): keeper frames exist only in the SIDELOAD build. `artUrl` returns null in a
-  // PWA build by construction (VITE_ART unset -> empty glob), so this branch is inert on Pages
-  // and no explicit asset can reach the public bundle. Resolved lazily per card, and any failure
-  // falls back to the procedural band below rather than breaking the card.
+  // Owner ruling 2026-12-25: keeper frames serve BOTH APK and PWA (supersedes board 5864).
+  // `artUrl` resolves lazily per card via the build's @art-manifest (dist/art static files in PWA,
+  // glob in APK); any failure falls back to the procedural band below rather than breaking the card.
   let artSrc = $state<string | null>(null);
   $effect(() => {
     const id = cardId;
@@ -109,7 +108,7 @@
 </script>
 
 {#if artSrc}
-  <!-- Staged keeper art (APK build only — artSrc is null by construction in PWA).
+  <!-- Staged keeper art (APK + PWA since owner ruling 2026-12-25).
        Full-width at its real aspect (no cover-crop), gold double frame, heat pips
        on the art, deck eyebrow below; tap opens the fullscreen stage. The tilt
        handlers deliberately do NOT stop propagation: the card's swipe drag still

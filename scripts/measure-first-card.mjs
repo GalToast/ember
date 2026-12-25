@@ -15,7 +15,7 @@
  * never starts or stops the preview itself, and it never pins a pid — stop
  * the preview with `node scripts/preview.mjs --port 4239 --stop`.
  *
- * PWA build carries no keeper art (board 5864: APK/sideload only), so no art
+ * Owner ruling 2026-12-25 enables PWA keeper art; when art-local is empty no art
  * images load here — the receipt records the app's first-card paint instead,
  * and the report notes the APK-art limitation.
  */
@@ -118,7 +118,7 @@ const log = (msg) => process.stdout.write(`${msg}\n`);
     perf,
     errors,
     note:
-      'PWA build carries no keeper art (APK/sideload only); first-card paint measured, no art resource timings expected.',
+      'PWA keeper art enabled (owner ruling 2026-12-25); first-card paint measured, art timings reported when present.',
   };
   console.log(JSON.stringify(result, null, 2));
 

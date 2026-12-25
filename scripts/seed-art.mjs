@@ -172,4 +172,4 @@ if (unrecognised.length) {
   console.log(`  ignored ${unrecognised.length} file(s) that are not keeper-shaped:`);
   for (const f of unrecognised.slice(0, 5)) console.log(`    - ${f}`);
 }
-console.log('  next: npm run build:apk (art is included), and the Pages build stays art-free');
+console.log('  next: npm run build (PWA copies dist/art) or npm run build:apk (glob manifest)');

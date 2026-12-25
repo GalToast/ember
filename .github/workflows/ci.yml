@@ -71,8 +71,9 @@ jobs:
           fi
           echo "room store answering on :8891"
       - run: VITE_ROOMS_URL=http://127.0.0.1:8891 VITE_VAPID_PUBLIC=${{ vars.VITE_VAPID_PUBLIC }} npm run build
-      # Same hard gate as deploy.yml's deploy job: this PWA build must carry no explicit art.
-      - name: Assert the PWA bundle has no explicit art
+      # Same hard gate as deploy.yml's deploy job: art-local/ must never be git-tracked.
+      # Owner ruling 2026-12-25 allows keeper art in the PWA artifact.
+      - name: Assert art-local is not git-tracked
         run: node scripts/assert-no-art.mjs dist
       - name: Record the bundle this run judged
         run: cat dist/.build-info.json || true
@@ -123,7 +124,7 @@ jobs:
           ADULT_RC=0
           ADULT_BASE_ALLOW_OVERRIDE=1 node tests/adult-art.journey.mjs || ADULT_RC=$?
           echo "card-art rc=$CARD_RC adult-art rc=$ADULT_RC"
-          # exit 3 = precondition skip (no staged art in an art-free build / wrong preview port).
+          # exit 3 = precondition skip (no staged art / wrong preview port).
           # It is a build property, not a regression, so it passes the gate.
           if { [ "$CARD_RC" -ne 0 ] && [ "$CARD_RC" -ne 3 ]; } || { [ "$ADULT_RC" -ne 0 ] && [ "$ADULT_RC" -ne 3 ]; }; then
             exit 1
