@@ -478,6 +478,13 @@
     .matrix-inline { margin-top: 4px; }
     .more { margin-top: 6px; }
   }
+  /* W1 #473 visible count recipe adds a line at 320x568; reclaim vertical air (never
+     touch-target height) so Linux CI font metrics cannot push the wrap into scroll. */
+  @media (max-height: 660px) and (max-width: 340px) {
+    .wrap { gap: 3px; padding-block: 5px; }
+    .matrix-inline { margin-top: 2px; }
+    .more { margin-top: 2px; }
+  }
 
   /* LANDSCAPE (2026-11-28, found by the new per-viewport budget gate): at 780x360 the stacked layout
      exceeded the wrap by 162px and Start sat at y=457 in a 360px viewport. Landscape has width to spend and

@@ -680,6 +680,12 @@
 
   /* 320px: drop the per-row ratio and tighten the label column so cells keep their width */
   @media (max-width: 340px) {
+    /* The visible count recipe adds a line on 320px phones; keep the whole setup
+       screen inside 568px under Chromium's font-metric variance on Linux CI too. */
+    .mx { gap: 4px; }
+    .mx-line { font-size: 10.5px; line-height: 1.25; }
+    .mx-line b { font-size: 13px; }
+    .mx-gridwrap { padding: 6px 10px 4px; }
     .mx-row {
       grid-template-columns: 58px 1fr;
       gap: 6px;
