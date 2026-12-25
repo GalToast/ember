@@ -106,6 +106,13 @@ async function tapStage(page, expects = 'shown') {
   s = await stageState(page);
   check('dock/topbar taps do not toggle peek (v3 #9)', !s.peek, JSON.stringify(s));
 
+  // PWA now ships non-explicit keeper art (279 frames), so a stage tap can land
+  // on the card-art button and open the fullscreen art <dialog>. Close it via its
+  // real close control before exiting stage mode — art zoom is intended behavior,
+  // not a stage-peek failure.
+  if (await page.locator('[data-testid="card-art-stage"][open]').count()) {
+    await page.getByTestId('card-art-close').click();
+  }
   // exit stage mode cleanly
   await page.getByRole('button', { name: 'Fullscreen' }).click();
   await page.waitForFunction(() => !document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
