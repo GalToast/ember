@@ -336,6 +336,14 @@
     color: var(--ink);
     margin-right: 3px;
   }
+  /* Visible recipe owns its own quiet line instead of colliding with the headline count. */
+  .mx-line [data-testid="count-recipe"] {
+    display: block;
+    font-size: 10.5px;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    opacity: 0.85;
+  }
 
   .mx-gridwrap {
     position: relative;

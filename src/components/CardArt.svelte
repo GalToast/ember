@@ -158,9 +158,10 @@
        names the deck in the app's display face with an ember rule - intentional at any
        opacity. The drawn motif (A2) returns when there is a real 12-deck set; DeckWatermark
        still carries deck identity behind the card. -->
-  <div class="band motif decksk" class:compact>
+  <div class="band motif decksk" class:compact data-level={level}>
     <span class="decksk-name">{eyebrow}</span>
     <span class="decksk-rule" aria-hidden="true"></span>
+    <span class="decksk-heat" aria-hidden="true" style="--lit:{Math.max(0, Math.min(10, level)) * 10}%"></span>
   </div>
 {/if}
 
@@ -170,26 +171,46 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 9px;
+    gap: 10px;
     padding-inline: 18px;
+    /* UI-polish: art-less cards own the upper field instead of leaving a bare void.
+       The deck name + heat strip become the focal poster; compact collapses below. */
+    min-height: 124px; /* v4 lab cap, pinned by card-fit journey */
+    /* Center the poster in the upper field without growing the band past its 124px contract. */
+    margin-top: clamp(36px, 9%, 90px);
   }
+  .decksk.compact { min-height: 0; margin-top: 0; }
+  /* No top/bottom mask on the poster band: it would fade the heat strip and deck name. */
+  .decksk { -webkit-mask-image: none; mask-image: none; }
   .decksk-name {
     font-family: var(--font-display);
-    font-size: 15px;
-    letter-spacing: 0.32em;
+    font-style: italic;
+    font-variation-settings: 'SOFT' 55, 'opsz' 72;
+    font-size: clamp(26px, 7vmin, 38px);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--ember-soft);
+    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 70%, #ffd9a0);
     text-align: center;
   }
   .decksk-rule {
-    width: clamp(64px, 28%, 110px);
+    width: clamp(84px, 34%, 140px);
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--ember), transparent);
+    background: linear-gradient(90deg, transparent, var(--tint, var(--ember)), transparent);
     animation: decksk-draw 520ms ease-out both;
+  }
+  /* Deterministic heat strip for art-less cards (v4 lab contract): lit to card.level,
+     never to seed or text. Makes the empty upper void a deliberate deck + heat moment. */
+  .decksk-heat {
+    width: clamp(110px, 44%, 170px); height: 3px; border-radius: 3px;
+    background: linear-gradient(90deg,
+      color-mix(in srgb, var(--tint, var(--ember)) 85%, #ffd9a0) var(--lit, 50%),
+      rgba(255, 255, 255, 0.12) var(--lit, 50%));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--tint, var(--ember)) 40%, transparent);
   }
   @keyframes decksk-draw { from { transform: scaleX(0.2); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
   .decksk.compact .decksk-name { font-size: 12px; letter-spacing: 0.24em; }
   .decksk.compact .decksk-rule { width: 54px; }
+  .decksk.compact .decksk-heat { width: 54px; }
   .band {
     flex: 0 0 auto;
     width: 100%;
@@ -202,7 +223,7 @@
     /* the band sits on the same warm cavity the keybed uses, so the motif reads as
        lit from the card rather than pasted on it */
     background: radial-gradient(ellipse at 50% 120%,
-      color-mix(in srgb, var(--tint, var(--spot, #e8b44c)) 12%, transparent), transparent 62%);
+      color-mix(in srgb, var(--tint, var(--spot, #e8b44c)) 22%, transparent), transparent 68%);
     border-radius: 6px;
     mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);

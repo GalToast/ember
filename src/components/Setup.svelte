@@ -503,6 +503,8 @@
          spilling out of its 52px button and below the fold. So the CTA gets a FLOOR instead of a share —
          `minmax(0, 300px)` — and the left column takes the rest. Measured at 640, 666 and 780 wide: Start is
          223px, one line at the real 15px size, inside the viewport, no horizontal scroll, no overlap. */
+      gap: 4px;
+      padding-block: 3px;
       grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
       grid-template-areas:
         "head matrix"

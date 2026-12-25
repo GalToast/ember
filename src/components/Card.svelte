@@ -322,7 +322,7 @@
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
@@ -391,7 +391,13 @@
     gap: clamp(14px, 2.4vmin, 26px);
     text-align: center;
     align-items: center;
+    /* UI-polish 2026-12-25: deck + heat are the ONLY inputs to this material (never seed/text).
+       A warm top wash and a low ember glow give the card object presence even on PWA builds,
+       where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
+      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
+      radial-gradient(100% 58% at 50% 100%, color-mix(in srgb, var(--ember) var(--heat-b, 12%), transparent), transparent 74%),
+      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--glass-strong);
     /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
@@ -438,7 +444,7 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 38%, transparent);
   }
 
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.

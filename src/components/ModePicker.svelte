@@ -102,8 +102,8 @@
     scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
     /* P0 (6308): the horizontal strip must never end in a hard mid-word slice. Fade the
        last 28px so a partly-visible card reads as a swipe affordance, not a clipped word. */
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
   /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of

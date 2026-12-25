@@ -41,7 +41,10 @@ export const BUDGETS = {
   // CSS ratchet same date: measured 151,306B total CSS + ~32% headroom.
   // First CSS budget — CSS previously had no ceiling at all.
   // Ratcheted 2026-12-25 with the index bump (see above): measured 200,564B.
-  totalCssBytesMax: 201_000,
+  // Ratcheted again 2026-12-25 (UI material polish): measured 202,559B after the
+  // deterministic deck+heat material wash, velvet grain, art-less heat strip and corner
+  // fold on play + Browse cards. Tripwire stays ~0.2% above the measured value.
+  totalCssBytesMax: 203_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

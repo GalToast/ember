@@ -143,6 +143,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
+      style="--tint:var(--deck-{deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%"
       data-testid="browse-card"
     >
       <CardFace variant="browse" card={shown} {sizeClass} {typeIcon} typeName={shown.type.toUpperCase()} {isSoft} />
@@ -260,8 +261,13 @@
     border-radius: var(--r-lg);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
     text-align: center; align-items: center; justify-content: flex-start;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
-    border: 1px solid var(--edge);
+    background:
+      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
+      radial-gradient(100% 58% at 50% 100%, color-mix(in srgb, var(--ember) var(--heat-b, 12%), transparent), transparent 74%),
+      repeating-linear-gradient(112deg, rgba(255,255,255,0.014) 0 2px, transparent 2px 6px),
+      linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)),
+      var(--glass-strong);
+    border: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 34%, transparent);
     backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(140%);
     box-shadow: var(--shadow-card);
@@ -285,6 +291,12 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(13px, 1.8vmin, 15px); font-weight: 700; white-space: nowrap;
     transition: all 0.2s var(--spring);
+  }
+  .btn.btn-primary {
+    background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(255, 82, 115, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   }
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }

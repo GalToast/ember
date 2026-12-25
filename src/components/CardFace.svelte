@@ -44,6 +44,7 @@
   <div class="bleed" aria-hidden="true">
     <DeckWatermark deck={card.deck} />
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
+    <span class="fold" aria-hidden="true"></span>
   </div>
   <div class="sheet glass">
     <div class="hairline" aria-hidden="true"></div>
@@ -59,6 +60,15 @@
   /* Option 3: full-bleed art + floating frosted sheet. Sheet reuses .glass; card is already
      positioned and DOM order stacks the sheet above the bleed, so no extra positioning needed. */
   .bleed { position: absolute; inset: 0; overflow: hidden; }
+  /* Corner fold from the v3/v4 card lab: a deck-tinted triangle that makes the card read as
+     an object with a turned edge, not a flat rectangle. Inert under reduced motion. */
+  .fold {
+    position: absolute; right: 0; bottom: 0; width: 30px; height: 30px;
+    background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--tint, var(--ember)) 65%, #ffd9a0) 50%);
+    border-bottom-right-radius: var(--r-lg); opacity: 0.9;
+  }
+  /* On art-less cards the deck motif carries the empty field rather than hiding at 0.05. */
+  .bleed:not(:has([data-art="staged"])) :global(.deck-watermark) { opacity: 0.12; }
   /* Children position themselves (DeckWatermark root is absolute; CardArt layers are absolute
      inset:0). A scoped `.bleed > *` rule can never match a child component's root (it carries
      the CHILD's scope attribute, not this one) — svelte-check css_unused_selector, fixed
