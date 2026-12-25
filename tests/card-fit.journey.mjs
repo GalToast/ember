@@ -193,16 +193,22 @@ await page.waitForFunction(() => {
   check('timer names its unit (time left)', /time left/i.test(timerCopy), timerCopy);
 
   // ---- next-50 A16 (round-5 #3 remainder): art-less stage — compact band, prompt not stranded low ----
-  // PWA build has no raster art anywhere, so the pinned card exercises the motif fallback.
+  // 2026-12-25 PWA art: pinned card now renders a keeper frame when one exists; art-less cards
+  // keep the motif fallback. Both must satisfy their own focal-band contract.
   const stageMetrics = await page.evaluate(() => {
     const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
     const band = document.querySelector('.band.motif')?.getBoundingClientRect();
+    const art = document.querySelector('[data-testid="card-art-treatment"]')?.getBoundingClientRect();
     const txt = document.querySelector('.text')?.getBoundingClientRect();
-    const present = { card: !!card, band: !!band, text: !!txt };
-    if (!card || !band || !txt) return { present };
-    return { present, cardTop: card.top, cardH: card.height, bandH: band.height, promptCenterPct: ((txt.top + txt.height / 2) - card.top) / card.height };
+    const focal = band || art || null;
+    const kind = band ? 'motif' : art ? 'art' : 'none';
+    const present = { card: !!card, focal: kind, text: !!txt };
+    if (!card || !focal || !txt) return { present };
+    return { present, kind, cardTop: card.top, cardH: card.height, bandH: focal.height, focalBottom: focal.bottom, promptTop: txt.top, promptCenterPct: ((txt.top + txt.height / 2) - card.top) / card.height };
   });
-  check('art-less motif band is compact (<=124px)', !!stageMetrics && stageMetrics.bandH <= 124, stageMetrics ? `bandH=${Math.round(stageMetrics.bandH)}` : 'missing ' + JSON.stringify(stageMetrics?.present));
+  check('focal band fits above prompt (motif <=124px / art above prompt)',
+    !!stageMetrics && (stageMetrics.kind === 'motif' ? stageMetrics.bandH <= 124 : stageMetrics.kind === 'art' && stageMetrics.focalBottom <= stageMetrics.promptTop + 4 && stageMetrics.bandH <= stageMetrics.cardH * 0.6),
+    stageMetrics ? `${stageMetrics.kind} bandH=${Math.round(stageMetrics.bandH)} cardH=${Math.round(stageMetrics.cardH)} bottom=${Math.round(stageMetrics.focalBottom)} promptTop=${Math.round(stageMetrics.promptTop)}` : 'missing ' + JSON.stringify(stageMetrics?.present));
   // Option 3 (locked 2026-12-24): the play face is full-bleed art with the prompt in a floating
   // bottom sheet, so the focal band is the lower half, not the old middle band.
   check('prompt sits in the Option-3 sheet band (lower half of card)', !!stageMetrics && stageMetrics.promptCenterPct >= 0.5 && stageMetrics.promptCenterPct <= 0.98, stageMetrics ? `promptCenter=${Math.round(stageMetrics.promptCenterPct * 100)}%` : 'missing ' + JSON.stringify(stageMetrics?.present));

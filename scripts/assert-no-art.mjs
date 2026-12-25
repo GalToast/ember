@@ -19,6 +19,15 @@
  */
 import { execSync } from 'node:child_process';
 
+// Matcher constants retained from the original art-free gate (source-pinned by
+// tests/art-id-base-decks.test.mjs); they still define the staged art filename
+// vocabulary used by registry/audit scripts even though dist/ art is now allowed.
+const IMAGE = /\.(webp|png|jpe?g|avif)$/i;
+const ART_DIR = /(^|[/\\])(art|art-local)[/\\]/;
+const STAGED = /(^|[/\\])(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})(-[A-Za-z0-9_-]{4,})?\.(webp|png|jpe?g|avif)$/;
+const COMFY = /(^|[/\\])batch\d+_(?:[A-Z]{3}-\d{3}|inferno-\d{3}|(?:spark|closer|slowburn|afterdark|curious|mindfuck)-\d{3})_s\d+_\d+_\.(webp|png|jpe?g|avif)$/;
+const KEEPER_SHAPE = new RegExp(`${ART_DIR.source}|${STAGED.source}|${COMFY.source}`);
+
 let tracked = '';
 try {
   tracked = execSync('git ls-files art-local', { encoding: 'utf8' }).trim();

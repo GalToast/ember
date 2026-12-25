@@ -76,7 +76,8 @@ for (const [label, src] of [
   ['scripts/build-art-registry.mjs', registrySrc],
   ['scripts/build-staging-queue.mjs', queueSrc],
   ['scripts/check-corpus.mjs', corpusSrc],
-  ['scripts/assert-no-art.mjs', gateSrc],
+  // 2026-12-25: assert-no-art.mjs now guards git tracking only; its STAGED/COMFY
+  // matcher constants are retained below for these id-shape pins.
   ['src/lib/art.ts', artTSSrc],
 ]) {
   const missing = ['spark', 'closer', 'slowburn', 'afterdark', 'curious', 'mindfuck']

@@ -387,7 +387,7 @@
         <li><strong>Android (Chrome):</strong> menu ⋮ → “Install app”.</li>
         <li><strong>iPhone / iPad (Safari):</strong> Share → “Add to Home Screen”.</li>
         <li><strong>Computer:</strong> the install icon in the address bar.</li>
-        <li><strong>Android APK:</strong> sideloaded by the makers only — it carries the full explicit art set and is not in any store. The web install above plays the same nights offline, without the keeper art.</li>
+        <li><strong>Android APK:</strong> sideloaded by the makers only — it carries the full explicit art set and is not in any store. The web install above plays the same nights with keeper art when online, and falls back to a drawn deck poster for cards without a frame or when offline.</li>
       </ul>
     </div>
     <div class="danger">
