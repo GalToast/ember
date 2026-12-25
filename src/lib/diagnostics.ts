@@ -4,7 +4,8 @@
  * Own module (not game.svelte.ts) for the same reason as storage-health:
  * strip-types unit tests import it without the extensionless graph, and any
  * module can report a swallowed failure the same way. Counts only — never
- * messages, never card text. Privacy surfaces the total when > 0.
+ * messages, never card text. The human privacy screen hides diagnostics;
+ * failureTotal() remains the single source for tests and future actionable surfaces.
  */
 import { writable, get } from 'svelte/store';
 

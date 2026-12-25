@@ -2,16 +2,13 @@
   import Icon from './Icon.svelte';
   import { onMount, tick } from 'svelte';
   import { storageHealth, noteStorageWrite } from '../lib/game.svelte';
-  import { failures, noteFailure } from '../lib/diagnostics';
-  import { parse as parseCounters, bumpComprehension } from '../lib/instrument/session-counters';
+  import { noteFailure } from '../lib/diagnostics';
+  import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
   import { isLoopback } from '../lib/net/session';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
-  // Diagnostics (top50-v2 #13 slice): live storage probe so the panel can say
-  // "saving: ok" out loud instead of only warning when it fails.
-  let storageProbe = $state<'checking' | 'ok' | 'blocked'>('checking');
   // PRIV0: local inventory is keys-by-category only — never values (values stay on device).
   let privacyInventory = $state<InventoryItem[]>([]);
   const inventoryRows = $derived(summarizeInventory(privacyInventory));
@@ -21,12 +18,9 @@
       const k = 'ember.diag.probe';
       localStorage.setItem(k, '1');
       localStorage.removeItem(k);
-      storageProbe = 'ok';
     } catch {
-      // The probe IS the diagnostics surface here — 'blocked' is the report,
-      // not a swallowed failure.
+      // Storage-health warning below is the actionable surface; keep counting the failure.
       noteStorageWrite(false);
-      storageProbe = 'blocked';
     }
     refreshInventory();
     const onStorage = () => refreshInventory();
@@ -65,7 +59,6 @@
     await p.prompt();
     bumpComprehension('installPromptShown');
     const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
-    comp = parseCounters(localStorage.getItem('ember.counters'));
     window.__emberInstallPrompt = null;
     installReady = false;
     installMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from your browser menu.';
@@ -76,7 +69,6 @@
   }
   // B4 follow-through: a failed secure-flag read is a storage failure like any other.
   let secure = $state((() => { try { return localStorage.getItem('ember.secure') === '1'; } catch { noteStorageWrite(false); return false; } })());
-  let comp = $state(parseCounters(localStorage.getItem('ember.counters')));
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
   const nativePrivacy = () => (window as unknown as { EmberPrivacy?: NativePrivacy }).EmberPrivacy;
@@ -323,16 +315,6 @@
     <p class="privacy-lead" data-testid="privacy-lead">{roomsBase && !isLoopback()
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
       : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p>
-    <div class="diag" data-testid="privacy-diagnostics">
-      <p class="dim" data-testid="diag-saving">Saving on this phone: {$storageHealth.failed ? 'failing right now — export below' : 'ok'}</p>
-      <p class="dim" data-testid="diag-storage">Storage available: {storageProbe === 'checking' ? 'checking…' : storageProbe === 'ok' ? 'yes' : 'no — private mode or full'}</p>
-      {#if Object.values($failures).reduce((n, c) => n + c, 0) > 0}
-        <p class="dim" data-testid="diag-failures">Glitches caught and survived: {Object.values($failures).reduce((n, c) => n + c, 0)}</p>
-      {/if}
-      {#if comp.coachSeen + comp.strikeToggles + comp.installPromptShown > 0}
-        <p class="dim" data-testid="diag-comprehension">First-night coach: seen {comp.coachSeen} · dismissed {comp.coachDismissed}{#if comp.strikeToggles} · strike-outs set {comp.strikeToggles}{/if}{#if comp.installPromptShown} · install prompts {comp.installPromptShown} (accepted {comp.installAccepted}){/if}</p>
-      {/if}
-    </div>
     <h2 class="sec-h">What's stored</h2>
     <div class="diag" data-testid="privacy-inventory">
       <p class="dim">Stored on this phone (ember.* keys only — values stay here): {privacyInventory.length} {privacyInventory.length === 1 ? 'key' : 'keys'}</p>
@@ -353,7 +335,7 @@
       </div>
     {/if}
     <h2 class="sec-h">What leaves this phone</h2>
-    <p class="dim">Names, nights, custom cards, wishes, boundaries, and the current night stay in this browser’s local storage. Ember has no account and no cloud sync. Local storage is not encrypted at rest.</p>
+    <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone, except a two-phone room, where the move you make goes to your partner's phone. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
     <h2 class="sec-h">Controls</h2>
     <label class="secure-toggle">
       <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
@@ -429,8 +411,6 @@
   /* Hierarchy (UI audit 2026-12-22): the screen opened with eleven dim technical lines.
      The lead states the privacy fact; the diagnostics below are supporting detail. */
   .privacy-lead { font-size: 14.5px; line-height: 1.5; color: var(--ink); margin: 2px 0 10px; }
-  .diag { font-size: 11.5px; line-height: 1.45; opacity: 0.82; display: flex; flex-direction: column; gap: 2px; }
-  .diag p { margin: 0; }
 
   .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); overflow-y: auto; z-index: 1; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }

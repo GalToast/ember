@@ -225,6 +225,42 @@ const timedCard = [{
   check('request banner preserves skip/soften', /skip|soften/i.test(banner), banner);
   check('skip remains available during request', await page.getByTestId('skip').count() === 1);
   check('soften remains available during request', await page.locator('.dock .btn-ghost', { hasText: 'Soften' }).count() === 1);
+  // W1 #473 non-blocking geometry pin at 360x568 (short two-row dock + undobar risk zone).
+  await page.setViewportSize({ width: 360, height: 568 });
+  await page.waitForTimeout(300);
+  const geom = await page.evaluate(() => {
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, cx: r.x + r.width / 2, cy: r.y + r.height / 2 }; };
+    const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const bannerEl = document.querySelector('[data-testid="command-banner"]');
+    const b = bannerEl && rect(bannerEl);
+    const targets = [
+      ['skip', document.querySelector('[data-testid="skip"]')],
+      ['soften', [...document.querySelectorAll('.dock .btn-ghost')].find((e) => /soften/i.test(e.textContent))],
+      ['next', document.querySelector('[data-testid="next"]')],
+      ['dock-more', document.querySelector('[data-testid="dock-more"]')],
+    ];
+    const hit = (el) => {
+      const r = rect(el);
+      const top = document.elementFromPoint(r.cx, r.cy);
+      return top === el || el.contains(top);
+    };
+    const undobar = document.querySelector('[data-testid="swipe-undo"], .undobar');
+    return {
+      banner: b,
+      bannerHeight: b?.h,
+      pointerEvents: bannerEl ? getComputedStyle(bannerEl).pointerEvents : null,
+      targets: targets.map(([name, el]) => ({ name, exists: !!el, hit: !!el && hit(el), overlap: el && b ? overlap(b, rect(el)) : 0 })),
+      undobarOverlap: undobar && b ? overlap(b, rect(undobar)) : 0,
+    };
+  });
+  check('command banner is a slim <=40px line', geom.bannerHeight > 0 && geom.bannerHeight <= 40, `height=${geom.bannerHeight}`);
+  check('command banner never intercepts pointers', geom.pointerEvents === 'none', geom.pointerEvents);
+  check('command banner hit-test: skip/soften/next/dock-more all resolve to themselves',
+    geom.targets.every((t) => t.exists && t.hit), JSON.stringify(geom.targets.map((t) => [t.name, t.hit])));
+  check('command banner has zero overlap with skip/soften/next/dock-more',
+    geom.targets.every((t) => t.overlap === 0), JSON.stringify(geom.targets.map((t) => [t.name, t.overlap])));
+  check('command banner has zero overlap with the undobar', geom.undobarOverlap === 0, `overlap=${geom.undobarOverlap}`);
+  await page.setViewportSize({ width: 360, height: 780 });
   await page.getByTestId('next').click();
   await page.getByTestId('release').click();
   check('release copy is mutual', /Choose our last move/i.test(await page.getByTestId('release-pop').textContent() || ''));
@@ -244,24 +280,18 @@ const timedCard = [{
     localStorage.setItem('ember.night', JSON.stringify({ mode: 'chill', decks: ['spark'], cardId: 'spark-001', count: 1, skips: 6, seen: ['spark-001'], loveCounts: {}, drawIndex: 1, lastBombIndex: -99, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a' }));
   }, timedCard);
   await page.getByTestId('privacy-open').click();
-  await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
-  check('privacy diagnostics block present', (await page.getByTestId('privacy-diagnostics').count()) >= 1);
-  check('diagnostics says saving ok on a healthy store', /Saving on this phone: ok/.test((await page.getByTestId('diag-saving').textContent()) || ''));
-  check('diagnostics says storage available', /Storage available: yes/.test((await page.getByTestId('diag-storage').textContent()) || ''));
-  await page.evaluate(() => localStorage.setItem('ember.counters', JSON.stringify({ nightsStarted: 0, nightsCompleted: 0, nightsAbandoned: 0, lastCardReached: 0, returningSessions: 0, coachSeen: 0, coachDismissed: 0, strikeToggles: 0, installPromptShown: 0, installAccepted: 0 })));
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
-  await stepThroughSplash(page).catch(() => {});
-  await page.getByTestId('privacy-open').click();
-  await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
-  check('comprehension line absent at zero counters', (await page.getByTestId('diag-comprehension').count()) === 0);
-  await page.evaluate(() => localStorage.setItem('ember.counters', JSON.stringify({ nightsStarted: 1, nightsCompleted: 1, nightsAbandoned: 0, lastCardReached: 3, returningSessions: 0, coachSeen: 2, coachDismissed: 1, strikeToggles: 3, installPromptShown: 1, installAccepted: 0 })));
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
-  await stepThroughSplash(page).catch(() => {});
-  await page.getByTestId('privacy-open').click();
-  await page.getByTestId('diag-saving').waitFor({ state: 'visible', timeout: 8000 });
-  check('comprehension line names coach and strike-outs', /seen 2/.test(((await page.getByTestId('diag-comprehension').textContent()) || '')) && /dismissed 1/.test(((await page.getByTestId('diag-comprehension').textContent()) || '')) && /strike-outs set 3/.test(((await page.getByTestId('diag-comprehension').textContent()) || '')), (await page.getByTestId('diag-comprehension').textContent()) || '');
+  await page.getByTestId('privacy-lead').waitFor({ state: 'visible', timeout: 8000 });
+  // W1 #473: diagnostics are hidden from the human screen; the actionable storage
+  // warning (absent on a healthy store) is the only saving-health surface.
+  check('privacy diagnostics block hidden', (await page.getByTestId('privacy-diagnostics').count()) === 0);
+  check('no storage warning on a healthy store', (await page.getByTestId('privacy-storage-warning').count()) === 0);
+  const leaves = await page.evaluate(() => {
+    const h = [...document.querySelectorAll('[data-testid="privacy-screen"] h2')].find((e) => /What leaves this phone/i.test(e.textContent));
+    return h?.nextElementSibling?.textContent || '';
+  });
+  check('human words: no browser/local-storage jargon in "What leaves this phone"',
+    leaves.length > 0 && !/local storage|browser|encrypted at rest/i.test(leaves), leaves.slice(0, 200));
+  check('human words: names the two-phone exception', /two-phone room/i.test(leaves));
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('privacy-export').click()]);
   const exportPath = await download.path();
   const exported = JSON.parse(readFileSync(exportPath, 'utf8'));

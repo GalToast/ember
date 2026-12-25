@@ -1188,21 +1188,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .tk.cur { color: var(--ink); box-shadow: 0 0 12px rgba(255, 122, 61, 0.25); }
   .tk.a.cur { background: color-mix(in srgb, var(--p1) 25%, transparent); }
   .tk.b.cur { background: color-mix(in srgb, var(--p2) 25%, transparent); }
+  /* W1 #473 request-banner economy: one slim informational line. The action lives on
+     Next ("Done"), so the banner never intercepts a control (pointer-events: none on the
+     slab; only the dismiss button opts back in). */
   .commandbanner {
     position: absolute;
-    left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
-    display: inline-flex; align-items: center; gap: 8px;
+    left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 6px;
     width: max-content; max-width: calc(100vw - 32px);
-    padding: 12px 20px; min-height: 52px;
+    max-height: 40px; padding: 6px 12px;
+    pointer-events: none;
     border-radius: var(--r-pill);
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.5), rgba(143, 29, 58, 0.5));
-    border: 1px solid var(--ember);
-    color: #ffd9a0; font-weight: 700; font-size: clamp(13px, 1.8vmin, 16px);
-    white-space: normal; text-align: center;
+    background: rgba(20, 16, 14, 0.94);
+    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+    color: #ffd9a0; font-weight: 600; font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
     z-index: 4;
   }
   .commandbanner .cb-close {
-    position: relative; flex: 0 0 auto; width: 36px; height: 36px; margin: -8px -12px -8px 0;
+    pointer-events: auto;
+    position: relative; flex: 0 0 auto; width: 28px; height: 28px; margin: 0 -6px 0 0;
     display: grid; place-items: center; border-radius: 50%;
     background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
   }
