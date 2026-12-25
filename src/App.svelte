@@ -821,7 +821,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
-        <p class="econ-hint" data-testid="economy-coach">3 request tokens each · release is a one-time pass · skips refill every night <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+        <p class="econ-hint" data-testid="economy-coach">3 tokens each · one-time release · skips refill <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
       <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">

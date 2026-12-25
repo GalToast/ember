@@ -48,6 +48,8 @@
     waitingLine: string | null;
     setMode: (m: Mode) => void;
   } = $props();
+  let strip = $state<HTMLElement | null>(null);
+  function scrollModes() { strip?.scrollBy({ left: Math.round(strip.clientWidth * 0.8), behavior: 'smooth' }); }
 </script>
 
 <section class="picker" data-testid="modes">
@@ -59,7 +61,8 @@
          biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
          handler, costs ~66px, and is a thumb gesture instead of a reading task. Selection follows the
          centred card, so swiping IS choosing. -->
-    <div class="modes">
+    <div class="modes-wrap">
+    <div class="modes" bind:this={strip}>
       {#each MODES as m (m.id)}
         <button
           class="mode"
@@ -77,6 +80,8 @@
           <span class="m-blurb dim">{m.blurb}</span>
         </button>
       {/each}
+    </div>
+    <button class="modes-next" type="button" data-testid="vibe-more" aria-label="More vibes" onclick={scrollModes}>›</button>
     </div>
   <p class="deckline dim" data-testid="deck-summary">
     {#if customDecks}
@@ -98,6 +103,8 @@
   .sec-label { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-soft); }
   .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
   /* horizontal snap strip: 215px -> ~66px, and swiping selects */
+  .modes-wrap { position: relative; width: 100%; }
+  .modes-next { display: none; }
   .modes { display: flex; gap: 7px; width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
     scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
     /* P0 (6308): the horizontal strip must never end in a hard mid-word slice. Fade the
@@ -106,6 +113,13 @@
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
+  @media (max-width: 480px) {
+    /* Visible scroll cue replaces the ambiguous half-cut tile + right fade at 390px. */
+    .modes { mask-image: none; -webkit-mask-image: none; padding-right: 44px; }
+    .modes-next { display: grid; place-items: center; position: absolute; right: 0; top: 0; bottom: 0;
+      width: 44px; min-height: 44px; border: 0; background: linear-gradient(90deg, transparent, var(--bg) 48%);
+      color: var(--ember-soft); font-size: 26px; cursor: pointer; }
+  }
   /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
      being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
   .modes > .mode { flex: 0 0 auto; width: 136px; scroll-snap-align: start; padding: 6px 10px; }
