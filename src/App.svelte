@@ -1111,7 +1111,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
-  .econ-hint { margin: 0 auto; padding: 3px 4px 3px 12px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
+  .econ-hint { margin: 0 auto; padding: 3px 4px 3px 12px; font-size: var(--fs-fine); display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
   /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
      Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
   .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
