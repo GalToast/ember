@@ -84,7 +84,10 @@
     overflow-wrap: break-word;
     /* Prefer real hyphenation opportunities over an arbitrary mid-word break
        (device 2026-12-22: "thunderstorm-and-candles" split as "thunderstor|m-and-"). */
-    hyphens: auto;
+    /* device-walk 2026-12-25 (S23 @1.3): hyphens:auto broke words mid-line ("mat-ters",
+       "thunderstorm-/and-candles at-/mosphere") and read as print, not voice. Manual
+       hyphenation lets the fit loop scale whole words instead. */
+    hyphens: manual;
     width: 100%;
     /* Centre the prompt in its scroll box when there is room; auto margins collapse
        to 0 under overflow, so nothing becomes unreachable (card-fit middle-band pin). */

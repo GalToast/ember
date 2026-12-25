@@ -115,7 +115,10 @@
      is cut mid-word. The default strip (with blurbs) is untouched above this height. */
   @media (max-height: 660px) {
     .modes { gap: 5px; }
-    .modes > .mode { width: auto; flex: 1 1 0; min-width: 0; padding: 7px 5px; align-items: center; }
+    /* device walk 2026-12-25 (S23, w23): min-width:0 let the 4th tile shrink to vertical
+       letter garbage at the right edge. A readable floor keeps the peek a swipe affordance;
+       the strip scrolls (overflow-x above), so nothing is lost. */
+    .modes > .mode { width: auto; flex: 1 1 0; min-width: 84px; padding: 7px 5px; align-items: center; }
     .modes > .mode .m-name { font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
     .modes > .mode .m-blurb { display: none; }
     .modes > .mode .m-top { justify-content: center; gap: 3px; }
@@ -123,6 +126,9 @@
   }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    min-width: 84px; /* device walk 2026-12-25: no shrink-floor on the BASE rule = the 4th
+       tile became vertical letter garbage at 390px. With 84px all four fit at 390 (4x84+3x7=357);
+       at 320px the strip scrolls with a readable peek instead of garbage. */
     padding: 12px 16px; border-radius: var(--r-sm);
     background: var(--glass); border: 1px solid var(--edge);
     text-align: left; min-height: 58px;

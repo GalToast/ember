@@ -122,7 +122,7 @@
   </button>
   <section class="rails" data-testid="rails">
     <details class="rails-d" bind:open={railsOpen}>
-      <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
+      <summary><span class="glance dim">heat ≤{heatCeiling} · soften mutes · never again retires · safe word stops</span></summary>
       <ul class="rail-list">
         <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
         <li><strong>Soften</strong> — under the card, shows the easier version.</li>

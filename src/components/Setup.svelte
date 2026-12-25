@@ -411,6 +411,20 @@
     .more > .browse-btn.primary { grid-column: span 2; }
   }
 
+  /* DOCK RESTYLE (2026-12-25, S23 device-walk critique, audit #9): seven grey wrapped text
+     links read as a sitemap, not navigation. One swipeable row of icon nav-tabs: column
+     icon+short-label, tinted slab, brighter icon/label, safe-area pin. Handlers and testids
+     untouched. Overrides sit late in the file so same-specificity rules win. */
+  .more {
+    flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity;
+    gap: 6px; padding: 6px 2px calc(6px + env(safe-area-inset-bottom, 0px));
+    scrollbar-width: none;
+    position: sticky; bottom: 0; z-index: 5;
+    background: linear-gradient(to top, rgba(12, 7, 9, 0.92), rgba(12, 7, 9, 0));
+  }
+  .more::-webkit-scrollbar { display: none; }
+  .more > .browse-btn { flex: 0 0 auto; max-width: none; }
+
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
      four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no
      reason. On short viewports the decorative intro line yields (the teaching line below it says
@@ -586,4 +600,38 @@
     .more > .browse-btn { scroll-snap-align: start; flex: 0 0 auto; }
     .more > .browse-btn.primary { grid-column: auto; }
   }
+  /* DOCK NAV-TAB RESTYLE (2026-12-25, night-2, moved to END of style on purpose): the original
+     @media (max-height:780px) compact block sits AFTER this section in source order and was
+     overriding every property on the S23 (CSS viewport is exactly 360x780 = 1080/3 dpr), so the
+     restyle never rendered on device. Last-in-file + equal specificity = wins the cascade.
+     Hardcoded colors (not vars): --glass is 4.5% white = invisible slab. Quiet bottom rule per
+     the TABS-not-pills grammar (Setup.svelte:353). Handlers/testids untouched. */
+  .more.more {
+    flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity;
+    gap: 6px; padding: 6px 2px calc(6px + env(safe-area-inset-bottom, 0px));
+    scrollbar-width: none;
+    position: sticky; bottom: 0; z-index: 5;
+    background: linear-gradient(to top, rgba(12, 7, 9, 0.92), rgba(12, 7, 9, 0));
+  }
+  .more::-webkit-scrollbar { display: none; }
+  .more > .browse-btn { flex: 0 0 auto; max-width: none; }
+  /* Specificity bump on purpose: the original flatten rule `.more > .browse-btn { border:0;
+     background:none; color:var(--ink-dim) }` carries three scoped classes and out-specifies a
+     bare `.browse-btn` override at any source order (found via browser cascade dump, 2026-12-25).
+     `.more .browse-btn` + scoping = four classes: wins. */
+  .more .browse-btn {
+    flex-direction: column; gap: 4px;
+    min-height: 56px; min-width: 64px; padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.22);
+    color: #f3f0fa;
+  }
+  .more .browse-btn .blbl { display: none; }
+  .more .browse-btn .bsm { display: block; font-size: 11px; color: #cfc8dc; }
+  /* display:block UN-hides the icon the narrow-width media (line ~469 `.browse-btn :global(svg)
+     { display: none }`) hides on phones. Same specificity, later in source = wins (device DOM
+     proof 2026-12-25: CDP showed svgPresent true + svgDisplay none at 360px). */
+  .browse-btn :global(svg) { display: block; color: #ffc46b; }
+  .browse-btn.planted { border-color: #ffc46b; }
 </style>
