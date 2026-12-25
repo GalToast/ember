@@ -223,9 +223,10 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 700;
   }
-  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
+  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
   .deckrow::-webkit-scrollbar { display: none; }
   .deckrow .dchip { flex: none; }
+  .dchip .count { white-space: nowrap; flex: none; }
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
