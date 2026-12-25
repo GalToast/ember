@@ -814,7 +814,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {#if !coachShown && persisted.nights.length === 0}
         <p class="econ-hint" data-testid="economy-coach">3 request tokens each · release is a one-time pass · skips refill every night <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
-      <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
+      <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
         <span class="skips-lbl">skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
         {#each Array(skips) as _}<i></i>{/each}
@@ -1141,7 +1141,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
   .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .turn-ind { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
@@ -1250,9 +1250,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: var(--glass);
-    border: 1px solid var(--edge);
-    color: var(--ink-dim);
+    /* UX rescue 2026-12-25: the old 4.3%-white glass + dim glyphs read as faint
+       outlines on the dark navy top bar (device w09/w12). A solid dark plate and
+       bright ink make every control unmistakable without changing the layout. */
+    background: color-mix(in srgb, var(--bg) 82%, var(--ember) 6%);
+    border: 1px solid var(--edge-strong);
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
