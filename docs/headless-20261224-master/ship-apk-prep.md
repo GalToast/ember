@@ -54,3 +54,9 @@ Then verify-apk output, size/sha256, install S23 primary + OnePlus spare, smoke 
 - UI cherry-picks are NOT in master; APK from master ships without them unless Fred orders otherwise.
 - Gates: APK rebuild GO, gradlew repair approval, version bump call (2.9.2 -> ?).
 Nothing built/merged/pushed by lane or supervisor.
+
+## Addendum 2026-12-24T19:17:16-06:00 (supervisor recount)
+art-local webp recount after packet generation: 1410 total, slowburn=78 (was 15 at 18:48 audit,
+1347 total). 63 slowburn webp appeared on disk during the evening from work outside these lanes
+(these lanes/supervisor staged nothing). Registry/branch staged count remains 1347 until regenerated.
+Reconcile slowburn 78 vs registry before any merge/APK art assert; do not assert 1347 blindly.
