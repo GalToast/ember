@@ -13,6 +13,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:5225';
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
@@ -61,7 +62,7 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
 
 // ---- open the record ----
-await page.getByTestId('record-open').click();
+await (await dockOpen(page, 'record-open')).click();
 await page.getByTestId('record').waitFor({ timeout: 8000 });
 
 // ---- assertion 1: record-shelf visible ----

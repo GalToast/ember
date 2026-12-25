@@ -15,6 +15,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
@@ -68,13 +69,13 @@ await stepThroughSplash(page);
 {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
-    if (await page.getByTestId('games-open').isVisible().catch(() => false)) break;
+    if (await (await dockOpen(page, 'games-open')).isVisible().catch(() => false)) break;
     const begin = page.getByTestId('begin').first();
     if (await begin.isVisible().catch(() => false)) await begin.click({ timeout: 2000 }).catch(() => {});
     await page.waitForTimeout(200);
   }
 }
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the hub has a rooms section', (await page.getByTestId('rooms').count()) === 1);
 

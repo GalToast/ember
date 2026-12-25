@@ -7,6 +7,7 @@
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
@@ -40,7 +41,7 @@ await page.evaluate(() => {
   set('unrelated.sentinel', 'do-not-touch');
 });
 
-await page.getByTestId('privacy-open').click();
+await (await dockOpen(page, 'privacy-open')).click();
 await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
 const invText = (await page.getByTestId('privacy-inventory').textContent()) || '';
 check('inventory panel lists stored keys by category', /Stored on this phone/.test(invText) && /keys?/.test(invText), invText.slice(0, 120));

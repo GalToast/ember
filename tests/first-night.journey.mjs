@@ -18,6 +18,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { finishToCelebration } from './lib/closing.mjs';
 
@@ -88,7 +89,7 @@ try {
   check('no night logged before END', (persistedBefore?.nights?.length ?? 0) === 0, JSON.stringify(persistedBefore?.nights?.length));
 
   // ---- 4. first-night hub: Start here row for Cascade, roster not reordered ----
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ state: 'visible', timeout: 15000 });
   const hub = await page.evaluate(() => {
     const tiles = [...document.querySelectorAll('[data-testid^="games-game-"]')];
@@ -149,7 +150,7 @@ try {
   await page.getByRole('button', { name: 'Keep going' }).click();
   await page.getByTestId('dock').waitFor({ state: 'visible', timeout: 15000 });
   check('Keep going starts a live night again', (await page.getByTestId('dock').count()) === 1);
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ state: 'visible', timeout: 15000 });
   const secondHub = await page.evaluate(() => ({
     badges: document.querySelectorAll('[data-testid="games-first-night"]').length,

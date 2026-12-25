@@ -20,6 +20,7 @@
 
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -58,7 +59,7 @@ function check(name, cond, detail = '') {
 
   // ---- helpers -------------------------------------------------------------
   async function openGame(id) {
-    await page.getByTestId('games-open').click();
+    await (await dockOpen(page, 'games-open')).click();
     await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
     await page.getByTestId(`games-game-${id}`).click();
     await page.waitForSelector('[data-testid="closer-screen"]', { state: 'visible', timeout: 10000 });
@@ -188,7 +189,7 @@ function check(name, cond, detail = '') {
 
   // ---- Test 7: the new Stack minigame opens from the hub ------------------
   console.log('\n--- Test 7: Stack opens from the hub ---');
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 10000 });
   const twoPhone = (await page.getByTestId('games-game-hot-cold').textContent()) || '';
   check('hub marks a two-phone game', /two phones/.test(twoPhone), twoPhone.replace(/\s+/g, ' ').trim());

@@ -8,6 +8,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -116,7 +117,7 @@ const box = (page, sel) => page.evaluate((s) => {
     !!track && track.x >= -1 && track.right <= vw + 1, track ? JSON.stringify({ x: Math.round(track.x), right: Math.round(track.right) }) : 'missing');
 
   // Browse surface (census #4): open Browse, re-scale new DOM, chips must fit.
-  await p1.locator('[data-testid="browse-open"]').click().catch(() => {});
+  await (await dockOpen(p1, 'browse-open')).click().catch(() => {});
   await p1.locator('[data-testid="browse"]').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   const browseShown = await p1.evaluate(() =>
     !!document.querySelector('input[type="search"], [data-testid="browse"]'));

@@ -7,6 +7,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
@@ -49,7 +50,7 @@ async function ensureBuild() {
 // ---- boot: splash -> hub -> prototype -------------------------------------
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page);
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 await page.getByTestId('games-tower').click();
 await page.getByTestId('tower-chooser-veil').waitFor({ state: 'visible', timeout: 3000 });

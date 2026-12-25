@@ -16,6 +16,7 @@
  * served chunk is YOUR build (see rooms-double-submit header).
  */
 import { stepThroughSplash } from '../lib/splash.mjs';
+import { dockOpen } from '../lib/dock.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -76,7 +77,7 @@ await page.route('**/room/*/subscribe', async (route) => {
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
 await stepThroughSplash(page);
-const open = page.getByTestId('games-open');
+const open = (await dockOpen(page, 'games-open'));
 const ready = await open.waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false);
 if (!ready) await page.getByTestId('begin').first().click({ timeout: 10000 });
 await open.click();
@@ -92,7 +93,7 @@ check('room created for register loop', /^[A-Z2-9]{4}$/.test(code), code);
 // Return to the hub via fresh load (same context: identity + tokens persist).
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'domcontentloaded' });
 await stepThroughSplash(page);
-const open2 = page.getByTestId('games-open');
+const open2 = (await dockOpen(page, 'games-open'));
 const ready2 = await open2.waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false);
 if (!ready2) await page.getByTestId('begin').first().click({ timeout: 10000 }).catch(() => {});
 await open2.click();

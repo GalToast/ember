@@ -21,6 +21,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4237';
 const OUT = process.env.OUT || 'C:/tmp/m4-audit';
@@ -141,7 +142,7 @@ const beginBox = async (page, g) => {
 
     await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
     await stepThroughSplash(page);
-    await page.getByTestId('games-open').click();
+    await (await dockOpen(page, 'games-open')).click();
     await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 15000 });
 
     const vpCases = [];

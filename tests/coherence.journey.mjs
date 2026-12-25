@@ -8,6 +8,7 @@
  */
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -84,7 +85,7 @@ async function driveToResult(page) {
   check('night started (count readable)', before >= 1, String(before));
 
   // --- (a) completion deals exactly one in-ceiling card with rails ---
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-game-cascade').click();
   await page.getByTestId('cascade').waitFor({ timeout: 15000 });
   await page.getByTestId('cascade-begin').click();
@@ -108,7 +109,7 @@ async function driveToResult(page) {
   check('exactly one card dealt by completion', afterAward === before + 1, `${before} -> ${afterAward}`);
 
   // --- (b) early exit deals nothing ---
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-game-cascade').click();
   await page.getByTestId('cascade').waitFor({ timeout: 15000 });
   await page.getByTestId('cascade-exit').click();

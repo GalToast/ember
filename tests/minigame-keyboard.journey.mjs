@@ -18,6 +18,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4237';
 const MAX_TABS = 30;
@@ -192,12 +193,12 @@ const runGame = async (page, g) => {
     } catch (e) {
       check(g.id, 'Exit returns to the Games Hub', false, String(e.message).slice(0, 120));
       // try to get back to the hub so following games still run
-      try { await page.getByTestId('games-open').click(); await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 5000 }); } catch (_) { /* best effort */ }
+      try { await (await dockOpen(page, 'games-open')).click(); await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 5000 }); } catch (_) { /* best effort */ }
     }
     await page.waitForTimeout(200);
   } catch (e) {
     check(g.id, 'game completed the journey without crashing the runner', false, String(e.message).slice(0, 160));
-    try { await page.getByTestId('games-open').click(); await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 5000 }); } catch (_) { /* best effort */ }
+    try { await (await dockOpen(page, 'games-open')).click(); await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 5000 }); } catch (_) { /* best effort */ }
   }
 };
 
@@ -209,7 +210,7 @@ const runGame = async (page, g) => {
 
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.waitForSelector('[data-testid="games-hub"]', { state: 'visible', timeout: 15000 });
   check('hub', 'Games Hub opens', (await page.locator('[data-testid="games-hub"]').count()) === 1);
 

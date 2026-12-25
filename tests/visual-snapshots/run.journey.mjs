@@ -37,6 +37,7 @@
  * so run-journeys auto-discovery and the journey orphan-guard count stay
  * untouched (docs/counts-registry.json is not edited by this ticket).
  */
+import { dockOpen } from '../lib/dock.mjs';
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -153,7 +154,7 @@ async function newPage(context) {
   {
     const page = await newPage(context);
     await bootToSetup(page);
-    await page.getByTestId('games-open').click();
+    await (await dockOpen(page, 'games-open')).click();
     await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
     await snap(page, 'hub');                                    // games hub
     await page.getByTestId('games-game-stack').click();
@@ -171,7 +172,7 @@ async function newPage(context) {
   {
     const page = await newPage(context);
     await bootToSetup(page);
-    await page.getByTestId('privacy-open').click();
+    await (await dockOpen(page, 'privacy-open')).click();
     await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
     await snap(page, 'privacy');                                // privacy screen
     await page.close();

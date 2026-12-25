@@ -12,6 +12,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--mute-audio'] });
@@ -44,7 +45,7 @@ await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(400);
 await stepThroughSplash(page); // splash-first: seeded storage has no completed night
 
-await page.getByTestId('record-open').click();
+await (await dockOpen(page, 'record-open')).click();
 await page.getByTestId('record').waitFor({ timeout: 8000 });
 check('the record opens from setup', (await page.getByTestId('record').count()) === 1);
 
@@ -69,7 +70,7 @@ check('the note is acknowledged', /Noted/.test((await page.getByTestId('record')
 await page.reload({ waitUntil: 'networkidle' });
 await stepThroughSplash(page); // splash-first boot/reload (sweep)
 await page.waitForTimeout(300);
-await page.getByTestId('record-open').click();
+await (await dockOpen(page, 'record-open')).click();
 await page.getByTestId('record').waitFor({ timeout: 8000 });
 check('the note survived a reload', /we have changed on money/.test((await page.getByTestId('record-book').textContent()) || ''));
 

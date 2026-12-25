@@ -6,6 +6,7 @@
  * consecutive beats while the other keeps tapping, and BOTH phones end the run and say so.
  */
 import { stepThroughSplash } from '../lib/splash.mjs';
+import { dockOpen } from '../lib/dock.mjs';
 import { chromium } from 'playwright';
 
 const STORE = process.env.ROOMS_URL ?? 'http://127.0.0.1:8891';
@@ -40,7 +41,7 @@ const mountRoom = async (page, testid, label) => {
 const boot = async (page) => {
   await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
   await stepThroughSplash(page);
-  await page.getByTestId('games-open').click();
+  await (await dockOpen(page, 'games-open')).click();
   await page.getByTestId('games-hub').waitFor({ timeout: 20000 });
 };
 

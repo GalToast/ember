@@ -46,6 +46,8 @@ function check(name, cond, detail = '') {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
+  const dockBrowse = page.getByTestId('dock-browse');
+  if (await dockBrowse.count()) await dockBrowse.click();
   await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
 
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
@@ -178,6 +180,8 @@ function check(name, cond, detail = '') {
   // reload and confirm it survived
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // reload with no completed night lands on splash-first
+  const dockBrowse2 = page.getByTestId('dock-browse');
+  if (await dockBrowse2.count()) await dockBrowse2.click();
   await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
   await page.getByTestId('browse-open').click();
   await waitBrowseText('browse');

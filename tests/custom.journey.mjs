@@ -8,6 +8,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -51,7 +52,7 @@ const waitSaveReady = (page) =>
 
   await nameA.fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
-  await page.getByTestId('custom-open').click();
+  await (await dockOpen(page, 'custom-open')).click();
   await waitTestId(page, 'custom-deck');
   check('custom deck opens', await page.getByTestId('custom-deck').count() === 1);
   check('empty state shown', /No cards yet/.test(await page.locator('body').textContent() || ''));

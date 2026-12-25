@@ -10,6 +10,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -36,7 +37,7 @@ function check(name, cond, detail = '') {
   await stepThroughSplash(page);
 
   // healthy storage: no warning
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ timeout: 8000 });
   check('no warning while storage is healthy', (await page.getByTestId('privacy-storage-warning').count()) === 0);
   await page.getByTestId('privacy-close').click();
@@ -54,7 +55,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-b').fill('Christen');
   await page.waitForTimeout(400);
 
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ timeout: 8000 });
   const warn = page.getByTestId('privacy-storage-warning');
   check('failed write surfaces a warning', (await warn.count()) === 1);
@@ -69,7 +70,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('privacy-close').click();
   await page.getByTestId('name-a').fill('Frederick');
   await page.waitForTimeout(400);
-  await page.getByTestId('privacy-open').click();
+  await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-screen').waitFor({ timeout: 8000 });
   check('warning clears after storage recovers', (await page.getByTestId('privacy-storage-warning').count()) === 0);
 

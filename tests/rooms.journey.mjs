@@ -6,6 +6,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
@@ -35,7 +36,7 @@ await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 // a first run shows the splash; step past it
 await stepThroughSplash(page);
 
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 
 check('the hub has a two-phones section', (await page.getByTestId('rooms').count()) === 1);
@@ -121,8 +122,8 @@ check('presence line renders for the room', (await page.getByTestId(`room-presen
 
 // it survives leaving the hub and coming back (this is the async promise)
 await page.getByTestId('games-close').click();
-await page.getByTestId('games-open').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 10000 });
 check('the room is still there after leaving', (await page.locator('[data-testid^="room-open-"]').count()) >= 1);
 
@@ -131,7 +132,7 @@ await page.reload({ waitUntil: 'networkidle' });
 await stepThroughSplash(page); // splash-first boot/reload (sweep)
 const cta2 = page.getByTestId('splash-cta');
 if (await cta2.count()) await cta2.click().catch(() => {});
-await page.getByTestId('games-open').click();
+await (await dockOpen(page, 'games-open')).click();
 await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
 check('the room survives a reload', (await page.locator('[data-testid^="room-open-"]').count()) >= 1);
 check('and keeps its code', ((await page.locator('[data-testid^="room-open-"] .code').first().textContent()) || '').trim() === (codeText || '').trim());

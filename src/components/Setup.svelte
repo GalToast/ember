@@ -7,6 +7,7 @@
   import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { loadThemes, themeLines } from '../lib/themes';
   import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
+  import { tick } from 'svelte';
   import SetupHeader from './setup/SetupHeader.svelte';
   import EmberBackdrop from './EmberBackdrop.svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
@@ -75,6 +76,37 @@
   // Resume is the single primary path. The go-row (consent chip + Start) stays mounted:
   // legacy resumed nights need the consent renewal there, and journeys drive it.
   let showFreshForm = $state(false);
+  // DOCK B2 (2026-12-25, IA ruling: 5 iconed destinations in ONE row, zero clip at 320x568):
+  // the secondary rail is five destination doors (Play / Browse / Wishes / New / Privacy).
+  // Each door opens an accessible sub-panel anchored ABOVE the dock row; the sub-items keep
+  // their original testids and handlers, so no test id was hidden, renamed, or duplicated.
+  type DockId = 'play' | 'browse' | 'wishes' | 'new' | 'settings';
+  let dockOpen = $state<null | DockId>(null);
+  const toggleDock = (id: DockId) => { dockOpen = dockOpen === id ? null : id; };
+  $effect(() => {
+    if (!dockOpen) return;
+    const id = dockOpen;
+    // Move focus into the panel on open (WCAG 4.1.2) — the panel's buttons are the
+    // original entries, so focus lands on real, reachable controls.
+    tick().then(() => {
+      (document.getElementById(`dock-panel-${id}`)?.querySelector('button') as HTMLElement | null)?.focus();
+    });
+  });
+  // Clicking anywhere outside the dock row closes the open panel (a popover contract,
+  // not a modal one — the row behind it stays live).
+  function closeDockOutside(e: MouseEvent) {
+    if (!dockOpen) return;
+    const t = e.target;
+    if (t instanceof Element && t.closest('.more')) return;
+    dockOpen = null;
+  }
+  function closeDockEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !dockOpen) return;
+    const id = dockOpen;
+    dockOpen = null;
+    // Return focus to the door that owns the panel, so keyboard users stay oriented.
+    tick().then(() => (document.querySelector(`[data-testid="dock-${id}"]`) as HTMLElement | null)?.focus());
+  }
   // Land at the top (2026-11-25). The setup column is a scroll container, and the S23 play-test
   // showed it opening mid-page (the resume button cut off at the top) — a restored scroll
   // position from a previous visit, not a layout fault. A returning user should see the brand
@@ -247,29 +279,74 @@
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
   <!-- The secondary entries keep every handler and testid but sit in a two-column grid, so the fold ends after Start. -->
+  <!-- DOCK B2: five destination doors in one row; each opens an accessible sub-panel anchored
+       above the dock row. Sub-items keep their ORIGINAL testids and handlers (games-open, browse-open,
+       ptp-open, custom-open, record-open, privacy-open, seeds-open) — the doors are the new layer. -->
   <div class="more" data-testid="more">
-    <button class="browse-btn primary" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
-      <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
+    <button class="browse-btn door primary" class:open={dockOpen === 'play'} data-testid="dock-play"
+      aria-haspopup="true" aria-expanded={dockOpen === 'play'} aria-controls="dock-panel-play"
+      onclick={() => toggleDock('play')} title="spin the wheel, shoot, and play the closeness games">
+      <Icon name="challenge" size={15} /><span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
-    <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
-      <Icon name="truth" size={15} /> <span class="blbl">Browse decks</span><span class="bsm">Browse</span>
+    <button class="browse-btn door" class:open={dockOpen === 'browse'} data-testid="dock-browse"
+      aria-haspopup="true" aria-expanded={dockOpen === 'browse'} aria-controls="dock-panel-browse"
+      onclick={() => toggleDock('browse')} title="flip through any deck without starting a night">
+      <Icon name="truth" size={15} /><span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
-    <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
-      <Icon name="skip" size={15} /> <span class="blbl">Pass the phone</span><span class="bsm">Pass</span>
+    <button class="browse-btn door" class:planted={seedsPlanted > 0} class:open={dockOpen === 'wishes'} data-testid="dock-wishes"
+      aria-haspopup="true" aria-expanded={dockOpen === 'wishes'} aria-controls="dock-panel-wishes"
+      aria-label={seedsPlanted > 0 ? `Wishes — ${seedsPlanted} sealed` : 'Wishes'}
+      onclick={() => toggleDock('wishes')} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+      {#if seedsPlanted > 0}<span class="wish-badge" aria-hidden="true">{seedsPlanted}</span>{/if}
+      <Icon name="request" size={15} /><span class="blbl">Wishes</span><span class="bsm">Wishes</span>
     </button>
-    <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
-      <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
+    <button class="browse-btn door" class:open={dockOpen === 'new'} data-testid="dock-new"
+      aria-haspopup="true" aria-expanded={dockOpen === 'new'} aria-controls="dock-panel-new"
+      onclick={() => toggleDock('new')} title="write a card, keep the record, or pass the phone">
+      <Icon name="heart" size={15} /><span class="blbl">New</span><span class="bsm">New</span>
     </button>
-    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><Icon name="target" size={15} /><span class="blbl">the record</span><span class="bsm">Record</span></button>
-    <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
-      <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
+    <button class="browse-btn door" class:open={dockOpen === 'settings'} data-testid="dock-settings"
+      aria-haspopup="true" aria-expanded={dockOpen === 'settings'} aria-controls="dock-panel-settings"
+      onclick={() => toggleDock('settings')} title="export, import, or delete everything Ember stores">
+      <Icon name="expand" size={15} /><span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
-    <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" aria-label={seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
-      <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
-    </button>
+
+    <!-- Sub-panels: mounted so the testids are never hidden/deceptive; inert + display:none while
+         their door is closed, so they are never off-screen bait — they exist only as the open state. -->
+    <div class="dock-panel" id="dock-panel-play" role="group" aria-label="Play" class:open={dockOpen === 'play'} inert={dockOpen !== 'play'}>
+      <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
+        <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
+      </button>
+    </div>
+    <div class="dock-panel" id="dock-panel-browse" role="group" aria-label="Browse" class:open={dockOpen === 'browse'} inert={dockOpen !== 'browse'}>
+      <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
+        <Icon name="truth" size={15} /> <span class="blbl">Browse decks</span><span class="bsm">Browse</span>
+      </button>
+    </div>
+    <div class="dock-panel" id="dock-panel-wishes" role="group" aria-label="Wishes" class:open={dockOpen === 'wishes'} inert={dockOpen !== 'wishes'}>
+      <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" aria-label={seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+        <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
+      </button>
+    </div>
+    <div class="dock-panel" id="dock-panel-new" role="group" aria-label="New" class:open={dockOpen === 'new'} inert={dockOpen !== 'new'}>
+      <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
+        <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
+      </button>
+      <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
+        <Icon name="skip" size={15} /> <span class="blbl">Pass the phone</span><span class="bsm">Pass</span>
+      </button>
+      <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><Icon name="target" size={15} /><span class="blbl">the record</span><span class="bsm">Record</span></button>
+    </div>
+    <div class="dock-panel" id="dock-panel-settings" role="group" aria-label="Privacy &amp; data" class:open={dockOpen === 'settings'} inert={dockOpen !== 'settings'}>
+      <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
+        <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
+      </button>
+    </div>
   </div>
 
 </div>
+
+<svelte:window onclick={closeDockOutside} onkeydown={closeDockEscape} />
 
 <style>
   .wrap {
@@ -403,12 +480,14 @@
      6+1, orphaning "Wishes" on its own line. A ~25% basis forces 4+3 rows, still centred by
      justify-content, with every pill >= 44px. */
   @media (max-width: 430px) {
-    /* UX hierarchy 2026-12-25: 4-column grid, primary Play spans 2 columns on row 1
-       (Play | Browse | Pass), other six fill row 2 (Write | Wishes | Record | Privacy).
-       Same 2-row vertical budget as before, now with an unmistakable primary action. */
-    .more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    /* DOCK B2 2026-12-25: five destinations in ONE row. One row is the IA, so the phone
+       grid is five columns; doors stack icon over the short label because at 390x844 the
+       height-780 column rule does not reach and an inline 12px "Wishes" (~63px) would not
+       fit its 67px cell. At 320 the widest door is "Privacy" at 11px (~52px incl. padding)
+       inside a 54px cell — it fits. (Measured after: zero clip, pin GREEN at 320x568.) */
+    .more { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
     .more > .browse-btn { flex: none; width: 100%; max-width: none; }
-    .more > .browse-btn.primary { grid-column: span 2; }
+    .more > .browse-btn.door { flex-direction: column; gap: 2px; font-size: 11px; }
   }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
@@ -467,6 +546,19 @@
     border-color: var(--ember);
     color: var(--ink);
     box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
+  }
+  /* DOCK B2: the sealed-count badge on the Wishes door (the seeds-open entry inside the
+     panel keeps its planted glow too). Doors are the only badge carriers, so position
+     lives on .door. */
+  .browse-btn.door { position: relative; }
+  .browse-btn.door.open { color: var(--ink); border-color: var(--edge-strong); }
+  .wish-badge {
+    position: absolute; top: -5px; right: -3px;
+    min-width: 17px; height: 17px; padding: 0 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9px; background: var(--ember); color: #160b09;
+    font-size: 10px; font-weight: 800; line-height: 1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   }
 
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
@@ -576,15 +668,42 @@
   /* UX pass 2026-12-15: un-clipped wrap is the phone default (all 7 entries visible); on short
      screens (<=600px tall) the zero-scroll budget cannot take a second row, so fall back to the
      single-row scroller with the fade there. */
+  /* DOCK B2: the five destinations fit one row at every short width (320: 5 x 54px doors +
+     4 x 6px gaps inside the 320px full-bleed band), so the scroller and its 44px fade mask
+     are gone. The tap-targets pin "dock doors have zero horizontal clipping" measures exactly
+     this: scrollOver must be <= 1px. */
   @media (max-height: 600px) {
-    /* Short screens keep the zero-scroll single-row scroller: undo the 4-column
-       phone grid above so the 2-row grid cannot add height past the 320x568 fold. */
-    .more { display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
-      scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-      mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
-      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
-    .more > .browse-btn { scroll-snap-align: start; flex: 0 0 auto; }
-    .more > .browse-btn.primary { grid-column: auto; }
+    .more { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow-x: visible; mask-image: none; -webkit-mask-image: none; }
+  }
+
+  /* DOCK B2 sub-panels: one per destination, anchored above the sticky dock row (bottom:100%
+     of .more). All five are mounted — the sub-item testids are never hidden or deceptive —
+     but each is display:none + inert while its door is closed, so a closed panel is not
+     off-screen bait; it is simply not there. One panel is open at a time; Escape returns
+     focus to the owning door. */
+  .dock-panel {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    z-index: 4;
+    flex-direction: column; gap: 6px;
+    width: min(78vw, 220px);
+    min-width: 180px;
+    padding: 8px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border: 1px solid var(--edge);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+  }
+  .dock-panel.open { display: flex; }
+  .dock-panel .browse-btn {
+    width: 100%;
+    flex-direction: column; gap: 2px;
+    font-size: 11px;
+    padding: 6px 8px;
   }
   /* 320x568 floor (2026-12-25): the short-screen flex scroller gave each door width:100%
      (~294px), so 6 of 7 doors were 1800px off-screen horizontally while tap-targets stayed green

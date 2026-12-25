@@ -15,6 +15,7 @@
  * matches your build before trusting a run.
  */
 import { stepThroughSplash } from '../lib/splash.mjs';
+import { dockOpen } from '../lib/dock.mjs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
@@ -31,7 +32,7 @@ const boot = async () => {
   await stepThroughSplash(page);
   // Slow first mount (swiftshader) can outrun the helper's 1.5s splash probe:
   // if games-open is not there yet, click the splash CTA directly.
-  const open = page.getByTestId('games-open');
+  const open = (await dockOpen(page, 'games-open'));
   const ready = await open.waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false);
   if (!ready) {
     await page.getByTestId('begin').first().click({ timeout: 10000 });

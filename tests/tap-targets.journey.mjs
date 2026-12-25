@@ -20,6 +20,7 @@
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
@@ -125,7 +126,7 @@ for (const [name, testid] of SCREENS) {
     await page.waitForTimeout(800);
     await stepThroughSplash(page);
     if (testid) {
-      const btn = page.getByTestId(testid);
+      const btn = await dockOpen(page, testid);
       if ((await btn.count()) === 0) {
         ok(`${name}: screen reachable`, false, `no ${testid}`);
         continue;
@@ -155,7 +156,18 @@ for (const [name, testid] of SCREENS) {
         const all = [...document.querySelectorAll('[data-testid="more"] .browse-btn')];
         return { count: all.length, offscreen: all.filter((d) => { const r = d.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map((d) => d.getAttribute('data-testid')) };
       });
-      ok(`${at}: all dock doors are wholly visible`, doors.count === 7 && doors.offscreen.length === 0, JSON.stringify(doors));
+      ok(`${at}: all visible dock doors are wholly inside the viewport`, doors.count >= 5 && doors.offscreen.length === 0, JSON.stringify(doors));
+      // 320-floor guard (team 10/10 synthesis 2026-12-25): the old inHScroller exemption let a
+      // clipped 'Wishes' door pass silently on 320x568. Every dock door must be wholly visible.
+      const dockFit = await page.evaluate(() => {
+        const more = document.querySelector('[data-testid="more"]');
+        if (!more) return null;
+        const doors = [...more.querySelectorAll('.browse-btn')];
+        return { over: more.scrollWidth - more.clientWidth, right: Math.max(0, ...doors.map((d) => d.getBoundingClientRect().right)), vw: innerWidth };
+      });
+      ok(`${at}: dock doors have zero horizontal clipping`,
+        !!dockFit && dockFit.over <= 1 && dockFit.right <= dockFit.vw + 1,
+        dockFit ? `scrollOver=${dockFit.over}px right=${Math.round(dockFit.right)} vw=${dockFit.vw}` : 'no dock');
     }
   }
 }
