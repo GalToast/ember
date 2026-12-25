@@ -40,7 +40,7 @@
   },
   "artStaged": {
     "present": true,
-    "webp": 1347,
+    "webp": 1352,
     "byPrefix": {
       "EXA": 50,
       "EXB": 50,
@@ -58,7 +58,7 @@
       "closer": 96,
       "inferno": 198,
       "mindfuck": 199,
-      "slowburn": 15,
+      "slowburn": 20,
       "spark": 100
     },
     "registry": {
