@@ -34,10 +34,11 @@ function check(name, cond, detail = '') {
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
 
-  // Default Mixup pool now includes slowburn, which is 100% tagged (W3 reconcile,
-  // cbb0189) -> the strike-out block renders for the default pool too.
-  await page.waitForTimeout(800); // KEPT ON PURPOSE: proves the tagged default pool renders its strike-out block after splash rendering settles
-  check('strike-out block shows for tagged Mixup pool', (await page.getByTestId('strikeout').count()) === 1);
+  // Slow Burn reclassified adult 2026-12-24: default non-adult Mixup preselect is
+  // spark+closer (untagged), so the strike-out block must NOT show before consent.
+  // Tagged-pool visibility is asserted explicitly below after opting into Extreme.
+  await page.waitForTimeout(800);
+  check('no strike-out block for non-adult default Mixup pool', (await page.getByTestId('strikeout').count()) === 0);
 
   // Chill vibe (spark + closer) is untagged -> no strike-out block.
   await page.getByTestId('mode-chill').click();
