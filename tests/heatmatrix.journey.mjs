@@ -189,6 +189,13 @@ async function main() {
   const eligible1Text = await eligible1.textContent();
   check('eligible-count contains number', eligible1Text && /^\d+$/.test(eligible1Text.trim()), eligible1Text);
 
+  // Counts honesty (W1 #473): the printed recipe is derived from the SAME pool as the headline count.
+  const recipeText = (await page.getByTestId('count-recipe').textContent()) ?? '';
+  check('count-recipe starts with the same eligible count',
+    recipeText.trim().startsWith(`${eligible1Text?.trim()} = `), recipeText);
+  check('count-recipe names the authority terms and the heat edge',
+    /= .*, heat ≤ \d+/.test(recipeText), recipeText);
+
   // ---- 5. Deck row toggles (compact mode: Advanced rows) change distribution --
   // In compact mode, rows live in the Advanced disclosure - one per deck in ALL_DECKS (8).
   // The count was pinned at 7 and silently hid Mindfuck's row; a per-id check is the real assertion.
