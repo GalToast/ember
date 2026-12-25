@@ -2,7 +2,7 @@
   "id": "slowburn",
   "name": "Slow Burn",
   "blurb": "Flirty dares, sensual truths, tension you can feel.",
-  "adult": false,
+  "adult": true,
   "cards": [
     {
       "id": "slowburn-001",
