@@ -134,6 +134,7 @@ for (const f of files) {
       const LOVES = ['words', 'time', 'touch', 'service', 'gifts'];
       if (c.love !== undefined && !LOVES.includes(c.love)) fail(f, c.id, `love must be one of ${LOVES.join('|')}`);
       if ((c.type === 'dare' || c.type === 'challenge') && !c.soften) fail(f, c.id, `${c.type} missing soften variant`);
+      if ((deckId === 'inferno' || deckId === 'extreme') && !c.soften) fail(f, c.id, 'hardcore deck card missing soften variant (CONTENT-GUIDE: every hardcore card keeps soften)');
       const key = c.text.toLowerCase().replace(/\s+/g, ' ').trim();
       if (texts.has(key)) fail(f, c.id, 'duplicate text');
       texts.add(key);
