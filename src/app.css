@@ -179,7 +179,7 @@ h1[tabindex='-1']:focus { outline: none; }
   color: #fff;
   box-shadow: 0 10px 36px rgba(255, 82, 115, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-/* W1 #473 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
+/* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
    (no gradient/glow), brighter label + quiet ember-tinted rim. */
 .btn-primary:disabled {
   background: color-mix(in srgb, var(--ink) 14%, transparent);
