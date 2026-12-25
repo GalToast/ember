@@ -7,3 +7,6 @@
  */
 export const ART: Record<string, () => Promise<{ default: string }>> =
   import.meta.glob('../../art-local/*.webp') as Record<string, () => Promise<{ default: string }>>;
+// APK uses the bundled glob above, never a fetched dist/art manifest.
+export const artManifestEnabled = true;
+export const resolveArtUrl: ((id: string) => Promise<string | null>) | null = null;
