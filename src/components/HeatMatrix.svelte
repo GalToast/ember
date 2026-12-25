@@ -157,7 +157,8 @@
 {:else}
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{model.awake}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
+    <b>{model.awake}</b> awake · {libraryTotal ?? model.total} total
+    <span class="dim">at ceiling {model.ceiling}</span>
   </p>
 
   <div class="mx-gridwrap">
@@ -212,7 +213,7 @@
        are the single override surface. No fallback message here: when no vibe is fixed the decks are
        freely editable above, so 'deck fixed by this vibe' would be a lie. -->
 
-  <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
+  <p class="mx-legend">awake below the edge · hatched above · tap a deck to add or drop it</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
 </div>
 {/if}

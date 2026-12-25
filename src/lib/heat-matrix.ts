@@ -128,11 +128,8 @@ export function buildMatrix(
   // while awake/asleep resolve as chunks land.
   if (totalOverride !== undefined) total = totalOverride;
   const summary =
-    `${awake} of ${total} cards are awake tonight at edge ${ceiling}. ` +
-    `${asleep} sleep above your edge and ${off} are in decks not on the table. ` +
-    (sleepers.length
-      ? `Sleeping: ${sleepers.map((r) => `${r.name} ${r.asleep}`).join(', ')}.`
-      : 'Nothing is being withheld by the edge.');
+    `${awake} of ${total} cards awake, ceiling at ${ceiling}. ` +
+    `${asleep} above edge, ${off} in reserve.`
 
   return { rows, awake, asleep, off, total, ceiling, decksOn, decksTotal: rows.length, perLevel, summary };
 }

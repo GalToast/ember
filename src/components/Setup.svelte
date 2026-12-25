@@ -148,7 +148,7 @@
   const sameDecks = (a: DeckId[], b: DeckId[]) => a.length === b.length && b.every((d) => a.includes(d));
   const customDecks = $derived(!sameDecks(decks, vibeDecks) && !sameDecks(decks, defaultDecksForMode(mode)));
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
-  const deckSummary = $derived.by(() => decks.map((d) => $decksStore[d]?.name ?? d).join(' · '));
+  const deckSummary = $derived.by(() => decks.map((d) => DECK_META[d as Exclude<DeckId, 'custom'>]?.name ?? d).join(' · '));
   const infernoVibe = $derived(mode === 'inferno');
   // OWNER RULING 2026-11-28: Extreme is its own vibe (board 1794520594375). Like Inferno it is one
   // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
@@ -322,6 +322,20 @@
             data-mode={m.id}
             data-testid="mode-{m.id}"
             aria-pressed={mode === m.id}
+            onfocus={(e) => {
+              // Keyboard focus must be VISIBLE. The vibe strip is a horizontal
+              // scroller, and the browser only scrolls a focused tile that is
+              // fully outside it: at 390/360px Inferno took focus with ~20% of
+              // itself on screen and scrollLeft stayed at 0. Centre the focused
+              // tile when any part of it is cut, then let the browser settle.
+              const el = e.currentTarget;
+              const row = el.parentElement;
+              if (!row) return;
+              const er = el.getBoundingClientRect();
+              const rr = row.getBoundingClientRect();
+              if (er.left >= rr.left && er.right <= rr.right) return;
+              row.scrollLeft += er.left - rr.left - 8;
+            }}
             onclick={() => {
               setMode(m.id);
               warn = m.id === 'inferno' || m.id === 'extreme' || m.id === 'mindfuck';
@@ -355,6 +369,29 @@
   <div class="matrix-inline" data-testid="matrix-inline">
     <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact />
   </div>
+  {#if !fixedVibe}
+    <!-- #59 option C (owner-approved 2026-12-23, msg 1866): fine deck control is ONE
+         deliberate disclosure under the vibes. Closed by default, so the default screen keeps
+         the 2026-11-28 one-screen contract; open, it shows the per-deck rows for ALL decks
+         (so a deck can be added back, not only removed). The vibe stays the primary selector;
+         a row edits the same `decks` state and resets adult consent (App.toggleDeck), and
+         dropping the last deck falls back to Mixup's defaults. -->
+    <details class="advanced" data-testid="decks-disclosure" ontoggle={(e) => { if (e.currentTarget.open) void loadAllDecks(); }}>
+      <summary><span class="adv-t">Advanced</span><span class="dim">choose decks yourself</span></summary>
+      <HeatMatrix
+        {heatCeiling}
+        decks={ALL_DECKS}
+        libraryTotal={libraryTotal}
+        onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }}
+        rowsOnly
+      />
+      {#if !resumeLabel}
+        <p class="advanced-verify dim" data-testid="advanced-verify">
+          {canStart ? 'Decks valid — ready to start' : 'Select at least one deck valid for the chosen vibe'}
+        </p>
+      {/if}
+    </details>
+  {/if}
   {/if}
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
@@ -719,6 +756,12 @@
      item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
+  .advanced { margin: 0; }
+  .advanced summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 12.5px; list-style: none; }
+  .advanced summary::-webkit-details-marker { display: none; }
+  .advanced summary::after { content: '+'; margin-left: auto; font-weight: 800; color: var(--ember-soft); }
+  .advanced[open] summary::after { content: '\2212'; }
+  .adv-t { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
 
   .go-row {
     display: grid;
@@ -748,12 +791,7 @@
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
+  .go-row .rails { grid-area: safety; display: block; background: var(--glass); border: 1px solid var(--edge); padding: 12px 16px; }
   .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
     justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
@@ -796,12 +834,7 @@
   .consent-chip.on .tick { background: var(--good); border-color: transparent; }
   .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
+  .go-row .rails { grid-area: safety; display: block; background: var(--glass); border: 1px solid var(--edge); padding: 12px 16px; }
   .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
     justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
@@ -942,12 +975,7 @@
     box-shadow: none;
   }
   /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
+  .go-row .rails { grid-area: safety; display: block; background: var(--glass); border: 1px solid var(--edge); padding: 12px 16px; }
   .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
     justify-content: center; font-size: 11px; }
   .go-row .rails-d summary::-webkit-details-marker { display: none; }
@@ -1059,6 +1087,13 @@
   /* LANDSCAPE (2026-11-28, found by the new per-viewport budget gate): at 780x360 the stacked layout
      exceeded the wrap by 162px and Start sat at y=457 in a 360px viewport. Landscape has width to spend and
      no height, so it becomes two columns: what you read on the left, what you act on the right. */
+  /* Very short screens: Setup is a one-screen contract (tap-targets journey measures
+     it). The Advanced row costs a 44px tap target, so below 600px tall it yields to the
+     contract - the compact matrix (edge slider) stays, the deck rows are simply not
+     offered there. */
+  @media (max-height: 600px) {
+    .advanced { display: none; }
+  }
   @media (max-height: 480px) and (min-width: 640px) {
     .wrap {
       display: grid;
