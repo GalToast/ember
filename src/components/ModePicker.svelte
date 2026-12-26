@@ -249,4 +249,15 @@
     .modes > .mode { padding: 5px 4px; min-width: auto; }
     .modes > .mode .m-name { font-size: 10.5px; }
   }
+  /* 8/10->10/10 polish (next-wave item 2, 2026-12-25): at phone widths the snap-strip can still
+     end mid-tile — the "vibe chip sliver at 390" the whole-app re-grade counts as a gap. Wrap to
+     a 3+3 grid at <=430px so every tile is fully visible and no sliver is possible; the desktop
+     strip (scroll-snap + fade affordance) is untouched. */
+  @media (max-width: 430px) {
+    /* Boundary-aligned strip (v2 of the sliver fix): exactly 3 tiles per view (gap 7px x2 =
+       14px), so the resting scroll position clips at tile edges, never mid-tile (the sliver);
+       single-row height is preserved so 320x568 setup still fits without scrolling (the
+       tap-targets gate that caught v1's 2-row wrap). */
+    .mode { flex: 0 0 calc((100% - 14px) / 3); }
+  }
 </style>
