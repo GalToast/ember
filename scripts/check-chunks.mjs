@@ -39,7 +39,7 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  indexBytesMax: 209_000,
+  indexBytesMax: 209_400, // v4 card material: measured 209,014B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M — a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -55,7 +55,7 @@ export const BUDGETS = {
 /* ratcheted 205k->206k 2026-12-25 post-rebase: night-2 visual wave CSS measured 205,761B
    (dock nav-tabs restyle + glow smudge + age-ring on top of sibling slices' 204,086B).
    Legitimate design growth; first-paint intent preserved. */
-  totalCssBytesMax: 207_000,
+  totalCssBytesMax: 208_600, // v4 hybrid material + italic >=6 + deck mark: measured 208,273B
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

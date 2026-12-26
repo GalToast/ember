@@ -47,6 +47,7 @@
     <span class="fold" aria-hidden="true"></span>
   </div>
   <div class="sheet glass">
+    <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
     <div class="hairline" aria-hidden="true"></div>
     <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
     <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
@@ -82,6 +83,7 @@
     border: 1px solid var(--edge-strong);
     backdrop-filter: none;
   }
+  .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {
     height: 1px;
     flex: none;

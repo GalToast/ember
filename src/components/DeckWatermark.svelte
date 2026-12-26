@@ -6,7 +6,7 @@
    */
   import type { DeckId } from '../lib/schema';
 
-  let { deck }: { deck: DeckId } = $props();
+  let { deck, mark = false }: { deck: DeckId; mark?: boolean } = $props();
 
   // Each deck gets a distinct geometric motif — thin strokes, currentColor
   // Partial, because the render already falls back to spark (`motifs[deck] ?? motifs.spark`) and because
@@ -37,7 +37,7 @@
   };
 </script>
 
-<svg class="deck-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg class={mark ? 'deck-mark' : 'deck-watermark'} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={mark ? 1.4 : 0.5} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d={motifs[deck] ?? motifs.spark} />
 </svg>
 
@@ -58,5 +58,8 @@
     opacity: 0.05;
     pointer-events: none;
     z-index: 0;
+  }
+  .deck-mark {
+    width: 22px; height: 22px; opacity: .92; color: var(--tint, var(--ember));
   }
 </style>

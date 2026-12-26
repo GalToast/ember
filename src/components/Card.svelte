@@ -6,6 +6,11 @@
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
 
+  // Card-face v4 (Fred GO 2026-12-26): hybrid material is a pure function of (deck, level) —
+  // never text or seed, preserving Tier-1 seed indistinguishability.
+  const BONE_DECKS = new Set(['spark', 'closer', 'slowburn']);
+  const INK_DECKS = new Set(['extreme', 'mindfuck']);
+
   let cardEl = $state<HTMLElement | null>(null);
 
   let {
@@ -321,11 +326,11 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={cardEl}
-  class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''}"
+  class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''} {BONE_DECKS.has(shown.deck) ? 'bone' : INK_DECKS.has(shown.deck) ? 'ink' : 'velvet'}"
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(30 42% ${(94 - (shown.level ?? 1) * 0.8).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#130d1a' : '#221629'}"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
@@ -413,6 +418,30 @@
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
   .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
+  /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
+     Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
+  .card.bone {
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
+      repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
+    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120,70,40,.14);
+  }
+  .card.ink {
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
+      repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px), var(--paper);
+  }
+  .card.bone .sheet {
+    background: color-mix(in srgb, var(--paper) 88%, #fff);
+    border-color: rgba(120,70,40,.22);
+    color: #2b1c16;
+  }
+  .card.bone :global(.prompt), .card.bone :global(.speak), .card.bone :global(.card-meta) { color: #2b1c16; }
+  .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
+  /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
+  .card[data-level="6"] :global(.prompt),
+  .card[data-level="7"] :global(.prompt),
+  .card[data-level="8"] :global(.prompt),
+  .card[data-level="9"] :global(.prompt),
+  .card[data-level="10"] :global(.prompt) { font-style: italic; }
 
 
   .swipe-hint {

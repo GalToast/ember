@@ -1,0 +1,16 @@
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('C:/Users/HP/repos/ember/node_modules/playwright/index.js');
+const { stepThroughSplash } = require('./tests/lib/splash.mjs');
+const b = await chromium.launch({ args: ['--mute-audio','--no-sandbox'] });
+const p = await b.newPage({ viewport:{width:390,height:780}, deviceScaleFactor:2 });
+await p.goto('http://127.0.0.1:4191',{waitUntil:'networkidle'});
+await p.evaluate(()=>localStorage.clear()); await p.reload({waitUntil:'networkidle'}); await p.waitForTimeout(300);
+const c=p.getByText('I am 18 or older'); if(await c.count()) await c.click(); await p.waitForTimeout(200);
+await stepThroughSplash(p); await p.waitForTimeout(300);
+await p.getByTestId('mode-chill').click(); await p.waitForTimeout(150);
+await p.getByTestId('name-a').fill('Alex'); await p.getByTestId('name-b').fill('Sam');
+await p.getByTestId('start').click(); await p.waitForTimeout(500);
+console.log('CARD_CLASS=', await p.getByTestId('card').getAttribute('class'));
+await p.screenshot({path:'C:/tmp/ember-card-v4-wt/playtest/bone-card.png'});
+await b.close();
