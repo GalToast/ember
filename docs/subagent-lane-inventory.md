@@ -39,3 +39,18 @@ against another lane's preview). Rules:
   120/120 PASS (`C:/tmp/reviews/unit-b6fb8f1.log`).
 - Durable lesson: `npm run` is unusable while D: is full; run `node scripts/...`
   and `node tests/...` directly.
+
+## Addendum 2026-12-26 (pi-main): reviewer-route verdicts (night-end review dispatch)
+- `opencode-go/hy4-flash-free`: DEAD — 400 "Model isn't included in OpenCode Go". Do not re-add.
+- `nvidia/moonshotai/kimi-k3.1-pro`: advertised + active key but NEVER generated (completion
+  smoke "inconclusive: operation was aborted"; worker 138s silent post-ingest). Treat as
+  dead-for-generation despite healthy structural preflight.
+- `nvidia/nvidia/nemotron-3-ultra-550b-a55b`: 404 "Function not found for account" — account
+  exhausted for this model. Preflight blocked launch (no wasted run) — preflight works.
+- `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`: GOOD — smoke 200 AND produced full output
+  (adversarial review, 18,361 B findings, LAND verdict). First route of the night that both
+  smoked and generated. Use for review/analysis dispatches until benchmarks say otherwise.
+- Dispatch lessons: worker `write` tool-call can fail validation ("content: missing") and
+  self-heal on retry — poll findings file, don't panic-relaunch. WMI/cmd escape recipe +
+  full-path curl recipe in C:/tmp/COMFY-ENV-BLOCKER-20261226.md addenda; blind todo toggles
+  and C:-pip-temp trap also receipted there + in project memory (stamp 2026-12-26).
