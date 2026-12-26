@@ -21,7 +21,13 @@ async function pruneAssets(cacheName) {
   const cache = await caches.open(cacheName);
   const keys = await cache.keys();
   // cache.keys() returns requests in insertion order, so the head is the oldest.
-  const assets = keys.filter((req) => !SHELL_PATHS.test(new URL(req.url).pathname));
+  // PWA keeper art (279 committed non-explicit frames in /art/, ~3.65MB) is bounded by the
+  // allow-list itself; exempt it from the 60-hashed-asset prune so offline nights keep their
+  // card art instead of reverting to posters after a few card advances.
+  const assets = keys.filter((req) => {
+    const path = new URL(req.url).pathname;
+    return !SHELL_PATHS.test(path) && !/\/art\//.test(path);
+  });
   const excess = assets.length - MAX_ASSETS;
   for (let i = 0; i < excess; i++) await cache.delete(assets[i]);
 }

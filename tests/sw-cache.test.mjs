@@ -73,5 +73,11 @@ ok(
   /SHELL = \[[^\]]*index\.html/.test(sw),
 );
 
+ok(
+  'PWA /art/ frames are exempt from the 60-asset prune (offline art survives card advances)',
+  /function pruneAssets\([\s\S]*?\/\\\/art\\\//.test(sw),
+  'bounded by the 279-frame allow-list, not by MAX_ASSETS',
+);
+
 console.log(failed === 0 ? '\nSW CACHE CONTRACT PASS' : `\n${failed} SW cache check(s) FAILED`);
 process.exit(failed === 0 ? 0 : 1);
