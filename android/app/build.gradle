@@ -57,6 +57,18 @@ android {
     }
 }
 
+// Explicit art (owner option a, 2026-12-26): bundle the LOCAL explicit corpus (art-local,
+// gitignored by design) into the APK so the "explicit APK-only" gate actually ships in the
+// APK. CI-tolerant: onlyIf skips silently when the corpus is absent (CI clones never carry it).
+android.sourceSets.main.assets.srcDirs += file("$buildDir/generated/assets")
+task copyLocalArt(type: Copy) {
+        from rootProject.file('art-local')
+        include '**/*.webp'
+        into file("$buildDir/generated/assets/art-local")
+        onlyIf { rootProject.file('art-local').exists() }
+}
+preBuild.dependsOn copyLocalArt
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
