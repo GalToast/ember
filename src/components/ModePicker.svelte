@@ -115,26 +115,6 @@
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
-  /* Fred pick B (2026-12-26): a 24px+ sliced 4th tile under the fade read as a broken black box.
-     Three full tiles + an explicit 84px ember '› 4th' cue button (80px at <=340px), no fade mask;
-     tapping scrolls to the remaining vibes. Same row height, so the one-screen contract holds. */
-  @media (max-width: 480px) {
-    .modes { mask-image: none; -webkit-mask-image: none; gap: 6px; }
-    .modes > .mode { width: calc((100% - 24px - 92px) / 3); padding: 6px 9px; }
-    .modes > .mode .m-name { font-size: 14px; }
-    .vibe-more {
-      display: flex; flex: 0 0 100px; min-height: 58px; border-radius: var(--r-sm);
-      border: 1px solid rgba(255, 159, 104, 0.55); background: rgba(255, 122, 61, 0.14);
-      color: var(--ember); flex-direction: column; align-items: center; justify-content: center;
-      gap: 2px; font: 700 17px/1 system-ui, sans-serif; scroll-snap-align: start;
-    }
-    .vibe-more small { font: 700 9px/1 system-ui, sans-serif; }
-  }
-  @media (max-width: 340px) {
-    .modes > .mode { width: calc((100% - 24px - 88px) / 3); padding: 5px 6px; }
-    .modes > .mode .m-name { font-size: 12.5px; }
-    .vibe-more { flex: 0 0 96px; font-size: 15px; }
-  }
   /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
      being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
   .modes > .mode { flex: 0 0 auto; width: 136px; scroll-snap-align: start; padding: 6px 10px; }
@@ -143,16 +123,8 @@
      becomes one row of compact pills with no blurbs - every vibe is reachable, nothing
      is cut mid-word. The default strip (with blurbs) is untouched above this height. */
   @media (max-height: 660px) {
-    .modes { gap: 6px; }
-    .modes > .mode { width: calc((100% - 24px - 92px) / 3); min-width: 0; padding: 7px 5px; align-items: center; }
-    .modes > .mode .m-name { font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
-    .modes > .mode .m-blurb { display: none; }
-    .modes > .mode .m-top { justify-content: center; gap: 3px; }
-    .modes > .mode .m-check { display: none; }
-  }
-  @media (max-width: 340px) and (max-height: 660px) {
-    .modes > .mode { width: calc((100% - 24px - 88px) / 3); min-width: 0; }
-    .vibe-more { flex: 0 0 96px; min-height: 44px; }
+    .modes > .mode .m-blurb, .modes > .mode .m-check { display: none; }
+    .modes > .mode .m-top { justify-content: center; }
   }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -238,23 +210,11 @@
     .deckline { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   }
 
-@media (max-width: 480px) {
-    .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; }
-  }
-
 @media (max-height: 660px) {
-    .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; padding: 3px 9px; } /* #10: same 24px tile-4 peek arithmetic as the max-width:480 rule above (was fixed 108px: peek4 measured -51px at 320px). Vertical padding 6px->3px reclaims the +5px tile height the narrower width costs (blurb wraps one more line) — tap-targets @320x568 has zero slack (measured fail by exactly 5px before this shave). */
-    /* Short-height: vibe blurbs clamp to one line (titles still name every
-       vibe) — the second blurb line cost ~19px at font_scale 1.3. */
+    /* Short-height: 3px vertical padding reclaims the +5px the blurb wrap costs on 320x568;
+       blurbs clamp to one line so every vibe title stays readable. */
+    .modes > .mode { padding: 3px 9px; }
     .mode .m-blurb { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  }
-
-@media (max-height: 660px) and (max-width: 480px) {
-    /* Short portrait phones (e.g. 320x568 at font_scale 1.3): flex:1 1 0 shrank the six tiles to
-       44px and made "Extreme"/"Mindfuck" paint over each other (makeover audit 2026-12-23).
-       Keep each tile at least as wide as its label; the strip already scrolls horizontally with
-       a fade mask, so the fourth tile stays a peek affordance instead of overlapping neighbours. */
-    .modes > .mode { flex: 0 0 auto; min-width: max-content; }
   }
 
 @media (max-height: 480px) and (min-width: 640px) {
@@ -265,35 +225,24 @@
     .modes > .mode { padding: 5px 4px; min-width: auto; }
     .modes > .mode .m-name { font-size: 10.5px; }
   }
-  /* 8/10->10/10 polish (next-wave item 2, 2026-12-25): at phone widths the snap-strip can still
-     end mid-tile — the "vibe chip sliver at 390" the whole-app re-grade counts as a gap. Wrap to
-     a 3+3 grid at <=430px so every tile is fully visible and no sliver is possible; the desktop
-     strip (scroll-snap + fade affordance) is untouched. */
-  @media (max-width: 430px) {
-    /* Boundary-aligned strip (v2 of the sliver fix): exactly 3 tiles per view (gap 7px x2 =
-       14px), so the resting scroll position clips at tile edges, never mid-tile (the sliver);
-       single-row height is preserved so 320x568 setup still fits without scrolling (the
-       tap-targets gate that caught v1's 2-row wrap). */
-    .mode { flex: 0 0 calc((100% - 14px) / 3); }
-  }
   /* FRED PICK B (2026-12-26), appended LAST so source order wins over all earlier .mode /
      max-height / max-width rules: 3 full tiles + a dedicated ember '› 4th' cue, no fade,
      no sliced 4th card. Same one-row height; cue is fully inside the strip at 390/360/320. */
+  .modes-wrap { --cue: 100px; }
   @media (max-width: 480px) {
     .modes { mask-image: none; -webkit-mask-image: none; gap: 6px; padding-right: 2px; }
-    .modes > .mode { flex: 0 0 calc((100% - 24px - 92px) / 3); width: auto; min-width: 0; padding: 6px 9px; }
+    .modes > .mode { flex: 0 0 calc((100% - 24px - var(--cue)) / 3); min-width: 0; padding: 6px 9px; }
     .modes > .mode .m-name { font-size: 14px; }
-    .vibe-more {
-      display: flex; flex: 0 0 100px; min-height: 58px; border-radius: var(--r-sm);
-      border: 1px solid rgba(255, 159, 104, 0.55); background: rgba(255, 122, 61, 0.14);
-      color: var(--ember); flex-direction: column; align-items: center; justify-content: center;
-      gap: 2px; font: 700 17px/1 system-ui, sans-serif; scroll-snap-align: start;
-    }
-    .vibe-more small { font: 700 9px/1 system-ui, sans-serif; }
+    .vibe-more { display: flex; flex: 0 0 calc(var(--cue) + 8px); min-height: 58px; border-radius: var(--r-sm);
+      border: 1px solid rgba(255,159,104,.55); background: rgba(255,122,61,.14); color: var(--ember);
+      flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font: 700 17px/1 system-ui,sans-serif; }
+    .vibe-more small { font: 700 9px/1 system-ui,sans-serif; }
   }
   @media (max-width: 340px) {
-    .modes > .mode { flex: 0 0 calc((100% - 24px - 88px) / 3); padding: 5px 6px; }
+    .modes-wrap { --cue: 96px; }
+    .modes > .mode { padding: 5px 6px; }
     .modes > .mode .m-name { font-size: 12.5px; }
-    .vibe-more { flex: 0 0 96px; font-size: 15px; }
+    .vibe-more { font-size: 15px; }
   }
 </style>
