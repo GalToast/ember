@@ -1219,4 +1219,11 @@
     .more > .browse-btn { scroll-snap-align: start; }
   }
   .name-limit { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
+  /* 320px polish (2026-12-26): 84px cue left 'Extreme' touching its tile border. At <=340px
+     narrow the cue to 52px (still >=44px tap floor) and give the three tiles the reclaimed width. */
+  @media (max-width: 340px) {
+    .modes > .mode { width: calc((100% - 24px - 72px) / 3); padding: 5px 6px; }
+    .modes > .mode .m-name { font-size: 12.5px; }
+    .vibe-more { flex: 0 0 80px; font-size: 15px; }
+  }
 </style>
