@@ -1,10 +1,11 @@
 /**
- * Ember setup vibe-strip affordance journey — UI/UX round-4 #10.
- * Issue: on the setup first frame the vibe strip's overflow is invisible (hidden
- * scrollbar, no edge fade, next tile fully offscreen) — a couple can conclude
- * only the visible vibes exist. Fix contract: right-edge fade mask + a guaranteed
- * peek of the next tile, without introducing page-level horizontal overflow.
- * Run: node scripts/run-journeys.mjs --only=vibe-strip
+ * Ember setup vibe-strip affordance journey — Fred signoff pick B (2026-12-26).
+ * A: sliced 4th tile under a 28-48px right fade / overlay arrow read as a broken black box.
+ * B: 3 full tiles + an explicit 84px (80px at <=340px) ember '› 4th' cue button,
+ *    no fade mask; tapping the cue scrolls the strip to reveal remaining vibes.
+ * Contract: cue visible at 390/360/320, tile 4 not sliced in the initial frame,
+ * no page-level horizontal overflow, cue tap-scroll works, 44px tap floor held.
+ * Run: node tests/vibe-strip.journey.mjs (needs preview on BASE)
  */
 import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
@@ -19,32 +20,33 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
-async function measurePeek(page) {
+async function measure(page) {
   return page.evaluate(() => {
     const strip = document.querySelector('.modes');
     const tiles = [...document.querySelectorAll('.modes .mode')];
-    if (!strip || tiles.length < 3) return null;
+    const cue = document.querySelector('.modes .vibe-more');
+    if (!strip || tiles.length < 5 || !cue) return null;
     const sr = strip.getBoundingClientRect();
-    const t3 = tiles[2].getBoundingClientRect();
-    const t4 = tiles[3] ? tiles[3].getBoundingClientRect() : null;
+    const cr = cue.getBoundingClientRect();
+    const t4 = tiles[3].getBoundingClientRect();
     const cs = getComputedStyle(strip);
     return {
       stripRight: Math.round(sr.right),
-      tile3Left: Math.round(t3.x),
-      peek: Math.round(sr.right - t3.x),
-      peek4: t4 ? Math.round(sr.right - t4.x) : -9999,
-      tileH: Math.round(t3.height),
+      cueLeft: Math.round(cr.left), cueRight: Math.round(cr.right), cueH: Math.round(cr.height),
+      cueVisible: getComputedStyle(cue).display !== 'none' && cr.width >= 44 && cr.height >= 44,
+      tile4Left: Math.round(t4.left),
       scrollable: strip.scrollWidth > strip.clientWidth,
       mask: (cs.maskImage || cs.webkitMaskImage || ''),
       pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
       tileCount: tiles.length,
+      scrollLeft: strip.scrollLeft,
     };
   });
 }
 
 (async () => {
   const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -54,39 +56,27 @@ async function measurePeek(page) {
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
-  await stepThroughSplash(page); // splash-first boot: cleared storage lands on the splash
+  await stepThroughSplash(page);
   await page.waitForTimeout(300);
 
-  const m360 = await measurePeek(page);
-  check('vibe strip + tiles render', !!m360 && m360.tileCount >= 5, m360 ? `tiles=${m360.tileCount}` : 'no strip');
-  if (m360) {
-    check('strip is scrollable (more vibes exist)', m360.scrollable, `peek=${m360.peek}px`);
-    // Affordance contract (round-4 #10): overflow must be VISIBLE. Pre-3688b9b that was the
-    // right-edge fade mask; at <=480px the explicit .modes-next scroll cue replaces it
-    // (3688b9b, owner-directed polish). Accept either affordance, per width.
-    const cueVisible = await page.evaluate(() => {
-      const c = document.querySelector('.modes-next');
-      return !!c && getComputedStyle(c).display !== 'none';
-    });
-    check('overflow affordance present (fade mask >480px, scroll cue <=480px)',
-      (360 <= 480) ? (cueVisible || /linear-gradient/.test(m360.mask)) : /linear-gradient/.test(m360.mask),
-      `mask=${(m360.mask || '').slice(0, 40)} cue=${cueVisible}`);
-    check('third tile peeks at 360px (>=8px visible)', m360.peek >= 8, `peek=${m360.peek}px stripRight=${m360.stripRight} tile3Left=${m360.tile3Left}`);
-    check('no page-level horizontal overflow at 360px', m360.pageOverflow <= 1, `overflow=${m360.pageOverflow}px`);
+  for (const [w, h] of [[390, 780], [360, 780], [320, 568]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(350);
+    const m = await measure(page);
+    check(`${w}px: strip + cue render`, !!m, m ? `tiles=${m.tileCount}` : 'missing');
+    if (!m) continue;
+    check(`${w}px: explicit overflow affordance cue visible and >=44px`, m.cueVisible, `cue=${m.cueRight - m.cueLeft}x${m.cueH}`);
+    check(`${w}px: cue fully inside strip`, m.cueRight <= m.stripRight + 2, `cueRight=${m.cueRight} stripRight=${m.stripRight}`);
+    check(`${w}px: no edge fade mask`, !/linear-gradient/.test(m.mask), m.mask.slice(0, 60));
+    check(`${w}px: tile 4 not sliced in initial frame`, m.tile4Left >= m.stripRight - 2, `tile4Left=${m.tile4Left} stripRight=${m.stripRight}`);
+    check(`${w}px: no page-level horizontal overflow`, m.pageOverflow <= 1, `overflow=${m.pageOverflow}px`);
+    check(`${w}px: strip scrollable`, m.scrollable, `cueRight=${m.cueRight} stripRight=${m.stripRight}`);
   }
 
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.waitForTimeout(400);
-  const m320 = await measurePeek(page);
-  if (m320) {
-    check('third tile peeks at 320px (>=8px visible)', m320.peek >= 8, `peek=${m320.peek}px stripRight=${m320.stripRight} tile3Left=${m320.tile3Left}`);
-    check('no page-level horizontal overflow at 320px', m320.pageOverflow <= 1, `overflow=${m320.pageOverflow}px`);
-    check('fourth tile peeks at 320px (>=12px visible)', m320.peek4 >= 12, `peek4=${m320.peek4}px tileH=${m320.tileH}`);
-  } else {
-    check('vibe strip measurable at 320px', false, 'no strip');
-  }
-
-  check('fourth tile peeks at 360px (>=12px visible)', m360.peek4 >= 12, `peek4=${m360.peek4}px tileH=${m360.tileH}`);
+  await page.getByTestId('vibe-more').click();
+  await page.waitForTimeout(600);
+  const after = await measure(page);
+  check('cue tap scrolls to remaining vibes', !!after && after.scrollLeft > 40, `scrollLeft=${after?.scrollLeft}`);
   check('no page errors', errors.length === 0, errors.slice(0, 3).join('; '));
   await browser.close();
   console.log(fail ? `VIBE-STRIP FAIL (${fail})` : 'VIBE-STRIP PASS');

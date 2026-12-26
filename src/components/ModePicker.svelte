@@ -63,7 +63,10 @@
          centred card, so swiping IS choosing. -->
     <div class="modes-wrap">
     <div class="modes" bind:this={strip}>
-      {#each MODES as m (m.id)}
+      {#each MODES as m, idx (m.id)}
+        {#if idx === 3}
+          <button class="vibe-more" type="button" data-testid="vibe-more" aria-label="More vibes" onclick={scrollModes}>›<small>4th</small></button>
+        {/if}
         <button
           class="mode"
           class:on={mode === m.id && !customDecks}
@@ -81,7 +84,6 @@
         </button>
       {/each}
     </div>
-    <button class="modes-next" type="button" data-testid="vibe-more" aria-label="More vibes" onclick={scrollModes}>›</button>
     </div>
   <p class="deckline dim" data-testid="deck-summary">
     {#if customDecks}
@@ -104,7 +106,7 @@
   .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
   /* horizontal snap strip: 215px -> ~66px, and swiping selects */
   .modes-wrap { position: relative; width: 100%; }
-  .modes-next { display: none; }
+  .vibe-more { display: none; }
   .modes { display: flex; gap: 7px; width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
     scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
     /* P0 (6308): the horizontal strip must never end in a hard mid-word slice. Fade the
@@ -113,12 +115,25 @@
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%);
     -webkit-overflow-scrolling: touch; }
   .modes::-webkit-scrollbar { display: none; }
+  /* Fred pick B (2026-12-26): a 24px+ sliced 4th tile under the fade read as a broken black box.
+     Three full tiles + an explicit 84px ember '› 4th' cue button (80px at <=340px), no fade mask;
+     tapping scrolls to the remaining vibes. Same row height, so the one-screen contract holds. */
   @media (max-width: 480px) {
-    /* Visible scroll cue replaces the ambiguous half-cut tile + right fade at 390px. */
-    .modes { mask-image: none; -webkit-mask-image: none; padding-right: 44px; }
-    .modes-next { display: grid; place-items: center; position: absolute; right: 0; top: 0; bottom: 0;
-      width: 44px; min-height: 44px; border: 0; background: linear-gradient(90deg, transparent, var(--bg) 48%);
-      color: var(--ember-soft); font-size: 26px; cursor: pointer; }
+    .modes { mask-image: none; -webkit-mask-image: none; gap: 6px; }
+    .modes > .mode { width: calc((100% - 24px - 92px) / 3); padding: 6px 9px; }
+    .modes > .mode .m-name { font-size: 14px; }
+    .vibe-more {
+      display: flex; flex: 0 0 100px; min-height: 58px; border-radius: var(--r-sm);
+      border: 1px solid rgba(255, 159, 104, 0.55); background: rgba(255, 122, 61, 0.14);
+      color: var(--ember); flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font: 700 17px/1 system-ui, sans-serif; scroll-snap-align: start;
+    }
+    .vibe-more small { font: 700 9px/1 system-ui, sans-serif; }
+  }
+  @media (max-width: 340px) {
+    .modes > .mode { width: calc((100% - 24px - 88px) / 3); padding: 5px 6px; }
+    .modes > .mode .m-name { font-size: 12.5px; }
+    .vibe-more { flex: 0 0 96px; font-size: 15px; }
   }
   /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
      being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
@@ -128,15 +143,16 @@
      becomes one row of compact pills with no blurbs - every vibe is reachable, nothing
      is cut mid-word. The default strip (with blurbs) is untouched above this height. */
   @media (max-height: 660px) {
-    .modes { gap: 5px; }
-    /* device walk 2026-12-25 (S23, w23): min-width:0 let the 4th tile shrink to vertical
-       letter garbage at the right edge. A readable floor keeps the peek a swipe affordance;
-       the strip scrolls (overflow-x above), so nothing is lost. */
-    .modes > .mode { width: auto; flex: 1 1 0; min-width: 84px; padding: 7px 5px; align-items: center; }
+    .modes { gap: 6px; }
+    .modes > .mode { width: calc((100% - 24px - 92px) / 3); min-width: 0; padding: 7px 5px; align-items: center; }
     .modes > .mode .m-name { font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
     .modes > .mode .m-blurb { display: none; }
     .modes > .mode .m-top { justify-content: center; gap: 3px; }
     .modes > .mode .m-check { display: none; }
+  }
+  @media (max-width: 340px) and (max-height: 660px) {
+    .modes > .mode { width: calc((100% - 24px - 88px) / 3); min-width: 0; }
+    .vibe-more { flex: 0 0 96px; min-height: 44px; }
   }
   .mode {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -259,5 +275,25 @@
        single-row height is preserved so 320x568 setup still fits without scrolling (the
        tap-targets gate that caught v1's 2-row wrap). */
     .mode { flex: 0 0 calc((100% - 14px) / 3); }
+  }
+  /* FRED PICK B (2026-12-26), appended LAST so source order wins over all earlier .mode /
+     max-height / max-width rules: 3 full tiles + a dedicated ember '› 4th' cue, no fade,
+     no sliced 4th card. Same one-row height; cue is fully inside the strip at 390/360/320. */
+  @media (max-width: 480px) {
+    .modes { mask-image: none; -webkit-mask-image: none; gap: 6px; padding-right: 2px; }
+    .modes > .mode { flex: 0 0 calc((100% - 24px - 92px) / 3); width: auto; min-width: 0; padding: 6px 9px; }
+    .modes > .mode .m-name { font-size: 14px; }
+    .vibe-more {
+      display: flex; flex: 0 0 100px; min-height: 58px; border-radius: var(--r-sm);
+      border: 1px solid rgba(255, 159, 104, 0.55); background: rgba(255, 122, 61, 0.14);
+      color: var(--ember); flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font: 700 17px/1 system-ui, sans-serif; scroll-snap-align: start;
+    }
+    .vibe-more small { font: 700 9px/1 system-ui, sans-serif; }
+  }
+  @media (max-width: 340px) {
+    .modes > .mode { flex: 0 0 calc((100% - 24px - 88px) / 3); padding: 5px 6px; }
+    .modes > .mode .m-name { font-size: 12.5px; }
+    .vibe-more { flex: 0 0 96px; font-size: 15px; }
   }
 </style>
