@@ -314,7 +314,19 @@
            handler, costs ~66px, and is a thumb gesture instead of a reading task. Selection follows the
            centred card, so swiping IS choosing. -->
       <div class="modes">
-        {#each MODES as m (m.id)}
+        {#each MODES as m, idx (m.id)}
+          {#if idx === 3}
+            <button
+              class="vibe-more"
+              data-testid="vibe-more"
+              aria-label="See more vibes"
+              title="See the remaining vibes"
+              onclick={(e) => {
+                const row = e.currentTarget.parentElement;
+                if (row) row.scrollBy({ left: row.clientWidth, behavior: 'smooth' });
+              }}
+            >›<small>4th</small></button>
+          {/if}
           <button
             class="mode"
             class:on={mode === m.id}
@@ -1069,14 +1081,26 @@
     box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
 
-  /* P0 (6308): on phone widths the third vibe card was the one clipped mid-word. Three equal
-     cards fit the strip; the fourth begins under the edge fade, which is the swipe cue.
-     Round-4 #10 (measured): calc((100% - 14px)/3) makes 3 tiles + 2 gaps = exactly 100%, so
-     tile 4 started 3px PAST the strip edge — peek measured -3px at 360px (no affordance).
-     Subtracting a further 24px (38 total) puts tile 4's leading edge ~24px inside the strip,
-     under the fade: the peek is the cue. Guarded by tests/vibe-strip.journey.mjs. */
+  /* FRED SIGNOFF FIX (2026-12-26, A/B C:/tmp/ember-vibe-lab): a 24px clipped 4th tile under
+     the fade read as a broken black box. On phone widths show 3 full tiles + an explicit
+     ember '› 4th' cue button (60px), with no edge fade; tap scrolls to the remaining vibes.
+     Height is unchanged so the 320x568 one-screen contract still holds. */
+  .vibe-more { display: none; }
   @media (max-width: 480px) {
-    .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; }
+    .modes { -webkit-mask-image: none; mask-image: none; gap: 6px; }
+    .modes > .mode { width: calc((100% - 24px - 76px) / 3); min-width: 0; padding: 6px 9px; }
+    .modes > .mode .m-name { font-size: 14px; }
+    .vibe-more {
+      display: flex; flex: 0 0 84px; min-height: 58px; border-radius: var(--r-sm);
+      border: 1px solid rgba(255, 159, 104, 0.55); background: rgba(255, 122, 61, 0.14);
+      color: var(--ember); flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font: 700 17px/1 system-ui, sans-serif; scroll-snap-align: start;
+    }
+    .vibe-more small { font: 700 9px/1 system-ui, sans-serif; }
+  }
+  @media (max-width: 340px) {
+    .modes > .mode { padding: 6px 7px; }
+    .modes > .mode .m-name { font-size: 13.5px; }
   }
 
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
@@ -1090,7 +1114,7 @@
     .brand { font-size: 10.5px; }
     .names { margin-top: 8px; }
     .plabel { display: none; }
-    .modes > .mode { width: calc((100% - 38px) / 3); min-width: 0; padding: 3px 9px; } /* #10: same 24px tile-4 peek arithmetic as the max-width:480 rule above (was fixed 108px: peek4 measured -51px at 320px). Vertical padding 6px->3px reclaims the +5px tile height the narrower width costs (blurb wraps one more line) — tap-targets @320x568 has zero slack (measured fail by exactly 5px before this shave). */
+    .modes > .mode { width: calc((100% - 24px - 76px) / 3); min-width: 0; padding: 3px 7px; }
     .matrix-inline { margin-top: 4px; }
     .go-row { gap: 2px 8px; }
     .go-row .start-reason { font-size: 10.5px; }
@@ -1195,4 +1219,11 @@
     .more > .browse-btn { scroll-snap-align: start; }
   }
   .name-limit { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
+  /* 320px polish (2026-12-26): 84px cue left 'Extreme' touching its tile border. At <=340px
+     narrow the cue to 52px (still >=44px tap floor) and give the three tiles the reclaimed width. */
+  @media (max-width: 340px) {
+    .modes > .mode { width: calc((100% - 24px - 72px) / 3); padding: 5px 6px; }
+    .modes > .mode .m-name { font-size: 12.5px; }
+    .vibe-more { flex: 0 0 80px; font-size: 15px; }
+  }
 </style>
