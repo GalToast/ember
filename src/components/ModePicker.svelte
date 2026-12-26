@@ -118,7 +118,7 @@
   /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
      being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
   .modes > .mode { flex: 0 0 auto; width: 136px; scroll-snap-align: start; padding: 6px 10px; }
-  .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .modes > .mode.deep { flex-direction: column; align-items: flex-start; gap: 2px; }
   /* Short screens (<=660px tall, e.g. 320x568): height is the scarce axis, so the strip
      becomes one row of compact pills with no blurbs - every vibe is reachable, nothing
      is cut mid-word. The default strip (with blurbs) is untouched above this height. */
@@ -228,21 +228,22 @@
   /* FRED PICK B (2026-12-26), appended LAST so source order wins over all earlier .mode /
      max-height / max-width rules: 3 full tiles + a dedicated ember '› 4th' cue, no fade,
      no sliced 4th card. Same one-row height; cue is fully inside the strip at 390/360/320. */
-  .modes-wrap { --cue: 100px; }
   @media (max-width: 480px) {
     .modes { mask-image: none; -webkit-mask-image: none; gap: 6px; padding-right: 2px; }
-    .modes > .mode { flex: 0 0 calc((100% - 24px - var(--cue)) / 3); min-width: 0; padding: 6px 9px; }
+    .modes > .mode { flex: 0 0 calc((100% - 24px - 108px) / 3); min-width: 0; padding: 6px 9px; }
     .modes > .mode .m-name { font-size: 14px; }
-    .vibe-more { display: flex; flex: 0 0 calc(var(--cue) + 8px); min-height: 58px; border-radius: var(--r-sm);
+    .vibe-more { display: flex; flex: 0 0 116px; min-height: 58px; border-radius: var(--r-sm);
       border: 1px solid rgba(255,159,104,.55); background: rgba(255,122,61,.14); color: var(--ember);
       flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       font: 700 17px/1 system-ui,sans-serif; }
     .vibe-more small { font: 700 9px/1 system-ui,sans-serif; }
   }
   @media (max-width: 340px) {
-    .modes-wrap { --cue: 96px; }
-    .modes > .mode { padding: 5px 6px; }
-    .modes > .mode .m-name { font-size: 12.5px; }
-    .vibe-more { font-size: 15px; }
+    /* At 320x568@font-scale 1.3, 'Mindfuck' measures 73px; three tiles cannot hold it.
+       Show 2 full tiles + 90px cue: labels stay inside their tiles with zero overlap. */
+    .modes > .mode { flex: 0 0 calc((100% - 12px - 90px) / 2); padding: 5px 6px; }
+    .modes > .mode:nth-child(3) { order: 3; }
+    .modes > .mode:nth-child(n+4) { order: 4; }
+    .vibe-more { order: 2; flex: 0 0 90px; font-size: 15px; }
   }
 </style>
