@@ -104,8 +104,7 @@ simply live on the page, and it hid the edge behind a tap.
 rather than being deleted. The bare screen stops showing a second row of selectable shapes, which is what
 made the chips read as low-effort next to the vibe tiles.
 
-**Status:** prepared as `C:/tmp/ember-r1.patch` and type-checked in a prep worktree (`errors=34`,
-`baseline=36`, `new=0`). **Not landed.** The relationship to ITEM-1 is **CONTESTED**: the primary task
+**Status:** LANDED on origin/master — `decksCollapsed` is present in `HeatMatrix.svelte:31,52,261` and passed by `Setup.svelte:261` (verified in the `54bd5d1` checkout); R1 patch `C:/tmp/ember-r1.patch` was the prep artifact. The relationship to ITEM-1 is **CONTESTED**: the primary task
 text (owner message `1794520593112`) is unavailable on this box, so the dated `Setup.svelte` comment and
 this retrospective doc must not be used to claim a settled owner ruling either way. R1 keeps fine control
 reachable behind one disclosure; a future primary source decides whether that restores or reverses ITEM-1.
