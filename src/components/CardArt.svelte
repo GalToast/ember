@@ -21,7 +21,7 @@
    * prefers-reduced-motion the stroke is drawn instantly (no animation), never hidden.
    */
   import type { DeckId } from '../lib/schema';
-  import AdultMotion from './AdultMotion.svelte';
+  import DeckPlate from './DeckPlate.svelte';
   import { artUrl } from '../lib/art';
 
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
@@ -45,11 +45,6 @@
     };
   });
 
-  // Explicit-adult art belongs only to the 18+ decks; the gentler decks keep the original motif.
-  // mindfuck joins the adult set: 400 cards at heat 8-10 (kick 8 item 1). Without it the deck
-  // renders the gentle motif and skips the 18+ treatment - the silent failure site 10/11 exists for.
-  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno', 'extreme', 'mindfuck']);
-  const adult = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
   // motif there, add it here, or the band goes blank for that deck).
@@ -150,83 +145,11 @@
       <button type="button" class="art-stage-close" data-testid="card-art-close" aria-label="Close card art fullscreen" onclick={closeStage}>Ã—</button>
     </dialog>
   </div>
-{:else if adult}
-  <AdultMotion {deck} {cardId} />
 {:else}
-  <!-- A3 (design lab 2026-12-22): the faint motif glyph read as an accident. The band now
-       names the deck in the app's display face with an ember rule - intentional at any
-       opacity. The drawn motif (A2) returns when there is a real 12-deck set; DeckWatermark
-       still carries deck identity behind the card. -->
-  <div class="band motif decksk" class:compact data-level={level}>
-    <span class="decksk-name">{eyebrow}</span>
-    <span class="decksk-rule" aria-hidden="true"></span>
-    <span class="decksk-heat" aria-hidden="true" style="--lit:{Math.max(0, Math.min(10, level)) * 10}%"></span>
-  </div>
+  <!-- Card-face v4 (Qwen4 local-vision grade 6/10, composition=0 "empty upper panel"): the authored DeckPlate replaces BOTH the subtle AdultMotion and the decksk strip with one focal object — deck mark + name + expressive heat pips — so every art-less deck reads as a crafted card, never a flat void. Pure (deck, level). -->
+  <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
-
 <style>
-  .decksk {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding-inline: 18px;
-    /* UI-polish: art-less cards own the upper field instead of leaving a bare void.
-       The deck name + heat strip become the focal poster; compact collapses below. */
-    min-height: 124px; /* v4 lab cap, pinned by card-fit journey */
-    /* Center the poster in the upper field without growing the band past its 124px contract. */
-    margin-top: clamp(36px, 9%, 90px);
-  }
-  .decksk.compact { min-height: 0; margin-top: 0; }
-  /* No top/bottom mask on the poster band: it would fade the heat strip and deck name. */
-  .decksk { -webkit-mask-image: none; mask-image: none; }
-  .decksk-name {
-    font-family: var(--font-display);
-    font-style: italic;
-    font-variation-settings: 'SOFT' 55, 'opsz' 72;
-    font-size: clamp(26px, 7vmin, 38px);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 70%, #ffd9a0);
-    text-align: center;
-  }
-  .decksk-rule {
-    width: clamp(84px, 34%, 140px);
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--tint, var(--ember)), transparent);
-    animation: decksk-draw 520ms ease-out both;
-  }
-  /* Deterministic heat strip for art-less cards (v4 lab contract): lit to card.level,
-     never to seed or text. Makes the empty upper void a deliberate deck + heat moment. */
-  .decksk-heat {
-    width: clamp(110px, 44%, 170px); height: 3px; border-radius: 3px;
-    background: linear-gradient(90deg,
-      color-mix(in srgb, var(--tint, var(--ember)) 85%, #ffd9a0) var(--lit, 50%),
-      rgba(255, 255, 255, 0.12) var(--lit, 50%));
-    box-shadow: 0 0 14px color-mix(in srgb, var(--tint, var(--ember)) 40%, transparent);
-  }
-  @keyframes decksk-draw { from { transform: scaleX(0.2); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
-  .decksk.compact .decksk-name { font-size: 12px; letter-spacing: 0.24em; }
-  .decksk.compact .decksk-rule { width: 54px; }
-  .decksk.compact .decksk-heat { width: 54px; }
-  .band {
-    flex: 0 0 auto;
-    width: 100%;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    /* deck-owned since 2026-11-30: the motif, the rim and the meta hairline now agree.
-       --tint comes from Card; --spot stays as the fallback for surfaces without a deck. */
-    color: color-mix(in srgb, var(--tint, var(--spot, #e8b44c)) 55%, transparent);
-    /* the band sits on the same warm cavity the keybed uses, so the motif reads as
-       lit from the card rather than pasted on it */
-    background: radial-gradient(ellipse at 50% 120%,
-      color-mix(in srgb, var(--tint, var(--spot, #e8b44c)) 22%, transparent), transparent 68%);
-    border-radius: 6px;
-    mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
-  }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme

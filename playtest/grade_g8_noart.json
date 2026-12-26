@@ -1,0 +1,17 @@
+{
+  "label": "v4-r6 g8_noart",
+  "score": 5,
+  "per_item": {
+    "object": 1,
+    "identity": 1,
+    "heat": 1,
+    "composition": 0,
+    "type": 2
+  },
+  "gaps": [
+    "Top gradient field is a dead empty void above the prompt panel.",
+    "Heat pips near header don't intensify card glow or edge.",
+    "Deck signature (moon/dots) reads generic, not deck-specific."
+  ],
+  "one_line": "Solid type hierarchy but a large empty top field and weak heat/material cues keep it mid."
+}

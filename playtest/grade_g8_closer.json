@@ -1,0 +1,17 @@
+{
+  "label": "v4-r6 g8_closer",
+  "score": 6,
+  "per_item": {
+    "object": 1,
+    "identity": 1,
+    "heat": 2,
+    "composition": 1,
+    "type": 1
+  },
+  "gaps": [
+    "Middle off-white band reads as empty filler between frame and prompt panel.",
+    "Deck signature weak: three-dot eyebrow too generic, no unique motif.",
+    "Prompt trailing line gray italic lacks weight contrast against bold main line."
+  ],
+  "one_line": "Warm art frame and legible heat meter carry it, but dead mid-band and generic deck mark keep craft mid."
+}

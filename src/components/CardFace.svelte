@@ -68,8 +68,11 @@
     background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--tint, var(--ember)) 65%, #ffd9a0) 50%);
     border-bottom-right-radius: var(--r-lg); opacity: 0.9;
   }
-  /* On art-less cards the deck motif carries the empty field rather than hiding at 0.05. */
-  .bleed:not(:has([data-art="staged"])) :global(.deck-watermark) { opacity: 0.12; }
+  /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
+     top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
+     as placeholder"). The element stays in the DOM (card-fit journey pins its band geometry and
+     count); opacity:0 keeps it out of sight without breaking layout. */
+  .bleed:not(:has([data-art="staged"])) :global(.deck-watermark) { opacity: 0; }
   /* Children position themselves (DeckWatermark root is absolute; CardArt layers are absolute
      inset:0). A scoped `.bleed > *` rule can never match a child component's root (it carries
      the CHILD's scope attribute, not this one) — svelte-check css_unused_selector, fixed
@@ -79,9 +82,17 @@
      A solid warm-dark surface keeps the floating sheet legible over any art frame. */
   .sheet {
     position: absolute; inset: auto 12px 12px; padding: 12px 14px;
-    background: var(--bg);
+    /* Card-face v4: the sheet is the object's lower panel, not a flat slab. A deck-tinted top
+       wash over the base keeps it legible over any art frame while reading as the same material
+       (Qwen4 local-vision gap: "dark prompt slab lacks material edge, fold, or weight cues"). */
+    background: radial-gradient(120% 62% at 50% 0%,
+      color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
+      var(--bg);
     border: 1px solid var(--edge-strong);
     backdrop-filter: none;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent);
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {
