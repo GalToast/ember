@@ -536,16 +536,6 @@
     height: clamp(48px, 12%, 80px);
   }
 
-.card.texty .timer {
-    width: auto;
-    aspect-ratio: auto;
-    height: auto;
-    border-radius: var(--r-pill);
-    padding: 5px 14px;
-    background: rgba(255, 179, 92, 0.10);
-    border: 1px solid rgba(255, 179, 92, 0.28);
-  }
-
   .timer {
     /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept
        reading as a clock object competing with the prompt. It is now a slim full-width
@@ -562,6 +552,24 @@
     padding: 3px 12px;
     flex: 0 1 auto;
     min-height: 0;
+  }
+  /* Whole-app re-grade 2026-12-26: Option 3 (full-bleed art + floating glass sheet) made
+     CardFace absolute, leaving the static .timer as the only in-flow child at the top of the
+     card — its orange hairline cut through the deck eyebrow and crowded the art heat pips.
+     On staged-art cards place the countdown as a compact dark pill to the RIGHT of the pips,
+     on the same row (pips end ~200px at 390, pill starts ~230px). Art-less cards keep the
+     full-width hairline contract pinned by card-fit.journey.mjs. */
+  .card:has(:global([data-art="staged"])) .timer {
+    position: absolute;
+    top: clamp(32px, 4.6vmin, 44px);
+    right: clamp(20px, 3.8vmin, 32px);
+    width: auto;
+    padding: 3px 10px;
+    border: 1px solid rgba(255, 179, 92, 0.32);
+    border-radius: 999px;
+    /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
+    background: rgba(10, 6, 9, 0.72) !important;
+    color: var(--ink);
   }
   .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }

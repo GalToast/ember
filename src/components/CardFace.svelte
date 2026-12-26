@@ -88,8 +88,7 @@
     background: linear-gradient(90deg, transparent, var(--edge-strong), transparent);
     opacity: 0.6;
   }
-  :global(.card.bomb) .hairline { background: linear-gradient(90deg, transparent, var(--ember-soft), var(--p2), transparent); opacity: 0.9; }
-  :global(.card.bomb) .hairline { opacity: 1; }
+  :global(.card.bomb) .hairline { background: linear-gradient(90deg, transparent, var(--ember-soft), var(--p2), transparent); opacity: 1; }
   :global(.card[data-level="9"]) .hairline,
   :global(.card[data-level="10"]) .hairline { opacity: 1; background: linear-gradient(90deg, transparent, var(--p2), var(--ember), transparent); }
   @media (max-height: 480px) {
