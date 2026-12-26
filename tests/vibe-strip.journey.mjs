@@ -61,7 +61,16 @@ async function measurePeek(page) {
   check('vibe strip + tiles render', !!m360 && m360.tileCount >= 5, m360 ? `tiles=${m360.tileCount}` : 'no strip');
   if (m360) {
     check('strip is scrollable (more vibes exist)', m360.scrollable, `peek=${m360.peek}px`);
-    check('right-edge fade mask present', /linear-gradient/.test(m360.mask), m360.mask.slice(0, 60));
+    // Affordance contract (round-4 #10): overflow must be VISIBLE. Pre-3688b9b that was the
+    // right-edge fade mask; at <=480px the explicit .modes-next scroll cue replaces it
+    // (3688b9b, owner-directed polish). Accept either affordance, per width.
+    const cueVisible = await page.evaluate(() => {
+      const c = document.querySelector('.modes-next');
+      return !!c && getComputedStyle(c).display !== 'none';
+    });
+    check('overflow affordance present (fade mask >480px, scroll cue <=480px)',
+      (360 <= 480) ? (cueVisible || /linear-gradient/.test(m360.mask)) : /linear-gradient/.test(m360.mask),
+      `mask=${(m360.mask || '').slice(0, 40)} cue=${cueVisible}`);
     check('third tile peeks at 360px (>=8px visible)', m360.peek >= 8, `peek=${m360.peek}px stripRight=${m360.stripRight} tile3Left=${m360.tile3Left}`);
     check('no page-level horizontal overflow at 360px', m360.pageOverflow <= 1, `overflow=${m360.pageOverflow}px`);
   }
