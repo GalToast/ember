@@ -18,6 +18,7 @@
     type KeyValueStore,
   } from '../lib/net/identity';
   import type { Transport } from '../lib/net/transport';
+  import { storeUrl } from '../lib/net/transport';
   import { getIdentity, getTransport, rememberRoom, forgetRoomEverywhere, setStore, isLoopback, getShowAllRooms, setShowAllRooms, resyncRooms, isRoomGoneError, ROOM_GONE_LINE } from '../lib/net/session';
   import { noteFailure } from '../lib/diagnostics';
   import { noteStorageWrite } from '../lib/storage-health';
@@ -249,7 +250,7 @@
         ]);
         for (const r of identity.rooms) {
           if (!r.token) continue;
-          await fetch(`${base}/room/${r.code}/subscribe`, {
+          await fetch(storeUrl(base, `/room/${r.code}/subscribe`), {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-room-token': r.token },
             body: JSON.stringify({ seat: r.seat, senderId: identity.id, subscription: sub.toJSON() }),
@@ -264,7 +265,7 @@
         if (sub) {
           for (const r of identity.rooms) {
             if (!r.token) continue;
-            await fetch(`${base}/room/${r.code}/unsubscribe`, {
+            await fetch(storeUrl(base, `/room/${r.code}/unsubscribe`), {
               method: 'POST',
               headers: { 'content-type': 'application/json', 'x-room-token': r.token },
               body: JSON.stringify({ seat: r.seat, senderId: identity.id, endpoint: sub.endpoint }),
@@ -298,7 +299,7 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub) return;
       const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
-      await fetch(`${base}/room/${code}/subscribe`, {
+      await fetch(storeUrl(base, `/room/${code}/subscribe`), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-room-token': room.token },
         body: JSON.stringify({ seat: room.seat, senderId: identity.id, subscription: sub.toJSON() }),
@@ -470,7 +471,7 @@
     opBusy = code;
     setRoomStatus(code, 'Exporting…');
     try {
-      const r = await fetch(`${roomsBase}/room/${code}/export?seat=${room.seat}`, {
+      const r = await fetch(storeUrl(roomsBase, `/room/${code}/export`, `seat=${room.seat}`), {
         headers: { 'x-room-token': room.token },
         signal: AbortSignal.timeout(8000),
       });
@@ -511,7 +512,7 @@
     opBusy = code;
     setRoomStatus(code, 'Deleting…');
     try {
-      const r = await fetch(`${roomsBase}/room/${code}?seat=${room.seat}`, {
+      const r = await fetch(storeUrl(roomsBase, `/room/${code}`, `seat=${room.seat}`), {
         method: 'DELETE',
         headers: { 'x-room-token': room.token },
         signal: AbortSignal.timeout(8000),

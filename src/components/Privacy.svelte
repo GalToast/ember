@@ -7,6 +7,7 @@
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
   import { isLoopback } from '../lib/net/session';
+  import { storeUrl } from '../lib/net/transport';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
   // PRIV0: local inventory is keys-by-category only — never values (values stay on device).
@@ -104,7 +105,7 @@
     const serverRooms = [];
     for (const r of await storeRooms()) {
       try {
-        const res = await fetch(`${roomsBase}/room/${r.code}/export?seat=${r.seat}`, { headers: { 'x-room-token': r.token as string } });
+        const res = await fetch(storeUrl(roomsBase, `/room/${r.code}/export`, `seat=${r.seat}`), { headers: { 'x-room-token': r.token as string } });
         serverRooms.push(res.ok ? (await res.json()).room : { code: r.code, error: `http ${res.status}` });
       } catch {
         noteFailure('net');
@@ -266,7 +267,7 @@
     let storeFailed = 0;
     for (const r of await storeRooms()) {
       try {
-        const res = await fetch(`${roomsBase}/room/${r.code}?seat=${r.seat}`, { method: 'DELETE', headers: { 'x-room-token': r.token as string } });
+        const res = await fetch(storeUrl(roomsBase, `/room/${r.code}`, `seat=${r.seat}`), { method: 'DELETE', headers: { 'x-room-token': r.token as string } });
         if (res.ok || res.status === 404) storeDeleted++;
         else storeFailed++;
       } catch {

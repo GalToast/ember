@@ -39,7 +39,7 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  indexBytesMax: 209_400, // v4 card material: measured 209,014B
+  indexBytesMax: 209_800, // hosted store gateway-query support (storeUrl): measured 209,571B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

@@ -5,7 +5,7 @@
  * behaviours for free, and that the privacy property survives the client layer too (a client's `pull` is
  * redacted, so `catchUp()` can never hand a game the partner's secret).
  */
-import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
+import { loopbackTransport, httpTransport, RoomClient, storeUrl } from '../../src/lib/net/transport.ts';
 import { append, event } from '../../src/lib/net/room.ts';
 
 let pass = 0;
@@ -112,6 +112,21 @@ check('the author sees the reply', news.length === 1 && news[0].payload.pick ===
   check('the room reports its position', a4.position.head === 1, a4.position);
   const quiet = a4.quietFor(Date.now() + 1000 * 60 * 60 * 49);
   check('three days of silence is flagged', quiet.tooQuiet === true, quiet);
+}
+
+// ---- hosted store bases may carry a gateway query (e.g. ?sharecode=...) ---------------
+check('storeUrl keeps a plain base', storeUrl('https://store.example', '/room', 'seat=a') === 'https://store.example/room?seat=a');
+check('storeUrl preserves base query on POST paths', storeUrl('https://store.example/?sharecode=ABC', '/room') === 'https://store.example/room?sharecode=ABC');
+check('storeUrl merges base query with path query', storeUrl('https://store.example/?sharecode=ABC', '/room/23ZY', 'seat=a&since=0') === 'https://store.example/room/23ZY?sharecode=ABC&seat=a&since=0');
+{
+  const seen = [];
+  const fakeFetch = async (u) => { seen.push(u); return { ok: true, json: async () => ({ code: '23ZY' }) }; };
+  const t10 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: fakeFetch });
+  await t10.create('signal');
+  check('httpTransport.create preserves gateway query', seen[0] === 'https://store.example/room?sharecode=ABC', seen[0]);
+  const t11 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: async (u) => { seen.push(u); return { ok: true, json: async () => ({ code: '23ZY', log: [], version: 0, seats: {}, turn: null, revealedSeats: [] }) }; } });
+  await t11.pull('23ZY', 'a', 0);
+  check('httpTransport.pull preserves gateway query', seen[1] === 'https://store.example/room/23ZY?sharecode=ABC&seat=a&since=0', seen[1]);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

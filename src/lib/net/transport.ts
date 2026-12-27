@@ -169,8 +169,22 @@ export interface HttpTransportOptions {
   eventSource?: (url: string) => { close(): void; onmessage: ((e: MessageEvent) => void) | null; addEventListener(t: string, fn: () => void): void };
 }
 
+/**
+ * Build a store URL from a configured base, preserving any gateway query on
+ * VITE_ROOMS_URL (e.g. `?sharecode=...`). Concatenating `${base}/room` would
+ * put the path after the query string and break those hosted stores.
+ */
+export function storeUrl(base: string | undefined, path: string, extra = ''): string {
+  if (!base) return '';
+  const qAt = base.indexOf('?');
+  const basePath = (qAt === -1 ? base : base.slice(0, qAt)).replace(/\/$/, '');
+  const baseQuery = qAt === -1 ? '' : base.slice(qAt + 1);
+  const q = [baseQuery, extra].filter(Boolean).join('&');
+  return `${basePath}${path}${q ? `?${q}` : ''}`;
+}
+
 export function httpTransport(opts: HttpTransportOptions): Transport {
-  const base = opts.baseUrl.replace(/\/$/, '');
+  const url = (path: string, extra = '') => storeUrl(opts.baseUrl, path, extra);
   const doFetch = opts.fetch ?? fetch;
 
   // Seat tokens: issued by the store at join, kept here in memory and mirrored
@@ -186,7 +200,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   };
 
   const post = async (path: string, body: unknown, code?: string, seat?: Seat) => {
-    const r = await doFetch(base + path, {
+    const r = await doFetch(url(path), {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(code && seat ? authHeaders(code, seat) : {}) },
       body: JSON.stringify(body),
@@ -222,7 +236,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       };
     },
     async probe(code, seat, clientAt) {
-      const r = await doFetch(`${base}/room/${code}/time?seat=${seat}&clientAt=${encodeURIComponent(String(clientAt))}`, {
+      const r = await doFetch(url(`/room/${code}/time`, `seat=${seat}&clientAt=${encodeURIComponent(String(clientAt))}`), {
         headers: authHeaders(code, seat),
       });
       const data = await r.json().catch(() => ({}));
@@ -233,7 +247,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       };
     },
     async pull(code, seat, cursor) {
-      const r = await doFetch(`${base}/room/${code}?seat=${seat}&since=${cursor}`, { headers: authHeaders(code, seat) });
+      const r = await doFetch(url(`/room/${code}`, `seat=${seat}&since=${cursor}`), { headers: authHeaders(code, seat) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
       return data as Pull;
@@ -243,7 +257,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       let es: ReturnType<NonNullable<HttpTransportOptions['eventSource']>> | null = null;
       try {
         const tok = tokenForSeat(code, seat);
-        es = opts.eventSource(`${base}/room/${code}/stream?seat=${seat}${tok ? `&token=${encodeURIComponent(tok)}` : ''}`);
+        es = opts.eventSource(url(`/room/${code}/stream`, `seat=${seat}${tok ? `&token=${encodeURIComponent(tok)}` : ''}`));
         es.addEventListener('change', onNews);
         es.addEventListener('ready', onNews);
       } catch {
