@@ -1196,7 +1196,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .tk.a { border-color: color-mix(in srgb, var(--p1) 55%, transparent); }
   .tk.b { border-color: color-mix(in srgb, var(--p2) 55%, transparent); }
-  .tk.cur { color: var(--ink); box-shadow: 0 0 12px rgba(255, 122, 61, 0.25); }
+  .tk.cur { color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,232,188,.22); border-color: #c99a5a; }
   .tk.a.cur { background: color-mix(in srgb, var(--p1) 25%, transparent); }
   .tk.b.cur { background: color-mix(in srgb, var(--p2) 25%, transparent); }
   /* W1 #473 request-banner economy: one slim informational line. The action lives on
@@ -1231,7 +1231,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ember-soft);
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
-    box-shadow: 0 0 10px rgba(255, 179, 92, 0.4);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.25);
   }
   /* MEASURED 2026-11-25: the release star was a 22x22 hit target -- the control that decides who
      finishes, and the smallest target in the app. The glyph stays 22px (a 44px disc would crowd
@@ -1264,10 +1264,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     /* UX rescue 2026-12-25: the old 4.3%-white glass + dim glyphs read as faint
        outlines on the dark navy top bar (device w09/w12). A solid dark plate and
        bright ink make every control unmistakable without changing the layout. */
-    background: color-mix(in srgb, var(--bg) 82%, var(--ember) 6%);
-    border: 1px solid var(--edge-strong);
+    background: linear-gradient(180deg, #2a1912, #160d0b);
+    border: 1px solid #c99a5a;
     color: var(--ink);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.2), 0 2px 6px rgba(0,0,0,.5);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
@@ -1370,6 +1370,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .tokens,
   .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
+  .dock.glass {
+    /* Printed card-table rail (live 10/10 pass): opaque lacquered cardstock with a
+       foil rim — no frosted glass, no glowing pill. 48px+ controls unchanged. */
+    background: linear-gradient(180deg, #2a1a14, #160d0c);
+    border: 1px solid #c99a5a;
+    border-radius: 12px;
+    backdrop-filter: none;
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.18), 0 -4px 18px rgba(0,0,0,.6);
+  }
   .dock {
     /* The card is z-index 1 inside .cardzone; without a stacking level the card
        intercepted dock controls (a11y journey: End the night click blocked). */

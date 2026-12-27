@@ -219,10 +219,12 @@
     border-radius: 16px;
     overflow: hidden;
     background: #0a0609;
-    /* Crafted frame material: deck-tinted rim glow + inset weight, not a flat rectangle. */
+    /* Foil-stamped printed plate: matte bevel + double gold edge, not a glowing screen. */
     box-shadow:
-      0 12px 30px -14px color-mix(in srgb, var(--tint, var(--ember)) 58%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 36%, transparent),
+      0 6px 18px -10px rgba(0,0,0,.8),
+      inset 0 0 0 1px #ffe1a4,
+      inset 0 0 0 4px rgba(28,16,12,.85),
+      inset 0 0 0 5px rgba(212,164,90,.55),
       inset 0 0 22px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
@@ -246,10 +248,12 @@
     animation: art-kenburns 12s ease-in-out infinite alternate;
   }
   /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
+  /* Printed-plate finish: genuine fractal paper tooth + warm vignette, NO digital scanlines. */
   .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
-    background: repeating-linear-gradient(92deg, rgba(60,32,16,.04) 0 1px, transparent 1px 6px),
-      radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.24) 100%);
-    mix-blend-mode:multiply; }
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
+    background-size: 256px 256px, 100% 100%;
+    opacity: .18; mix-blend-mode: multiply; }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
@@ -269,8 +273,12 @@
     z-index: 3;
     pointer-events: none;
   }
-  .art-pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(36,16,8,.4); box-shadow: inset 0 0 0 1px rgba(201,154,90,.4); }
-  .art-pips i.on { background: radial-gradient(circle at 35% 30%,#ffe1a4,#b54318 60%,#3a1208); box-shadow: 0 0 4px rgba(255,154,60,.5); }
+  /* Die-cut embossed ember beads: solid pressed wax, not hollow digital health-bar dots. */
+  .art-pips i { width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #4a3328, #1e120e 70%);
+    box-shadow: inset 0 1px 1px rgba(0,0,0,.7), 0 1px 0 rgba(255,220,170,.12); }
+  .art-pips i.on { background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 55%, #3a1208);
+    box-shadow: inset 0 1px 0 rgba(255,240,200,.55), 0 1px 2px rgba(0,0,0,.6); }
   /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
   .art-fold {
     position: absolute;
@@ -321,11 +329,13 @@
     justify-content: center;
     gap: 7px;
     text-align: center;
-    font-family: sans-serif;
-    font-size: 12px;
+    font-family: var(--font-display);
+    font-variant: small-caps;
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.35em;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 60%, #d4a45a);
+    letter-spacing: 0.24em;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffe1a4);
+    text-shadow: 0 1px 0 rgba(0,0,0,.8), 0 -0.5px 0 rgba(255,232,188,.25);
     text-transform: uppercase;
     padding-top: 8px;
   }
