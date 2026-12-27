@@ -25,16 +25,6 @@
         <span class="sample-text">A taste — tap to turn this card over</span>
       {/if}
     </button>
-    <!-- ember thread: echo of the connecting line, visible in splash -->
-    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 28px; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="var(--p1)" />
-          <stop offset="100%" stop-color="var(--p2)" />
-        </linearGradient>
-      </defs>
-      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="var(--ember)" stroke-width="2" />
-    </svg>
     <button class="btn btn-primary ember-cta" onclick={onBegin} data-testid="begin">We're ready</button>
   </div>
 </div>
@@ -58,6 +48,8 @@
     .sample { min-height: 64px; padding: 10px 18px; }
   }
   .splash {
+    position: relative;
+    z-index: 1;
     width: min(92vw, 640px);
     padding: clamp(28px, 5vmin, 56px);
     display: flex;
@@ -71,7 +63,7 @@
     font-family: var(--font-display, Georgia, serif);
     font-size: clamp(16px, 2.3vmin, 22px);
     line-height: 1.55;
-    color: var(--ink-dim);
+    color: var(--ink);
     max-width: 46ch;
   }
   p em { color: var(--ember-soft); font-style: normal; font-weight: 700; }
@@ -102,8 +94,8 @@
     padding: 0 34px;
     border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
     border-radius: 6px;
-    background: var(--stock-ink);
-    color: var(--ember-soft);
+    background: var(--ember);
+    color: #1a0d08;
     /* matte ink press-mark, no glowing pill */
     box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 14%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--bg) 70%, transparent);
   }
@@ -119,10 +111,6 @@
     .sample.flipped .sample-text { animation: none; }
   }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
-  /* ember thread: echo in splash, static reduced-motion fallback */
-  @media (prefers-reduced-motion: reduce) {
-    .ember-path { stroke-opacity: 0.2; }
-  }
 
   .btn-primary:active { transform: scale(0.96); }
   /**
