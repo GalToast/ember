@@ -1120,8 +1120,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      (Keep playing / Close together / End the night warm) must wrap at 360px, never clip. */
   .landing-dock { display: contents; }
   .dock:has(.landing-dock) { flex-wrap: wrap; }
-  /* Prototype: true chrome-free presentation on the tabletop; tap stage to peek controls. */
-  .stage.stage-mode { background: var(--bg); }
+  /* Physical tabletop stage: the card rests flat on espresso felt with a hard contact edge —
+     no floating app shadow, no neon seal ring, matte sheet with paper tooth, debossed pips. */
+  .stage.stage-mode {
+    background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%),
+      url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
+  }
+  .stage.stage-mode :global(.card) {
+    border-radius: 6px;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 3px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 12px 26px color-mix(in srgb, var(--bg) 65%, transparent), inset 0 0 0 1px rgba(120,70,40,.18);
+  }
+  .stage.stage-mode :global(.sheet)::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: url('./textures/paper-soft.webp') 0 0 / 120px 120px;
+    opacity: .35; mix-blend-mode: soft-light;
+  }
+  .stage.stage-mode :global(.plate-seal) {
+    background: url('./textures/foil-brushed.webp') center / 90px 90px, color-mix(in srgb, var(--tint, var(--ember)) 10%, var(--stock-ink));
+    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--tint, var(--ember)) 12%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .stage.stage-mode :global(.plate-mark) { filter: none; }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
@@ -1140,8 +1158,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* Embossed wax heat beads replace flat digital capsules in stage mode. */
   .stage.stage-mode :global(.dots i) { background: rgba(0,0,0,.5); box-shadow: inset 0 1px 1px rgba(255,235,205,.22); }
   .stage.stage-mode :global(.dots i.on) {
-    background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 60%, #3a1208);
-    box-shadow: inset 0 1px 1px rgba(255,240,210,.4), 0 1px 2px rgba(0,0,0,.6);
+    background: radial-gradient(circle at 35% 30%, var(--gold), color-mix(in srgb, var(--gold) 45%, var(--bg)) 70%);
+    box-shadow: inset 0 1px 1px color-mix(in srgb, var(--ink) 35%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
