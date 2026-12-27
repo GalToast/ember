@@ -119,7 +119,7 @@
     color: var(--ember);
   }
   h1 { margin: 0; font-size: clamp(26px, 6vmin, 36px); }
-  p { margin: 0; line-height: 1.4; }
+  p { margin: 0; line-height: 1.4; font-family: var(--font-display, Georgia, serif); }
   /* 2026-12-20 entry pass: tagline is the tone-setter (D7/D9), the gate copy
      stays exactly as approved (0667 item 2) and the CTA joins the serif identity
      instead of reading as a generic gradient capsule. */
