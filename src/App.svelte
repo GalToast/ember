@@ -1121,7 +1121,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .landing-dock { display: contents; }
   .dock:has(.landing-dock) { flex-wrap: wrap; }
   /* Prototype: true chrome-free presentation on the tabletop; tap stage to peek controls. */
-  .stage.stage-mode { background: var(--bg); }
+  /* Espresso felt tabletop under the chrome-free card (background only: no card
+     sizing changes, which caused a ResizeObserver loop with card-fit font scaling). */
+  .stage.stage-mode { background-color: var(--bg);
+    background-image: url('./textures/felt-espresso.webp');
+    background-size: 220px 220px;
+    background-blend-mode: soft-light; }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
