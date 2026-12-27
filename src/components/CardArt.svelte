@@ -24,6 +24,7 @@
   import DeckPlate from './DeckPlate.svelte';
   import { artUrl } from '../lib/art';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
+  import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
@@ -125,6 +126,7 @@
     <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
       {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
     </span>
+    {#if !stagePeek.stageMode}
     <div class="art-flip">
       <button
         type="button"
@@ -146,6 +148,7 @@
         {/each}
       </button>
     </div>
+    {/if}
     <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? (isAdultDeck ? DECK_MOTIFS.inferno : DECK_MOTIFS.spark)} /></svg>{eyebrow}</div>
     <dialog
       bind:this={stageEl}
@@ -205,6 +208,8 @@
     flex-direction: column;
     gap: 8px;
   }
+  /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
+  .art-treatment:not(:has(.art-flip)) { height: 62%; }
   .hero-engraving { z-index: 0; opacity: calc(.34 + var(--level, .3) * .56);
     filter: invert(1) sepia(.85) saturate(1.4); }
   /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).

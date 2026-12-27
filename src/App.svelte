@@ -1110,13 +1110,29 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      (Keep playing / Close together / End the night warm) must wrap at 360px, never clip. */
   .landing-dock { display: contents; }
   .dock:has(.landing-dock) { flex-wrap: wrap; }
+  /* Prototype: true chrome-free presentation on the tabletop; tap stage to peek controls. */
+  .stage.stage-mode { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ember) 5%, var(--bg)), var(--bg)); }
   .stage.stage-mode .topbar,
-  .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
-  .stage.stage-mode .topbar:hover,
-  .stage.stage-mode .dock:hover,
-  .stage.stage-mode .topbar:focus-within,
-  .stage.stage-mode .dock:focus-within { opacity: 1; }
-  .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; }
+  .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+  .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
+  /* Tier-1 no roach motel: exit-stage button stays clickable even with chrome hidden. */
+  .stage.stage-mode .topbar .icon-btn[aria-label="Fullscreen"] { pointer-events: auto; opacity: 0.22; }
+  /* Dock is hidden in stage mode, so move the one-time a11y hint there (no topbar collision). */
+  .stage.stage-mode .stage-hint { top: auto; bottom: 12px; }
+  /* Chrome-free authored face: gameplay timer and glowing pips stay in normal play,
+     hidden only in stage mode (aria-live card announcements preserved). */
+  .stage.stage-mode :global(.timer),
+  .stage.stage-mode :global(.art-pips) { display: none; }
+  .stage.stage-mode :global(.art-treatment) {
+    background-image: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(75,40,20,.12) 100%),
+      repeating-conic-gradient(from 0deg at 22% 28%, rgba(90,48,24,.035) 0deg .4deg, transparent .4deg 2.2deg);
+  }
+  /* Embossed wax heat beads replace flat digital capsules in stage mode. */
+  .stage.stage-mode :global(.dots i) { background: rgba(0,0,0,.5); box-shadow: inset 0 1px 1px rgba(255,235,205,.22); }
+  .stage.stage-mode :global(.dots i.on) {
+    background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 60%, #3a1208);
+    box-shadow: inset 0 1px 1px rgba(255,240,210,.4), 0 1px 2px rgba(0,0,0,.6);
+  }
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
