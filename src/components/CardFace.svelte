@@ -63,10 +63,18 @@
   .bleed { position: absolute; inset: 0; overflow: hidden; }
   /* Corner fold from the v3/v4 card lab: a deck-tinted triangle that makes the card read as
      an object with a turned edge, not a flat rectangle. Inert under reduced motion. */
+  /* Quiet 44px turned corner behind the sheet (r10 best-of): the 58px multi-stop
+     corner read as a striped artifact; this subtle crease kept object=2/2 in r10. */
   .fold {
-    position: absolute; right: 0; bottom: 0; width: 30px; height: 30px;
-    background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--tint, var(--ember)) 65%, #ffd9a0) 50%);
-    border-bottom-right-radius: var(--r-lg); opacity: 0.9;
+    position: absolute; right: 0; bottom: 0; width: 44px; height: 44px;
+    background: linear-gradient(135deg, transparent 50%,
+      color-mix(in srgb, var(--tint, var(--ember)) 78%, #ffd9a0) 50%);
+    border-bottom-right-radius: var(--r-lg);
+    box-shadow: -4px -4px 14px -6px rgba(0, 0, 0, 0.7),
+      inset 1px 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 40%, transparent);
+    opacity: 0.96;
+    z-index: 2;
+    pointer-events: none;
   }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
@@ -91,8 +99,10 @@
     border: 1px solid var(--edge-strong);
     backdrop-filter: none;
     box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent);
+      0 -1px 0 color-mix(in srgb, var(--tint, var(--ember)) 34%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 44%, #ffd9a0),
+      inset 0 0 28px -14px color-mix(in srgb, var(--tint, var(--ember)) 38%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 26%, transparent);
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

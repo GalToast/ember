@@ -1,0 +1,1 @@
+FINAL VERDICT: NOT MET — Qwen4 best measured: no-art 8/10 (r10), best-of 7/10; staged-art 7/10 (best-of), up from 6/10 on master. Target >=9/10 on both states not reached in 3 design rounds. Best-of design committed locally on design/10-10-push-20261227 (not pushed to master); master 0f9b19f + dd3c767 remains green.

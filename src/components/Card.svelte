@@ -404,6 +404,7 @@
        where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
+      radial-gradient(90% 70% at 50% 100%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-b, 10%), transparent), transparent 74%),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--glass-strong);
@@ -436,12 +437,24 @@
   }
   .card.bone :global(.prompt), .card.bone :global(.speak), .card.bone :global(.card-meta) { color: #2b1c16; }
   .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
-  /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
+  /* r12 erotic type posture: Fraunces italic at EVERY level with deliberate weight
+     contrast between the main prompt and the softer trailing/speak line. Heat 6+ keeps
+     the stronger display weight. Pure (level) — never seed/card text. */
+  .card :global(.prompt) {
+    font-style: italic;
+    font-weight: 600;
+    font-variation-settings: 'SOFT' 55, 'opsz' 72;
+  }
   .card[data-level="6"] :global(.prompt),
   .card[data-level="7"] :global(.prompt),
   .card[data-level="8"] :global(.prompt),
   .card[data-level="9"] :global(.prompt),
-  .card[data-level="10"] :global(.prompt) { font-style: italic; }
+  .card[data-level="10"] :global(.prompt) { font-weight: 750; }
+  .card :global(.speak) {
+    font-style: italic;
+    font-weight: 400;
+    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 62%, var(--ink-dim));
+  }
 
 
   .swipe-hint {

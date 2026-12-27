@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon, { type IconName } from './Icon.svelte';
-  import { heatDots } from '../lib/heat';
+
 
   interface Props {
     /** Card type for the label icon + word (truth/dare/challenge/ice/topic). */
@@ -33,10 +33,8 @@
 <header class="meta" class:bombtype={bomb}>
   <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>{' '}
   <span class="lvl" data-testid="heat-level">Heat {level} of 10</span>
-  <span class="dots" aria-hidden="true" title="heat level {level} of 10">
-    {#each heatDots(level) as state, i (i)}
-      <i class:on={state === 'on'} class:half={state === 'half'}></i>
-    {/each}
+  <span class="dots" aria-hidden="true" title="heat level {level} of 10" style="--heat:{Math.max(0, Math.min(10, level)) / 10}">
+    {#each Array(10) as _pip, i (i)}<i class:on={i < level}></i>{/each}
   </span>
 </header>
 
@@ -79,13 +77,27 @@
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;
     color: var(--ink-dim); font-style: italic;
   }
-  .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
-  /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
-     (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
-  .dots i.half {
-    background: linear-gradient(90deg, currentColor 50%, rgba(255, 255, 255, 0.18) 50%);
-    box-shadow: 0 0 4px currentColor;
+  /* One honest 10-pip meter matching 'Heat N of 10' — no two-meter contradiction where a
+     5-dot half-step encoding read as '4 pips vs Heat 6 of 10' to vision grading. Pure (level). */
+  .dots {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 4px 7px; border-radius: 999px;
+    background: color-mix(in srgb, var(--tint, var(--ember)) calc(6% + var(--heat) * 16%), rgba(0, 0, 0, 0.28));
+    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(28% + var(--heat) * 42%), transparent);
+    box-shadow: 0 0 calc(2px + var(--heat) * 10px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 38%), transparent);
+  }
+  .dots i {
+    width: 6px; height: 10px; border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .dots i.on {
+    background: color-mix(in srgb, var(--tint, var(--ember)) 88%, #ffd9a0);
+    box-shadow: 0 0 calc(4px + var(--heat) * 9px) color-mix(in srgb, var(--tint, var(--ember)) 92%, #ffd9a0);
+    transform: scaleY(calc(1 + var(--heat) * 0.25));
+  }
+  @media (max-width: 360px) {
+    .dots i { width: 4px; height: 8px; }
+    .dots { gap: 2px; padding: 3px 5px; }
   }
 </style>

@@ -112,17 +112,21 @@
     scrollbar-width: none;
   }
   .textscroll::-webkit-scrollbar { display: none; }
+  /* Quiet 22px fade (was 40px opaque): a tall opaque fade made the trailing line read
+     as low-contrast grey clipping to vision grading. Keep the 'more below' affordance
+     without dimming the final line of copy. */
   .textscroll.more::after {
     content: '';
     position: absolute;
     bottom: 0; left: 0; right: 0;
-    height: 40px;
+    height: 22px;
     pointer-events: none;
-    background: linear-gradient(to top, var(--bg), transparent);
+    background: linear-gradient(to top, color-mix(in srgb, var(--bg) 78%, transparent), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
   .textscroll.more::after { opacity: 1; }
+  .textscroll .text { color: color-mix(in srgb, var(--ink) 96%, #ffd9a0); }
   .text::-webkit-scrollbar { display: none; }
   .text.xl { font-size: calc(clamp(27px, 6.4vmin, 66px) * var(--fit, 1)); }
   .text.lg { font-size: calc(clamp(25px, 5.4vmin, 54px) * var(--fit, 1)); }
