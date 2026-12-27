@@ -60,9 +60,11 @@
      The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
      its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
      kind of card; rim + hairline = which deck. */
-  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.8vmin, 15px);
-    font-weight: 700; letter-spacing: 0.14em; color: var(--ink);
-    text-shadow: 0 1px 0 rgba(255,248,232,.16), 0 0 10px rgba(255,150,60,.18); }
+  /* One clear hierarchy: the wax pips own heat; the label is a quiet engraved caption,
+     not a second headline competing with the card type. */
+  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.7vmin, 14px);
+    font-weight: 600; letter-spacing: 0.16em; color: var(--ink-dim);
+    text-shadow: 0 1px 0 rgba(255,248,232,.12); }
   .meta {
     display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
     white-space: nowrap;
@@ -71,8 +73,9 @@
   }
   .type {
     display: inline-flex; align-items: center; gap: 7px;
-    font-size: clamp(11px, 1.5vmin, 13px); font-weight: 700;
-    letter-spacing: 0.18em; text-transform: uppercase;
+    font-family: var(--font-display); font-variant: small-caps;
+    font-size: clamp(10px, 1.3vmin, 12px); font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-dim);
   }
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */

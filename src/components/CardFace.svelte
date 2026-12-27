@@ -84,18 +84,18 @@
      deck eyebrow bleed through the top of the prompt (visible on the S23 w09/w12).
      A solid warm-dark surface keeps the floating sheet legible over any art frame. */
   .sheet {
-    position: absolute; inset: auto 12px 12px; padding: 12px 14px;
+    position: absolute; inset: auto 0 0; padding: 12px 16px;
     /* Printed lower card panel (live 10/10 pass): letterpress cardstock bonded to the
        card, with a gilded top rule and pressed bevel — not a floating app dialog slab. */
     background: radial-gradient(120% 62% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
       repeating-linear-gradient(112deg, rgba(255,240,210,.012) 0 1px, transparent 1px 5px),
       linear-gradient(180deg, #1b1113, #120b0d);
-    border: 1px solid color-mix(in srgb, #d4a45a 48%, #2b1a14);
+    border: 0;
     border-top: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4);
-    border-radius: 7px;
+    border-radius: 0;
     backdrop-filter: none;
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.16), inset 0 0 0 1px rgba(0,0,0,.5);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

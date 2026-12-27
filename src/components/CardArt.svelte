@@ -283,17 +283,17 @@
      level reads at a glance instead of floating as an unlabeled dot strip. */
   .art-pips {
     position: absolute;
-    /* Now anchored to .art-treatment (above the eyebrow) instead of .art-frame;
-       +28px restores the timer's row required by card-fit.journey.mjs. */
-    top: 38px;
+    /* Same row as the ink-stamped timer, just below the foil deck cartouche
+       (card-fit.journey.mjs requires <=14px vertical center delta). */
+    top: 58px;
     left: 12px;
     display: flex;
-    gap: 3px;
-    padding: 5px 6px;
-    border-radius: 6px;
-    background: rgba(38, 20, 12, 0.82);
-    border: 1px solid #c99a5a;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,232,188,.16);
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     z-index: 4;
     pointer-events: none;
   }
@@ -355,16 +355,30 @@
     text-align: center;
     font-family: var(--font-display);
     font-variant: small-caps;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.28em;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 40%, #ffe1a4);
-    text-shadow: 0 1px 0 rgba(0,0,0,.8), 0 -0.5px 0 rgba(255,232,188,.25);
+    letter-spacing: 0.24em;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 58%, #4a2412);
+    text-shadow: 0 1px 0 rgba(255,248,232,.6), 0 -0.5px 0 rgba(74,36,18,.3);
     text-transform: uppercase;
-    padding-top: 10px;
+    padding: 5px 16px;
+    margin-top: 8px;
+    align-self: center;
+    border: 1px solid color-mix(in srgb, #d4a45a 62%, transparent);
+    border-radius: 3px;
+    background: linear-gradient(180deg, rgba(255,246,226,.72), rgba(236,214,178,.52));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 1px 3px rgba(60,30,12,.14);
     position: relative;
     z-index: 2;
   }
+  .art-eyebrow::before, .art-eyebrow::after {
+    content: "";
+    display: block;
+    width: clamp(18px, 5vmin, 34px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #b58444);
+  }
+  .art-eyebrow::after { background: linear-gradient(90deg, #b58444, transparent); }
   .art-motif {
     width: 16px;
     height: 16px;

@@ -148,9 +148,10 @@
   .speak {
     width: 100%;
     padding: clamp(10px, 1.6vmin, 15px) clamp(14px, 2.4vmin, 22px);
-    border-radius: var(--r-sm);
-    background: rgba(255, 179, 92, 0.07);
-    border-left: 2px solid var(--ember-soft);
+    /* Printed marginalia on the same ink plate: no rounded app-card box. */
+    border-radius: 0;
+    background: transparent;
+    border-left: 1px solid color-mix(in srgb, var(--ember-soft) 65%, transparent);
     text-align: left;
     /* Secondary content yields to the prompt. 38% was still too generous on a 618px card: with
        prompt 203px + timer 112px + badges, the speak block had 138px for 88 chars and clipped
