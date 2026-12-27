@@ -77,7 +77,15 @@
   .text {
     font-family: var(--font-display);
     font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
-    font-weight: 580;
+    font-style: italic;
+    font-weight: 520;
+  }
+  /* First line stands upright and heavy against the italic body — typographic tension
+     without a second DOM node (Qwen4 r21 gap: uniform italic, weak header hierarchy). */
+  .text::first-line {
+    font-style: normal;
+    font-weight: 760;
+    color: color-mix(in srgb, var(--ink) 90%, #ffd9a0);
     letter-spacing: -0.01em;
     line-height: 1.16;
     text-wrap: pretty;

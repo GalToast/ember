@@ -135,7 +135,7 @@
     <!-- Deck crest rail (r11): occupies the band between the art frame and the floating
          sheet with a real engraved signature + unified 10-pip heat meter + ember bar,
          replacing the thin dotted rule that Qwen4 read as a dead filler band. -->
-    <div class="art-crest" aria-hidden="true">
+    <div class="art-crest" aria-hidden="true" style="--crest:url('./deck-faces/{deck}.webp')">
       <span class="art-crest-rule"></span>
       <svg class="art-crest-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} /></svg>
       <span class="art-pips" data-testid="card-art-pips" data-level={level}>
@@ -223,9 +223,10 @@
     background: #0a0609;
     /* Crafted frame material: deck-tinted rim glow + inset weight, not a flat rectangle. */
     box-shadow:
-      0 12px 30px -14px color-mix(in srgb, var(--tint, var(--ember)) 58%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 36%, transparent),
-      inset 0 0 22px rgba(0, 0, 0, 0.55);
+      0 14px 34px -12px color-mix(in srgb, var(--tint, var(--ember)) 62%, transparent),
+      0 4px 0 -1px color-mix(in srgb, #ffd9a0 38%, #12080c),
+      inset 0 0 0 2px color-mix(in srgb, #ffd9a0 64%, transparent),
+      inset 0 0 26px rgba(0, 0, 0, 0.62);
     cursor: zoom-in;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
     transition: transform 0.18s ease-out;
@@ -252,6 +253,7 @@
   /* Unified deck crest rail: engraved deck motif + 10 honest heat pips + continuous
      ember bar, sitting in the band between art frame and sheet. Pure (deck, level). */
   .art-crest {
+    position: relative; overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -269,19 +271,22 @@
   }
   .art-crest-rule {
     position: absolute;
-    left: 8%; right: 8%;
+    top: 50%; left: 8%; right: 8%;
     height: 1px;
     background: linear-gradient(90deg, transparent,
       color-mix(in srgb, var(--tint, var(--ember)) 60%, transparent), transparent);
   }
+  /* Baked 3D foil deck emblem cropped from the Blender deck-face plate — real
+     embossed material on art cards too, not a flat inline SVG icon. */
   .art-crest-motif {
-    width: 30px; height: 30px;
-    padding: 4px;
+    width: 46px; height: 46px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--tint, var(--ember)) 48%, #1a0f12);
-    border: 1px solid color-mix(in srgb, #ffd9a0 74%, #ff8c46);
-    color: #ffe4b8;
-    filter: drop-shadow(0 0 calc(4px + var(--level, .3) * 12px) #ff8c46);
+    background-image: var(--crest);
+    background-size: 260% 240%;
+    background-position: 50% 36%;
+    border: 2px solid color-mix(in srgb, #ffd9a0 82%, #ff8c46);
+    box-shadow: 0 0 calc(5px + var(--level, .3) * 14px) #ff8c46,
+      inset 0 2px 4px rgba(255, 224, 172, 0.45);
   }
   .art-pips {
     display: flex;
@@ -388,7 +393,15 @@
     background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tint, var(--ember)) 62%, transparent));
   }
   .art-eyebrow::after { transform: scaleX(-1); }
-  .art-crest-rule { display: none; }
+  /* Foil rule across the crest rail fills the row beside the heat pips. */
+  .art-crest-rule {
+    position: absolute;
+    left: 6%; right: 6%; top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent,
+      color-mix(in srgb, #ffd9a0 62%, transparent) 20% 80%, transparent);
+    z-index: 0;
+  }
   /* fullscreen/TV stage: a native dialog rides the top layer, so it escapes the
      card's overflow/backdrop-filter containing block instead of clipping to the card */
   .art-stage {

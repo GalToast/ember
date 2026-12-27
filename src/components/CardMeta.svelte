@@ -36,6 +36,7 @@
   <span class="dots" aria-hidden="true" title="heat level {level} of 10" style="--heat:{Math.max(0, Math.min(10, level)) / 10}">
     {#each Array(10) as _pip, i (i)}<i class:on={i < level}></i>{/each}
   </span>
+  <span class="heat-bar" aria-hidden="true" style="--heat:{Math.max(0, Math.min(10, level)) / 10}"><i style="width:{Math.max(0, Math.min(10, level)) * 10}%"></i></span>
 </header>
 
 {#if award}
@@ -87,18 +88,33 @@
     box-shadow: 0 0 calc(3px + var(--heat) * 12px) color-mix(in srgb, #ff8c46 calc(22% + var(--heat) * 42%), transparent);
   }
   .dots i {
-    width: 6px; height: 10px; border-radius: 2px;
+    width: 7px; height: 12px; border-radius: 2px;
     background: rgba(255, 255, 255, 0.18);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
   /* Warm ember-only segments: heat reads as heat on EVERY deck, never cool blue. */
   .dots i.on {
-    background: linear-gradient(180deg, #ffe0a8, #ff8c46 55%, #ff5a3c);
-    box-shadow: 0 0 calc(5px + var(--heat) * 11px) #ff8c46;
-    transform: scaleY(calc(1 + var(--heat) * 0.25));
+    background: linear-gradient(180deg, #fff0cf, #ffb35c 40%, #ff5a3c);
+    box-shadow: 0 0 calc(9px + var(--heat) * 15px) #ff8c46,
+      0 0 4px #ffd9a0;
+    transform: scaleY(calc(1.08 + var(--heat) * 0.3));
+  }
+  .lvl {
+    text-shadow: 0 0 calc(4px + var(--heat) * 16px)
+      color-mix(in srgb, #ff8c46 calc(35% + var(--heat) * 50%), transparent);
+  }
+  .heat-bar {
+    flex: 0 0 100%; height: 3px; margin-top: 5px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08); overflow: visible;
+  }
+  .heat-bar i {
+    display: block; height: 100%; border-radius: inherit;
+    background: linear-gradient(90deg, #ffd9a0, #ff8c46 55%, #ff5a3c);
+    box-shadow: 0 0 calc(8px + var(--heat) * 18px) #ff8c46,
+      0 0 3px #ffe0a8;
   }
   @media (max-width: 360px) {
-    .dots i { width: 4px; height: 8px; }
+    .dots i { width: 5px; height: 9px; }
     .dots { gap: 2px; padding: 3px 5px; }
   }
 </style>

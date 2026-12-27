@@ -13,6 +13,7 @@
   import CardMeta from './CardMeta.svelte';
   import CardText from './CardText.svelte';
   import { DECK_META } from '../lib/game.svelte';
+  const paperFoilUrl = './deck-faces/paper-foil.webp';
 
   let {
     card,
@@ -45,7 +46,7 @@
     <DeckWatermark deck={card.deck} />
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
   </div>
-  <div class="sheet glass">
+  <div class="sheet glass" style="--foil:{paperFoilUrl}">
     <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
     <div class="hairline" aria-hidden="true"></div>
     <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
@@ -88,12 +89,34 @@
       var(--bg);
     border: 1px solid var(--edge-strong);
     backdrop-filter: none;
-    /* Embossed material sheet: 2px foil bevel + deck-tinted rim + soft interior emboss. */
+    /* Embossed material sheet: real paper-foil grain + 2px bevel + deck-tinted rim. */
     box-shadow: 0 14px 38px rgba(0, 0, 0, 0.52),
       0 -2px 0 color-mix(in srgb, var(--tint, var(--ember)) 46%, transparent),
       inset 0 2px 0 color-mix(in srgb, var(--tint, var(--ember)) 58%, #ffd9a0),
       inset 0 0 32px -12px color-mix(in srgb, var(--tint, var(--ember)) 44%, transparent),
-      inset 0 0 0 2px color-mix(in srgb, var(--tint, var(--ember)) 38%, transparent);
+      inset 0 0 0 2px color-mix(in srgb, #ffd9a0 62%, var(--tint, var(--ember))),
+      inset 0 0 0 5px color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent);
+  }
+  .sheet::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: var(--foil);
+    background-size: 170px 170px;
+    mix-blend-mode: overlay;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  /* Physical turned corner: real paper underside + cast shadow on the sheet's
+     bottom-right edge (r22, Qwen4 'flat slab / no bevel, fold, or material weight'). */
+  .sheet::after {
+    content: "";
+    position: absolute; right: -1px; bottom: -1px;
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, #3a1c22 0%, #1a0d12 42%, #d4a45a 100%);
+    clip-path: polygon(100% 0, 0 100%, 100% 100%);
+    box-shadow: -4px -4px 10px rgba(0, 0, 0, 0.55);
+    border-bottom-right-radius: 18px;
+    pointer-events: none;
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

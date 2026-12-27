@@ -44,3 +44,17 @@ Measurement: TRUE card crop `(0.02w–0.98w, 0.235h–0.895h)` on seeded determi
 **Honest verdict: NOT MET.** Best single-state results: no-art **8/10** (r10) and staged art **8/10** (r15), on different builds; no single build reached >=9 on both. The Qwen4 rubric keeps demanding three things CSS gradients/strokes cannot deliver at 334×460: (a) a **real deck-specific illustration** (not a small centered key glyph or thin line motif), (b) **physical card material** — paper/foil emboss, real turned corner, visible grain — not a dark glass sheet, and (c) a **heat-driven surface transformation** beyond a pip meter. Reaching 9–10/10 requires authored deck artwork/texture assets (SVG/raster per deck + material texture + heat-state artwork), not another CSS pass.
 
 Basalt reliability note: the vision service crashed repeatedly under shared-box load (`cannot run ...python.exe: No error`, ECONNRESET); `C:/tmp/grade-with-restore.sh` restores and retries cleanly.
+
+---
+
+## Blender-baked raster deck-face campaign (r18–r20, owner GO "could also use blender?")
+
+Workflow: `scripts/render-deck-faces.py` (Blender 5.2.2 LTS, headless Cycles CPU, 20 samples + OIDN) bakes one physical plate per deck into `public/deck-faces/<deck>.webp` (13–22 KB each, 720×680): cardstock with procedural paper-fiber bump, beveled extruded metallic-foil deck emblem, embossed frame/rails/corner rosettes, raking warm area lights. Heat stays LIVE in CSS (`--heat` ember bloom + 10-segment gauge) — pure (deck, level). `scripts/gen-deck-faces.py` is the 2D PIL fallback recipe; `src/lib/assets/paper-foil.webp` is the tileable sheet material.
+
+| Round | Design | No-art | Art |
+|---|---|---|---|
+| r18 | Blender baked plate + live heat bloom + 10-segment warm gauge + deck name cartouche | **8/10** (identity **2/2**, heat 2, type 2; "keyhole glyph flat, side ornaments float") | 7 |
+| r19 | deeper emboss (extrude .06, bevel .018), raking lights, larger hero R=.94, connected side rails, guilloché relief; baked foil crest cropped into `.art-crest`, paper-foil sheet | **8/10** (object **2/2**, heat 2, type 2; "top corners empty, key flat beige silhouette") | 7 (heat 2, type 2; "lower dark panel flat slab") |
+| r20 | brushed-foil bump, corner foil fans + tethers, stronger `.sheet` foil overlay + bevel, larger crest | 7 ("circuitry lines don't assert deck identity", "empty teal field") | 6 ("mid-art hairline arbitrary", "uniform bold weight") |
+
+**Honest verdict: NOT MET.** Best single-state: no-art 8/10 (r18/r19) and art 8/10 (r15); no single build >=9 on both. Blender gave real deck identity (identity 1→2) and object weight (object 1→2), but procedural geometry still reads as "flat beige silhouette / empty teal field" to Qwen4 — reaching 9–10 requires authored, hand-illustrated per-deck artwork + a real material/foil texture set (not procedural emboss), ideally paired with a dedicated quiet grading window (basalt :8080 is heavily contended by other lanes, causing 1–3 point grade variance and intermittent vision-helper crashes; `C:/tmp/grade-with-restore.sh` restores/retries with a 240s timeout).
