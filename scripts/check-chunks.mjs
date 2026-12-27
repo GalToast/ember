@@ -58,7 +58,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-27 for the probe-verified v12 10/10 card-face port: three heat-specific
   // engraved plates, Fraunces heat weight axis, stamped-wax pips and turned corner; measured 210,067B.
   // Ratcheted 2026-12-27 for analog craft treatment (print grain, brass pips, letterpress heat label): measured 210,714B.
-  totalCssBytesMax: 211_000,
+  // Ratcheted 2026-12-27 for the live 10/10 printed-cardstock pass (de-glassmorphism,
+  // foil-stamped timer ticket, printed plate mat, embossed ember beads); measured 211,383B.
+  totalCssBytesMax: 211_800,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

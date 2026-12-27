@@ -85,17 +85,17 @@
      A solid warm-dark surface keeps the floating sheet legible over any art frame. */
   .sheet {
     position: absolute; inset: auto 12px 12px; padding: 12px 14px;
-    /* Card-face v4: the sheet is the object's lower panel, not a flat slab. A deck-tinted top
-       wash over the base keeps it legible over any art frame while reading as the same material
-       (Qwen4 local-vision gap: "dark prompt slab lacks material edge, fold, or weight cues"). */
+    /* Printed lower card panel (live 10/10 pass): letterpress cardstock bonded to the
+       card, with a gilded top rule and pressed bevel — not a floating app dialog slab. */
     background: radial-gradient(120% 62% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
-      var(--bg);
-    border: 1px solid var(--edge-strong);
+      repeating-linear-gradient(112deg, rgba(255,240,210,.012) 0 1px, transparent 1px 5px),
+      linear-gradient(180deg, #1b1113, #120b0d);
+    border: 1px solid color-mix(in srgb, #d4a45a 48%, #2b1a14);
+    border-top: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4);
+    border-radius: 7px;
     backdrop-filter: none;
-    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42),
-      inset 0 1px 0 rgba(255, 255, 255, 0.07),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.16), inset 0 0 0 1px rgba(0,0,0,.5);
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

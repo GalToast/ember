@@ -406,13 +406,11 @@
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
-      var(--glass-strong);
-    /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
-       card's edge; a second hard border and the top hairline made it read as stacked
-       outlines. */
+      var(--paper, #1a1216);
+    /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
+       pressed bevel edge; blur made the card read as a mobile UI sheet. */
     border: 0;
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
+    box-shadow: var(--shadow-card), inset 0 0 0 1px color-mix(in srgb, #d4a45a 32%, transparent);
     box-shadow: var(--shadow-card);
     scrollbar-width: thin;
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
@@ -594,11 +592,15 @@
     right: clamp(20px, 3.8vmin, 32px);
     width: auto;
     padding: 3px 10px;
-    border: 1px solid rgba(255, 179, 92, 0.32);
-    border-radius: 999px;
+    /* Die-cut foil-stamped countdown ticket, not a floating glass pill. */
+    border: 1px solid #c99a5a;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 2px 6px rgba(0,0,0,.55);
     /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
-    background: rgba(10, 6, 9, 0.72) !important;
+    background: linear-gradient(180deg, #2b1912, #150c0b) !important;
     color: var(--ink);
+    font-family: var(--font-display);
+    font-variant: small-caps;
   }
   .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
