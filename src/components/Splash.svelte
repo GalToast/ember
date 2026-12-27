@@ -66,8 +66,7 @@
     gap: clamp(14px, 2.6vmin, 24px);
     text-align: center;
   }
-  .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); animation: breathe 7s ease-in-out infinite; }
-  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .splash > :global(svg) { color: var(--ember); }
   p {
     font-family: var(--font-display, Georgia, serif);
     font-size: clamp(16px, 2.3vmin, 22px);
@@ -83,7 +82,7 @@
     position: relative;
     width: min(78vw, 380px); min-height: 92px; padding: 18px 22px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    border-radius: var(--r-md); background: #1a110a; border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
+    border-radius: 8px; background: var(--stock-ink); border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent); /* opaque matte cardstock */
     color: var(--ink); cursor: pointer; touch-action: manipulation;
   }
   .sample::before {
@@ -101,14 +100,14 @@
     font-size: 17px;
     min-height: 52px;
     padding: 0 34px;
-    border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ember) 86%, var(--bg));
-    color: var(--bg);
-    /* emboss press-mark */
-    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
+    border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+    border-radius: 6px;
+    background: var(--stock-ink);
+    color: var(--ember-soft);
+    /* matte ink press-mark, no glowing pill */
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 14%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--bg) 70%, transparent);
   }
-  .ember-cta:hover { background: var(--ember); transform: none; box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.2), inset 0 -3px 0 rgba(60, 20, 5, 0.35); }
+  .ember-cta:hover { background: color-mix(in srgb, var(--ember) 22%, var(--stock-ink)); transform: none; }
   .sample-text { font-size: clamp(15px, 2.2vmin, 19px); line-height: 1.45; }
   /* 2026-12-20: the taste-card actually turns over instead of swapping text */
   .sample.flipped .sample-text { animation: flip-in 0.5s ease; }
@@ -120,15 +119,11 @@
     .sample.flipped .sample-text { animation: none; }
   }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   /* ember thread: echo in splash, static reduced-motion fallback */
   @media (prefers-reduced-motion: reduce) {
-    .ember-path {
-      stroke-opacity: 0.2;
-    }
+    .ember-path { stroke-opacity: 0.2; }
   }
 
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .btn-primary:active { transform: scale(0.96); }
   /**
    * Reduced motion (2026-11-25): the 1px hover lift is a MOTION effect, and under

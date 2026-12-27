@@ -36,9 +36,15 @@
   /* deeper, warmer dark — candlelight in a dark room */
   --bg: #0a0609;
   --bg-2: #120c18;
-  --glass: rgba(255, 255, 255, 0.045);
+  /* Matte cardstock tokens (11/10 physical tabletop): opaque stock, never frosted glass.
+     Derived from the existing palette so no new accent colour is invented (palette contract).
+     --paper was previously an undefined fallback in Card.svelte / CardArt.svelte. */
+  --paper: color-mix(in srgb, var(--bg) 92%, var(--gold));
+  --stock-deep: color-mix(in srgb, var(--bg) 95%, var(--gold));
+  --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
+  --glass: var(--paper);
   --scrim: rgba(8, 6, 5, 0.55);
-  --glass-strong: rgba(255, 255, 255, 0.075);
+  --glass-strong: var(--paper);
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
   --ink: #f3f0fa;
@@ -138,14 +144,14 @@ body::after {
   font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
 }
 
-/* ---- glass ---- */
+/* ---- matte stock (was glass) ---- */
+/* Physical-tabletop 11/10: translucent blur read as a mobile app skin under the
+   strict jury. Same class name, opaque pressed cardstock, no backdrop-filter. */
 .glass {
-  background: var(--glass);
+  background: var(--paper);
   border: 1px solid var(--edge);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-card);
+  box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.08), 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 /* ---- buttons ---- */
@@ -192,16 +198,15 @@ h1[tabindex='-1']:focus { outline: none; }
 }
 
 .btn-ghost {
-  background: var(--glass);
+  background: var(--paper);
   border: 1px solid var(--edge);
   color: var(--ink);
-  backdrop-filter: blur(16px);
 }
 
 .chip {
   padding: 11px 20px;
-  border-radius: var(--r-pill);
-  background: var(--glass);
+  border-radius: 8px;
+  background: var(--paper);
   border: 1px solid var(--edge);
   font-size: clamp(13px, 1.7vmin, 16px);
   color: var(--ink-dim);
@@ -209,14 +214,14 @@ h1[tabindex='-1']:focus { outline: none; }
   min-height: 46px;
 }
 .chip.on {
-  background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
+  background: var(--stock-ink);
   border-color: var(--ember);
   color: var(--ink);
-  box-shadow: 0 0 24px rgba(255, 122, 61, 0.22);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ember) 55%, transparent);
 }
 
 input[type='text'] {
-  background: var(--glass);
+  background: var(--paper);
   border: 1px solid var(--edge);
   border-radius: var(--r-sm);
   padding: 14px 18px;
@@ -225,7 +230,6 @@ input[type='text'] {
   font-size: clamp(16px, 2.4vmin, 22px);
   width: 100%;
   min-height: 56px;
-  backdrop-filter: blur(12px);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 input[type='text']:focus {

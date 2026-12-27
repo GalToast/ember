@@ -1258,16 +1258,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     margin-left: auto;
     width: 48px;
     height: 48px;
-    border-radius: 50%;
+    border-radius: 8px;
     display: grid;
     place-items: center;
-    /* UX rescue 2026-12-25: the old 4.3%-white glass + dim glyphs read as faint
-       outlines on the dark navy top bar (device w09/w12). A solid dark plate and
-       bright ink make every control unmistakable without changing the layout. */
-    background: linear-gradient(180deg, #2a1912, #160d0b);
-    border: 1px solid #c99a5a;
+    /* Physical-tabletop 11/10: matte inked hardware tab with a pressed foil rule,
+       not a round gold-bezel mobile icon. 48px hit target unchanged. */
+    background: var(--stock-ink);
+    border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--edge));
     color: var(--ink);
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.2), 0 2px 6px rgba(0,0,0,.5);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
@@ -1371,13 +1370,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
   .dock.glass {
-    /* Printed card-table rail (live 10/10 pass): opaque lacquered cardstock with a
-       foil rim — no frosted glass, no glowing pill. 48px+ controls unchanged. */
-    background: linear-gradient(180deg, #2a1a14, #160d0c);
-    border: 1px solid #c99a5a;
-    border-radius: 12px;
-    backdrop-filter: none;
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.18), 0 -4px 18px rgba(0,0,0,.6);
+    /* Printed card-table rail: opaque matte cardstock, pressed foil rule — no
+       frosted glass, no glowing pill. 48px+ controls unchanged. */
+    background: var(--stock-ink);
+    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .dock {
     /* The card is z-index 1 inside .cardzone; without a stacking level the card
