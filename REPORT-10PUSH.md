@@ -27,3 +27,20 @@ Recurring gaps never fully resolved: *"empty dark field / dead halo around the e
 ## Gate status
 - Best-of worktree `C:/tmp/ember-10-push10-wt` (branch `design/10-10-push-20261227`): PWA + APK builds OK, `check-chunks` OK (ratchet 214,000; measured 213,497B), `card-fit` / `vibe-strip` / `tap-targets` PASS, deterministic playtest PASS (no overflow at 390/360/320, no page/console errors). **Not pushed to master** (owner call: 7/10 is not a 10/10 landing).
 - Master `dd3c767` fixed a budget oversight from `0f9b19f` (CSS budget 208,700 → 209,700; measured 209,592B) and is gate-green.
+
+---
+
+## Full-bleed redesign campaign (r14–r17, owner GO "hit it")
+
+Measurement: TRUE card crop `(0.02w–0.98w, 0.235h–0.895h)` on seeded deterministic shots, Qwen4 JSON only.
+
+| Round | Design | No-art | Art |
+|---|---|---|---|
+| r14 | full-bleed guilloché + triple frame + line-art motif triptych + foiled masthead + 10-segment gauge; embossed beveled sheet; quarter-circle fold | 6 (object 2: "textured quilt and gold edge give object weight"; flanking line glyphs too faint, lower panel = UI chrome) | 5 (deck-tinted heat bars read "cool blue", dark panel flat, fold = purple blob) |
+| r15 | solid deck-tinted printed stock + FILLED hero motif + bold flanking columns + **warm ember-only** heat gauge & bloom + foiled eyebrow cartouche + curved fold above sheet | 7 (heat 2, type 2; flanks still too faint, fold = "cropped partial circle") | **8/10** (identity 2, heat 2, type 2; fold = "stray purple blob", flat body) |
+| r16 | retired fold entirely (`.fold{display:none}`), bold flanking columns, thicker foiled eyebrow, woven card-body grain | 6 (composition **2/2** from bold flanks; emblem still "generic keyhole", flat lower slab) | 6 (type 2; "bottom dark panel empty side margins", "eyebrow flat thin bar") |
+| r17 best-of (2 runs) | r15 warm ember system + r16 bold flanks + no fold | 7, 7 | 6, 7 |
+
+**Honest verdict: NOT MET.** Best single-state results: no-art **8/10** (r10) and staged art **8/10** (r15), on different builds; no single build reached >=9 on both. The Qwen4 rubric keeps demanding three things CSS gradients/strokes cannot deliver at 334×460: (a) a **real deck-specific illustration** (not a small centered key glyph or thin line motif), (b) **physical card material** — paper/foil emboss, real turned corner, visible grain — not a dark glass sheet, and (c) a **heat-driven surface transformation** beyond a pip meter. Reaching 9–10/10 requires authored deck artwork/texture assets (SVG/raster per deck + material texture + heat-state artwork), not another CSS pass.
+
+Basalt reliability note: the vision service crashed repeatedly under shared-box load (`cannot run ...python.exe: No error`, ECONNRESET); `C:/tmp/grade-with-restore.sh` restores and retries cleanly.

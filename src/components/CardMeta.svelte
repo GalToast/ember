@@ -82,18 +82,19 @@
   .dots {
     display: inline-flex; align-items: center; gap: 3px;
     padding: 4px 7px; border-radius: 999px;
-    background: color-mix(in srgb, var(--tint, var(--ember)) calc(6% + var(--heat) * 16%), rgba(0, 0, 0, 0.28));
-    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(28% + var(--heat) * 42%), transparent);
-    box-shadow: 0 0 calc(2px + var(--heat) * 10px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 38%), transparent);
+    background: color-mix(in srgb, #ff8c46 calc(8% + var(--heat) * 20%), rgba(0, 0, 0, 0.28));
+    border: 1px solid color-mix(in srgb, #ff8c46 calc(32% + var(--heat) * 46%), transparent);
+    box-shadow: 0 0 calc(3px + var(--heat) * 12px) color-mix(in srgb, #ff8c46 calc(22% + var(--heat) * 42%), transparent);
   }
   .dots i {
     width: 6px; height: 10px; border-radius: 2px;
     background: rgba(255, 255, 255, 0.18);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
+  /* Warm ember-only segments: heat reads as heat on EVERY deck, never cool blue. */
   .dots i.on {
-    background: color-mix(in srgb, var(--tint, var(--ember)) 88%, #ffd9a0);
-    box-shadow: 0 0 calc(4px + var(--heat) * 9px) color-mix(in srgb, var(--tint, var(--ember)) 92%, #ffd9a0);
+    background: linear-gradient(180deg, #ffe0a8, #ff8c46 55%, #ff5a3c);
+    box-shadow: 0 0 calc(5px + var(--heat) * 11px) #ff8c46;
     transform: scaleY(calc(1 + var(--heat) * 0.25));
   }
   @media (max-width: 360px) {

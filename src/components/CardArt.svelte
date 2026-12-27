@@ -275,9 +275,13 @@
       color-mix(in srgb, var(--tint, var(--ember)) 60%, transparent), transparent);
   }
   .art-crest-motif {
-    width: 22px; height: 22px;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 92%, #ffd9a0);
-    filter: drop-shadow(0 0 calc(3px + var(--level, .3) * 10px) color-mix(in srgb, var(--tint, var(--ember)) 70%, transparent));
+    width: 30px; height: 30px;
+    padding: 4px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--tint, var(--ember)) 48%, #1a0f12);
+    border: 1px solid color-mix(in srgb, #ffd9a0 74%, #ff8c46);
+    color: #ffe4b8;
+    filter: drop-shadow(0 0 calc(4px + var(--level, .3) * 12px) #ff8c46);
   }
   .art-pips {
     display: flex;
@@ -288,22 +292,22 @@
     border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(42% + var(--level, .3) * 40%), transparent);
   }
   .art-pips i {
-    width: 5px;
-    height: 9px;
+    width: 6px;
+    height: 10px;
     border-radius: 2px;
     background: rgba(255, 255, 255, 0.2);
   }
   .art-pips i.on {
-    background: color-mix(in srgb, var(--tint, var(--ember)) 84%, #ffd9a0);
-    box-shadow: 0 0 calc(4px + var(--level, .3) * 8px) color-mix(in srgb, var(--tint, var(--ember)) 85%, #ffd9a0);
+    background: linear-gradient(180deg, #ffe0a8, #ff8c46 55%, #ff5a3c);
+    box-shadow: 0 0 calc(5px + var(--level, .3) * 10px) #ff8c46;
   }
   .art-crest-ember {
     display: block;
     width: calc(18% + var(--level, .3) * 82%);
-    height: 2px;
+    height: 3px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--tint, var(--ember)) 94%, #ffd9a0);
-    box-shadow: 0 0 calc(4px + var(--level, .3) * 12px) color-mix(in srgb, var(--tint, var(--ember)) 78%, transparent);
+    background: linear-gradient(90deg, #ff5a3c, #ffd9a0);
+    box-shadow: 0 0 calc(7px + var(--level, .3) * 18px) #ff8c46;
   }
   /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
   .art-fold {
@@ -359,13 +363,20 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.35em;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 60%, #d4a45a);
+    color: #ffe0b0;
     text-transform: uppercase;
-    padding-top: 8px;
+    min-height: 34px;
+    padding: 6px 18px;
+    border: 2px solid color-mix(in srgb, #ffd9a0 78%, #ff8c46);
+    background: linear-gradient(90deg,
+      color-mix(in srgb, #ff8c46 24%, transparent),
+      color-mix(in srgb, #ffd9a0 34%, rgba(20, 10, 12, 0.78)),
+      color-mix(in srgb, #ff8c46 24%, transparent));
+    box-shadow: 0 0 calc(5px + var(--level, .3) * 12px) color-mix(in srgb, #ff8c46 32%, transparent);
   }
   .art-motif {
-    width: 20px;
-    height: 20px;
+    width: 26px;
+    height: 26px;
     flex: none;
     color: color-mix(in srgb, var(--tint, var(--ember)) 94%, #ffd9a0);
     filter: drop-shadow(0 0 calc(3px + var(--level, 0.3) * 9px) color-mix(in srgb, var(--tint, var(--ember)) 70%, transparent));

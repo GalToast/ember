@@ -44,7 +44,6 @@
   <div class="bleed" aria-hidden="true">
     <DeckWatermark deck={card.deck} />
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
-    <span class="fold" aria-hidden="true"></span>
   </div>
   <div class="sheet glass">
     <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
@@ -63,19 +62,10 @@
   .bleed { position: absolute; inset: 0; overflow: hidden; }
   /* Corner fold from the v3/v4 card lab: a deck-tinted triangle that makes the card read as
      an object with a turned edge, not a flat rectangle. Inert under reduced motion. */
-  /* Quiet 44px turned corner behind the sheet (r10 best-of): the 58px multi-stop
-     corner read as a striped artifact; this subtle crease kept object=2/2 in r10. */
-  .fold {
-    position: absolute; right: 0; bottom: 0; width: 44px; height: 44px;
-    background: linear-gradient(135deg, transparent 50%,
-      color-mix(in srgb, var(--tint, var(--ember)) 78%, #ffd9a0) 50%);
-    border-bottom-right-radius: var(--r-lg);
-    box-shadow: -4px -4px 14px -6px rgba(0, 0, 0, 0.7),
-      inset 1px 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 40%, transparent);
-    opacity: 0.96;
-    z-index: 2;
-    pointer-events: none;
-  }
+  /* r16: retired the corner fold — Qwen4 read every triangle/circle variant as a
+     'stray artifact / cropped placeholder'. Material weight now comes from the sheet's
+     embossed bevel and the card body's woven grain, not a decorative corner blob. */
+  .fold { display: none; }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
      as placeholder"). The element stays in the DOM (card-fit journey pins its band geometry and
@@ -98,11 +88,12 @@
       var(--bg);
     border: 1px solid var(--edge-strong);
     backdrop-filter: none;
-    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42),
-      0 -1px 0 color-mix(in srgb, var(--tint, var(--ember)) 34%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--tint, var(--ember)) 44%, #ffd9a0),
-      inset 0 0 28px -14px color-mix(in srgb, var(--tint, var(--ember)) 38%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 26%, transparent);
+    /* Embossed material sheet: 2px foil bevel + deck-tinted rim + soft interior emboss. */
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.52),
+      0 -2px 0 color-mix(in srgb, var(--tint, var(--ember)) 46%, transparent),
+      inset 0 2px 0 color-mix(in srgb, var(--tint, var(--ember)) 58%, #ffd9a0),
+      inset 0 0 32px -12px color-mix(in srgb, var(--tint, var(--ember)) 44%, transparent),
+      inset 0 0 0 2px color-mix(in srgb, var(--tint, var(--ember)) 38%, transparent);
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

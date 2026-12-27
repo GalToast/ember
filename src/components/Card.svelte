@@ -404,10 +404,12 @@
        where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      radial-gradient(90% 70% at 50% 100%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-b, 10%), transparent), transparent 74%),
-      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
+      radial-gradient(90% 70% at 50% 100%, color-mix(in srgb, #ff8c46 calc(6% + var(--heat-a, 14%) * 1.2), transparent), transparent 74%),
+      repeating-linear-gradient(112deg, rgba(255, 217, 160, 0.032) 0 2px, transparent 2px 6px),
+      radial-gradient(circle, rgba(255, 217, 160, 0.08) 0 1px, transparent 1.5px),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)),
       var(--glass-strong);
+    background-size: auto, auto, auto, 9px 9px, auto;
     /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
        card's edge; a second hard border and the top hairline made it read as stacked
        outlines. */
