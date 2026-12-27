@@ -1176,7 +1176,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
   .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-family: var(--font-display); font-variant: small-caps; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
+  .turn-ind { font-family: var(--font-display); font-variant: small-caps; text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   .turn-ind.a { color: var(--p1); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.b { color: var(--p2); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
