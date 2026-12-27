@@ -84,7 +84,7 @@
     gap: 16px;
     padding: clamp(24px, 5vmin, 40px);
     border-radius: var(--r-md, 20px);
-    background: color-mix(in srgb, var(--bg-2) 78%, transparent); /* the mood shapes must not read through the text */
+    background: #150e09; /* opaque matte paper/ink — no translucency, no frosted glass */
     border: 1px solid var(--edge);
     text-align: center;
   }
