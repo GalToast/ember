@@ -27,6 +27,9 @@
 
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
+  /* v12/v19 10/10 lab: three authored engraved plates (202/301/594 paths) layered over the
+     staged frame so heat transforms the artwork itself. Pure (level). */
+  const plateTier = $derived(level <= 4 ? 2 : level <= 7 ? 6 : 9);
 
   // Owner ruling 2026-12-25: keeper frames serve BOTH APK and PWA (supersedes board 5864).
   // `artUrl` resolves lazily per card via the build's @art-manifest (dist/art static files in PWA,
@@ -124,6 +127,7 @@
         onpointerleave={resetTilt}
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <img class="heat-engraving" src="/deck-faces/authored-curious-v12-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
           {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
         </span>
@@ -152,6 +156,9 @@
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
+  .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
+    mix-blend-mode: screen; pointer-events: none; }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
