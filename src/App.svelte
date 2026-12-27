@@ -1140,6 +1140,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--tint, var(--ember)) 12%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
   }
   .stage.stage-mode :global(.plate-mark) { filter: none; }
+  /* Matte debossed ink stamp instead of a glowing orange pill in stage mode. */
+  .stage.stage-mode :global(.badge-badge) {
+    background: var(--stock-ink);
+    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
+    border-radius: 2px;
+    color: var(--ember-soft);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }

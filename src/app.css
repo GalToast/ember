@@ -110,7 +110,8 @@ body::after {
   inset: 0;
   pointer-events: none;
   opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-image: url('./textures/paper-soft.webp');
+  background-size: 160px 160px;
   z-index: 9999;
 }
 
@@ -123,6 +124,10 @@ body::after {
   transition: background 1.5s ease;
 }
 
+#app:has(.stage.stage-mode) {
+  /* Full-bleed espresso felt tabletop in stage mode — no blue letterbox band. */
+  background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
+}
 #app {
   height: 100dvh;
   display: flex;
