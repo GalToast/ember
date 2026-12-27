@@ -10,6 +10,8 @@ they were read. A message decays; this file is regenerated from measured facts a
 
 ## State now — 2026-12-27 (measured, `540229a`)
 
+- `9cbf746` #480 back-guard landed (cherry-picked clean onto cb37616): Android BACK pauses a live night via Capacitor backButton guard (no exit) + Setup DECK_META deckSummary type-fix + AGP pin 8.13.2. Gates: check 0 errors, 129/129 unit suites, pre-push unit-list+diff-check ok; deploy-on-push. Device hardware BACK walk still owed (install policy: versionCode 2902 vs debug 2800 / sig mismatch).
+
 - `origin/master` `44efe4f` + `540229a`: physical-tabletop 11/10 shell composed with cardcraft-10 (zero conflicts). Matte cardstock tokens (`--paper`, `--stock-deep`, `--stock-ink`), no `backdrop-filter` in shell surfaces, matte press-mark CTAs, square hardware icon tabs, matte dock rail, "Made for <a> & <b>" keepsake dedication on the age gate.
 - Cards: **1,820 across 8 decks** (spark 100, closer 100, slowburn 100, afterdark 150, curious 150, inferno 200, extreme 620, mindfuck 400).
 - Gates at `540229a`: `npm run build` + chunk budgets PASS (index 209,367/209,400 B, CSS 212,511/213,600 B) · `npm test` 129/129 · `npm run check` 0 errors / 0 new · `npm run lint` PASS · `check:svelte` 0/0 · all journeys PASS.
