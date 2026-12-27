@@ -38,13 +38,14 @@
   --bg-2: #120c18;
   /* Matte cardstock tokens (11/10 physical tabletop): opaque stock, never frosted glass.
      Derived from the existing palette so no new accent colour is invented (palette contract).
-     --paper was previously an undefined fallback in Card.svelte / CardArt.svelte. */
-  --paper: color-mix(in srgb, var(--bg) 92%, var(--gold));
+     Named --shell-stock (not --paper) because Card.svelte sets --paper inline to
+     light bone cardstock; a shared name would make shell fades turn white. */
+  --shell-stock: color-mix(in srgb, var(--bg) 92%, var(--gold));
   --stock-deep: color-mix(in srgb, var(--bg) 95%, var(--gold));
   --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
-  --glass: var(--paper);
+  --glass: var(--shell-stock);
   --scrim: rgba(8, 6, 5, 0.55);
-  --glass-strong: var(--paper);
+  --glass-strong: var(--shell-stock);
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
   --ink: #f3f0fa;
@@ -148,7 +149,7 @@ body::after {
 /* Physical-tabletop 11/10: translucent blur read as a mobile app skin under the
    strict jury. Same class name, opaque pressed cardstock, no backdrop-filter. */
 .glass {
-  background: var(--paper);
+  background: var(--shell-stock);
   border: 1px solid var(--edge);
   border-radius: var(--r-md);
   box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.08), 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -198,7 +199,7 @@ h1[tabindex='-1']:focus { outline: none; }
 }
 
 .btn-ghost {
-  background: var(--paper);
+  background: var(--shell-stock);
   border: 1px solid var(--edge);
   color: var(--ink);
 }
@@ -206,7 +207,7 @@ h1[tabindex='-1']:focus { outline: none; }
 .chip {
   padding: 11px 20px;
   border-radius: 8px;
-  background: var(--paper);
+  background: var(--shell-stock);
   border: 1px solid var(--edge);
   font-size: clamp(13px, 1.7vmin, 16px);
   color: var(--ink-dim);
@@ -221,7 +222,7 @@ h1[tabindex='-1']:focus { outline: none; }
 }
 
 input[type='text'] {
-  background: var(--paper);
+  background: var(--shell-stock);
   border: 1px solid var(--edge);
   border-radius: var(--r-sm);
   padding: 14px 18px;

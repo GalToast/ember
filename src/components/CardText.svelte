@@ -126,7 +126,7 @@
     pointer-events: none;
     /* Match the printed ink sheet, not --bg: a 40px pure-black fade blacked out
        the last prompt line (cardcraft jury: "text fading into the dark gradient"). */
-    background: linear-gradient(to top, color-mix(in srgb, var(--paper) 96%, var(--bg)), transparent);
+    background: linear-gradient(to top, var(--shell-stock), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
@@ -178,7 +178,7 @@
     bottom: 0; left: 0; right: 0;
     height: 18px;
     pointer-events: none;
-    background: linear-gradient(to top, color-mix(in srgb, var(--paper) 96%, var(--bg)), transparent);
+    background: linear-gradient(to top, var(--shell-stock), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
