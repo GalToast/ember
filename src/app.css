@@ -149,7 +149,10 @@ body::after {
 /* Physical-tabletop 11/10: translucent blur read as a mobile app skin under the
    strict jury. Same class name, opaque pressed cardstock, no backdrop-filter. */
 .glass {
-  background: var(--shell-stock);
+  background-color: var(--shell-stock);
+  background-image: url('./textures/paper-soft.webp');
+  background-size: 110px 110px;
+  background-blend-mode: soft-light;
   border: 1px solid var(--edge);
   border-radius: var(--r-md);
   box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.08), 0 4px 16px rgba(0, 0, 0, 0.45);

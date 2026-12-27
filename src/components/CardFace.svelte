@@ -89,13 +89,18 @@
        card, with a gilded top rule and pressed bevel — not a floating app dialog slab. */
     background: radial-gradient(120% 62% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
-      repeating-linear-gradient(112deg, rgba(255,240,210,.012) 0 1px, transparent 1px 5px),
       linear-gradient(180deg, #1b1113, #120b0d);
     border: 0;
     border-top: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4);
     border-radius: 0;
     backdrop-filter: none;
     box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
+  }
+  /* Brushed-foil grain pressed into the gilded top rule (raster map, soft-light). */
+  .sheet::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 2px; pointer-events: none;
+    background: url('../textures/foil-brushed.webp') center / 120px 120px;
+    mix-blend-mode: soft-light; opacity: .85;
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

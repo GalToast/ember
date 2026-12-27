@@ -277,10 +277,10 @@
   /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
   /* Printed-plate finish: genuine fractal paper tooth + warm vignette, NO digital scanlines. */
   .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"),
+    background-image: url('../textures/paper-rag.webp'),
       radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
-    background-size: 256px 256px, 100% 100%;
-    opacity: .18; mix-blend-mode: multiply; }
+    background-size: 180px 180px, 100% 100%;
+    opacity: .22; mix-blend-mode: multiply; }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }

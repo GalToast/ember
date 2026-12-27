@@ -53,11 +53,10 @@
     place-items: center;
     padding: 24px;
     padding-bottom: clamp(24px, 9vmin, 110px); /* optical centre, not dead centre */
-    /* Matte linen/felt tabletop: fine woven grain, no emissive glow, no anime backdrop. */
-    background:
-      repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 1.4%, transparent) 0 1px, transparent 1px 4px),
-      repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 1%, transparent) 0 1px, transparent 1px 4px),
-      var(--bg);
+    /* Matte espresso felt tabletop: raster fibre map, no emissive glow, no anime backdrop. */
+    background: url('../textures/felt-espresso.webp'), var(--bg);
+    background-size: 420px 420px, auto;
+    background-blend-mode: soft-light, normal;
   }
   /* Two literal flat printed card backs lying on the felt — no blur, no glow, no float. */
   .mood {
@@ -105,7 +104,10 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 1%, transparent) 0 1px, transparent 1px 3px);
+    background: url('../textures/paper-soft.webp');
+    background-size: 110px 110px;
+    opacity: .4;
+    mix-blend-mode: soft-light;
   }
   .mark { width: 34px; height: 41px; margin: 0 auto -4px; }
   .brand {

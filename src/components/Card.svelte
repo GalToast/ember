@@ -423,19 +423,19 @@
       repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
     box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120,70,40,.14);
   }
-  /* Real paper tooth across the whole bone cardstock: feTurbulence fractal grain in
-     multiply, so the surface reads as printed stock instead of a flat gradient. */
-  .card.bone::before {
+  /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre map
+     in soft-light, replacing the synthetic feTurbulence SVG. */
+  .card::before {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    opacity: .14;
+    opacity: .32;
     mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-    background-size: 220px 220px;
+    background-image: url('../textures/paper-rag.webp');
+    background-size: 180px 180px;
   }
   .card.ink {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
