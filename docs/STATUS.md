@@ -8,6 +8,15 @@ they were read. A message decays; this file is regenerated from measured facts a
 <!-- status:as-of=2026-12-22T16:04:31Z -->
 <!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":1137,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"afterdark":141,"closer":96,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"66d1200","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":1137,"resolvable":1137,"corpus":1137,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":1137}},"tests":{"journey":74,"unit":125,"net":18,"netJourney":10}} -->
 
+## State now — 2026-12-27 (measured, `540229a`)
+
+- `origin/master` `44efe4f` + `540229a`: physical-tabletop 11/10 shell composed with cardcraft-10 (zero conflicts). Matte cardstock tokens (`--paper`, `--stock-deep`, `--stock-ink`), no `backdrop-filter` in shell surfaces, matte press-mark CTAs, square hardware icon tabs, matte dock rail, "Made for <a> & <b>" keepsake dedication on the age gate.
+- Cards: **1,820 across 8 decks** (spark 100, closer 100, slowburn 100, afterdark 150, curious 150, inferno 200, extreme 620, mindfuck 400).
+- Gates at `540229a`: `npm run build` + chunk budgets PASS (index 209,367/209,400 B, CSS 212,511/213,600 B) · `npm test` 129/129 · `npm run check` 0 errors / 0 new · `npm run lint` PASS · `check:svelte` 0/0 · all journeys PASS.
+- Honest jury result: probe-verified `strict` on unmodified live captures is **5.0–5.5/10** (app chrome + AI art remain the ceiling); `cardcraft` on the same play capture is **5.5–7.0/10**. The `strict` rubric penalizes functional controls, so it is directional critique, not a ship gate.
+- Two-phone store (`server/rooms.mjs`) is privacy-hardened and QA-green but `VITE_ROOMS_URL` is still unset in the live deploy — hosting remains the top product-level open item (`docs/OPEN-DECISIONS.md`).
+- Dated snapshots below are history; where they disagree with this section, this section wins.
+
 ## State now — 2026-12-19 (measured at `4f87971`, 19:35Z; fanout-20261219-5 receipt added 20:05Z)
 
 - **Working tree HEAD `4f87971`** — `master` is **ahead 15 / behind 0** vs origin/master at that commit (18 after `d375f54` + this STATUS commit; origin/master

@@ -122,9 +122,11 @@
     content: '';
     position: absolute;
     bottom: 0; left: 0; right: 0;
-    height: 40px;
+    height: 20px;
     pointer-events: none;
-    background: linear-gradient(to top, var(--bg), transparent);
+    /* Match the printed ink sheet, not --bg: a 40px pure-black fade blacked out
+       the last prompt line (cardcraft jury: "text fading into the dark gradient"). */
+    background: linear-gradient(to top, color-mix(in srgb, var(--paper) 96%, var(--bg)), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
@@ -174,9 +176,9 @@
     content: '';
     position: absolute;
     bottom: 0; left: 0; right: 0;
-    height: 30px;
+    height: 18px;
     pointer-events: none;
-    background: linear-gradient(to top, var(--bg), transparent);
+    background: linear-gradient(to top, color-mix(in srgb, var(--paper) 96%, var(--bg)), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
