@@ -23,6 +23,7 @@
   import type { DeckId } from '../lib/schema';
   import DeckPlate from './DeckPlate.svelte';
   import { artUrl } from '../lib/art';
+  import { DECK_MOTIFS } from '../lib/deck-motifs';
 
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
@@ -109,7 +110,7 @@
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
-  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged">
+  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" style="--level:{level / 10}">
     <div class="art-flip">
       <button
         type="button"
@@ -126,13 +127,14 @@
         <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
           {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
         </span>
+        <span class="art-fold" aria-hidden="true"></span>
         <span class="art-shine" aria-hidden="true"></span>
         {#each embers as e}
           <span class="art-ember" aria-hidden="true" style="--x:{e.x}%;--dur:{e.dur}s;--delay:{e.delay}s"></span>
         {/each}
       </button>
     </div>
-    <div class="art-eyebrow" data-testid="card-art-eyebrow">{eyebrow}</div>
+    <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} /></svg>{eyebrow}</div>
     <dialog
       bind:this={stageEl}
       class="art-stage"
@@ -146,7 +148,7 @@
     </dialog>
   </div>
 {:else}
-  <!-- Card-face v4 (Qwen4 local-vision grade 6/10, composition=0 "empty upper panel"): the authored DeckPlate replaces BOTH the subtle AdultMotion and the decksk strip with one focal object — deck mark + name + expressive heat pips — so every art-less deck reads as a crafted card, never a flat void. Pure (deck, level). -->
+  <!-- Card-face v4 (Qwen4 local-vision grade 6/10, composition=0 "empty upper panel"): the authored DeckPlate replaces BOTH the subtle AdultMotion and the decksk strip with one focal object ï¿½ deck mark + name + expressive heat pips ï¿½ so every art-less deck reads as a crafted card, never a flat void. Pure (deck, level). -->
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
@@ -205,6 +207,11 @@
     border-radius: 16px;
     overflow: hidden;
     background: #0a0609;
+    /* Crafted frame material: deck-tinted rim glow + inset weight, not a flat rectangle. */
+    box-shadow:
+      0 12px 30px -14px color-mix(in srgb, var(--tint, var(--ember)) 58%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 36%, transparent),
+      inset 0 0 22px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
     transition: transform 0.18s ease-out;
@@ -228,24 +235,43 @@
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
+  /* One stamped heat meter on the frame: high-contrast pips on a tinted backing, so the
+     level reads at a glance instead of floating as an unlabeled dot strip. */
   .art-pips {
     position: absolute;
-    top: 12px;
-    left: 14px;
+    top: 10px;
+    left: 12px;
     display: flex;
-    gap: 6px;
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: rgba(12, 8, 10, 0.72);
+    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) 48%, transparent);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
     z-index: 3;
     pointer-events: none;
   }
   .art-pips i {
-    width: 11px;
-    height: 11px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.22);
   }
   .art-pips i.on {
-    background: #ff8c46;
-    box-shadow: 0 0 9px #ff8c46;
+    background: color-mix(in srgb, var(--tint, var(--ember)) 78%, #ffd9a0);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 85%, #ffd9a0);
+  }
+  /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
+  .art-fold {
+    position: absolute;
+    right: 0; bottom: 0;
+    width: 26px; height: 26px;
+    background: linear-gradient(135deg, transparent 50%,
+      color-mix(in srgb, var(--tint, var(--ember)) 62%, #ffd9a0) 50%);
+    border-bottom-right-radius: 14px;
+    opacity: 0.9;
+    pointer-events: none;
+    z-index: 3;
   }
   .art-shine {
     position: absolute;
@@ -276,16 +302,39 @@
   /* UX rescue 2026-12-25: with Option 3's floating sheet, an eyebrow below the art
      landed right on top of the meta/prompt and read as a collision. Place the deck
      label above the art frame as an intentional gold caption instead. */
+  /* Deck identity: the shared deck motif engraved beside the eyebrow, deck-tinted and
+     heat-reactive â€” a signature mark rather than a generic three-dot caption. */
   .art-eyebrow {
     order: -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     text-align: center;
     font-family: sans-serif;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.35em;
-    color: #d4a45a;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 60%, #d4a45a);
     text-transform: uppercase;
     padding-top: 8px;
+  }
+  .art-motif {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--tint, var(--ember));
+    filter: drop-shadow(0 0 calc(2px + var(--level, 0.3) * 6px) color-mix(in srgb, var(--tint, var(--ember)) 60%, transparent));
+  }
+  /* Etched material band closing the space between the art frame and the floating sheet. */
+  .art-treatment::after {
+    content: "";
+    display: block;
+    height: 1px;
+    width: 78%;
+    margin: 2px auto 0;
+    background: linear-gradient(90deg, transparent,
+      color-mix(in srgb, var(--tint, var(--ember)) 55%, transparent), transparent);
   }
   /* fullscreen/TV stage: a native dialog rides the top layer, so it escapes the
      card's overflow/backdrop-filter containing block instead of clipping to the card */

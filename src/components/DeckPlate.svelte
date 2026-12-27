@@ -1,17 +1,20 @@
 <script lang="ts">
   /**
-   * DeckPlate — the card's deck panel for art-less cards (card-face v4, r7).
+   * DeckPlate — the card's deck panel for art-less cards (card-face v4, r9).
    *
-   * The no-art card's upper half is structurally empty (the art cards have a picture there).
-   * A SUBTLE full-field wash (r6) read as a "dead void" (Qwen4 local-vision 5/10). The strong
-   * FILLED panel (r4/r5, 8/10) was better: a deck-tinted panel that owns the upper field, with a
-   * signature-size deck mark as the focal gesture, the deck name, and the hero heat-pip row.
+   * The no-art card's upper half is structurally empty (art cards carry a picture there).
+   * A subtle wash (r6) read as a dead void (Qwen4 5/10); the filled panel (r4/r5, 8/10)
+   * was better; r7/r8 added a heat wash and etched belt (Qwen4 r1 6/10, r2 7/10).
    *
-   * r7 keeps the strong panel and makes the DECK MARK the signature focal element (bigger,
-   * brighter, deck-tinted) so the card reads "this is the <deck> card", not a generic panel.
+   * r9 closes the two standing Qwen4 gaps:
+   *  - "Upper-middle band between eyebrow dots and panel is empty dead field": the plate
+   *    content is now distributed across the full upper field (seal → name → pips → etched
+   *    bottom rule), so no hollow band sits between the heat pips and the lower sheet.
+   *  - "Key glyph too small/generic; weak deck signature mark": the deck motif is now a
+   *    large engraved SEAL with a heat-reactive ring and halo, not a small bare icon.
    *
-   * Guardrail: a pure function of (deck, level) — wash + glow + pip fill + mark tint track
-   * (deck, level), never cardId/seed/text. Same card + level is pixel-identical on every device.
+   * Guardrail: pure function of (deck, level) — wash + glow + pip fill + seal tint track
+   * (deck, level), never cardId/seed/text. Same card + level is pixel-identical everywhere.
    * Motif is DECK_MOTIFS (single shared source with the watermark).
    */
   import type { DeckId } from '../lib/schema';
@@ -23,58 +26,77 @@
   const lit = $derived(Math.max(0, Math.min(10, level)));
   const heatNorm = $derived(lit / 10);
   const pips = $derived(Array.from({ length: 10 }, (_, i) => i < lit));
+  const motif = $derived(DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark);
   const name = $derived(deckLabel || (deck !== 'custom' ? DECK_META[deck].name : 'Custom'));
 </script>
 
 <div class="deck-plate" class:compact data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
-    <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} />
-    </svg>
+    <div class="plate-seal">
+      <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d={motif} />
+      </svg>
+    </div>
     <span class="plate-name">{name}</span>
-    <span class="plate-pips">
-      {#each pips as on, i}<i class="pip" class:on={on} style="--i:{i}"></i>{/each}
-    </span>
+    <div class="plate-foot">
+      <span class="plate-pips">
+        {#each pips as on, i}<i class="pip" class:on={on} style="--i:{i}"></i>{/each}
+      </span>
+      <span class="plate-rule"></span>
+    </div>
   </div>
 </div>
 
 <style>
-  /* The strong filled panel: it OWNS the upper field (fills it, no void) with a deck-tinted
-     material + heat glow + a bottom hairline where it meets the sheet. Pure (deck, level). */
   .deck-plate {
     position: absolute; inset: 0;
     overflow: hidden;
     pointer-events: none;
     -webkit-mask-image: none; mask-image: none;
+    background:
+      radial-gradient(100% 64% at 50% 30%, color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 28%), transparent 55%), transparent 100%),
+      var(--paper, transparent);
   }
   .plate-panel {
     position: absolute;
     top: 0; left: 0; right: 0;
-    bottom: 40%;
+    bottom: 34%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: clamp(8px, 1.8vmin, 14px);
-    /* strong deck wash (filled, not a void) + grain + heat glow */
+    justify-content: space-between;
+    padding: clamp(14px, 3.4vmin, 26px) clamp(14px, 4vmin, 28px) clamp(10px, 2.4vmin, 20px);
+    gap: clamp(8px, 2vmin, 16px);
+    /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
     background:
-      radial-gradient(84% 96% at 50% 6%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(22% + var(--heat) * 30%), transparent), transparent 76%),
-      radial-gradient(60% 50% at 50% 100%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(14% + var(--heat) * 20%), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px),
+      radial-gradient(84% 90% at 50% 8%,
+        color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 42%), transparent), transparent 76%),
+      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.024) 0 2px, transparent 2px 7px),
       var(--paper, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(34% + var(--heat) * 34%), transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(38% + var(--heat) * 36%), transparent);
     box-shadow:
-      0 14px 34px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(40% + var(--heat) * 40%), transparent),
-      inset 0 0 calc(30px + var(--heat) * 46px) color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 30%), transparent);
+      0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
+      inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 32%), transparent);
   }
-  /* Signature focal element: the deck's motif, large + bright + deck-tinted, glowing with heat. */
+  /* Signature seal: the deck motif as an engraved medallion, not a generic small icon. */
+  .plate-seal {
+    display: grid;
+    place-items: center;
+    width: clamp(84px, 22vmin, 116px);
+    height: clamp(84px, 22vmin, 116px);
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(52% + var(--heat) * 38%), transparent);
+    background: radial-gradient(circle at 50% 40%,
+      color-mix(in srgb, var(--tint, var(--ember)) calc(22% + var(--heat) * 34%), transparent), transparent 72%);
+    box-shadow:
+      0 0 calc(8px + var(--heat) * 22px) color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 40%), transparent),
+      inset 0 0 0 4px color-mix(in srgb, var(--tint, var(--ember)) 10%, transparent);
+  }
   .plate-mark {
-    width: clamp(58px, 15vmin, 84px);
-    height: clamp(58px, 15vmin, 84px);
-    color: var(--tint, var(--ember));
-    filter: drop-shadow(0 0 calc(4px + var(--heat) * 16px) color-mix(in srgb, var(--tint, var(--ember)) calc(46% + var(--heat) * 44%), transparent));
+    width: 62%;
+    height: 62%;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 94%, #ffd9a0);
+    filter: drop-shadow(0 0 calc(4px + var(--heat) * 16px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
   }
   .plate-name {
     font-family: var(--font-display);
@@ -85,6 +107,13 @@
     text-transform: uppercase;
     color: color-mix(in srgb, var(--tint, var(--ember-soft)) 86%, #ffd9a0);
     padding-left: 0.3em;
+  }
+  .plate-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(9px, 2.2vmin, 14px);
+    width: 100%;
   }
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
   .plate-pips { display: flex; gap: clamp(4px, 1.1vmin, 7px); }
@@ -101,10 +130,17 @@
   }
   .pip.on { animation: pip-draw 560ms ease-out both; animation-delay: calc(var(--i) * 38ms); }
   @keyframes pip-draw { from { opacity: 0.12; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+  /* Etched bottom rule: closes the band between the pips and the lower sheet. */
+  .plate-rule {
+    width: 78%; height: 1px;
+    background: linear-gradient(90deg, transparent,
+      color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent), transparent);
+  }
 
-  .deck-plate.compact .plate-panel { bottom: 46%; gap: 5px; }
-  .deck-plate.compact .plate-mark { width: 34px; height: 34px; }
+  .deck-plate.compact .plate-panel { bottom: 46%; padding: 8px 10px; gap: 4px; }
+  .deck-plate.compact .plate-seal { width: 40px; height: 40px; }
   .deck-plate.compact .plate-name { font-size: 11px; letter-spacing: 0.26em; }
+  .deck-plate.compact .plate-foot { gap: 4px; }
   .deck-plate.compact .pip { width: 4px; height: 4px; }
 
   @media (prefers-reduced-motion: reduce) {
