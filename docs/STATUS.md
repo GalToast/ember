@@ -7,7 +7,14 @@ they were read. A message decays; this file is meant to be updated.
 Update it at the end of any session that changes behaviour. One line per change, newest first, with the
 commit sha — that is all it needs to be.
 
-## State now — 2026-12-15 (measured, ef1b)
+## State now — 2026-12-27 (measured, 9cbf746)
+
+- `9cbf746` #480 back-guard landed on master (cherry-picked clean onto cb37616): Android BACK pauses a live night via Capacitor backButton guard (no exit) + Setup DECK_META deckSummary type-fix + AGP pin 8.13.2. Gates: check errors=0, 129/129 unit suites, pre-push unit-list+diff-check ok; deploy-on-push. Device hardware BACK walk still owed (install policy: versionCode 2902 vs debug 2800 / sig mismatch on attached devices).
+- `c06fc09` physical-tabletop shell merged into hero; all surfaces verified physical; build green.
+- Art ~7/10 on existing corpus (owner regen call pending); painterly lever proven + banked (C:/tmp/ember-10/PAINTERLY-RECIPE.md).
+- Independent sign-off: graders dead; owner eye is the live gate.
+
+## Snapshot — 2026-12-15 (ef1b, history)
 
 - Gate + master both at `1b5ecf3` (0 commits apart). Live site serves the current tree (deploy run for
   `1b5ecf3` completed; hash read at the time: see board #8364).
