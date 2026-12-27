@@ -242,8 +242,14 @@
     margin-inline: auto;
     display: block;
     object-fit: contain;
+    filter: sepia(.14) contrast(1.06) saturate(.94);
     animation: art-kenburns 12s ease-in-out infinite alternate;
   }
+  /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
+  .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
+    background: repeating-linear-gradient(92deg, rgba(60,32,16,.04) 0 1px, transparent 1px 6px),
+      radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.24) 100%);
+    mix-blend-mode:multiply; }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
@@ -257,22 +263,14 @@
     gap: 5px;
     padding: 6px 8px;
     border-radius: 999px;
-    background: rgba(12, 8, 10, 0.72);
-    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) 48%, transparent);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    background: rgba(38, 20, 12, 0.82);
+    border: 1px solid #c99a5a;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,232,188,.16);
     z-index: 3;
     pointer-events: none;
   }
-  .art-pips i {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.22);
-  }
-  .art-pips i.on {
-    background: color-mix(in srgb, var(--tint, var(--ember)) 78%, #ffd9a0);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 85%, #ffd9a0);
-  }
+  .art-pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(36,16,8,.4); box-shadow: inset 0 0 0 1px rgba(201,154,90,.4); }
+  .art-pips i.on { background: radial-gradient(circle at 35% 30%,#ffe1a4,#b54318 60%,#3a1208); box-shadow: 0 0 4px rgba(255,154,60,.5); }
   /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
   .art-fold {
     position: absolute;

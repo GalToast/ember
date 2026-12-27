@@ -60,7 +60,9 @@
      The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
      its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
      kind of card; rim + hairline = which deck. */
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
+  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.8vmin, 15px);
+    font-weight: 700; letter-spacing: 0.14em; color: var(--ink);
+    text-shadow: 0 1px 0 rgba(255,248,232,.16), 0 0 10px rgba(255,150,60,.18); }
   .meta {
     display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
     white-space: nowrap;
