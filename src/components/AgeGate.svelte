@@ -84,7 +84,7 @@
     gap: 16px;
     padding: clamp(24px, 5vmin, 40px);
     border-radius: var(--r-md, 20px);
-    background: color-mix(in srgb, var(--bg-2) 78%, transparent); /* the mood shapes must not read through the text */
+    background: #150e09; /* opaque matte paper/ink — no translucency, no frosted glass */
     border: 1px solid var(--edge);
     text-align: center;
   }
@@ -119,7 +119,7 @@
     color: var(--ember);
   }
   h1 { margin: 0; font-size: clamp(26px, 6vmin, 36px); }
-  p { margin: 0; line-height: 1.4; }
+  p { margin: 0; line-height: 1.4; font-family: var(--font-display, Georgia, serif); }
   /* 2026-12-20 entry pass: tagline is the tone-setter (D7/D9), the gate copy
      stays exactly as approved (0667 item 2) and the CTA joins the serif identity
      instead of reading as a generic gradient capsule. */
@@ -139,6 +139,8 @@
     color: var(--bg);
     font-weight: 700;
     letter-spacing: 0.02em;
+    /* emboss press-mark */
+    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .age-primary:hover { background: var(--ember); }
   /* editorial separator: hairline rules meeting a small ember diamond */

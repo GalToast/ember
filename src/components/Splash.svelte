@@ -69,11 +69,11 @@
   .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); animation: breathe 7s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   p {
+    font-family: var(--font-display, Georgia, serif);
     font-size: clamp(16px, 2.3vmin, 22px);
     line-height: 1.55;
     color: var(--ink-dim);
     max-width: 46ch;
-    text-wrap: balance;
   }
   p em { color: var(--ember-soft); font-style: normal; font-weight: 700; }
 
@@ -83,7 +83,7 @@
     position: relative;
     width: min(78vw, 380px); min-height: 92px; padding: 18px 22px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--edge-strong);
+    border-radius: var(--r-md); background: #1a110a; border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
     color: var(--ink); cursor: pointer; touch-action: manipulation;
   }
   .sample::before {
@@ -105,9 +105,10 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--ember) 86%, var(--bg));
     color: var(--bg);
-    box-shadow: none;
+    /* emboss press-mark */
+    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-  .ember-cta:hover { background: var(--ember); transform: none; box-shadow: 0 10px 30px color-mix(in srgb, var(--ember) 25%, transparent); }
+  .ember-cta:hover { background: var(--ember); transform: none; box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.2), inset 0 -3px 0 rgba(60, 20, 5, 0.35); }
   .sample-text { font-size: clamp(15px, 2.2vmin, 19px); line-height: 1.45; }
   /* 2026-12-20: the taste-card actually turns over instead of swapping text */
   .sample.flipped .sample-text { animation: flip-in 0.5s ease; }
