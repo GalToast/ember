@@ -139,7 +139,7 @@
     color: var(--bg);
     font-weight: 700;
     letter-spacing: 0.02em;
-    /* embossed/debossed press mark (physical-tabletop) */
+    /* emboss press-mark */
     box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .age-primary:hover { background: var(--ember); }

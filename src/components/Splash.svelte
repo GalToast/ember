@@ -74,7 +74,6 @@
     line-height: 1.55;
     color: var(--ink-dim);
     max-width: 46ch;
-    text-wrap: balance;
   }
   p em { color: var(--ember-soft); font-style: normal; font-weight: 700; }
 
@@ -106,7 +105,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--ember) 86%, var(--bg));
     color: var(--bg);
-    /* embossed/debossed press mark (physical-tabletop) */
+    /* emboss press-mark */
     box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .ember-cta:hover { background: var(--ember); transform: none; box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.2), inset 0 -3px 0 rgba(60, 20, 5, 0.35); }
