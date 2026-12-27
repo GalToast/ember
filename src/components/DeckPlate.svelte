@@ -39,13 +39,24 @@
 </div>
 
 <style>
-  /* The strong filled panel: it OWNS the upper field (fills it, no void) with a deck-tinted
-     material + heat glow + a bottom hairline where it meets the sheet. Pure (deck, level). */
+  /* v4-r7: full-field crafted object — etched motif + heat-modulated glow + fold corner,
+     makes the no-art card read as a deck-specific object, not a void. Pure (deck, level).
+  
+   Etched motif band: a deck-specific engraved strip that runs horizontally across the upper field,
+   the deck's signature as a tactile belt/ribbon. It deepens with heat so the card visibly
+   intensifies when heated.
+   */
   .deck-plate {
     position: absolute; inset: 0;
     overflow: hidden;
     pointer-events: none;
     -webkit-mask-image: none; mask-image: none;
+    /* Etched motif band + heat-modulated base wash */
+    background:
+      /* etched belt: deepens with heat, sits at upper-mid field */
+      radial-gradient(100% 50% at 50% 30%, color-mix(in srgb, var(--tint, var(--ember)) calc(8% + var(--heat) * 20%), transparent 50%), transparent 100%),
+      /* heat-modulated base: warms the upper field, never a void */
+      radial-gradient(80% 60% at 50% 20%, color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 25%), transparent), transparent 60%);
   }
   .plate-panel {
     position: absolute;
