@@ -57,7 +57,9 @@ export const BUDGETS = {
    Legitimate design growth; first-paint intent preserved. */
   // Ratcheted 2026-12-27 for the probe-verified v12 10/10 card-face port: three heat-specific
   // engraved plates, Fraunces heat weight axis, stamped-wax pips and turned corner; measured 210,067B.
-  totalCssBytesMax: 210_500,
+  // Ratcheted 2026-12-27 again for the analog-craft live-app pass (print grain over staged art,
+  // debossed brass heat gauge + wax beads, italic letterpress heat label); measured 210,903B.
+  totalCssBytesMax: 211_200,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

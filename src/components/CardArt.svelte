@@ -128,6 +128,7 @@
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <img class="heat-engraving" src="/deck-faces/authored-curious-v12-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <span class="art-grain" aria-hidden="true"></span>
         <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
           {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
         </span>
@@ -156,9 +157,16 @@
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
+  /* Universal heat ornament (202/301/594 paths at h2/h6/h9). Deck identity is carried by
+     DECK_MOTIFS[deck] in .art-eyebrow plus --tint, so one engraving set serves all decks. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }
+  /* Analog print grain over the staged illustration: reuses app.css's fractal-noise film
+     grain at higher local strength so anime gloss reads as tactile paper, not a digital render. */
+  .art-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    opacity: .16; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"); }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
@@ -251,10 +259,10 @@
     display: flex;
     gap: 5px;
     padding: 6px 8px;
-    border-radius: 999px;
-    background: rgba(12, 8, 10, 0.72);
-    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) 48%, transparent);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    border-radius: 7px;
+    background: linear-gradient(180deg, rgba(28,18,14,.86), rgba(14,9,10,.9));
+    border: 1px solid color-mix(in srgb, #d4a45a 55%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255,220,170,.18), 0 2px 10px rgba(0,0,0,.5);
     z-index: 3;
     pointer-events: none;
   }
@@ -265,8 +273,8 @@
     background: rgba(255, 255, 255, 0.22);
   }
   .art-pips i.on {
-    background: color-mix(in srgb, var(--tint, var(--ember)) 78%, #ffd9a0);
-    box-shadow: 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 85%, #ffd9a0);
+    background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208);
+    box-shadow: inset 0 0 0 1px rgba(255,220,180,.28), 0 1px 2px rgba(0,0,0,.5);
   }
   /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
   .art-fold {

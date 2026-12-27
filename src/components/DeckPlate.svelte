@@ -68,6 +68,8 @@
       radial-gradient(100% 64% at 50% 30%, color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 28%), transparent 55%), transparent 100%),
       var(--paper, transparent);
   }
+  /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
+     while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     opacity: calc(.26 + var(--heat) * .44); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }

@@ -60,7 +60,9 @@
      The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
      its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
      kind of card; rim + hairline = which deck. */
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
+  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink);
+    font-family: var(--font-display); font-style: italic;
+    text-shadow: 0 1px 0 rgba(255,248,232,.14); }
   .meta {
     display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
     white-space: nowrap;
@@ -81,7 +83,7 @@
   }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 7px; height: 10px; border-radius: 50%; background: rgba(36,16,8,.28); box-shadow: inset 0 0 0 1px rgba(255,220,180,.22); }
-  .dots i.on { background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208); box-shadow: 0 0 6px var(--ember); }
+  .dots i.on { background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208); box-shadow: inset 0 0 0 1px rgba(255,220,180,.28), 0 0 4px color-mix(in srgb, var(--ember) 40%, transparent); }
   /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
      (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
   .dots i.half {
