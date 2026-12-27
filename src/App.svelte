@@ -1121,7 +1121,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .landing-dock { display: contents; }
   .dock:has(.landing-dock) { flex-wrap: wrap; }
   /* Prototype: true chrome-free presentation on the tabletop; tap stage to peek controls. */
-  .stage.stage-mode { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ember) 5%, var(--bg)), var(--bg)); }
+  .stage.stage-mode { background: var(--bg); }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
@@ -1176,9 +1176,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
   .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
-  .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex: none; background: currentColor; }
-  .turn-ind.a { color: var(--p1); } .turn-ind.b { color: var(--p2); }
+  .turn-ind { font-family: var(--font-display); font-variant: small-caps; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
+  .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
+  .turn-ind.a { color: var(--p1); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.b { color: var(--p2); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
@@ -1207,24 +1207,25 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips i {
     width: 3px;
     height: 10px;
-    border-radius: 2px;
-    background: var(--ember-soft);
-    box-shadow: 0 0 6px rgba(255, 179, 92, 0.45);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--ember-soft) 80%, var(--ink));
   }
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+  /* Stamped ink score counters, not glowing UI pills. */
   .tk {
     min-width: 22px; height: 22px; padding: 0 5px;
     display: grid; place-items: center;
-    border-radius: var(--r-pill);
-    font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
-    border: 1px solid var(--edge);
+    border-radius: 2px;
+    font-family: var(--font-display); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+    border: 1px solid var(--edge); border-bottom: 2px solid color-mix(in srgb, var(--gold) 35%, transparent);
     color: var(--ink-dim);
+    background: var(--shell-stock);
   }
-  .tk.a { border-color: color-mix(in srgb, var(--p1) 55%, transparent); }
-  .tk.b { border-color: color-mix(in srgb, var(--p2) 55%, transparent); }
-  .tk.cur { color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,232,188,.22); border-color: #c99a5a; }
-  .tk.a.cur { background: color-mix(in srgb, var(--p1) 25%, transparent); }
-  .tk.b.cur { background: color-mix(in srgb, var(--p2) 25%, transparent); }
+  .tk.a { border-bottom-color: color-mix(in srgb, var(--p1) 55%, transparent); }
+  .tk.b { border-bottom-color: color-mix(in srgb, var(--p2) 55%, transparent); }
+  .tk.cur { color: var(--ink); }
+  .tk.a.cur { background: color-mix(in srgb, var(--p1) 18%, var(--shell-stock)); }
+  .tk.b.cur { background: color-mix(in srgb, var(--p2) 18%, var(--shell-stock)); }
   /* W1 #473 request-banner economy: one slim informational line. The action lives on
      Next ("Done"), so the banner never intercepts a control (pointer-events: none on the
      slab; only the dismiss button opts back in). */
@@ -1257,7 +1258,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ember-soft);
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.25);
+    border-bottom: 1px solid color-mix(in srgb, var(--ember-soft) 45%, transparent);
   }
   /* MEASURED 2026-11-25: the release star was a 22x22 hit target -- the control that decides who
      finishes, and the smallest target in the app. The glyph stays 22px (a 44px disc would crowd
@@ -1284,15 +1285,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     margin-left: auto;
     width: 48px;
     height: 48px;
-    border-radius: 8px;
+    border-radius: 2px;
     display: grid;
     place-items: center;
-    /* Physical-tabletop 11/10: matte inked hardware tab with a pressed foil rule,
-       not a round gold-bezel mobile icon. 48px hit target unchanged. */
-    background: var(--stock-ink);
-    border: 1px solid color-mix(in srgb, var(--gold) 32%, var(--edge));
+    /* Integrated die-cut ink stamp on the tabletop rail — no floating black box,
+       no gold bezel. 48px hit target unchanged. */
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
     color: var(--ink);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
@@ -1386,7 +1387,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* UI audit 2026-12-10 #10: the three icon buttons each carried margin-left:auto, so on wide
      screens they split the free space three ways and scattered across the top edge like a broken
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
-  .icon-cluster { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .icon-cluster { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
   .topbar .icon-btn { margin-left: 0; }
   /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
@@ -1396,11 +1397,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
   .dock.glass {
-    /* Printed card-table rail: opaque matte cardstock, pressed foil rule — no
-       frosted glass, no glowing pill. 48px+ controls unchanged. */
-    background: var(--stock-ink);
+    /* Printed wooden/cardstock tabletop tray: fine grain, pressed foil rule,
+       no frosted glass, no glowing pill. 48px+ controls unchanged. */
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px), var(--stock-ink);
     border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
-    border-radius: 10px;
+    border-radius: 6px;
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .dock {
@@ -1417,7 +1418,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        without dropping any control. No horizontal scrolling on a primary action bar. */
     gap: clamp(5px, 1.1vmin, 10px);
     padding: clamp(7px, 1.2vmin, 12px);
-    border-radius: 999px;
+    border-radius: 8px;
     flex-wrap: nowrap;
     max-width: calc(100vw - 16px);
   }

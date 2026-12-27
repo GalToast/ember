@@ -584,12 +584,12 @@
        end. Height stays in the layout budget the old 112px ring blew (S23 defect 6).
        The texty pill form (.card.texty .timer) is unchanged. Measured by card-fit phase 2. */
     width: 100%;
-    border-radius: 999px;
+    border-radius: 2px;
     display: flex; align-items: center; justify-content: flex-end;
-    color: color-mix(in oklab, var(--ember-soft) 45%, var(--ink-dim));
-    /* device walk 2026-12-25 (S23, w09/w19): the number sat pale-on-pale over light art.
-       A tight dark scrim keeps it legible on any art without redesigning the bar. */
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.62), 0 0 8px rgb(0 0 0 / 0.35);
+    /* Stamped ink hairline, desaturated (card-fit sat <= 0.45): no glowing orange capsule. */
+    color: color-mix(in srgb, var(--bg) 62%, var(--ember-soft));
+    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    text-shadow: none;
     padding: 3px 12px;
     flex: 0 1 auto;
     min-height: 0;
@@ -622,7 +622,7 @@
   .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { filter: brightness(1.5); } }
+  @keyframes pulse { 50% { opacity: 0.72; } }
   .timer-inner {
     width: auto; height: auto; border-radius: 999px;
     background: transparent;

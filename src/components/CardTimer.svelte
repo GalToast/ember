@@ -61,7 +61,7 @@
 
   const ringStyle = $derived(
     total > 0
-      ? `background: linear-gradient(to right, currentColor ${(remaining / Math.max(total, 1)) * 100}%, color-mix(in srgb, var(--ink) 7%, transparent) ${(remaining / Math.max(total, 1)) * 100}%);`
+      ? `background: linear-gradient(to right, color-mix(in srgb, var(--ember-soft) 30%, var(--ink-dim)) ${(remaining / Math.max(total, 1)) * 100}%, var(--shell-stock) ${(remaining / Math.max(total, 1)) * 100}%);`
       : '',
   );
   /**
@@ -72,7 +72,7 @@
    */
   const timerStyle = $derived(
     texty
-      ? 'background: color-mix(in srgb, var(--ember) 10%, transparent); border: 1px solid color-mix(in srgb, var(--ember) 28%, transparent); padding: 5px 14px; width: auto; height: auto; aspect-ratio: auto; border-radius: 999px;'
+      ? 'background: var(--shell-stock); border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--edge)); border-bottom: 2px solid color-mix(in srgb, var(--ember-soft) 35%, transparent); padding: 5px 14px; width: auto; height: auto; aspect-ratio: auto; border-radius: 2px;'
       : ringStyle,
   );
 </script>
