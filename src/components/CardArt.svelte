@@ -132,7 +132,7 @@
         onpointerleave={resetTilt}
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <img class="heat-engraving" src="/deck-faces/authored-curious-v12-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <img class="heat-engraving" src="/deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
           {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
         </span>
