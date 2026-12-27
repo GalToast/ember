@@ -223,8 +223,9 @@
     position: relative;
     z-index: 1;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
+    padding-bottom: 6px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -234,10 +235,11 @@
   .art-frame {
     position: relative;
     display: block;
-    /* Foil-matted keepsake inset: the authored engraved card face owns the full surface. */
-    height: 46%;
-    width: 68%;
-    margin-top: 6px;
+    /* Foil-matted keepsake inset seated BELOW the timer/pips row so no UI overlaps it. */
+    height: 134px;
+    width: auto;
+    max-width: 68%;
+    margin-top: 0;
     margin: 0;
     padding: 0;
     border: 2px solid #d4a45a;
@@ -259,6 +261,7 @@
     transform-style: preserve-3d;
   }
   .art-img {
+    height: 100%;
     /* max constraints (not height:100%): a replaced element with both
        max-width and max-height scales DOWN preserving natural aspect —
        the journey's real-aspect assert (card-art-treatment) measures the

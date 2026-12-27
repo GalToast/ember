@@ -249,16 +249,20 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
+    font-family: var(--font-display);
     font-size: clamp(52px, 12vmin, 96px);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-    color: var(--ember-soft);
+    color: var(--ink);
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
     font-variant-numeric: tabular-nums;
   }
   .timer-unit {
+    font-family: var(--font-display);
+    font-variant: small-caps;
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
+    font-weight: 600;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--ink-dim);
   }
@@ -272,8 +276,9 @@
     display: inline-block;
     margin-left: 8px;
     padding: 2px 10px;
-    border-radius: var(--r-pill);
-    background: var(--glass-strong);
+    border-radius: 3px;
+    background: var(--shell-stock);
+    border: 1px solid var(--edge);
     font-size: 0.6em;
     vertical-align: middle;
   }

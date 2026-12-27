@@ -542,12 +542,12 @@
     min-height: 52px;
     padding: 0;
     border-radius: var(--r-md);
-    border: 1px solid color-mix(in srgb, var(--accent, var(--ember)) 28%, var(--edge));
-    background: var(--bg-2);
+    border: 1px solid color-mix(in srgb, var(--ember-soft) 38%, var(--edge));
+    background: var(--shell-stock);
     color: var(--ink);
     cursor: pointer;
     text-align: left;
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--bg) 78%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
     transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
   }
   .game-art {
@@ -557,23 +557,25 @@
     height: 72px;
     flex: none;
     overflow: hidden;
-    border-bottom: 1px solid color-mix(in srgb, var(--accent, var(--ember)) 35%, var(--edge));
+    border-bottom: 1px solid color-mix(in srgb, var(--ember-soft) 52%, transparent);
     background:
-      radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent, var(--ember)) 44%, var(--bg)), transparent 72%),
-      linear-gradient(135deg, color-mix(in srgb, var(--accent, var(--ember)) 24%, var(--bg-2)), var(--bg));
+      radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent, var(--ember)) 22%, var(--bg)), transparent 72%),
+      repeating-linear-gradient(112deg, color-mix(in srgb, var(--ink) 2%, transparent) 0 1px, transparent 1px 5px),
+      var(--bg);
     color: var(--ink);
   }
   .game-art::after {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(color-mix(in srgb, var(--ink) 22%, transparent) 0.8px, transparent 1px);
-    background-size: 5px 5px;
-    opacity: 0.35;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    mix-blend-mode: overlay;
+    opacity: 0.14;
     pointer-events: none;
   }
   .game-art :global(.game-motif) { position: relative; z-index: 1; width: 54px; height: 54px; }
-  .tower-game .game-art { background: linear-gradient(135deg, var(--ember), var(--ember-soft) 60%, var(--p2)); color: var(--bg); }
+  .tower-game .game-art { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--ember) 28%, var(--bg)), var(--bg)); color: var(--ember-soft); }
   .game-copy { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 9px; }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.97); }
