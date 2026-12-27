@@ -118,7 +118,13 @@
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
-  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
+  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
+    <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
+         card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
+    <img class="heat-engraving hero-engraving" src="/deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
+      {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
+    </span>
     <div class="art-flip">
       <button
         type="button"
@@ -132,10 +138,7 @@
         onpointerleave={resetTilt}
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <img class="heat-engraving" src="/deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
-          {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
-        </span>
+        <!-- engraving moved to .art-treatment (full card face) -->
         <span class="art-fold" aria-hidden="true"></span>
         <span class="art-shine" aria-hidden="true"></span>
         {#each embers as e}
@@ -185,6 +188,11 @@
      shrink (min-height:0), and size frame/img to 100% so object-fit:
      contain letterboxes instead of overflowing. */
   .art-treatment {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(120% 70% at 50% 0%,
+      color-mix(in srgb, var(--tint, var(--ember)) calc(16% + var(--level, .3) * 20%), transparent), transparent 72%),
+      var(--paper, #1a1216);
     width: 100%;
     /* flex 0 0 auto (S23 #8451): shrinking this box below the image's natural
        height pushed the eyebrow out of the treatment box and INTO the header
@@ -197,9 +205,21 @@
     flex-direction: column;
     gap: 8px;
   }
+  .hero-engraving { z-index: 0; opacity: calc(.34 + var(--level, .3) * .56);
+    filter: invert(1) sepia(.85) saturate(1.4); }
+  /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).
+     Etch it as dark sepia ink in multiply instead; dark decks keep luminous foil in screen. */
+  .art-treatment[data-paper="bone"] .hero-engraving {
+    filter: sepia(.9) saturate(1.6) brightness(.38) contrast(1.35);
+    mix-blend-mode: multiply; opacity: calc(.48 + var(--level, .3) * .48); }
   .art-flip {
     width: 100%;
     min-height: 0;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -209,8 +229,10 @@
   .art-frame {
     position: relative;
     display: block;
-    height: 100%;
-    width: 100%;
+    /* Foil-matted keepsake inset: the authored engraved card face owns the full surface. */
+    height: 46%;
+    width: 68%;
+    margin-top: 6px;
     margin: 0;
     padding: 0;
     border: 2px solid #d4a45a;
@@ -261,20 +283,22 @@
      level reads at a glance instead of floating as an unlabeled dot strip. */
   .art-pips {
     position: absolute;
-    top: 10px;
+    /* Now anchored to .art-treatment (above the eyebrow) instead of .art-frame;
+       +28px restores the timer's row required by card-fit.journey.mjs. */
+    top: 38px;
     left: 12px;
     display: flex;
-    gap: 5px;
-    padding: 6px 8px;
-    border-radius: 999px;
+    gap: 3px;
+    padding: 5px 6px;
+    border-radius: 6px;
     background: rgba(38, 20, 12, 0.82);
     border: 1px solid #c99a5a;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,232,188,.16);
-    z-index: 3;
+    z-index: 4;
     pointer-events: none;
   }
   /* Die-cut embossed ember beads: solid pressed wax, not hollow digital health-bar dots. */
-  .art-pips i { width: 9px; height: 9px; border-radius: 50%;
+  .art-pips i { width: 6px; height: 6px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #4a3328, #1e120e 70%);
     box-shadow: inset 0 1px 1px rgba(0,0,0,.7), 0 1px 0 rgba(255,220,170,.12); }
   .art-pips i.on { background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 55%, #3a1208);
@@ -331,13 +355,15 @@
     text-align: center;
     font-family: var(--font-display);
     font-variant: small-caps;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
-    letter-spacing: 0.24em;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffe1a4);
+    letter-spacing: 0.28em;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 40%, #ffe1a4);
     text-shadow: 0 1px 0 rgba(0,0,0,.8), 0 -0.5px 0 rgba(255,232,188,.25);
     text-transform: uppercase;
-    padding-top: 8px;
+    padding-top: 10px;
+    position: relative;
+    z-index: 2;
   }
   .art-motif {
     width: 16px;
