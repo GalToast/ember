@@ -50,11 +50,11 @@
     <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
     <div class="hairline" aria-hidden="true"></div>
     <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
-    <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
+    <CardText text={card.text ?? ''} {sizeClass} level={card.level} speak={!isSoft ? card.speak : undefined} />
   </div>
 {:else}
   <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
-  <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
+  <CardText text={card.text ?? ''} {sizeClass} level={card.level} speak={!isSoft ? card.speak : undefined} />
 {/if}
 
 <style>
@@ -64,9 +64,12 @@
   /* Corner fold from the v3/v4 card lab: a deck-tinted triangle that makes the card read as
      an object with a turned edge, not a flat rectangle. Inert under reduced motion. */
   .fold {
-    position: absolute; right: 0; bottom: 0; width: 30px; height: 30px;
-    background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--tint, var(--ember)) 65%, #ffd9a0) 50%);
-    border-bottom-right-radius: var(--r-lg); opacity: 0.9;
+    position: absolute; right: 0; bottom: 0;
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, transparent 50%,
+      color-mix(in srgb, #fff8ea 22%, var(--tint, var(--ember))) 50%,
+      color-mix(in srgb, var(--tint, var(--ember)) 55%, #ffd9a0) 74%);
+    border-bottom-right-radius: var(--r-lg); opacity: 0.95;
   }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads

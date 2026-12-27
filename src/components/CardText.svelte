@@ -13,11 +13,16 @@
     text,
     sizeClass,
     speak,
+    level = 3,
   }: {
     text: string;
     sizeClass: string;
     speak?: string | undefined;
+    level?: number;
   } = $props();
+
+  /* v12 letterpress voice: Fraunces weight axis responds to heat (520 at H1 -> 880 at H10). */
+  const heatWeight = $derived(484 + Math.max(0, Math.min(10, level)) * 36);
 
   // ---- prompt + speak overflow tracking ----
   // One sync function for both panels: "more below" = scrollable AND not already scrolled to the end.
@@ -61,7 +66,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable prompt region: keyboard scroll needs focus (deliberate) -->
 <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
-     onscroll={syncOverflow}>
+     style="--heat-wght:{heatWeight}" onscroll={syncOverflow}>
   <p class="text {sizeClass}">{text}</p>
 </div>
 
@@ -76,8 +81,9 @@
 <style>
   .text {
     font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
+    font-variation-settings: 'wght' var(--heat-wght, 580), 'SOFT' 55, 'WONK' 1, 'opsz' 72;
     font-weight: 580;
+    text-shadow: 0 1px 0 rgba(255, 248, 232, 0.14);
     letter-spacing: -0.01em;
     line-height: 1.16;
     text-wrap: pretty;

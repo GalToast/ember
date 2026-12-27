@@ -80,8 +80,8 @@
     color: var(--ink-dim); font-style: italic;
   }
   .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
+  .dots i { width: 7px; height: 10px; border-radius: 50%; background: rgba(36,16,8,.28); box-shadow: inset 0 0 0 1px rgba(255,220,180,.22); }
+  .dots i.on { background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208); box-shadow: 0 0 6px var(--ember); }
   /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
      (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
   .dots i.half {
