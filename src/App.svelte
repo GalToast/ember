@@ -430,10 +430,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', recheckRooms);
     recheckRooms();
+    // #480: Android BACK must pause a live night instead of exiting the app.
+    // Uses the runtime Capacitor bridge (no new dep); no-ops on web.
+    type CapApp = { addListener?: (e: string, cb: () => void) => void; removeAllListeners?: (e: string) => void; exitApp?: () => void };
+    const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: CapApp } } }).Capacitor?.Plugins?.App;
+    const onBack = () => {
+      if (screen === 'play' && nightLive()) paused = true;
+      else capApp?.exitApp?.();
+    };
+    capApp?.addListener?.('backButton', onBack);
     return () => {
       window.removeEventListener('ember:hardware-back', onHardwareBack);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', recheckRooms);
+      capApp?.removeAllListeners?.('backButton');
     };
   });
 

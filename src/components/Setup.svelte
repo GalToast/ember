@@ -164,7 +164,7 @@
   const sameDecks = (a: DeckId[], b: DeckId[]) => a.length === b.length && b.every((d) => a.includes(d));
   const customDecks = $derived(!sameDecks(decks, vibeDecks) && !sameDecks(decks, defaultDecksForMode(mode)));
   const modeName = $derived(MODES.find((m) => m.id === mode)?.name ?? 'the vibe');
-  const deckSummary = $derived.by(() => decks.map((d) => $decksStore[d]?.name ?? d).join(' · '));
+  const deckSummary = $derived.by(() => decks.map((d) => DECK_META[d as Exclude<DeckId, 'custom'>]?.name ?? d).join(' · '));
   const infernoVibe = $derived(mode === 'inferno');
   // OWNER RULING 2026-11-28: Extreme is its own vibe (board 1794520594375). Like Inferno it is one
   // fixed deck, so the deck chips are disabled for it; unlike Inferno every card is level 7-10, so
