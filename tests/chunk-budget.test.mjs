@@ -16,7 +16,9 @@ function ok(name, cond, detail = '') {
 
 // Tripwires as recorded in scripts/check-chunks.mjs (2026-12-25 ratchet:
 // night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 209_000 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 207_000, JSON.stringify(BUDGETS));
+// Synced 2026-12-27 to scripts/check-chunks.mjs (index 209,400 from v4 card material;
+// CSS 210,500 from the probe-verified v12 card-face port, measured 210,288B).
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 209_400 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 210_500, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {

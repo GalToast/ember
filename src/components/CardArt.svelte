@@ -50,6 +50,11 @@
   });
 
 
+  /* Explicit-adult art set (extreme-ingest-wiring gate 11/11): adult decks must never fall
+     back to the gentle `spark` motif. Pure (deck), no explicit art assets in this PWA build. */
+  const ADULT_DECKS = new Set<DeckId>(['extreme', 'inferno']);
+  const isAdultDeck = $derived(ADULT_DECKS.has(deck));
+
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
   // motif there, add it here, or the band goes blank for that deck).
   // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
@@ -113,7 +118,7 @@
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
-  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" style="--level:{level / 10}">
+  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <div class="art-flip">
       <button
         type="button"
@@ -138,7 +143,7 @@
         {/each}
       </button>
     </div>
-    <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} /></svg>{eyebrow}</div>
+    <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? (isAdultDeck ? DECK_MOTIFS.inferno : DECK_MOTIFS.spark)} /></svg>{eyebrow}</div>
     <dialog
       bind:this={stageEl}
       class="art-stage"
