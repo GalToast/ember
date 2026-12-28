@@ -285,18 +285,18 @@
   <div class="more" data-testid="more">
     <button class="browse-btn door primary" class:open={dockOpen === 'play'} data-testid="dock-play"
       aria-haspopup="true" aria-expanded={dockOpen === 'play'} aria-controls="dock-panel-play"
-      onclick={() => toggleDock('play')} title="spin the wheel, shoot, and play the closeness games">
+      onclick={onGames} title="spin the wheel, shoot, and play the closeness games">
       <Icon name="challenge" size={15} /><span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
     <button class="browse-btn door" class:open={dockOpen === 'browse'} data-testid="dock-browse"
       aria-haspopup="true" aria-expanded={dockOpen === 'browse'} aria-controls="dock-panel-browse"
-      onclick={() => toggleDock('browse')} title="flip through any deck without starting a night">
+      onclick={onBrowse} title="flip through any deck without starting a night">
       <Icon name="truth" size={15} /><span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
     <button class="browse-btn door" class:planted={seedsPlanted > 0} class:open={dockOpen === 'wishes'} data-testid="dock-wishes"
       aria-haspopup="true" aria-expanded={dockOpen === 'wishes'} aria-controls="dock-panel-wishes"
       aria-label={seedsPlanted > 0 ? `Wishes — ${seedsPlanted} sealed` : 'Wishes'}
-      onclick={() => toggleDock('wishes')} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+      onclick={onSeeds} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
       {#if seedsPlanted > 0}<span class="wish-badge" aria-hidden="true">{seedsPlanted}</span>{/if}
       <Icon name="request" size={15} /><span class="blbl">Wishes</span><span class="bsm">Wishes</span>
     </button>
@@ -307,7 +307,7 @@
     </button>
     <button class="browse-btn door" class:open={dockOpen === 'settings'} data-testid="dock-settings"
       aria-haspopup="true" aria-expanded={dockOpen === 'settings'} aria-controls="dock-panel-settings"
-      onclick={() => toggleDock('settings')} title="export, import, or delete everything Ember stores">
+      onclick={onPrivacy} title="export, import, or delete everything Ember stores">
       <Icon name="expand" size={15} /><span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
 
