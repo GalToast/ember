@@ -1,12 +1,17 @@
 <script lang="ts">
   import type { Card } from '../lib/schema';
-  import CardFace from './CardFace.svelte';
-  import { heatBand } from '../lib/heat';
+  import { heatDots, heatBand } from '../lib/heat';
+  import Icon from './Icon.svelte';
+  import DeckWatermark from './DeckWatermark.svelte';
+  import CardArt from './CardArt.svelte';
   import { haptics } from '../lib/haptics';
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
 
   let cardEl = $state<HTMLElement | null>(null);
+  /* UI audit 2026-12-10 #11: the only gesture guidance said "swipe" on every device, including
+     desktop where swipe does not exist. Pointer capability picks the honest sentence. */
+  const coarsePointer = typeof matchMedia === 'undefined' ? true : matchMedia('(pointer: coarse)').matches;
 
   let {
     card,
@@ -15,6 +20,8 @@
     names = { a: '', b: '' },
     safeword = '',
     landing = false,
+    /** first-night teaching (round-5 #2): the swipe tip shows only while the gesture is still novel */
+    firstNight = false,
     /** command card: the night's request token is being spent — golden flash */
     command = false,
     paused = false,
@@ -24,10 +31,7 @@
      *  so the badge carries no information there — it only means "surprising heat"
      *  when the card's deck is hotter than the night's ambient mode. */
     hideBadge = false,
-    /** D2: this card was dealt as a minigame award — CardMeta shows the quiet framing line */
-    award = false,
     onSwipe,
-    onprogress,
   }: {
     card: Card;
     playerColor: 'p1' | 'p2';
@@ -35,15 +39,13 @@
     names?: { a: string; b: string };
     safeword?: string;
     landing?: boolean;
+    firstNight?: boolean;
     command?: boolean;
     hideBadge?: boolean;
-    award?: boolean;
     paused?: boolean;
     remainingSeconds?: number;
     onRemaining?: (seconds: number) => void;
     onSwipe?: (dir: 'next' | 'skip') => void;
-    /** Signed drag progress (-1..1) for the stack-peek layer behind the card. */
-    onprogress?: (p: number) => void;
   } = $props();
 
   const isSoft = $derived(soft === true);
@@ -81,18 +83,11 @@
         };
       }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
       cardEl.style.setProperty('--fit', String(k));
-      // The fit change resizes the prompt/speak panels without a window resize:
-      // tell CardText to re-evaluate its overflow fades against the final --fit.
-      cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
     };
     run();
     // fonts land after first paint; re-run so the fit reflects the real metrics
     document.fonts?.ready.then(() => { if (!dead) run(); });
-    // S24 device capture 2026-12-22: rotation changes the card zone and the fit floor, but the
-    // effect's dependencies (card copy) do not change - re-fit on resize so the card uses the
-    // landscape type sizes instead of keeping its portrait --fit.
-    window.addEventListener('resize', run);
-    return () => { dead = true; window.removeEventListener('resize', run); };
+    return () => { dead = true; };
   });
 
   const sizeClass = $derived.by(() => {
@@ -105,11 +100,45 @@
   });
 
   /**
-   * S23 play-test defect 6 (2026-11-10): a long prompt scrolls inside a fixed card, and
-   * without a cue the reader sees a sentence cut mid-word. Both panels' overflow
-   * tracking (and the textscroll/speak markup) now lives in CardText.svelte (slice 5);
-   * the fit measurement above still queries their classes in the DOM.
+   * S23 play-test defect 6 (2026-11-10): a long prompt scrolls inside a fixed card, and without a cue
+   * the reader sees a sentence cut mid-word and cannot tell whether the card is broken or just long.
+   * Track real overflow so the fade only appears while content is actually hidden below.
    */
+  let textWrap = $state<HTMLDivElement | null>(null);
+  let textEl = $state<HTMLParagraphElement | null>(null);
+  let overflowing = $state(false);
+  function updateOverflow() {
+    const w = textWrap;
+    if (!w) { overflowing = false; return; }
+    // "more below" = scrollable AND not already scrolled to the end
+    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
+    if (more !== overflowing) overflowing = more;
+  }
+  $effect(() => {
+    // re-evaluate whenever the card content or its size class changes
+    const _text = shown.text;
+    const _cls = sizeClass;
+    void _text; void _cls;
+    const t = setTimeout(updateOverflow, 0);
+    return () => clearTimeout(t);
+  });
+
+  /* Speak overflow tracking - mirrors textscroll pattern */
+  let speakWrap = $state<HTMLDivElement | null>(null);
+  let speakOverflowing = $state(false);
+  function updateSpeakOverflow() {
+    const w = speakWrap;
+    if (!w) { speakOverflowing = false; return; }
+    const more = w.scrollHeight - w.scrollTop - w.clientHeight > 4;
+    if (more !== speakOverflowing) speakOverflowing = more;
+  }
+  $effect(() => {
+    const _spk = shown.speak;
+    const _cls = sizeClass;
+    void _spk; void _cls;
+    const t = setTimeout(updateSpeakOverflow, 0);
+    return () => clearTimeout(t);
+  });
 
   const fill = (s: string | undefined) =>
     s ? s.replaceAll('{a}', names.a || 'you').replaceAll('{b}', names.b || 'them') : s;
@@ -128,18 +157,9 @@
     if (fly === 'left') return 'transform: translateX(-130%) rotate(-14deg); opacity: 0;';
     return '';
   });
-  // Capped rotation + 3d transform: rotating text at dx/20deg re-rasterised the
-  // prompt every pointermove (the "text glitch" under a finger). A capped angle on
-  // its own compositor layer stays smooth.
-  const rot = $derived(Math.max(-9, Math.min(9, dx / 30)));
   const dragStyle = $derived(
-    dragging
-      ? `transform: translate3d(${dx}px, 0, 0) rotate(${rot}deg); transition: none; will-change: transform;`
-      : '',
+    dragging ? `transform: translateX(${dx}px) rotate(${dx / 20}deg); transition: none;` : '',
   );
-  // Spring-back when a drag is released under threshold (was an instant snap).
-  let settling = $state(false);
-  const settleStyle = $derived(settling ? 'transition: transform 260ms cubic-bezier(.2,.9,.25,1.15);' : '');
   const hint = $derived.by(() => {
     if (!dragging || Math.abs(dx) < 36) return '';
     return dx > 0 ? 'next' : 'skip';
@@ -147,12 +167,6 @@
 
   let startX = 0;
   let startY = 0;
-  let lastX = 0;
-  let lastT = 0;
-  let vx = 0;
-  let crossed = false;
-  let activePointer: number | null = null;
-  let startT = 0;
 
   function down(e: PointerEvent) {
     if (fly !== 'none') return;
@@ -160,61 +174,30 @@
     // for tilt/tap, not a swipe — capturing it here would retarget the click away
     // from the art button and kill tap-to-stage. Swiping from the text still works.
     if ((e.target as HTMLElement).closest?.('[data-testid="card-art-open"], .art-stage')) return;
-    // Multi-touch: only the first pointer owns the drag. A second finger landing
-    // mid-swipe used to hijack the coordinates.
-    if (activePointer !== null) return;
-    activePointer = e.pointerId;
     dragging = true;
-    settling = false;
-    crossed = false;
     startX = e.clientX;
     startY = e.clientY;
-    lastX = e.clientX;
-    lastT = 0;
-    startT = performance.now();
-    vx = 0;
     dx = 0;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
-    if (!dragging || e.pointerId !== activePointer) return;
-    const raw = e.clientX - startX;
+    if (!dragging) return;
+    const nx = e.clientX - startX;
     const ny = e.clientY - startY;
     // vertical intent → hand the gesture back to native scrolling
-    if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14) {
+    if (Math.abs(ny) > Math.abs(nx) && Math.abs(ny) > 14) {
       dragging = false;
       dx = 0;
-      activePointer = null;
       return;
     }
-    // Rubber-band past 60% of the viewport: the drag resists instead of following
-    // 1:1, so the fling reads as released tension rather than a slide.
-    const limit = innerWidth * 0.6;
-    const nx = Math.abs(raw) <= limit ? raw : Math.sign(raw) * (limit + (Math.abs(raw) - limit) * 0.35);
-    const now = performance.now();
-    if (lastT) vx = (e.clientX - lastX) / Math.max(1, now - lastT);
-    lastX = e.clientX;
-    lastT = now;
     dx = nx;
-    onprogress?.(Math.max(-1, Math.min(1, nx / (innerWidth * 0.6))));
-    // one light tick when the swipe becomes a real decision
-    if (!crossed && Math.abs(nx) >= THRESHOLD) { crossed = true; haptics.tap(); }
   }
-  function up(e?: PointerEvent) {
+  function up() {
     if (!dragging) return;
-    if (e && e.pointerId !== activePointer) return;
     dragging = false;
-    activePointer = null;
-    // Average velocity over the drag, not the last event pair: a single
-    // jittery pointer event could spike vx and fling a card that was being
-    // dragged slowly (measured: the same gesture flung on some runs only).
-    const avgV = dx / Math.max(1, performance.now() - startT);
-    const fling = Math.abs(avgV) > 0.5 && Math.abs(dx) > 40;
-    if (dx > THRESHOLD || (fling && avgV > 0)) flyCard('right');
-    else if (dx < -THRESHOLD || (fling && avgV < 0)) flyCard('left');
-    else { settling = true; dx = 0; setTimeout(() => (settling = false), 280); }
-    vx = 0;
-    onprogress?.(0);
+    if (dx > THRESHOLD) flyCard('right');
+    else if (dx < -THRESHOLD) flyCard('left');
+    dx = 0;
   }
   function flyCard(dir: 'right' | 'left') {
     fly = dir;
@@ -228,14 +211,7 @@
   }
 
   // ---- timer ----
-  // Mount-time seeding is intentional: `remaining` is a countdown the
-  // component owns (tick decrements + onRemaining writes back), so it must
-  // NOT be $derived from remainingSeconds — App's own write-back would fight
-  // the tick. The $effect below re-seeds whenever shown.timebox changes
-  // (a new card), which is the only prop change that must reset the timer.
-  // svelte-ignore state_referenced_locally -- mount-time seed; countdown owns `remaining` (see above)
   let remaining = $state(remainingSeconds ?? shown.timebox ?? 0);
-  // svelte-ignore state_referenced_locally -- mount-time seed; effect re-seeds on timebox change
   let total = $state(shown.timebox ?? 0);
   let running = $state(false);
   let interval: ReturnType<typeof setInterval> | undefined;
@@ -322,31 +298,50 @@
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
+  style="{dragStyle} {flyStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
   data-testid="card"
-  role="group"
-  aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
   onpointercancel={up}
 >
-
+  <div class="hairline" aria-hidden="true"></div>
+  <DeckWatermark deck={shown.deck} />
+  <!-- illustration band: the deck motif promoted from faint texture to a drawn-on focal
+       gesture. Sits above the text so it is visible without scrolling (visual-ambition slice 1). -->
+  <CardArt deck={shown.deck} cardId={shown.id ?? ''} level={shown.level} deckLabel={shown.deck === 'custom' ? 'Custom' : DECK_META[shown.deck].name} />
 
   {#if hint}
-    <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(dx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
+    <div class="swipe-hint {hint} pop">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
-  <CardFace
-    card={shown}
-    {sizeClass}
-    {typeIcon}
-    {typeName}
-    {isSoft}
-    {hideBadge}
-    {landing}
-    {award}
-  />
+  {#if shown.bomb && !isSoft && !hideBadge}
+    <div class="badge-badge pop"><Icon name="bomb" size={15} /> SPICE BOMB</div>
+  {:else if landing}
+    <div class="badge-badge landing pop"><Icon name="heart" size={14} /> THE LANDING</div>
+  {/if}
+
+  <header class="meta">
+    <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>
+    <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+    <span class="dots" aria-hidden="true" title="heat level {shown.level} of 10">
+      {#each heatDots(shown.level) as state, i (i)}
+        <i class:on={state === 'on'} class:half={state === 'half'}></i>
+      {/each}
+    </span>
+  </header>
+
+  <div class="textscroll" class:more={overflowing} bind:this={textWrap}
+       onscroll={() => updateOverflow()}>
+    <p class="text {sizeClass}" bind:this={textEl}>{shown.text}</p>
+  </div>
+
+  {#if shown.speak && !isSoft}
+    <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} onscroll={() => updateSpeakOverflow()}>
+      <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
+      <p>{shown.speak}</p>
+    </aside>
+  {/if}
 
   {#if safeword && shown.level >= 7 && !isSoft}
     <div class="safeword">safe word <strong>{safeword}</strong> — say it anytime, no questions</div>
@@ -369,11 +364,7 @@
 <style>
   .card {
     position: relative;
-    /* 2026-12-23 card audit: 68vmin strangled the portrait card to 265px on a 390px phone
-       (a third of the width unused) while the prompt hid 74px at 1.3. Measured at 390x844 @1.3:
-       265px -> prompt 205/279, speak 119/155; 359px -> prompt 216/216, speak 108/108, 8 -> 6
-       lines. The landscape block below keeps its own long-axis width. */
-    width: min(92vw, 520px);
+    width: min(92vw, 68vmin);
     /* Height-capped so it can never outgrow .cardzone (defect 5); the inner .text absorbs the
        slack and scrolls, everything else stays fixed. */
     max-height: 100%;
@@ -382,8 +373,6 @@
     height: 100%;
     overflow: hidden;
     touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
     padding: clamp(22px, 4vmin, 44px) clamp(20px, 3.6vmin, 40px);
     border-radius: var(--r-lg);
     display: flex;
@@ -394,10 +383,7 @@
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--glass-strong);
-    /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
-       card's edge; a second hard border and the top hairline made it read as stacked
-       outlines. */
-    border: 0;
+    border: 1px solid var(--edge);
     backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(140%);
     box-shadow: var(--shadow-card);
@@ -405,28 +391,51 @@
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
   .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
-
+  .hairline {
+    position: absolute;
+    top: 0; left: 24px; right: 24px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--p1) 20%, var(--ember) 50%, var(--p2) 80%, transparent);
+    opacity: 0.7;
+  }
+  .card.bomb .hairline { background: linear-gradient(90deg, transparent, var(--ember-soft), var(--p2), transparent); opacity: 0.9; }
 
   .swipe-hint {
-    /* Top band, not the middle: at 50% the stamp sat ON the prompt text at half swipe. */
     position: absolute;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%) rotate(-6deg) scale(calc(0.85 + 0.25 * var(--p, 1)));
-    opacity: calc(0.35 + 0.65 * var(--p, 1));
-    pointer-events: none;
-    z-index: 3;
-    transition: opacity 80ms linear;
-    padding: 6px 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 10px 22px;
     border-radius: var(--r-pill);
     font-weight: 800;
     font-size: 15px;
     letter-spacing: 0.18em;
     z-index: 3;
   }
-  .swipe-hint.next { color: var(--good); border: 1.5px solid var(--good); background: rgba(126, 201, 138, 0.12); }
-  .swipe-hint.skip { color: var(--p2); border: 1.5px solid var(--p2); background: rgba(255, 82, 115, 0.12); }
+  .swipe-hint.next { right: 16px; color: var(--good); border: 1.5px solid var(--good); background: rgba(126, 201, 138, 0.12); }
+  .swipe-hint.skip { left: 16px; color: var(--p2); border: 1.5px solid var(--p2); background: rgba(255, 82, 115, 0.12); }
 
+  .badge-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 13px;
+    border-radius: var(--r-pill);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+  }
+  .badge-badge { color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a); box-shadow: 0 8px 24px rgba(179, 69, 31, 0.45); }
+  .badge-badge.landing { background: linear-gradient(135deg, #5a4a7a, #8f1d3a); color: #efe6ff; }
+
+  /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
+     The tint runs the label, the hairline under the meta row, and the card's own rim — structural,
+     not a colour dot. Deck is public data, so this can never betray a seeded card (Tier-1).
+     The LABEL is deliberately NOT tinted: `.card.bomb .type` owns that colour (it means "spicier than
+     its deck"), and a rule here loses to it on specificity — measured, it never applied. Label = what
+     kind of card; rim + hairline = which deck. */
+  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
+  .meta {
+    display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
+    white-space: nowrap;
+    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
+    padding-bottom: 8px;
+  }
   /* The deck rim is an inset shadow on a pseudo-element, NOT an `outline`: an outline follows the
      border box and gives SQUARE corners on a rounded card — invisible at 16 %, obvious the moment the
      strength is raised (captured at 30 %, 2026-11-30). box-shadow inherits the radius; a pseudo-element
@@ -440,7 +449,41 @@
     z-index: 1;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
   }
+  /* v6 heat rim warmth (task #368 answer 1: HYBRID material - deck identity + heat intensity).
+     The deck tint stays the base; above heat 6 the rim blends toward the ember warm, so heat
+     tightens and warms the rim on top of the deck's identity. */
+  .card:is([data-level="6"], [data-level="7"], [data-level="8"], [data-level="9"], [data-level="10"])::after {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, var(--ember));
+  }
+  .type {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: clamp(11px, 1.5vmin, 13px); font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .card.bomb .type { color: var(--ember-soft); }
+  .dots { display: inline-flex; gap: 4px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
+  /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
+     (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
+  .dots i.half {
+    background: linear-gradient(90deg, currentColor 50%, rgba(255, 255, 255, 0.18) 50%);
+    box-shadow: 0 0 4px currentColor;
+  }
 
+  .text {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
+    font-weight: 580;
+    letter-spacing: -0.01em;
+    line-height: 1.16;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+    width: 100%;
+  }
+  /* v6 posture (task #368 answer 2): italic at heat >= 6 - a threshold, because the Fraunces
+     variable has no slant axis; cooler cards stay upright. */
+  .card:is([data-level="6"], [data-level="7"], [data-level="8"], [data-level="9"], [data-level="10"]) .text { font-style: italic; }
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.
      The `local` gradient trick painted a band across the first line instead (visible as a dark
      rectangle behind the opening words), because `local` positions relative to the scroll origin.
@@ -454,29 +497,13 @@
        a speak panel and a timer. But landscape has 780px of WIDTH doing nothing, so the fix is
        two columns, not smaller type: prompt left, speak right, meta and timer spanning both.
        Decoration (hairline, badge) goes entirely. */
-    /* The bomb/landing badge lives in CardMeta: a bare `:global(.badge-badge)` loses the
-       specificity tie with CardMeta's scoped `.badge-badge.svelte-*` rule (display:inline-flex),
-       so the badge stayed in the grid as an auto-placed row. Implicit rows take their content
-       height first, so the 1fr prompt row collapsed to 0 and the prompt vanished behind an
-       empty frame at font_scale 1.3 (S24 device capture 2026-12-22). Pin it to the empty
-       top-right corner of the meta row instead: out of flow, no row, signal kept. */
-    .card :global(div.badge-badge) {
-      position: absolute; top: 7px; right: 12px;
-      padding: 2px 8px; font-size: 10px;
-    }
-    /* The decorative band (motif glyph / staged art) is a flex-column block; in this
-       two-column grid it has no cell of its own and painted over the prompt ("Door locks"
-       overlap, S21 landscape capture 2026-12-22). Landscape is text-only. */
-    .card :global(.band), .card :global(.art-treatment) { display: none; }
+    .hairline, .badge-badge { display: none; }
     .card {
-      /* width follows the long axis here: the base min(92vw, 68vmin) strangles the card to
-         ~245px on a 780x360 phone (vmin is height-derived), collapsing both columns. */
-      width: min(96vw, 760px);
       display: grid;
-      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      column-gap: 12px; row-gap: 4px; align-items: start;
-      padding: 6px 10px;
+      column-gap: 14px; row-gap: 6px; align-items: start;
+      padding: 8px 12px;
       /* Even two columns cannot fit a prompt + speak + timer into the ~172px a 360px-tall phone
          leaves after the topbar and dock. Rather than shrink type into illegibility or hide the
          timer, the card scrolls in landscape — the content stays reachable and nothing is cut off
@@ -484,27 +511,44 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    .card :global(header.meta) { grid-column: 1 / -1; grid-row: 1; }
-    .timer, .safeword { grid-column: 1 / -1; }
-    .timer { padding: 1px 12px; }
+    header.meta { grid-column: 1 / -1; grid-row: 1; }
+    .textscroll { grid-column: 1; grid-row: 2; min-height: 0; }
+    aside.speak { grid-column: 2; grid-row: 2; max-height: none; }
+    .timer, .swipe-tip, .safeword { grid-column: 1 / -1; }
+    .swipe-tip { display: none; }
+    .text.lg { font-size: calc(clamp(15px, 3.9vmin, 22px) * var(--fit, 1)); line-height: 1.35; }
+    .text.xl { font-size: calc(clamp(17px, 4.2vmin, 26px) * var(--fit, 1)); line-height: 1.3; }
   }
-
-  /* Small portrait phones (<=600px tall, e.g. 320x568): at font_scale 1.3 the art band,
-     in-flow badge and 14px gaps filled the whole card and left the prompt 0px (makeover audit
-     2026-12-23). Compact the chrome: badge out of flow (same recipe as landscape), smaller
-     band, tighter padding/gaps. The prompt keeps the freed height. */
-  @media (max-height: 700px) and (orientation: portrait) {
-    .card { padding: 6px 10px; gap: 3px; }
-    .card :global(.speak) { max-height: 64px; }
-    .card :global(header.meta) { padding-bottom: 2px; }
-    /* Short-screen layout: the prompt is the product. Drop the motif/art band and closed-deck
-       stamp entirely (they cost 48-72px + a gap), as proposed in pi-main's card audit addendum 2
-       (2026-12-23); the badge stays in flow so it never covers the meta row. */
-    .card :global(.band), .card :global(.art-treatment), .card :global(.decksk) { display: none !important; }
-    /* At font_scale 1.3 the meta row (CHALLENGE + Heat 6 of 10 + dots) is wider than a
-       218px card; nowrap clipped both ends ("HALLENGE"). Let it wrap and center instead. */
-    .card :global(header.meta) { flex-wrap: wrap; justify-content: center; row-gap: 2px; column-gap: 8px; padding-bottom: 4px; }
+  .textscroll {
+    position: relative;
+    /* explicit: residual overflow (below the fit floor) must stay touch-scrollable
+       even though .card sets touch-action:none for swipe capture (S23 clip frame) */
+    touch-action: pan-y;
+    flex: 1 1 auto;
+    min-height: 5.5em;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
+  .textscroll::-webkit-scrollbar { display: none; }
+  .textscroll.more::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .textscroll.more::after { opacity: 1; }
+  .text::-webkit-scrollbar { display: none; }
+  .text.xl { font-size: calc(clamp(27px, 6.4vmin, 66px) * var(--fit, 1)); }
+  .text.lg { font-size: calc(clamp(25px, 5.4vmin, 54px) * var(--fit, 1)); }
+  .text.md { font-size: calc(clamp(22px, 4.6vmin, 44px) * var(--fit, 1)); line-height: 1.22; }
+  .text.sm { font-size: calc(clamp(20px, 4vmin, 36px) * var(--fit, 1)); line-height: 1.3; }
+  .text.xs { font-size: calc(clamp(17px, 3.2vmin, 28px) * var(--fit, 1)); line-height: 1.3; }
 
   /* UX-10(B) (audit 2026-11-10): the wide-screen card. Below 1024px nothing changes —
      mobile is the design center and is bit-identical. On a desk/tablet canvas the
@@ -513,6 +557,60 @@
      the card is the product, let it breathe. Pure CSS, no new DOM. */
   @media (min-width: 1024px) and (min-height: 700px) {
     .card { width: min(88vw, 880px); }
+    .text.xl { font-size: calc(clamp(30px, 5.4vmin, 84px) * var(--fit, 1)); }
+    .text.lg { font-size: calc(clamp(28px, 4.8vmin, 72px) * var(--fit, 1)); }
+    .text.md { font-size: calc(clamp(25px, 4.1vmin, 58px) * var(--fit, 1)); }
+    .text.sm { font-size: calc(clamp(23px, 3.6vmin, 48px) * var(--fit, 1)); }
+    .text.xs { font-size: calc(clamp(20px, 3vmin, 38px) * var(--fit, 1)); }
+  }
+
+  .speak {
+    width: 100%;
+    padding: clamp(10px, 1.6vmin, 15px) clamp(14px, 2.4vmin, 22px);
+    border-radius: var(--r-sm);
+    background: rgba(255, 179, 92, 0.07);
+    border-left: 2px solid var(--ember-soft);
+    text-align: left;
+    /* Secondary content yields to the prompt. 38% was still too generous on a 618px card: with
+       prompt 203px + timer 112px + badges, the speak block had 138px for 88 chars and clipped
+       mid-word with no cue. Cap tighter and let it scroll; the fade below applies when more content remains. */
+    flex: 0 1 auto;
+    /* 34% not 30% (2026-11-25): #app now reserves the S23's cutout (32.7dp), which cost the card
+       34px of height and pushed the speak panel to a 14px clip on the pinned slowburn-006 card.
+       The panel is the part that should grow — it is bounded by the 260-char fit envelope anyway —
+       so the space comes from here rather than from weakening the ≤4px no-clip assertion. */
+    max-height: 34%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    position: relative;
+  }
+  .speak::-webkit-scrollbar { display: none; }
+  /* Bottom fade affordance on speak: dark-to-transparent gradient at bottom when content overflows. */
+  .speak.more::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30px;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .speak.more::after { opacity: 1; }
+  .speak-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: clamp(10px, 1.3vmin, 12px); font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--ember-soft); margin-bottom: 7px;
+  }
+  .speak p {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 60, 'opsz' 30;
+    font-size: calc(clamp(16px, 2.5vmin, 25px) * var(--fit, 1));
+    font-weight: 480;
+    font-style: italic;
+    line-height: 1.4;
+    color: var(--ink);
   }
 
   .safeword {
@@ -537,6 +635,8 @@
     background: rgba(255, 179, 92, 0.10);
     border: 1px solid rgba(255, 179, 92, 0.28);
   }
+  .card.texty .timer .ring,
+  .card.texty .timer svg { display: none; }
 
   .timer {
     /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept
@@ -565,22 +665,27 @@
     color: var(--ink);
   }
 
+  .swipe-tip { font-size: clamp(12px, 1.5vmin, 13px); letter-spacing: 0.06em; color: var(--ink-dim); }
   /* UI audit 2026-12-10 #19: the app sets user-select:none globally (game feel), which also locked
      the card text, the speak line and the safeword — a couple who wants the safeword in their own
      notes cannot select it, and selection-based AT cannot read it. Card content opts back in. */
-  .safeword { user-select: text; -webkit-user-select: text; }
+  .text, .speak, .safeword { user-select: text; -webkit-user-select: text; }
 
   /* ---- deal-in stagger: badge leads, then meta → text → speak → timer ---- */
   @keyframes deal-reveal {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
-  .deal :global(.meta),
+  .deal .meta,
+  .deal .text,
+  .deal .speak,
   .deal .timer,
   .deal .safeword {
     animation: deal-reveal 260ms var(--spring) both;
   }
-  .deal :global(.meta) { animation-delay: 40ms; }
+  .deal .meta { animation-delay: 40ms; }
+  .deal .text { animation-delay: 80ms; }
+  .deal .speak { animation-delay: 120ms; }
   .deal .timer { animation-delay: 160ms; }
   .deal .safeword { animation-delay: 160ms; }
 
@@ -599,7 +704,8 @@
     background: radial-gradient(700px circle at 50% 28%, rgba(255, 122, 61, 0.07), transparent 48%);
     pointer-events: none;
   }
-  .card.bomb :global(.dots) { color: var(--ember-soft); }
+  .card.bomb .hairline { opacity: 1; }
+  .card.bomb .dots { color: var(--ember-soft); }
   .card.l4 {
     border-color: rgba(255, 122, 61, 0.3);
     box-shadow: var(--shadow-card), 0 0 24px rgba(255, 122, 61, 0.06);
@@ -615,14 +721,15 @@
     box-shadow: var(--shadow-card), 0 0 34px rgba(220, 40, 70, 0.16);
   }
 
-  /* heat-responsive glow: the card's ambient light intensifies with the level */
-  .card[data-level="7"],
-  .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }
-  .card[data-level="9"],
-  .card[data-level="10"] { box-shadow: var(--shadow-card), 0 0 48px rgba(255, 61, 110, 0.18); }
+  /* low-heat ambient glow (main lane 2026-12-18): extends the 7-10 ladder below DOWN to 1-6 so a
+     calm card still feels lit from within instead of flat. Values checked in the rendered app:
+     0 0 22px rgba(255,179,92,.14) at heat 3 reads warm without shouting. */
+  .card:is([data-level="1"], [data-level="2"]) { box-shadow: var(--shadow-card), 0 0 14px rgba(255, 179, 92, 0.10); }
+  .card:is([data-level="3"], [data-level="4"]) { box-shadow: var(--shadow-card), 0 0 22px rgba(255, 179, 92, 0.14); }
+  .card:is([data-level="5"], [data-level="6"]) { box-shadow: var(--shadow-card), 0 0 26px rgba(255, 122, 61, 0.14); }
 
-  /* Port of eca58af (ci/journey-gate): the hot card's rim BREATHES - opacity only
-     (cheap to paint), 4s alternate, and it stops under prefers-reduced-motion. */
+  /* 2026-12-18 (pi-main, creative idea 1): the hot card's rim BREATHES - opacity only (cheap
+     to paint), 4s alternate, and it stops under prefers-reduced-motion. */
   @keyframes heatbreath { from { opacity: 0.65; } to { opacity: 1; } }
   .card[data-level="7"]::after, .card[data-level="8"]::after,
   .card[data-level="9"]::after, .card[data-level="10"]::after {
@@ -631,27 +738,34 @@
   @media (prefers-reduced-motion: reduce) {
     .card::after { animation: none !important; }
   }
+  /* heat-responsive glow: the card's ambient light intensifies with the level */
+  .card[data-level="7"],
+  .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }
+  .card[data-level="9"],
+  .card[data-level="10"] { box-shadow: var(--shadow-card), 0 0 48px rgba(255, 61, 110, 0.18); }
+  .card[data-level="9"] .hairline,
+  .card[data-level="10"] .hairline { opacity: 1; background: linear-gradient(90deg, transparent, var(--p2), var(--ember), transparent); }
 
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
   .card[data-type="truth"] { border-left: 3px solid rgba(74, 158, 255, 0.35); }
-  .card[data-type="truth"] :global(.type) { color: rgba(74, 158, 255, 0.7); }
+  .card[data-type="truth"] .type { color: rgba(74, 158, 255, 0.7); }
 
   /* DARE: bold, energetic — ember gradient left border */
   .card[data-type="dare"] { border-left: 3px solid rgba(255, 107, 53, 0.4); }
-  .card[data-type="dare"] :global(.type) { color: var(--ember-soft); }
+  .card[data-type="dare"] .type { color: var(--ember-soft); }
 
   /* CHALLENGE: balanced, two-sided — split p1→p2 gradient */
   .card[data-type="challenge"] { border-left: 3px solid transparent; border-image: linear-gradient(to bottom, var(--p1), var(--p2)) 1; }
-  .card[data-type="challenge"] :global(.type) { color: var(--ink); }
+  .card[data-type="challenge"] .type { color: var(--ink); }
 
   /* ICE: light, airy — gold tint */
   .card[data-type="ice"] { border-left: 3px solid rgba(212, 165, 116, 0.3); }
-  .card[data-type="ice"] :global(.type) { color: var(--gold); }
+  .card[data-type="ice"] .type { color: var(--gold); }
 
   /* TOPIC: conversational, flowing — warm violet */
   .card[data-type="topic"] { border-left: 3px solid rgba(160, 130, 200, 0.3); }
-  .card[data-type="topic"] :global(.type) { color: rgba(180, 150, 220, 0.7); }
+  .card[data-type="topic"] .type { color: rgba(180, 150, 220, 0.7); }
 
   /* ---- soften cooling sweep: blue tint when switching to the softer variant ---- */
   .card.soft { animation: coolSweep 0.6s ease-out both; }
@@ -678,12 +792,29 @@
   }
   .card.command .hairline { opacity: 1; background: linear-gradient(90deg, transparent, var(--gold), var(--ember), transparent); }
 
+  /* ---- speak block: "whisper" ---- */
+  .speak {
+    background: rgba(255, 179, 92, 0.04);
+    border-left: 2px solid var(--ember);
+    box-shadow: inset 3px 0 0 rgba(255, 122, 61, 0.35);
+  }
+  .speak-label {
+    font-size: clamp(9px, 1.2vmin, 11px);
+    letter-spacing: 0.22em;
+    color: var(--ink-dim);
+  }
+  .speak p {
+    font-size: clamp(18px, 3.2vmin, 30px);
+    font-weight: 450;
+    color: var(--ink);
+  }
+
   /* ---- timer ring polish ---- */
   .timer.urgent {
     color: var(--ember-soft);
-    animation: pulse 1.2s ease-in-out infinite;
+    animation: card-edge-pulse 1.2s ease-in-out infinite;
   }
-  @keyframes pulse {
+  @keyframes card-edge-pulse {
     0%, 100% { filter: brightness(1); color: var(--ember-soft); }
     50% { filter: brightness(1.35); color: var(--p2); }
   }

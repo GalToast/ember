@@ -1,8 +1,8 @@
 /**
- * Ember setup vibe-strip affordance journey — Fred signoff pick B (2026-12-26).
- * A: sliced 4th tile under a 28-48px right fade / overlay arrow read as a broken black box.
- * B: 3 full tiles + an explicit 84px (80px at <=340px) ember '› 4th' cue button,
- *    no fade mask; tapping the cue scrolls the strip to reveal remaining vibes.
+ * Ember setup vibe-strip affordance journey — Fred signoff fix 2026-12-26.
+ * A: 24px clipped 4th tile under a 28px fade read as a broken black box.
+ * B: 3 full tiles + an explicit 60px ember '› 4th' cue button, no fade mask;
+ *    tapping the cue scrolls the strip to reveal the remaining vibes.
  * Contract: cue visible at 390/360/320, tile 4 not sliced in the initial frame,
  * no page-level horizontal overflow, cue tap-scroll works, 44px tap floor held.
  * Run: node tests/vibe-strip.journey.mjs (needs preview on BASE)
@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+const BASE = process.env.BASE || 'http://127.0.0.1:4188';
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
@@ -34,7 +34,7 @@ async function measure(page) {
       stripRight: Math.round(sr.right),
       cueLeft: Math.round(cr.left), cueRight: Math.round(cr.right), cueH: Math.round(cr.height),
       cueVisible: getComputedStyle(cue).display !== 'none' && cr.width >= 44 && cr.height >= 44,
-      tile4Left: Math.round(t4.left),
+      tile4Left: Math.round(t4.left), tile4Right: Math.round(t4.right),
       scrollable: strip.scrollWidth > strip.clientWidth,
       mask: (cs.maskImage || cs.webkitMaskImage || ''),
       pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -45,7 +45,7 @@ async function measure(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
   const page = await ctx.newPage();
   const errors = [];
@@ -65,8 +65,7 @@ async function measure(page) {
     const m = await measure(page);
     check(`${w}px: strip + cue render`, !!m, m ? `tiles=${m.tileCount}` : 'missing');
     if (!m) continue;
-    check(`${w}px: explicit overflow affordance cue visible and >=44px`, m.cueVisible, `cue=${m.cueRight - m.cueLeft}x${m.cueH}`);
-    check(`${w}px: cue fully inside strip`, m.cueRight <= m.stripRight + 2, `cueRight=${m.cueRight} stripRight=${m.stripRight}`);
+    check(`${w}px: explicit cue visible and >=44px`, m.cueVisible, `cue=${m.cueRight - m.cueLeft}x${m.cueH}`);
     check(`${w}px: no edge fade mask`, !/linear-gradient/.test(m.mask), m.mask.slice(0, 60));
     check(`${w}px: tile 4 not sliced in initial frame`, m.tile4Left >= m.stripRight - 2, `tile4Left=${m.tile4Left} stripRight=${m.stripRight}`);
     check(`${w}px: no page-level horizontal overflow`, m.pageOverflow <= 1, `overflow=${m.pageOverflow}px`);

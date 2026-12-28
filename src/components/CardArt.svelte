@@ -24,7 +24,7 @@
   import AdultMotion from './AdultMotion.svelte';
   import { artUrl } from '../lib/art';
 
-  let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
+  let { deck, cardId = '', level = 3, deckLabel = '' }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
 
   // A4 (board 5864): keeper frames exist only in the SIDELOAD build. `artUrl` returns null in a
@@ -49,15 +49,23 @@
   // Explicit-adult art belongs only to the 18+ decks; the gentler decks keep the original motif.
   // mindfuck joins the adult set: 400 cards at heat 8-10 (kick 8 item 1). Without it the deck
   // renders the gentle motif and skips the 18+ treatment - the silent failure site 10/11 exists for.
-  const ADULT_DECKS = new Set<DeckId>(['slowburn', 'afterdark', 'curious', 'inferno', 'extreme', 'mindfuck']);
+  const ADULT_DECKS = new Set<DeckId>(['afterdark', 'curious', 'inferno', 'extreme', 'mindfuck']);
   const adult = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
   // motif there, add it here, or the band goes blank for that deck).
   // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
   // 'custom' has no motif. As a complete Record it was a baselined type error that 'extreme' only widened.
+  const motifs: Partial<Record<DeckId, string>> = {
+    spark: 'M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8',
+    closer: 'M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z',
+    slowburn: 'M12 3c1 3-2 4.5-2 8a2 2 0 0 0 4 .2C14 8 16 9.5 15.5 13A4.5 4.5 0 0 1 6.6 12C6 7.5 10 6 12 3Z',
+    afterdark: 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z',
+    curious: 'M9.5 9a2.5 2.5 0 1 1 4.5 1.5c-.5.5-2 1-2 2.5M12 17v.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+    inferno: 'M12 3c0 3-3 4-3 7M12 3c0 3 3 4 3 7M6 21c0-6 6-8 6-14 0 6 6 8 6 14M3 16c2-3 4-4 6-5M21 16c-2-3-4-4-6-5',
+    extreme: 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z',
+  };
 
-  // ── card-art treatment (board #8280, staged art only) ─────────────────
   // FNV-1a over the card id -> stable 32-bit int. Cheap, no deps, deterministic.
   function hash(s: string): number {
     let h = 0x811c9dc5;
@@ -69,7 +77,12 @@
   }
 
   const h = $derived(hash(cardId || deck));
+  const angle = $derived((h % 9) - 4);              // -4..4 deg tilt
+  const flip = $derived((h >> 4) % 2 === 1 ? -1 : 1);
+  const scale = $derived(0.92 + (((h >> 8) % 10) / 100)); // 0.92..1.01
+  const d = $derived(motifs[deck] ?? motifs.spark);
 
+  // ── card-art treatment (board #8280, staged art only) ─────────────────
   // Deterministic rising embers derived from the same card hash: position,
   // duration and delay repeat per card, across reloads and devices.
   const embers = $derived(
@@ -146,7 +159,7 @@
       aria-label="Card art, fullscreen"
       onclose={() => (stageOpen = false)}
     >
-      <img class="art-stage-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img class="art-stage-img" src={artSrc} alt="" aria-hidden="true" />
       <span class="art-stage-eyebrow" aria-hidden="true">{eyebrow}</span>
       <button type="button" class="art-stage-close" data-testid="card-art-close" aria-label="Close card art fullscreen" onclick={closeStage}>×</button>
     </dialog>
@@ -154,45 +167,20 @@
 {:else if adult}
   <AdultMotion {deck} {cardId} />
 {:else}
-  <!-- A3 (design lab 2026-12-22): the faint motif glyph read as an accident. The band now
-       names the deck in the app's display face with an ember rule - intentional at any
-       opacity. The drawn motif (A2) returns when there is a real 12-deck set; DeckWatermark
-       still carries deck identity behind the card. -->
-  <div class="band motif decksk" class:compact>
-    <span class="decksk-name">{eyebrow}</span>
-    <span class="decksk-rule" aria-hidden="true"></span>
+  <div class="band motif" style="--angle: {angle}deg; --flip: {flip}; --scale: {scale}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
   </div>
 {/if}
 
 <style>
-  .decksk {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding-inline: 18px;
-  }
-  .decksk-name {
-    font-family: var(--font-display);
-    font-size: 15px;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--ember-soft);
-    text-align: center;
-  }
-  .decksk-rule {
-    width: clamp(64px, 28%, 110px);
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--ember), transparent);
-    animation: decksk-draw 520ms ease-out both;
-  }
-  @keyframes decksk-draw { from { transform: scaleX(0.2); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
-  .decksk.compact .decksk-name { font-size: 12px; letter-spacing: 0.24em; }
-  .decksk.compact .decksk-rule { width: 54px; }
   .band {
     flex: 0 0 auto;
     width: 100%;
+    /* the letterbox budget: never more than a third of the card, never less than a hint */
+    height: clamp(72px, 26%, 200px);
     display: grid;
     place-items: center;
     overflow: hidden;
@@ -207,26 +195,21 @@
     mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
   }
+  .band svg {
+    width: min(58%, 210px);
+    height: auto;
+    transform: scaleX(var(--flip, 1)) rotate(var(--angle, 0deg)) scale(var(--scale, 1));
+    opacity: 0.9;
+  }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
-  /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
-     cards, so it earns presence: stronger opacity + a slow breathe. Drift animates the
-     standalone `translate` property so it composes with the hash transform (scaleX/rotate)
-     instead of replacing it. Text-heavy cards (compact from Card sizeClass sm/xs) collapse
-     the band so the prompt keeps the room. */
+  .band.motif { height: clamp(56px, 14%, 120px); }
+  .band.motif svg { width: min(34%, 120px); opacity: 0.55; }
   /* ── card-art treatment (staged art only) ──────────────────────────────
      Full-width at the image's real aspect: height follows the natural ratio
      (object-fit: contain, never the old cover-crop letterbox). The Ken Burns
      drift is a slow scale/translate inside the frame, as in the approved
      widget mockup; the underlying layout box keeps the true aspect. */
-  /* S23 layout bug (#8451, rootcause C:/tmp/cardart-layout-rootcause.md):
-     the treatment's natural height (full-aspect portrait image + eyebrow)
-     exceeded its flex share — .art-flip's min-height:auto refused to shrink
-     below content, so the eyebrow painted ~78px over the meta below and the
-     prompt clipped. Fix is a definite-height chain: cap the treatment at
-     28% of the card (the .band letterbox budget is 26%), let .art-flip
-     shrink (min-height:0), and size frame/img to 100% so object-fit:
-     contain letterboxes instead of overflowing. */
   .art-treatment {
     width: 100%;
     /* flex 0 0 auto (S23 #8451): shrinking this box below the image's natural
@@ -242,7 +225,6 @@
   }
   .art-flip {
     width: 100%;
-    min-height: 0;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -252,7 +234,6 @@
   .art-frame {
     position: relative;
     display: block;
-    height: 100%;
     width: 100%;
     margin: 0;
     padding: 0;
@@ -268,22 +249,21 @@
     transform-style: preserve-3d;
   }
   .art-img {
-    /* max constraints (not height:100%): a replaced element with both
-       max-width and max-height scales DOWN preserving natural aspect —
-       the journey's real-aspect assert (card-art-treatment) measures the
-       img box, and height:100% letterboxed it (box 1.63 vs natural 1.33,
-       FAIL 2026-12-15). Frame height is definite via the cap chain above. */
-    width: auto;
+    width: 100%;
     height: auto;
-    max-width: 100%;
-    max-height: 100%;
-    margin-inline: auto;
     display: block;
     object-fit: contain;
-    animation: art-kenburns 12s ease-in-out infinite alternate;
+    animation: art-kenburns 8s ease-in-out infinite alternate;
   }
   @keyframes art-kenburns {
-    to { transform: scale(1.08) translate(-1.5%, 1%); }
+    to { transform: scale(1.04) translate(-1%, 1%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art-img { animation: none; }
+    .band path { animation: none; stroke-dashoffset: 0; }
+    .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
+    .art-ember { display: none; }
+    .art-frame { transition: none; transform: none !important; }
   }
   .art-pips {
     position: absolute;
@@ -391,11 +371,17 @@
     cursor: pointer;
   }
   /* draw-on: one stroke, one gesture, on deal */
-  @keyframes draw {
+  .band path {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 120;
+    animation: art-draw 900ms cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
+  }
+  @keyframes art-draw {
     to { stroke-dashoffset: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-      .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
+    .band path { animation: none; stroke-dashoffset: 0; }
+    .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
     .art-ember { display: none; }
     .art-frame { transition: none; transform: none !important; }
   }

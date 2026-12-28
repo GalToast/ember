@@ -17,31 +17,27 @@
   } from '../lib/net/games/hot-cold-room';
   import { DIFFICULTIES, MAX_TAPS, ROUNDS, radiusFor, rewardFor, type Difficulty, type Point } from '../lib/minigames/hot-cold';
   import { RoomClient } from '../lib/net/transport';
-  import { syncRoomTurn, syncPartnerLastAt } from '../lib/net/session';
+  import { syncRoomTurn } from '../lib/net/session';
   import type { Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
-  // svelte-ignore state_referenced_locally -- seat is fixed per room mount
-  let view: HotColdView = $state(project([], seat)); // seat is fixed per room mount
-  let rung = $state<Difficulty>('close'); // reactive: drives class:on (was plain let - stale render bug)
+  let view: HotColdView = $state(project([], seat));
+  let rung: Difficulty = 'close';
   let draft: Point | null = $state(null);
   let error = $state('');
   let busy = $state(false);
 
   const refresh = async () => {
-    let fresh: { seat: 'a' | 'b'; at: number }[] = [];
     try {
-      fresh = await client.catchUp();
+      await client.catchUp();
     } catch (e) {
       error = String((e as Error).message ?? e);
       return;
     }
     // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
     error = client.lastError ?? '';
-    // Update partner's last event for presence
-    await syncPartnerLastAt(code, seat, fresh);
     view = project(client.events, seat);
     void syncRoomTurn(code, view.mine, seat);
   };
@@ -96,16 +92,13 @@
     });
   };
 
-  // Keyboard path (audit 2026-12-17 #26): Enter/Space uses the CENTRE of the field.
+  // Keyboard path for the two role="button" field divs: a keyboard activation has no
+  // coordinates, so Enter/Space places at the CENTER of the field (documented limitation).
   const onFieldKey = (ev: KeyboardEvent) => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     ev.preventDefault();
-    const p = { x: 0.5, y: 0.5 };
-    if (view.phase === 'hide' && view.mine) draft = p;
-    else if (view.phase === 'seek' && view.mine) void act(async () => {
-      const send = sendGuess(view.roundIndex, p);
-      await sendOrThrow(send);
-    });
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    onField({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 } as PointerEvent);
   };
 
   const hideIt = () =>
@@ -134,17 +127,6 @@
 
   const iAmHider = $derived(view.round.hider === seat);
   const lastBand = $derived(view.round.guesses[view.round.guesses.length - 1]?.band);
-
-  // Why the primary actions are disabled, said right there.
-  const hideReason = $derived(view.phase === 'hide' && view.mine
-    ? !draft
-      ? 'Tap a spot to hide'
-      : busy
-        ? 'Working…'
-        : ''
-    : '');
-  const answerReason = $derived(view.phase === 'adjudicate' && view.mine && busy ? 'Working…' : '');
-  const closeReason = $derived((view.round.found || view.round.tapsLeft === 0) && iAmHider && busy ? 'Working…' : '');
 </script>
 
 <div class="hroom" data-testid="hot-cold-room" data-phase={view.phase} data-round={view.roundIndex}>
@@ -156,7 +138,7 @@
 
   <EmberThread id="hot-cold-room" energy={view.phase === 'seek' ? 0.8 : 0.45} />
 
-  <p class="who" data-testid="hot-cold-room-who" aria-live="polite">
+  <p class="who" data-testid="hot-cold-room-who">
     {iAmHider ? 'you are hiding' : 'you are hunting'}
     {#if view.round.difficulty}<span class="rung">· {view.round.difficulty}</span>{/if}
   </p>
@@ -170,15 +152,14 @@
         </button>
       {/each}
     </div>
-    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or press enter to use the middle">
+    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot">
       {#if draft}<span class="mark draft" style="left:{draft.x * 100}%; top:{draft.y * 100}%"></span>{/if}
     </div>
     <button class="primary" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
-    {#if hideReason}<p class="hroom-reason" role="status" data-testid="hot-cold-room-hide-reason">{hideReason}</p>{/if}
   {:else if view.phase === 'seek'}
     <p class="line" data-testid="hot-cold-room-band">{lastBand ? bandLine(lastBand) : 'tap the board to start'}</p>
     <p class="taps">{view.round.tapsLeft} of {MAX_TAPS} taps left</p>
-    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search, or press enter to search the middle" class:wait={!view.mine}>
+    <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search" class:wait={!view.mine}>
       {#each view.round.guesses as g, i (i)}
         <span class="mark guess" data-testid="hot-cold-room-guess-{i}" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
       {/each}
@@ -187,14 +168,12 @@
   {:else if view.phase === 'adjudicate' && view.mine}
     <p class="line">They tapped. Tell them how close it was — the band is computed from your spot, and their phone never sees it.</p>
     <button class="primary" type="button" disabled={busy} data-testid="hot-cold-room-answer" onclick={answer}>Answer the tap</button>
-    {#if answerReason}<p class="hroom-reason" role="status" data-testid="hot-cold-room-answer-reason">{answerReason}</p>{/if}
   {:else}
     <p class="line" data-testid="hot-cold-room-waiting">
       {view.round.found ? 'found it' : view.round.tapsLeft === 0 ? 'they ran out of taps' : 'waiting on them'}
     </p>
     {#if (view.round.found || view.round.tapsLeft === 0) && iAmHider}
       <button class="primary" type="button" disabled={busy} data-testid="hot-cold-room-close" onclick={closeRound}>End the round</button>
-      {#if closeReason}<p class="hroom-reason" role="status" data-testid="hot-cold-room-close-reason">{closeReason}</p>{/if}
     {/if}
     <button class="ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
@@ -228,7 +207,7 @@
   .rungs { display: flex; gap: 8px; }
   .rungbtn { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; padding: 6px; }
   .rungbtn b { font-size: 14px; text-transform: capitalize; }
-  .rungbtn span { font-size: 11px; color: var(--ink-dim); }
+  .rungbtn span { font-size: 10.5px; color: var(--ink-dim); }
   .rungbtn.on { border-color: var(--ember); background: rgba(255, 140, 80, 0.12); }
   .field { position: relative; height: clamp(200px, 42vh, 340px); border-radius: 16px; border: 1px solid var(--edge-strong); background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.05), transparent 70%); touch-action: none; cursor: crosshair; }
   .field.wait { cursor: default; opacity: 0.8; }
@@ -244,6 +223,5 @@
   .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
-  .hroom-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); text-align: center; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

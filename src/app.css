@@ -1,10 +1,7 @@
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/outfit';
-@import './components/minigames/minigame-shared.css';
 
 :root {
-  /* Type scale (UI audit 2026-12-22). Floor: nothing readable below --fs-micro. */
-  --fs-micro: 11px; --fs-fine: 12px; --fs-body: 14px; --fs-lead: 15px; --fs-title: 20px;
   /* Device cutout (measured 2026-11-25 on the S23 via `dumpsys window displays`):
      displayCutout insets = Rect(0, 98 - 0, 0) at density 3.0, i.e. 32.7dp, bounding box
      x 510..570 / y 0..98 -- a centred punch-hole. env(safe-area-inset-top) resolves to 0 in this
@@ -17,7 +14,6 @@
   --p1-deep: #1b4d99;
   --p2: #ff3d6e;
   --p2-deep: #8f1d3a;
-  --pink: #ff5273;
   --ember: #ff6b35;
   /* deck identity, one place, usable by any surface (the card tints its seal,
      rim and fold with this so a deck is felt before it is read) */
@@ -36,16 +32,8 @@
   /* deeper, warmer dark — candlelight in a dark room */
   --bg: #0a0609;
   --bg-2: #120c18;
-  /* Matte cardstock tokens (11/10 physical tabletop): opaque stock, never frosted glass.
-     Derived from the existing palette so no new accent colour is invented (palette contract).
-     Named --shell-stock (not --paper) because Card.svelte sets --paper inline to
-     light bone cardstock; a shared name would make shell fades turn white. */
-  --shell-stock: color-mix(in srgb, var(--bg) 92%, var(--gold));
-  --stock-deep: color-mix(in srgb, var(--bg) 95%, var(--gold));
-  --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
-  --glass: var(--shell-stock);
-  --scrim: rgba(8, 6, 5, 0.55);
-  --glass-strong: var(--shell-stock);
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.075);
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
   --ink: #f3f0fa;
@@ -62,30 +50,9 @@
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
 
   /* elevation */
-  /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
-     card, soft throw far below) instead of one big glowing float. */
-  --shadow-card: 0 1.5px 2px rgba(0, 0, 0, 0.55), 0 14px 26px -10px rgba(0, 0, 0, 0.5),
-    0 34px 64px -22px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 24px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.4);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* motion tokens — minigame transitions run on these so every moving
-     thing shares one speed and stops under prefers-reduced-motion */
-  --motion-fast: 120ms;
-  --motion-med: 200ms;
-  --motion-glow: 60ms;
-  --motion-flash: 400ms;
-  --motion-summit: 650ms;
-  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Ink stroke semantic tokens — tokenized from Blind Draw raw rgba values (2026-12-17) */
-  --ink-theirs: rgba(255, 255, 255, 0.42);
-  --ink-theirs-key: rgba(255, 255, 255, 0.45);
-  --glimpse-ink: rgba(255, 196, 107, 0.85);
-  --hairline: rgba(255, 255, 255, 0.12);
-  --panel-tint: rgba(255, 255, 255, 0.03);
-  --glow-warm: rgba(255, 107, 53, 0.35);
-  --glow-warm-mid: rgba(255, 107, 53, 0.28);
 
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
@@ -106,17 +73,14 @@ body {
   user-select: none;
 }
 
-/* film grain — the tactile layer that makes everything feel printed.
-   M5 (2026-12-28): paper-soft.webp was a REGULAR MESH GRID (halftone screen), not paper fibre —
-   the 'digital noise overlay' the juror named. Swapped to a real tileable fractal fibre map. */
+/* film grain — the tactile layer that makes everything feel printed */
 body::after {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.045;
-  background-image: url('./textures/paper-fiber.webp');
-  background-size: 160px 160px;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
   z-index: 9999;
 }
 
@@ -129,18 +93,6 @@ body::after {
   transition: background 1.5s ease;
 }
 
-#app:has(.stage) {
-  /* F1 (wiring audit 2026-12-28): felt the DEFAULT play surface — was gated to
-     .stage-mode (game-flow peek/shoot/closer), so the resting play screen graded
-     as "harsh ungrounded negative space". One continuous espresso felt tabletop
-     edge-to-edge; stage-mode keeps its own padding rules below. */
-  padding-top: 0;
-  background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
-}
-#app:has(.stage)::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-  background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
-}
 #app {
   height: 100dvh;
   display: flex;
@@ -163,17 +115,14 @@ body::after {
   font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
 }
 
-/* ---- matte stock (was glass) ---- */
-/* Physical-tabletop 11/10: translucent blur read as a mobile app skin under the
-   strict jury. Same class name, opaque pressed cardstock, no backdrop-filter. */
+/* ---- glass ---- */
 .glass {
-  background-color: var(--shell-stock);
-  background-image: url('./textures/paper-soft.webp');
-  background-size: 110px 110px;
-  background-blend-mode: soft-light;
+  background: var(--glass);
   border: 1px solid var(--edge);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
   border-radius: var(--r-md);
-  box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.08), 0 4px 16px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-card);
 }
 
 /* ---- buttons ---- */
@@ -182,10 +131,6 @@ button {
   cursor: pointer; touch-action: manipulation;
 }
 button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-/* Programmatic focus for screen readers (App.svelte:198 moves focus to the screen h1)
-   must not paint the UA focus ring around the heading - it read as a stray box around the
-   title (device + 390 screenshots, UI audit 2026-12-22). */
-h1[tabindex='-1']:focus { outline: none; }
 
 .btn {
   min-height: 54px;
@@ -197,55 +142,40 @@ h1[tabindex='-1']:focus { outline: none; }
   transition: transform 0.25s var(--spring), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .btn:active { transform: scale(0.96); }
-/* Disabled must read disabled (makeover audit 2026-12-23): a 60%-opacity primary gradient still
-   looked like the live CTA next to the enabled state (Setup empty: bright Start + reason line).
-   Keep full opacity, drop the gradient and glow, and use a flat muted fill + dim label instead. */
-.btn:disabled { opacity: 1; cursor: not-allowed; box-shadow: none; }
+.btn:disabled { opacity: 0.35; }
 
 .btn-primary {
-  /* Physical-tabletop 10/10: matte ink press-mark tile, no glowing gradient pill. */
-  background: var(--stock-ink);
-  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--edge));
-  border-radius: 3px;
-  color: var(--ember-soft);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--bg) 75%, transparent);
-}
-/* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
-   (no gradient/glow), brighter label + quiet ember-tinted rim. */
-.btn-primary:disabled {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ember) 36%, var(--edge));
-  color: var(--ink);
-  box-shadow: none;
+  background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);
+  color: #fff;
+  box-shadow: 0 10px 36px rgba(255, 82, 115, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .btn-ghost {
-  background: var(--shell-stock);
-  border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
-  border-radius: 3px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
   color: var(--ink);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--bg) 60%, transparent);
+  backdrop-filter: blur(16px);
 }
 
 .chip {
   padding: 11px 20px;
-  border-radius: 8px;
-  background: var(--shell-stock);
+  border-radius: var(--r-pill);
+  background: var(--glass);
   border: 1px solid var(--edge);
   font-size: clamp(13px, 1.7vmin, 16px);
   color: var(--ink-dim);
-  transition: transform 0.25s var(--spring), opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  transition: all 0.25s var(--spring);
   min-height: 46px;
 }
 .chip.on {
-  background: var(--stock-ink);
+  background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
   border-color: var(--ember);
   color: var(--ink);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ember) 55%, transparent);
+  box-shadow: 0 0 24px rgba(255, 122, 61, 0.22);
 }
 
 input[type='text'] {
-  background: var(--shell-stock);
+  background: var(--glass);
   border: 1px solid var(--edge);
   border-radius: var(--r-sm);
   padding: 14px 18px;
@@ -254,6 +184,7 @@ input[type='text'] {
   font-size: clamp(16px, 2.4vmin, 22px);
   width: 100%;
   min-height: 56px;
+  backdrop-filter: blur(12px);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 input[type='text']:focus {
@@ -263,20 +194,19 @@ input[type='text']:focus {
 }
 
 /* ---- motion ---- */
-.enter { animation: enter 0.42s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
-@keyframes enter { from { opacity: 0; transform: translate3d(0,14px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-.deal { animation: deal 0.42s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
+.enter { animation: enter 0.5s var(--spring) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.deal { animation: deal 0.45s var(--spring) both; }
 @keyframes deal {
-  0% { opacity: 0; transform: translate3d(0,18px,0) scale(0.985); }
-  60% { opacity: 1; }
-  100% { transform: translate3d(0,0,0) scale(1); }
+  0% { opacity: 0; transform: translateY(14px) scale(0.94); filter: blur(8px); }
+  60% { opacity: 1; filter: blur(0px); }
+  100% { transform: none; filter: none; }
 }
-.pop { animation: pop 0.34s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
-@keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.pop { animation: pop 0.45s var(--spring) both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  :root { --motion-fast: 0ms; --motion-med: 0ms; --motion-glow: 0ms; --motion-flash: 0ms; --motion-summit: 0ms; }
 }
 
 /* Screen-reader-only: present in the accessibility tree, absent visually. Used by the live region
@@ -299,13 +229,7 @@ input[type='text']:focus {
 #heat-aura .h-glow {
   position: absolute; inset: -20%;
   background:
-    /* device-walk 2026-12-25 (audit #19): the 60%/50% @ 50% 78% glow with inset -20% read as a
-       muddy orange smudge across the setup/landing mid-field. Wider + lower + pushed down =
-       atmosphere, not stain. */
-    /* wave-3 (device p45/p49): geometry fix alone left the LANDING's empty mid-field smudging —
-       the landing has no content column to break the glow. Attenuate the radial to 55% alpha so
-       both surfaces read as atmosphere; setup keeps its clean field, landing loses the stain. */
-    radial-gradient(78% 42% at 50% 88%, color-mix(in srgb, var(--glow) 55%, transparent) 0%, transparent 68%),
+    radial-gradient(60% 50% at 50% 78%, var(--glow) 0%, transparent 70%),
     radial-gradient(80% 60% at 50% 100%, var(--deep) 0%, transparent 65%);
   opacity: calc(0.35 + var(--heat, 0) * 0.65);
   animation: heatBreath var(--period, 2.6s) ease-in-out infinite;
@@ -451,19 +375,8 @@ input[type='text']:focus {
   white-space: nowrap;
 }
 .sw-update span {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-@media (max-width: 430px) {
-  /* S23 audit 2026-12-22 V8: at 1.3 text scale the single-row toast cut the message to
-     "A new version of Emb…". Let the sentence take its own full-width line on phones. */
-  .sw-update {
-    flex-wrap: wrap; justify-content: center; row-gap: 8px;
-    width: min(340px, calc(100vw - 24px)); padding: 10px 12px 12px 16px;
-    border-radius: 22px; white-space: normal;
-  }
-  .sw-update span { flex: 1 1 100%; overflow: visible; text-overflow: clip; text-align: center; }
 }
 .sw-update button {
   border: 0;
@@ -473,15 +386,16 @@ input[type='text']:focus {
   font-weight: 700;
   border-radius: var(--r-pill, 999px);
   padding: 6px 14px;
-  min-height: 32px;
+  min-height: 44px;
   cursor: pointer;
 }
 .sw-update [data-testid="sw-update-dismiss"] {
   background: transparent;
   color: var(--ink-dim);
   padding: 6px 8px;
-  min-width: 32px;
+  min-width: 44px;
 }
 
-/* v6 card language (ported d004155): deck cap mark carries deck identity (seed-safe). */
+/* v6 card language (task #368, deck-level authored marks): the deck cap mark carries the deck
+   identity. Card sets --tint from the card's deck; deck is public data, so this is seed-safe. */
 .deck-watermark { color: var(--tint, var(--ember)); }

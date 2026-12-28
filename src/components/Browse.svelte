@@ -2,34 +2,28 @@
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
-  import CardFace from './CardFace.svelte';
 
   let {
     retired = [],
     onRetire,
     onUnretire,
     onClose,
-    adultConsent = $bindable(false),
-    heatCeiling = 10,
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
     onUnretire?: (id: string) => void;
     onClose?: () => void;
-    /** The couple's mutual 18+ opt-in, shared with Setup - browsing an adult deck must not bypass it. */
-    adultConsent?: boolean;
-    /** The night's heat edge: Browse shows what tonight could deal, and labels the rest. */
-    heatCeiling?: number;
   } = $props();
 
   let deck = $state<DeckId>('spark');
   let index = $state(0);
-  let soft = $state<boolean>(false);
-  let announcement = $state('');
+  let soft = $state(false);
   let undoRetireId = $state<string | null>(null);
+  let announcement = $state('');
+  let cardEl = $state<HTMLElement>();
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   // one-time on mount: if cards have been retired, open on the most recent one
@@ -46,30 +40,17 @@
     if (i < 0) return;
     initialized = true;
     deck = d;
-    // Reviewing a retire is deliberate, and `i` is an index in the FULL deck list while the
-    // edge filter shortens `cards` - so reveal beyond-edge here or the jump lands on the wrong
-    // card and the Restore control never renders (browse journey: retirement survives reload).
-    showBeyond = true;
     index = i;
   });
 
-  let showBeyond = $state(false);
-  const allCards = $derived.by(() => $decksStore[deck]?.cards ?? []);
-  /* Fred ruling 2026-12-23 (board 1854): Browse respects the night's heat edge - filter by
-     default, LABEL what is hidden, and one deliberate tap shows the rest. */
-  const aboveEdge = $derived(allCards.filter((c) => (c.level ?? 0) > heatCeiling).length);
-  const cards = $derived(showBeyond ? allCards : allCards.filter((c) => (c.level ?? 0) <= heatCeiling));
+  const cards = $derived.by(() => $decksStore[deck]?.cards ?? []);
   const counts = $derived.by(() => {
     const loaded = $decksStore;
     const o: Record<string, number | string> = {};
     for (const id of ALL_DECKS) o[id] = loaded[id]?.cards.length ?? '…';
     return o;
   });
-  const adultDeck = $derived(deck !== 'custom' && Boolean(DECK_META[deck as Exclude<DeckId, 'custom'>]?.adult));
-  // The visible set changes with the deck, the edge and the override: clamp for DISPLAY
-  // instead of writing index in an effect (that effect raced the retire-review jump).
-  const safeIndex = $derived(Math.min(index, Math.max(0, cards.length - 1)));
-  const card = $derived(cards[safeIndex] as Card | undefined);
+  const card = $derived(cards[index] as Card | undefined);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
   const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: undefined } : card);
@@ -79,12 +60,15 @@
     index = 0;
     soft = false;
   }
-  // Port of cc6d11f (ci/journey-gate): Next/Prev past the end used to wrap silently -
-  // say so in the live region so screen-reader users are not teleported without a word.
-  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announcement = wrap ? 'Back to the first card.' : ''; }
-  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announcement = wrap ? 'Back to the last card.' : ''; }
+  function announceNav(wrapped = '') {
+    const c = cards[index];
+    announcement = (wrapped ? wrapped + '. ' : '') + (c ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '');
+    cardEl?.focus();
+  }
+  // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
+  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
+  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
-  onDestroy(clearUndo); // timer-audit nit: never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
     if (!card) return;
@@ -117,12 +101,9 @@
     <div class="prog" aria-hidden="true">
       <div class="prog-fill" data-deck={deck} style="width: {((index + 1) / cards.length) * 100}%"></div>
     </div>
-    <span class="dim pos">{cards.length ? index + 1 : 0} / {cards.length}</span>
-    {#if aboveEdge > 0}
-      <button class="edge-note" data-testid="browse-above-edge" onclick={() => (showBeyond = !showBeyond)}
-        title="cards above tonight's heat edge">{showBeyond ? 'hiding nothing' : `${aboveEdge} above your heat edge`} · {showBeyond ? 'respect the edge' : 'show them'}</button>
-    {/if}
+    <span class="dim pos">{index + 1} / {cards.length}</span>
   </header>
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="browse-announce">{announcement}</p>
 
   <nav class="deckrow" data-testid="browse-decks">
     {#each ALL_DECKS as id (id)}
@@ -132,34 +113,35 @@
     {/each}
   </nav>
 
-  {#if adultDeck && !adultConsent}
-    <!-- Trust defect (a): Browse used to show 18+ card text with no mutual consent. Same gate as Setup. -->
-    <div class="adult-gate glass" data-testid="browse-adult-gate" role="group" aria-labelledby="browse-adult-q">
-      <h2 id="browse-adult-q">These decks are 18+</h2>
-      <p class="dim">Confirm you are both 18 or older to look at them. Nothing is shown until you do.</p>
-      <button class="btn btn-primary" onclick={() => (adultConsent = true)} data-testid="browse-adult-confirm">We're both 18+ - show these</button>
-      <button class="btn btn-ghost" onclick={() => pickDeck('spark')} data-testid="browse-adult-back">Back to gentle decks</button>
-    </div>
-  {:else if shown}
+  {#if shown}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
       data-testid="browse-card"
+      tabindex="-1"
+      bind:this={cardEl}
     >
-      <CardFace variant="browse" card={shown} {sizeClass} {typeIcon} typeName={shown.type.toUpperCase()} {isSoft} />
+      {#if shown.bomb && !isSoft}
+        <div class="badge"><Icon name="bomb" size={14} /> SPICE BOMB</div>
+      {/if}
+      <header class="meta">
+        <span class="type"><Icon name={typeIcon} size={15} /> {shown.type.toUpperCase()}</span>
+        <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+        <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
+      </header>
+      <p class="text {sizeClass}">{shown.text}</p>
+      {#if shown.speak && !isSoft}
+        <aside class="speak">
+          <div class="speak-label"><Icon name="truth" size={12} /> say this while it happens</div>
+          <p>{shown.speak}</p>
+        </aside>
+      {/if}
       {#if isRetired}
         <div class="retirednote">retired — this card will never draw during nights</div>
       {/if}
     </div>
-  {:else if $decksStore[deck] === undefined}
-    <p class="empty" role="status" data-testid="browse-loading">Loading cards…</p>
-  {:else}
-    <p class="empty" role="status" data-testid="browse-empty">
-      No cards here yet. Pick another deck above — or, in Custom, write your first one.
-    </p>
   {/if}
 
-  <p class="sr-only" role="status" aria-live="polite" data-testid="browse-announcement">{announcement}</p>
   <nav class="controls" data-testid="browse-controls">
     <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
@@ -168,7 +150,7 @@
     <button class="btn retire" class:on={isRetired} onclick={toggleRetire}>
       <Icon name="ban" /> {isRetired ? 'Restore' : 'Never again'}
     </button>
-    <button class="btn btn-primary" onclick={next}>Next <Icon name="pass" /></button>
+    <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
@@ -198,16 +180,7 @@
     background: var(--glass); overflow: hidden;
   }
   .prog + .pos { margin-left: 10px; }
-  /* S23 audit 2026-12-22 V6: at 360 CSS px (and 1.3 text scale) the 72px bar plus the count
-     squeezed the screen title to "♥ Bro…". The count still gives position; the title is the
-     heading, so the decorative bar yields on phones. */
-  @media (max-width: 430px) {
-    .head { gap: 8px; }
-    .prog { display: none; }
-    .brand { flex: 1 1 auto; }
-  }
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
-  .empty { text-align: center; padding: clamp(20px, 4vmin, 40px); font-size: clamp(13px, 1.8vmin, 16px); color: var(--ink-dim); }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
   .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }
   /* deck-colored progress: each deck's watermark color */
@@ -230,38 +203,28 @@
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
-    font-size: clamp(11px, 1.5vmin, 13px); font-weight: 600;
+    font-size: clamp(12px, 1.5vmin, 13px); font-weight: 600;
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     transition: all 0.2s var(--spring);
   }
-  .dchip .count { font-size: 11px; font-weight: 400; }
+  .dchip .count { font-size: 12px; font-weight: 400; }
   .dchip.on {
     background: linear-gradient(135deg, rgba(255, 122, 61, 0.22), rgba(255, 82, 115, 0.22));
     border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
   .dchip.adult:not(.on) { border-color: rgba(255, 82, 115, 0.35); }
-  .edge-note { margin-left: auto; border: 1px solid var(--edge); background: none; color: var(--ink-dim); border-radius: 999px; padding: 6px 10px; font-size: 11px; }
-  .adult-gate { display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 18px; }
-  .adult-gate h2 { margin: 0; font-size: 18px; }
-  .adult-gate p { margin: 0; font-size: 13px; line-height: 1.45; }
 
   .bcard {
     position: relative;
     flex: 1;
     min-height: 0;
     width: min(92vw, 68vmin);
-    /* Landscape phones: 68vmin is height-derived and strangles the card to
-       ~245px on a 780x360 screen (the same defect fixed for the play card in
-       Card.svelte). Follow the long axis when height is the constraint. */
-    @media (max-height: 480px) {
-      width: min(96vw, 760px);
-    }
     margin: 0 auto;
     overflow: hidden;
     padding: clamp(20px, 3.6vmin, 40px);
     border-radius: var(--r-lg);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
-    text-align: center; align-items: center; justify-content: flex-start;
+    text-align: center; align-items: center; justify-content: center;
     background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
     border: 1px solid var(--edge);
     backdrop-filter: blur(28px) saturate(140%);
@@ -279,7 +242,39 @@
     background: linear-gradient(160deg, rgba(255,122,61,0.10), rgba(255,82,115,0.06)), var(--glass-strong);
     border-color: rgba(255, 140, 70, 0.4);
   }
-  .bcard.retired { opacity: 0.45; }  .retirednote { font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim); }
+  .bcard.retired { opacity: 0.45; }
+  .badge {
+    position: absolute; top: 10px; right: 14px;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 11px; border-radius: var(--r-pill);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+    color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a);
+  }
+  .meta { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
+  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.5vmin, 13px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
+  .dots { display: inline-flex; gap: 4px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.18); }
+  .dots i.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
+  .text {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
+    font-weight: 580; letter-spacing: -0.01em; line-height: 1.16; text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+  .text.xl { font-size: clamp(25px, 5.8vmin, 58px); }
+  .text.lg { font-size: clamp(23px, 5vmin, 48px); }
+  .text.md { font-size: clamp(20px, 4.2vmin, 40px); line-height: 1.22; }
+  .text.sm { font-size: clamp(18px, 3.6vmin, 33px); line-height: 1.3; }
+  .speak {
+    width: 100%; padding: clamp(10px, 1.8vmin, 16px);
+    border-radius: var(--r-sm);
+    background: rgba(255, 179, 92, 0.07); border-left: 2px solid var(--ember-soft);
+    text-align: left;
+  }
+  .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.4vmin, 13px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
+  .speak p { font-family: var(--font-display); font-style: italic; font-size: clamp(15px, 2.3vmin, 23px); color: var(--ink); }
+  .retirednote { font-size: clamp(12px, 1.5vmin, 13px); color: var(--ink-dim); }
   .controls { display: flex; gap: clamp(8px, 1.6vmin, 14px); justify-content: center; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 7px;
@@ -290,5 +285,29 @@
   }
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }
-  .btn.retire.on { color: var(--p2); border-color: var(--p2); }  .btn:disabled { opacity: 0.4; }
+  .btn.retire.on { color: var(--p2); border-color: var(--p2); }
+  .btn.primary { background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent; box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
+  .btn:disabled { opacity: 0.4; }
+
+
+  @media (max-height: 480px) {
+    /* 2026-12-18 (pi-main): port of Card.svelte's landscape layout (audit #7). A 172px-tall
+       column cannot hold meta + prompt + speak; landscape has 760px of width doing nothing. */
+    .wrap { overflow-y: auto; } /* let the page scroll instead of squeezing the card to 18px */
+    .bcard {
+      width: min(96vw, 760px);
+      flex: none;
+      min-height: 70vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      column-gap: 14px; row-gap: 6px; align-items: start;
+      padding: 8px 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .bcard .meta { grid-column: 1 / -1; grid-row: 1; }
+    .bcard .text { grid-column: 1; grid-row: 2; min-height: 0; }
+    .bcard .speak { grid-column: 2; grid-row: 2; max-height: none; }
+  }
 </style>

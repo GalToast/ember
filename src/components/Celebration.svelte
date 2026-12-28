@@ -1,21 +1,16 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { MODES } from '../lib/game.svelte';
-  import { buildFinaleLines, shareRecapPng } from '../lib/record/recap';
-  import { bumpComprehension } from '../lib/instrument/session-counters';
-  /** Internal mode ids leaked into copy ('mixup'); always show the display name. */
-  const modeName = (m: string) => MODES.find((x) => x.id === m)?.name ?? m;
   import { onMount } from 'svelte';
   import type { Seed } from '../lib/seeds';
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
-    cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number>; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> } }[];
+    cards: number; nights: number; history?: { date: string; cards: number; mode: string }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
     release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */
     seeds?: Seed[];
     /** recap slice 2: counted sentences from the night record + the couple's keeper pick */
-    recap?: { cards: number; skips: number; tokens: { a: number; b: number }; keeperLabel: string | null; outcomesSentences?: string[] } | null;
+    recap?: { cards: number; skips: number; tokens: { a: number; b: number }; keeperLabel: string | null } | null;
     onAgain: () => void; onHome: () => void;
   } = $props();
 
@@ -121,7 +116,7 @@
     const who = `${names.a || 'You'} & ${names.b || 'them'}`;
     const lines = [`Ember — ${who}`, ''.padEnd(30, '~'), ''];
     for (const n of history) {
-      lines.push(`${n.date} — ${n.cards} cards — ${modeName(n.mode)}`);
+      lines.push(`${n.date} — ${n.cards} cards — ${n.mode}`);
     }
     lines.push('', `${nights} night${nights === 1 ? '' : 's'}, ${totalCards} cards.`, 'Say them out loud.');
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
@@ -132,61 +127,12 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
-
-  // ---- finale share (plan 05 §5, task 419) ----
-  // The record screen's recap template, rebuilt from tonight's counted slice
-  // only: counts and dates leave the phone — never names, card text, keeper
-  // label, or outcome sentences (those carry card content). One card at a time:
-  // `sharing` gates the button so a double tap can never double-share.
-  let sharing = $state(false);
-  let shareMsg = $state('');
-
-  async function shareTonight() {
-    if (sharing || !recap) return;
-    sharing = true;
-    shareMsg = '';
-    try {
-      const outcome = await shareRecapPng(
-        buildFinaleLines({
-          cards: recap.cards,
-          skips: recap.skips,
-          tokens: recap.tokens.a + recap.tokens.b, // combined: the night record keeps no turn history
-          nights,
-        }),
-        { filename: 'ember-tonight.png', shareTitle: 'Ember — tonight' },
-      );
-      if (outcome === 'shared' || outcome === 'downloaded') {
-        // #48 observation — the same aggregate recapShares counter Kept bumps
-        bumpComprehension('recapShares');
-      }
-      shareMsg = outcome === 'shared' ? 'Shared.' : outcome === 'downloaded' ? 'Downloaded the card.' : '';
-    } catch {
-      shareMsg = 'Could not make the card here — the night is safe on this phone.';
-    } finally {
-      sharing = false;
-    }
-  }
 </script>
 
 <div class="wrap enter">
   <canvas class="ember-canvas" bind:this={canvas} aria-hidden="true"></canvas>
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
-    <!-- ember thread: the peak-end connector, a slim drawn line under the crown (p1 -> ember -> p2).
-         It used to be an absolutely positioned full-panel svg with preserveAspectRatio="none" and no
-         non-scaling stroke, so the 2px stroke scaled by the panel height into a ~70px orange ribbon
-         that covered recap cards 1-3 (S23/S21 captures 2026-12-22). Now it is a flow ornament at its
-         own ratio, with a non-scaling hairline stroke. -->
-    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" viewBox="0 0 100 20" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="var(--p1)" />
-          <stop offset="50%" stop-color="var(--ember)" />
-          <stop offset="100%" stop-color="var(--p2)" />
-        </linearGradient>
-      </defs>
-      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="url(#emberConn)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" />
-    </svg>
     <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if recap}
@@ -197,13 +143,6 @@
       <p class="stat dim" data-testid="finale-recap-stats">{recap.cards} card{recap.cards === 1 ? '' : 's'} · {recap.tokens.a + recap.tokens.b} request{recap.tokens.a + recap.tokens.b === 1 ? '' : 's'} left · {recap.skips} skip{recap.skips === 1 ? '' : 's'} left</p>
       {#if recap.keeperLabel}
         <p class="keeper dim" data-testid="finale-keeper"><Icon name="heart" size={13} /> tonight's keeper: {recap.keeperLabel}</p>
-      {/if}
-      {#if recap.outcomesSentences && recap.outcomesSentences.length > 0}
-        <div class="outcomes" data-testid="finale-outcomes">
-          {#each recap.outcomesSentences as sentence, i (sentence + i)}
-            <p class="dim">{sentence}</p>
-          {/each}
-        </div>
       {/if}
     {/if}
     {#if tokens.a + tokens.b > 0}
@@ -267,24 +206,15 @@
       </div>
     {/if}
     <ol>
-      {#each lines as line, i (line + i)}
+      {#each lines as line (line)}
         <li>{line}</li>
       {/each}
     </ol>
     {#if recent.length > 0}
       <div class="history">
         <div class="h-label dim">your nights</div>
-        <!-- Key by date+mode+slot: two nights finished the same day in the same mode (Keep
-             going -> play -> end again) used to collide with each_key_duplicate and crashed
-             Celebration into the recovery screen (reproduced 2026-12-22, audit #3). -->
-        {#each recent as n, i (n.date + n.mode + i)}
-          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {modeName(n.mode)}</span>
-          {#if n.outcomesTop?.skipped?.length}
-            <span class="h-chip" data-testid="night-outcomes-skipped">skipped most ×{n.outcomesTop.skipped[0].count}</span>
-          {/if}
-          {#if n.outcomesTop?.softened?.length}
-            <span class="h-chip" data-testid="night-outcomes-softened">softened most ×{n.outcomesTop.softened[0].count}</span>
-          {/if}
+        {#each recent as n (n.date + n.mode)}
+          <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
         {/each}
       </div>
     {/if}
@@ -293,25 +223,6 @@
       <button class="btn btn-ghost" onclick={onHome}>Change the mode</button>
       <button class="btn btn-primary" onclick={onAgain}>Keep going</button>
     </div>
-    {#if recap}
-      <button
-        class="btn btn-ghost share"
-        type="button"
-        data-testid="finale-share"
-        onclick={shareTonight}
-        disabled={sharing}
-        aria-busy={sharing}
-        title="share tonight as a card image — counts and dates only: no names, no card text, nothing private leaves the phone"
-      >
-        {sharing ? 'Making the card…' : 'Share tonight'}
-      </button>
-      {#if shareMsg}
-        <!-- Plain visible status: Celebration is deliberately NOT in the
-             live-region allowlist (tests/live-region-policy.test.mjs) — one
-             polite region per screen, and this screen has none yet. -->
-        <p class="share-msg dim" data-testid="finale-share-msg">{shareMsg}</p>
-      {/if}
-    {/if}
     {#if nights >= 1}
       <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
         Write our story down
@@ -336,11 +247,6 @@
     padding: clamp(26px, 4.6vmin, 52px);
     display: flex; flex-direction: column; align-items: center;
     gap: clamp(12px, 2.2vmin, 22px); text-align: center;
-    /* The ambient Mesh orb sits BEHIND the panel, but .glass is only 4.5% white, so the
-       orange blob bled through and the dim recap text became unreadable (probe 2026-12-22:
-       div.orb 722x722 under .wrap z=1 - a contrast problem, not a stacking one). A real
-       dark base keeps the warmth while the text stays legible over any background. */
-    background: color-mix(in srgb, #140d12 80%, transparent);
     box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
@@ -406,30 +312,5 @@
   .s-when { font-size: 11.5px; letter-spacing: 0.06em; }
   .s-boundary { font-size: clamp(12px, 1.6vmin, 14px); font-style: italic; margin-top: 2px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-  /* ember thread: slim ornament under the crown; non-scaling stroke keeps it a hairline at
-     any width, and it draws in from the left once (the old stretched ribbon covered text). */
-  .ember-thread {
-    width: min(100%, 260px);
-    height: 26px;
-    flex: none;
-    margin-top: -6px;
-    overflow: visible;
-    filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.45));
-    /* Settle-in only. Do NOT dash this path: with non-scaling-stroke Chrome measures
-       dashes in screen px (not pathLength units), so a dasharray=100 draw-in left a
-       ~90px hole at the apex of the 260px-wide hairline (probe 2026-12-22). */
-    animation: thread-in 0.9s var(--spring) 0.15s both;
-  }
-  @keyframes thread-in {
-    from { opacity: 0; transform: translateY(4px) scaleX(0.86); }
-    to { opacity: 1; transform: none; }
-  }
-  /* ember thread: static reduced-motion fallback in celebration */
-  @media (prefers-reduced-motion: reduce) {
-    .ember-thread { animation: none; }
-  }
-
   .export { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
-  .share { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
-  .share-msg { font-size: clamp(12px, 1.6vmin, 14px); margin-top: -4px; }
 </style>

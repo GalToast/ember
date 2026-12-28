@@ -52,7 +52,6 @@
   // eye without a screen-wide flash. What it is NOT: a second progress meter. The
   // shot counter stays the only number in this game.
   let hitFlash = $state(0);
-  let flashTimer: ReturnType<typeof setTimeout> | undefined;
   const progress = $derived(Math.min(1, shotCount / Math.max(1, shotsToRoundEnd(mode))));
   const energyLevel = $derived(Math.min(1, 0.26 + 0.5 * progress + hitFlash));
   const energy = $derived(energyLevel.toFixed(2));
@@ -74,7 +73,6 @@
         await videoEl.play().catch(() => {});
       }
     } catch {
-      // benign-to-game: no camera / permission refused routes to fallback below.
       // No camera, or permission refused. The camera is the PRIMARY path, so this is
       // not a dead end: the reducer moves the round to the tap-the-shape fallback and
       // the game carries on. The previous build swallowed the error and left a black
@@ -102,12 +100,12 @@
         wakeLock?.addEventListener('release', () => { wakeLock = null; });
       }
     } catch {
-      // benign: wake lock unsupported/denied — not critical
+      // Wake lock not supported or denied — not critical
     }
   }
 
   function releaseWakeLock() {
-    try { wakeLock?.release(); } catch { /* benign cleanup: lock already released */ }
+    try { wakeLock?.release(); } catch { /* ignore */ }
     wakeLock = null;
   }
 
@@ -273,8 +271,7 @@
     haptics.next();
     targets = targets.filter((t) => t.id !== target.id);
     hitFlash = 0.3;
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { hitFlash = 0; }, 420);
+    setTimeout(() => { hitFlash = 0; }, 420);
     onhit();
   }
 
@@ -334,7 +331,6 @@
 
   onDestroy(() => {
     isMounted = false;
-    clearTimeout(flashTimer);
     stopCamera();
     releaseWakeLock();
   });
@@ -425,14 +421,14 @@
 
   {#if !roundDone}
     <div class="shoot-hud">
-      <div class="shot-counter" data-testid="shot-counter" aria-live="polite">
+      <div class="shot-counter" data-testid="shot-counter" role="status" aria-live="polite">
         <span>{shotCount}</span> / <span>{shotsToRoundEnd(mode)}</span>
       </div>
       <p class="hud-hint">tap a target to shoot</p>
     </div>
   {:else if stage !== 'card'}
     <div class="shoot-round-end" data-testid="shoot-round-end">
-      <p>round complete</p>
+      <p role="status">round complete</p>
       <button class="btn btn-primary" onclick={onroundend} data-testid="continue-btn">
         Continue <Icon name="pass" />
       </button>

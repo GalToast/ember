@@ -13,12 +13,11 @@
 import type { Card, DeckId } from './schema';
 import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
-export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck } from './game.svelte';
+export { loadAllDecks } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeed, seedToCard } from './seeds';
-import { makeRound, ANCHOR_ID } from './closer';
-import { firstNightDrawOpts, isFirstNight } from './first-night';
+import { makeRound } from './closer';
 import { WHEEL_SEGMENTS, eligibleSegments, pickSegment } from './wheel';
 import type { WheelSegment } from './wheel';
 
@@ -56,7 +55,83 @@ function wheelDrawOpts(
   };
 }
 
-function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[] }): State {
+/**
+ * Deal a private card for pass-the-phone (task #343).
+ * Unlike advanceNight, this does NOT flip the turn — PTP_DONE flips it.
+ * All the deal mutations (count, drawIndex, seen, loveCounts, cardId) are atomic.
+ * A level>=7 card with no safeword is HELD in night.gatedCard (never counted,
+ * never seen, never the cardId); SET_SAFEWORD releases it as the private card.
+ */
+function dealPrivateCard(state: State): State {
+  // ---- seeded authorship (same as advanceNight) ----
+  const nextCardNumber = state.night.drawIndex + 1;
+  const seed = dueSeed(state.night.seeds, nextCardNumber);
+  if (seed) {
+    const seeded = seedToCard(seed, nextCardNumber);
+    const seeds = (state.night.seeds ?? []).map((s) =>
+      s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s,
+    );
+    const night: NightState = {
+      ...state.night,
+      seeds,
+      drawIndex: nextCardNumber,
+      seen: [...state.night.seen, seeded.id],
+      cardId: seeded.id,
+      count: state.night.count + 1,
+      loveCounts: { ...state.night.loveCounts },
+      // turn is NOT flipped here — PTP_DONE flips it
+    };
+    trackLove(night, seeded);
+
+    return {
+      ...state,
+      screen: { type: 'private', card: seeded, turn: state.night.turn },
+      night,
+      ptp: true,
+    };
+  }
+
+  const c = draw(
+    state.night.mode,
+    state.night.decks,
+    state.persisted.retired,
+    state.night,
+    undefined,
+    state.persisted.custom ?? [],
+  );
+  if (!c) return endNight(state);
+
+  // Safeword gate (P0), private path — same rule as the reducer-held night
+  // card: a level>=7 private card cannot deal until the word is set.
+  if (c.level >= NEGOTIATION_GATE && !(state.night.safeword ?? '').trim()) {
+    // Held in night.gatedCard (never persisted as cardId, never rendered).
+    // Not counted, not seen, not dealt; SET_SAFEWORD releases it.
+    return {
+      ...state,
+      night: { ...state.night, gatedCard: c },
+    };
+  }
+
+  const night: NightState = {
+    ...state.night,
+    count: state.night.count + 1,
+    drawIndex: state.night.drawIndex + 1,
+    seen: [...state.night.seen, c.id],
+    cardId: c.id,
+    loveCounts: { ...state.night.loveCounts },
+    // turn is NOT flipped here — PTP_DONE flips it
+  };
+  trackLove(night, c);
+
+  return {
+    ...state,
+    screen: { type: 'private', card: c, turn: state.night.turn },
+    night,
+    ptp: true,
+  };
+}
+
+function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On its card number a seed REPLACES the normal draw. It is dealt in the same
   // shape as any other card and carries no author badge — the finale names the
@@ -104,7 +179,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       state.night,
       except,
       state.persisted.custom ?? [],
-      { minLevel: opts.minLevel, boost: opts.boost },
+      { minLevel: opts.minLevel },
     );
   }
   if (!c) return endNight(state);
@@ -119,7 +194,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     return {
       ...state,
       screen: playScreen(c, state.night.softenNext ?? false, false),
-      night: { ...state.night, gatedCard: c, gatedFrom: 'play' },
+      night: { ...state.night, gatedCard: c },
     };
   }
 
@@ -133,8 +208,6 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     typeRun: state.night.lastType === c.type ? (state.night.typeRun ?? 0) + 1 : 1,
     softenNext: false,
     timeRemaining: (state.night.softenNext ?? false) ? undefined : c.timebox,
-    // trackLove mutates the night it is given — copy the nested map so the input state stays pure
-    loveCounts: { ...state.night.loveCounts },
   };
   trackLove(night, c);
 
@@ -145,99 +218,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   };
 }
 
-/**
- * Deal one pass-the-phone private card through reducer truth: seeded authorship,
- * the same level>=7 safeword hold as advanceNight, then the private transition.
- * Shared by PTP_NEXT and the PTP-aware GATE_STAY_UNDER so they cannot diverge.
- */
-function dealPrivateCard(state: State): State {
-  const nextCardNumber = state.night.drawIndex + 1;
-  const seed = dueSeed(state.night.seeds, nextCardNumber);
-  const seeded = seed ? seedToCard(seed, nextCardNumber) : null;
-  const seeds = seeded
-    ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
-    : state.night.seeds;
-  const c = seeded ?? draw(
-    state.night.mode,
-    state.night.decks,
-    state.persisted.retired,
-    state.night,
-    undefined,
-  );
-  if (!c) return endNight(state);
-  // SAFEWORD GATE (P0), the same rule advanceNight applies: a level>=7 private card
-  // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
-  // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
-  if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
-    return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp' } };
-  }
-  const night: NightState = {
-    ...state.night,
-    seeds,
-    count: state.night.count + 1,
-    drawIndex: nextCardNumber,
-    seen: [...state.night.seen, c.id],
-    cardId: c.id,
-    // trackLove mutates the night it is given - copy the nested map so the input state stays pure
-    loveCounts: { ...state.night.loveCounts },
-  };
-  trackLove(night, c);
-  return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
-}
-
-/** D5 (optional door, audit 2026-12-22): the closing ritual screen — anchor (touch comfort pick intact). */
-function closingRitualScreen(state: State): Screen {
-  return {
-    type: 'closer',
-    game: ANCHOR_ID,
-    stage: 'intro',
-    round: makeRound(ANCHOR_ID, { turn: state.night.turn }),
-    needsReveal: false,
-    returnTo: { type: 'setup' },
-    closing: true,
-  };
-}
-
-/** The finale transition: log the night, clear the saved night, show the celebration. */
-function finishNight(state: State): State {
-  // Capture final state before clearing
-  const finalTokens: Tokens = { ...(state.night.tokens ?? { a: 0, b: 0 }) };
-  const finalLoves = { ...(state.night.loveCounts ?? {}) };
-  const outcomesTop = computeOutcomesTop(state.night.outcomes);
-
-  // Persist the night log
-  const nights = [...state.persisted.nights, {
-    date: new Date().toISOString().slice(0, 10),
-    cards: state.night.count,
-    mode: state.night.mode,
-    loves: finalLoves,
-    tokensSpent: {
-      a: 3 - (finalTokens.a ?? 0),
-      b: 3 - (finalTokens.b ?? 0),
-    },
-    outcomesTop,
-    keeper: state.night.keeper ?? null,
-  }];
-  save({ ...state.persisted, nights });
-  clearNight();
-
-  return {
-    ...state,
-    screen: {
-      type: 'celebrate',
-      cards: state.night.count,
-      nights: nights.length,
-      tokens: finalTokens,
-      release: (state.night.release as ReleaseState) ?? null,
-    },
-    night: { ...state.night, landing: false },
-    persisted: { ...state.persisted, nights },
-  };
-}
-
 function endNight(state: State): State {
-  // D5: already inside the closing ritual — END finishes the night, never restarts it.
-  if (state.screen.type === 'closer' && state.screen.closing) return finishNight(state);
   // Warm landing: one final gentle card before the celebration (peak-end rule)
   if (!state.night.landing) {
     const w = drawWarmLanding(state.night.decks, state.persisted.retired);
@@ -260,11 +241,36 @@ function endNight(state: State): State {
     }
   }
 
-  // Audit 2026-12-22 (#3, D5 reopened): END must actually end. From the landing (or
-  // when no warm landing card exists) the night goes straight to Celebration. The
-  // anchor closing ritual is an OPTIONAL door on the landing (CLOSING_START), never
-  // a mandatory stop that reads as "the night cannot end".
-  return finishNight(state);
+  // Capture final state before clearing
+  const finalTokens: Tokens = { ...(state.night.tokens ?? { a: 0, b: 0 }) };
+  const finalLoves = { ...(state.night.loveCounts ?? {}) };
+
+  // Persist the night log
+  const nights = [...state.persisted.nights, {
+    date: new Date().toISOString().slice(0, 10),
+    cards: state.night.count,
+    mode: state.night.mode,
+    loves: finalLoves,
+    tokensSpent: {
+      a: 3 - (finalTokens.a ?? 0),
+      b: 3 - (finalTokens.b ?? 0),
+    },
+  }];
+  save({ ...state.persisted, nights });
+  clearNight();
+
+  return {
+    ...state,
+    screen: {
+      type: 'celebrate',
+      cards: state.night.count,
+      nights: nights.length,
+      tokens: finalTokens,
+      release: (state.night.release as ReleaseState) ?? null,
+    },
+    night: { ...state.night, landing: false },
+    persisted: { ...state.persisted, nights },
+  };
 }
 
 // ---- The reducer ----
@@ -276,7 +282,8 @@ export function reducer(state: State, event: Event): State {
   if (
     state.night.gatedCard &&
     (event.type === 'NEXT' || event.type === 'SKIP' || event.type === 'KEEP_PLAYING' ||
-      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN')
+      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN' ||
+      event.type === 'PTP_START' || event.type === 'PTP_NEXT' || event.type === 'PTP_HANDOFF_DONE')
   ) {
     return state;
   }
@@ -302,83 +309,24 @@ export function reducer(state: State, event: Event): State {
       };
     }
 
-    case 'START_NIGHT': {
-      // Fresh-night payloads move initialization into the reducer. No-payload
-      // callers keep the legacy count+1/advance behavior; silent resets without
-      // dealing. Reset and the first deal are one atomic transition.
-      const hasFreshPayload = event.mode !== undefined || event.decks !== undefined ||
-        event.seeds !== undefined || event.seen !== undefined;
-      let next = state;
-      if (event.silent || hasFreshPayload) {
-        next = {
-          ...state,
-          night: {
-            ...state.night,
-            seen: event.seen ?? [],
-            loveCounts: {},
-            drawIndex: 0,
-            lastBombIndex: -99,
-            // Fresh-night identity (audit 2026-12-22 #3/#7): the previous night's
-            // count, skips, outcomes, keeper, landing flag and award tally belong to
-            // THAT night. Without these, Keep going counted its first card as "2",
-            // a Pass from home inherited 5 cards, and a finished landing leaked in.
-            count: 0,
-            skips: 6,
-            outcomes: undefined,
-            keeper: null,
-            landing: false,
-            awardsDealt: 0,
-            lastAwardCardId: undefined,
-            lastType: undefined,
-            typeRun: undefined,
-            gatedFrom: null,
-            mode: event.mode ?? state.night.mode,
-            decks: event.decks ? [...event.decks] : state.night.decks,
-            heatCeiling: event.heatCeiling ?? state.night.heatCeiling,
-            adultConsent: event.adultConsent ?? state.night.adultConsent,
-            safeword: event.safeword ?? state.night.safeword,
-            timeRemaining: undefined,
-            softenNext: false,
-            tokens: { a: 3, b: 3 },
-            turn: 'a',
-            release: { holder: 'b', state: 'held' },
-            gatedCard: null,
-            seeds: event.seeds ? event.seeds.map((seed) => ({ ...seed })) : state.night.seeds,
-            ptp: false,
-          },
-        };
-      }
-      if (event.silent) return next;
+    case 'START_NIGHT':
+      // begin() dispatches this after resetting night state. It draws the first
+      // card and transitions to play. Unlike NEXT, it works from ANY screen
+      // (splash, setup) because it's the entry point, not a mid-play advance.
+      //
       // count + 1 because this IS the first card. Without it the reducer counted
       // one fewer card than the couple was dealt (4 shown, finale said 3), and the
       // finale is the product's peak-end moment — it must report the night they had.
-      const started: State = {
-        ...next,
-        night: { ...next.night, count: next.night.count + 1 },
-      };
-      // D6: a first night opens on a card at the couple's OWN ceiling — the highest
-      // level their selected decks hold at or under it, never a fixed gentle default.
-      // Seen cards (the focusCustom test hook seeds the whole base deck) are not
-      // drawable, so they must not set the floor either.
-      if (isFirstNight(state.persisted)) {
-        const cards = (started.night.decks ?? []).flatMap((id) => DECKS[id]?.cards ?? []);
-        const opts = firstNightDrawOpts(cards, started.night.heatCeiling ?? DEFAULT_HEAT_CEILING, {
-          struck: started.night.strikeOut ?? [],
-          retired: state.persisted.retired,
-          seen: started.night.seen ?? [],
-        });
-        if (opts) return advanceNight(started, undefined, { ...opts, boost: event.boost });
-      }
-      // Cascade carry: the lifecycle read the record once and passed promoted
-      // anchors as boost; it leans this first deal only, never the whole night.
-      return advanceNight(started, undefined, event.boost?.length ? { boost: event.boost } : undefined);
-    }
+      return advanceNight({
+        ...state,
+        night: { ...state.night, count: state.night.count + 1 },
+      });
 
     case 'NEXT':
     case 'SKIP': {
       if (state.screen.type !== 'play') return state;
       const except = state.screen.card;
-      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips, ...(event.type === 'SKIP' ? { outcomes: noteOutcome(state.night.outcomes, except.id, 'skipped') } : null) } }, except);
+      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips } }, except);
     }
 
     /* #4 (UI audit 2026-12-10): the landing's visible "Keep playing" door. Same advance path as
@@ -408,12 +356,7 @@ export function reducer(state: State, event: Event): State {
       return {
         ...state,
         screen: { ...state.screen, soft },
-        night: {
-          ...state.night,
-          timeRemaining: soft ? undefined : state.screen.card.timebox,
-          // adaptive step 1: record the activation (soft turning ON), not the toggle-off
-          ...(soft ? { outcomes: noteOutcome(state.night.outcomes, state.screen.card.id, 'softened') } : null),
-        },
+        night: { ...state.night, timeRemaining: soft ? undefined : state.screen.card.timebox },
       };
     }
 
@@ -444,43 +387,61 @@ export function reducer(state: State, event: Event): State {
     }
 
 
-    case 'PTP_NEXT': {
-      // Pass-the-phone private draws are reducer transitions: count, draw index,
-      // seen list, love balance and cardId change together, and the card is hidden
-      // behind the private screen instead of the public play card.
-      // Seeded authorship, the safeword hold and the private transition all live in
-      // dealPrivateCard (shared with GATE_STAY_UNDER so the two cannot diverge).
-      return dealPrivateCard(state);
-    }
-
-    case 'RESTORE_SWIPE':
-      // The one-step undo behind the quiet 'Skipped / Next - Undo' bar. It carries a
-      // snapshot rather than re-deriving the previous card, so it is exact and pure.
-      return { ...state, night: event.night, screen: event.screen };
-
-    case 'PTP_DONE': {
-      // The private card has been read; the phone passes to the other player.
-      // cardId intentionally stays at the last dealt card so a mid-handoff resume
-      // lands on the handoff screen instead of looking like a dead night.
-      if (state.screen.type !== 'private') return state;
-      const turn = state.night.turn === 'a' ? 'b' : 'a';
-      return {
-        ...state,
-        night: { ...state.night, turn },
-        screen: { type: 'handoff', turn, ptp: true },
-      };
-    }
-
     case 'PTP_EXIT':
       // Leaving pass-the-phone mid-night. The exit button used to fire NEXT, which
       // the reducer refuses outside 'play' — so "Leave private mode" was a dead
       // button on the handoff screen (passthephone.journey: "exit returns to play").
       // This is the same advance as NEXT, but reachable from handoff/private, and it
-      // counts the public card it deals.
+      // counts the public card it deals. ptp is cleared because the flow ends.
       return advanceNight({
         ...state,
+        ptp: false,
         night: { ...state.night, count: state.night.count + 1 },
       });
+
+    // ---- pass-the-phone (task #343) -----------------------------------------
+    // The private card lives in the SCREEN (type: 'private'), never in NightState.
+    // State.ptp is the flow flag spanning private -> handoff -> private.
+    // The turn flips ONLY in PTP_DONE (not in the deal).
+    case 'PTP_START': {
+      // Enter the flow and deal the FIRST private card to the current turn holder.
+      // No public draw first.
+      if (state.ptp) return state;
+      return dealPrivateCard({ ...state, ptp: true });
+    }
+
+    case 'PTP_NEXT': {
+      // Deal the next private card (the deal's mutations: count, drawIndex,
+      // seen, loveCounts, cardId, and the deal) as ONE transition.
+      // Turn does NOT flip here — PTP_DONE flips it.
+      if (!state.ptp) return state;
+      return dealPrivateCard(state);
+    }
+
+    case 'PTP_DONE': {
+      // The private card has been read; the phone passes to the other player.
+      // Flip night.turn exactly once, keep cardId, go to handoff.
+      if (!state.ptp || state.screen.type !== 'private') return state;
+      const flippedTurn = state.night.turn === 'a' ? 'b' : 'a';
+      return {
+        ...state,
+        screen: { type: 'handoff', turn: flippedTurn, ptp: true },
+        night: { ...state.night, turn: flippedTurn },
+      };
+    }
+
+    case 'PTP_HANDOFF_DONE': {
+      // The handoff's continue: if the flow is not active, return to setup
+      // (identity-safe); otherwise deal the next private card.
+      if (!state.ptp) return { ...state, screen: { type: 'setup' } };
+      return dealPrivateCard(state);
+    }
+
+    case 'PTP_END': {
+      // Leave the flow: ptp = false, no private card, end the night.
+      if (!state.ptp) return state;
+      return endNight({ ...state, ptp: false });
+    }
 
     case 'GATE_STAY_UNDER': {
       // The gate's second door: keep tonight under level 7 without setting a
@@ -490,21 +451,14 @@ export function reducer(state: State, event: Event): State {
       // exactly — unless the pool is empty at ceiling 6 (Extreme-only), where
       // endNight's finale would over-count by the held card: un-count there.
       if (!state.night.gatedCard) return state;
-      // Pass-the-phone hold: the reducer owns this card and it was NOT counted,
-      // so re-deal privately at the lower ceiling instead of advanceNight's public
-      // deal (night-lifecycle did exactly this before #467).
-      if (state.night.gatedFrom === 'ptp') {
-        return dealPrivateCard({
-          ...state,
-          night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: 6 },
-        });
-      }
       const lowered: State = {
         ...state,
         night: { ...state.night, gatedCard: null, heatCeiling: 6 },
       };
+      // Pass-the-phone (task #343): the next deal is a private card
+      // (dealPrivateCard), not a public advanceNight deal.
       const except = state.screen.type === 'play' ? state.screen.card : undefined;
-      const next = advanceNight(lowered, except);
+      const next = state.ptp ? dealPrivateCard(lowered) : advanceNight(lowered, except);
       if (next.screen.type === 'celebrate') {
         return {
           ...next,
@@ -524,16 +478,12 @@ export function reducer(state: State, event: Event): State {
       // path as the play screen — ceiling/decks/seen filtering lives in draw(),
       // so there is no parallel draw logic to bypass. Guarded to a live night
       // on the closer screen: a stray award from setup or after the night
-      // ended is a no-op, never a free deal. Cadence cap (team ruling
-      // 2026-12-16, pi-main #8803): max 2 awards per night — the loop stays
-      // alive across an evening without letting a 30-second minigame farm it.
+      // ended is a no-op, never a free deal. Cadence cap = Fred line (spec
+      // open item 2); until ruled, one award per completion is the only gate.
       if (state.screen.type !== 'closer' || state.night.drawIndex <= 0) return state;
-      const awards = typeof state.night.awardsDealt === 'number' ? state.night.awardsDealt : 0;
-      if (awards >= 2) return state;
       // count increments at the CALLER (NEXT does the same wrap) — advanceNight
       // itself only moves drawIndex/seen, so the finale tally needs this.
-      const next = advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
-      return { ...next, night: { ...next.night, awardsDealt: awards + 1, lastAwardCardId: typeof next.night.cardId === 'string' ? next.night.cardId : undefined } };
+      return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
     }
     case 'KEEPER_PICK': {
       if (!state.night.seen.includes(event.cardId)) return state;
@@ -543,54 +493,58 @@ export function reducer(state: State, event: Event): State {
       return { ...state, night: { ...state.night, keeper: null } };
     }
 
-    case 'GATE_ABANDON': {
-      // Leaving the private gate without dealing: only a PTP hold can be
-      // abandoned here (the app returns to setup and clears the night).
-      if (!state.night.gatedCard || state.night.gatedFrom !== 'ptp') return state;
-      return {
-        ...state,
-        screen: { type: 'setup' },
-        night: { ...state.night, gatedCard: null, gatedFrom: null },
-      };
-    }
-
     case 'SET_SAFEWORD': {
       const word = event.word.trim();
       if (!word) return state;
       const gated = state.night.gatedCard;
       if (!gated) return { ...state, night: { ...state.night, safeword: word } };
-      // Release the held card with the same bookkeeping advanceNight would have
-      // done. Count is NOT incremented again: the caller that drew it (NEXT /
+      // Release the held card with the same bookkeeping advanceNight would have done.
+      // Count is NOT incremented again: the caller that drew it (NEXT /
       // START_NIGHT / …) already counted it at hold time.
-      // A hold from the private path releases back to the PRIVATE screen (PTP_DONE flips
-      // the turn, not this release); a play hold keeps the play route.
-      const fromPtp = state.night.gatedFrom === 'ptp';
       const wasSoft = state.night.softenNext ?? false;
+      // Pass-the-phone (task #343): the released card becomes the private card
+      // of the turn holder — counted, seen, dealt, with love (the private
+      // path never counted it at hold) — and the turn does NOT flip
+      // (PTP_DONE flips it). Without the ptp branch the release would land
+      // the card on a public play screen.
+      if (state.ptp) {
+        const night: NightState = {
+          ...state.night,
+          safeword: word,
+          gatedCard: null,
+          count: state.night.count + 1,
+          drawIndex: state.night.drawIndex + 1,
+          seen: [...state.night.seen, gated.id],
+          cardId: gated.id,
+          turn: state.night.turn,
+          lastType: gated.type,
+          typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
+          softenNext: false,
+          timeRemaining: wasSoft ? undefined : gated.timebox,
+        };
+        trackLove(night, gated);
+        return {
+          ...state,
+          screen: { type: 'private', card: gated, turn: state.night.turn },
+          night,
+        };
+      }
       const night: NightState = {
         ...state.night,
         safeword: word,
         gatedCard: null,
-        gatedFrom: null,
         drawIndex: state.night.drawIndex + 1,
         seen: [...state.night.seen, gated.id],
         cardId: gated.id,
-        turn: fromPtp ? state.night.turn : (state.night.turn === 'a' ? 'b' : 'a'),
+        turn: state.night.turn === 'a' ? 'b' : 'a',
         lastType: gated.type,
         typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
         softenNext: false,
         timeRemaining: wasSoft ? undefined : gated.timebox,
-        // trackLove mutates the night it is given — copy the nested map so the input state stays pure
-        loveCounts: { ...state.night.loveCounts },
       };
       trackLove(night, gated);
-      return { ...state, screen: fromPtp ? { type: 'private', card: gated, turn: state.night.turn } : playScreen(gated, wasSoft, false), night };
+      return { ...state, screen: playScreen(gated, wasSoft, false), night };
     }
-
-    case 'CLOSING_START':
-      // The optional closing ritual (anchor): offered on the warm landing as a quiet
-      // second door. Only legal there — from anywhere else it is a no-op.
-      if (state.screen.type !== 'play' || !state.screen.landing) return state;
-      return { ...state, screen: closingRitualScreen(state) };
 
     case 'END':
       // Ending is legal from the private/handoff screens too: a couple can decide to
@@ -719,23 +673,16 @@ export function reducer(state: State, event: Event): State {
       // The warm line ALWAYS comes before the exit: from 'run' or 'reveal' this moves
       // to the close stage, and only the close stage's button actually leaves. That
       // ordering is the peak-end rule enforced in one place instead of by convention.
-      // D5: when the round is the END closing ritual, leaving the close stage is the
-      // finale transition (finishNight), never a generic returnTo.
       if (state.screen.type !== 'closer') return state;
-      if (state.screen.stage === 'close') {
-        if (state.screen.closing) return finishNight(state);
-        return { ...state, screen: state.screen.returnTo };
-      }
+      if (state.screen.stage === 'close') return { ...state, screen: state.screen.returnTo };
       return { ...state, screen: { ...state.screen, stage: 'close' } };
     }
 
     case 'CLOSER_LEAVE': {
       // A minigame owns its own stages (intro / run / result), so the prompt runner's close stage
       // never renders for it and CLOSER_SKIP would land on invisible markup. A minigame's peak-end
-      // line is its own result screen; leaving is therefore a direct return. A closing ritual is
-      // never a minigame; if it somehow reaches here, finish the night rather than skip the finale.
+      // line is its own result screen; leaving is therefore a direct return.
       if (state.screen.type !== 'closer') return state;
-      if (state.screen.closing) return finishNight(state);
       return { ...state, screen: state.screen.returnTo };
     }
 
@@ -844,22 +791,6 @@ export function reducer(state: State, event: Event): State {
     }
 
     case 'HOME':
-      return { ...state, screen: { type: 'setup' } };
-
-    case 'BROWSE':
-      if (state.screen.type === 'browse') return state;
-      return { ...state, screen: { type: 'browse' } };
-
-    case 'BROWSE_CLOSE':
-      if (state.screen.type === 'setup') return state;
-      return { ...state, screen: { type: 'setup' } };
-
-    case 'CUSTOM':
-      if (state.screen.type === 'custom') return state;
-      return { ...state, screen: { type: 'custom' } };
-
-    case 'CUSTOM_CLOSE':
-      if (state.screen.type === 'setup') return state;
       return { ...state, screen: { type: 'setup' } };
 
     case 'SET_STAGE_MODE':

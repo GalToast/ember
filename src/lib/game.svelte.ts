@@ -1,27 +1,9 @@
-import type { Card, Deck, DeckId } from './schema';
+import type { Card, DeckId } from './schema';
+/** A deck of cards — defined here because schema.ts only exports Card/DeckId types. */
+export interface Deck { cards: Card[] }
 export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';
-import { loadThemes } from './themes.ts';
-
-/**
- * D1 theme weighting (top50-v2 #35): cards whose category the couple has
- * mostly AGREED on in Cascade runs draw more often. Weight = 1 + up to 2×
- * agree-share (agreed/(split+agreed)), so a fully-agreed category deals at
- * 3× base rate, a split-heavy one at ~1×. NEVER below 1 — weighting nudges,
- * it never excludes (exclusion is strike-out's job). Pure function of the
- * counts-only theme record; categories are the six Cascade middle-six, so
- * decks whose cards carry no category are unweighted by construction.
- */
-export function themeWeight(c: Card, record: ReturnType<typeof loadThemes>): number {
-  const cat = (c as { category?: string }).category;
-  if (!cat) return 1;
-  const counts = record[cat as keyof typeof record];
-  if (!counts) return 1;
-  const total = counts.split + counts.agreed;
-  if (total <= 0) return 1;
-  return 1 + 2 * (counts.agreed / total);
-}
 
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
@@ -36,9 +18,8 @@ export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] 
   { id: 'inferno', name: 'Inferno', blurb: 'all spice bombs', bomb: true },
   // OWNER RULING 2026-11-27 (board 1794520594375): the 600-card extreme deck gets its own vibe, not a
   // fold into Inferno or Mixup. The blurb states the real constraint, because every card is level 7-10:
-  // it is the deck's honest description, and Setup lifts the ceiling to 8 when this is selected so the
-  // tile never opens to zero cards at the default ceiling of 6. (Fred GO 2026-12-15 #8499 superseded the
-  // original 7-lift: staged art exists only at levels 8-10, so ceiling 7 dealt zero-art Extreme nights.)
+  // it is the deck's honest description, and Setup lifts the ceiling to 7 when this is selected so the
+  // tile never opens to zero cards at the default ceiling of 6.
   { id: 'extreme', name: 'Extreme', blurb: 'levels 7-10 only', bomb: true },
   // MINDFUCK WIRING 2026-12-04 (kick 8 item 1, Fred's 5678 ruling "its own 260-char cap" + 5725's
   // correction: the 400 are their OWN deck, not an inferno expansion). Mirrors the extreme pattern:
@@ -69,11 +50,11 @@ export function decksForMode(m: Mode): DeckId[] {
 export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult: boolean; cards: number }> = {
   spark: { name: 'Spark', adult: false, cards: 100 },
   closer: { name: 'Closer', adult: false, cards: 100 },
-  slowburn: { name: 'Slow Burn', adult: true, cards: 100 },
+  slowburn: { name: 'Slow Burn', adult: false, cards: 100 },
   afterdark: { name: 'After Dark', adult: true, cards: 150 },
   curious: { name: 'Curious', adult: true, cards: 150 },
   inferno: { name: 'Inferno', adult: true, cards: 200 },
-  extreme: { name: 'Extreme', adult: true, cards: 620 },
+  extreme: { name: 'Extreme', adult: true, cards: 600 },
   mindfuck: { name: 'Mindfuck', adult: true, cards: 400 },
 };
 
@@ -105,10 +86,6 @@ export function loadDeck(id: DeckId): Promise<void> {
   let pending = deckLoading.get(id);
   if (!pending) {
     pending = DECK_LOADERS[id]().then((m) => { DECKS[id] = m.default as unknown as Deck; decksStore.update((cur) => ({ ...cur, [id]: DECKS[id] })); deckLoading.delete(id); });
-    // A rejected chunk load must not poison the cache forever: without this, one
-    // transient import failure made every later await loadDecks() reject (audit
-    // 2026-12-22 #3 — END awaited loadDecks and silently did nothing).
-    pending = pending.catch((err) => { deckLoading.delete(id); throw err; });
     deckLoading.set(id, pending);
   }
   return pending;
@@ -164,14 +141,14 @@ const NIGHT_KEY = 'ember.night';
 export { storageHealth, noteStorageWrite } from './storage-health';
 import { noteStorageWrite as noteWrite } from './storage-health';
 
-export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> }; keeper?: string | null }
+export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number } }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
 
 export function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { retired: [], ...JSON.parse(raw), custom: loadCustom() };
-  } catch { /* fresh start: private mode or corrupt JSON — defaults, no state change */ }
+  } catch { /* fresh start */ }
   return { names: { a: '', b: '' }, nights: [], retired: [], custom: loadCustom() };
 }
 
@@ -197,8 +174,6 @@ export interface NightState {
    * Persisted so a reload mid-gate resumes at the prompt, never at the card.
    */
   gatedCard?: Card | null;
-  /** where the hold came from - SET_SAFEWORD releases back to that screen */
-  gatedFrom?: 'play' | 'ptp' | null;
   /**
    * Tonight's keeper (recap slice 2): the ONE seen card a couple picked in the recap.
    * It is the staging signal for the art pipeline (keeper art preload / stage-keeper wave)
@@ -212,34 +187,12 @@ export interface NightState {
    * Optional so existing persisted nights keep working; draw() falls back to DEFAULT_HEAT_CEILING.
    */
   heatCeiling?: HeatLevel;
-  /**
-   * Tonight's strike-out set (content tags, top50-v2 #6 consumer): cards carrying
-   * any of these tags are never dealt. HARD boundary like heatCeiling — the
-   * exhaustion retries shed seen/recent but never struck cards; an all-struck
-   * pool returns null and the warm landing (untagged base decks) takes over.
-   * Optional so existing persisted nights keep working (absent = strike nothing).
-   */
-  strikeOut?: string[];
-  /** D2 awards dealt this night (minigame completions): capped at AWARDS_CAP
-   *  in the reducer so a 30-second minigame cannot farm the deck. Optional so
-   *  persisted nights default to 0. */
-  awardsDealt?: number;
-  /** cardId of the most recent award deal — Card shows the quiet framing line
-   *  on exactly this card (D2 copy, team-ruled 2026-12-16). */
-  lastAwardCardId?: string;
   /** explicit mutual opt-in for adult decks; required whenever adult content is selected */
   adultConsent?: boolean;
   /** remaining seconds on the current timed card; restored on resume */
   timeRemaining?: number;
   /** H07: soften exactly the next dealt card, then clear */
   softenNext?: boolean;
-  /**
-   * Per-card outcomes (adaptive dealing step 1, design: C:/tmp/adaptive-dealing-design.md):
-   * how often this couple skipped / softened each card. Instrumentation ONLY —
-   * draw() does not consume this yet. Optional + capped (OUTCOMES_CAP) so old
-   * persisted nights keep working unchanged.
-   */
-  outcomes?: Record<string, { skipped: number; softened: number }>;
   /** request tokens: 3 per player per night, spent on a playful invitation */
   tokens: { a: number; b: number };
   /** whose turn the night is on (alternates each draw) — token display + fair spending */
@@ -260,19 +213,6 @@ export interface NightState {
   seeds?: import('./seeds').Seed[];
 }
 
-/** Default night values — used by loadNight() as the base before spreading the persisted night.
- *  Order matters: defaults first, then persisted night overrides — this is semantically correct
- *  (the stored night wins), but TypeScript warns about duplicate keys. A named constant
- *  avoids the warning while preserving the exact same runtime behavior. */
-const DEFAULT_NIGHT_BASE: Omit<NightState, 'mode' | 'decks' | 'cardId' | 'count' | 'skips' | 'seen' | 'drawIndex' | 'lastBombIndex' | 'heatCeiling' | 'lastType' | 'typeRun' | 'seeds' | 'ptp'> = {
-  loveCounts: {},
-  safeword: '',
-  landing: false,
-  tokens: { a: 3, b: 3 },
-  turn: 'a',
-  release: { holder: 'a', state: 'held' },
-};
-
 export function loadNight(): NightState | null {
   try {
     const raw = localStorage.getItem(NIGHT_KEY);
@@ -283,13 +223,10 @@ export function loadNight(): NightState | null {
       // Validating the shape here means a corrupt night is treated as absent, which is the graceful
       // outcome — the couple starts fresh rather than staring at a dead button.
       if (((typeof n.cardId === 'string' && n.cardId.length > 0) || n.gatedCard) && n.count > 0) {
-        // Fuzz-verified (tests/safeword-fuzz.test.mjs C2b, ENGINE-SEV4-HOLDS): a numeric/object cardId
-        // rides through on the `|| n.gatedCard` branch and crashes App resume's cardId.split.
-        // Sanitize AFTER the spread so a corrupt id can never reach resume(), gated path included.
-        return { ...DEFAULT_NIGHT_BASE, ...n, cardId: typeof n.cardId === 'string' && n.cardId.length > 0 ? n.cardId : null };
+        return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n };
       }
     }
-  } catch { /* ignore: corrupt/private night treated as absent (see validation above) */ }
+  } catch { /* ignore */ }
   return null;
 }
 
@@ -298,10 +235,7 @@ export function saveNight(n: NightState) {
 }
 
 export function clearNight() {
-  // State-changing remove: a failed removal leaves the finished night in
-  // storage and it resurrects as a resumable night next session — surface
-  // it like every other write (B5), never swallow it bare.
-  try { localStorage.removeItem(NIGHT_KEY); noteWrite(true); } catch { noteWrite(false); }
+  try { localStorage.removeItem(NIGHT_KEY); } catch { /* ignore */ }
 }
 
 // ---- custom cards ("Our Deck") — written by the couple, stored in localStorage ----
@@ -311,7 +245,7 @@ export function loadCustom(): Card[] {
   try {
     const raw = localStorage.getItem(CUSTOM_KEY);
     if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return a; }
-  } catch { /* fresh: private mode or corrupt — empty custom deck, no state change */ }
+  } catch { /* fresh */ }
   return [];
 }
 
@@ -387,51 +321,6 @@ function persistRecent(): void {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrder)); noteWrite(true); } catch { noteWrite(false); }
 }
 
-/** Cap for per-card outcomes (adaptive step 1): oldest-inserted evicted first. */
-export const OUTCOMES_CAP = 400;
-export type CardOutcome = { skipped: number; softened: number };
-
-/**
- * Pure outcome recorder: returns a NEW outcomes record with `kind` incremented
- * for `cardId`, evicting oldest-inserted entries past OUTCOMES_CAP. No input
- * mutation. draw() does not consume outcomes yet (design memo above).
- */
-export function noteOutcome(
-  outcomes: Record<string, CardOutcome> | undefined,
-  cardId: string,
-  kind: keyof CardOutcome,
-): Record<string, CardOutcome> {
-  const next: Record<string, CardOutcome> = { ...(outcomes ?? {}) };
-  const prev = next[cardId] ?? { skipped: 0, softened: 0 };
-  next[cardId] = { ...prev, [kind]: prev[kind] + 1 };
-  const keys = Object.keys(next);
-  if (keys.length > OUTCOMES_CAP) {
-    for (const k of keys.slice(0, keys.length - OUTCOMES_CAP)) delete next[k];
-  }
-  return next;
-}
-
-/**
- * Compute top-3 most skipped and top-3 most softened cards from outcomes.
- * Deterministic tie-breaking: count desc, then id asc. Excludes count 0.
- * Returns undefined if no outcomes with count > 0 exist.
- */
-export function computeOutcomesTop(outcomes?: Record<string, CardOutcome>): NightLog['outcomesTop'] {
-  if (!outcomes) return undefined;
-  const skipped = Object.entries(outcomes)
-    .filter(([, v]) => v.skipped > 0)
-    .map(([id, v]) => ({ id, count: v.skipped }))
-    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
-    .slice(0, 3);
-  const softened = Object.entries(outcomes)
-    .filter(([, v]) => v.softened > 0)
-    .map(([id, v]) => ({ id, count: v.softened }))
-    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
-    .slice(0, 3);
-  if (skipped.length === 0 && softened.length === 0) return undefined;
-  return { skipped, softened };
-}
-
 /** The one path into `seen`: every dealt card joins tonight AND the rolling window. */
 function noteSeen(id: string): void {
   loadRecent();
@@ -457,92 +346,18 @@ export function forgetRecent(): void {
   persistRecent();
 }
 
-/**
- * Adaptive weight for one card (step 2): repeat-skipped cards deal less
- * often, softened cards slightly less. Pure + never zero (a weighted-out
- * card can never starve a small pool). Inert until outcomes accumulate.
- */
-export function cardWeight(cardId: string, outcomes?: Record<string, CardOutcome>): number {
-  const o = outcomes?.[cardId];
-  if (!o) return 1;
-  let w = 1;
-  if (o.skipped >= 2) w *= 0.25;
-  if (o.softened >= 1) w *= 0.6;
-  return w;
-}
-
-/**
- * Deck-level adaptive weight (step 3): reads past nights[].outcomesTop to
- * damp decks whose cards have been repeatedly skipped or softened.
- * Never zero — a floor ensures a weighted-out deck can never starve a small pool.
- * Deterministic: same inputs always produce the same output.
- *
- * @param deckId - the deck ID to compute weight for
- * @param nightsLog - array of NightLog entries (persisted nights history)
- * @returns weight in (0, 1] range; 1 = baseline, < 1 = deck dampened by repeated skips/softens
- */
-export function deckWeight(deckId: string, nightsLog: NightLog[]): number {
-  // Unknown deck (or custom cards, which have no DECK_META entry) → baseline.
-  if (!Object.prototype.hasOwnProperty.call(DECK_META, deckId)) return 1;
-  // No data / malformed log → baseline weight
-  if (!Array.isArray(nightsLog) || nightsLog.length === 0) return 1;
-  let totalSkipScore = 0;
-  let totalSoftScore = 0;
-  let skipCardCount = 0;
-  let softCardCount = 0;
-  const collect = (entries: unknown, add: (count: number) => void) => {
-    if (!Array.isArray(entries)) return;
-    for (const entry of entries) {
-      if (!entry || typeof entry !== 'object') continue;
-      const id = (entry as { id?: unknown }).id;
-      const count = (entry as { count?: unknown }).count;
-      // Card IDs follow the pattern "deckId-###" (e.g. "spark-001").
-      // Accept only positive finite numeric counts from well-formed entries.
-      if (typeof id !== 'string' || id.split('-')[0] !== deckId) continue;
-      if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) continue;
-      add(count);
-    }
-  };
-  for (const night of nightsLog) {
-    const ot = night?.outcomesTop;
-    if (!ot || typeof ot !== 'object') continue;
-    collect(ot.skipped, (count) => { totalSkipScore += count; skipCardCount++; });
-    collect(ot.softened, (count) => { totalSoftScore += count; softCardCount++; });
-  }
-  // Compute average skip/soften per card in the deck across all nights
-  const avgSkip = skipCardCount > 0 ? totalSkipScore / skipCardCount : 0;
-  const avgSoft = softCardCount > 0 ? totalSoftScore / softCardCount : 0;
-  let w = 1;
-  // Same damping as cardWeight: averaged skip >= 2 → ×0.25
-  if (avgSkip >= 2) w *= 0.25;
-  // Averaged soften >= 1 → ×0.6
-  if (avgSoft >= 1) w *= 0.6;
-  // Never zero: ensure at least a tiny positive floor
-  return Math.max(w, 0.01);
-}
-
-
-export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number; boost?: string[] }): Card | null {
+export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
   // into a deck would be dealt to couples who never opted into that band. `night.heatCeiling` is the
   // top level this couple has agreed to; anything above it is simply not in the pool.
   // Default 6 preserves the pre-migration feel (everything used to be level 4) while leaving the
   // negotiable tiers opt-in only.
-  // Load persisted nights log for deck-level weighting (step 3)
-  const persisted = load();
-  const nightsLog = Array.isArray(persisted?.nights) ? persisted.nights : [];
   const ceiling = ns.heatCeiling ?? DEFAULT_HEAT_CEILING;
-  const struck = new Set(ns.strikeOut ?? []);
-  const notStruck = (c: Card) => !c.tags?.some((tg) => struck.has(tg));
   // The wheel asks for a KIND of card (a truth or a dare, the hottest one left).
   // The filter lives INSIDE the draw so the pool rules - ceiling, seen, retired,
   // bomb pacing - stay in one place and a wheel draw can never slip past them.
   const typeFilter = opts?.types;
-  // Cascade carry (10/10 ledger NEXT RUNG): a one-shot soft bias toward the tags a
-  // couple's splitting Cascade runs promoted. Absent/empty must be bit-identical, and it
-  // only reweights - it can never remove a card from the pool (strike-out owns exclusion).
-  const boost = opts?.boost && opts.boost.length > 0 ? new Set(opts.boost) : null;
   const minLevel = opts?.minLevel;
   const fits = (c: Card) =>
     (!typeFilter || typeFilter.includes(c.type)) &&
@@ -551,7 +366,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
     .concat(customCards ?? [])
-    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
   if (bombGap < 3) {
@@ -562,9 +377,9 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     // deck exhausted: reset tonight's seen and retry still honouring the rolling
     // window; only if THAT is empty too do we shed recent (small pools must not starve)
     seen.clear();
-    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) {
-      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && clampLevel(c.level) <= ceiling && fits(c));
       if (pool.length === 0) return null;
     }
   }
@@ -584,71 +399,10 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   }
   const bombs = pool.filter((c) => c.bomb);
   if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
-  else {
-    // D1 theme weighting (top50-v2 #35) combined with adaptive dealing
-    // (steps 2–3): themeWeight is ≥1 (1×..3×, see themeWeight); adaptive
-    // weight is cardWeight × deckWeight when outcomes or past nights exist
-    // (never zero — a weighted-out card/deck can never starve a small pool).
-    // Empty/absent record and no adaptive data => all weights 1 => uniform
-    // draw, bit-identical to the pre-weighting behavior. Bomb branch above is
-    // deliberately unweighted — pacing owns bombs, themes own the rest.
-    const record = loadThemes();
-    const adaptive = !!(ns.outcomes || nightsLog.length > 0);
-    let total = 0;
-    const weights = pool.map((c) => {
-      let w = themeWeight(c, record);
-      if (boost && (c.tags?.some((t) => boost.has(t)) || (c.love && boost.has(c.love)))) w *= 1.5;
-      if (adaptive) {
-        const cardDeckId = c.id.split('-')[0];
-        w *= cardWeight(c.id, ns.outcomes) * (deckWeight(cardDeckId, nightsLog) || 1);
-      }
-      total += w;
-      return w;
-    });
-    if (weights.every((w) => w === 1)) {
-      card = pool[Math.floor(Math.random() * pool.length)];
-    } else {
-      let r = Math.random() * total;
-      card = pool[pool.length - 1];
-      for (let i = 0; i < pool.length; i++) {
-        r -= weights[i];
-        if (r <= 0) { card = pool[i]; break; }
-      }
-    }
-  }
+  else card = pool[Math.floor(Math.random() * pool.length)];
   if (!card) return null;
   noteSeen(card.id);
   return card;
-}
-
-/** D1 mapping (team discussion #9228): Cascade scenario categories are not love
- *  languages; map semantically. One authority for drawWarmLanding and the
- *  Cascade carry below. Card tags carry no Cascade categories (they are kink
- *  tags), so the love language is the only axis a boost can lean on. */
-export const CASCADE_LOVE_FOR_CATEGORY: Record<string, string> = { money: 'gifts', family: 'words', time: 'time', mess: 'service', play: 'touch', work: 'words' };
-
-/** Love languages to lean the next deal toward, from the Cascade record.
- *  The record (ember:cascade:record, written by Cascade.svelte via
- *  mergeRecord) keys fragments as "category:choice" -> split count, so counts
- *  sum across choices before the promotion bar: a category split 2+ times in
- *  total is an anchor (promoteAnchors' rule in minigames/cascade.ts). Pure:
- *  the caller reads storage once at night start and passes the parsed record.
- *  Anything unusable returns [] so the deal is untouched. */
-export function cascadeBoostLoves(record: unknown): string[] {
-  if (!record || typeof record !== 'object' || Array.isArray(record)) return [];
-  const splits = new Map<string, number>();
-  for (const [key, n] of Object.entries(record as Record<string, unknown>)) {
-    if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) continue;
-    const cat = key.split(':')[0];
-    if (!(cat in CASCADE_LOVE_FOR_CATEGORY)) continue;
-    splits.set(cat, (splits.get(cat) ?? 0) + n);
-  }
-  const loves: string[] = [];
-  for (const [cat, n] of splits) {
-    const love = CASCADE_LOVE_FOR_CATEGORY[cat];
-    if (n >= 2 && !loves.includes(love)) loves.push(love);
-  }
-  return loves;
 }
 
 export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null {
@@ -658,32 +412,7 @@ export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null
   const pool = base
     .filter((c) => !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
   if (pool.length > 0) {
-    // #17: prefer the couple's most-agreed theme category (counted record only);
-    // any failure or empty intersection falls back to the gentle pool untouched.
-    let themed = pool;
-    try {
-      const rec = JSON.parse(localStorage.getItem('ember.themes') || 'null') as Record<string, { agreed?: number }> | null;
-      if (rec) {
-        let best = ''; let bestN = 0;
-        for (const [cat, v] of Object.entries(rec)) {
-          const a = v?.agreed ?? 0;
-          if (a > bestN) { bestN = a; best = cat; }
-        }
-        if (best) {
-          // D1 mapping: direct match wins when names align, else the shared
-          // category -> love-language map (CASCADE_LOVE_FOR_CATEGORY).
-          const_theming: {
-            const direct = pool.filter((c) => c.love === best);
-            if (direct.length > 0) themed = direct;
-            else if (CASCADE_LOVE_FOR_CATEGORY[best]) {
-              const mapped = pool.filter((c) => c.love === CASCADE_LOVE_FOR_CATEGORY[best]);
-              if (mapped.length > 0) themed = mapped;
-            }
-          }
-        }
-      }
-    } catch { /* themes are a preference, never a gate */ }
-    const card = themed[Math.floor(Math.random() * themed.length)];
+    const card = pool[Math.floor(Math.random() * pool.length)];
     noteSeen(card.id);
     return card;
   }
@@ -733,9 +462,31 @@ export function trackLove(ns: NightState, card: Card) {
   }
 }
 
-// Audio lives solely in ./audio.svelte (single-owner ctx, #17):
-// unlockAudio/chime/mute imported from there; the duplicate ctx that used
-// to live here was dead (its chime had no importers; App unlocked the wrong ctx).
+// ---- audio: create the context inside a user gesture so mobile autoplay policies never eat the chime ----
+let ctx: AudioContext | null = null;
+export function unlockAudio() {
+  try {
+    if (!ctx) (ctx as unknown as AudioContext | null) = new AudioContext();
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  } catch { /* silence is fine */ }
+}
+
+export function chime() {
+  try {
+    if (!ctx) ctx = new AudioContext();
+    if (ctx.state === 'suspended') ctx.resume();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(880, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.4);
+    g.gain.setValueAtTime(0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 1);
+  } catch { /* silence is fine */ }
+}
 
 /** #4 (round-2 reviewer finding, 2026-12-10): is there still a card to deal for a night that
  *  is in its warm landing? One source of truth for "keep playing is true" — the reducer's
