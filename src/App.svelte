@@ -1122,10 +1122,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .dock:has(.landing-dock) { flex-wrap: wrap; }
   /* Physical tabletop stage: the card rests flat on espresso felt with a hard contact edge —
      no floating app shadow, no neon seal ring, matte sheet with paper tooth, debossed pips. */
-  .stage.stage-mode {
-    background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%),
-      url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
-  }
+  /* Felt + vignette now live on #app so the surface is continuous through the
+     safe-top strip; .stage adds no second background or padding seam. */
+  .stage.stage-mode { background: transparent; padding: 0; }
+  /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
+  .stage.stage-mode .topbar { padding-top: var(--safe-top); }
   .stage.stage-mode :global(.card) {
     border-radius: 6px;
     box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 3px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 12px 26px color-mix(in srgb, var(--bg) 65%, transparent), inset 0 0 0 1px rgba(120,70,40,.18);

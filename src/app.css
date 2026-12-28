@@ -125,8 +125,15 @@ body::after {
 }
 
 #app:has(.stage.stage-mode) {
-  /* Full-bleed espresso felt tabletop in stage mode — no blue letterbox band. */
+  /* One continuous espresso felt tabletop edge-to-edge in stage mode — no cutout
+     padding seam, no blue letterbox bar. Interactive controls still clear the
+     S23 punch-hole via .stage.stage-mode .topbar padding below. */
+  padding-top: 0;
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
+}
+#app:has(.stage.stage-mode)::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
 }
 #app {
   height: 100dvh;
