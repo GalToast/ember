@@ -114,7 +114,7 @@ body::after {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.06; /* visible paper-tooth band (F3 intent kept on the real fibre map) */
+  opacity: 0.06;
   background-image: url('./textures/paper-fiber.webp');
   background-size: 160px 160px;
   z-index: 9999;
