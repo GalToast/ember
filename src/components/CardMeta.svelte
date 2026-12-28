@@ -84,6 +84,8 @@
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;
     color: var(--ink-dim); font-style: italic;
   }
+  /* P1-2/3: staged-art cards already carry the exact 10-pip heat meter (data-testid=card-art-pips). Hide this 5-dot half-step duplicate so the face shows ONE meter matching Heat N of 10. */
+  :global(.card:has([data-art="staged"])) .dots { display: none; }
   .dots { display: inline-flex; gap: 4px; }
   .dots i { width: 7px; height: 10px; border-radius: 50%; background: rgba(36,16,8,.28); box-shadow: inset 0 0 0 1px rgba(255,220,180,.22); }
   .dots i.on { background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208); box-shadow: 0 0 6px var(--ember); }

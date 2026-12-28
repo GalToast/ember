@@ -614,10 +614,17 @@
     box-shadow: none;
     /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
     background: transparent !important;
-    color: #5b4c46;
+    color: #2e2623;
+    text-shadow: 0 1px 0 rgba(255,248,232,.65);
     font-family: var(--font-display);
     font-variant: small-caps;
     letter-spacing: 0.08em;
+  }
+  /* Dark art treatments (ink/velvet) need ivory letterpress instead of dark ink. */
+  .card:has(:global([data-art="staged"][data-paper="ink"])) .timer,
+  .card:has(:global([data-art="staged"][data-paper="velvet"])) .timer {
+    color: #f7e5c8;
+    text-shadow: 0 1px 3px rgba(0,0,0,.85);
   }
   .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
