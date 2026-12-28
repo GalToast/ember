@@ -25,6 +25,7 @@ export const ISOLATION_PORTS = {
   'tests/fontscale.journey.mjs': 4194,
   'tests/fontscale13.journey.mjs': 4183,
   'tests/heatmatrix.journey.mjs': 4198,
+  'tests/vibe-strip.journey.mjs': 4188,
   'tests/recap-share.journey.mjs': 4186,
   'tests/safeword-focus.journey.mjs': 4184,
   'tests/safeword-rails.journey.mjs': 4192,

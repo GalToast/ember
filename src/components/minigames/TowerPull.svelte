@@ -21,10 +21,13 @@
     onclose,
     oncomplete,
     names,
+    solo = false,
   }: {
     onclose: () => void;
     oncomplete?: () => void;
     names?: { a: string; b: string };
+    /** Solo/hot-seat launch hint from GamesHub; this prototype is hot-seat only. */
+    solo?: boolean;
   } = $props();
 
   const nameOf = (who: 'a' | 'b') => (who === 'a' ? (names?.a ?? 'Player A') : (names?.b ?? 'Player B'));

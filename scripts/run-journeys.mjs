@@ -22,6 +22,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { PREVIEW_PORT } from './ports.mjs';
 
 const args = process.argv.slice(2);
 const onlyArg = args.find((a) => a.startsWith('--only='));
@@ -186,7 +187,7 @@ const dist = (() => {
  * browser loaded a different build — the exact false-green the anchor exists to prevent. So ask the server what it is
  * actually serving and compare that with what we built.
  */
-const BASE_URL = process.env.BASE || 'http://127.0.0.1:4173';
+const BASE_URL = process.env.BASE || `http://127.0.0.1:${PREVIEW_PORT}`;
 const servedBundle = listOnly
   ? null
   : await (async () => {

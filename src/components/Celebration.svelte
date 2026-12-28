@@ -4,7 +4,7 @@
   import type { Seed } from '../lib/seeds';
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
-    cards: number; nights: number; history?: { date: string; cards: number; mode: string }[];
+    cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
     release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */

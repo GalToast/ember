@@ -20,7 +20,7 @@
 
   let deck = $state<DeckId>('spark');
   let index = $state(0);
-  let soft = $state(false);
+  let soft = $state<boolean>(false);
   let undoRetireId = $state<string | null>(null);
   let announcement = $state('');
   let cardEl = $state<HTMLElement>();

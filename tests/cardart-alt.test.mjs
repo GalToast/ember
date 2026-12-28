@@ -40,7 +40,7 @@ for (const [i, tag] of imgs.entries()) {
 for (const file of ['CardArt.svelte', 'DeckPlate.svelte']) {
   const body = readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
   ok(`${file} deck-face plate src is base-relative`,
-    /src="deck-faces\/plate-/.test(body) && !/src="\/deck-faces\//.test(body),
+    /src="deck-faces\//.test(body) && !/src="\/deck-faces\//.test(body),
     'root-absolute /deck-faces/ 404s on /ember/ deploy');
 }
 

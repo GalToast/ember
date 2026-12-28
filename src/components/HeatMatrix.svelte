@@ -49,6 +49,10 @@
      *  the loaded-decks sum so the counter stays true before every deck is fetched;
      *  the eligible (awake) number still comes from the loaded model. */
     libraryTotal?: number;
+    /** Optional display/collapse hints from older Setup variants; harmless in this matrix. */
+    modeName?: string | null;
+    vibeDecks?: DeckId[] | null;
+    decksCollapsed?: boolean;
   } = $props();
 
   // Rows are STATIC (DECK_META order): an unloaded deck still gets its row with

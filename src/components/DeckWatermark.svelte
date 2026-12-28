@@ -6,7 +6,7 @@
    */
   import type { DeckId } from '../lib/schema';
 
-  let { deck }: { deck: DeckId } = $props();
+  let { deck, mark = false }: { deck: DeckId; mark?: boolean } = $props();
 
   // Each deck gets a distinct geometric motif — thin strokes, currentColor
   // Partial, because the render already falls back to spark (`motifs[deck] ?? motifs.spark`) and because

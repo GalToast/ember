@@ -33,7 +33,7 @@ export type Screen =
   /** the shoot round; its payoff is a real card dealt by the app's own card flow */
   | { type: 'shoot'; mode: ShootMode; stage: ShootStage; shotCount: number; returnTo: Screen }
   /** a closeness/teamwork/togetherness round; it never consumes a card */
-  | { type: 'closer'; game: GameId; stage: CloserStage; round: CloserRound; needsReveal: boolean; returnTo: Screen }
+  | { type: 'closer'; game: GameId; stage: CloserStage; round: CloserRound; needsReveal: boolean; returnTo: Screen; closing?: boolean }
   /** the naughty wheel: the reducer picks the segment, the spin lands it, the segment decides what happens */
   | { type: 'wheel'; stage: WheelStage; targetId: WheelSegmentId; landedId: WheelSegmentId | null; returnTo: Screen };
 
@@ -46,7 +46,20 @@ export type ShootStage = 'camera' | 'fallback' | 'card';
 
 export type Event =
   | { type: 'START' }
-  | { type: 'START_NIGHT' }
+  | {
+      type: 'START_NIGHT';
+      silent?: boolean;
+      mode?: NightState['mode'];
+      decks?: NightState['decks'];
+      heatCeiling?: NightState['heatCeiling'];
+      adultConsent?: NightState['adultConsent'];
+      safeword?: NightState['safeword'];
+      seeds?: NightState['seeds'];
+      seen?: NightState['seen'];
+      // Cascade carry: promoted-anchor love languages, read once at night
+      // start by the lifecycle; boosts the first deal only.
+      boost?: string[];
+    }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
   | { type: 'NEXT' }
   | { type: 'KEEP_PLAYING' }
@@ -57,21 +70,23 @@ export type Event =
   | { type: 'RELEASE_GIFT' }
   | { type: 'RELEASE_SPEND' }
   | { type: 'END' }
+  // audit 2026-12-22 #3: the anchor closing ritual is an optional door on the landing
+  | { type: 'CLOSING_START' }
   | { type: 'HOME' }
+  | { type: 'BROWSE' }
+  | { type: 'BROWSE_CLOSE' }
+  | { type: 'CUSTOM' }
+  | { type: 'CUSTOM_CLOSE' }
   | { type: 'PTP_EXIT' }
-  // pass-the-phone flow (task #343): the App no longer mutates the night for
-  // these — PTP_START/PTP_NEXT deal a private card, PTP_DONE flips the turn
-  // once and passes the phone, PTP_HANDOFF_DONE deals the next private card
-  // (or returns to setup when the flow is not active), PTP_END leaves the flow
-  // and ends the night.
-  | { type: 'PTP_START' }
   | { type: 'PTP_NEXT' }
   | { type: 'PTP_DONE' }
-  | { type: 'PTP_HANDOFF_DONE' }
-  | { type: 'PTP_END' }
+  // Undo of the last swipe: restores the snapshot taken just before NEXT/SKIP.
+  | { type: 'RESTORE_SWIPE'; night: NightState; screen: Screen }
   | { type: 'SET_STAGE_MODE'; value: boolean }
   | { type: 'SET_SAFEWORD'; word: string }
   | { type: 'GATE_STAY_UNDER' }
+  // abandon a PTP safeword hold without dealing (gateEnd: back to setup)
+  | { type: 'GATE_ABANDON' }
   // recap slice 2: tonight's keeper = staging signal, one card, clearable
   | { type: 'KEEPER_PICK'; cardId: string }
   | { type: 'KEEPER_CLEAR' }
@@ -120,8 +135,6 @@ export interface State {
   night: NightState;
   persisted: Persisted;
   stageMode: boolean;
-  /** pass-the-phone flow flag (task #343): spans private -> handoff -> private. */
-  ptp: boolean;
 }
 
 // ---- Initial state factory ----
@@ -152,7 +165,6 @@ export function createInitialState(): State {
     night,
     persisted,
     stageMode: false,
-    ptp: false,
   };
 }
 
