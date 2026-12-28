@@ -4,12 +4,11 @@
  * gold double frame, heat pips on the art, deck eyebrow, prompt below, tap-art
  * fullscreen stage, thumb-height dock controls; no-art cards keep the text card.
  *
- * Run against an APK-mode build (the only build that may carry staged art):
- *   npm run build:apk
- *   npx vite preview --host 127.0.0.1 --port 4403 --strictPort
- *   BASE=http://127.0.0.1:4403 node tests/card-art-treatment.journey.mjs
- * On any other port this suite SKIPS (exit 3, precondition missing) — the
- * full battery previews the PWA build, which is art-free by construction.
+ * Fixtures resolve from the UNION of the sideload corpus (art-local) and the committed
+ * public PWA corpus (public/art/manifest.json), so the suite runs on APK and PWA builds
+ * alike. Against an APK-mode preview on :4403 it runs with no env; on any other port pass
+ * CARD_ART_BASE_ALLOW_OVERRIDE=1:
+ *   BASE=http://127.0.0.1:4282 CARD_ART_BASE_ALLOW_OVERRIDE=1 node tests/card-art-treatment.journey.mjs
  * (PW_ROOT defaults to cwd.)
  */
 import { createRequire } from 'node:module';
@@ -53,10 +52,35 @@ function check(name, cond, detail = '') {
   if (!cond) fail++;
 }
 
-const artNight = {
-  mode: 'extreme',
-  decks: ['extreme'],
-  cardId: 'extreme-EXA-001', // staged (art-local/EXA-001.webp), level 9
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const artKey = (id) => (id.startsWith('extreme-') ? id.slice('extreme-'.length) : id);
+const deckMode = { spark: 'chill', closer: 'chill', slowburn: 'mixup', afterdark: 'mixup', curious: 'mixup', mindfuck: 'mindfuck', inferno: 'inferno', extreme: 'extreme' };
+
+// Staged-art corpus = sideload corpus (art-local, when present) UNION the committed public
+// PWA corpus (public/art/manifest.json). In a PWA worktree art-local is absent while the app
+// still renders staged art from public/art, so an art-local-only fixture would call an
+// art-bearing card "art-less" and SKIP this whole suite (measured 2026-12-28: exit 3 on every
+// wave). public/art/manifest.json is the gate's own source of truth, so reading it is safe.
+function stagedIds() {
+  const ids = new Set();
+  const artDir = join(ROOT, 'art-local');
+  if (existsSync(artDir)) for (const f of readdirSync(artDir)) if (f.endsWith('.webp')) ids.add(f.slice(0, -5));
+  const manifest = join(ROOT, 'public', 'art', 'manifest.json');
+  if (existsSync(manifest)) for (const id of JSON.parse(readFileSync(manifest, 'utf8'))) ids.add(id);
+  return ids;
+}
+const STAGED = stagedIds();
+
+function allCards() {
+  const out = [];
+  for (const f of readdirSync(join(ROOT, 'content', 'decks')).filter((f) => f.endsWith('.json'))) {
+    const d = JSON.parse(readFileSync(join(ROOT, 'content', 'decks', f), 'utf8'));
+    for (const c of d.cards || []) out.push({ ...c, deckName: d.name || d.id, adult: !!d.adult });
+  }
+  return out;
+}
+const CARDS = allCards();
+const baseNight = {
   count: 1,
   skips: 6,
   seen: [],
@@ -66,36 +90,35 @@ const artNight = {
   safeword: 'ember',
   landing: false,
   adultConsent: true,
-  heatCeiling: 10,
   tokens: { a: 3, b: 3 },
   turn: 'a',
   release: { holder: 'a', state: 'held' },
 };
 
-// No-art fixture is derived, not hardcoded: art batches land deck by deck (all 100
-// spark frames staged on 2026-12-22, so the old static 'spark-001' fixture started
-// rendering WITH art and failed the no-art leg). Pick the first low-heat card whose
-// staged frame is absent from art-local, using the same id -> filename rule as
-// src/lib/art.ts (extreme cards drop the 'extreme-' prefix; base decks keep the id).
+// ART fixture: the highest-heat staged card below heat 10 (deterministic). On an APK machine
+// with the full sideload corpus this still resolves to extreme-EXA-001 (level 9).
+const artCard = CARDS
+  .filter((c) => STAGED.has(artKey(c.id)) && (c.level || 1) < 10)
+  .sort((a, b) => (b.level || 1) - (a.level || 1) || a.id.localeCompare(b.id))[0];
+const artNight = artCard
+  ? {
+      ...baseNight,
+      mode: deckMode[artCard.deck] || 'mixup',
+      decks: [artCard.deck],
+      cardId: artCard.id,
+      heatCeiling: Math.max(artCard.level || 1, 6),
+      cardLevel: artCard.level || 1,
+      cardText: artCard.text || '',
+      deckName: artCard.deckName,
+    }
+  : null;
+
+// No-art fixture is derived, not hardcoded: art batches land deck by deck, so a static id
+// can start rendering WITH art. Pick the first low-heat card with no staged frame.
 function pickNoArtNight() {
-  const ROOT = fileURLToPath(new URL('..', import.meta.url));
-  const artDir = join(ROOT, 'art-local');
-  const staged = new Set(
-    existsSync(artDir)
-      ? readdirSync(artDir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5))
-      : [],
-  );
-  const artKey = (id) => (id.startsWith('extreme-') ? id.slice('extreme-'.length) : id);
-  const deckMode = { spark: 'chill', closer: 'chill', slowburn: 'mixup', afterdark: 'mixup', curious: 'mixup', mindfuck: 'mindfuck', inferno: 'inferno', extreme: 'extreme' };
-  for (const deck of ['spark', 'closer', 'slowburn', 'curious', 'mindfuck', 'afterdark', 'inferno', 'extreme']) {
-    let cards = [];
-    try {
-      cards = JSON.parse(readFileSync(join(ROOT, 'content', 'decks', `${deck}.json`), 'utf8')).cards || [];
-    } catch { continue; }
-    const card = cards.find((c) => (c.level || 1) <= 6 && !staged.has(artKey(c.id)));
-    if (card) return { ...artNight, mode: deckMode[deck], decks: [deck], cardId: card.id, heatCeiling: 6 };
-  }
-  return { ...artNight, mode: 'chill', decks: ['spark'], cardId: 'spark-001', heatCeiling: 6 };
+  const card = CARDS.find((c) => (c.level || 1) <= 6 && !STAGED.has(artKey(c.id)));
+  if (card) return { ...baseNight, mode: deckMode[card.deck] || 'chill', decks: [card.deck], cardId: card.id, heatCeiling: 6 };
+  return { ...baseNight, mode: 'chill', decks: ['spark'], cardId: 'spark-001', heatCeiling: 6 };
 }
 const noArtNight = pickNoArtNight();
 
@@ -143,7 +166,7 @@ async function enterCard(page, night) {
   await enterCard(page, artNight);
 
   const treatment = page.getByTestId('card-art-treatment');
-  const treatmentCount = await treatment.count();
+  const treatmentCount = artNight ? await treatment.count() : 0;
   if (treatmentCount === 0) {
     // APK-mode build with NO staged art (CI asserts no explicit art; art-local is
     // gitignored). This is a build property, not a regression - skip honestly (exit 3).
@@ -188,9 +211,9 @@ async function enterCard(page, night) {
     check('art image loaded', !!m && m.naturalW > 0, m ? `${m.naturalW}x${m.naturalH}` : 'no metrics');
     check('art keeps its real aspect (no cover-crop)', !!m && Math.abs(m.boxRatio - m.naturalW / m.naturalH) < 0.05 && m.fit === 'contain', m ? `box ${m.boxRatio.toFixed(2)} vs natural ${(m.naturalW / m.naturalH).toFixed(2)}, fit=${m.fit}` : '');
     check('gold double frame (border + offset outline)', !!m && m.borderW === '2px' && m.outlineStyle === 'solid' && m.outlineW !== '0px', m ? `border ${m.borderW} ${m.borderC}, outline ${m.outlineW} ${m.outlineStyle}` : '');
-    check('heat pips on art match the card level (9 of 10)', !!m && m.pipsTotal === 10 && m.pipsOn === 9 && m.pipLevel === '9', m ? `${m.pipsOn}/${m.pipsTotal} data-level=${m.pipLevel}` : '');
-    check('deck eyebrow names the deck', !!m && m.eyebrow === 'EXTREME', m?.eyebrow);
-    check('prompt sits below the art', !!m && m.textTop >= m.artBottom - 4 && /Stroke his cock/.test(m.prompt), m ? `art bottom ${Math.round(m.artBottom)} text top ${Math.round(m.textTop)}` : '');
+    check('heat pips on art match the card level', !!m && m.pipsTotal === 10 && m.pipsOn === artNight.cardLevel && m.pipLevel === String(artNight.cardLevel), m ? `${m.pipsOn}/${m.pipsTotal} data-level=${m.pipLevel} expected=${artNight.cardLevel}` : '');
+    check('deck eyebrow names the deck', !!m && m.eyebrow.toUpperCase() === artNight.deckName.toUpperCase(), m?.eyebrow + ' vs ' + artNight.deckName);
+    check('prompt sits below the art', !!m && m.textTop >= m.artBottom - 4 && m.prompt.includes(artNight.cardText.slice(0, 20)), m ? `art bottom ${Math.round(m.artBottom)} text top ${Math.round(m.textTop)}` : '');
     // S23 finding #8451: on device the deck eyebrow overlapped the header meta (~78px)
     // and the prompt was scroll-clipped. Pin both geometries headlessly.
     const layout = await page.evaluate(() => {
