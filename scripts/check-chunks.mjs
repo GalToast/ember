@@ -39,7 +39,7 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  indexBytesMax: 209_400, // v4 card material: measured 209,014B
+  indexBytesMax: 210_100, // P1-2/3 land on local-calendar-day master: measured 210,030B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -60,7 +60,10 @@ export const BUDGETS = {
   // Ratcheted 2026-12-27 for analog craft treatment (print grain, brass pips, letterpress heat label): measured 210,714B.
   // Ratcheted 2026-12-27 for the live 10/10 printed-cardstock pass (de-glassmorphism,
   // foil-stamped timer ticket, printed plate mat, embossed ember beads); measured 211,383B.
-  totalCssBytesMax: 212_600,
+  // Ratcheted 2026-12-28 for plate enrichment (16 SVGs, asset-side) + wiring-audit fixes F1-F4
+  // (felt default stage, ink-first turn indicator, grain 0.025->0.06, foil depth band + deboss):
+  // measured 216,236B.
+  totalCssBytesMax: 218_000, // M4 material pass: measured 217,741B (was 216,700)
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
