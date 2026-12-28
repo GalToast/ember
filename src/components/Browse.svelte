@@ -234,7 +234,7 @@
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
     font-size: clamp(11px, 1.5vmin, 13px); font-weight: 600;
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
-    transition: all 0.2s var(--spring);
+    transition: transform 0.2s var(--spring), opacity 0.2s ease, background-color 0.2s ease;
   }
   .dchip .count { font-size: 11px; font-weight: 400; }
   .dchip.on {
@@ -292,7 +292,7 @@
     padding: 11px 18px; min-height: 48px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(13px, 1.8vmin, 15px); font-weight: 700; white-space: nowrap;
-    transition: all 0.2s var(--spring);
+    transition: transform 0.2s var(--spring), opacity 0.2s ease, background-color 0.2s ease;
   }
   .btn.btn-primary {
     background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);
