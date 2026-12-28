@@ -228,8 +228,12 @@
     z-index: 1;
     display: flex;
     align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 0;
+    /* M6 option A (2026-12-28): the authored engraving is the card face's hero; the staged
+       keeper frame is a keepsake medallion tucked into the lower corner, not a window.
+       All journey-pinned affordances stay: data-testid, 2px border + offset outline,
+       real aspect, tilt, click -> fullscreen stage. */
+    justify-content: flex-end;
+    padding: 0 4px 6px 0;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -247,7 +251,7 @@
     max-height: 100%;
     aspect-ratio: 1.15;
     width: auto;
-    max-width: 72%;
+    max-width: 26%;
     margin-top: 0;
     margin: 0;
     padding: 0;
