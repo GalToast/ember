@@ -204,6 +204,7 @@
        The prompt scroll area yields instead — it is built to scroll. */
     flex: 0 0 auto;
     min-height: 0;
+    padding-bottom: 79px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -296,15 +297,16 @@
     position: absolute;
     /* Same row as the ink-stamped timer, just below the foil deck cartouche
        (card-fit.journey.mjs requires <=14px vertical center delta). */
-    top: 58px;
-    left: 12px;
+    top: 55px;
+    left: 68px;
     display: flex;
     gap: 4px;
-    padding: 0;
+    /* Stamped gauge: the pips sit ON a pressed strip, not floating on the plate. */
+    padding: 3px 6px;
     border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    border-radius: 3px;
+    background: linear-gradient(180deg, rgba(255,232,188,.10), rgba(20,8,4,.18));
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), inset 0 -1px 0 rgba(0,0,0,.35), 0 1px 0 rgba(255,245,230,.10);
     z-index: 4;
     pointer-events: none;
   }

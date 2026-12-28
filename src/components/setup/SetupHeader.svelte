@@ -176,11 +176,12 @@
     50% { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ember) 70%, transparent)); }
   }
   h1 { font-size: clamp(30px, 6vmin, 58px); }
+  /* Direction B (quiet luxury, 2026-12-28): one accent. The p1->p2 gradient read as a
+     second colour system next to the ember chrome; the italic now carries the voice alone. */
   h1 em {
     font-style: italic;
     font-variation-settings: 'SOFT' 80, 'WONK' 1;
-    background: linear-gradient(120deg, var(--p1) 10%, var(--p2) 90%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+    color: var(--ember-soft);
   }
   header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
   /* ITEM 1: the one plain teaching line. */
@@ -265,6 +266,23 @@
     .ember-path { animation: none !important; opacity: 0.82; }
   }
   .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  /* Direction B (2026-12-28): ruled lines, not boxes - scoped to the name fields. */
+  .nfield input[type='text'] {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--ink-dim) 45%, transparent);
+    border-radius: 0;
+    padding: 8px 2px;
+    min-height: 48px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(16px, 2.4vmin, 20px);
+  }
+  .nfield input[type='text']:focus {
+    outline: none;
+    border-bottom-color: var(--ember-soft);
+    box-shadow: 0 1px 0 0 var(--ember-soft);
+  }
   .plabel {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
@@ -280,7 +298,7 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }
-  .amp { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
+  .amp { position: relative; z-index: 1; padding-bottom: 12px; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
   /* previously a raw rgba text shadow */
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }

@@ -712,6 +712,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
 <Mesh dim={screen === 'celebrate'} />
 
+<!-- Camera housing: a shaped notch cut into the tabletop, not a reserved bar.
+     Height matches the clearance #app already holds (app.css --safe-top, 34px: the S23
+     WebView reports env(safe-area-inset-top)=0), so content below never collides and
+     the strip above reads as hardware. Inert + hidden from AT. -->
+<div class="notch" aria-hidden="true"></div>
+
 {#snippet gatePrompt()}
   <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
@@ -1079,6 +1085,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {/if}
 
 <style>
+  /* Camera housing: a notch cut into the strip #app reserves (app.css --safe-top) - hardware, not a bar. */
+  .notch {
+    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    width: calc(var(--safe-top, 34px) - 2px); height: var(--safe-top, 34px);
+    display: flex; align-items: center; justify-content: center;
+    background:
+      linear-gradient(112deg, rgba(255,232,188,.08), transparent 44%),
+      linear-gradient(180deg, #0a0708, #1a1214 62%, #2c2021);
+    border-radius: 0 0 16px 16px;
+    box-shadow: inset 0 -1px 0 rgba(255,232,188,.14), inset 0 -4px 7px rgba(0,0,0,.65), 0 3px 10px rgba(0,0,0,.5);
+    z-index: 20; pointer-events: none;
+  }
   .stage {
     flex: 1;
     display: flex;
@@ -1195,7 +1213,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      button to "PAUS" with the mute button fully off-screen — an unreachable control, not just a
      cosmetic ellipsis. Wrapping is the only fix that cannot clip at any font scale: shrinking a
      label would still fail at the next scale up. Nothing is hidden; the bar grows instead. */
-  .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
+  /* Camera clearance lives on the CONTENT, not on #app: the felt stays edge-to-edge
+     (#app:has(.stage) keeps padding-top 0) while the topbar row starts below the
+     notch instead of under the punch-hole (S23 WebView reports env inset 0). */
+  .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; row-gap: 6px; min-width: 0;
+    padding-top: max(var(--safe-top), env(safe-area-inset-top)); }
   .modetag {
     font-size: 12px;
     font-weight: 800;
