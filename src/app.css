@@ -62,7 +62,10 @@
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
 
   /* elevation */
-  --shadow-card: 0 24px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
+     card, soft throw far below) instead of one big glowing float. */
+  --shadow-card: 0 1.5px 2px rgba(0, 0, 0, 0.55), 0 14px 26px -10px rgba(0, 0, 0, 0.5),
+    0 34px 64px -22px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.4);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -103,14 +106,16 @@ body {
   user-select: none;
 }
 
-/* film grain — the tactile layer that makes everything feel printed */
+/* film grain — the tactile layer that makes everything feel printed.
+   M5 (2026-12-28): paper-soft.webp was a REGULAR MESH GRID (halftone screen), not paper fibre —
+   the 'digital noise overlay' the juror named. Swapped to a real tileable fractal fibre map. */
 body::after {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.025;
-  background-image: url('./textures/paper-soft.webp');
+  opacity: 0.045;
+  background-image: url('./textures/paper-fiber.webp');
   background-size: 160px 160px;
   z-index: 9999;
 }
@@ -124,14 +129,15 @@ body::after {
   transition: background 1.5s ease;
 }
 
-#app:has(.stage.stage-mode) {
-  /* One continuous espresso felt tabletop edge-to-edge in stage mode — no cutout
-     padding seam, no blue letterbox bar. Interactive controls still clear the
-     S23 punch-hole via .stage.stage-mode .topbar padding below. */
+#app:has(.stage) {
+  /* F1 (wiring audit 2026-12-28): felt the DEFAULT play surface — was gated to
+     .stage-mode (game-flow peek/shoot/closer), so the resting play screen graded
+     as "harsh ungrounded negative space". One continuous espresso felt tabletop
+     edge-to-edge; stage-mode keeps its own padding rules below. */
   padding-top: 0;
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
 }
-#app:has(.stage.stage-mode)::before {
+#app:has(.stage)::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
 }

@@ -51,6 +51,7 @@
     <div class="hairline" aria-hidden="true"></div>
     <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
     <CardText text={card.text ?? ''} {sizeClass} level={card.level} speak={!isSoft ? card.speak : undefined} />
+    <span class="sheet-fold" aria-hidden="true"></span>
   </div>
 {:else}
   <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
@@ -96,11 +97,37 @@
     backdrop-filter: none;
     box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
   }
-  /* Brushed-foil grain pressed into the gilded top rule (raster map, soft-light). */
+  /* F4 (wiring audit 2026-12-28): foil with DEPTH, not a 2px hairline — brushed-foil
+     band faded from the gilded rule + pressed deboss beneath it (mask keeps the crisp
+     top edge; ::after adds the shadow line so the rule reads pressed, not printed). */
   .sheet::before {
-    content: ''; position: absolute; inset: 0 0 auto; height: 2px; pointer-events: none;
-    background: url('../textures/foil-brushed.webp') center / 120px 120px;
-    mix-blend-mode: soft-light; opacity: .85;
+    content: ''; position: absolute; inset: 0 0 auto; height: 7px; pointer-events: none;
+    /* M4 (2026-12-28): foil-stamped edge — brushed foil texture over a gold ramp, not a flat hairline. */
+    background: url('../textures/foil-brushed.webp') center / 120px 120px,
+      linear-gradient(180deg, #f0cf94 0%, #c08c46 55%, #7f5226 100%);
+    background-blend-mode: overlay;
+    opacity: .92;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+  }
+  /* M4: one real turned corner on the cream sheet (bone decks) — paper underside + crease. */
+  .sheet-fold { display: none; }
+  :global(.card.bone) .sheet-fold {
+    display: block; position: absolute; right: 0; bottom: 0; width: 44px; height: 44px;
+    pointer-events: none; z-index: 3; border-radius: 100% 0 0 0;
+    /* M5 (2026-12-28): rolled corner reads as paper, not a white sticker — underside only a
+       shade lighter than the stock, with a soft crease shade and a thin lit edge. */
+    background: linear-gradient(135deg,
+      color-mix(in srgb, #fff8ea 45%, var(--paper, #efe6d8)) 0%,
+      color-mix(in srgb, #fff8ea 22%, var(--paper, #efe6d8)) 40%,
+      color-mix(in srgb, #8d4826 42%, var(--paper, #efe6d8)) 47%,
+      var(--paper, #efe6d8) 58%,
+      color-mix(in srgb, #5a2c18 24%, var(--paper, #efe6d8)) 100%);
+    box-shadow: -3px -3px 8px -3px rgba(60, 30, 15, 0.38), inset 1px 1px 0 rgba(255, 250, 236, 0.6);
+  }
+  .sheet::after {
+    content: ''; position: absolute; inset: 2px 0 auto; height: 4px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(255,232,188,.08));
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {

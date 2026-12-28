@@ -216,7 +216,7 @@
      Etch it as dark sepia ink in multiply instead; dark decks keep luminous foil in screen. */
   .art-treatment[data-paper="bone"] .hero-engraving {
     filter: sepia(.9) saturate(1.6) brightness(.38) contrast(1.35);
-    mix-blend-mode: multiply; opacity: calc(.48 + var(--level, .3) * .48); }
+    mix-blend-mode: multiply; opacity: calc(.62 + var(--level, .3) * .30); }
   .art-flip {
     width: 100%;
     min-height: 0;
@@ -235,10 +235,13 @@
   .art-frame {
     position: relative;
     display: block;
-    /* Foil-matted keepsake inset seated BELOW the timer/pips row so no UI overlaps it. */
-    height: 134px;
+    /* Foil-matted keepsake inset seated BELOW the timer/pips row so no UI overlaps it.
+       M5 (2026-12-28): taller frame fills the dead band and lets the authored plate carry the
+       card face; the outer drop shadow was named a 'cheap digital crutch' by the juror, so
+       the mount is now a flush letterpress inlay (contact line only, no floating throw). */
+    height: clamp(150px, 20vh, 176px);
     width: auto;
-    max-width: 68%;
+    max-width: 72%;
     margin-top: 0;
     margin: 0;
     padding: 0;
@@ -250,7 +253,7 @@
     background: #0a0609;
     /* Foil-stamped printed plate: matte bevel + double gold edge, not a glowing screen. */
     box-shadow:
-      0 6px 18px -10px rgba(0,0,0,.8),
+      0 1px 0 rgba(60, 30, 15, 0.35),
       inset 0 0 0 1px #ffe1a4,
       inset 0 0 0 4px rgba(28,16,12,.85),
       inset 0 0 0 5px rgba(212,164,90,.55),
@@ -280,10 +283,10 @@
   /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
   /* Printed-plate finish: genuine fractal paper tooth + warm vignette, NO digital scanlines. */
   .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
-    background-image: url('../textures/paper-rag.webp'),
+    background-image: url('../textures/paper-fiber.webp'),
       radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
-    background-size: 180px 180px, 100% 100%;
-    opacity: .22; mix-blend-mode: multiply; }
+    background-size: 160px 160px, 100% 100%;
+    opacity: .28; mix-blend-mode: multiply; }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
@@ -366,8 +369,10 @@
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.24em;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 58%, #4a2412);
-    text-shadow: 0 1px 0 rgba(255,248,232,.6), 0 -0.5px 0 rgba(74,36,18,.3);
+    /* M4 (2026-12-28): deck name reads as letterpress ink (espresso-dominant) with only a
+       hint of deck tint — the old 58% tint made SLOW BURN lavender on cream. */
+    color: color-mix(in srgb, var(--tint, var(--ember)) 16%, #3a1d0e);
+    text-shadow: 0 1px 0 rgba(255,248,232,.65), 0 -0.5px 0 rgba(74,36,18,.35);
     text-transform: uppercase;
     padding: 5px 16px;
     margin-top: 8px;
@@ -391,8 +396,8 @@
     width: 16px;
     height: 16px;
     flex: none;
-    color: var(--tint, var(--ember));
-    filter: drop-shadow(0 0 calc(2px + var(--level, 0.3) * 6px) color-mix(in srgb, var(--tint, var(--ember)) 60%, transparent));
+    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #3a1d0e);
+    filter: drop-shadow(0 1px 0 rgba(255, 248, 232, 0.55));
   }
   /* Etched material band closing the space between the art frame and the floating sheet. */
   .art-treatment::after {

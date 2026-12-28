@@ -1208,7 +1208,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
   .turn-ind { font-family: var(--font-display); font-variant: small-caps; text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
-  .turn-ind.a { color: var(--p1); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.b { color: var(--p2); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); }
+  /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
+  .turn-ind.a { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.a::before { background: var(--p1); }
+  .turn-ind.b { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); } .turn-ind.b::before { background: var(--p2); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */

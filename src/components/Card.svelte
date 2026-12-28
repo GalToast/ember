@@ -410,8 +410,10 @@
     /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
        pressed bevel edge; blur made the card read as a mobile UI sheet. */
     border: 0;
-    box-shadow: var(--shadow-card), inset 0 0 0 1px color-mix(in srgb, #d4a45a 32%, transparent);
-    box-shadow: var(--shadow-card);
+    /* M4 (2026-12-28 material pass): letterpress bevel — a lit top edge (paper catching
+       light) and a copper foil rim, so the object reads pressed, not screen-drawn. */
+    box-shadow: var(--shadow-card), inset 0 1.5px 0 rgba(255, 248, 232, 0.55),
+      inset 0 0 0 1.5px color-mix(in srgb, #b58444 40%, transparent);
     scrollbar-width: thin;
     /* No transform transition on the base card: fit-resize + deal overlapped transiently (Fred S23 2026-12-27). Fly/settle set their own. */
     transition: opacity 0.3s ease, box-shadow 0.4s ease;
@@ -422,10 +424,12 @@
   .card.bone {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
       repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
-    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120,70,40,.14);
+    box-shadow: var(--shadow-card), inset 0 1.5px 0 rgba(255, 250, 236, 0.7),
+      inset 0 0 0 1.5px color-mix(in srgb, #b58444 46%, transparent);
   }
-  /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre map
-     in soft-light, replacing the synthetic feTurbulence SVG. */
+  /* Real cotton-rag paper tooth across every cardstock (bone + ink).
+     M5 (2026-12-28): paper-rag.webp was a REGULAR DOT GRID (halftone screen — visible as a
+     digital mesh across the card); replaced with a genuine tileable fibre-noise map. */
   .card::before {
     content: "";
     position: absolute;
@@ -433,22 +437,39 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    opacity: .32;
+    opacity: .42;
     mix-blend-mode: multiply;
-    background-image: url('../textures/paper-rag.webp');
-    background-size: 180px 180px;
+    background-image: url('../textures/paper-fiber.webp');
+    background-size: 170px 170px;
   }
   .card.ink {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
       repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px), var(--paper);
   }
-  .card.bone .sheet {
-    background: color-mix(in srgb, var(--paper) 88%, #fff);
-    border-color: rgba(120,70,40,.22);
+  /* M4 (2026-12-28): bone decks share ONE cream sheet material. Two dead selectors had
+     left a pitch-dark slab on a light cardstock at heat 3: `.card.bone .sheet` was SCOPED
+     (missing :global), so it never reached CardFace's .sheet, and `.prompt` is now `.text`
+     in CardText. Fixed both, plus ink colours + cream fades for the cream sheet. */
+  .card.bone :global(.sheet) {
+    background: radial-gradient(120% 62% at 50% 0%,
+        color-mix(in srgb, var(--tint, var(--ember)) calc(var(--heat-a, 16%) * 0.5), transparent), transparent 72%),
+      color-mix(in srgb, var(--paper) 88%, #fff);
+    border-top-color: color-mix(in srgb, #b58444 78%, #ffe1a4);
     color: #2b1c16;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.85), inset 0 14px 18px -14px rgba(90, 50, 25, 0.38);
   }
-  .card.bone :global(.prompt), .card.bone :global(.speak), .card.bone :global(.card-meta) { color: #2b1c16; }
+  .card.bone :global(.text), .card.bone :global(.speak p) { color: #2b1c16; text-shadow: 0 1px 0 rgba(255, 248, 232, 0.6); }
+  .card.bone :global(.speak) {
+    background: color-mix(in srgb, #8d4826 7%, transparent);
+    border-left-color: #8d4826;
+    box-shadow: inset 3px 0 0 rgba(141, 72, 38, 0.28);
+  }
+  .card.bone :global(.speak-label), .card.bone :global(.meta), .card.bone :global(.type),
   .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
+  .card.bone :global(.lvl) { color: #3a1c0e; }
+  .card.bone :global(.textscroll.more::after) { background: linear-gradient(to top, color-mix(in srgb, var(--paper) 88%, #fff), transparent); }
+  .card.bone :global(.speak.more::after) { background: linear-gradient(to top, color-mix(in srgb, var(--paper) 80%, #a9763a), transparent); }
+  .card.bone :global(.timer) { color: #4a2a18; }
   /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
   .card[data-level="6"] :global(.prompt),
   .card[data-level="7"] :global(.prompt),
