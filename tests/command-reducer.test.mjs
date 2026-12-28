@@ -114,6 +114,19 @@ await loadAllDecks(); // slice B: lazy decks
     ok('spendToken does not call next() directly', !/\bnext\(\)/.test(fn), fn.slice(0, 200));
     const adapter = await readFile(path.join(ROOT, 'src/lib/engine/screen-adapter.ts'), 'utf8');
     ok('dispatch writes tokens back', adapter.includes('if (n.tokens) night.tokens = { ...n.tokens };'));
+    // #473: a request is scarce, so the first tap only asks - the spend happens on the confirm.
+    const askBlock = /\{#if !tokenConfirm\}([\s\S]*?)\{:else\}([\s\S]*?)\{\/if\}/.exec(app);
+    ok('Request button asks instead of spending',
+      !!askBlock && /data-testid="token"/.test(askBlock[1]) && /tokenConfirm = true/.test(askBlock[1]) && !/spendToken\(\)/.test(askBlock[1]),
+      (askBlock?.[1] ?? 'no confirm block').slice(0, 200));
+    const confirm = /data-testid="token-confirm"[\s\S]{0,900}?\{\/if\}/.exec(app)?.[0] ?? '';
+    ok('confirm names the cost and the consequence', /You'll have \{[^}]+\} left/.test(confirm) && /They pick the next move/.test(confirm), confirm.slice(0, 200));
+    ok('confirm offers a way out and a way to spend',
+      !!askBlock && /data-testid="token-keep"/.test(askBlock[2]) && /data-testid="token-use"/.test(askBlock[2]) && /spendToken\(\)/.test(askBlock[2]),
+      (askBlock?.[2] ?? 'no confirm block').slice(0, 200));
+    ok('the request banner times out on its own', /\$effect\(\(\) => \{[\s\S]{0,240}bannerDismissed = true[\s\S]{0,80}clearTimeout/.test(app));
+    const pause = await readFile(path.join(ROOT, 'src/components/PauseOverlay.svelte'), 'utf8');
+    ok('pause does not count skips as scarce', !/recapLine\.skips[\s\S]{0,40}skip\{/.test(pause));
   }
 }
 
