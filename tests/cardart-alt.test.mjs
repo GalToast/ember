@@ -12,7 +12,7 @@
  * the markup changes — including the vacuous case (no <img> found), which
  * forces a human to re-decide the contract instead of silently losing it.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 let failed = 0;
 const ok = (name, cond, detail = '') => {
@@ -42,6 +42,21 @@ for (const file of ['CardArt.svelte', 'DeckPlate.svelte']) {
   ok(`${file} deck-face plate src is base-relative`,
     /src="deck-faces\/plate-/.test(body) && !/src="\/deck-faces\//.test(body),
     'root-absolute /deck-faces/ 404s on /ember/ deploy');
+}
+
+// Plate completeness (2026-12-28): CardArt/DeckPlate interpolate deck from all
+// DECK_META keys and heat from plateTier (2|6|9). A missing SVG 404s on every card
+// of that deck (e.g. plate-mindfuck-h{2,6,9}.svg was absent for 400 mindfuck cards).
+const game = readFileSync(new URL('../src/lib/game.svelte.ts', import.meta.url), 'utf8');
+const deckMeta = game.slice(game.indexOf('export const DECK_META'), game.indexOf('};', game.indexOf('export const DECK_META')));
+const decks = [...deckMeta.matchAll(/^\s+([a-z]+):\s*\{/gm)].map((m) => m[1]);
+ok('DECK_META parsed for plate completeness (pin is not vacuous)', decks.length === 8, `found ${decks.length}`);
+for (const deck of [...decks, 'custom']) {
+  for (const tier of ['h2', 'h6', 'h9']) {
+    ok(`plate-${deck}-${tier}.svg exists`,
+      existsSync(new URL(`../public/deck-faces/plate-${deck}-${tier}.svg`, import.meta.url)),
+      'missing plate SVG 404s on live cards');
+  }
 }
 
 console.log(failed ? `\nCARDART-ALT FAIL (${failed})` : '\nCARDART-ALT PASS');
