@@ -88,6 +88,17 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: 'es2022',
+    // Split third-party code out of the entry chunk: index sat 4B under its 210,100B
+    // budget (2026-12-28), so any feature would land red. Same modules, same bytes
+    // overall - the framework just moves to its own long-cache chunk.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          return id.includes('node_modules/svelte') ? 'svelte-core' : 'vendor';
+        },
+      },
+    },
     // Keeper frames must never be inlined as data: URIs — an inlined explicit frame still ships,
     // and the artifact gate cannot see it by walking for files.
     assetsInlineLimit: (filePath) => (/(^|[/\\])(art|art-local)[/\\]/.test(filePath) ? false : undefined),
