@@ -122,7 +122,7 @@
   <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
-    <img class="heat-engraving hero-engraving" src="/deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
     <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
       {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
     </span>
