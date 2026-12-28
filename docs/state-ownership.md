@@ -47,8 +47,13 @@ check is mutation-proven (inject one assignment → FAIL → restore → PASS).
 | `persistNight` | 11 | **correct** — serialization |
 | `begin` | 14 | **transition** — night creation from the setup choices; `START_NIGHT` exists but expects the state pre-reset, so `begin` writes the setup fields first. The honest fix is for the event to carry them. |
 | `resume` | 8 | **hydration** — restoring `seen`/`loveCounts`/`drawIndex`/`lastBombIndex`/ceiling. Legitimate as hydration, but the reducer now owns the token/turn/release triple, so this function is half one and half the other: the split is the smell, not the writes. |
-| `nextPrivate` | 2 | **transition** — pass-the-phone. Named as the owning lane's next slice in #343. |
-| `privateDone` | 1 | **transition** — pass-the-phone, same slice. |
+| `privateDone` | 0 | **reducer-owned** — dispatches `PTP_DONE` (App.svelte:708); no direct night writes. |
+
+`nextPrivate` / `finishPrivate` no longer exist: the pass-the-phone deal moved into
+`PTP_START` / `PTP_HANDOFF_DONE` (reducer `dealPrivateCard`, landed 609c6f5 + f483d49).
+The only pass-the-phone hold left is the level>=7 safeword gate (`night.gatedCard` in
+`st.gatePrivate`, released by `SET_SAFEWORD` / `GATE_STAY_UNDER`) — a deliberate
+interactive hold, not a direct write.
 
 ## Migrating a flow (the recipe that worked four times)
 
