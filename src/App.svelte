@@ -1,4 +1,8 @@
 <script lang="ts">
+  // #480: register the Capacitor App plugin so window.Capacitor.Plugins.App exists for the
+  // backButton guard further down. Without this import Plugins.App is undefined and the guard
+  // silently no-ops (Android default BACK = exit app). Side-effect import is intentional.
+  import '@capacitor/app';
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
   import Splash from './components/Splash.svelte';
