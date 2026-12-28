@@ -13,6 +13,7 @@
   import CardMeta from './CardMeta.svelte';
   import CardText from './CardText.svelte';
   import { DECK_META } from '../lib/game.svelte';
+  const paperFoilUrl = './deck-faces/paper-foil.webp';
 
   let {
     card,
@@ -44,18 +45,16 @@
   <div class="bleed" aria-hidden="true">
     <DeckWatermark deck={card.deck} />
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
-    <span class="fold" aria-hidden="true"></span>
   </div>
-  <div class="sheet glass">
+  <div class="sheet glass" style="--foil:{paperFoilUrl}">
     <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
     <div class="hairline" aria-hidden="true"></div>
     <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
-    <CardText text={card.text ?? ''} {sizeClass} level={card.level} speak={!isSoft ? card.speak : undefined} />
-    <span class="sheet-fold" aria-hidden="true"></span>
+    <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
   </div>
 {:else}
   <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} />
-  <CardText text={card.text ?? ''} {sizeClass} level={card.level} speak={!isSoft ? card.speak : undefined} />
+  <CardText text={card.text ?? ''} {sizeClass} speak={!isSoft ? card.speak : undefined} />
 {/if}
 
 <style>
@@ -64,14 +63,10 @@
   .bleed { position: absolute; inset: 0; overflow: hidden; }
   /* Corner fold from the v3/v4 card lab: a deck-tinted triangle that makes the card read as
      an object with a turned edge, not a flat rectangle. Inert under reduced motion. */
-  .fold {
-    position: absolute; right: 0; bottom: 0;
-    width: 40px; height: 40px;
-    background: linear-gradient(135deg, transparent 50%,
-      color-mix(in srgb, #fff8ea 22%, var(--tint, var(--ember))) 50%,
-      color-mix(in srgb, var(--tint, var(--ember)) 55%, #ffd9a0) 74%);
-    border-bottom-right-radius: var(--r-lg); opacity: 0.95;
-  }
+  /* r16: retired the corner fold — Qwen4 read every triangle/circle variant as a
+     'stray artifact / cropped placeholder'. Material weight now comes from the sheet's
+     embossed bevel and the card body's woven grain, not a decorative corner blob. */
+  .fold { display: none; }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
      as placeholder"). The element stays in the DOM (card-fit journey pins its band geometry and
@@ -85,49 +80,43 @@
      deck eyebrow bleed through the top of the prompt (visible on the S23 w09/w12).
      A solid warm-dark surface keeps the floating sheet legible over any art frame. */
   .sheet {
-    position: absolute; inset: auto 0 0; padding: 12px 16px;
-    /* Printed lower card panel (live 10/10 pass): letterpress cardstock bonded to the
-       card, with a gilded top rule and pressed bevel — not a floating app dialog slab. */
+    position: absolute; inset: auto 12px 12px; padding: 12px 14px;
+    /* Card-face v4: the sheet is the object's lower panel, not a flat slab. A deck-tinted top
+       wash over the base keeps it legible over any art frame while reading as the same material
+       (Qwen4 local-vision gap: "dark prompt slab lacks material edge, fold, or weight cues"). */
     background: radial-gradient(120% 62% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
-      linear-gradient(180deg, #1b1113, #120b0d);
-    border: 0;
-    border-top: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4);
-    border-radius: 0;
+      var(--bg);
+    border: 1px solid var(--edge-strong);
     backdrop-filter: none;
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
+    /* Embossed material sheet: real paper-foil grain + 2px bevel + deck-tinted rim. */
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.52),
+      0 -2px 0 color-mix(in srgb, var(--tint, var(--ember)) 46%, transparent),
+      inset 0 2px 0 color-mix(in srgb, var(--tint, var(--ember)) 58%, #ffd9a0),
+      inset 0 0 32px -12px color-mix(in srgb, var(--tint, var(--ember)) 44%, transparent),
+      inset 0 0 0 2px color-mix(in srgb, #ffd9a0 62%, var(--tint, var(--ember))),
+      inset 0 0 0 5px color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent);
   }
-  /* F4 (wiring audit 2026-12-28): foil with DEPTH, not a 2px hairline — brushed-foil
-     band faded from the gilded rule + pressed deboss beneath it (mask keeps the crisp
-     top edge; ::after adds the shadow line so the rule reads pressed, not printed). */
   .sheet::before {
-    content: ''; position: absolute; inset: 0 0 auto; height: 7px; pointer-events: none;
-    /* M4 (2026-12-28): foil-stamped edge — brushed foil texture over a gold ramp, not a flat hairline. */
-    background: url('../textures/foil-brushed.webp') center / 120px 120px,
-      linear-gradient(180deg, #f0cf94 0%, #c08c46 55%, #7f5226 100%);
-    background-blend-mode: overlay;
-    opacity: .92;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+    content: "";
+    position: absolute; inset: 0;
+    background-image: var(--foil);
+    background-size: 170px 170px;
+    mix-blend-mode: overlay;
+    opacity: 0.8;
+    pointer-events: none;
   }
-  /* M4: one real turned corner on the cream sheet (bone decks) — paper underside + crease. */
-  .sheet-fold { display: none; }
-  :global(.card.bone) .sheet-fold {
-    display: block; position: absolute; right: 0; bottom: 0; width: 44px; height: 44px;
-    pointer-events: none; z-index: 3; border-radius: 100% 0 0 0;
-    /* M5 (2026-12-28): rolled corner reads as paper, not a white sticker — underside only a
-       shade lighter than the stock, with a soft crease shade and a thin lit edge. */
-    background: linear-gradient(135deg,
-      color-mix(in srgb, #fff8ea 45%, var(--paper, #efe6d8)) 0%,
-      color-mix(in srgb, #fff8ea 22%, var(--paper, #efe6d8)) 40%,
-      color-mix(in srgb, #8d4826 42%, var(--paper, #efe6d8)) 47%,
-      var(--paper, #efe6d8) 58%,
-      color-mix(in srgb, #5a2c18 24%, var(--paper, #efe6d8)) 100%);
-    box-shadow: -3px -3px 8px -3px rgba(60, 30, 15, 0.38), inset 1px 1px 0 rgba(255, 250, 236, 0.6);
-  }
+  /* Physical turned corner: real paper underside + cast shadow on the sheet's
+     bottom-right edge (r22, Qwen4 'flat slab / no bevel, fold, or material weight'). */
   .sheet::after {
-    content: ''; position: absolute; inset: 2px 0 auto; height: 4px; pointer-events: none;
-    background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(255,232,188,.08));
+    content: "";
+    position: absolute; right: -1px; bottom: -1px;
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, #3a1c22 0%, #1a0d12 42%, #d4a45a 100%);
+    clip-path: polygon(100% 0, 0 100%, 100% 100%);
+    box-shadow: -4px -4px 10px rgba(0, 0, 0, 0.55);
+    border-bottom-right-radius: 18px;
+    pointer-events: none;
   }
   .v4-head { display: flex; justify-content: center; padding-top: 2px; }
   .hairline {
