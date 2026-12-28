@@ -354,7 +354,7 @@
     /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
        `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
        even when --ink is overridden here, which is what sank the first attempt. */
-    margin: 30px 8px 74px;
+    margin: 30px 8px 10px;
     color: var(--ink);
     --ink: #38220f; --ink-dim: #7a5a3e;
     --edge: rgba(140, 90, 50, 0.38);
@@ -440,7 +440,7 @@
        on a quiet tinted plate — not a bare word list. Full-bleed gradient footer
        keeps them grounded against the hero photo. */
     padding: 8px 8px 7px; border-radius: 12px;
-    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    background: rgba(255, 250, 240, 0.45);
     border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(11.5px, 1.5vmin, 13px); font-weight: 650; text-align: center;
     transition: all 0.2s var(--spring);
@@ -483,7 +483,7 @@
     width: 100vw;
     margin-inline: calc(50% - 50vw);
     padding-inline: clamp(12px, 4vw, 20px);
-    background: linear-gradient(to bottom, rgba(10, 6, 9, 0) 0%, var(--bg) 46%);
+    background: none;
   }
   .more::-webkit-scrollbar { display: none; }
   .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; }
@@ -658,7 +658,8 @@
   .more > .browse-btn.primary {
     background: linear-gradient(120deg, var(--ember-soft), var(--ember));
     border: 1px solid var(--ember-soft);
-    color: #160b09;
+    color: #f6ead6;
+    :global(svg) { color: #f6ead6; }
     font-weight: 800;
     box-shadow: 0 6px 20px rgba(0,0,0,.35);
   }

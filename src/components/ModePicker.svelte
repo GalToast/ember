@@ -227,7 +227,7 @@
     .modes > .mode { flex: 0 0 calc((100% - 24px - 108px) / 3); min-width: 0; padding: 6px 9px; }
     .modes > .mode .m-name { font-size: 14px; }
     .vibe-more { display: flex; flex: 0 0 116px; min-height: 58px; border-radius: var(--r-sm);
-      border: 1px solid rgba(255,159,104,.55); background: rgba(255,122,61,.14); color: var(--ember);
+      border: 0; background: none; color: var(--ember);
       flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       font: 700 17px/1 system-ui,sans-serif; }
     .vibe-more small { font: 700 9px/1 system-ui,sans-serif; }
