@@ -375,4 +375,15 @@
     .rail-list { grid-template-columns: 1fr; }
     .go-row .sw-hint { font-size: 11px; line-height: 1.3; padding: 2px 0; }
   }
+  /* Direction B (2026-12-28): stamped outline, not a filled slab. Appended LAST to win
+     source order over the media-block copies; .btn-primary is untouched elsewhere. */
+  .start-btn {
+    border-radius: 2px; font-size: 13px;
+    letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700;
+    background: transparent; background-image: none;
+    border: 1px solid color-mix(in srgb, var(--ember) 75%, transparent);
+    color: var(--ember-soft);
+    box-shadow: none;
+  }
+  .start-btn:disabled { border-color: var(--edge); color: var(--ink-dim); }
 </style>

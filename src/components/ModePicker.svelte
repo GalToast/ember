@@ -131,29 +131,23 @@
     min-width: 84px; /* device walk 2026-12-25: no shrink-floor on the BASE rule = the 4th
        tile became vertical letter garbage at 390px. With 84px all four fit at 390 (4x84+3x7=357);
        at 320px the strip scrolls with a readable peek instead of garbage. */
-    padding: 12px 16px; border-radius: var(--r-sm);
-    background: var(--glass); border: 1px solid var(--edge);
+    padding: 12px 16px; border-radius: 0;
+    /* Direction B: text tabs, not cards. Sizes stay (44px tap floor); only the box goes. */
+    background: transparent; border: 0; border-bottom: 1px solid transparent;
     text-align: left; min-height: 58px;
     transition: all 0.25s var(--spring);
   }
   .mode:active { transform: scale(0.97); }
   .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .mode.on {
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.2), rgba(255, 82, 115, 0.18));
-    border-color: var(--ember);
-    box-shadow: 0 0 28px rgba(255, 122, 61, 0.18);
+    background: transparent;
+    border-bottom-color: var(--ember);
+    box-shadow: none;
   }
   .mode.on .m-name { color: var(--ink); }
   .mode.on .m-blurb { color: var(--ink-dim); }
-  /* mode-specific accent colors: each mode has its own temperature */
-  .mode[data-mode="chill"].on { border-color: rgba(74, 158, 255, 0.5); box-shadow: 0 0 28px rgba(74, 158, 255, 0.12); }
-  .mode[data-mode="mixup"].on { border-color: var(--ember); box-shadow: 0 0 28px rgba(255, 122, 61, 0.18); }
-  .mode[data-mode="heat"].on { border-color: rgba(255, 61, 110, 0.5); box-shadow: 0 0 28px rgba(255, 61, 110, 0.15); }
-  .mode[data-mode="inferno"].on { border-color: rgba(255, 61, 110, 0.6); box-shadow: 0 0 32px rgba(255, 61, 110, 0.22); animation: infernoPulse 2s ease-in-out infinite; }
-  @keyframes infernoPulse {
-    0%, 100% { box-shadow: 0 0 32px rgba(255, 61, 110, 0.22); }
-    50% { box-shadow: 0 0 44px rgba(255, 61, 110, 0.35); }
-  }
+  /* Direction B (2026-12-28): ONE accent - the per-mode temperatures are gone. */
+  .mode[data-mode].on { border-color: transparent; border-bottom-color: var(--ember); box-shadow: none; }
   .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
   /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
      (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is
@@ -162,13 +156,13 @@
   .mode.deep {
     grid-column: 1 / -1;
     flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
-    border-color: rgba(255, 122, 61, 0.35);
-    background: linear-gradient(100deg, rgba(255,122,61,0.10), rgba(255,82,115,0.05)), var(--glass);
+    border-color: transparent;
+    background: transparent;
   }
   .mode.deep .m-top { width: auto; gap: 8px; }
   .mode.deep .m-blurb { text-align: right; }
   /* Kick 2026-12-18 item 4: an UNSELECTED deep tile must not wear the selected ember border/gradient. */
-  .mode.deep:not(.on) { border-color: var(--edge); background: var(--glass); }
+  .mode.deep:not(.on) { border-color: transparent; background: transparent; }
   .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
   .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
   .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
@@ -233,7 +227,7 @@
     .modes > .mode { flex: 0 0 calc((100% - 24px - 108px) / 3); min-width: 0; padding: 6px 9px; }
     .modes > .mode .m-name { font-size: 14px; }
     .vibe-more { display: flex; flex: 0 0 116px; min-height: 58px; border-radius: var(--r-sm);
-      border: 1px solid rgba(255,159,104,.55); background: rgba(255,122,61,.14); color: var(--ember);
+      border: 0; background: none; color: var(--ember);
       flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       font: 700 17px/1 system-ui,sans-serif; }
     .vibe-more small { font: 700 9px/1 system-ui,sans-serif; }
@@ -246,4 +240,8 @@
     .modes > .mode:nth-child(n+4) { order: 4; }
     .vibe-more { order: 2; flex: 0 0 90px; font-size: 15px; }
   }
+  /* Direction B follow-up: the blurb stays in the DOM (accessible name) but out of the box. */
+  .mode .m-blurb { display: none; }
+  /* the 4th cue joins the tabs instead of staying a box among them */
+  .vibe-more { border: 0 !important; background: none !important; }
 </style>

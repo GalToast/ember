@@ -1,8 +1,4 @@
 <script lang="ts">
-  // #480: register the Capacitor App plugin so window.Capacitor.Plugins.App exists for the
-  // backButton guard further down. Without this import Plugins.App is undefined and the guard
-  // silently no-ops (Android default BACK = exit app). Side-effect import is intentional.
-  import '@capacitor/app';
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
@@ -467,7 +463,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       card: $state.snapshot(card) as never,
       soft,
       label,
-      timer: setTimeout(() => (swipeUndo = null), 5000),
+      timer: setTimeout(() => (swipeUndo = null), 3000),
     };
   }
   function undoSwipe() {
@@ -716,6 +712,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
 <Mesh dim={screen === 'celebrate'} />
 
+<!-- Camera housing: a shaped notch cut into the tabletop, not a reserved bar.
+     Height matches the clearance #app already holds (app.css --safe-top, 34px: the S23
+     WebView reports env(safe-area-inset-top)=0), so content below never collides and
+     the strip above reads as hardware. Inert + hidden from AT. -->
+<div class="notch" aria-hidden="true"></div>
+
 {#snippet gatePrompt()}
   <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
@@ -959,7 +961,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
-            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
+            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep playing</span></button>
           </div>
         {/if}
       {/if}
@@ -1083,6 +1085,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {/if}
 
 <style>
+  /* Camera housing: a notch cut into the strip #app reserves (app.css --safe-top) - hardware, not a bar. */
+  .notch {
+    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    width: calc(var(--safe-top, 34px) - 2px); height: var(--safe-top, 34px);
+    display: flex; align-items: center; justify-content: center;
+    background:
+      linear-gradient(112deg, rgba(255,232,188,.08), transparent 44%),
+      linear-gradient(180deg, #0a0708, #1a1214 62%, #2c2021);
+    border-radius: 0 0 16px 16px;
+    box-shadow: inset 0 -1px 0 rgba(255,232,188,.14), inset 0 -4px 7px rgba(0,0,0,.65), 0 3px 10px rgba(0,0,0,.5);
+    z-index: 20; pointer-events: none;
+  }
   .stage {
     flex: 1;
     display: flex;
@@ -1124,13 +1138,38 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      (Keep playing / Close together / End the night warm) must wrap at 360px, never clip. */
   .landing-dock { display: contents; }
   .dock:has(.landing-dock) { flex-wrap: wrap; }
-  /* Prototype: true chrome-free presentation on the tabletop; tap stage to peek controls. */
-  /* Espresso felt tabletop under the chrome-free card (background only: no card
-     sizing changes, which caused a ResizeObserver loop with card-fit font scaling). */
-  .stage.stage-mode { background-color: var(--bg);
-    background-image: url('./textures/felt-espresso.webp');
-    background-size: 220px 220px;
-    background-blend-mode: soft-light; }
+  /* Physical tabletop stage: the card rests flat on espresso felt with a hard contact edge —
+     no floating app shadow, no neon seal ring, matte sheet with paper tooth, debossed pips. */
+  /* Felt + vignette now live on #app so the surface is continuous through the
+     safe-top strip; .stage adds no second background or padding seam. */
+  .stage.stage-mode { background: transparent; padding: 0; }
+  /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
+  .stage.stage-mode .topbar { padding-top: var(--safe-top); }
+  .stage.stage-mode :global(.card) {
+    border-radius: 6px;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 3px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 12px 26px color-mix(in srgb, var(--bg) 65%, transparent), inset 0 0 0 1px rgba(120,70,40,.18);
+  }
+  .stage.stage-mode :global(.sheet)::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: url('./textures/paper-soft.webp') 0 0 / 120px 120px;
+    opacity: .35; mix-blend-mode: soft-light;
+  }
+  /* Baked hot-stamp foil medallion: real bevel geometry + directional specular
+     edge catching (normal -> Lambert + Blinn-Phong), not a CSS radial gradient. */
+  .stage.stage-mode :global(.plate-seal) {
+    background: url('./textures/seal-foil.webp') center / contain no-repeat;
+    border: 0;
+    box-shadow: none;
+  }
+  .stage.stage-mode :global(.plate-mark) { filter: none; }
+  /* Matte debossed ink stamp instead of a glowing orange pill in stage mode. */
+  .stage.stage-mode :global(.badge-badge) {
+    background: var(--stock-ink);
+    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
+    border-radius: 2px;
+    color: var(--ember-soft);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+  }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
@@ -1149,8 +1188,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* Embossed wax heat beads replace flat digital capsules in stage mode. */
   .stage.stage-mode :global(.dots i) { background: rgba(0,0,0,.5); box-shadow: inset 0 1px 1px rgba(255,235,205,.22); }
   .stage.stage-mode :global(.dots i.on) {
-    background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 60%, #3a1208);
-    box-shadow: inset 0 1px 1px rgba(255,240,210,.4), 0 1px 2px rgba(0,0,0,.6);
+    background: radial-gradient(circle at 35% 30%, var(--gold), color-mix(in srgb, var(--gold) 45%, var(--bg)) 70%);
+    box-shadow: inset 0 1px 1px color-mix(in srgb, var(--ink) 35%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 80%, transparent);
   }
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
@@ -1174,7 +1213,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      button to "PAUS" with the mute button fully off-screen — an unreachable control, not just a
      cosmetic ellipsis. Wrapping is the only fix that cannot clip at any font scale: shrinking a
      label would still fail at the next scale up. Nothing is hidden; the bar grows instead. */
-  .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; row-gap: 6px; min-width: 0; }
+  /* Camera clearance lives on the CONTENT, not on #app: the felt stays edge-to-edge
+     (#app:has(.stage) keeps padding-top 0) while the topbar row starts below the
+     notch instead of under the punch-hole (S23 WebView reports env inset 0). */
+  .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; row-gap: 6px; min-width: 0;
+    padding-top: max(var(--safe-top), env(safe-area-inset-top)); }
   .modetag {
     font-size: 12px;
     font-weight: 800;
@@ -1187,7 +1230,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
   .turn-ind { font-family: var(--font-display); font-variant: small-caps; text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
-  .turn-ind.a { color: var(--p1); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.b { color: var(--p2); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); }
+  /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
+  .turn-ind.a { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.a::before { background: var(--p1); }
+  .turn-ind.b { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); } .turn-ind.b::before { background: var(--p2); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */

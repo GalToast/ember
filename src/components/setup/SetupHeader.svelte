@@ -176,11 +176,12 @@
     50% { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ember) 70%, transparent)); }
   }
   h1 { font-size: clamp(30px, 6vmin, 58px); }
+  /* Direction B (quiet luxury, 2026-12-28): one accent. The p1->p2 gradient read as a
+     second colour system next to the ember chrome; the italic now carries the voice alone. */
   h1 em {
     font-style: italic;
     font-variation-settings: 'SOFT' 80, 'WONK' 1;
-    background: linear-gradient(120deg, var(--p1) 10%, var(--p2) 90%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+    color: var(--ember-soft);
   }
   header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
   /* ITEM 1: the one plain teaching line. */
@@ -191,6 +192,7 @@
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
   /* Composed return card: one ember-tinted surface instead of floating pills on a photo. */
   .resume-card {
+    margin-top: clamp(24px, 12vh, 120px);
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     width: min(92vw, 460px); max-width: 100%;
     padding: clamp(18px, 4vmin, 28px) clamp(14px, 4vw, 24px);
@@ -264,24 +266,28 @@
     .ember-path { animation: none !important; opacity: 0.82; }
   }
   .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  /* Direction B (2026-12-28): ruled lines, not boxes - scoped to the name fields. */
+  .nfield input[type='text'] {
+    background: transparent; border: 0; border-bottom: 1px solid var(--edge);
+    padding: 8px 2px; min-height: 48px; font-family: var(--font-display); font-style: italic;
+  }
+  .nfield input[type='text']:focus { border-bottom-color: var(--ember-soft); }
   .plabel {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
     /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
     align-self: flex-start; padding: 1px 5px; border-radius: 6px;
-    background: var(--bg); }
-  .plabel.p1 { color: var(--p1); }
-  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
+    background: #efe3cc; }
+  .plabel.p1 { color: color-mix(in srgb, var(--p1) 55%, var(--ink)); }
+  .plabel.p2 { color: color-mix(in srgb, var(--p2) 55%, var(--ink)); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }
-  /* Stamped wax diamond, not a glowing digital dot (matches .turn-ind::before). */
-  .dot { width: 8px; height: 8px; border-radius: 0; transform: rotate(45deg); flex: none;
-    box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.35); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }
-  .amp { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
+  .amp { position: relative; z-index: 1; padding-bottom: 12px; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
   /* previously a raw rgba text shadow */
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }

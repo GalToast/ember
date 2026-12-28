@@ -167,7 +167,7 @@
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
-  .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
@@ -192,7 +192,8 @@
      contain letterboxes instead of overflowing. */
   .art-treatment {
     position: relative;
-    overflow: hidden;
+    /* paint-only plate extension (79px) must not be clipped - and must not add layout */
+    overflow: visible;
     background: radial-gradient(120% 70% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) calc(16% + var(--level, .3) * 20%), transparent), transparent 72%),
       var(--paper, #1a1216);
@@ -306,15 +307,16 @@
     position: absolute;
     /* Same row as the ink-stamped timer, just below the foil deck cartouche
        (card-fit.journey.mjs requires <=14px vertical center delta). */
-    top: 58px;
-    left: 12px;
+    top: 55px;
+    left: 68px;
     display: flex;
     gap: 4px;
-    padding: 0;
+    /* Stamped gauge: the pips sit ON a pressed strip, not floating on the plate. */
+    padding: 3px 6px;
     border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+    border-radius: 3px;
+    background: linear-gradient(180deg, rgba(255,232,188,.10), rgba(20,8,4,.18));
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), inset 0 -1px 0 rgba(0,0,0,.35), 0 1px 0 rgba(255,245,230,.10);
     z-index: 4;
     pointer-events: none;
   }

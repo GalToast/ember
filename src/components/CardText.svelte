@@ -13,11 +13,16 @@
     text,
     sizeClass,
     speak,
+    level = 3,
   }: {
     text: string;
     sizeClass: string;
     speak?: string | undefined;
+    level?: number;
   } = $props();
+
+  /* v12 letterpress voice: Fraunces weight axis responds to heat (520 at H1 -> 880 at H10). */
+  const heatWeight = $derived(484 + Math.max(0, Math.min(10, level)) * 36);
 
   // ---- prompt + speak overflow tracking ----
   // One sync function for both panels: "more below" = scrollable AND not already scrolled to the end.
@@ -61,7 +66,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable prompt region: keyboard scroll needs focus (deliberate) -->
 <div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
-     onscroll={syncOverflow}>
+     style="--heat-wght:{heatWeight}" onscroll={syncOverflow}>
   <p class="text {sizeClass}">{text}</p>
 </div>
 
@@ -76,16 +81,11 @@
 <style>
   .text {
     font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
-    font-style: italic;
-    font-weight: 520;
-  }
-  /* First line stands upright and heavy against the italic body — typographic tension
-     without a second DOM node (Qwen4 r21 gap: uniform italic, weak header hierarchy). */
-  .text::first-line {
-    font-style: normal;
-    font-weight: 760;
-    color: color-mix(in srgb, var(--ink) 90%, #ffd9a0);
+    font-variation-settings: 'wght' var(--heat-wght, 580), 'SOFT' 55, 'WONK' 1, 'opsz' 72;
+    font-weight: 580;
+    /* Letterpress impression: the type is pressed INTO the stock - dark wall above,
+       lit lip below - instead of floating on it with a single soft highlight. */
+    text-shadow: 0 1px 1px rgba(10, 4, 2, 0.6), 0 -1px 0 rgba(255, 242, 214, 0.22);
     letter-spacing: -0.01em;
     line-height: 1.16;
     text-wrap: pretty;
@@ -120,21 +120,19 @@
     scrollbar-width: none;
   }
   .textscroll::-webkit-scrollbar { display: none; }
-  /* Quiet 22px fade (was 40px opaque): a tall opaque fade made the trailing line read
-     as low-contrast grey clipping to vision grading. Keep the 'more below' affordance
-     without dimming the final line of copy. */
   .textscroll.more::after {
     content: '';
     position: absolute;
     bottom: 0; left: 0; right: 0;
-    height: 22px;
+    height: 20px;
     pointer-events: none;
-    background: linear-gradient(to top, color-mix(in srgb, var(--bg) 78%, transparent), transparent);
+    /* Match the printed ink sheet, not --bg: a 40px pure-black fade blacked out
+       the last prompt line (cardcraft jury: "text fading into the dark gradient"). */
+    background: linear-gradient(to top, var(--shell-stock), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
   .textscroll.more::after { opacity: 1; }
-  .textscroll .text { color: color-mix(in srgb, var(--ink) 96%, #ffd9a0); }
   .text::-webkit-scrollbar { display: none; }
   .text.xl { font-size: calc(clamp(27px, 6.4vmin, 66px) * var(--fit, 1)); }
   .text.lg { font-size: calc(clamp(25px, 5.4vmin, 54px) * var(--fit, 1)); }
@@ -180,9 +178,9 @@
     content: '';
     position: absolute;
     bottom: 0; left: 0; right: 0;
-    height: 30px;
+    height: 18px;
     pointer-events: none;
-    background: linear-gradient(to top, var(--bg), transparent);
+    background: linear-gradient(to top, var(--shell-stock), transparent);
     opacity: 0;
     transition: opacity 0.15s ease;
   }

@@ -1,9 +1,15 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import ModePicker from './ModePicker.svelte';
   import HeatMatrix from './HeatMatrix.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadAllDecks, loadDeck, type DeckId } from '../lib/game.svelte';
-  import { prefetchState, prefetchBadgeLabel, schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
-  import { onMount } from 'svelte';
+  import GoRow from './GoRow.svelte';
+  import WarnBlock from './WarnBlock.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
+  import { loadThemes, themeLines } from '../lib/themes';
+  import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
+  import { tick } from 'svelte';
+  import SetupHeader from './setup/SetupHeader.svelte';
+  import EmberBackdrop from './EmberBackdrop.svelte';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -11,7 +17,7 @@
   // all 8 decks speculatively on every setup mount (~1MB, data-saver included). Speculative
   // warming now waits for the deck selection to settle and loads only the chosen decks,
   // under quota/saveData guards (see lib/pwa/prefetch.svelte.ts). Opening Advanced is
-  // explicit intent for the full matrix counts, so that path still loads everything.
+  // explicit intent for the full matrix counts, so HeatMatrix loads everything on open.
   import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
 
   let {
@@ -22,6 +28,7 @@
     heatCeiling = $bindable(),
     adultConsent = $bindable(),
     resumeConsentPending = $bindable(),
+    strikeOut = $bindable<string[]>([]),
     setMode,
     toggleDeck,
     resumeLabel = '',
@@ -44,6 +51,7 @@
     heatCeiling: HeatLevel;
     adultConsent: boolean;
     resumeConsentPending?: boolean;
+    strikeOut?: string[];
     setMode: (m: Mode) => void;
     toggleDeck: (id: DeckId) => void;
     resumeLabel?: string;
@@ -62,15 +70,43 @@
 
   let warn = $state(false);
   let ceilingRaised = $state(false);
-  // 'start fresh instead' sits one thumb-width under 'Resume your night' and throws away a night
-  // in progress. It now asks first (2026-11-25); the confirm is inline so it never leaves setup.
-  let freshArmed = $state(false);
   // ROUND-4 #8 (2026-12-12): with a resumable night present, the whole new-night form
   // (names/vibe/matrix) sat co-equal under the Resume pill, and its gradient-disabled
   // Start read tappable — two competing starts. Collapse the form behind a disclosure;
   // Resume is the single primary path. The go-row (consent chip + Start) stays mounted:
   // legacy resumed nights need the consent renewal there, and journeys drive it.
   let showFreshForm = $state(false);
+  // DOCK B2 (2026-12-25, IA ruling: 5 iconed destinations in ONE row, zero clip at 320x568):
+  // the secondary rail is five destination doors (Play / Browse / Wishes / New / Privacy).
+  // Each door opens an accessible sub-panel anchored ABOVE the dock row; the sub-items keep
+  // their original testids and handlers, so no test id was hidden, renamed, or duplicated.
+  type DockId = 'play' | 'browse' | 'wishes' | 'new' | 'settings';
+  let dockOpen = $state<null | DockId>(null);
+  const toggleDock = (id: DockId) => { dockOpen = dockOpen === id ? null : id; };
+  $effect(() => {
+    if (!dockOpen) return;
+    const id = dockOpen;
+    // Move focus into the panel on open (WCAG 4.1.2) — the panel's buttons are the
+    // original entries, so focus lands on real, reachable controls.
+    tick().then(() => {
+      (document.getElementById(`dock-panel-${id}`)?.querySelector('button') as HTMLElement | null)?.focus();
+    });
+  });
+  // Clicking anywhere outside the dock row closes the open panel (a popover contract,
+  // not a modal one — the row behind it stays live).
+  function closeDockOutside(e: MouseEvent) {
+    if (!dockOpen) return;
+    const t = e.target;
+    if (t instanceof Element && t.closest('.more')) return;
+    dockOpen = null;
+  }
+  function closeDockEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !dockOpen) return;
+    const id = dockOpen;
+    dockOpen = null;
+    // Return focus to the door that owns the panel, so keyboard users stay oriented.
+    tick().then(() => (document.querySelector(`[data-testid="dock-${id}"]`) as HTMLElement | null)?.focus());
+  }
   // Land at the top (2026-11-25). The setup column is a scroll container, and the S23 play-test
   // showed it opening mid-page (the resume button cut off at the top) — a restored scroll
   // position from a previous visit, not a layout fault. A returning user should see the brand
@@ -79,53 +115,33 @@
     node.scrollTop = 0;
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
   }
-  // UX-1 (audit 2026-11-10): on Inferno select, the inline warning mounts below the fold —
-  // bring it into view so the state change is visible feedback, not a silent no-op.
-  function warnReveal(node: HTMLElement) {
-    node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
   const adultSelected = $derived(hasAdultDeck(decks));
-  const eligibleCount = $derived.by(() => decks.reduce((sum, id) =>
-    sum + ($decksStore[id]?.cards.filter((card) => card.level <= heatCeiling).length ?? 0), 0));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent));
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
   const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
-  // Install first-run card (below the fold, after the rail): shows until dismissed
-  // or installed. Button mirrors Privacy's rule — enabled only by a genuine
-  // deferred prompt captured in main.ts, one-shot.
-  let installDismissed = $state(localStorage.getItem('ember.install-card-dismissed') === '1');
-  let cardInstalled = $state(!!window.__emberInstalled || window.matchMedia?.('(display-mode: standalone)').matches === true);
-  let cardInstallReady = $state(!!window.__emberInstallPrompt);
-  let cardInstallMsg = $state('');
-  const showInstallCard = $derived(!installDismissed && !cardInstalled);
-  onMount(() => {
-    const onPrompt = () => { cardInstallReady = true; };
-    const onInstalled = () => {
-      cardInstalled = true;
-      cardInstallReady = false;
-      window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
+  const poolHasTags = $derived(decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.tags?.length)));
+  // APK surfaces have no Web Push (Capacitor WebView, no FCM bridge — #6 verdict 2026-12-16):
+  // the honest signal is counted rooms whose stored turn is yours.
+  const waitingLine = $derived.by(() => {
+    try {
+      const id = JSON.parse(localStorage.getItem('ember.identity.v1') || 'null') as { rooms?: { seat?: string; turn?: string | null }[] } | null;
+      const n = (id?.rooms ?? []).filter((r) => r.turn && r.turn === r.seat).length;
+      return n > 0 ? `${n} room${n === 1 ? '' : 's'} waiting on you — open Two phones when you're ready` : '';
+    } catch { return ''; }
   });
-  async function promptInstallCard() {
-    const p = window.__emberInstallPrompt;
-    if (!p || cardInstalled) return;
-    await p.prompt();
-    const choice = await p.userChoice.catch(() => ({ outcome: 'dismissed' as const }));
-    window.__emberInstallPrompt = null;
-    cardInstallReady = false;
-    cardInstallMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from Privacy & data.';
-  }
-  function dismissInstallCard() {
-    installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); } catch { /* private mode */ }
-  }
+  // Returning-couple line (#15/#18): counted facts only, from the persisted book + themes record.
+  const returningLine = $derived.by(() => {
+    try {
+      const persisted = JSON.parse(localStorage.getItem('ember.v1') || 'null') as { nights?: unknown[] } | null;
+      const n = Array.isArray(persisted?.nights) ? persisted.nights.length : 0;
+      if (n < 2) return '';
+      const tl = themeLines(loadThemes());
+      return `night #${n + 1} of yours${tl.length ? ` · ${tl[0]}` : ''}`;
+    } catch { return ''; }
+  });
     const deckCards = (id: DeckId, loaded: Partial<Record<DeckId, { cards: unknown[] }>>) => DECK_META[id as Exclude<DeckId, 'custom'>]?.cards ?? loaded[id]?.cards.length ?? 0;
     /* MEASURED 2026-11-28, owner misread the counter: "I thought we had way more cards". The pill said
        '600 / 600 cards in reach' for Mixup at ceiling 6. Every number there was true — 600 of the 600
@@ -216,194 +232,34 @@
     const t = setTimeout(() => schedulePrefetchDecksIdle(ids), 1500);
     return () => clearTimeout(t);
   });
-  
 </script>
 
 <div class="wrap enter" use:landAtTop>
-
-  <header>
-    <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
-    <h1 class="display">Played best <em>tangled up</em> together.</h1>
-    <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
-         teach-line below already says what the screen is for; one line per idea. -->
-    <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
-         length and no timer (no duration anywhere in src), so this line states the four real
-         steps and claims no duration. -->
-    {#if !resumeLabel}
-      <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
-    {/if}
-    {#if prefetchState.status !== 'idle'}
-      <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
-    {/if}
-  </header>
-  <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
-
-  {#if resumeLabel}
-    <!-- ONE ROW (2026-11-28): the resume pill stacked above a separate 'start fresh' link measured ~110px
-         on the S23 — with a saved night that alone pushed Start off the first screen. Same controls, same
-         testids, one line. -->
-    <div class="resume-row" data-testid="resume-row">
-    <button class="resume" onclick={onResume}>
-      <Icon name="pass" size={15} /> {resumeLabel}
-    </button>
-    <!-- UX-12 (audit 2026-11-10): the resume counter grows unbounded across test sessions
-         and there was no way to discard an old night. A quiet 'start fresh' link, not a
-         destructive-looking control — most nights you just resume. -->
-    {#if freshArmed}
-      <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
-        <span class="fc-q">Discard the night in progress?</span>
-        <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
-        <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>
-      </div>
-    {:else}
-      <button class="fresh" data-testid="fresh" onclick={() => (freshArmed = true)}>start fresh</button>
-    {/if}
-    </div>
-    <p class="resume-or dim">{showFreshForm ? 'Resuming keeps tonight as-is — starting below begins a new night.' : 'Resuming keeps tonight as-is.'}</p>
-    <button class="fresh-form-toggle" data-testid="fresh-form-toggle" aria-expanded={showFreshForm} onclick={() => (showFreshForm = !showFreshForm)}>{showFreshForm ? 'Hide new-night setup' : 'Start a new night instead'}</button>
-  {/if}
+  <!-- same entry atmosphere as the age gate and splash; lighter here because setup is text-dense -->
+  <EmberBackdrop strength={0.22} />
+  <SetupHeader bind:names {resumeLabel} {resumeConsentPending} bind:showFreshForm {onResume} {onRestart} />
 
   {#if !resumeLabel || showFreshForm}
-  <section class="names" data-testid="names">
-    <!-- ONE signature: a continuous thread from p1 blue through ember to p2 pink, anchored to
-         the two player dots. Numeric viewBox + preserveAspectRatio=none keeps the endpoints on
-         both dots at every viewport width; CSS/variables do the colour and the reduced-motion stop. -->
-    <svg class="ember-thread" data-ember-thread viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="name-thread-gradient" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="var(--p1)" />
-          <stop offset="50%" stop-color="var(--ember)" />
-          <stop offset="100%" stop-color="var(--p2)" />
-        </linearGradient>
-      </defs>
-      <path class="ember-path" data-ember-thread d="M0 13 Q50 2 100 13" fill="none" stroke="url(#name-thread-gradient)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-    </svg>
-    <!-- ITEM 1: the two dots were unexplained. Each field is now labelled as a PLAYER, and
-         the label becomes that player's name in their colour once it is typed. The input's
-         accessible name stays stable (aria-label wins over <label for>) so a screen reader
-         does not lose the role when the visible label changes to a name. -->
-    <div class="nfield">
-      <label class="plabel p1" for="name-a">
-        <span class="dot p1"></span><span class="pname">{names.a.trim() || 'Player one'}</span>
-      </label>
-      <input id="name-a" data-testid="name-a" type="text" class="p1" placeholder="Your name" maxlength="14" aria-label="Your name (player one)" bind:value={names.a} />
-    </div>
-    <div class="amp display">&</div>
-    <div class="nfield">
-      <label class="plabel p2" for="name-b">
-        <span class="pname">{names.b.trim() || 'Player two'}</span><span class="dot p2"></span>
-      </label>
-      <input id="name-b" data-testid="name-b" type="text" class="p2" placeholder="Their name" maxlength="14" aria-label="Their name (player two)" bind:value={names.b} />
-    </div>
-    {#if names.a.length >= 14 || names.b.length >= 14}
-      <!-- #12 (2026-12-18): the 14-char maxlength truncated silently - say why typing stops. -->
-      <p class="name-limit" role="status" data-testid="name-limit">Names are limited to 14 characters.</p>
-    {/if}
-  </section>
-
 
   <!-- ITEM 1: ONE primary selector. The vibe tiles choose the content; the deck pills are
        demoted to an "Advanced" disclosure and the copy says which one wins. -->
-  <section class="picker" data-testid="modes">
-    <div class="phead">
-      <span class="sec-label">Pick a vibe</span>
-      <span class="dim tiny">the vibe picks your decks - tap a deck in the matrix to override</span>
-    </div>
-      <!-- VIBES AS A STRIP (2026-11-28): the 2x2 tile grid cost 215px of a 746px screen — the single
-           biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
-           handler, costs ~66px, and is a thumb gesture instead of a reading task. Selection follows the
-           centred card, so swiping IS choosing. -->
-      <div class="modes">
-        {#each MODES as m, idx (m.id)}
-          {#if idx === 3}
-            <button
-              class="vibe-more"
-              data-testid="vibe-more"
-              aria-label="See more vibes"
-              title="See the remaining vibes"
-              onclick={(e) => {
-                const row = e.currentTarget.parentElement;
-                if (row) row.scrollBy({ left: row.clientWidth, behavior: 'smooth' });
-              }}
-            >›<small>4th</small></button>
-          {/if}
-          <button
-            class="mode"
-            class:on={mode === m.id}
-            class:deep={m.id === 'extreme' || m.id === 'mindfuck'}
-            data-mode={m.id}
-            data-testid="mode-{m.id}"
-            aria-pressed={mode === m.id}
-            onfocus={(e) => {
-              // Keyboard focus must be VISIBLE. The vibe strip is a horizontal
-              // scroller, and the browser only scrolls a focused tile that is
-              // fully outside it: at 390/360px Inferno took focus with ~20% of
-              // itself on screen and scrollLeft stayed at 0. Centre the focused
-              // tile when any part of it is cut, then let the browser settle.
-              const el = e.currentTarget;
-              const row = el.parentElement;
-              if (!row) return;
-              const er = el.getBoundingClientRect();
-              const rr = row.getBoundingClientRect();
-              if (er.left >= rr.left && er.right <= rr.right) return;
-              row.scrollLeft += er.left - rr.left - 8;
-            }}
-            onclick={() => {
-              setMode(m.id);
-              warn = m.id === 'inferno' || m.id === 'extreme' || m.id === 'mindfuck';
-              ceilingRaised = false;
-              if (m.id === 'extreme' && heatCeiling < 7) { heatCeiling = 7; ceilingRaised = true; }
-              if (m.id === 'mindfuck' && heatCeiling < 8) { heatCeiling = 8; ceilingRaised = true; }
-            }}
-          >
-            <span class="m-top">
-              <span class="m-name">{m.name}</span>
-              {#if mode === m.id}<span class="m-check" aria-hidden="true">✓</span>{/if}
-            </span>
-            <span class="m-blurb dim">{m.blurb}</span>
-          </button>
-        {/each}
-      </div>
-    <p class="deckline dim" data-testid="deck-summary">
-      {#if customDecks}
-        <span class="custom-flag">Your decks</span> {deckSummary}
-        <button class="linkbtn" data-testid="back-to-vibe" onclick={() => setMode(mode)}>back to {modeName}</button>
-      {:else}
-        Tonight: {deckSummary}
-      {/if}
-    </p>
-  </section>
-
-  <!-- THE SURFACE (2026-11-28). No sheet, no Advanced, no second control: the matrix IS the edge and the
-       deck rows, so it sits on the page between the vibes and the call to action, and the page stays one
-       screen. Measured at 360x780: total 688px of 780, nothing to scroll. The old sheet was a patch over
-       a page that had grown to 2.5 screens; removing the duplication removed the scroll. -->
-  <div class="matrix-inline" data-testid="matrix-inline">
-    <HeatMatrix bind:heatCeiling {decks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact />
-  </div>
-  {#if !fixedVibe}
-    <!-- #59 option C (owner-approved 2026-12-23, msg 1866): fine deck control is ONE
-         deliberate disclosure under the vibes. Closed by default, so the default screen keeps
-         the 2026-11-28 one-screen contract; open, it shows the per-deck rows for ALL decks
-         (so a deck can be added back, not only removed). The vibe stays the primary selector;
-         a row edits the same `decks` state and resets adult consent (App.toggleDeck), and
-         dropping the last deck falls back to Mixup's defaults. -->
-    <details class="advanced" data-testid="decks-disclosure" ontoggle={(e) => { if (e.currentTarget.open) void loadAllDecks(); }}>
-      <summary><span class="adv-t">Advanced</span><span class="dim">choose decks yourself</span></summary>
-      <HeatMatrix
-        {heatCeiling}
-        decks={ALL_DECKS}
-        libraryTotal={libraryTotal}
-        onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }}
-        rowsOnly
-      />
-      {#if !resumeLabel}
-        <p class="advanced-verify dim" data-testid="advanced-verify">
-          {decks.length > 0 ? 'Deck selection valid' : 'Select at least one deck'}
-        </p>
-      {/if}
-    </details>
+  <ModePicker bind:mode bind:heatCeiling bind:ceilingRaised bind:warn {customDecks} {deckSummary} {modeName} {returningLine} {waitingLine} {setMode} />
   {/if}
+
+  <!-- WarnBlock + GoRow MUST stay outside the collapsed fresh-form block above: GoRow self-hides
+       on a resumed night unless resumeConsentPending is set, and a legacy adult night needs the
+       consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
+       tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
+
+  {#if !resumeLabel || showFreshForm}
+  <!-- THE SURFACE (2026-11-28, #59 option C 2026-12-23): the matrix IS the edge, and fine deck
+       control is the one closed-by-default "Advanced" disclosure inside it (per-deck rows), so the
+       default page stays one screen and the vibe stays the only selector on the surface. -->
+  <div class="matrix-inline" data-testid="matrix-inline">
+    <HeatMatrix bind:heatCeiling {decks} modeName={customDecks ? null : modeName} vibeDecks={customDecks ? null : vibeDecks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
+  </div>
   {/if}
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
@@ -422,90 +278,90 @@
   <!-- ONE THUMB, ONE LINE (2026-11-28). This block measured 166px stacked: chip, reason paragraph, button.
        The chip and the button now share a row (the chip carries the real checkbox, so tests and screen
        readers still get one), with the reason and the safety detail as a single slim line beneath. -->
-  {#if !resumeLabel || showFreshForm || resumeConsentPending}
-  {#if warn}
-    <div class="warning pop" data-testid="inferno-warning" use={warnReveal}>
-      <Icon name="warning" size={18} />
-      <div><strong>{mindfuckVibe ? "Mindfuck is the whole deck — every card is level 8 to 10." : extremeVibe ? "Extreme is the whole deck — every card is level 7 to 10." : "Inferno is the whole deck, filtered by your heat ceiling."}</strong>{#if ceilingRaised}<span class="dim"> Your heat ceiling was raised to {heatCeiling} to match — change it any time in the matrix below.</span>{/if}</div>
-    </div>
-  {/if}
-
-  <div class="go-row" class:reserve={Boolean(resumeConsentPending) || Boolean(startReason) || (safewordRequired && !safeword.trim())}>
-    {#if adultSelected}
-      <label class="consent-chip" class:on={adultConsent} class:needs-consent={resumeConsentPending && !adultConsent}>
-        <input type="checkbox" data-testid="adult-consent" bind:checked={adultConsent} />
-        <span class="tick" aria-hidden="true"></span>
-        <span class="chip-text">18+</span>
-      </label>
-      {#if resumeConsentPending && !adultConsent}
-        <p class="start-reason resume-reason" data-testid="resume-consent-notice" role="status">Confirm you are both 18+ to resume your night.</p>
-      {/if}
-    {/if}
-    <button class={resumeLabel && !resumeConsentPending ? 'btn start-btn' : 'btn btn-primary start-btn'} onclick={onStart} disabled={!canStart} data-testid="start">
-      Start the night
-    </button>
-    <section class="rails" data-testid="rails">
-      <details class="rails-d">
-        <summary><span class="glance dim">heat ≤{heatCeiling} · soften · never again · safe word</span></summary>
-        <ul class="rail-list">
-          <li><strong>Heat ceiling</strong> — cards above level {heatCeiling} of 10 stay out of tonight’s pool.</li>
-          <li><strong>Soften</strong> — under the card, shows the easier version.</li>
-          <li><strong>Never again</strong> — under the card, retires it for good.</li>
-          <li><strong>Safe word</strong> — required before any level 7 or higher card can deal; it appears on those cards while you play.
-            <label class="sw-field">Safeword
-              <input class="sw-input" data-testid="safeword-input" bind:value={safeword} maxlength="24" placeholder="a word that stops everything" autocomplete="off" aria-label="Safeword" />
-            </label>
-          </li>
-          {#if showInstallCard}
-            <li data-testid="install-card"><strong>Take Ember with you.</strong> Installed, it opens like an app and plays offline — no account, nothing leaves this phone.
-              <span class="ic-row">
-                <button class="btn btn-primary" data-testid="install-card-btn" disabled={!cardInstallReady} onclick={promptInstallCard}>Add to home screen</button>
-                <button class="btn btn-ghost" data-testid="install-card-dismiss" onclick={dismissInstallCard} aria-label="Dismiss install reminder">Not now</button>
-              </span>
-              {#if cardInstallMsg}<span class="ic-msg" role="status">{cardInstallMsg}</span>{/if}
-            </li>
-          {/if}
-          <!-- UI audit 2026-12-10 #20: the product's only contract line was spoken once, in the
-               first-night splash, at the worst possible moment, and never restated. It lives here
-               too — behind the tap, not on the first screen, because 320x568 spends its whole
-               zero-scroll budget on the names and the vibe. -->
-          <li><strong>The contract</strong> — skipping is always free, and ending warm is the only rule.</li>
-        </ul>
-      </details>
-    </section>
-    {#if startReason && !(resumeConsentPending && !adultConsent)}<p class="start-reason" data-testid="start-reason" role="status">{startReason}</p>{/if}
-    {#if safewordRequired && !safeword.trim()}<p class="start-reason" data-testid="safeword-hint" role="status">Level 7+ cards need a safeword first — set one in the safety rails, or at the first level-7 card.</p>{/if}
-  </div>
-  {/if}
-  <!-- The five secondary entries used to be five full-width pills stacked under the CTA — the
-       single biggest reason a phone user had to scroll past the primary action. They keep every
-       handler and testid but sit in a two-column grid, so the fold ends after Start. -->
+  <!-- The secondary entries keep every handler and testid but sit in a two-column grid, so the fold ends after Start. -->
+  <!-- DOCK B2: five destination doors in one row; each opens an accessible sub-panel anchored
+       above the dock row. Sub-items keep their ORIGINAL testids and handlers (games-open, browse-open,
+       ptp-open, custom-open, record-open, privacy-open, seeds-open) — the doors are the new layer. -->
   <div class="more" data-testid="more">
-    <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
-      <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
+    <button class="browse-btn door primary" class:open={dockOpen === 'play'} data-testid="dock-play"
+      aria-haspopup="true" aria-expanded={dockOpen === 'play'} aria-controls="dock-panel-play"
+      onclick={onGames} title="spin the wheel, shoot, and play the closeness games">
+      <Icon name="challenge" size={15} /><span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
-    <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
-      <Icon name="truth" size={15} /> <span class="blbl">Browse decks</span><span class="bsm">Browse</span>
+    <button class="browse-btn door" class:open={dockOpen === 'browse'} data-testid="dock-browse"
+      aria-haspopup="true" aria-expanded={dockOpen === 'browse'} aria-controls="dock-panel-browse"
+      onclick={onBrowse} title="flip through any deck without starting a night">
+      <Icon name="truth" size={15} /><span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
-    <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
-      <Icon name="skip" size={15} /> <span class="blbl">Pass the phone</span><span class="bsm">Pass</span>
+    <button class="browse-btn door" class:planted={seedsPlanted > 0} class:open={dockOpen === 'wishes'} data-testid="dock-wishes"
+      aria-haspopup="true" aria-expanded={dockOpen === 'wishes'} aria-controls="dock-panel-wishes"
+      aria-label={seedsPlanted > 0 ? `Wishes — ${seedsPlanted} sealed` : 'Wishes'}
+      onclick={onSeeds} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+      {#if seedsPlanted > 0}<span class="wish-badge" aria-hidden="true">{seedsPlanted}</span>{/if}
+      <Icon name="request" size={15} /><span class="blbl">Wishes</span><span class="bsm">Wishes</span>
     </button>
-    <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
-      <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
+    <button class="browse-btn door" class:open={dockOpen === 'new'} data-testid="dock-new"
+      aria-haspopup="true" aria-expanded={dockOpen === 'new'} aria-controls="dock-panel-new"
+      onclick={() => toggleDock('new')} title="write a card, keep the record, or pass the phone">
+      <Icon name="heart" size={15} /><span class="blbl">New</span><span class="bsm">New</span>
     </button>
-    <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><span class="blbl">the record</span><span class="bsm">Record</span></button>
-    <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
-      <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
+    <button class="browse-btn door" class:open={dockOpen === 'settings'} data-testid="dock-settings"
+      aria-haspopup="true" aria-expanded={dockOpen === 'settings'} aria-controls="dock-panel-settings"
+      onclick={onPrivacy} title="export, import, or delete everything Ember stores">
+      <Icon name="expand" size={15} /><span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>
-    <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" aria-label={seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
-      <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
-    </button>
+
+    <!-- Sub-panels: mounted so the testids are never hidden/deceptive; inert + display:none while
+         their door is closed, so they are never off-screen bait — they exist only as the open state. -->
+    <div class="dock-panel" id="dock-panel-play" role="group" aria-label="Play" class:open={dockOpen === 'play'} inert={dockOpen !== 'play'}>
+      <button class="browse-btn" onclick={onGames} data-testid="games-open" title="spin the wheel, shoot, and play the closeness games">
+        <Icon name="challenge" size={15} /> <span class="blbl">Play a game</span><span class="bsm">Play</span>
+      </button>
+    </div>
+    <div class="dock-panel" id="dock-panel-browse" role="group" aria-label="Browse" class:open={dockOpen === 'browse'} inert={dockOpen !== 'browse'}>
+      <button class="browse-btn" onclick={onBrowse} data-testid="browse-open" title="flip through any deck without starting a night">
+        <Icon name="truth" size={15} /> <span class="blbl">Browse decks</span><span class="bsm">Browse</span>
+      </button>
+    </div>
+    <div class="dock-panel" id="dock-panel-wishes" role="group" aria-label="Wishes" class:open={dockOpen === 'wishes'} inert={dockOpen !== 'wishes'}>
+      <button class="browse-btn planted" class:on={seedsPlanted > 0} onclick={onSeeds} data-testid="seeds-open" aria-label={seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
+        <Icon name="request" size={15} /> <span class="blbl">{seedsPlanted > 0 ? `Planted — ${seedsPlanted} sealed` : 'Plant a wish'}</span><span class="bsm">Wishes</span>
+      </button>
+    </div>
+    <div class="dock-panel" id="dock-panel-new" role="group" aria-label="New" class:open={dockOpen === 'new'} inert={dockOpen !== 'new'}>
+      <button class="browse-btn" onclick={onCustom} data-testid="custom-open" title="write your own cards — dealt into every mode">
+        <Icon name="heart" size={15} /> <span class="blbl">Write a card</span><span class="bsm">Write</span>
+      </button>
+      <button class="browse-btn" onclick={onPtp} data-testid="ptp-open" title="pass-the-phone: private cards each player reads alone">
+        <Icon name="skip" size={15} /> <span class="blbl">Pass the phone</span><span class="bsm">Pass</span>
+      </button>
+      <button class="browse-btn" onclick={onRecord} data-testid="record-open" title="what you two have kept: counted, never scored"><Icon name="target" size={15} /><span class="blbl">the record</span><span class="bsm">Record</span></button>
+    </div>
+    <div class="dock-panel" id="dock-panel-settings" role="group" aria-label="Privacy &amp; data" class:open={dockOpen === 'settings'} inert={dockOpen !== 'settings'}>
+      <button class="browse-btn" onclick={onPrivacy} data-testid="privacy-open" title="export, import, or delete everything Ember stores">
+        <Icon name="heart" size={15} /> <span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
+      </button>
+    </div>
   </div>
+
 </div>
+
+<svelte:window onclick={closeDockOutside} onkeydown={closeDockEscape} />
 
 <style>
   .wrap {
     flex: 1;
+    /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
+       `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
+       even when --ink is overridden here, which is what sank the first attempt. */
+    margin: 30px 8px 10px;
+    color: var(--ink);
+    --ink: #38220f; --ink-dim: #7a5a3e;
+    --edge: rgba(140, 90, 50, 0.38);
+    --ember: #8a3a22; --ember-soft: #a4552c;
+    background: linear-gradient(180deg, #f6ecdc, #ecdec6 62%, #e4d3b7);
+    box-shadow: inset 0 0 0 1px rgba(120, 80, 50, 0.28);
+    :global(.hero-bg) { display: none; }
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
        panel, and the measurement showed the Start button pushed to y=809..863 in an
@@ -528,238 +384,36 @@
        that resolves to the old 16-24px clamp. */
     padding: clamp(16px, 3vmin, 40px); /* top clearance now owned by #app (--safe-top) */
     z-index: 1; overflow-y: auto;
+    position: relative;
   }
-  header { text-align: center; max-width: 640px; display: flex; flex-direction: column; gap: 12px; }
-  .brand {
-    display: inline-flex; align-items: center; gap: 9px; justify-content: center;
-    font-family: var(--font-ui);
-    font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; font-size: 12px; color: var(--ember-soft);
-  }
+  /* Content paints ABOVE the entry backdrop. The backdrop is an absolutely positioned
+     first child, so static siblings painted UNDER it: in landscape the hero glow sat on
+     the right column and washed "Start the night" (enabled=true) to grey-on-orange (S21
+     capture 2026-12-22). No extra specificity, so the sticky .more rule still wins. */
+  .wrap > :global(*:not(.hero-bg)) { position: relative; z-index: 1; }
   /* eccentric touch: the brand heart breathes with ember light */
-  .brand :global(svg) { animation: emberBreathe 3s ease-in-out infinite; }
   @keyframes emberBreathe {
     0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.4)); }
     50% { filter: drop-shadow(0 0 14px rgba(255, 122, 61, 0.7)); }
   }
-  h1 { font-size: clamp(30px, 6vmin, 58px); }
-  h1 em {
-    font-style: italic;
-    font-variation-settings: 'SOFT' 80, 'WONK' 1;
-    background: linear-gradient(120deg, var(--p1) 10%, var(--p2) 90%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
   /* ITEM 1: the one plain teaching line. */
-  .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; text-wrap: balance; }
-  .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
 
-  /* the one-line edge summary: a real 44px target, no border chrome, reads as a sentence */
-  .edge-line { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap;
-    min-height: 44px; width: min(100%, 640px); margin: 0 auto; padding: 8px 12px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink); font: inherit; cursor: pointer;
-    font-size: 12.5px; white-space: nowrap; overflow: hidden; }
-  .edge-line .dim { overflow: hidden; text-overflow: ellipsis; }
-  .edge-num { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; color: var(--warm, #ffd9a8); }
-  .edge-jump { flex: none; font-size: 11.5px; font-weight: 700; color: var(--ember);
-    text-decoration: underline; text-underline-offset: 3px; }
-  .heat-picker {
-    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px;
-    width: min(100%, 640px); padding: 10px 14px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--edge);
-  }
-  /* MEASURED ON THE S23 (2026-11-27): this label is a `<label for="heat-ceiling">`, so tapping it
-     activates the select — it is a tap target, and it measured 124.6 x 19.7 CSS px. The journeys missed
-     it because their selector listed button/a/input/select but not a standalone label[for]; the device
-     CDP measurement caught it. The floor applies to the whole label box, not to its 12px text. */
-  .heat-picker label { display: flex; align-items: center; min-height: 44px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
-  .heat-picker select { min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; }
-  /* MEASURED 2026-11-26: the LABEL is the tap target for this checkbox, and in landscape (780x360) the
-     copy fits on one line, so the label measured 41px — under the 44px floor — while portrait measured
-     56px and looked fine. The floor is on the label, not the 20px box. */
-  .consent-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font-size: 13px; line-height: 1.4; color: var(--ink); cursor: pointer; }
-  .consent-check input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--ember); }
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
-  .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; }
-  .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    padding: 11px 12px; font-size: clamp(12px, 1.7vmin, 14px); }
-  .resume-row .fresh { flex: none; min-height: 44px; border: 0; background: none; color: var(--ink-dim); font-size: 11.5px;
-    text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
-  .resume {
-    display: inline-flex; align-items: center; gap: 8px;
-    min-height: 44px; /* 44px floor */
-    padding: 11px 22px; border-radius: var(--r-pill);
-    background: rgba(126, 201, 138, 0.1); border: 1px solid rgba(126, 201, 138, 0.4);
-    color: var(--good); font-weight: 600; font-size: clamp(13px, 1.8vmin, 15px);
-  }
-  .fresh-confirm {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-    gap: 6px 14px; padding: 8px 12px; border-radius: var(--r-sm);
-    border: 1px solid rgba(255, 122, 61, 0.45); background: rgba(179, 69, 31, 0.12);
-  }
-  .fc-q { font-size: 13px; color: var(--ink); }
-  .fresh-confirm .fresh { margin: 0; min-height: 44px; }
-  .fc-yes { color: var(--ember-soft); font-weight: 700; }
-  .fresh-form-toggle { display: block; margin: 4px auto 0; min-height: 44px; padding: 6px 14px; background: none; border: 0; color: var(--ink-dim); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   /* UX-12: quiet link-style discard for a stale night */
-  .fresh {
-    display: block; margin: 8px auto 0; padding: 6px 14px;
-    background: none; border: none; color: var(--ink-dim);
-    font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px;
-    min-height: 44px; /* was 36: a destructive action needs a reliable target */
-  }
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); max-width: 100%; }
-  .ember-thread {
-    position: absolute; left: 0; top: 0; width: 100%; height: 24px;
-    overflow: visible; pointer-events: none; z-index: 0;
-  }
-  .ember-path {
-    opacity: 0.82; filter: drop-shadow(0 0 5px var(--ember));
-    animation: threadGlow 4s ease-in-out infinite;
-  }
   @keyframes threadGlow {
     0%, 100% { opacity: 0.65; }
     50% { opacity: 1; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .ember-path { animation: none !important; opacity: 0.82; }
-  }
-  .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-  .plabel {
-    display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
-    font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;
-    /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
-       it a deliberate gap at the text instead of striking through 'Player one/two'. */
-    align-self: flex-start; padding: 1px 5px; border-radius: 6px;
-    background: var(--bg);
-  }
-  .plabel.p1 { color: var(--p1); }
-  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
-  .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
-  .dot.p1 { background: var(--p1); color: var(--p1); }
-  .dot.p2 { background: var(--p2); color: var(--p2); }
-  .amp { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
+  /* font-scale 1.3: player names must never silently truncate — wrapping to a
+     second line beats losing whose name it is. */
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }
     50% { opacity: 1; text-shadow: 0 0 20px rgba(255, 179, 92, 0.3); }
   }
-
-  /* ITEM 1: the vibe tiles are the ONE primary selector; the deck pills live under
-     "Advanced" below them. */
-  .picker { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
-  .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .sec-label { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-soft); }
-  .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
-  /* horizontal snap strip: 215px -> ~66px, and swiping selects */
-  .modes { display: flex; gap: 7px; width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity; padding: 2px 2px 0; scrollbar-width: none;
-    /* P0 (6308): the horizontal strip must never end in a hard mid-word slice. Fade the
-       last 28px so a partly-visible card reads as a swipe affordance, not a clipped word. */
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    -webkit-overflow-scrolling: touch; }
-  .modes::-webkit-scrollbar { display: none; }
-  /* Width is free in a horizontal scroller; height is not. So the blurbs get room sideways instead of
-     being clamped to "easy, warm…" — and the tile keeps its height, because the page budget is exact. */
-  .modes > .mode { flex: 0 0 auto; width: 136px; scroll-snap-align: start; padding: 6px 10px; }
-  .modes > .mode.deep { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 2px; }
-  .mode {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-    padding: 12px 16px; border-radius: var(--r-sm);
-    background: var(--glass); border: 1px solid var(--edge);
-    text-align: left; min-height: 58px;
-    transition: all 0.25s var(--spring);
-  }
-  .mode:active { transform: scale(0.97); }
-  .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .mode.on {
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.2), rgba(255, 82, 115, 0.18));
-    border-color: var(--ember);
-    box-shadow: 0 0 28px rgba(255, 122, 61, 0.18);
-  }
-  .mode.on .m-name { color: var(--ink); }
-  .mode.on .m-blurb { color: var(--ink-dim); }
-  /* mode-specific accent colors: each mode has its own temperature */
-  .mode[data-mode="chill"].on { border-color: rgba(74, 158, 255, 0.5); box-shadow: 0 0 28px rgba(74, 158, 255, 0.12); }
-  .mode[data-mode="mixup"].on { border-color: var(--ember); box-shadow: 0 0 28px rgba(255, 122, 61, 0.18); }
-  .mode[data-mode="heat"].on { border-color: rgba(255, 61, 110, 0.5); box-shadow: 0 0 28px rgba(255, 61, 110, 0.15); }
-  .mode[data-mode="inferno"].on { border-color: rgba(255, 61, 110, 0.6); box-shadow: 0 0 32px rgba(255, 61, 110, 0.22); animation: infernoPulse 2s ease-in-out infinite; }
-  @keyframes infernoPulse {
-    0%, 100% { box-shadow: 0 0 32px rgba(255, 61, 110, 0.22); }
-    50% { box-shadow: 0 0 44px rgba(255, 61, 110, 0.35); }
-  }
-  .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
-  /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
-     (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is
-     deliberate — the width itself reads as "this is the deep end" — and it removes the dangling tile
-     without touching any other tile's size. Row layout so the name and its constraint sit side by side. */
-  .mode.deep {
-    grid-column: 1 / -1;
-    flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
-    border-color: rgba(255, 122, 61, 0.35);
-    background: linear-gradient(100deg, rgba(255,122,61,0.10), rgba(255,82,115,0.05)), var(--glass);
-  }
-  .mode.deep .m-top { width: auto; gap: 8px; }
-  .mode.deep .m-blurb { text-align: right; }
-  .m-check { color: var(--ember); font-size: 13px; line-height: 1; flex: none; }
-  .m-name { font-weight: 700; font-size: clamp(14px, 1.9vmin, 16px); letter-spacing: 0.02em; }
-  .m-blurb { font-size: clamp(11px, 1.5vmin, 12.5px); line-height: 1.3; }
-
-  /* S23 play-test defect 2 (2026-11-10): the wrapping flex row landed 3/2/1 at density
-     480 and left 'Inferno 200' alone + dimmed on its own line, reading as DISABLED.
-     Fixed grid: 2 columns on every phone width (6 decks = clean 3 rows), desktop keeps
-     the roomy auto layout. The dimmed state now also keeps an explicit disabled style so
-     .off never looks like a rendering accident. */
-  /* The deck CHIPS are gone (replaced by the heat matrix, 2026-11-28), so this container must not keep a
-     flex/grid row built for pills: as a flex item the matrix was squashed to min-content and rendered at
-     ~138 CSS px on the phone — cells became slivers and labels clipped. It is a block that stretches. */
-  .decks { display: block; width: 100%; max-width: 100%; }
-  /* ITEM 1: the deck summary line under the vibe tiles. */
-  .deckline { font-size: 12.5px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
-  .custom-flag { color: var(--ember-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 10.5px; }
-  .linkbtn {
-    background: none; border: none; color: var(--ember-soft); cursor: pointer;
-    font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; padding: 2px 4px;
-  }
-  .linkbtn:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-
-  /* ITEM 1: the demoted deck selector. */
-  .advanced { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
-  .adv-toggle {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center;
-    padding: 9px 18px; border-radius: var(--r-pill); min-height: 44px; /* 44px floor */
-    background: transparent; border: 1px solid var(--edge); color: var(--ink-dim);
-    font-size: 13px; font-weight: 600; cursor: pointer; transition: color 0.2s var(--spring), border-color 0.2s var(--spring);
-  }
-  .adv-toggle:hover { color: var(--ink); border-color: var(--edge-strong); }
-  .adv-toggle:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .adv-body { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .adv-copy { font-size: 12.5px; text-align: center; max-width: 46ch; }
-
-  /* ITEM 1: the safety rails, one compact panel before the night starts. */
-  .rails {
-    width: min(92vw, 560px); display: flex; flex-direction: column; gap: 6px;
-    padding: 12px 16px; border-radius: var(--r-md);
-    background: var(--glass); border: 1px solid var(--edge);
-  }
-  /* Measured 2026-11-25: the safety disclosure rendered 297x24 — the smallest target in the app
-     and the only way into the consent rails. 44px floor, same as every other control. */
-  .rails-d > summary {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    min-height: 44px; padding-block: 8px; cursor: pointer;
-  }
-  .rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (max-width: 560px) { .rail-list { grid-template-columns: 1fr; } }
-  .rail-list li { font-size: 12.5px; color: var(--ink-dim); line-height: 1.38; }
-  .sw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .sw-input { min-height: 44px; padding: 9px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
-  .ic-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-  .ic-msg { display: block; margin-top: 4px; font-size: 12px; }
-  .rail-list strong { color: var(--ink); font-weight: 700; }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
      button stays above the fold. Measured before this rule: at 1280x900 the button sat
@@ -768,132 +422,9 @@
      item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
-  .advanced { margin: 0; }
-  .advanced summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-size: 12.5px; list-style: none; }
-  .advanced summary::-webkit-details-marker { display: none; }
-  .advanced summary::after { content: '+'; margin-left: auto; font-weight: 800; color: var(--ember-soft); }
-  .advanced[open] summary::after { content: '\2212'; }
-  .adv-t { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
-
-  .go-row {
-    display: grid;
-    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
-       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
-    grid-template-columns: auto 1fr;
-    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
-    grid-template-rows: auto auto auto;
-    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
-       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
-       then takes everything the chip does not need. */
-    grid-template-areas:
-      "reason reason"
-      "chip start"
-      "safety safety";
-    gap: 4px 8px;
-    width: min(100%, 640px);
-    margin: 0 auto;
-    align-items: center;
-  }
-  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
-    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
-    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
-  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
-  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
-  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
-    justify-content: center; font-size: 11px; }
-  .go-row .rails-d summary::-webkit-details-marker { display: none; }
-  .go-row .rails-d summary { padding: 2px 2px; }
-  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  .cta-row { display: flex; flex-direction: column; gap: 12px; width: min(92vw, 560px); }
-  .cta { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-  .cta .start { align-self: center; }
-  @media (min-width: 1000px) {
-    /* .wrap is a flex row, so a wide child (the horizontal chip strip is ~700px of content) becomes the flex
-     item's MIN-CONTENT width and the whole matrix starts off-screen to the left. min-width:0 + width:100%
-     lets it shrink to the screen and carry its own horizontal scroller. */
-  .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
-
-  .go-row {
-    display: grid;
-    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
-       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
-    grid-template-columns: auto 1fr;
-    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
-    grid-template-rows: auto auto auto;
-    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
-       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
-       then takes everything the chip does not need. */
-    grid-template-areas:
-      "reason reason"
-      "chip start"
-      "safety safety";
-    gap: 4px 8px;
-    width: min(100%, 640px);
-    margin: 0 auto;
-    align-items: center;
-  }
-  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
-    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
-    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
-  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
-  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
-  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
-    justify-content: center; font-size: 11px; }
-  .go-row .rails-d summary::-webkit-details-marker { display: none; }
-  .go-row .rails-d summary { padding: 2px 2px; }
-  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  .cta-row {
-      width: min(92vw, 860px);
-      display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: end;
-    }
-    .cta-row .rails { width: 100%; }
-    /* the Inferno warning is a full-width panel, not a column beside the rails */
-    .cta-row .warning { grid-column: 1 / -1; width: 100%; }
-    /* four vibes in one row instead of two by two — the same row the old deck pills had */
-    .picker { width: min(92vw, 860px); }
-
-    .advanced { width: min(92vw, 860px); }
-  }
-
-  /* ITEM 1: why the start button is disabled, said right there. */
-  .start-reason { font-size: 13px; color: var(--ink-dim); text-align: center; margin: 0; }
-  /* inside the Inferno warning the reason is a full-width row directly above the button */
-  .warning .start-reason { flex: 1 0 100%; text-align: left; margin-bottom: 2px; }
-
-  .warning {
-    width: min(92vw, 560px);
-    display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: var(--r-md);
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.24), rgba(143, 29, 58, 0.24));
-    border: 1px solid rgba(255, 122, 61, 0.55);
-    box-shadow: 0 0 30px rgba(179, 69, 31, 0.14), inset 0 1px 0 rgba(255, 122, 61, 0.3); flex-wrap: wrap;
-  }
-  .warning > :global(svg) { color: var(--ember-soft); flex: none; }
-  .warning div { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: clamp(13px, 1.7vmin, 15px); }
-  .warning strong { color: var(--ember-soft); }
-  .warning input { min-height: 44px; padding: 10px 14px; font-size: 15px; }
-  .warning .btn { min-height: 48px; padding: 10px 22px; }
-  .start { font-size: clamp(17px, 2.4vmin, 22px); padding: 17px 42px; }
-  .start:not(:disabled) { animation: startGlow 2.5s ease-in-out infinite; }
+  /* Phone widths: the 1-10 tick row under the heat rail is 7px - below any legibility
+     floor. The visible "Heat ceiling" label and the "N of 10" value stay. */
+  @media (max-width: 420px) { .matrix-inline :global(.mx-scale) { display: none; } }
   @keyframes startGlow {
     0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
     50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
@@ -905,9 +436,13 @@
        fold budget — the primary CTA stays above the fold either way. */
     min-height: 44px;
     min-width: 44px;
-    padding: 11px 14px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
-    font-size: clamp(12.5px, 1.6vmin, 14px); font-weight: 700; text-align: center;
+    /* UX rescue 2026-12-25: these read as real navigation tabs — icon + short label
+       on a quiet tinted plate — not a bare word list. Full-bleed gradient footer
+       keeps them grounded against the hero photo. */
+    padding: 8px 8px 7px; border-radius: 12px;
+    background: rgba(255, 250, 240, 0.45);
+    border: 1px solid var(--edge); color: var(--ink);
+    font-size: clamp(11.5px, 1.5vmin, 13px); font-weight: 650; text-align: center;
     transition: all 0.2s var(--spring);
   }
   /* Row 18 (round 2): at phone widths the full labels clipped mid-word in the first viewport
@@ -927,7 +462,10 @@
      (measured: 'Priva…' at 390px) behind a fade. A small wrap keeps every entry whole and visible
      at phone widths — no mask, no horizontal scroll. */
   .more {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; width: min(92vw, 560px);
+    /* composition: pin the entries to the bottom so the empty space sits above a
+       deliberate footer instead of under an orphaned nav */
+    margin-top: auto;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px;
     /* Consent's heat preflight makes this column taller than base Setup. Without a hard
        basis, the flex column shrinks the horizontal scroller to 0px and its 44px buttons
        overflow the scroll container, leaving games-open unclickable below the fold. */
@@ -937,10 +475,31 @@
     position: sticky;
     bottom: 0;
     z-index: 3;
-    background: linear-gradient(to bottom, rgba(10, 6, 9, 0) 0%, var(--bg) 46%);
+    /* Full-bleed row (S23 audit 2026-12-22): the gradient used to be bounded by the row's
+       min(92vw, 560px) width and painted a dark band with hard vertical edges on the warm page.
+       The row itself now spans the viewport (the negative inline margin cancels .wrap's padding,
+       so it adds no horizontal scroll) and carries the gradient edge to edge; the buttons stay
+       inset by the row's padding. Desktop and landscape reset the width/background below. */
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: clamp(12px, 4vw, 20px);
+    background: none;
   }
   .more::-webkit-scrollbar { display: none; }
   .more > .browse-btn { flex: 0 0 auto; white-space: nowrap; }
+  /* Balanced wrap (2026-12-22, on-device audit): at 360 CSS px the seven shortcuts wrapped
+     6+1, orphaning "Wishes" on its own line. A ~25% basis forces 4+3 rows, still centred by
+     justify-content, with every pill >= 44px. */
+  @media (max-width: 430px) {
+    /* DOCK B2 2026-12-25: five destinations in ONE row. One row is the IA, so the phone
+       grid is five columns; doors stack icon over the short label because at 390x844 the
+       height-780 column rule does not reach and an inline 12px "Wishes" (~63px) would not
+       fit its 67px cell. At 320 the widest door is "Privacy" at 11px (~52px incl. padding)
+       inside a 54px cell — it fits. (Measured after: zero clip, pin GREEN at 320x568.) */
+    .more { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .more > .browse-btn { flex: none; width: 100%; max-width: none; }
+    .more > .browse-btn.door { flex-direction: column; gap: 2px; font-size: 11px; }
+  }
 
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
      four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no
@@ -959,68 +518,8 @@
      lets it shrink to the screen and carry its own horizontal scroller. */
   .matrix-inline { width: 100%; min-width: 0; max-width: 100%; }
 
-  .go-row {
-    display: grid;
-    /* the reason must stay ABOVE the button (UX-1, 2026-11-10: a disabled Start with its reason below the
-       fold reads as a dead button). Chip on the left spans both rows so nothing grows. */
-    grid-template-columns: auto 1fr;
-    /* B8: reserve the reason row so its appearance/disappearance cannot shift the layout (~60px at 1.3). */
-    grid-template-rows: auto auto auto;
-    /* Measured on the S23: with the reason beside the button, Start was squeezed to a narrow column and its
-       label wrapped to three lines. The reason gets its own full-width line ABOVE (UX-1 still holds), Start
-       then takes everything the chip does not need. */
-    grid-template-areas:
-      "reason reason"
-      "chip start"
-      "safety safety";
-    gap: 4px 8px;
-    width: min(100%, 640px);
-    margin: 0 auto;
-    align-items: center;
-  }
-  .consent-chip { grid-area: chip; align-self: stretch; height: auto; min-height: 52px; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 12px;
-    border-radius: 14px; border: 1px solid var(--edge-strong); background: var(--glass);
-    font-size: 12px; font-weight: 700; color: var(--ink-dim); cursor: pointer; }
-  .consent-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .consent-chip .tick { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--edge-strong); }
-  .consent-chip.on { border-color: rgba(126, 201, 138, 0.6); background: rgba(126, 201, 138, 0.1); color: var(--good); }
-  .consent-chip.on .tick { background: var(--good); border-color: transparent; }
-  .start-btn { grid-area: start; height: 52px; border-radius: 14px; font-size: 15px; }
-  /* 2026-12-18 (pi-main): the global .btn:disabled opacity 0.35 left the start button at a measured
-     2.78:1 - fading text and background together can never reach AA (even 0.6 gives 3.55:1).
-     Disabled keeps its meaning through a muted surface and no gradient, while the label stays
-     readable (ink-dim on a faint plate). */
-  .start-btn:disabled {
-    opacity: 1;
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--ink-dim);
-    box-shadow: none;
-  }
-  /* reference text, not a decision: it lives under the CTA only when there is room. */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
-  }
-  /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
-     The space is paid for by the strip and the rail, not by shrinking a target. */
-  .go-row .rails-d summary { list-style: none; min-height: 44px; display: flex; align-items: center;
-    justify-content: center; font-size: 11px; }
-  .go-row .rails-d summary::-webkit-details-marker { display: none; }
-  .go-row .rails-d summary { padding: 2px 2px; }
-  .go-row .start-reason { grid-area: reason; margin: 0; font-size: 11.5px; color: var(--ink-dim); }
-  .cta-row { display: contents; }
-    .cta { order: 1; width: min(92vw, 560px); }
-    .advanced { order: 2; }
-    .rails { order: 3; width: min(92vw, 560px); }
     .more { order: 4; }
     .wrap { gap: 9px; padding-block: 14px; }
-    header p.dim { display: none; }
-    h1 { font-size: clamp(24px, 5vmin, 34px); }
-    .mode { padding: 9px 12px; gap: 1px; }
-    /* one line of blurb per vibe: the full text stays in the DOM for screen readers/tests,
-       the tile just stops charging 2 lines of height for it */
-    .m-blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .rail-list { font-size: 12.5px; }
     .more { gap: 6px; }
     .browse-btn { padding: 9px 10px; font-size: 12px; gap: 6px; min-height: 44px; }
   }
@@ -1032,16 +531,7 @@
      lands inside the fold; the secondary entries stay below it. */
   @media (max-height: 460px) {
     .wrap { gap: 5px; padding-block: 6px; }
-    .brand { display: none; }
-    h1 { font-size: clamp(17px, 3.4vmin, 24px); }
-    header, .teach { gap: 2px; }
-    .teach, .contract-strip { display: none; }
-    .resume, .fresh { min-height: 40px; }
 
-    .m-blurb { display: none; }
-    .mode { padding: 7px 9px; }
-    .start { padding: 10px 26px; font-size: 15px; }
-    .rails-d > summary { padding-block: 4px; }
   }
 
   /* Very short phones (<=780 CSS px, e.g. 360x740). Measured: the last row of
@@ -1052,26 +542,14 @@
        repeats the input under it, and the deck summary is the longest text on screen. Both are
        redundant vertically, so they give up their second line rather than pushing the optional
        entries (and the page scroll) past the fold. Nothing is removed from the DOM. */
-    .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
-    .names:has(input:not(:placeholder-shown)) .ember-thread { opacity: 0; }
-    /* The deck list under the tiles repeats what the selected vibe already says and what the
-       Advanced panel lists in full, and it is the longest single line on the screen. On a phone
-       it yields entirely so that a RESUMED night still fits one screen; the information stays one
-       tap away in Advanced. */
-    .picker .deckline { display: none; }
-    /* round-4 #18 strip yields at phone heights (38px over at 320x568, tap-targets gate);
-       the rails list still carries the contract here, and the strip shows on taller screens. */
-    .contract-strip { display: none; }
-    .deckline { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-    .rails-d > summary { font-size: 12px; }
     .wrap { gap: 6px; padding-block: 9px; }
-    h1 { font-size: clamp(22px, 4.6vmin, 30px); }
-    .rails-d > summary { padding-block: 4px; }
-    .more { gap: 5px; }
-    .browse-btn { padding: 8px 9px; font-size: 11.5px; min-height: 44px; }
-    .browse-btn :global(svg) { display: none; }
+    .more { gap: 6px; }
+    /* S23 is 360x780 CSS px: hiding the icons here turned the footer into 7 bare words.
+       Stack a compact icon above the short label so every tab is recognisable at a glance. */
+    .browse-btn { flex-direction: column; gap: 2px; padding: 5px 4px 4px; font-size: 11px; min-height: 44px; }
+    .browse-btn :global(svg) { width: 15px; height: 15px; color: var(--ember-soft); }
   }
   .browse-btn:active { transform: scale(0.96); }
   .browse-btn:hover { color: var(--ink); border-color: var(--edge-strong); }
@@ -1080,27 +558,18 @@
     color: var(--ink);
     box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
-
-  /* FRED SIGNOFF FIX (2026-12-26, A/B C:/tmp/ember-vibe-lab): a 24px clipped 4th tile under
-     the fade read as a broken black box. On phone widths show 3 full tiles + an explicit
-     ember '› 4th' cue button (60px), with no edge fade; tap scrolls to the remaining vibes.
-     Height is unchanged so the 320x568 one-screen contract still holds. */
-  .vibe-more { display: none; }
-  @media (max-width: 480px) {
-    .modes { -webkit-mask-image: none; mask-image: none; gap: 6px; }
-    .modes > .mode { width: calc((100% - 24px - 76px) / 3); min-width: 0; padding: 6px 9px; }
-    .modes > .mode .m-name { font-size: 14px; }
-    .vibe-more {
-      display: flex; flex: 0 0 84px; min-height: 58px; border-radius: var(--r-sm);
-      border: 1px solid rgba(255, 159, 104, 0.55); background: rgba(255, 122, 61, 0.14);
-      color: var(--ember); flex-direction: column; align-items: center; justify-content: center;
-      gap: 2px; font: 700 17px/1 system-ui, sans-serif; scroll-snap-align: start;
-    }
-    .vibe-more small { font: 700 9px/1 system-ui, sans-serif; }
-  }
-  @media (max-width: 340px) {
-    .modes > .mode { padding: 6px 7px; }
-    .modes > .mode .m-name { font-size: 13.5px; }
+  /* DOCK B2: the sealed-count badge on the Wishes door (the seeds-open entry inside the
+     panel keeps its planted glow too). Doors are the only badge carriers, so position
+     lives on .door. */
+  .browse-btn.door { position: relative; }
+  .browse-btn.door.open { color: var(--ink); border-color: var(--edge-strong); }
+  .wish-badge {
+    position: absolute; top: -5px; right: -3px;
+    min-width: 17px; height: 17px; padding: 0 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9px; background: var(--ember); color: #160b09;
+    font-size: 10px; font-weight: 800; line-height: 1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   }
 
   /* SHORT SCREENS (2026-11-28). At 320x568 the content measured 676px in 534 and scrolled — the last size
@@ -1109,30 +578,29 @@
      their aria-labels) and the vertical air. Appended last on purpose — a media block placed before the
      rules it overrides loses to source order, which is how the first attempt "did nothing". */
   @media (max-height: 660px) {
-    .teach { display: none; }
-    .hero h1, h1 { font-size: 19px; margin: 4px 0 0; }
-    .brand { font-size: 10.5px; }
-    .names { margin-top: 8px; }
-    .plabel { display: none; }
-    .modes > .mode { width: calc((100% - 24px - 76px) / 3); min-width: 0; padding: 3px 7px; }
+    /* fontscale13-small pin (support #9): at 320x568 + system font_scale 1.3 the
+       Start button sat 22px below the fold (bottom=590 in a 568 viewport) while
+       the page itself did not scroll — unreachable CTA. Shave wrap/header gaps
+       (~6 gaps x ~4px + header) to buy back >=37px at this breakpoint. */
+    .wrap { gap: 6px; padding-bottom: 8px; }
+    /* RESTORED 2026-12-16 (a371eeb deleted it with the stale `.hero h1` selector in the same
+       list): at 320x568 this keeps the h1 at 19px on ONE line; without it the max-height:780
+       clamp (22px) wraps the title to two lines -> header 61->84px -> 20px over the wrap
+       (tap-targets gate, bisected 067f852=0 -> a371eeb=20). */
     .matrix-inline { margin-top: 4px; }
-    .go-row { gap: 2px 8px; }
-    .go-row .start-reason { font-size: 10.5px; }
-    .consent-chip { min-height: 48px; }
-    .start-btn { height: 48px; }
     .more { margin-top: 6px; }
+  }
+  /* W1 #473 visible count recipe adds a line at 320x568; reclaim vertical air (never
+     touch-target height) so Linux CI font metrics cannot push the wrap into scroll. */
+  @media (max-height: 660px) and (max-width: 340px) {
+    .wrap { gap: 3px; padding-block: 5px; }
+    .matrix-inline { margin-top: 2px; }
+    .more { margin-top: 2px; }
   }
 
   /* LANDSCAPE (2026-11-28, found by the new per-viewport budget gate): at 780x360 the stacked layout
      exceeded the wrap by 162px and Start sat at y=457 in a 360px viewport. Landscape has width to spend and
      no height, so it becomes two columns: what you read on the left, what you act on the right. */
-  /* Very short screens: Setup is a one-screen contract (tap-targets journey measures
-     it). The Advanced row costs a 44px tap target, so below 600px tall it yields to the
-     contract - the compact matrix (edge slider) stays, the deck rows are simply not
-     offered there. */
-  @media (max-height: 600px) {
-    .advanced { display: none; }
-  }
   @media (max-height: 480px) and (min-width: 640px) {
     .wrap {
       display: grid;
@@ -1147,28 +615,26 @@
          spilling out of its 52px button and below the fold. So the CTA gets a FLOOR instead of a share —
          `minmax(0, 300px)` — and the left column takes the rest. Measured at 640, 666 and 780 wide: Start is
          223px, one line at the real 15px size, inside the viewport, no horizontal scroll, no overlap. */
+      gap: 4px;
+      padding-block: 3px;
       grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
       grid-template-areas:
         "head matrix"
         "names matrix"
         "strip cta"
+        "warn cta"
         "more more";
       column-gap: 20px;
       align-items: start;
     }
     /* Tracks only shrink if their children do; the fixed widths below are single-column sizes and would
-       otherwise push straight back out of the column. */
-    .wrap > * { min-width: 0; max-width: 100%; }
-    .names, .picker, .cta-row, .advanced { width: 100%; }
-    .go-row { width: 100%; }
-    .hero { grid-area: head; }
-    .names { grid-area: names; }
-    .picker { grid-area: strip; }
+       otherwise push straight back out of the column. Component roots (header, names, picker, warning,
+       go-row) do not carry this component's scoping class, so the cap must be global to reach them —
+       without it .picker stayed 480px wide inside a ~430px track and slid under Start. */
+    .wrap > *, .wrap > :global(*:not(.hero-bg)) { min-width: 0; max-width: 100%; }
     .matrix-inline { grid-area: matrix; }
-    .go-row { grid-area: cta; }
-    .more { grid-area: more; margin-top: 4px; }
-    .teach { display: none; }
-    .deckline { font-size: 11px; }
+    /* Back to the quiet centered row: two columns, no full-bleed band (S23 audit 2026-12-22). */
+    .more { grid-area: more; margin-top: 4px; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }
   }
 
   /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
@@ -1187,6 +653,16 @@
     gap: 6px;
   }
   .more > .browse-btn:hover { color: var(--ink); }
+  /* UX hierarchy 2026-12-25: 'Play a game' is the primary next-step on Setup, not a
+     seventh identical grey tab. Placed last so it wins the flat-nav cascade above. */
+  .more > .browse-btn.primary {
+    background: linear-gradient(120deg, var(--ember-soft), var(--ember));
+    border: 1px solid var(--ember-soft);
+    color: #f6ead6;
+    :global(svg) { color: #f6ead6; }
+    font-weight: 800;
+    box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
 
   /* MEASURED 2026-12-09 (desktop 1424x800): .more stayed a 560px horizontal scroller even with
      ~1300px of free width, so 'the record' was half-clipped and Privacy & data + Plant a wish sat
@@ -1197,33 +673,61 @@
   @media (min-width: 700px) {
     .more {
       flex-wrap: wrap; justify-content: center; row-gap: 6px;
-      width: min(92vw, 700px); overflow-x: visible;
+      width: min(92vw, 700px); margin-inline: 0; padding-inline: 0; background: none; overflow-x: visible;
       mask-image: none; -webkit-mask-image: none;
     }
   }
-  /* B8 reservation, sized to the real line (UI audit 2026-12-10): B8 reserved minmax(40px) so the
-     reason row could not shift the layout, but a fresh setup ALWAYS has a reason ("Add both names
-     to start."), so the 40px was charged on every visit and cost the 320x568 setup its whole
-     zero-scroll budget (tap-targets: 14px over). 26px = the one-line reason at every scale; a
-     two-line reason (1.3 scale, resume consent) can still shift by one line — that trade is on
-     the board for the B8 lane. */
-  .go-row.reserve { grid-template-rows: minmax(26px, auto) auto auto; }
   /* UX pass 2026-12-15: un-clipped wrap is the phone default (all 7 entries visible); on short
      screens (<=600px tall) the zero-scroll budget cannot take a second row, so fall back to the
      single-row scroller with the fade there. */
+  /* DOCK B2: the five destinations fit one row at every short width (320: 5 x 54px doors +
+     4 x 6px gaps inside the 320px full-bleed band), so the scroller and its 44px fade mask
+     are gone. The tap-targets pin "dock doors have zero horizontal clipping" measures exactly
+     this: scrollOver must be <= 1px. */
   @media (max-height: 600px) {
-    .more { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
-      scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-      mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%);
-      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent 100%); }
-    .more > .browse-btn { scroll-snap-align: start; }
+    .more { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow-x: visible; mask-image: none; -webkit-mask-image: none; }
   }
-  .name-limit { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
-  /* 320px polish (2026-12-26): 84px cue left 'Extreme' touching its tile border. At <=340px
-     narrow the cue to 52px (still >=44px tap floor) and give the three tiles the reclaimed width. */
-  @media (max-width: 340px) {
-    .modes > .mode { width: calc((100% - 24px - 72px) / 3); padding: 5px 6px; }
-    .modes > .mode .m-name { font-size: 12.5px; }
-    .vibe-more { flex: 0 0 80px; font-size: 15px; }
+
+  /* DOCK B2 sub-panels: one per destination, anchored above the sticky dock row (bottom:100%
+     of .more). All five are mounted — the sub-item testids are never hidden or deceptive —
+     but each is display:none + inert while its door is closed, so a closed panel is not
+     off-screen bait; it is simply not there. One panel is open at a time; Escape returns
+     focus to the owning door. */
+  .dock-panel {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    z-index: 4;
+    flex-direction: column; gap: 6px;
+    width: min(78vw, 220px);
+    min-width: 180px;
+    padding: 8px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    border: 1px solid var(--edge);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+  }
+  .dock-panel.open { display: flex; }
+  .dock-panel .browse-btn {
+    width: 100%;
+    flex-direction: column; gap: 2px;
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  /* 320x568 floor (2026-12-25): the short-screen flex scroller gave each door width:100%
+     (~294px), so 6 of 7 doors were 1800px off-screen horizontally while tap-targets stayed green
+     via its inHScroller exemption. Keep all 7 doors wholly visible in one 44px row here;
+     360/390 keep the team's 4-column x 2-row grid untouched. Long labels remain accessible
+     via aria-label/title; the short .bsm + 15px icon are the visual label. */
+  @media (max-height: 600px) and (max-width: 340px) {
+    .more { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px;
+      padding-inline: 2px; justify-content: center; overflow-x: visible;
+      mask-image: none; -webkit-mask-image: none; }
+    .more > .browse-btn { width: 100%; min-width: 44px; flex-direction: column; gap: 2px;
+      padding: 4px 0; font-size: 9px; align-items: center; justify-content: center; }
+    .more > .browse-btn .blbl { display: none; }
   }
 </style>

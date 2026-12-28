@@ -63,7 +63,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-28 for plate enrichment (16 SVGs, asset-side) + wiring-audit fixes F1-F4
   // (felt default stage, ink-first turn indicator, grain 0.025->0.06, foil depth band + deboss):
   // measured 216,236B.
-  totalCssBytesMax: 218_000, // M4 material pass: measured 217,741B (was 216,700)
+  // Ratcheted 2026-12-28 for the camera notch housing + topbar cutout clearance (felt stays
+  // edge-to-edge): measured 218,510B with the notch at its first refined size.
+  totalCssBytesMax: 219_000, // notch housing + clearance: measured 218,510B (was 218,000)
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
