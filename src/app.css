@@ -114,7 +114,7 @@ body::after {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.06;
+  opacity: 0.045;
   background-image: url('./textures/paper-fiber.webp');
   background-size: 160px 160px;
   z-index: 9999;
