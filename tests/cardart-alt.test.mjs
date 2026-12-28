@@ -33,5 +33,16 @@ for (const [i, tag] of imgs.entries()) {
   ok(`img[${i}] has no dynamic alt (no filename can reach AT)`, !/\balt=\{/.test(tag), tag);
 }
 
+// Subpath deploy fix (2026-12-28): vite.base='./' serves the PWA from /ember/ on
+// GitHub Pages. Root-absolute '/deck-faces/...' resolved to galtoast.github.io/deck-faces/
+// and 404'd on EVERY live card, leaving an empty engraved-plate band. Both call sites
+// must stay relative to index.html so /ember/ and capacitor://localhost both resolve.
+for (const file of ['CardArt.svelte', 'DeckPlate.svelte']) {
+  const body = readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
+  ok(`${file} deck-face plate src is base-relative`,
+    /src="deck-faces\/plate-/.test(body) && !/src="\/deck-faces\//.test(body),
+    'root-absolute /deck-faces/ 404s on /ember/ deploy');
+}
+
 console.log(failed ? `\nCARDART-ALT FAIL (${failed})` : '\nCARDART-ALT PASS');
 process.exit(failed ? 1 : 0);

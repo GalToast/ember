@@ -37,7 +37,7 @@
   <div class="plate-panel">
     <img
       class="heat-engraving"
-      src="/deck-faces/plate-{deck}-h{plateTier}.svg"
+      src="deck-faces/plate-{deck}-h{plateTier}.svg"
       alt=""
       aria-hidden="true"
       loading="lazy"
