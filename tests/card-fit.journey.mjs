@@ -48,6 +48,9 @@ const body = async (page) => (await page.locator('body').innerText()).replace(/\
       lastBombIndex: -1,
       safeword: '',
       landing: false,
+      // Slow Burn reclassified adult 2026-12-24: this seeded layout-measurement
+      // night needs mutual consent or resume waits on the legacy consent renewal gate.
+      adultConsent: true,
       heatCeiling: 6,
       tokens: { a: 3, b: 3 },
       turn: 'a',

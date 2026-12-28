@@ -99,8 +99,7 @@ async function main() {
   ok('mixup does not pick up extreme', !g.decksFor('mixup').includes('extreme'));
   ok('mixup does not pick up mindfuck', !g.decksFor('mixup').includes('mindfuck'));
   // Slow Burn reclassified adult 2026-12-24 (Fred GO): consent gate applies and
-  // first-load preselect (non-adult subset) must exclude it, while Mixup/Heat
-  // membership above still includes it once explicitly chosen.
+  // first-load preselect (non-adult subset) must exclude it.
   ok('slowburn is adult-gated', g.hasAdultDeck(['slowburn']) === true);
   eq('mixup preselect excludes adult slowburn', g.defaultDecksForMode('mixup').join(','), 'spark,closer');
   eq('heat preselect is empty (all adult)', g.defaultDecksForMode('heat').join(','), '');
