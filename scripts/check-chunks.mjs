@@ -55,7 +55,11 @@ export const BUDGETS = {
 /* ratcheted 205k->206k 2026-12-25 post-rebase: night-2 visual wave CSS measured 205,761B
    (dock nav-tabs restyle + glow smudge + age-ring on top of sibling slices' 204,086B).
    Legitimate design growth; first-paint intent preserved. */
-  totalCssBytesMax: 215_500, // r14 full-bleed printed deck face + embossed sheet + curved page-curl + foiled crest: measured 214,712B
+  // Ratcheted 2026-12-27 for the probe-verified v12 10/10 card-face port: three heat-specific
+  // engraved plates, Fraunces heat weight axis, stamped-wax pips and turned corner; measured 210,067B.
+  // Ratcheted 2026-12-27 again for the analog-craft live-app pass (print grain over staged art,
+  // debossed brass heat gauge + wax beads, italic letterpress heat label); measured 210,903B.
+  totalCssBytesMax: 211_200,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

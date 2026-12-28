@@ -27,6 +27,9 @@
 
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
+  /* v12/v19 10/10 lab: three authored engraved plates (202/301/594 paths) layered over the
+     staged frame so heat transforms the artwork itself. Pure (level). */
+  const plateTier = $derived(level <= 4 ? 2 : level <= 7 ? 6 : 9);
 
   // Owner ruling 2026-12-25: keeper frames serve BOTH APK and PWA (supersedes board 5864).
   // `artUrl` resolves lazily per card via the build's @art-manifest (dist/art static files in PWA,
@@ -124,6 +127,11 @@
         onpointerleave={resetTilt}
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <img class="heat-engraving" src="/deck-faces/authored-curious-v12-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <span class="art-grain" aria-hidden="true"></span>
+        <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
+          {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
+        </span>
         <span class="art-fold" aria-hidden="true"></span>
         <span class="art-shine" aria-hidden="true"></span>
         {#each embers as e}
@@ -132,17 +140,6 @@
       </button>
     </div>
     <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} /></svg>{eyebrow}</div>
-    <!-- Deck crest rail (r11): occupies the band between the art frame and the floating
-         sheet with a real engraved signature + unified 10-pip heat meter + ember bar,
-         replacing the thin dotted rule that Qwen4 read as a dead filler band. -->
-    <div class="art-crest" aria-hidden="true" style="--crest:url('./deck-faces/{deck}.webp')">
-      <span class="art-crest-rule"></span>
-      <svg class="art-crest-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} /></svg>
-      <span class="art-pips" data-testid="card-art-pips" data-level={level}>
-        {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
-      </span>
-      <span class="art-crest-ember"></span>
-    </div>
     <dialog
       bind:this={stageEl}
       class="art-stage"
@@ -160,6 +157,16 @@
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
+  /* Universal heat ornament (202/301/594 paths at h2/h6/h9). Deck identity is carried by
+     DECK_MOTIFS[deck] in .art-eyebrow plus --tint, so one engraving set serves all decks. */
+  .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
+    mix-blend-mode: screen; pointer-events: none; }
+  /* Analog print grain over the staged illustration: reuses app.css's fractal-noise film
+     grain at higher local strength so anime gloss reads as tactile paper, not a digital render. */
+  .art-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    opacity: .16; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"); }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
@@ -182,12 +189,6 @@
      contain letterboxes instead of overflowing. */
   .art-treatment {
     width: 100%;
-    /* r10: deck-tinted etched material fills the band between frame and lower sheet,
-       so it reads as crafted surface rather than dead filler. Pure (deck, level). */
-    background:
-      radial-gradient(90% 60% at 50% 100%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(10% + var(--level, .3) * 34%), transparent), transparent 76%),
-      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 7px);
     /* flex 0 0 auto (S23 #8451): shrinking this box below the image's natural
        height pushed the eyebrow out of the treatment box and INTO the header
        meta (~78px overlap on device; 22-40px reproduced headlessly), because
@@ -223,10 +224,9 @@
     background: #0a0609;
     /* Crafted frame material: deck-tinted rim glow + inset weight, not a flat rectangle. */
     box-shadow:
-      0 14px 34px -12px color-mix(in srgb, var(--tint, var(--ember)) 62%, transparent),
-      0 4px 0 -1px color-mix(in srgb, #ffd9a0 38%, #12080c),
-      inset 0 0 0 2px color-mix(in srgb, #ffd9a0 64%, transparent),
-      inset 0 0 26px rgba(0, 0, 0, 0.62);
+      0 12px 30px -14px color-mix(in srgb, var(--tint, var(--ember)) 58%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 36%, transparent),
+      inset 0 0 22px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
     transition: transform 0.18s ease-out;
@@ -250,69 +250,31 @@
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
-  /* Unified deck crest rail: engraved deck motif + 10 honest heat pips + continuous
-     ember bar, sitting in the band between art frame and sheet. Pure (deck, level). */
-  .art-crest {
-    position: relative; overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    min-height: 44px;
-    margin-top: 2px;
-    padding: 5px 14px 6px;
-    border-top: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(34% + var(--level, .3) * 42%), transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(24% + var(--level, .3) * 30%), transparent);
-    background: linear-gradient(180deg,
-      color-mix(in srgb, var(--tint, var(--ember)) calc(8% + var(--level, .3) * 22%), transparent),
-      color-mix(in srgb, var(--tint, var(--ember)) calc(3% + var(--level, .3) * 10%), transparent));
-    box-shadow: 0 0 calc(6px + var(--level, .3) * 16px) color-mix(in srgb, var(--tint, var(--ember)) 26%, transparent);
-  }
-  .art-crest-rule {
-    position: absolute;
-    top: 50%; left: 8%; right: 8%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent,
-      color-mix(in srgb, var(--tint, var(--ember)) 60%, transparent), transparent);
-  }
-  /* Baked 3D foil deck emblem cropped from the Blender deck-face plate — real
-     embossed material on art cards too, not a flat inline SVG icon. */
-  .art-crest-motif {
-    width: 46px; height: 46px;
-    border-radius: 50%;
-    background-image: var(--crest);
-    background-size: 260% 240%;
-    background-position: 50% 36%;
-    border: 2px solid color-mix(in srgb, #ffd9a0 82%, #ff8c46);
-    box-shadow: 0 0 calc(5px + var(--level, .3) * 14px) #ff8c46,
-      inset 0 2px 4px rgba(255, 224, 172, 0.45);
-  }
+  /* One stamped heat meter on the frame: high-contrast pips on a tinted backing, so the
+     level reads at a glance instead of floating as an unlabeled dot strip. */
   .art-pips {
+    position: absolute;
+    top: 10px;
+    left: 12px;
     display: flex;
-    gap: 4px;
-    padding: 3px 7px;
-    border-radius: 999px;
-    background: rgba(12, 8, 10, 0.72);
-    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(42% + var(--level, .3) * 40%), transparent);
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: linear-gradient(180deg, rgba(28,18,14,.86), rgba(14,9,10,.9));
+    border: 1px solid color-mix(in srgb, #d4a45a 55%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255,220,170,.18), 0 2px 10px rgba(0,0,0,.5);
+    z-index: 3;
+    pointer-events: none;
   }
   .art-pips i {
-    width: 6px;
-    height: 10px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.2);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
   }
   .art-pips i.on {
-    background: linear-gradient(180deg, #ffe0a8, #ff8c46 55%, #ff5a3c);
-    box-shadow: 0 0 calc(5px + var(--level, .3) * 10px) #ff8c46;
-  }
-  .art-crest-ember {
-    display: block;
-    width: calc(18% + var(--level, .3) * 82%);
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #ff5a3c, #ffd9a0);
-    box-shadow: 0 0 calc(7px + var(--level, .3) * 18px) #ff8c46;
+    background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208);
+    box-shadow: inset 0 0 0 1px rgba(255,220,180,.28), 0 1px 2px rgba(0,0,0,.5);
   }
   /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
   .art-fold {
@@ -368,39 +330,26 @@
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.35em;
-    color: #ffe0b0;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 60%, #d4a45a);
     text-transform: uppercase;
-    min-height: 34px;
-    padding: 6px 18px;
-    border: 2px solid color-mix(in srgb, #ffd9a0 78%, #ff8c46);
-    background: linear-gradient(90deg,
-      color-mix(in srgb, #ff8c46 24%, transparent),
-      color-mix(in srgb, #ffd9a0 34%, rgba(20, 10, 12, 0.78)),
-      color-mix(in srgb, #ff8c46 24%, transparent));
-    box-shadow: 0 0 calc(5px + var(--level, .3) * 12px) color-mix(in srgb, #ff8c46 32%, transparent);
+    padding-top: 8px;
   }
   .art-motif {
-    width: 26px;
-    height: 26px;
+    width: 16px;
+    height: 16px;
     flex: none;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 94%, #ffd9a0);
-    filter: drop-shadow(0 0 calc(3px + var(--level, 0.3) * 9px) color-mix(in srgb, var(--tint, var(--ember)) 70%, transparent));
+    color: var(--tint, var(--ember));
+    filter: drop-shadow(0 0 calc(2px + var(--level, 0.3) * 6px) color-mix(in srgb, var(--tint, var(--ember)) 60%, transparent));
   }
-  /* Masthead rules beside the deck eyebrow give the signature intentional weight. */
-  .art-eyebrow::before, .art-eyebrow::after {
+  /* Etched material band closing the space between the art frame and the floating sheet. */
+  .art-treatment::after {
     content: "";
-    width: clamp(16px, 6vmin, 34px); height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tint, var(--ember)) 62%, transparent));
-  }
-  .art-eyebrow::after { transform: scaleX(-1); }
-  /* Foil rule across the crest rail fills the row beside the heat pips. */
-  .art-crest-rule {
-    position: absolute;
-    left: 6%; right: 6%; top: 50%;
+    display: block;
     height: 1px;
+    width: 78%;
+    margin: 2px auto 0;
     background: linear-gradient(90deg, transparent,
-      color-mix(in srgb, #ffd9a0 62%, transparent) 20% 80%, transparent);
-    z-index: 0;
+      color-mix(in srgb, var(--tint, var(--ember)) 55%, transparent), transparent);
   }
   /* fullscreen/TV stage: a native dialog rides the top layer, so it escapes the
      card's overflow/backdrop-filter containing block instead of clipping to the card */
