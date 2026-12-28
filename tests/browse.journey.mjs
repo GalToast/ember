@@ -46,12 +46,16 @@ function check(name, cond, detail = '') {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
   await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
-  const dockBrowse = page.getByTestId('dock-browse');
-  if (await dockBrowse.count()) await dockBrowse.click();
-  await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
-
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
+  // Wait visible BEFORE clicking: onBrowse dispatches BROWSE (App.svelte:754),
+  // unmounting Setup and removing dock-browse, so click-then-wait is self-defeating.
+  // 20s tolerates CI shard load.
+  await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 });
   await page.getByTestId('dock-browse').click();
+  // Consent is session-scoped; after reload, jumping to a retired adult card re-shows
+  // the mutual-consent gate (Browse.svelte:134-139), which hides browse-controls.
+  const adultConfirm = page.getByTestId('browse-adult-confirm');
+  if (await adultConfirm.isVisible().catch(() => false)) await adultConfirm.click();
   await page.getByTestId('browse').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
@@ -180,11 +184,11 @@ function check(name, cond, detail = '') {
   // reload and confirm it survived
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page); // reload with no completed night lands on splash-first
-  const dockBrowse2 = page.getByTestId('dock-browse');
-  if (await dockBrowse2.count()) await dockBrowse2.click();
-  await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
+  await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 });
   await page.getByTestId('dock-browse').click();
   await waitBrowseText('browse');
+  const confirmAfterReload = page.getByTestId('browse-adult-confirm');
+  if (await confirmAfterReload.isVisible().catch(() => false)) await confirmAfterReload.click();
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
 
