@@ -28,7 +28,13 @@ const inheritedErrors = Object.values(baselineCounts).reduce((n, c) => n + (c.er
 check('advisory gate names the inherited error count', advisoryOut.includes(`${inheritedErrors} errors`), advisoryOut.slice(-500));
 
 // Prove the gate bites without mutating src: an empty baseline makes every
-// current diagnostic new, and --strict must fail.
+// current diagnostic new, and --strict must fail. 2026-12-28 (pi-main): the old
+// premise "after warning burnout current diagnostics = 0" was falsified — the
+// wrapper's parser missed svelte-check 4.7.8's "Warn:" prefix, so the burnout
+// measured 0 that was never real (28 warnings across 4 files). With nonzero real
+// diagnostics the correct clean-path-adjacent assertion is the BITE: strict +
+// empty baseline must exit nonzero and name NEW diagnostics. If a future burnout
+// truly zeroes the tree, flip these two checks back to the status===0 form.
 const dir = mkdtempSync(path.join(tmpdir(), 'svelte-gate-'));
 const emptyBaseline = path.join(dir, 'empty-baseline.json');
 writeFileSync(emptyBaseline, `${JSON.stringify({ version: 1, counts: {}, totals: { errors: 0, warnings: 0 } })}\n`);
@@ -36,11 +42,8 @@ const strict = spawnSync(process.execPath, [checker, '--strict', '--baseline', e
   cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
 });
 const strictOut = `${strict.stdout || ''}${strict.stderr || ''}`;
-// With an empty baseline, any current diagnostics are NEW and strict must fail.
-// After warning burnout (2026-12-19), current diagnostics = 0, so strict gate
-// passes with empty baseline (no NEW diagnostics). This tests clean-code path.
-check('strict gate passes on clean code vs empty baseline', strict.status === 0, strictOut.slice(-500));
-check('strict gate reports no NEW diagnostics', strictOut.includes('no new diagnostics beyond baseline'), strictOut.slice(-500));
+check('strict gate BITES on empty baseline (nonzero current diagnostics)', strict.status !== 0, strictOut.slice(-500));
+check('strict bite names the NEW diagnostics', strictOut.includes('NEW component diagnostics'), strictOut.slice(-500));
 rmSync(dir, { recursive: true, force: true });
 
 const after = spawnSync(process.execPath, [checker], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });

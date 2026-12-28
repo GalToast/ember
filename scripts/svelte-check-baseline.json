@@ -1,21 +1,25 @@
 {
   "version": 1,
   "counts": {
-    "src/components/Setup.svelte": {
+    "src/components/HeatMatrix.svelte": {
       "errors": 0,
-      "warnings": 0
+      "warnings": 23
     },
-    "src/components/minigames/TowerPull.svelte": {
+    "src/components/PrivateCard.svelte": {
       "errors": 0,
-      "warnings": 0
+      "warnings": 2
     },
-    "src/App.svelte": {
+    "src/components/HotColdRoom.svelte": {
       "errors": 0,
-      "warnings": 0
+      "warnings": 2
+    },
+    "src/components/BlindDrawRoom.svelte": {
+      "errors": 0,
+      "warnings": 1
     }
   },
   "totals": {
     "errors": 0,
-    "warnings": 0
+    "warnings": 28
   }
 }

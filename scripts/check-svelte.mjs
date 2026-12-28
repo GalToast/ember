@@ -43,7 +43,11 @@ for (let i = 0; i < lines.length; i += 1) {
   const match = lines[i].trim().match(/^(.*?):(\d+):(\d+)$/);
   if (!match) continue;
   const next = stripAnsi(lines[i + 1] || '').trim();
-  const kind = next.startsWith('Error:') ? 'errors' : next.startsWith('Warning:') ? 'warnings' : null;
+  // svelte-check 4.7.8 human output prefixes are "Warn:" / "Error:" (older versions
+  // emitted "Warning:"). Accept both; the 2026-12-19 warning-burnout left trees with
+  // zero Error: lines, which silently parsed as "0 files" and tripped the guard below.
+  const kind = next.startsWith('Error:') ? 'errors'
+    : (next.startsWith('Warning:') || next.startsWith('Warn:')) ? 'warnings' : null;
   if (!kind) continue;
   const file = path.relative(root, match[1]).replace(/\\/g, '/');
   counts[file] ||= { errors: 0, warnings: 0 };
