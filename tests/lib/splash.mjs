@@ -37,6 +37,14 @@ export async function stepThroughSplash(page) {
   await passAgeGate(page);
   // 'begin-late' belonged to the deleted SplashLate; only 'begin' renders now.
   const el = page.getByTestId('begin').first();
+  // Bugfix: a seeded/returning night can already be past the splash when this helper runs.
+  // Waiting a fixed 20s for `begin` in that state guarantees a spurious timeout warning
+  // and burns 20s of the journey's budget under CI load. If post-splash content is
+  // already present and no begin CTA exists, return false immediately (documented no-op).
+  const alreadyPast = await page.evaluate(() => !document.querySelector('[data-testid="begin"]') && !!document.querySelector(
+    '[data-testid="modes"], [data-testid="games-hub"], [data-testid="stage"], [data-testid="start"], [data-testid="privacy-open"]',
+  )).catch(() => false);
+  if (alreadyPast) return false;
   // 4s was too short when the full suite saturates the box: the journey then waited forever
   // for a screen the still-mounted splash was hiding. Give it the same budget as the
   // individual waits, and say so loudly instead of returning false into silence.
