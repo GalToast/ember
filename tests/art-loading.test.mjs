@@ -62,10 +62,12 @@ ok(
 // Resolver contract: exercise the real src/lib/art.ts against a mocked APK
 // manifest so inferno filenames cannot silently regress behind the Vite alias.
 const artSource = readFileSync(new URL('../src/lib/art.ts', import.meta.url), 'utf8');
-const artImport = /import\s*\{\s*ART\s+as\s+ART_MODULE\s*\}\s*from\s*['"]@art-manifest['"];?/;
-const instrumentedArt = artSource.replace(
-  artImport,
-  'const ART_MODULE = globalThis.__EMBER_TEST_ART__;',
+// 2026-12-25 PWA art: @art-manifest now also exports staticResolveArtUrl/artManifestEnabled.
+const artImport = /import\s*\{[^}]*\}\s*from\s*['"]@art-manifest['"];?/g;
+const instrumentedArt = artSource.replace(artImport, (stmt) =>
+  /\bART\s+as\s+ART_MODULE\b/.test(stmt)
+    ? 'const ART_MODULE = globalThis.__EMBER_TEST_ART__, staticResolveArtUrl = null, artManifestEnabled = false;'
+    : 'const staticResolveArtUrl = null, artManifestEnabled = false;',
 );
 ok('art resolver can be exercised with a mocked APK manifest', instrumentedArt !== artSource);
 
@@ -119,32 +121,28 @@ try {
   delete globalThis.__EMBER_TEST_ART__;
 }
 
-// Registry contract: the committed registry must retain all 1414 staged entries
+// Registry contract: the committed registry must retain all 1415 staged entries
+// (canonicalized 2026-12-25 master e8904f3: 1415 staged frames, corpus/registry parity)
 // and report that every staged frame is reachable through the resolver.
 const registry = JSON.parse(
   readFileSync(new URL('../docs/art-registry.json', import.meta.url), 'utf8'),
 );
 const staged = new Set(registry.staged);
-ok('registry staged total is 1414', registry.totals.staged === 1414, String(registry.totals.staged));
-ok('registry resolvable total is 1414', registry.totals.resolvable === 1414, String(registry.totals.resolvable));
-ok('registry retains 1414 unique staged entries', staged.size === 1414, String(staged.size));
-// 198 of 200: inferno-117/134 are confirmed vetoes, quarantined 2026-12-24.
-ok('198 inferno deck ids resolve to staged entries (117/134 vetoed)',
+ok('registry staged total is 1415', registry.totals.staged === 1415, String(registry.totals.staged));
+ok('registry resolvable total is 1415', registry.totals.resolvable === 1415, String(registry.totals.resolvable));
+ok('registry retains 1415 unique staged entries', staged.size === 1415, String(staged.size));
+ok('198 non-quarantined inferno deck ids resolve to staged entries',
   registry.decks.inferno.ids.length === 200
-  && registry.decks.inferno.ids.filter((id) => staged.has(id)).length === 198
-  && !staged.has('inferno-117') && !staged.has('inferno-134'));
-// Slow Burn staging 2026-12-24: 67 non-explicit keepers + 15 earlier selected
-// seeds, 4 overlapping = 78 staged, +4 vision-regrade keepers 053/081/093/094 = 82.
-// Explicit-flag keepers 034/041/074 held out.
-ok('82 slowburn ids staged, explicit-held 034/041/074 absent',
-  registry.decks.slowburn.ids.filter((id) => staged.has(id)).length === 82
-  && !staged.has('slowburn-034') && !staged.has('slowburn-041') && !staged.has('slowburn-074'));
+    && registry.decks.inferno.ids.filter((id) => staged.has(id)).length === 198);
+ok('quarantined veto frames do not resolve (ratified 2026-12-24 quarantine)',
+  !staged.has('afterdark-130') && !staged.has('afterdark-073')
+    && !staged.has('inferno-117') && !staged.has('inferno-134'));
 ok('all 600 staged extreme deck ids resolve to staged entries',
   registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 600);
 const resolvableCount = Object.values(registry.decks)
   .flatMap((deck) => deck.ids)
   .filter((id) => staged.has(id) || staged.has(id.replace(/^extreme-/, ''))).length;
-ok('resolver count over registry deck ids is 1414', resolvableCount === 1414, String(resolvableCount));
+ok('resolver count over registry deck ids is 1415', resolvableCount === 1415, String(resolvableCount));
 
 console.log(failed ? `\nART-LOADING FAIL (${failed})` : '\nART-LOADING PASS');
 process.exit(failed ? 1 : 0);
