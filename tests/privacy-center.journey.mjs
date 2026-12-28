@@ -1,6 +1,7 @@
 /**
- * Privacy center honesty journey (#40) — inventory lists stored ember.* keys by category
- * (never values), rooms copy states local vs server honestly, export covers ember keys only,
+ * Privacy center honesty journey (#40) — the default view reads in human words and hides
+ * mechanism jargon; the diagnostics disclosure lists stored ember.* keys by category
+ * (never values); rooms copy states local vs server honestly; export covers ember keys only;
  * and Delete all data is a two-step arm that clears ember.* while keeping unrelated keys.
  * Run: BASE=http://127.0.0.1:4173 node tests/privacy-center.journey.mjs
  */
@@ -43,6 +44,13 @@ await page.evaluate(() => {
 
 await (await dockOpen(page, 'privacy-open')).click();
 await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 10000 });
+const visibleText = () => page.evaluate(() => document.querySelector('[data-testid="privacy-screen"]')?.innerText ?? '');
+const defaultText = await visibleText();
+check('default view is human words, no raw storage keys', !/ember\./.test(defaultText), defaultText.slice(0, 200));
+check('default view hides mechanism jargon', !/FLAG_SECURE|seat token|keeper art|sideloaded|loopback/i.test(defaultText), defaultText.slice(0, 200));
+check('diagnostics disclosure starts collapsed', await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open === false));
+check('inventory is hidden until diagnostics is opened', (await page.getByTestId('privacy-inventory').isVisible()) === false);
+await page.getByTestId('privacy-diagnostics').locator('summary').click();
 const invText = (await page.getByTestId('privacy-inventory').textContent()) || '';
 check('inventory panel lists stored keys by category', /Stored on this phone/.test(invText) && /keys?/.test(invText), invText.slice(0, 120));
 check('inventory shows night/cards keys', /ember\.night/.test(invText) && /ember\.custom/.test(invText), invText.slice(0, 180));
@@ -77,6 +85,7 @@ await page.waitForFunction(() => localStorage.getItem('ember.privacy.sentinel') 
 const leftoverEmber = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('ember.')));
 check('delete-all clears every ember.* key', leftoverEmber.length === 0, leftoverEmber.join(','));
 check('delete-all preserves unrelated keys', await page.evaluate(() => localStorage.getItem('unrelated.sentinel') === 'do-not-touch'));
+if (!(await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open))) await page.getByTestId('privacy-diagnostics').locator('summary').click();
 await page.getByTestId('privacy-inventory-empty').waitFor({ state: 'visible', timeout: 5000 });
 check('inventory refreshes to empty after delete-all', (await page.getByTestId('privacy-inventory-empty').count()) === 1);
 check('zero page errors', errors.length === 0, errors.join(' | ').slice(0, 200));

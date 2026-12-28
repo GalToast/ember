@@ -85,9 +85,10 @@
   /* The privacy promise covers the room store too, not just this phone. When a store is
      configured, export/delete reach it with the seat tokens this device already holds. */
   const roomsBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+  // Human words first (audit #8): the technical room mode is printed in Diagnostics below.
   const roomsCopy = roomsBase && !isLoopback()
-    ? 'Rooms live on the room server. This phone stores only room codes and seat tokens; Export everything includes server rooms you hold a seat for, and Delete everything deletes them.'
-    : 'No room server is configured — rooms live only on this phone. Export/Delete everything covers this phone only.';
+    ? 'Two-phone rooms live on the room server while you play. This phone keeps only the room codes that let you rejoin; Export everything includes the rooms you hold, and Delete everything removes them there too.'
+    : 'No room server is set up, so rooms live only on this phone. Export/Delete everything covers this phone only.';
 
   async function storeRooms() {
     if (isLoopback() || !roomsBase) return [];
@@ -317,15 +318,8 @@
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
       : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p>
     <h2 class="sec-h">What's stored</h2>
-    <div class="diag" data-testid="privacy-inventory">
-      <p class="dim">Stored on this phone (ember.* keys only — values stay here): {privacyInventory.length} {privacyInventory.length === 1 ? 'key' : 'keys'}</p>
-      {#if inventoryRows.length === 0}
-        <p class="dim" data-testid="privacy-inventory-empty">Nothing saved on this phone yet.</p>
-      {:else}
-        <p class="dim">{inventoryRows.map((row) => `${row.label}: ${row.count} (${row.keys.join(', ')})`).join(' · ')}</p>
-      {/if}
-      <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
-    </div>
+    <p class="dim" data-testid="privacy-stored-words">Your names and settings, the night in progress and the ones you finished, cards you wrote, wishes, the things you said yes and no to, and themes counted from your games. It all stays in this app's private storage on this phone.</p>
+    <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
 
     {#if themeRecord && themeLines(themeRecord).length}
       <!-- D1 themes: counted sentences only — counts, never answers, never a verdict. -->
@@ -340,7 +334,7 @@
     <h2 class="sec-h">Controls</h2>
     <label class="secure-toggle">
       <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
-      <span><strong>Block screenshots and recents previews</strong><small>Android app only. Uses FLAG_SECURE on this device.</small></span>
+      <span><strong>Block screenshots and recents previews</strong><small>Android app only. While Ember is open, screenshots and the recent-apps preview are blocked.</small></span>
     </label>
     <div class="actions">
       <h2 class="sec-h">Take it with you</h2>
@@ -388,9 +382,24 @@
         <li><strong>Android (Chrome):</strong> menu ⋮ → “Install app”.</li>
         <li><strong>iPhone / iPad (Safari):</strong> Share → “Add to Home Screen”.</li>
         <li><strong>Computer:</strong> the install icon in the address bar.</li>
-        <li><strong>Android APK:</strong> sideloaded by the makers only — it carries the full explicit art set and is not in any store. The web install above plays the same nights with keeper art when online, and falls back to a drawn deck poster for cards without a frame or when offline.</li>
+        <li><strong>Android APK:</strong> installed directly by the makers, not from a store — it carries the full explicit art set. The web install above plays the same nights with the artwork published on the web, and draws a deck poster for cards without a picture or when you're offline.</li>
       </ul>
     </div>
+    <!-- Audit #8 / design #9: the technical detail stays available, but behind a disclosure so the
+         trust screen reads in human words first. Counts only here too: never messages, never card text. -->
+    <details class="diagnostics" data-testid="privacy-diagnostics">
+      <summary>Diagnostics for the curious</summary>
+      <div class="diag" data-testid="privacy-inventory">
+        <p class="dim">Stored on this phone (ember.* keys only — values stay here): {privacyInventory.length} {privacyInventory.length === 1 ? 'key' : 'keys'}</p>
+        {#if inventoryRows.length === 0}
+          <p class="dim" data-testid="privacy-inventory-empty">Nothing saved on this phone yet.</p>
+        {:else}
+          <p class="dim">{inventoryRows.map((row) => `${row.label}: ${row.count} (${row.keys.join(', ')})`).join(' · ')}</p>
+        {/if}
+        <p class="dim" data-testid="privacy-room-mode">Room server: {roomsBase && !isLoopback() ? 'configured — two-phone rooms sync through it' : 'none — rooms stay on this phone'}.</p>
+        <p class="dim">Screenshots and recents previews are blocked on Android with the FLAG_SECURE flag.</p>
+      </div>
+    </details>
     <div class="danger">
       {#if armed}
         <div role="group" aria-labelledby="privacy-delete-q">
@@ -421,6 +430,10 @@
   .panel { width: min(100%, 720px); margin-inline: auto; padding: clamp(20px, 4vmin, 36px); display: flex; flex-direction: column; gap: 18px; }
   .panel p { margin: 0; line-height: 1.5; }
   .buildline { text-align: center; font-size: 12px; margin: 0; }
+  .diagnostics { border-top: 1px solid var(--edge); padding-top: 14px; }
+  .diagnostics summary { cursor: pointer; font-size: 13px; color: var(--ink-dim); min-height: 44px; display: flex; align-items: center; }
+  .diagnostics[open] summary { margin-bottom: 8px; }
+  .diagnostics .diag { display: flex; flex-direction: column; gap: 6px; }
   .actions, .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .import { position: relative; cursor: pointer; }
   .import:focus-within { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
