@@ -191,7 +191,6 @@
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
   /* Composed return card: one ember-tinted surface instead of floating pills on a photo. */
   .resume-card {
-    margin-top: clamp(24px, 12vh, 120px);
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     width: min(92vw, 460px); max-width: 100%;
     padding: clamp(18px, 4vmin, 28px) clamp(14px, 4vw, 24px);
@@ -277,7 +276,9 @@
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
+  /* Stamped wax diamond, not a glowing digital dot (matches .turn-ind::before). */
+  .dot { width: 8px; height: 8px; border-radius: 0; transform: rotate(45deg); flex: none;
+    box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.35); }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }
   .amp { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
