@@ -1,10 +1,11 @@
 /**
  * Ember setup vibe-strip affordance journey — Fred signoff fix 2026-12-26.
  * A: 24px clipped 4th tile under a 28px fade read as a broken black box.
- * B: 3 full tiles + an explicit 60px ember '› 4th' cue button, no fade mask;
- *    tapping the cue scrolls the strip to reveal the remaining vibes.
+ * B: 3 full tiles + an explicit 84px (80px at <=340px) ember '› 4th' cue button,
+ *    no fade mask; tapping the cue scrolls the strip to reveal remaining vibes.
  * Contract: cue visible at 390/360/320, tile 4 not sliced in the initial frame,
- * no page-level horizontal overflow, cue tap-scroll works, 44px tap floor held.
+ * no page-level horizontal overflow, cue tap-scroll works, 44px tap floor held,
+ * keyboard focus on a vibe tile is fully visible in the strip.
  * Run: node tests/vibe-strip.journey.mjs (needs preview on BASE)
  */
 import { createRequire } from 'node:module';
@@ -76,6 +77,31 @@ async function measure(page) {
   await page.waitForTimeout(600);
   const after = await measure(page);
   check('cue tap scrolls to remaining vibes', !!after && after.scrollLeft > 40, `scrollLeft=${after?.scrollLeft}`);
+
+  // Keyboard (preserved from the 2026-12-23 lane): a focused vibe must be FULLY
+  // visible in the strip. Tab order now includes the cue button between tile 3 and
+  // tile 4; the onfocus handler centres any partially-clipped tile.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  await page.getByTestId('mode-chill').focus();
+  for (const id of ['mode-mixup', 'mode-heat', 'vibe-more', 'mode-inferno']) {
+    await page.keyboard.press('Tab');
+    const act = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+    if (act === id) break;
+  }
+  const focusVis = await page.evaluate(() => {
+    const el = document.activeElement;
+    const row = document.querySelector('.modes');
+    if (!el || !row || !el.classList.contains('mode')) return null;
+    const er = el.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    return { id: el.getAttribute('data-testid'), left: er.left, right: er.right,
+      rowLeft: rr.left, rowRight: rr.right, scrollLeft: row.scrollLeft,
+      inView: er.left >= rr.left - 1 && er.right <= rr.right + 1 };
+  });
+  check('keyboard focus on a vibe tile is fully visible in the strip', !!focusVis && focusVis.inView,
+    focusVis ? `${focusVis.id} left=${Math.round(focusVis.left)} right=${Math.round(focusVis.right)} row=${Math.round(focusVis.rowLeft)}..${Math.round(focusVis.rowRight)} scroll=${Math.round(focusVis.scrollLeft)}` : 'no focus');
+
   check('no page errors', errors.length === 0, errors.slice(0, 3).join('; '));
   await browser.close();
   console.log(fail ? `VIBE-STRIP FAIL (${fail})` : 'VIBE-STRIP PASS');
