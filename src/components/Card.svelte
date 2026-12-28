@@ -6,11 +6,6 @@
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
 
-  // Card-face v4 (Fred GO 2026-12-26): hybrid material is a pure function of (deck, level) —
-  // never text or seed, preserving Tier-1 seed indistinguishability.
-  const BONE_DECKS = new Set(['spark', 'closer', 'slowburn']);
-  const INK_DECKS = new Set(['extreme', 'mindfuck']);
-
   let cardEl = $state<HTMLElement | null>(null);
 
   let {
@@ -303,10 +298,7 @@
 
   const ringStyle = $derived(
     total > 0
-      ? /* device-walk 2026-12-25: the fill used currentColor, and the timer's TEXT color is a
-           desaturated ember-soft/ink-dim mix = a pale tan slab that read as a frozen loading bar.
-           Fill is now ember; the digits keep their scrim + color for legibility on any art. */
-          `background: linear-gradient(to right, var(--ember) ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
+      ? `background: linear-gradient(to right, currentColor ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
       : '',
   );
   /**
@@ -326,11 +318,11 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={cardEl}
-  class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''} {BONE_DECKS.has(shown.deck) ? 'bone' : INK_DECKS.has(shown.deck) ? 'ink' : 'velvet'}"
+  class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''}"
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(30 42% ${(94 - (shown.level ?? 1) * 0.8).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#130d1a' : '#221629'}"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember))"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
@@ -366,7 +358,7 @@
         {#if remaining === 0}
           <span>take your time anyway</span>
         {:else}
-          <span class="timer-lbl">time left</span>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+          {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
         {/if}
       </div>
     </div>
@@ -399,83 +391,20 @@
     gap: clamp(14px, 2.4vmin, 26px);
     text-align: center;
     align-items: center;
-    /* UI-polish 2026-12-25: deck + heat are the ONLY inputs to this material (never seed/text).
-       A warm top wash and a low ember glow give the card object presence even on PWA builds,
-       where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
-      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
-      var(--paper, #1a1216);
-    /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
-       pressed bevel edge; blur made the card read as a mobile UI sheet. */
+      var(--glass-strong);
+    /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
+       card's edge; a second hard border and the top hairline made it read as stacked
+       outlines. */
     border: 0;
-    /* M4 (2026-12-28 material pass): letterpress bevel — a lit top edge (paper catching
-       light) and a copper foil rim, so the object reads pressed, not screen-drawn. */
-    box-shadow: var(--shadow-card), inset 0 1.5px 0 rgba(255, 248, 232, 0.55),
-      inset 0 0 0 1.5px color-mix(in srgb, #b58444 40%, transparent);
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+    box-shadow: var(--shadow-card);
     scrollbar-width: thin;
-    /* No transform transition on the base card: fit-resize + deal overlapped transiently (Fred S23 2026-12-27). Fly/settle set their own. */
-    transition: opacity 0.3s ease, box-shadow 0.4s ease;
+    transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
   .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
-  /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
-     Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
-  .card.bone {
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
-    box-shadow: var(--shadow-card), inset 0 1.5px 0 rgba(255, 250, 236, 0.7),
-      inset 0 0 0 1.5px color-mix(in srgb, #b58444 46%, transparent);
-  }
-  /* Real cotton-rag paper tooth across every cardstock (bone + ink).
-     M5 (2026-12-28): paper-rag.webp was a REGULAR DOT GRID (halftone screen — visible as a
-     digital mesh across the card); replaced with a genuine tileable fibre-noise map. */
-  .card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 1;
-    opacity: .42;
-    mix-blend-mode: multiply;
-    background-image: url('../textures/paper-fiber.webp');
-    background-size: 170px 170px;
-  }
-  .card.ink {
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px), var(--paper);
-  }
-  /* M4 (2026-12-28): bone decks share ONE cream sheet material. Two dead selectors had
-     left a pitch-dark slab on a light cardstock at heat 3: `.card.bone .sheet` was SCOPED
-     (missing :global), so it never reached CardFace's .sheet, and `.prompt` is now `.text`
-     in CardText. Fixed both, plus ink colours + cream fades for the cream sheet. */
-  .card.bone :global(.sheet) {
-    background: radial-gradient(120% 62% at 50% 0%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(var(--heat-a, 16%) * 0.5), transparent), transparent 72%),
-      color-mix(in srgb, var(--paper) 88%, #fff);
-    border-top-color: color-mix(in srgb, #b58444 78%, #ffe1a4);
-    color: #2b1c16;
-    box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.85), inset 0 14px 18px -14px rgba(90, 50, 25, 0.38);
-  }
-  .card.bone :global(.text), .card.bone :global(.speak p) { color: #2b1c16; text-shadow: 0 1px 0 rgba(255, 248, 232, 0.6); }
-  .card.bone :global(.speak) {
-    background: color-mix(in srgb, #8d4826 7%, transparent);
-    border-left-color: #8d4826;
-    box-shadow: inset 3px 0 0 rgba(141, 72, 38, 0.28);
-  }
-  .card.bone :global(.speak-label), .card.bone :global(.meta), .card.bone :global(.type),
-  .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
-  .card.bone :global(.lvl) { color: #3a1c0e; }
-  .card.bone :global(.textscroll.more::after) { background: linear-gradient(to top, color-mix(in srgb, var(--paper) 88%, #fff), transparent); }
-  .card.bone :global(.speak.more::after) { background: linear-gradient(to top, color-mix(in srgb, var(--paper) 80%, #a9763a), transparent); }
-  .card.bone :global(.timer) { color: #4a2a18; }
-  /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
-  .card[data-level="6"] :global(.prompt),
-  .card[data-level="7"] :global(.prompt),
-  .card[data-level="8"] :global(.prompt),
-  .card[data-level="9"] :global(.prompt),
-  .card[data-level="10"] :global(.prompt) { font-style: italic; }
 
 
   .swipe-hint {
@@ -509,7 +438,7 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 38%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
   }
 
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.
@@ -599,6 +528,16 @@
     height: clamp(48px, 12%, 80px);
   }
 
+.card.texty .timer {
+    width: auto;
+    aspect-ratio: auto;
+    height: auto;
+    border-radius: var(--r-pill);
+    padding: 5px 14px;
+    background: rgba(255, 179, 92, 0.10);
+    border: 1px solid rgba(255, 179, 92, 0.28);
+  }
+
   .timer {
     /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept
        reading as a clock object competing with the prompt. It is now a slim full-width
@@ -606,52 +545,16 @@
        end. Height stays in the layout budget the old 112px ring blew (S23 defect 6).
        The texty pill form (.card.texty .timer) is unchanged. Measured by card-fit phase 2. */
     width: 100%;
-    border-radius: 2px;
+    border-radius: 999px;
     display: flex; align-items: center; justify-content: flex-end;
-    /* Stamped ink hairline, desaturated (card-fit sat <= 0.45): no glowing orange capsule. */
-    color: color-mix(in srgb, var(--bg) 62%, var(--ember-soft));
-    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-    text-shadow: none;
+    color: color-mix(in oklab, var(--ember-soft) 45%, var(--ink-dim));
     padding: 3px 12px;
     flex: 0 1 auto;
     min-height: 0;
   }
-  /* Whole-app re-grade 2026-12-26: Option 3 (full-bleed art + floating glass sheet) made
-     CardFace absolute, leaving the static .timer as the only in-flow child at the top of the
-     card — its orange hairline cut through the deck eyebrow and crowded the art heat pips.
-     On staged-art cards place the countdown as a compact dark pill to the RIGHT of the pips,
-     on the same row (pips end ~200px at 390, pill starts ~230px). Art-less cards keep the
-     full-width hairline contract pinned by card-fit.journey.mjs. */
-  .card:has(:global([data-art="staged"])) .timer {
-    position: absolute;
-    top: clamp(52px, 7.2vmin, 62px);
-    right: clamp(20px, 3.8vmin, 32px);
-    width: auto;
-    padding: 3px 10px;
-    /* Ink-stamped countdown pressed directly into the cardstock: no floating pill,
-       no box, no glow — a hairline rule and desaturated letterpress numerals. */
-    border: 0;
-    border-bottom: 1px solid color-mix(in srgb, #8a5a32 48%, transparent);
-    border-radius: 0;
-    box-shadow: none;
-    /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
-    background: transparent !important;
-    color: #2e2623;
-    text-shadow: 0 1px 0 rgba(255,248,232,.65);
-    font-family: var(--font-display);
-    font-variant: small-caps;
-    letter-spacing: 0.08em;
-  }
-  /* Dark art treatments (ink/velvet) need ivory letterpress instead of dark ink. */
-  .card:has(:global([data-art="staged"][data-paper="ink"])) .timer,
-  .card:has(:global([data-art="staged"][data-paper="velvet"])) .timer {
-    color: #f7e5c8;
-    text-shadow: 0 1px 3px rgba(0,0,0,.85);
-  }
-  .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: 0.72; } }
+  @keyframes pulse { 50% { filter: brightness(1.5); } }
   .timer-inner {
     width: auto; height: auto; border-radius: 999px;
     background: transparent;
@@ -718,6 +621,17 @@
   .card[data-level="9"],
   .card[data-level="10"] { box-shadow: var(--shadow-card), 0 0 48px rgba(255, 61, 110, 0.18); }
 
+  /* Port of eca58af (ci/journey-gate): the hot card's rim BREATHES - opacity only
+     (cheap to paint), 4s alternate, and it stops under prefers-reduced-motion. */
+  @keyframes heatbreath { from { opacity: 0.65; } to { opacity: 1; } }
+  .card[data-level="7"]::after, .card[data-level="8"]::after,
+  .card[data-level="9"]::after, .card[data-level="10"]::after {
+    animation: heatbreath 4s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card::after { animation: none !important; }
+  }
+
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
   .card[data-type="truth"] { border-left: 3px solid rgba(74, 158, 255, 0.35); }
@@ -726,10 +640,6 @@
   /* DARE: bold, energetic — ember gradient left border */
   .card[data-type="dare"] { border-left: 3px solid rgba(255, 107, 53, 0.4); }
   .card[data-type="dare"] :global(.type) { color: var(--ember-soft); }
-
-  /* Cream/bone cardstock: --ember-soft (#ffc46b) and blue/ice type accents are
-     illegible on cream at @1.3 on S23; espresso ink wins on bone cards. */
-  .card.bone[data-type] :global(.type) { color: #6e4c36; }
 
   /* CHALLENGE: balanced, two-sided — split p1→p2 gradient */
   .card[data-type="challenge"] { border-left: 3px solid transparent; border-image: linear-gradient(to bottom, var(--p1), var(--p2)) 1; }

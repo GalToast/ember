@@ -2,7 +2,6 @@
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
-  import { cardsAtOrBelow } from '../lib/heat-matrix';
   import { onMount, onDestroy } from 'svelte';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
@@ -29,6 +28,7 @@
   let deck = $state<DeckId>('spark');
   let index = $state(0);
   let soft = $state<boolean>(false);
+  let announcement = $state('');
   let undoRetireId = $state<string | null>(null);
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -57,8 +57,7 @@
   const allCards = $derived.by(() => $decksStore[deck]?.cards ?? []);
   /* Fred ruling 2026-12-23 (board 1854): Browse respects the night's heat edge - filter by
      default, LABEL what is hidden, and one deliberate tap shows the rest. */
-  // Counts honesty: the hidden count comes from the ONE primitive used by poolRecipe + buildMatrix.
-  const aboveEdge = $derived(allCards.length - cardsAtOrBelow(allCards, heatCeiling));
+  const aboveEdge = $derived(allCards.filter((c) => (c.level ?? 0) > heatCeiling).length);
   const cards = $derived(showBeyond ? allCards : allCards.filter((c) => (c.level ?? 0) <= heatCeiling));
   const counts = $derived.by(() => {
     const loaded = $decksStore;
@@ -80,8 +79,10 @@
     index = 0;
     soft = false;
   }
-  function next() { if (index < cards.length - 1) { index += 1; soft = false; } else { index = 0; soft = false; } }
-  function prev() { if (index > 0) { index -= 1; soft = false; } else { index = cards.length - 1; soft = false; } }
+  // Port of cc6d11f (ci/journey-gate): Next/Prev past the end used to wrap silently -
+  // say so in the live region so screen-reader users are not teleported without a word.
+  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announcement = wrap ? 'Back to the first card.' : ''; }
+  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announcement = wrap ? 'Back to the last card.' : ''; }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   onDestroy(clearUndo); // timer-audit nit: never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
@@ -143,7 +144,6 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
-      style="--tint:var(--deck-{deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%"
       data-testid="browse-card"
     >
       <CardFace variant="browse" card={shown} {sizeClass} {typeIcon} typeName={shown.type.toUpperCase()} {isSoft} />
@@ -159,7 +159,7 @@
     </p>
   {/if}
 
-  {#if !(adultDeck && !adultConsent)}
+  <p class="sr-only" role="status" aria-live="polite" data-testid="browse-announcement">{announcement}</p>
   <nav class="controls" data-testid="browse-controls">
     <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
@@ -170,7 +170,6 @@
     </button>
     <button class="btn btn-primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
-  {/if}
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
   {/if}
@@ -225,16 +224,15 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 700;
   }
-  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 48px), transparent 100%); }
+  .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
   .deckrow::-webkit-scrollbar { display: none; }
   .deckrow .dchip { flex: none; }
-  .dchip .count { white-space: nowrap; flex: none; }
   .dchip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
     font-size: clamp(11px, 1.5vmin, 13px); font-weight: 600;
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
-    transition: transform 0.2s var(--spring), opacity 0.2s ease, background-color 0.2s ease;
+    transition: all 0.2s var(--spring);
   }
   .dchip .count { font-size: 11px; font-weight: 400; }
   .dchip.on {
@@ -264,12 +262,8 @@
     border-radius: var(--r-lg);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
     text-align: center; align-items: center; justify-content: flex-start;
-    background:
-      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255,255,255,0.014) 0 2px, transparent 2px 6px),
-      linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)),
-      var(--glass-strong);
-    border: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 34%, transparent);
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
+    border: 1px solid var(--edge);
     backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(140%);
     box-shadow: var(--shadow-card);
@@ -292,13 +286,7 @@
     padding: 11px 18px; min-height: 48px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(13px, 1.8vmin, 15px); font-weight: 700; white-space: nowrap;
-    transition: transform 0.2s var(--spring), opacity 0.2s ease, background-color 0.2s ease;
-  }
-  .btn.btn-primary {
-    background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);
-    border-color: transparent;
-    color: #fff;
-    box-shadow: 0 10px 30px rgba(255, 82, 115, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    transition: all 0.2s var(--spring);
   }
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }
