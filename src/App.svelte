@@ -135,12 +135,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let wheelPick = $state<'wildcard' | 'your-call' | null>(null);
   /** a night is in progress - the shoot round deals a card, so it needs one */
   const nightLive = () => count > 0 || (night.drawIndex ?? 0) > 0;
-  // Device BACK (Android): MainActivity intercepts the hardware back button while a night is
-  // live and dispatches 'ember:hardware-back', so the night pauses IN-APP instead of
-  // backgrounding the app (task #480 — device walk: BACK exited to the previous task; the
-  // visibilitychange auto-pause below kept the night safe but left the app).
-  const nativeBack = () => (window as unknown as { EmberBack?: { setNightLive: (live: boolean) => void } }).EmberBack;
-  $effect(() => { nativeBack()?.setNightLive(nightLive()); });
   const canBeginNight = () => names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0
     && (!hasAdultDeck(decks) || adultConsent);
@@ -316,7 +310,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     get heatCeiling() { return heatCeiling; }, set heatCeiling(v) { heatCeiling = v; },
     get adultConsent() { return adultConsent; }, set adultConsent(v) { adultConsent = v; },
     get safeword() { return safeword; }, set safeword(v) { safeword = v; },
-    get strikeOut() { return strikeOut; }, set strikeOut(v) { strikeOut = v; },
     get screen() { return screen; }, set screen(v) { screen = v; },
     get count() { return count; }, set count(v) { count = v; },
     get card() { return card; }, set card(v) { card = v; },
@@ -425,25 +418,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (document.hidden && screen === 'play' && nightLive()) paused = true;
       if (!document.hidden) recheckRooms();
     };
-    const onHardwareBack = () => { if (screen === 'play' && nightLive()) paused = true; };
-    window.addEventListener('ember:hardware-back', onHardwareBack);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', recheckRooms);
     recheckRooms();
-    // #480: Android BACK must pause a live night instead of exiting the app.
-    // Uses the runtime Capacitor bridge (no new dep); no-ops on web.
-    type CapApp = { addListener?: (e: string, cb: () => void) => void; removeAllListeners?: (e: string) => void; exitApp?: () => void };
-    const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: CapApp } } }).Capacitor?.Plugins?.App;
-    const onBack = () => {
-      if (screen === 'play' && nightLive()) paused = true;
-      else capApp?.exitApp?.();
-    };
-    capApp?.addListener?.('backButton', onBack);
     return () => {
-      window.removeEventListener('ember:hardware-back', onHardwareBack);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', recheckRooms);
-      capApp?.removeAllListeners?.('backButton');
     };
   });
 
@@ -463,7 +443,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       card: $state.snapshot(card) as never,
       soft,
       label,
-      timer: setTimeout(() => (swipeUndo = null), 3000),
+      timer: setTimeout(() => (swipeUndo = null), 5000),
     };
   }
   function undoSwipe() {
@@ -782,8 +762,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
     onClose={() => { dispatch({ type: 'BROWSE_CLOSE' }); }}
-    bind:adultConsent
-    heatCeiling={heatCeiling}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'custom'}
   {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
@@ -831,11 +809,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
-        <p class="econ-hint" data-testid="economy-coach">3 tokens each · one-time release · skips refill <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+        <p class="econ-hint" data-testid="economy-coach">3 request tokens each · release is a one-time pass · skips refill every night <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
-      <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
+      <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
-        <span class="skips-lbl">skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
+        <span class="skips-lbl">skips</span>
         {#each Array(skips) as _}<i></i>{/each}
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
@@ -937,7 +915,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
                  now has a real heading and aria-labelledby. -->
             <h2 id="dock-sheet-title" class="sheet-title">More actions</h2>
-            <button class="btn btn-ghost token" aria-label="Spend a request token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+            <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
             <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
@@ -955,7 +933,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
-            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep playing</span></button>
+            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
           </div>
         {/if}
       {/if}
@@ -1120,66 +1098,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      (Keep playing / Close together / End the night warm) must wrap at 360px, never clip. */
   .landing-dock { display: contents; }
   .dock:has(.landing-dock) { flex-wrap: wrap; }
-  /* Physical tabletop stage: the card rests flat on espresso felt with a hard contact edge —
-     no floating app shadow, no neon seal ring, matte sheet with paper tooth, debossed pips. */
-  /* Felt + vignette now live on #app so the surface is continuous through the
-     safe-top strip; .stage adds no second background or padding seam. */
-  .stage.stage-mode { background: transparent; padding: 0; }
-  /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
-  .stage.stage-mode .topbar { padding-top: var(--safe-top); }
-  .stage.stage-mode :global(.card) {
-    border-radius: 6px;
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 3px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 12px 26px color-mix(in srgb, var(--bg) 65%, transparent), inset 0 0 0 1px rgba(120,70,40,.18);
-  }
-  .stage.stage-mode :global(.sheet)::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: url('./textures/paper-soft.webp') 0 0 / 120px 120px;
-    opacity: .35; mix-blend-mode: soft-light;
-  }
-  /* Baked hot-stamp foil medallion: real bevel geometry + directional specular
-     edge catching (normal -> Lambert + Blinn-Phong), not a CSS radial gradient. */
-  .stage.stage-mode :global(.plate-seal) {
-    background: url('./textures/seal-foil.webp') center / contain no-repeat;
-    border: 0;
-    box-shadow: none;
-  }
-  .stage.stage-mode :global(.plate-mark) { filter: none; }
-  /* Matte debossed ink stamp instead of a glowing orange pill in stage mode. */
-  .stage.stage-mode :global(.badge-badge) {
-    background: var(--stock-ink);
-    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
-    border-radius: 2px;
-    color: var(--ember-soft);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
-  }
   .stage.stage-mode .topbar,
-  .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
-  .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
-  /* Tier-1 no roach motel: exit-stage button stays clickable even with chrome hidden. */
-  .stage.stage-mode .topbar .icon-btn[aria-label="Fullscreen"] { pointer-events: auto; opacity: 0.22; }
-  /* Dock is hidden in stage mode, so move the one-time a11y hint there (no topbar collision). */
-  .stage.stage-mode .stage-hint { top: auto; bottom: 12px; }
-  /* Chrome-free authored face: gameplay timer and glowing pips stay in normal play,
-     hidden only in stage mode (aria-live card announcements preserved). */
-  .stage.stage-mode :global(.timer),
-  .stage.stage-mode :global(.art-pips) { display: none; }
-  .stage.stage-mode :global(.art-treatment) {
-    background-image: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(75,40,20,.12) 100%),
-      repeating-conic-gradient(from 0deg at 22% 28%, rgba(90,48,24,.035) 0deg .4deg, transparent .4deg 2.2deg);
-  }
-  /* Embossed wax heat beads replace flat digital capsules in stage mode. */
-  .stage.stage-mode :global(.dots i) { background: rgba(0,0,0,.5); box-shadow: inset 0 1px 1px rgba(255,235,205,.22); }
-  .stage.stage-mode :global(.dots i.on) {
-    background: radial-gradient(circle at 35% 30%, var(--gold), color-mix(in srgb, var(--gold) 45%, var(--bg)) 70%);
-    box-shadow: inset 0 1px 1px color-mix(in srgb, var(--ink) 35%, transparent), 0 1px 0 color-mix(in srgb, var(--bg) 80%, transparent);
-  }
+  .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
+  .stage.stage-mode .topbar:hover,
+  .stage.stage-mode .dock:hover,
+  .stage.stage-mode .topbar:focus-within,
+  .stage.stage-mode .dock:focus-within { opacity: 1; }
+  .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; }
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
-  .econ-hint { margin: 0 auto; padding: 3px 4px 3px 12px; font-size: var(--fs-fine); display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
+  .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
   /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
      Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
-  .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
+  .econ-hint button { position: relative; background: none; border: 0; padding: 0; color: var(--ember-soft); font: inherit; font-weight: 700; cursor: pointer; }
   .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
   .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
@@ -1204,13 +1136,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
-  /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
-  .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-family: var(--font-display); font-variant: small-caps; text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
-  .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
-  /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
-  .turn-ind.a { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.a::before { background: var(--p1); }
-  .turn-ind.b { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); } .turn-ind.b::before { background: var(--p2); }
+  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-dim); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
@@ -1239,45 +1165,39 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .skips i {
     width: 3px;
     height: 10px;
-    border-radius: 0;
-    background: color-mix(in srgb, var(--ember-soft) 80%, var(--ink));
+    border-radius: 2px;
+    background: var(--ember-soft);
+    box-shadow: 0 0 6px rgba(255, 179, 92, 0.45);
   }
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-  /* Stamped ink score counters, not glowing UI pills. */
   .tk {
     min-width: 22px; height: 22px; padding: 0 5px;
     display: grid; place-items: center;
-    border-radius: 2px;
-    font-family: var(--font-display); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
-    border: 1px solid var(--edge); border-bottom: 2px solid color-mix(in srgb, var(--gold) 35%, transparent);
+    border-radius: var(--r-pill);
+    font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    border: 1px solid var(--edge);
     color: var(--ink-dim);
-    background: var(--shell-stock);
   }
-  .tk.a { border-bottom-color: color-mix(in srgb, var(--p1) 55%, transparent); }
-  .tk.b { border-bottom-color: color-mix(in srgb, var(--p2) 55%, transparent); }
-  .tk.cur { color: var(--ink); }
-  .tk.a.cur { background: color-mix(in srgb, var(--p1) 18%, var(--shell-stock)); }
-  .tk.b.cur { background: color-mix(in srgb, var(--p2) 18%, var(--shell-stock)); }
-  /* W1 #473 request-banner economy: one slim informational line. The action lives on
-     Next ("Done"), so the banner never intercepts a control (pointer-events: none on the
-     slab; only the dismiss button opts back in). */
+  .tk.a { border-color: color-mix(in srgb, var(--p1) 55%, transparent); }
+  .tk.b { border-color: color-mix(in srgb, var(--p2) 55%, transparent); }
+  .tk.cur { color: var(--ink); box-shadow: 0 0 12px rgba(255, 122, 61, 0.25); }
+  .tk.a.cur { background: color-mix(in srgb, var(--p1) 25%, transparent); }
+  .tk.b.cur { background: color-mix(in srgb, var(--p2) 25%, transparent); }
   .commandbanner {
     position: absolute;
-    left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
-    display: inline-flex; align-items: center; gap: 6px;
+    left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 8px;
     width: max-content; max-width: calc(100vw - 32px);
-    max-height: 40px; padding: 6px 12px;
-    pointer-events: none;
+    padding: 12px 20px; min-height: 52px;
     border-radius: var(--r-pill);
-    background: rgba(20, 16, 14, 0.94);
-    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
-    color: #ffd9a0; font-weight: 600; font-size: 12px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+    background: linear-gradient(135deg, rgba(179, 69, 31, 0.5), rgba(143, 29, 58, 0.5));
+    border: 1px solid var(--ember);
+    color: #ffd9a0; font-weight: 700; font-size: clamp(13px, 1.8vmin, 16px);
+    white-space: normal; text-align: center;
     z-index: 4;
   }
   .commandbanner .cb-close {
-    pointer-events: auto;
-    position: relative; flex: 0 0 auto; width: 28px; height: 28px; margin: 0 -6px 0 0;
+    position: relative; flex: 0 0 auto; width: 36px; height: 36px; margin: -8px -12px -8px 0;
     display: grid; place-items: center; border-radius: 50%;
     background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
   }
@@ -1290,7 +1210,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ember-soft);
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
-    border-bottom: 1px solid color-mix(in srgb, var(--ember-soft) 45%, transparent);
+    box-shadow: 0 0 10px rgba(255, 179, 92, 0.4);
   }
   /* MEASURED 2026-11-25: the release star was a 22x22 hit target -- the control that decides who
      finishes, and the smallest target in the app. The glyph stays 22px (a 44px disc would crowd
@@ -1315,17 +1235,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .rel-h { margin: 0; font-size: 12px; text-align: center; }
   .icon-btn {
     margin-left: auto;
-    width: 48px;
-    height: 48px;
-    border-radius: 2px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
-    /* Integrated die-cut ink stamp on the tabletop rail — no floating black box,
-       no gold bezel. 48px hit target unchanged. */
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
-    color: var(--ink);
+    background: var(--glass);
+    border: 1px solid var(--edge);
+    color: var(--ink-dim);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
@@ -1341,7 +1258,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: currentColor;
     opacity: 0.85;
   }
-  .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
+  .icon-btn { position: relative; width: auto; min-width: 44px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
   .icon-btn.end { margin-left: 0; color: var(--ink-dim); }
   .icon-btn.end.armed { color: var(--ink); border-color: var(--edge-strong); }
@@ -1385,7 +1302,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     max-height: 100%;
     border-radius: var(--r-lg);
     border: 1px solid var(--edge);
-    background: var(--glass-strong);
+    background: var(--glass-strong, rgba(255, 255, 255, 0.05));
     transform: translateY(calc(10px - 10px * var(--peek))) scale(calc(0.94 + 0.05 * var(--peek)));
     opacity: calc(0.3 + 0.5 * var(--peek));
     pointer-events: none;
@@ -1398,9 +1315,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      recovery control is not itself hard to hit in the dark. */
   .undobar {
     position: fixed; left: 50%; transform: translateX(-50%);
-    /* device-walk 2026-12-25: at bottom:96px the undo pill sat ON the card prompt (walk shot
-       p14). Transient status belongs under the topbar, never over the words you're reading. */
-    top: calc(58px + env(safe-area-inset-top));
+    bottom: calc(96px + env(safe-area-inset-bottom));
     z-index: 40;
     display: flex; align-items: center; gap: 14px;
     padding: 12px 14px 12px 18px; border-radius: var(--r-pill);
@@ -1419,7 +1334,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* UI audit 2026-12-10 #10: the three icon buttons each carried margin-left:auto, so on wide
      screens they split the free space three ways and scattered across the top edge like a broken
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
-  .icon-cluster { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+  .icon-cluster { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
   .topbar .icon-btn { margin-left: 0; }
   /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
@@ -1428,14 +1343,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar.landing-econ .tokens,
   .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
-  .dock.glass {
-    /* Printed wooden/cardstock tabletop tray: fine grain, pressed foil rule,
-       no frosted glass, no glowing pill. 48px+ controls unchanged. */
-    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--gold) 3%, transparent) 0 1px, transparent 1px 6px), var(--stock-ink);
-    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
-    border-radius: 6px;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent), 0 -4px 18px color-mix(in srgb, var(--bg) 80%, transparent);
-  }
   .dock {
     /* The card is z-index 1 inside .cardzone; without a stacking level the card
        intercepted dock controls (a11y journey: End the night click blocked). */
@@ -1450,7 +1357,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        without dropping any control. No horizontal scrolling on a primary action bar. */
     gap: clamp(5px, 1.1vmin, 10px);
     padding: clamp(7px, 1.2vmin, 12px);
-    border-radius: 8px;
+    border-radius: 999px;
     flex-wrap: nowrap;
     max-width: calc(100vw - 16px);
   }
@@ -1469,7 +1376,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   /* Stage-level scrim: under the dock's stacking level (z-index 2 inside .stage), over the
      card (z-index 1) and the topbar — it dims the whole screen, not the dock's rectangle. */
-  .sheet-scrim { position: fixed; inset: 0; z-index: 1; background: var(--scrim); }
+  .sheet-scrim { position: fixed; inset: 0; z-index: 1; background: rgba(8, 6, 5, 0.62); }
   .more-sheet .btn { white-space: nowrap; width: 100%; min-height: 48px; }
   .more-sheet .sheet-title {
     margin: 0 0 4px; text-align: center;

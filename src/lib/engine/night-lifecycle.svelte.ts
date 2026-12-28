@@ -17,7 +17,7 @@ import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSee
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, type Card } from '../schema';
 import { swell } from '../audio.svelte';
-import { recordCardSeen, recordNightEnd, recordNightStart, recordSessionStart } from '../instrument/session-counters';
+import { recordCardSeen, recordNightStart, recordSessionStart } from '../instrument/session-counters';
 import type { Event } from '../machine';
 import type { Mode, NightState, Persisted, DeckId } from '../game.svelte';
 import type { HeatLevel } from '../schema';
@@ -29,8 +29,6 @@ export interface NightHost {
   heatCeiling: HeatLevel;
   adultConsent: boolean;
   safeword: string;
-  /** tonight's strike-out tags; restored on resume so a reload cannot erase them */
-  strikeOut: string[];
   screen: string;
   count: number;
   card: Card | null;
@@ -226,10 +224,6 @@ export function createNightLifecycle(host: NightHost) {
       night.softenNext = n.softenNext;
       host.skips = n.skips;
       host.count = n.count;
-      // Strike-outs are persisted on the night; without this the next persistNight()
-      // copied App's empty array over them and a resume silently un-struck them.
-      host.strikeOut = n.strikeOut ?? [];
-      night.strikeOut = n.strikeOut ?? [];
       host.landing = n.landing || false;
       dispatch({
         type: 'RESUME',
@@ -292,17 +286,8 @@ export function createNightLifecycle(host: NightHost) {
       try { await loadDecks(['spark', 'closer']); } catch { /* end without the landing card */ }
       dispatch({ type: 'END' });
       // One book entry per finished night: log it when the night really completes
-      // (Celebration), not on the landing step that only precedes it — a night that
-      // passes through the warm landing (or Keep-plays once) is booked exactly once.
-      // A finished night must stop being resumable (it resurrected via Pass/Games),
-      // and it is a COMPLETED night for the counters - recordNightEnd had no caller.
-      // Both now fire at that same real completion.
-      if (host.screen === 'celebrate') {
-        keep('night', 'A night of cards', { cards: host.count });
-        countNow((s) => recordNightEnd('completed', s));
-        clearNight();
-        host.resumeAvailable = null;
-      }
+      // (Celebration), not on the landing step that only precedes it.
+      if (host.screen === 'celebrate') keep('night', 'A night of cards', { cards: host.count });
       void unlockScreen();
       swell();
     }

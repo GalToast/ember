@@ -97,7 +97,7 @@
   const fmtNight = (iso: string) => {
     const d = new Date(`${iso}T00:00:00`);
     if (Number.isNaN(d.getTime())) return iso.slice(5);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
   };
   const firstNight = $derived(history.length ? fmtNight(history[0].date) : fmtNight(new Date().toISOString().slice(0, 10)));
   const longestNight = $derived(history.length ? Math.max(...history.map((n) => n.cards)) : cards);
@@ -341,7 +341,7 @@
        div.orb 722x722 under .wrap z=1 - a contrast problem, not a stacking one). A real
        dark base keeps the warmth while the text stays legible over any background. */
     background: color-mix(in srgb, #140d12 80%, transparent);
-    box-shadow: var(--shadow-card), 0 0 40px var(--deep);
+    box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
   }
   .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
   h1 { font-size: clamp(28px, 5.6vmin, 52px); }

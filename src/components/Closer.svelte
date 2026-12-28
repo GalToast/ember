@@ -215,10 +215,10 @@
     gap: clamp(14px, 2.6vmin, 22px);
     padding: clamp(22px, 4.5vmin, 38px);
     border-radius: var(--r-lg);
-    /* Matte paper/ink — opaque cardstock, de-glassed; token-only per games-frame-contract. */
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, var(--ember-soft)), var(--bg));
+    background: var(--glass);
     border: 1px solid var(--edge);
-    /* physical-tabletop: no frosted blur; solid inked surface */
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
   }
   .game-name {
     margin: 0;
@@ -249,20 +249,16 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    font-family: var(--font-display);
     font-size: clamp(52px, 12vmin, 96px);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1;
-    color: var(--ink);
-    text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ember-soft);
     font-variant-numeric: tabular-nums;
   }
   .timer-unit {
-    font-family: var(--font-display);
-    font-variant: small-caps;
     font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--ink-dim);
   }
@@ -276,9 +272,8 @@
     display: inline-block;
     margin-left: 8px;
     padding: 2px 10px;
-    border-radius: 3px;
-    background: var(--shell-stock);
-    border: 1px solid var(--edge);
+    border-radius: var(--r-pill);
+    background: var(--glass-strong);
     font-size: 0.6em;
     vertical-align: middle;
   }
