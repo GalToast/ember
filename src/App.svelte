@@ -1136,9 +1136,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     background: url('./textures/paper-soft.webp') 0 0 / 120px 120px;
     opacity: .35; mix-blend-mode: soft-light;
   }
+  /* Baked hot-stamp foil medallion: real bevel geometry + directional specular
+     edge catching (normal -> Lambert + Blinn-Phong), not a CSS radial gradient. */
   .stage.stage-mode :global(.plate-seal) {
-    background: url('./textures/foil-brushed.webp') center / 90px 90px, color-mix(in srgb, var(--tint, var(--ember)) 10%, var(--stock-ink));
-    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--tint, var(--ember)) 12%, transparent), inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+    background: url('./textures/seal-foil.webp') center / contain no-repeat;
+    border: 0;
+    box-shadow: none;
   }
   .stage.stage-mode :global(.plate-mark) { filter: none; }
   /* Matte debossed ink stamp instead of a glowing orange pill in stage mode. */
