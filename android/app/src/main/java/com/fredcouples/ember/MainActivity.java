@@ -3,9 +3,11 @@ package com.fredcouples.ember;
 import android.util.Log;
 import com.getcapacitor.BridgeActivity;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends BridgeActivity {
   private static volatile boolean nightLive = false;
@@ -13,6 +15,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    registerBackDispatcher();
     getBridge().getWebView().addJavascriptInterface(new Object() {
       @JavascriptInterface
       public void setSecure(final boolean enabled) {
@@ -37,15 +40,46 @@ public class MainActivity extends BridgeActivity {
     }, "EmberBack");
   }
 
-  @Override
-  public void onBackPressed() {
-    Log.d("EmberBack", "onBackPressed fired; nightLive=" + nightLive);
+  private boolean handleBack() {
+    Log.d("EmberBack", "handleBack fired; nightLive=" + nightLive);
     if (nightLive) {
       getBridge().getWebView().evaluateJavascript(
           "window.dispatchEvent(new CustomEvent('ember:hardware-back'))", null);
-      return;
+      return true;
     }
+    return false;
+  }
+
+  // S23 / Android 13 device walk (#480): hardware BACK can reach dispatchKeyEvent
+  // without ever calling onBackPressed(). Intercept KEYCODE_BACK here as well so
+  // the in-app pause guard actually fires instead of exiting to the launcher.
+  @Override
+  public boolean dispatchKeyEvent(KeyEvent event) {
+    if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+      if (handleBack()) return true;
+    }
+    return super.dispatchKeyEvent(event);
+  }
+
+  @Override
+  public void onBackPressed() {
+    Log.d("EmberBack", "onBackPressed fired; nightLive=" + nightLive);
+    if (handleBack()) return;
     super.onBackPressed();
+  }
+
+  // Capacitor 8 / Android 13+ predictive back routes through OnBackPressedDispatcher,
+  // bypassing both onBackPressed() and dispatchKeyEvent(). Register a higher-priority
+  // callback so the #480 in-app pause guard actually fires on the S23.
+  private void registerBackDispatcher() {
+    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+      @Override public void handleOnBackPressed() {
+        Log.d("EmberBack", "dispatcher callback fired; nightLive=" + nightLive);
+        if (handleBack()) return;
+        setEnabled(false);
+        getOnBackPressedDispatcher().onBackPressed();
+      }
+    });
   }
 
   @Override
