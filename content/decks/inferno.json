@@ -517,7 +517,7 @@
       ],
       "bomb": true,
       "text": "Describe the exact 'you come when I say' scene you replay in your head — the pace, the countdown, the begging. All of it.",
-      "soften": "Describe the 'you come when I say' scene you replay in your head — pace, countdown, begging.",
+      "soften": "Describe the 'you come when I say' scene you replay in your head — the countdown, the begging — at whatever detail feels good to tell. Skipping the ending is allowed.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: male silhouette behind kneeling female, hip group transform-origin (100,75); @keyframes owned-countdown: 0%/100% shallow thrust translateX 6 units, 30% deep thrust translateX 18 units, 45% hips freeze mid-deep, a numeral column at frame right counts 10→1 via opacity swaps, at 1 male head leans to her ear (rotate(-8deg)), 85% hips withdraw; 3.6s, ease-in-out, loop resets on shallow frame."
     },
@@ -562,7 +562,7 @@
       ],
       "bomb": true,
       "text": "Tell them what kneeling and giving ten minutes of service with zero expectation back does to you. Would you beg?",
-      "soften": "Tell them what ten unhurried minutes of service with zero expectation back would do to you — would you beg?",
+      "soften": "Tell them what ten unhurried minutes of service with zero expectation back would do to you. Begging is welcome, never required.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: female kneeling, male seated, her mouth group at his cock (translateY ±6 units), her hand paths flat on her thighs (static); @keyframes service-zero: 0%/100% slow mouth motion, 40% a heart-glyph blooms at her lips, 65% his hand strokes her hair (translateX ±3 units), 80% she pauses eyes up, a question-glyph pulses; 4s, ease-in-out, seamless loop."
     },
