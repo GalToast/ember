@@ -502,3 +502,51 @@ export function probeKeepPlaying(
 ): boolean {
   return Boolean(draw(mode, decks, retired, night, except, custom));
 }
+
+
+export const CASCADE_LOVE_FOR_CATEGORY: Record<string, string> = { money: 'gifts', family: 'words', time: 'time', mess: 'service', play: 'touch', work: 'words' };
+
+/** Love languages to lean the next deal toward, from the Cascade record.
+ *  The record (ember:cascade:record, written by Cascade.svelte via
+ *  mergeRecord) keys fragments as "category:choice" -> split count, so counts
+ *  sum across choices before the promotion bar: a category split 2+ times in
+ *  total is an anchor (promoteAnchors' rule in minigames/cascade.ts). Pure:
+ *  the caller reads storage once at night start and passes the parsed record.
+ *  Anything unusable returns [] so the deal is untouched. */
+export function cascadeBoostLoves(record: unknown): string[] {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return [];
+  const splits = new Map<string, number>();
+  for (const [key, n] of Object.entries(record as Record<string, unknown>)) {
+    if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) continue;
+    const cat = key.split(':')[0];
+    if (!(cat in CASCADE_LOVE_FOR_CATEGORY)) continue;
+    splits.set(cat, (splits.get(cat) ?? 0) + n);
+  }
+  const loves: string[] = [];
+  for (const [cat, n] of splits) {
+    const love = CASCADE_LOVE_FOR_CATEGORY[cat];
+    if (n >= 2 && !loves.includes(love)) loves.push(love);
+  }
+  return loves;
+}
+
+/**
+ * Compute top-3 most skipped and top-3 most softened cards from outcomes.
+ * Deterministic tie-breaking: count desc, then id asc. Excludes count 0.
+ * Returns undefined if no outcomes with count > 0 exist.
+ */
+export function computeOutcomesTop(outcomes?: Record<string, CardOutcome>): NightLog['outcomesTop'] {
+  if (!outcomes) return undefined;
+  const skipped = Object.entries(outcomes)
+    .filter(([, v]) => v.skipped > 0)
+    .map(([id, v]) => ({ id, count: v.skipped }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+    .slice(0, 3);
+  const softened = Object.entries(outcomes)
+    .filter(([, v]) => v.softened > 0)
+    .map(([id, v]) => ({ id, count: v.softened }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+    .slice(0, 3);
+  if (skipped.length === 0 && softened.length === 0) return undefined;
+  return { skipped, softened };
+}
