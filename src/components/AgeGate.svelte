@@ -1,20 +1,13 @@
 <script lang="ts">
   import { dialogFocus } from '../lib/app-focus';
+  import EmberBackdrop from './EmberBackdrop.svelte';
 
   let { onconfirm }: { onconfirm: () => void } = $props();
   let declined = $state(false);
-  // 11/10 keepsake: a printed dedication on the tuck-box flap when the couple has
-  // already set their names; falls back to "For the two of you" on first run.
-  let colophon = $state('For the two of you');
-  try {
-    const stored = JSON.parse(localStorage.getItem('ember.v1') ?? '{}');
-    const a = String(stored?.names?.a ?? '').trim();
-    const b = String(stored?.names?.b ?? '').trim();
-    if (a && b) colophon = `Made for ${a} & ${b}`;
-  } catch { /* corrupt storage must never block the consent gate */ }
 </script>
 
 <div class="age-gate" data-testid="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-title">
+  <EmberBackdrop />
   <div class="mood" aria-hidden="true"><span></span><span></span></div>
   <div class="age-card" use:dialogFocus={{ close: () => {} }}>
     <svg class="mark" viewBox="0 0 40 48" aria-hidden="true">
@@ -28,7 +21,6 @@
       <path class="flame-inner" d="M20 18c3 4 6 6 6 11a6 6 0 0 1-12 0c0-5 3-7 6-11z" fill="url(#emberGrad)" opacity="0.9" />
     </svg>
     <p class="brand" aria-hidden="true">EMBER</p>
-    <p class="dedication" aria-hidden="true">{colophon}</p>
     <p class="tagline" aria-hidden="true">Get close.</p>
     <div class="rule" aria-hidden="true"><span></span></div>
     <h1 id="age-title" class="display">Adults only.</h1>
@@ -53,12 +45,13 @@
     place-items: center;
     padding: 24px;
     padding-bottom: clamp(24px, 9vmin, 110px); /* optical centre, not dead centre */
-    /* Matte espresso felt tabletop: raster fibre map, no emissive glow, no anime backdrop. */
-    background: url('../textures/felt-espresso.webp'), var(--bg);
-    background-size: 420px 420px, auto;
-    background-blend-mode: soft-light, normal;
+    background:
+      radial-gradient(ellipse at 50% 44%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 55%),
+      radial-gradient(ellipse at 70% 20%, color-mix(in srgb, var(--ember) 14%, transparent), transparent 60%),
+      radial-gradient(ellipse at 20% 85%, color-mix(in srgb, var(--p2) 12%, transparent), transparent 60%),
+      var(--bg);
   }
-  /* Two literal flat printed card backs lying on the felt — no blur, no glow, no float. */
+  /* 2026-12-20: mood without content - two card silhouettes, nothing explicit. */
   .mood {
     position: absolute;
     inset: 0;
@@ -67,15 +60,21 @@
   }
   .mood span {
     position: absolute;
-    width: 150px;
-    height: 210px;
-    border-radius: 6px;
-    border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
-    background: repeating-linear-gradient(45deg, var(--stock-ink) 0 5px, var(--stock-deep) 5px 10px);
-    box-shadow: 2px 3px 0 color-mix(in srgb, var(--bg) 80%, transparent);
+    width: 220px;
+    height: 308px;
+    border-radius: 18px;
+    border: 1px solid color-mix(in srgb, var(--ember) 7%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ember) 3.5%, transparent), color-mix(in srgb, var(--p2) 2%, transparent));
+    box-shadow: 0 30px 80px color-mix(in srgb, var(--bg) 60%, transparent);
   }
-  .mood span:first-child { left: -58px; top: 8%; transform: rotate(-8deg); }
-  .mood span:last-child  { right: -58px; top: 62%; transform: rotate(8deg); }
+  .mood span:first-child { left: calc(50% - 460px); top: calc(50% - 240px); transform: rotate(-10deg); }
+  .mood span:last-child  { left: calc(50% + 240px);  top: calc(50% - 130px); transform: rotate(9deg); }
+  /* keep a scaled mood on phones instead of dropping it */
+  @media (max-width: 700px) {
+    .mood span { width: 150px; height: 210px; opacity: 0.7; }
+    .mood span:first-child { left: -58px; top: 8%; }
+    .mood span:last-child { left: auto; right: -58px; top: 62%; }
+  }
   .age-card {
     position: relative;
     overflow: hidden;
@@ -84,19 +83,18 @@
     flex-direction: column;
     gap: 16px;
     padding: clamp(24px, 5vmin, 40px);
-    border-radius: 10px;
-    background: var(--stock-deep); /* opaque matte cardstock — no translucency, no frosted glass */
-    border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge));
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--bg) 80%, transparent);
+    border-radius: var(--r-md, 20px);
+    background: #150e09; /* opaque matte paper/ink — no translucency, no frosted glass */
+    border: 1px solid var(--edge);
     text-align: center;
   }
-  /* card identity: pressed inset foil rule + fine paper fiber */
+  /* card identity: inset hairline, ember wash from the top, fine grain */
   .age-card::before {
     content: '';
     position: absolute;
     inset: 6px;
-    border: 1px solid color-mix(in srgb, var(--ember) 16%, transparent);
-    border-radius: 5px;
+    border: 1px solid color-mix(in srgb, var(--ember) 14%, transparent);
+    border-radius: calc(var(--r-md, 20px) - 6px);
     pointer-events: none;
   }
   .age-card::after {
@@ -104,54 +102,54 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: url('../textures/paper-soft.webp');
-    background-size: 110px 110px;
-    opacity: .4;
-    mix-blend-mode: soft-light;
+    background:
+      radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 60%),
+      repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 1.2%, transparent) 0 1px, transparent 1px 3px);
   }
-  .mark { width: 34px; height: 41px; margin: 0 auto -4px; }
+  .mark {
+    width: 34px;
+    height: 41px;
+    margin: 0 auto -4px;
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ember) 35%, transparent));
+  }
   .brand {
     margin: 0;
-    font-family: var(--font-display, Georgia, serif);
-    font-weight: 700;
-    font-size: 12px;
+    font: 700 12px/1 system-ui, sans-serif;
     letter-spacing: 0.32em;
     color: var(--ember);
   }
-  .dedication {
-    margin: 0;
-    font-family: var(--font-display, Georgia, serif);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    color: var(--ember-soft);
-    opacity: 0.85;
-  }
   h1 { margin: 0; font-size: clamp(26px, 6vmin, 36px); }
   p { margin: 0; line-height: 1.4; font-family: var(--font-display, Georgia, serif); }
+  /* 2026-12-20 entry pass: tagline is the tone-setter (D7/D9), the gate copy
+     stays exactly as approved (0667 item 2) and the CTA joins the serif identity
+     instead of reading as a generic gradient capsule. */
   .tagline {
+    font-family: var(--font-display, Georgia, serif);
     font-style: italic;
     font-size: clamp(22px, 5.2vmin, 30px);
     color: var(--ink);
     opacity: 0.92;
   }
-  /* Matte ink press-mark, not a glowing gradient pill; 52px hit target preserved. */
   .age-primary {
     min-height: 52px;
     width: 100%;
-    border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
-    border-radius: 6px;
-    background: var(--stock-ink);
-    color: var(--ember-soft);
-    font-family: var(--font-display, Georgia, serif);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    font-size: 17px;
-    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 14%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--bg) 70%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ember) 86%, var(--bg));
+    color: var(--bg);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    /* emboss press-mark */
+    box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-  .age-primary:hover { background: color-mix(in srgb, var(--ember) 22%, var(--stock-ink)); }
-  .age-primary:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 3px; }
+  .age-primary:hover { background: var(--ember); }
   /* editorial separator: hairline rules meeting a small ember diamond */
-  .rule { display: flex; align-items: center; gap: 10px; margin: 2px 12px; }
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 12px;
+  }
   .rule::before,
   .rule::after {
     content: '';
@@ -166,6 +164,31 @@
     background: var(--ember);
     opacity: 0.85;
   }
+  /* the CTA belongs to the editorial voice, not a generic app button */
+  .age-primary {
+    font-family: var(--font-display, Georgia, serif);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-size: 17px;
+  }
+  /* a slow ember breath on the mood shapes - still under reduced motion */
+  @media (prefers-reduced-motion: no-preference) {
+    .mood span { animation: ember-breath 9s ease-in-out infinite alternate; }
+    .mood span:last-child { animation-delay: -4.5s; }
+  }
+  @keyframes ember-breath {
+    from { opacity: 0.65; }
+    to   { opacity: 1; }
+  }
+  /* the button is auto-focused by dialogFocus: make the ring deliberate, not a
+     yellow double border */
+  .age-primary:focus-visible {
+    /* was var(--ink) = near-white: on first run the a11y focus lands here and the white ring
+       read as a sticker around the orange pill (device p09, 2026-12-25). Ember-soft keeps the
+       ring visible on the dark card and on-brand. */
+    outline: 2px solid var(--ember-soft);
+    outline-offset: 3px;
+  }
   .age-decline {
     min-height: 44px;
     padding: 0;
@@ -179,9 +202,8 @@
     cursor: pointer;
   }
   .peek {
-    font-family: var(--font-display, Georgia, serif);
     font-size: 12px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     color: var(--ink-dim);
   }
 </style>
