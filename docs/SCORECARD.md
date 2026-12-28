@@ -26,9 +26,12 @@ A capture is 10/10 when both `cardcraft` and `tabletop-shell` clear **9.5 on bot
 | Finishing-map variant (`C:/tmp/ember-scorecard-cal-finishing-pbr.md`) | 7.5 / 7.5 | 9.0 / 9.0 | 6.0 / 5.0 |
 | Last-mile slice 1 (contact shadow + pips + seal) | 7.5 / 7.5 | 8.5 / 8.5 | — |
 | Last-mile slice 2 (debossed speak well) | 7.5 / 7.5 | 8.0 / 8.0 | — |
+| Same-card baseline (`curious-107`, H4) | 7.5 / 8.5 | 8.5 / 7.5 | — |
+| Baked normal/specular lighting maps, broad (same card) | 7.5 / 7.5 | 7.0 / 7.0 | — |
+| Baked lighting maps, narrow (press relief + foil rule only, same card) | 8.5 / 8.5 | 7.0 / 9.0 | — |
 | Normal play with HUD (uncalibrated rubric) | 5.0 / 6.5 | 4.0 / 4.0 | 4.0 / 5.0 |
 
-**Honest verdict: 8.5/10 — 1.0 short of 10/10.** Two isolated last-mile CSS slices and the PBR-style finishing maps were tested and reverted because they lowered the score; the 8.5 baseline is a local optimum for styling available in CSS/raster overlays.
+**Honest verdict: 8.5/10 — 1.0 short of the calibrated 9.5 gate.** Two isolated last-mile CSS slices, the PBR-style finishing maps, and baked normal/specular lighting maps (broad + narrow, same-card A/B) were tested and reverted because they did not reliably improve the score; 8.5 is a local optimum for the current rendering architecture. Per `BRIEF.md`, Fred's eye is the actual bar for 10/10–11/10 — the captures below are for that final owner call.
 
 ## What closes the last 1.0 point
 
