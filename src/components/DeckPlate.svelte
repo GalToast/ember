@@ -28,21 +28,10 @@
   const pips = $derived(Array.from({ length: 10 }, (_, i) => i < lit));
   const motif = $derived(DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark);
   const name = $derived(deckLabel || (deck !== 'custom' ? DECK_META[deck].name : 'Custom'));
-  /* v12 10/10 no-art lab: three authored engraved plates (202/301/594 paths) carry the
-     heat progression in the ARTWORK itself, not just a colour wash. Pure (level). */
-  const plateTier = $derived(lit <= 4 ? 2 : lit <= 7 ? 6 : 9);
 </script>
 
 <div class="deck-plate" class:compact data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
-    <img
-      class="heat-engraving"
-      src="deck-faces/plate-{deck}-h{plateTier}.svg"
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      decoding="async"
-    />
     <div class="plate-seal">
       <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d={motif} />
@@ -68,9 +57,6 @@
       radial-gradient(100% 64% at 50% 30%, color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 28%), transparent 55%), transparent 100%),
       var(--paper, transparent);
   }
-  .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    opacity: calc(.26 + var(--heat) * .44); filter: invert(1) sepia(.85) saturate(1.3);
-    mix-blend-mode: screen; pointer-events: none; }
   .plate-panel {
     position: absolute;
     top: 0; left: 0; right: 0;
