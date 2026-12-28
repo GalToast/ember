@@ -35,6 +35,19 @@ function check(name, cond, detail = '') {
       return !!el && (el.textContent || '') !== p;
     }, [testid, prev], { timeout: ms }).catch(() => {});
   };
+  // Consent is session-scoped and its gate renders asynchronously after the deck
+  // chunk lands. Wait for EITHER the consent gate OR the controls nav, then
+  // re-affirm mutual consent if the gate is shown before asserting controls.
+  const settleAdultConsent = async (ms = 10000) => {
+    const gate = page.getByTestId('browse-adult-confirm');
+    const controls = page.getByTestId('browse-controls');
+    await Promise.race([
+      gate.waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
+      controls.waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
+    ]);
+    if (await gate.isVisible().catch(() => false)) await gate.click();
+    await controls.waitFor({ state: 'visible', timeout: ms });
+  };
   const waitRetiredCount = async (want, ms = 8000) => {
     await page.waitForFunction((w) => {
       try {
@@ -54,8 +67,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-browse').click();
   // Consent is session-scoped; after reload, jumping to a retired adult card re-shows
   // the mutual-consent gate (Browse.svelte:134-139), which hides browse-controls.
-  const adultConfirm = page.getByTestId('browse-adult-confirm');
-  if (await adultConfirm.isVisible().catch(() => false)) await adultConfirm.click();
+  await settleAdultConsent(page);
   await page.getByTestId('browse').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
@@ -187,8 +199,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 });
   await page.getByTestId('dock-browse').click();
   await waitBrowseText('browse');
-  const confirmAfterReload = page.getByTestId('browse-adult-confirm');
-  if (await confirmAfterReload.isVisible().catch(() => false)) await confirmAfterReload.click();
+  await settleAdultConsent(page);
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
 
