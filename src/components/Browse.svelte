@@ -159,6 +159,7 @@
     </p>
   {/if}
 
+  {#if !(adultDeck && !adultConsent)}
   <nav class="controls" data-testid="browse-controls">
     <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
@@ -169,6 +170,7 @@
     </button>
     <button class="btn btn-primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
+  {/if}
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
   {/if}
