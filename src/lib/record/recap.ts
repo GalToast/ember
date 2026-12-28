@@ -16,8 +16,7 @@ export type RecapLines = {
   footer: string;
 };
 
-const day = (at: number) =>
-  new Date(at).toISOString().slice(0, 10);
+const day = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 export function buildRecapLines(stats: CounterState, book: Book, maxKept = 5): RecapLines {
   const statLines: string[] = [];
