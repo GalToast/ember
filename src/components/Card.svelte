@@ -413,7 +413,8 @@
     box-shadow: var(--shadow-card), inset 0 0 0 1px color-mix(in srgb, #d4a45a 32%, transparent);
     box-shadow: var(--shadow-card);
     scrollbar-width: thin;
-    transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
+    /* No transform transition on the base card: fit-resize + deal overlapped transiently (Fred S23 2026-12-27). Fly/settle set their own. */
+    transition: opacity 0.3s ease, box-shadow 0.4s ease;
   }
   .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
   /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
