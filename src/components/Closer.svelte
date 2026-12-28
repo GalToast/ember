@@ -215,8 +215,9 @@
     gap: clamp(14px, 2.6vmin, 22px);
     padding: clamp(22px, 4.5vmin, 38px);
     border-radius: var(--r-lg);
-    background: linear-gradient(180deg, #1a110a 0%, #140d08 100%); /* matte paper/ink — opaque cardstock, de-glassed */
-    border: 1px solid rgba(255, 196, 107, 0.14); /* warm hairline, not a glass edge */
+    /* Matte paper/ink — opaque cardstock, de-glassed; token-only per games-frame-contract. */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, var(--ember-soft)), var(--bg));
+    border: 1px solid var(--edge);
     /* physical-tabletop: no frosted blur; solid inked surface */
   }
   .game-name {
