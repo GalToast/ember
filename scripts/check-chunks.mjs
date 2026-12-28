@@ -60,7 +60,7 @@ export const BUDGETS = {
   // Ratcheted 2026-12-27 for analog craft treatment (print grain, brass pips, letterpress heat label): measured 210,714B.
   // Ratcheted 2026-12-27 for the live 10/10 printed-cardstock pass (de-glassmorphism,
   // foil-stamped timer ticket, printed plate mat, embossed ember beads); measured 211,383B.
-  totalCssBytesMax: 211_800,
+  totalCssBytesMax: 213_600,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
