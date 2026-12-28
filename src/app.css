@@ -225,7 +225,7 @@ h1[tabindex='-1']:focus { outline: none; }
   border-radius: 3px;
   color: var(--ink);
   /* Carved tile, not a flat tray chip: lit top-left lip, dark bottom-right wall. */
-  box-shadow: inset 1px 1px 0 color-mix(in srgb, #fff 15%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);
 }
 
 .chip {
