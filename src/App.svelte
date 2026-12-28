@@ -463,7 +463,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       card: $state.snapshot(card) as never,
       soft,
       label,
-      timer: setTimeout(() => (swipeUndo = null), 5000),
+      timer: setTimeout(() => (swipeUndo = null), 3000),
     };
   }
   function undoSwipe() {
