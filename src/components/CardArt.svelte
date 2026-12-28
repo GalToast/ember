@@ -202,7 +202,10 @@
        meta (~78px overlap on device; 22-40px reproduced headlessly), because
        the overflowing content still paints where the next sibling lands.
        The prompt scroll area yields instead — it is built to scroll. */
-    flex: 0 0 auto;
+    /* Fill the card above the absolute .sheet (removes the ~40% empty cream band,
+       P1-2) while staying within card-fit's <=60% focal-band cap. */
+    flex: 0 0 56%;
+    min-height: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -219,13 +222,16 @@
     mix-blend-mode: multiply; opacity: calc(.48 + var(--level, .3) * .48); }
   .art-flip {
     width: 100%;
+    flex: 1 1 auto;
     min-height: 0;
     position: relative;
     z-index: 1;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
-    padding-bottom: 6px;
+    /* Clear the top timer/pips row (P1-2: no overlap with art frame). */
+    padding-top: 52px;
+    padding-bottom: 18px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -236,9 +242,9 @@
     position: relative;
     display: block;
     /* Foil-matted keepsake inset seated BELOW the timer/pips row so no UI overlaps it. */
-    height: 134px;
+    height: 185px;
     width: auto;
-    max-width: 68%;
+    max-width: 72%;
     margin-top: 0;
     margin: 0;
     padding: 0;

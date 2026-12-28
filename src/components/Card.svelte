@@ -602,6 +602,8 @@
      full-width hairline contract pinned by card-fit.journey.mjs. */
   .card:has(:global([data-art="staged"])) .timer {
     position: absolute;
+    /* Above .art-treatment (position:relative + cream background) - P1-2 timer visibility. */
+    z-index: 5;
     top: clamp(52px, 7.2vmin, 62px);
     right: clamp(20px, 3.8vmin, 32px);
     width: auto;
