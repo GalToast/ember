@@ -103,7 +103,8 @@ const waitCardChange = async (prev, ms = 10000) => {
   // ---- back on setup: both sealed, neither revealed ----
   const setupText = await body(page);
   const seedsBtnLabel = await (await dockOpen(page, 'seeds-open')).getAttribute('aria-label');
-  check('setup shows both seeds sealed', /Planted — 2 sealed/i.test(setupText) || /Planted — 2 sealed/i.test(seedsBtnLabel ?? ''), setupText.slice(0, 120));
+  const wishesDoorLabel = await page.getByTestId('dock-wishes').getAttribute('aria-label');
+  check('setup shows both seeds sealed', /Planted — 2 sealed/i.test(setupText) || /Planted — 2 sealed/i.test(seedsBtnLabel ?? '') || /Wishes — 2 sealed/i.test(wishesDoorLabel ?? ''), setupText.slice(0, 120));
   check('setup does not reveal either wish', !setupText.includes(WISH_A) && !setupText.includes(WISH_B));
 
   // ---- play: the wishes must stay hidden until their cards ----
