@@ -278,13 +278,13 @@
     /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
     align-self: flex-start; padding: 1px 5px; border-radius: 6px;
-    background: var(--bg); }
-  .plabel.p1 { color: var(--p1); }
-  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
+    background: #efe3cc; }
+  .plabel.p1 { color: color-mix(in srgb, var(--p1) 55%, var(--ink)); }
+  .plabel.p2 { color: color-mix(in srgb, var(--p2) 55%, var(--ink)); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .dot.p1 { background: var(--p1); color: var(--p1); }
   .dot.p2 { background: var(--p2); color: var(--p2); }
   .amp { position: relative; z-index: 1; padding-bottom: 12px; font-family: var(--font-display); font-size: clamp(22px, 3.4vmin, 34px); color: var(--ink-dim); animation: ampGlow 4s ease-in-out infinite; }
