@@ -727,6 +727,10 @@
   .card[data-type="dare"] { border-left: 3px solid rgba(255, 107, 53, 0.4); }
   .card[data-type="dare"] :global(.type) { color: var(--ember-soft); }
 
+  /* Cream/bone cardstock: --ember-soft (#ffc46b) and blue/ice type accents are
+     illegible on cream at @1.3 on S23; espresso ink wins on bone cards. */
+  .card.bone[data-type] :global(.type) { color: #6e4c36; }
+
   /* CHALLENGE: balanced, two-sided — split p1→p2 gradient */
   .card[data-type="challenge"] { border-left: 3px solid transparent; border-image: linear-gradient(to bottom, var(--p1), var(--p2)) 1; }
   .card[data-type="challenge"] :global(.type) { color: var(--ink); }

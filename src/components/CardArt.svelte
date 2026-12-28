@@ -204,6 +204,10 @@
        The prompt scroll area yields instead — it is built to scroll. */
     flex: 0 0 auto;
     min-height: 0;
+    /* @1.3 S23 fix: .bleed is absolute over the whole card, so without a cap the
+       treatment's bottom paints into .sheet's HEAT/meta row. Scale the cap with
+       --fit so it always stays above the lower printed sheet. */
+    max-height: 32%;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -225,7 +229,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 6px;
+    padding-bottom: 0;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -239,7 +243,9 @@
        M5 (2026-12-28): taller frame fills the dead band and lets the authored plate carry the
        card face; the outer drop shadow was named a 'cheap digital crutch' by the juror, so
        the mount is now a flush letterpress inlay (contact line only, no floating throw). */
-    height: clamp(150px, 20vh, 176px);
+    height: auto;
+    max-height: 100%;
+    aspect-ratio: 1.15;
     width: auto;
     max-width: 72%;
     margin-top: 0;
@@ -366,7 +372,7 @@
     text-align: center;
     font-family: var(--font-display);
     font-variant: small-caps;
-    font-size: 14px;
+    font-size: calc(14px * var(--fit, 1));
     font-weight: 700;
     letter-spacing: 0.24em;
     /* M4 (2026-12-28): deck name reads as letterpress ink (espresso-dominant) with only a

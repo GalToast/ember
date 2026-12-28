@@ -80,6 +80,9 @@
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
+  /* Cream/bone cardstock: --ink-dim is a dim tan and reads as invisible at @1.3 on S23.
+     Espresso ink matches the letterpress eyebrow and heat label. */
+  :global(.card.bone) .type { color: #6e4c36; }
   .award-line {
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;
     color: var(--ink-dim); font-style: italic;
