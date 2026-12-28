@@ -48,10 +48,10 @@ function check(name, cond, detail = '') {
   await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
   const dockBrowse = page.getByTestId('dock-browse');
   if (await dockBrowse.count()) await dockBrowse.click();
-  await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
+  await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
 
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
-  await page.getByTestId('browse-open').click();
+  await page.getByTestId('dock-browse').click();
   await page.getByTestId('browse').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
@@ -182,8 +182,8 @@ function check(name, cond, detail = '') {
   await stepThroughSplash(page); // reload with no completed night lands on splash-first
   const dockBrowse2 = page.getByTestId('dock-browse');
   if (await dockBrowse2.count()) await dockBrowse2.click();
-  await page.getByTestId('browse-open').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
-  await page.getByTestId('browse-open').click();
+  await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 }) // 10s flaked under load (the suite itself takes ~24s);
+  await page.getByTestId('dock-browse').click();
   await waitBrowseText('browse');
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
