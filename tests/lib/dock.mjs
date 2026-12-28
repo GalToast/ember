@@ -32,7 +32,12 @@ const DOCK_HUBS = {
   'privacy-open': 'dock-settings',
 };
 
+const DIRECT_DOORS = { 'games-open': 'dock-play', 'browse-open': 'dock-browse', 'seeds-open': 'dock-wishes', 'privacy-open': 'dock-settings' };
 export const dockOpen = async (page, id) => {
+  // One-tap doors (playtest P1-7): the door itself navigates, panel button is legacy.
+  if (DIRECT_DOORS[id] && await page.getByTestId(DIRECT_DOORS[id]).first().isVisible().catch(() => false)) {
+    return page.getByTestId(DIRECT_DOORS[id]);
+  }
   const target = page.getByTestId(id);
   const hub = DOCK_HUBS[id];
   if (hub) {
