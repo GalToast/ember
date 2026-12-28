@@ -1,13 +1,13 @@
 {
  "generatedFrom": {
-  "commit": "e73b5c1",
+  "commit": "76e7ea5",
   "corpusSrc": "C:/tmp/ember-art-full-recovery"
  },
  "totals": {
   "cards": 1820,
-  "staged": 1414,
-  "resolvable": 1414,
-  "corpus": 1414,
+  "staged": 1415,
+  "resolvable": 1415,
+  "corpus": 1415,
   "stagedNotInDecks": [],
   "corpusNotInDecks": []
  },
@@ -3165,6 +3165,7 @@
   "slowburn-073",
   "slowburn-075",
   "slowburn-076",
+  "slowburn-077",
   "slowburn-078",
   "slowburn-079",
   "slowburn-080",
@@ -4581,6 +4582,7 @@
   "slowburn-073",
   "slowburn-075",
   "slowburn-076",
+  "slowburn-077",
   "slowburn-078",
   "slowburn-079",
   "slowburn-080",
