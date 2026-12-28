@@ -83,7 +83,9 @@
     font-family: var(--font-display);
     font-variation-settings: 'wght' var(--heat-wght, 580), 'SOFT' 55, 'WONK' 1, 'opsz' 72;
     font-weight: 580;
-    text-shadow: 0 1px 0 rgba(255, 248, 232, 0.14);
+    /* Letterpress impression: the type is pressed INTO the stock - dark wall above,
+       lit lip below - instead of floating on it with a single soft highlight. */
+    text-shadow: 0 1px 1px rgba(10, 4, 2, 0.6), 0 -1px 0 rgba(255, 242, 214, 0.22);
     letter-spacing: -0.01em;
     line-height: 1.16;
     text-wrap: pretty;
