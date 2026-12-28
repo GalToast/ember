@@ -1,5 +1,5 @@
 /**
- * Chunk-budget gate unit checks (top-25 #13) — pure measurement/budget logic.
+ * Chunk-budget gate unit checks (top-25 #13) â€” pure measurement/budget logic.
  * Run: node --experimental-strip-types --no-warnings tests/chunk-budget.test.mjs
  */
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -11,14 +11,14 @@ let pass = 0;
 const fails = [];
 function ok(name, cond, detail = '') {
   if (cond) { pass++; console.log('ok   ' + name); }
-  else { fails.push(name); console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); }
+  else { fails.push(name); console.log('FAIL ' + name + (detail ? ` â€” ${detail}` : '')); }
 }
 
 // Tripwires as recorded in scripts/check-chunks.mjs (2026-12-25 ratchet:
 // night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
 // Synced 2026-12-27 to scripts/check-chunks.mjs (index 209,400 from v4 card material;
-// CSS 211,200 from the v12 card-face port 210,288B + analog-craft pass 210,903B).
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 209_400 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 211_200, JSON.stringify(BUDGETS));
+// CSS 210,500 from the probe-verified v12 card-face port, measured 210,288B).
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 209_400 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 211_800, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {

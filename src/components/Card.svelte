@@ -404,18 +404,13 @@
        where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      radial-gradient(90% 70% at 50% 100%, color-mix(in srgb, #ff8c46 calc(6% + var(--heat-a, 14%) * 1.2), transparent), transparent 74%),
-      repeating-linear-gradient(112deg, rgba(255, 217, 160, 0.032) 0 2px, transparent 2px 6px),
-      radial-gradient(circle, rgba(255, 217, 160, 0.08) 0 1px, transparent 1.5px),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)),
-      var(--glass-strong);
-    background-size: auto, auto, auto, 9px 9px, auto;
-    /* One rim, not three (UI audit 2026-12-22): the tinted inset rim on ::before is the
-       card's edge; a second hard border and the top hairline made it read as stacked
-       outlines. */
+      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
+      var(--paper, #1a1216);
+    /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
+       pressed bevel edge; blur made the card read as a mobile UI sheet. */
     border: 0;
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
+    box-shadow: var(--shadow-card), inset 0 0 0 1px color-mix(in srgb, #d4a45a 32%, transparent);
     box-shadow: var(--shadow-card);
     scrollbar-width: thin;
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
@@ -439,24 +434,12 @@
   }
   .card.bone :global(.prompt), .card.bone :global(.speak), .card.bone :global(.card-meta) { color: #2b1c16; }
   .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
-  /* r12 erotic type posture: Fraunces italic at EVERY level with deliberate weight
-     contrast between the main prompt and the softer trailing/speak line. Heat 6+ keeps
-     the stronger display weight. Pure (level) — never seed/card text. */
-  .card :global(.prompt) {
-    font-style: italic;
-    font-weight: 600;
-    font-variation-settings: 'SOFT' 55, 'opsz' 72;
-  }
+  /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
   .card[data-level="6"] :global(.prompt),
   .card[data-level="7"] :global(.prompt),
   .card[data-level="8"] :global(.prompt),
   .card[data-level="9"] :global(.prompt),
-  .card[data-level="10"] :global(.prompt) { font-weight: 750; }
-  .card :global(.speak) {
-    font-style: italic;
-    font-weight: 400;
-    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 62%, var(--ink-dim));
-  }
+  .card[data-level="10"] :global(.prompt) { font-style: italic; }
 
 
   .swipe-hint {
@@ -609,11 +592,15 @@
     right: clamp(20px, 3.8vmin, 32px);
     width: auto;
     padding: 3px 10px;
-    border: 1px solid rgba(255, 179, 92, 0.32);
-    border-radius: 999px;
+    /* Die-cut foil-stamped countdown ticket, not a floating glass pill. */
+    border: 1px solid #c99a5a;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 2px 6px rgba(0,0,0,.55);
     /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
-    background: rgba(10, 6, 9, 0.72) !important;
+    background: linear-gradient(180deg, #2b1912, #150c0b) !important;
     color: var(--ink);
+    font-family: var(--font-display);
+    font-variant: small-caps;
   }
   .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }

@@ -50,6 +50,11 @@
   });
 
 
+  /* Explicit-adult art set (extreme-ingest-wiring gate 11/11): adult decks must never fall
+     back to the gentle `spark` motif. Pure (deck), no explicit art assets in this PWA build. */
+  const ADULT_DECKS = new Set<DeckId>(['extreme', 'inferno']);
+  const isAdultDeck = $derived(ADULT_DECKS.has(deck));
+
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
   // motif there, add it here, or the band goes blank for that deck).
   // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
@@ -113,7 +118,7 @@
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
-  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" style="--level:{level / 10}">
+  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <div class="art-flip">
       <button
         type="button"
@@ -127,8 +132,7 @@
         onpointerleave={resetTilt}
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <img class="heat-engraving" src="/deck-faces/authored-curious-v12-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-        <span class="art-grain" aria-hidden="true"></span>
+        <img class="heat-engraving" src="/deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
         <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
           {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
         </span>
@@ -139,7 +143,7 @@
         {/each}
       </button>
     </div>
-    <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? DECK_MOTIFS.spark} /></svg>{eyebrow}</div>
+    <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? (isAdultDeck ? DECK_MOTIFS.inferno : DECK_MOTIFS.spark)} /></svg>{eyebrow}</div>
     <dialog
       bind:this={stageEl}
       class="art-stage"
@@ -157,16 +161,9 @@
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
-  /* Universal heat ornament (202/301/594 paths at h2/h6/h9). Deck identity is carried by
-     DECK_MOTIFS[deck] in .art-eyebrow plus --tint, so one engraving set serves all decks. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }
-  /* Analog print grain over the staged illustration: reuses app.css's fractal-noise film
-     grain at higher local strength so anime gloss reads as tactile paper, not a digital render. */
-  .art-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none;
-    opacity: .16; mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"); }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
   /* glyph-stage pass (2026-12-16): the no-art motif is the whole visual on 405 extreme
@@ -222,10 +219,12 @@
     border-radius: 16px;
     overflow: hidden;
     background: #0a0609;
-    /* Crafted frame material: deck-tinted rim glow + inset weight, not a flat rectangle. */
+    /* Foil-stamped printed plate: matte bevel + double gold edge, not a glowing screen. */
     box-shadow:
-      0 12px 30px -14px color-mix(in srgb, var(--tint, var(--ember)) 58%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 36%, transparent),
+      0 6px 18px -10px rgba(0,0,0,.8),
+      inset 0 0 0 1px #ffe1a4,
+      inset 0 0 0 4px rgba(28,16,12,.85),
+      inset 0 0 0 5px rgba(212,164,90,.55),
       inset 0 0 22px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
     transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
@@ -245,8 +244,16 @@
     margin-inline: auto;
     display: block;
     object-fit: contain;
+    filter: sepia(.14) contrast(1.06) saturate(.94);
     animation: art-kenburns 12s ease-in-out infinite alternate;
   }
+  /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
+  /* Printed-plate finish: genuine fractal paper tooth + warm vignette, NO digital scanlines. */
+  .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
+    background-size: 256px 256px, 100% 100%;
+    opacity: .18; mix-blend-mode: multiply; }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
@@ -259,23 +266,19 @@
     display: flex;
     gap: 5px;
     padding: 6px 8px;
-    border-radius: 7px;
-    background: linear-gradient(180deg, rgba(28,18,14,.86), rgba(14,9,10,.9));
-    border: 1px solid color-mix(in srgb, #d4a45a 55%, transparent);
-    box-shadow: inset 0 1px 0 rgba(255,220,170,.18), 0 2px 10px rgba(0,0,0,.5);
+    border-radius: 999px;
+    background: rgba(38, 20, 12, 0.82);
+    border: 1px solid #c99a5a;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,232,188,.16);
     z-index: 3;
     pointer-events: none;
   }
-  .art-pips i {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.22);
-  }
-  .art-pips i.on {
-    background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208);
-    box-shadow: inset 0 0 0 1px rgba(255,220,180,.28), 0 1px 2px rgba(0,0,0,.5);
-  }
+  /* Die-cut embossed ember beads: solid pressed wax, not hollow digital health-bar dots. */
+  .art-pips i { width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #4a3328, #1e120e 70%);
+    box-shadow: inset 0 1px 1px rgba(0,0,0,.7), 0 1px 0 rgba(255,220,170,.12); }
+  .art-pips i.on { background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 55%, #3a1208);
+    box-shadow: inset 0 1px 0 rgba(255,240,200,.55), 0 1px 2px rgba(0,0,0,.6); }
   /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
   .art-fold {
     position: absolute;
@@ -326,11 +329,13 @@
     justify-content: center;
     gap: 7px;
     text-align: center;
-    font-family: sans-serif;
-    font-size: 12px;
+    font-family: var(--font-display);
+    font-variant: small-caps;
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.35em;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 60%, #d4a45a);
+    letter-spacing: 0.24em;
+    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffe1a4);
+    text-shadow: 0 1px 0 rgba(0,0,0,.8), 0 -0.5px 0 rgba(255,232,188,.25);
     text-transform: uppercase;
     padding-top: 8px;
   }

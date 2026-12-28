@@ -1,7 +1,10 @@
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/outfit';
+@import './components/minigames/minigame-shared.css';
 
 :root {
+  /* Type scale (UI audit 2026-12-22). Floor: nothing readable below --fs-micro. */
+  --fs-micro: 11px; --fs-fine: 12px; --fs-body: 14px; --fs-lead: 15px; --fs-title: 20px;
   /* Device cutout (measured 2026-11-25 on the S23 via `dumpsys window displays`):
      displayCutout insets = Rect(0, 98 - 0, 0) at density 3.0, i.e. 32.7dp, bounding box
      x 510..570 / y 0..98 -- a centred punch-hole. env(safe-area-inset-top) resolves to 0 in this
@@ -14,6 +17,7 @@
   --p1-deep: #1b4d99;
   --p2: #ff3d6e;
   --p2-deep: #8f1d3a;
+  --pink: #ff5273;
   --ember: #ff6b35;
   /* deck identity, one place, usable by any surface (the card tints its seal,
      rim and fold with this so a deck is felt before it is read) */
@@ -33,6 +37,7 @@
   --bg: #0a0609;
   --bg-2: #120c18;
   --glass: rgba(255, 255, 255, 0.045);
+  --scrim: rgba(8, 6, 5, 0.55);
   --glass-strong: rgba(255, 255, 255, 0.075);
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
@@ -53,6 +58,24 @@
   --shadow-card: 0 24px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.4);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* motion tokens — minigame transitions run on these so every moving
+     thing shares one speed and stops under prefers-reduced-motion */
+  --motion-fast: 120ms;
+  --motion-med: 200ms;
+  --motion-glow: 60ms;
+  --motion-flash: 400ms;
+  --motion-summit: 650ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Ink stroke semantic tokens — tokenized from Blind Draw raw rgba values (2026-12-17) */
+  --ink-theirs: rgba(255, 255, 255, 0.42);
+  --ink-theirs-key: rgba(255, 255, 255, 0.45);
+  --glimpse-ink: rgba(255, 196, 107, 0.85);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --panel-tint: rgba(255, 255, 255, 0.03);
+  --glow-warm: rgba(255, 107, 53, 0.35);
+  --glow-warm-mid: rgba(255, 107, 53, 0.28);
 
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
@@ -131,6 +154,10 @@ button {
   cursor: pointer; touch-action: manipulation;
 }
 button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+/* Programmatic focus for screen readers (App.svelte:198 moves focus to the screen h1)
+   must not paint the UA focus ring around the heading - it read as a stray box around the
+   title (device + 390 screenshots, UI audit 2026-12-22). */
+h1[tabindex='-1']:focus { outline: none; }
 
 .btn {
   min-height: 54px;
@@ -142,12 +169,26 @@ button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px
   transition: transform 0.25s var(--spring), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.35; }
+/* Disabled must read disabled (makeover audit 2026-12-23): a 60%-opacity primary gradient still
+   looked like the live CTA next to the enabled state (Setup empty: bright Start + reason line).
+   Keep full opacity, drop the gradient and glow, and use a flat muted fill + dim label instead. */
+.btn:disabled { opacity: 1; cursor: not-allowed; box-shadow: none; }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--ember) -10%, var(--p2) 70%, var(--p2-deep) 140%);
+  /* Stamped ember-foil button (live 10/10 pass): pressed metal edge, no neon glow. */
+  background: linear-gradient(180deg, var(--ember), var(--p2-deep));
+  border: 1px solid var(--ember-soft);
+  border-radius: 10px;
   color: #fff;
-  box-shadow: 0 10px 36px rgba(255, 82, 115, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 6px rgba(0,0,0,.5);
+}
+/* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
+   (no gradient/glow), brighter label + quiet ember-tinted rim. */
+.btn-primary:disabled {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ember) 36%, var(--edge));
+  color: var(--ink);
+  box-shadow: none;
 }
 
 .btn-ghost {
@@ -207,6 +248,7 @@ input[type='text']:focus {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  :root { --motion-fast: 0ms; --motion-med: 0ms; --motion-glow: 0ms; --motion-flash: 0ms; --motion-summit: 0ms; }
 }
 
 /* Screen-reader-only: present in the accessibility tree, absent visually. Used by the live region
@@ -229,7 +271,13 @@ input[type='text']:focus {
 #heat-aura .h-glow {
   position: absolute; inset: -20%;
   background:
-    radial-gradient(60% 50% at 50% 78%, var(--glow) 0%, transparent 70%),
+    /* device-walk 2026-12-25 (audit #19): the 60%/50% @ 50% 78% glow with inset -20% read as a
+       muddy orange smudge across the setup/landing mid-field. Wider + lower + pushed down =
+       atmosphere, not stain. */
+    /* wave-3 (device p45/p49): geometry fix alone left the LANDING's empty mid-field smudging —
+       the landing has no content column to break the glow. Attenuate the radial to 55% alpha so
+       both surfaces read as atmosphere; setup keeps its clean field, landing loses the stain. */
+    radial-gradient(78% 42% at 50% 88%, color-mix(in srgb, var(--glow) 55%, transparent) 0%, transparent 68%),
     radial-gradient(80% 60% at 50% 100%, var(--deep) 0%, transparent 65%);
   opacity: calc(0.35 + var(--heat, 0) * 0.65);
   animation: heatBreath var(--period, 2.6s) ease-in-out infinite;
@@ -375,8 +423,19 @@ input[type='text']:focus {
   white-space: nowrap;
 }
 .sw-update span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (max-width: 430px) {
+  /* S23 audit 2026-12-22 V8: at 1.3 text scale the single-row toast cut the message to
+     "A new version of Emb…". Let the sentence take its own full-width line on phones. */
+  .sw-update {
+    flex-wrap: wrap; justify-content: center; row-gap: 8px;
+    width: min(340px, calc(100vw - 24px)); padding: 10px 12px 12px 16px;
+    border-radius: 22px; white-space: normal;
+  }
+  .sw-update span { flex: 1 1 100%; overflow: visible; text-overflow: clip; text-align: center; }
 }
 .sw-update button {
   border: 0;
@@ -386,16 +445,15 @@ input[type='text']:focus {
   font-weight: 700;
   border-radius: var(--r-pill, 999px);
   padding: 6px 14px;
-  min-height: 44px;
+  min-height: 32px;
   cursor: pointer;
 }
 .sw-update [data-testid="sw-update-dismiss"] {
   background: transparent;
   color: var(--ink-dim);
   padding: 6px 8px;
-  min-width: 44px;
+  min-width: 32px;
 }
 
-/* v6 card language (task #368, deck-level authored marks): the deck cap mark carries the deck
-   identity. Card sets --tint from the card's deck; deck is public data, so this is seed-safe. */
+/* v6 card language (ported d004155): deck cap mark carries deck identity (seed-safe). */
 .deck-watermark { color: var(--tint, var(--ember)); }

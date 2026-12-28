@@ -1,48 +1,30 @@
 <script lang="ts">
   import Mesh from './components/Mesh.svelte';
   import Setup from './components/Setup.svelte';
-  import Splash from './components/Splash.svelte';
+  import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
-  import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
+  import { loadSeeds, saveSeeds, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
-  import type { Component } from 'svelte';
-
-  // Bundle A-slice (round-4 #14): secondary screens load on first visit instead of
-  // riding the first-paint chunk. Eager path stays: Mesh/Setup/Splash/Card/Icon.
-  // The $effect below starts the load the moment the reducer lands on a lazy
-  // screen; branches render a quiet Loading line until the chunk resolves.
-  type LazyKey = 'browse' | 'custom' | 'private' | 'celebrate' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record';
-  const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<any> }>> = {
-    browse: () => import('./components/Browse.svelte'),
-    custom: () => import('./components/CustomDeck.svelte'),
-    private: () => import('./components/PrivateCard.svelte'),
-    celebrate: () => import('./components/Celebration.svelte'),
-    seed: () => import('./components/SeedSetup.svelte'),
-    games: () => import('./components/GamesHub.svelte'),
-    shoot: () => import('./components/Shoot.svelte'),
-    closer: () => import('./components/Closer.svelte'),
-    wheel: () => import('./components/Wheel.svelte'),
-    privacy: () => import('./components/Privacy.svelte'),
-    record: () => import('./components/Kept.svelte'),
-  };
-  let lazyComp = $state<Partial<Record<LazyKey, Component<any>>>>({});
-  let lazyLoading = $state<Partial<Record<LazyKey, boolean>>>({});
-  async function loadLazy(key: LazyKey) {
-    if (lazyComp[key] || lazyLoading[key]) return;
-    lazyLoading[key] = true;
-    try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
-  }
-  import { drawWarmLanding, probeKeepPlaying, load, save, loadNight, saveNight, clearNight, unlockAudio, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, loadAllDecks, DEFAULT_HEAT_CEILING, type Mode, MODES, ALL_DECKS, decksForMode, defaultDecksForMode } from './lib/game.svelte';
+  import { tick } from 'svelte';
+  import { dialogFocus } from './lib/app-focus';
+  import { createWakeLockController } from './lib/app-wakelock';
+  import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
+  import { LAZY_LOADERS, lazyComp, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
+  import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
+  import { load, save, loadNight, saveNight, clearNight, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
   import { roomFromUrl } from './lib/net/deeplink';
-  import { WHEEL_SEGMENTS, WHEEL_PROMISE, eligibleSegments } from './lib/wheel';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
-import { swell, isMuted, setMuted, loadMuted, haptic } from './lib/audio.svelte';
+  import { createNightLifecycle } from './lib/engine/night-lifecycle.svelte';
+  import { buildScreenState, planWrites } from './lib/engine/screen-adapter';
+  import { stagePeek, peekChrome, onEnterStage, onExitStage } from './lib/engine/stage-peek.svelte';
+import { isMuted, setMuted, loadMuted, unlockAudio } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
-  import { parse as parseCounters, serialize as serializeCounters, recordNightStart, recordCardSeen, recordSessionStart, summarize as summarizeCounters } from './lib/instrument/session-counters';
+  import { parse as parseCounters, serialize as serializeCounters, recordCardSeen, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
+import { noteStorageWrite, storageHealth } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { refreshWaitingRooms } from './lib/net/session';
@@ -52,155 +34,33 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   // ---- Phase 3 bridge: dispatch() routes transitions through the pure reducer ----
   // The UI keeps reading the same $state variables; dispatch() builds a State
-  // snapshot, runs the reducer, and writes the result back. One transition at a
-  // time gets wired this way; each is independently revertable.
+  // snapshot via screen-adapter, runs the reducer, and applies the planned
+  // write-backs. One transition at a time gets wired this way; each is
+  // independently revertable. (Adapter extracted #18 — the write-back
+  // field-completeness contract lives in src/lib/engine/screen-adapter.ts.)
   function dispatch(event: Event) {
-    // Build the Screen discriminated union from the live screen string + payloads
-    let screenState: Screen;
-    if (screen === 'play' && card) {
-      screenState = { type: 'play', card, soft, landing, keepPlaying };
-    } else if (screen === 'shoot' && shootState) {
-      screenState = { type: 'shoot', ...shootState };
-    } else if (screen === 'closer' && closerState) {
-      screenState = { type: 'closer', ...closerState, needsReveal: closerNeedsReveal };
-    } else if (screen === 'wheel' && wheelState) {
-      screenState = { type: 'wheel', ...wheelState };
-    } else if (screen === 'private' && privateCard) {
-      // The private screen carries the private card (reducer-owned since task #343).
-      screenState = { type: 'private', card: privateCard, turn: night.turn };
-    } else if (screen === 'handoff') {
-      // The handoff screen carries the turn it flipped to and the flow flag.
-      screenState = { type: 'handoff', turn: night.turn, ptp: true };
-    } else {
-      screenState = { type: screen } as Screen;
-    }
-    const state: State = { screen: screenState, night, persisted, stageMode, ptp };
+    const screenState = buildScreenState(screen, { card, soft, landing, keepPlaying, shootState, closerState, closerNeedsReveal, wheelState });
+    const state: State = { screen: screenState, night, persisted, stageMode: stagePeek.stageMode };
     const next = reducer(state, event);
-    // Write back: screen string + play payloads
-    screen = next.screen.type as typeof screen;
-    if (next.screen.type === 'play') {
-      // A command is consumed by the very next deal. `commanding = null` used to live
-      // in advance(); with advance() gone, the banner stayed mounted forever after the
-      // first command and the dock never came back (tokens.journey: "dock restored
-      // after command"). Cleared only when the card actually changed, so a SOFTEN
-      // cannot be used to escape a command card.
-      if (next.screen.card.id !== card?.id) commanding = null;
-      card = next.screen.card;
-      soft = next.screen.soft;
-      landing = next.screen.landing;
-      keepPlaying = next.screen.keepPlaying ?? false;
-    }
-    // Write back: the games screens carry their own payload, the same way the play
-    // screen's card/soft/landing are written back - the UI renders the reducer's truth,
-    // never a local guess.
-    if (next.screen.type === 'shoot') {
-      shootState = {
-        mode: next.screen.mode,
-        stage: next.screen.stage,
-        shotCount: next.screen.shotCount,
-        returnTo: next.screen.returnTo,
-      };
-    }
-    if (next.screen.type === 'closer') {
-      closerState = {
-        game: next.screen.game,
-        stage: next.screen.stage,
-        round: next.screen.round,
-        returnTo: next.screen.returnTo,
-      };
-      closerNeedsReveal = next.screen.needsReveal;
-    }
-    if (next.screen.type === 'wheel') {
-      wheelState = {
-        stage: next.screen.stage,
-        targetId: next.screen.targetId,
-        landedId: next.screen.landedId,
-        returnTo: next.screen.returnTo,
-      };
-    }
-    // Write back: celebrate screen tokens (the celebration reads night.tokens)
-    if (next.screen.type === 'celebrate') {
-      night.tokens = { ...next.screen.tokens };
-    }
-    // Write back: night fields the reducer may have advanced
-    if (next.night !== state.night) {
-      night.count = next.night.count;
-      night.skips = next.night.skips;
-      night.seen = next.night.seen;
-      night.drawIndex = next.night.drawIndex;
-      night.cardId = next.night.cardId;
-      night.turn = next.night.turn;
-      night.landing = next.night.landing;
-      night.lastType = next.night.lastType;
-      night.typeRun = next.night.typeRun;
-      night.lastBombIndex = next.night.lastBombIndex;
-      night.heatCeiling = next.night.heatCeiling;
-      night.adultConsent = next.night.adultConsent;
-      night.timeRemaining = next.night.timeRemaining;
-      night.softenNext = next.night.softenNext;
-      // COMMAND spends a request token in the reducer; mirror it here so the dock
-      // tally and persisted night cannot disagree with the card just dealt.
-      if (next.night.tokens) night.tokens = { ...next.night.tokens };
-      // RESUME restores the saved token/turn/release triple through the reducer.
-      night.release = next.night.release;
-      // The wheel's "Switch Decks" and "Double Down" change the night's vibe. The
-      // REDUCER decides it and the App mirrors it - the App never writes the night
-      // itself for a game move. The chosen heat ceiling and adult opt-in travel with
-      // the night; setup is the only place either is changed.
-      if (next.night.mode !== night.mode) mode = next.night.mode;
-      // GATE_STAY_UNDER lowers the ceiling in the reducer; mirror it to the local
-      // or persistNight would restore the old ceiling on the next write.
-      if (next.night.heatCeiling && next.night.heatCeiling !== heatCeiling) heatCeiling = next.night.heatCeiling;
-      if (next.night.decks?.length && next.night.decks.join() !== decks.join()) {
-        decks = [...next.night.decks];
-      }
-      if (next.night.loveCounts) night.loveCounts = next.night.loveCounts;
-      // Seeds carry `at`/`cardId` once dealt; without this write-back the persisted
-      // night kept the pre-deal array and a resumed night could not rebuild the card.
-      if (next.night.seeds) night.seeds = next.night.seeds;
-      // Safeword gate mirrors (P0): the reducer owns the held card + the word.
-      // App local `safeword` is set BEFORE dispatch in confirmGate so the
-      // persistNight() at the end of dispatch cannot overwrite the new word.
-      night.safeword = next.night.safeword;
-      night.gatedCard = next.night.gatedCard ?? null;
-      // Recap slice 2: the reducer owns the keeper pick; mirror it or persistNight
-      // would write the night back without it (and the recap UI would never flip).
-      night.keeper = next.night.keeper ?? null;
-      // The reducer owns the night's numbers now; these component mirrors must
-      // follow it or the dock tally and the finale drift from the real night.
-      // (Phase 6 deleted advance(), which was the only thing that wrote them.)
-      count = next.night.count;
-      skips = next.night.skips;
-    }
-    // Write back: the private screen carries the private card (reducer-owned
-    // since task #343). Outside the private screen the mirror clears, so a
-    // handoff or a play screen never renders a stale private card.
-    if (next.screen.type === 'private') {
-      privateCard = next.screen.card;
-      // The reducer's private deal counted the card (count += 1); record the
-      // session counter for it, the same way the play-screen card does.
-      countNow((s) => recordCardSeen(count, s));
-    } else {
-      privateCard = null;
-    }
-    // Write back: persisted. The reducer appends to `nights` in endNight() and
-    // saves it, but the component kept its pre-night array — so the finale said
-    // "night #0 of yours" the run after a night had been saved, and every
-    // streak/insight read a stale list.
-    if (next.persisted !== state.persisted) {
-      persisted.names = next.persisted.names;
-      persisted.nights = next.persisted.nights;
-      persisted.retired = next.persisted.retired;
-      persisted.custom = next.persisted.custom;
-    }
-    // Persist the live night on every transition that changed it, so a reload
-    // mid-night still offers "Resume your night" (CRITIQUES #1). Guarded against
-    // the celebrate transition: the reducer CLEARS the night there, and re-saving
-    // it would resurrect a ghost night the couple already finished.
-    if (next.night !== state.night && next.screen.type !== 'celebrate') persistNight();
-    // ptp is the reducer's flow flag (task #343); mirror it.
-    ptp = next.ptp;
-    stageMode = next.stageMode;
+    const plan = planWrites(next, state, { cardId: card?.id, mode, heatCeiling, decks });
+    screen = plan.screen as typeof screen;
+    if (plan.clearCommanding) commanding = null;
+    if (plan.play) { card = plan.play.card; soft = plan.play.soft; landing = plan.play.landing; keepPlaying = plan.play.keepPlaying; }
+    // the private card is reducer truth (DispatchPlan.private) - the app stops owning its own copy
+    if (plan.private) lifecycle.state.privateCard = plan.private.card;
+    if (plan.shoot) shootState = plan.shoot;
+    if (plan.closer) { closerState = plan.closer.state; closerNeedsReveal = plan.closer.needsReveal; }
+    if (plan.wheel) wheelState = plan.wheel;
+    if (plan.celebrateTokens) night.tokens = { ...plan.celebrateTokens };
+    if (plan.night) { for (const [k, v] of Object.entries(plan.night)) (night as unknown as Record<string, unknown>)[k] = v; }
+    if (plan.mode) mode = plan.mode;
+    if (plan.heatCeiling !== null) heatCeiling = plan.heatCeiling;
+    if (plan.decks) decks = plan.decks;
+    if (plan.count !== null) count = plan.count;
+    if (plan.skips !== null) skips = plan.skips;
+    if (plan.persisted) Object.assign(persisted, plan.persisted);
+    if (plan.persistNight) persistNight();
+    stagePeek.stageMode = plan.stageMode;
   }
   let names = $state(persisted.names);
   // Names are captured once and must outlive a reload the way the night does.
@@ -219,11 +79,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // the consent gate (hasAdultDeck → start disabled until the box is checked).
   let decks = $state<DeckId[]>(defaultDecksForMode('mixup'));
   let safeword = $state('');
-  // Safeword gate (P0): a held card awaiting the word lives in night.gatedCard
-  // (the reducer owns the hold since task #343); gateCardNow drives the prompt.
-  let gateWord = $state('');
-  let gateEndArmed = $state(false);
   let heatCeiling = $state<HeatLevel>(DEFAULT_HEAT_CEILING);
+  // Strike-out tag set (top50-v2 #6 consumer): setup chips land in the next slice;
+  // the state + night copy + draw filter are live now (empty = strike nothing).
+  let strikeOut = $state<string[]>([]);
   let adultConsent = $state(false);
   let paused = $state(false);
   // Rooms waiting on this seat (async your-move). Refreshed on foreground regain
@@ -247,15 +106,27 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
      */
     const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
-    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
-  $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); });
+    // Splash only when there is NOTHING in progress: a resumable night, or
+    // first-night setup already begun (names persisted on edit, line ~193),
+    // boots straight to setup — reloading mid-first-night-setup must not
+    // reset the couple to the splash (verified defect 2026-12-16).
+    const setupBegun = !!(persisted.names?.a?.trim() || persisted.names?.b?.trim());
+    let screen = $state<'setup' | 'splash' | 'play' | 'celebrate' | 'browse' | 'handoff' | 'private' | 'custom' | 'seed' | 'games' | 'shoot' | 'closer' | 'wheel' | 'privacy' | 'record'>(bootRoom ? 'games' : loadNight() || setupBegun ? 'setup' : persisted.nights.length === 0 ? 'splash' : 'setup');
+  let ageOk = $state(ageConfirmed());
+  $effect(() => { const k = screen as LazyKey; if (k in LAZY_LOADERS) void loadLazy(k); if (!ageOk) void loadLazy('agegate'); });
+  // Pause overlay is a rare mid-play surface, so it rides a lazy chunk; preload
+  // it when a night enters play so the first pause is instant, and fetch it the
+  // moment pause engages (covers the button, visibility auto-pause, and safeword
+  // paths before the preload lands).
+  $effect(() => { if (screen === 'play') void loadLazy('pause'); });
+  $effect(() => { if (paused) void loadLazy('pause'); });
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
   let gamesFrom = $state<'setup' | 'play'>('setup');
   /** the shoot round's payload; the reducer owns it, this mirrors it for rendering */
   let shootState = $state<{ mode: ShootMode; stage: ShootStage; shotCount: number; returnTo: Screen } | null>(null);
   /** the closeness round's payload; the reducer owns it, this mirrors it for rendering */
-  let closerState = $state<{ game: GameId; stage: CloserStage; round: CloserRound; returnTo: Screen } | null>(null);
+  let closerState = $state<{ game: GameId; stage: CloserStage; round: CloserRound; returnTo: Screen; closing?: boolean } | null>(null);
   /** whether the current round ends on a reveal before its warm close */
   let closerNeedsReveal = $state(false);
   /** the wheel's payload; the reducer owns the target and the landing, this mirrors it */
@@ -264,6 +135,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let wheelPick = $state<'wildcard' | 'your-call' | null>(null);
   /** a night is in progress - the shoot round deals a card, so it needs one */
   const nightLive = () => count > 0 || (night.drawIndex ?? 0) > 0;
+  // Device BACK (Android): MainActivity intercepts the hardware back button while a night is
+  // live and dispatches 'ember:hardware-back', so the night pauses IN-APP instead of
+  // backgrounding the app (task #480 — device walk: BACK exited to the previous task; the
+  // visibilitychange auto-pause below kept the night safe but left the app).
+  const nativeBack = () => (window as unknown as { EmberBack?: { setNightLive: (live: boolean) => void } }).EmberBack;
+  $effect(() => { nativeBack()?.setNightLive(nightLive()); });
   const canBeginNight = () => names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0
     && (!hasAdultDeck(decks) || adultConsent);
@@ -275,12 +152,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
    */
   const gamesReturnTo = (): Screen =>
     gamesFrom === 'play' && card ? { type: 'play', card, soft, landing } : { type: 'setup' };
-  /** Seeds planted but not yet carried into a night (lib/seeds.ts). */
-  let pendingSeeds = $state<Seed[]>(loadSeeds());
-  /** pass-the-phone: when true, every draw deals the holder a PRIVATE card (PrivateCard flow) */
-  let ptp = $state(false);
-  /** the private card currently held (already drawn + marked seen) */
-  let privateCard = $state<Card | null>(null);
   let card = $state<Card | null>(null);
 
   // Session counter: record the card the couple actually reached, on EVERY path that puts a card on
@@ -319,23 +190,29 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const kind = c.type === 'ice' ? 'warm-up' : c.type;
     cardAnnounce = `New ${kind} card. Heat ${c.level} of 10.`;
   });
+  // Screen changes swap whole components; when the focused control unmounts, focus
+  // falls to <body> and a keyboard/screen-reader user is stranded (audit 2026-12-17 #21).
+  // Move focus to the new screen's h1 ONLY when nothing else already took it - the
+  // safeword gate and the dialogs manage their own focus and must win.
+  $effect(() => {
+    void screen;
+    void tick().then(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const heading = document.querySelector<HTMLElement>('#app h1');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+  });
   let soft = $state(false);
   // UX-10(C) (audit 2026-11-10): stage mode — what the 'fullscreen for the TV' button
   // always promised. Fullscreen + a .stage-mode class on the app root; CSS fades the
   // chrome to whispers and lets the card become the screen. Tap any control to restore it
   // (hover on desktop, tap on touch); the card itself never fades.
-  let stageMode = $state(false);
-  let chromePeek = $state(false);
-  let stageHint = $state(false);
-  let hintTimer: ReturnType<typeof setTimeout> | null = null;
-  // Round-4 #17: tap toggles the peek (tap on -> controls stay; tap again -> fade).
-  // The old behavior peeked for a fixed 2.5s then expired mid-read, and a second
-  // tap just re-peeked — guarded by tests/stage-peek.journey.mjs.
-  function peekChrome() {
-    if (!stageMode) return;
-    chromePeek = !chromePeek;
-  }
+  // Stage/peek state machine lives in ./lib/engine/stage-peek.svelte (#18 seam-2).
   let skips = $state(6);
+  let swipeProgress = $state(0);
   let count = $state(0);
   let landing = $state(false);
   /* #4: whether the landing's "Keep playing" escape is true — the reducer probes the same draw
@@ -347,36 +224,33 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   let relStar = $state<HTMLButtonElement | null>(null);
   // W4 (top50-v2 #7): first-deal economy coach - one dim line under the topbar on the
   // first night ever; the dismissal flag persists in localStorage (ember.coach.economy.v1).
-  let coachShown = $state(false);
-  try { coachShown = localStorage.getItem('ember.coach.economy.v1') === '1'; } catch { /* private mode */ }
+  let coachShown = $state(readEconomyCoachSeen());
+  // Comprehension: count the coach actually being seen (once per mount), not just dismissed.
+  let coachCounted = $state(false);
+  $effect(() => {
+    if (!coachShown && persisted.nights.length === 0 && !coachCounted) {
+      coachCounted = true;
+      bumpComprehension('coachSeen');
+    }
+  });
   function dismissCoach() {
+    bumpComprehension('coachDismissed');
     coachShown = true;
-    try { localStorage.setItem('ember.coach.economy.v1', '1'); } catch { /* private mode */ }
+    markEconomyCoachDismissed();
   }
 
-  /**
-   * The release popover is a DECISION panel (gift it / keep it), but it was a bare div: no role, no
-   * label for a screen reader, no focus move on open, no Escape, and focus was left wherever it had
-   * been — so a keyboard or screen-reader user opened a panel and stayed outside it. This makes it
-   * behave like the dialog it is: focus the first action on open, keep Tab inside, Escape closes and
-   * returns focus to the star that opened it (2026-11-25).
-   */
-  function dialogFocus(node: HTMLElement) {
-    const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
-    const first = node.querySelector<HTMLElement>(sel);
-    first?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); relOpen = false; relStar?.focus(); return; }
-      if (e.key !== 'Tab') return;
-      const items = [...node.querySelectorAll<HTMLElement>(sel)].filter((el) => !el.hasAttribute('disabled'));
-      if (!items.length) return;
-      const i = items.indexOf(document.activeElement as HTMLElement);
-      if (e.shiftKey && (i <= 0)) { e.preventDefault(); items[items.length - 1].focus(); }
-      else if (!e.shiftKey && (i === items.length - 1)) { e.preventDefault(); items[0].focus(); }
-    };
-    node.addEventListener('keydown', onKey);
-    return { destroy() { node.removeEventListener('keydown', onKey); } };
-  }
+  // dialogFocus (modal focus trap) lives in ./lib/app-focus.ts (#17 slice 2).
+  // The dock's overflow sheet is the same kind of panel as the release popover and now
+  // gets the same treatment: a real modal dialog with focus inside and Escape to close
+  // (2026-12-17, audit item 2).
+  let dockMoreEl = $state<HTMLButtonElement | null>(null);
+  // The end-of-night confirm asks a destructive question after its trigger unmounted
+  // (the sheet closes first). Landing focus on the SAFE choice is what Privacy's delete
+  // arm already does (audit item 41).
+  let endKeepEl = $state<HTMLButtonElement | null>(null);
+  $effect(() => {
+    if (endArmed) void tick().then(() => endKeepEl?.focus());
+  });
   // UX-2 (audit 2026-11-10): 'End the night' is the most destructive action on the dock and
   // sat 22px from Next with no confirmation — one mis-tap ended the night. Arm-to-confirm:
   // first tap asks, second tap (or the confirm pill) ends. No modal — a dialog in bed
@@ -395,6 +269,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     endArmed = false;
     if (endArmTimer) { clearTimeout(endArmTimer); endArmTimer = null; }
   }
+  // Request banner (audit 2026-12-22 #11/#22): dismissible (✕) and hidden while the More
+  // sheet is open, so it can never sit over or under the END control. A new request
+  // re-shows it (spendToken resets the flag).
+  let bannerDismissed = $state(false);
+  /** audit 2026-12-22 #3: pause carries the same End control as the dock. */
+  function endFromPause() { paused = false; requestEnd(); }
   let resumeAvailable = $state(loadNight());
   let resumeConsentPending = $state(false);
   /** S23 play-test defect 3 (2026-11-10): 'Never again' is irreversible AND sits 180px from
@@ -413,7 +293,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     persisted.retired = persisted.retired.filter((x) => x !== id);
     save(persisted);
   }
-  let wakeLock: { release: () => Promise<void> } | null = null;
+  const wakeLock = createWakeLockController();
 
   // Phase 1 state-machine wiring: the night's initial shape comes from the typed
   // factory in lib/machine.ts so the Screen/NightState types have one source of truth.
@@ -426,23 +306,70 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const recapArc = $derived(heatArc(recapLevels));
   const recapLine = $derived(recapStats(night));
   const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
+  const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
-  const gateCardNow = $derived(night.gatedCard ?? null);
-  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a')); 
+  // Night lifecycle factory (#18 seam-3): App-owned scalars via accessors,
+  // App-local helpers via callbacks; lifecycle-owned state lives in the module.
+  const lifecycle = createNightLifecycle({
+    get mode() { return mode; }, set mode(v) { mode = v; },
+    get decks() { return decks; }, set decks(v) { decks = v; },
+    get heatCeiling() { return heatCeiling; }, set heatCeiling(v) { heatCeiling = v; },
+    get adultConsent() { return adultConsent; }, set adultConsent(v) { adultConsent = v; },
+    get safeword() { return safeword; }, set safeword(v) { safeword = v; },
+    get strikeOut() { return strikeOut; }, set strikeOut(v) { strikeOut = v; },
+    get screen() { return screen; }, set screen(v) { screen = v; },
+    get count() { return count; }, set count(v) { count = v; },
+    get card() { return card; }, set card(v) { card = v; },
+    get landing() { return landing; }, set landing(v) { landing = v; },
+    get skips() { return skips; }, set skips(v) { skips = v; },
+    get resumeAvailable() { return resumeAvailable; }, set resumeAvailable(v) { resumeAvailable = v; },
+    get resumeConsentPending() { return resumeConsentPending; }, set resumeConsentPending(v) { resumeConsentPending = v; },
+    get commanding() { return commanding; }, set commanding(v) { commanding = v; },
+    get keepPlaying() { return keepPlaying; }, set keepPlaying(v) { keepPlaying = v; },
+    lockScreen: () => wakeLock.lock(),
+    unlockScreen: () => wakeLock.unlock(),
+    night, persisted,
+    dispatch, persistNight, unlockAudio, countNow, keep, lookupCard, next,
+  });
+  const { onStartNight, begin, startPtp, nextPrivate, confirmGate, stayUnderGate, gateEnd, privateDone, handoffDone, endPtp, resume, end } = lifecycle;
+
+  const gateCardNow = $derived(night.gatedCard);
+  // Safeword gate focus (#46): a modal dialog must take focus on open and
+  // keep Tab inside itself (the release dialog at relOpen already does this;
+  // the gate did neither — keyboard focus stayed behind the modal).
+  $effect(() => {
+    if (gateCardNow) {
+      void tick().then(() =>
+        document.querySelector<HTMLInputElement>('[data-testid="safeword-gate-input"]')?.focus());
+    }
+  });
+  function gateTrap(e: KeyboardEvent) {
+    if (e.key === 'Escape') { e.preventDefault(); stayUnderGate(); return; }
+    if (e.key !== 'Tab') return;
+    const root = e.currentTarget as HTMLElement;
+    const items = [...root.querySelectorAll<HTMLElement>('input, button:not([disabled])')];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = e.shiftKey ? items[(i - 1 + items.length) % items.length] : items[(i + 1) % items.length];
+    next?.focus();
+  }
+  const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
 
   function persistNight() {
     night.decks = [...decks];
     night.mode = mode;
     night.heatCeiling = heatCeiling;
+    night.strikeOut = [...strikeOut];
     night.adultConsent = adultConsent;
     // in pass-the-phone the dealt card lives in privateCard (public `card` stays null);
     // while a handoff is pending BOTH are null — keep the last persisted cardId so the
     // night never looks dead mid-handoff (resume lands on the handoff screen)
     // While gated, `card` mirrors the HELD card — persisting its id would resume
     // straight onto it. Keep the last dealt cardId until SET_SAFEWORD releases.
-    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? privateCard?.id ?? null);
-    if (nextCardId !== null || !ptp) night.cardId = nextCardId;
-    night.ptp = ptp;
+    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
+    if (nextCardId !== null || !lifecycle.state.ptp) night.cardId = nextCardId;
+    night.ptp = lifecycle.state.ptp;
     night.count = count;
     night.skips = skips;
     night.safeword = safeword;
@@ -458,39 +385,33 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const entry = { at: Date.now(), kind, title, counts };
       const next = appendBook(book, entry);
       localStorage.setItem('ember.book', serializeBook(next));
+      noteStorageWrite(true);
     } catch {
-      // never throw - book failure cannot break a night
+      // never throw - book failure cannot break a night; but a lost record
+      // entry IS a storage failure, so Privacy's diagnostics must say so.
+      noteStorageWrite(false);
     }
   }
 
-  async function lockScreen() {
-    try { wakeLock = (await navigator.wakeLock.request('screen')) as typeof wakeLock; } catch { /* best effort */ }
-  }
-  async function unlockScreen() {
-    try { await wakeLock?.release(); } catch { /* fine */ }
-    wakeLock = null;
-  }
   async function goFullscreen() {
     // UX-10(C): the toggle is driven by OUR state, not document.fullscreenElement — the
     // fullscreen API can fail or lose its element (headless runners, iOS Safari) and a
     // fullscreenElement-keyed toggle then desyncs: second tap re-requests fullscreen and
     // stage mode becomes a roach motel. stageMode leads; the API is best-effort garnish.
     try {
-      if (!stageMode) {
+      if (!stagePeek.stageMode) {
         if (!document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: true });
-        stageHint = true;
-        if (hintTimer) clearTimeout(hintTimer);
-        hintTimer = setTimeout(() => (stageHint = false), 6000);
+        onEnterStage();
       } else {
         if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
         dispatch({ type: 'SET_STAGE_MODE', value: false });
-        chromePeek = false; // never leak a peek across stage exit (measured: stale peek=true after exit)
+        onExitStage();
       }
-    } catch { /* best effort */ }
+    } catch { /* benign: fullscreen unsupported/denied — stage mode state still flips below */ }
   }
 
-  function next() { haptic(10); dispatch({ type: 'NEXT' }); }
+  function next() { if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -504,30 +425,60 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (document.hidden && screen === 'play' && nightLive()) paused = true;
       if (!document.hidden) recheckRooms();
     };
+    const onHardwareBack = () => { if (screen === 'play' && nightLive()) paused = true; };
+    window.addEventListener('ember:hardware-back', onHardwareBack);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', recheckRooms);
     recheckRooms();
     return () => {
+      window.removeEventListener('ember:hardware-back', onHardwareBack);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', recheckRooms);
     };
   });
 
-  $effect(() => {
-    if (dockMoreOpen) {
-      const sheet = document.querySelector('[data-testid="dock-sheet"]');
-      if (sheet) {
-        const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
-        const first = sheet.querySelector<HTMLElement>(sel);
-        first?.focus();
-      }
-    }
-  });
-
   function skip() {
     if (skips <= 0) return;
-    haptic(14);
+    if (screen === 'play') armSwipeUndo('Skipped');
+    haptics.skip();
     dispatch({ type: 'SKIP' });
+  }
+
+  /** One-step undo for a swipe: the night + the card that was on screen, restored exactly. */
+  let swipeUndo = $state<{ night: never; card: never; soft: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  function armSwipeUndo(label: string) {
+    if (swipeUndo) clearTimeout(swipeUndo.timer);
+    swipeUndo = {
+      night: $state.snapshot(night) as never,
+      card: $state.snapshot(card) as never,
+      soft,
+      label,
+      timer: setTimeout(() => (swipeUndo = null), 5000),
+    };
+  }
+  function undoSwipe() {
+    if (!swipeUndo) return;
+    clearTimeout(swipeUndo.timer);
+    const snap = swipeUndo;
+    swipeUndo = null;
+    // the bar only arms on the play surface, so rebuilding that screen is exact
+    screen = 'play';
+    dispatch({
+      type: 'RESTORE_SWIPE',
+      night: snap.night,
+      screen: { type: 'play', card: snap.card, soft: snap.soft, landing: false, keepPlaying: false },
+    });
+    persistNight();
+  }
+
+  /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
+  function onKey(e: KeyboardEvent) {
+    if (screen !== 'play' || !card || night.gatedCard) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); skip(); }
   }
 
   function spendToken() {
@@ -537,6 +488,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if ((night.tokens?.[who] ?? 0) <= 0) return;
     dispatch({ type: 'COMMAND' });
     commanding = who; // AFTER dispatch — advance clears it; this card is now the command
+    bannerDismissed = false;
     persistNight();
   }
 
@@ -568,7 +520,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // Whether the one-time 'Get close.' ritual precedes this night. Only the FIRST night gets it:
   // a returning couple already knows the game, and SplashLate was costing them a mandatory tap
   // (its 2.2 s timer set a flag nothing read). See the splash block's comment.
-  
+
 
   // --- session counters: local only, no network, no PII -------------------------------------
   // Three questions this answers that the product could not answer before: did a night finish, at which
@@ -578,241 +530,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     try {
       const next = fn(parseCounters(localStorage.getItem(COUNTERS_KEY)));
       localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
-    } catch { /* counters are a nicety; a night still plays */ }
-  }
-
-  async function onStartNight() {
-    // Deck preload (bundle slice B): draw() is sync over LOADED decks only.
-    await loadDecksForMode(mode);
-    await loadDecks(decks);
-    if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks();
-    countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
-    clearNight();
-    begin();
-  }
-
-  function begin(silent = false) {
-    unlockAudio();
-    lockScreen();
-    // fresh night: reset in-memory engine state (seen cards, love balance, tokens)
-    night.seen = [];
-    night.loveCounts = {};
-    night.drawIndex = 0;
-    night.lastBombIndex = -99;
-    night.mode = mode;
-    night.decks = [...decks];
-    night.heatCeiling = heatCeiling;
-    night.adultConsent = adultConsent;
-    // The reducer gate reads night.safeword — the Setup field writes the App
-    // local, so begin() must copy it in before START_NIGHT draws.
-    night.safeword = safeword;
-    night.timeRemaining = undefined;
-    night.softenNext = false;
-    night.tokens = { a: 3, b: 3 };
-    night.turn = 'a';
-    // release starts with player b: the first advance flips turn to 'b' after dealing to
-    // the a-player... actually the deal lands on whoever's turn it WAS; release should start
-    // with the player who holds the FIRST card = 'a' (turn before the flip). After advance()
-    // turn becomes 'b' (next dealer) while release.holder stays 'a' — matching the card in play.
-    night.release = { holder: 'b', state: 'held' }; // starts with the NEXT dealer; gift/keep shows on their turn
-    ptp = false;
-    privateCard = null;
-    // Carry the planted seeds into the night. They are the only part of the night
-    // written by the couple rather than dealt to them, so they survive begin()
-    // and are cleared from pre-night storage the moment the night owns them.
-    night.gatedCard = null;
-    gateWord = '';
-    gateEndArmed = false;
-    night.seeds = pendingSeeds.map((s) => ({ ...s }));
-    clearSeeds();
-    pendingSeeds = [];
-    seedSeen([]);
-    // test/journey hook: ember.focusCustom=1 seeds seen[] with every base card so only
-    // custom cards draw (deterministic custom-deck verification; harmless in normal play)
-    try {
-      if (localStorage.getItem('ember.focusCustom') === '1') {
-        const baseIds = ALL_DECKS.flatMap((d) => DECKS_MAP[d]?.cards.map((c: { id: string }) => c.id) ?? []);
-        night.seen = baseIds;
-        seedSeen(baseIds);
-      }
-    } catch { /* no-op */ }
-    if (!silent) dispatch({ type: 'START_NIGHT' }); // silent = the caller deals the first card themselves (pass-the-phone)
-  }
-
-  // ---- pass-the-phone flow ----
-  // task #343: the flow's night mutations moved onto the reducer. startPtp is
-  // PTP_START (enters the flow, deals the first private card); the deal's
-  // bookkeeping (count, drawIndex, seen, cardId, love) is atomic in the
-  // reducer's dealPrivateCard, so nextPrivate/finishPrivate are gone. PTP_DONE
-  // flips the turn once and passes the phone; PTP_HANDOFF_DONE deals the next
-  // private card (or returns to setup when the flow is not active); PTP_END
-  // leaves the flow and ends the night. A level>=7 private card is held in
-  // night.gatedCard (never in gatePrivate) and SET_SAFEWORD/GATE_STAY_UNDER
-  // release it in the reducer.
-  function startPtp() {
-    dispatch({ type: 'PTP_START' });
-  }
-
-  function confirmGate() {
-    const word = gateWord.trim();
-    if (!word) return;
-    gateEndArmed = false;
-    // Set the App-local word BEFORE dispatch/persist: persistNight copies it
-    // into night.safeword, and dispatch's own persist must not revert it.
-    safeword = word;
-    // The reducer holds the level>=7 card in night.gatedCard and SET_SAFEWORD
-    // releases it as the private card (pass-the-phone) or play card.
-    dispatch({ type: 'SET_SAFEWORD', word });
-    gateWord = '';
-  }
-
-  function stayUnderGate() {
-    gateEndArmed = false;
-    // The reducer's GATE_STAY_UNDER lowers the ceiling, clears the hold, and
-    // deals the next card from the shallower pool (a private card in the
-    // pass-the-phone flow).
-    dispatch({ type: 'GATE_STAY_UNDER' });
-  }
-
-  function gateEnd() {
-    if (!gateEndArmed) { gateEndArmed = true; return; }
-    gateEndArmed = false;
-    if (night.gatedCard && !ptp) {
-      // Public-path gate: the night is live, so "End the night" ends it.
-      end();
-      return;
-    }
-    if (night.gatedCard) {
-      // Private-path gate: abandon back to setup (the flow never dealt
-      // anything past the hold; nothing was persisted past it).
-      gateWord = '';
-      ptp = false;
-      privateCard = null;
-      clearNight();
-      screen = 'setup';
-      return;
-    }
-    end();
-  }
-
-  function privateDone() {
-    dispatch({ type: 'PTP_DONE' });
-  }
-
-  function handoffDone() {
-    dispatch({ type: 'PTP_HANDOFF_DONE' });
-  }
-
-  async function endPtp() {
-    // leaving pass-the-phone: PTP_END leaves the flow (ptp=false) and ends
-    // the night through the reducer's endNight path.
-    await loadDecks(['spark', 'closer']);
-    dispatch({ type: 'PTP_END' });
-    keep('night', 'A night of cards', { cards: count });
-    unlockScreen();
-    swell();
-  }
-
-  async function resume() {
-    const n = loadNight();
-    if (!n) return;
-    const savedDecks = n.decks?.length ? [...n.decks] : decks;
-    // Adult nights written before the consent field (or with an explicit false) must
-    // renew mutual opt-in before any adult card is rendered again.
-    if (hasAdultDeck(savedDecks) && !n.adultConsent) {
-      mode = n.mode;
-      decks = savedDecks;
-      safeword = n.safeword || '';
-      heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
-      if (!resumeConsentPending || !adultConsent) {
-        resumeConsentPending = true;
-        adultConsent = false;
-        resumeAvailable = n;
-        screen = 'setup';
-        return;
-      }
-      adultConsent = true;
-    } else {
-      resumeConsentPending = false;
-    }
-    await loadDecks(savedDecks);
-    unlockAudio();
-    lockScreen();
-    mode = n.mode;
-    decks = savedDecks;
-    safeword = n.safeword || '';
-    heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
-    adultConsent = n.adultConsent ?? adultConsent;
-    night.heatCeiling = heatCeiling;
-    night.adultConsent = adultConsent;
-    night.timeRemaining = n.timeRemaining;
-    night.safeword = n.safeword || '';
-    night.gatedCard = n.gatedCard ?? null;
-    night.softenNext = n.softenNext;
-    skips = n.skips;
-    count = n.count;
-    landing = n.landing || false;
-    dispatch({
-      type: 'RESUME',
-      tokens: n.tokens ?? { a: 3, b: 3 },
-      turn: n.turn ?? 'a',
-      release: n.release ?? { holder: 'a', state: 'held' },
-    });
-    commanding = null;
-    // pass-the-phone resume: NEVER render the stored card publicly (privacy).
-    // Mid-handoff (ptp=true): go to the handoff screen. Mid-private-card: re-deal a fresh
-    // private card for the turn holder (the old one stays seen — no reuse, no leak).
-    if (n.ptp) {
-      ptp = true;
-      privateCard = null;
-      night.seen = n.seen || [];
-      night.loveCounts = n.loveCounts || {};
-      night.drawIndex = n.drawIndex || 0;
-      night.lastBombIndex = n.lastBombIndex ?? -99;
-      seedSeen(night.seen);
-      count = n.count;
-      screen = 'handoff';
-      persistNight();
-      return;
-    }
-    // Begun-but-undealt night: count=0, no cardId, no gatedCard.
-    // The night was persisted by begin() but reloaded before the first deal.
-    // Restore night state and deal the first card via NEXT (same as START_NIGHT path).
-    const isBegunNight = n.count === 0 && !n.cardId && !n.gatedCard;
-    
-    const deckId = n.cardId?.split('-')[0] as DeckId;
-    // A dealt seed is not in any deck — rebuild it from the night's own seeds,
-    // or a resumed night would silently step over the card the couple was on.
-    card = seedCardById(n.cardId ?? '', n.seeds) ?? lookupCard(n.cardId ?? '');
-    // #4 (round-2 reviewer finding): a resumed LANDING must keep its escape button. keepPlaying
-    // is mirrored from dispatch results only, and RESUME rebuilds the play screen outside the
-    // reducer's endNight probe — without this line a resumed night's landing is the one-way
-    // door again. Same single-source probe the reducer uses.
-    keepPlaying = landing && card
-      ? probeKeepPlaying(mode, decks, persisted.retired, night, card, persisted.custom ?? [])
-      : false;
-    if (card) {
-      night.seen = n.seen || [];
-      night.loveCounts = n.loveCounts || {};
-      night.drawIndex = n.drawIndex || 0;
-      night.lastBombIndex = n.lastBombIndex ?? -99;
-      night.seeds = n.seeds || [];
-      seedSeen(card.id ? [...night.seen, card.id] : night.seen);
-      countNow((s) => recordCardSeen(count, s));
-      screen = 'play';
-      persistNight();
-    } else if (isBegunNight) {
-      // Restore the begun night's state (seeds, etc.) then deal first card
-      night.seen = n.seen || [];
-      night.loveCounts = n.loveCounts || {};
-      night.drawIndex = n.drawIndex || 0;
-      night.lastBombIndex = n.lastBombIndex ?? -99;
-      night.seeds = n.seeds || [];
-      seedSeen(night.seen);
-      next(); // deals first card, increments count
-    } else {
-      next();
-    }
+      noteStorageWrite(true);
+    } catch { /* counters are a nicety; a night still plays — but the write failure is real storage health */
+      noteStorageWrite(false); }
   }
 
   function lookupCard(id: string): Card | null {
@@ -820,7 +540,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     return (lookupCardFn as unknown as (id: string) => Card | null)(id);
   }
   import { DECKS as DECKS_MAP } from './lib/game.svelte';
-  import { heatArc, recapStats, keptRow } from './lib/recap';
+  import { heatArc, recapStats, keptRow, formatOutcomesSentences } from './lib/recap';
   const lookupCardFn = (id: string): Card | null => {
     const deckId = id.split('-')[0] as DeckId;
     return DECKS_MAP[deckId]?.cards.find((c: { id: string }) => c.id === id)
@@ -828,25 +548,44 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       ?? null;
   };
 
-  async function end() {
-    // Warm landing draws ONLY from spark+closer (game.svelte drawWarmLanding base).
-    // Those decks used to be resident via Setup's mount loadAllDecks; since the
-    // offline-prefetch slice they load on selection intent only, so an inferno/
-    // extreme night can reach END with the landing base absent — drawWarmLanding
-    // then returns null and the night skips the landing straight to celebration.
-    // Ensure the base is resident first (no-op when already loaded).
-    await loadDecks(['spark', 'closer']);
-    dispatch({ type: 'END' });
-    keep('night', 'A night of cards', { cards: count });
-    unlockScreen();
-    swell();
-  }
-
   function home() {
     dispatch({ type: 'HOME' });
-    unlockScreen();
+    void wakeLock.unlock();
     resumeAvailable = loadNight();
   }
+
+  // ---- Back never exits mid-night (audit 2026-12-22 #3 / #33) ----
+  // Android's hardware/gesture Back calls WebView.goBack(). With no history entry to return
+  // to, Capacitor finishes the activity and the couple is thrown out of a live night. One
+  // sentinel entry keeps the WebView on the page while an in-night screen is up: Back fires
+  // popstate, we consume it and route it in-app — play pauses, a round or the hub steps back
+  // to the night — then re-arm the sentinel. Leaving the night lets the sentinel be consumed
+  // silently, so Back on Home/Celebration behaves like a normal (non-exiting) browser Back.
+  const BACK_GUARDED = new Set(['play', 'private', 'handoff', 'closer', 'wheel', 'shoot', 'games']);
+  let backGuardOn = false;
+  function armBackGuard() {
+    if (backGuardOn) return;
+    try { history.pushState(0, ''); backGuardOn = true; } catch { /* no history */ }
+  }
+  function closeGamesHub() { screen = gamesFrom === 'play' ? 'play' : 'setup'; }
+  function leavePtp() { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }
+  function onBackGuardPop() {
+    backGuardOn = false;
+    const s = screen;
+    if (!BACK_GUARDED.has(s)) return;
+    if (s === 'play') paused = true;
+    else if (s === 'closer') dispatch({ type: 'CLOSER_LEAVE' });
+    else if (s === 'wheel') dispatch({ type: 'WHEEL_EXIT' });
+    else if (s === 'shoot') dispatch({ type: 'SHOOT_EXIT' });
+    else if (s === 'games') closeGamesHub();
+    else leavePtp();
+    if (BACK_GUARDED.has(screen)) armBackGuard();
+  }
+  $effect(() => {
+    if (BACK_GUARDED.has(screen)) armBackGuard();
+    window.addEventListener('popstate', onBackGuardPop);
+    return () => window.removeEventListener('popstate', onBackGuardPop);
+  });
 
   function restoreData() {
     const restoredState = createInitialState();
@@ -857,7 +596,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     persisted.retired = restored.retired;
     persisted.custom = restored.custom ?? [];
     names = restored.names;
-    pendingSeeds = loadSeeds();
+    lifecycle.state.pendingSeeds = loadSeeds();
     Object.assign(night, restoredNight);
     mode = restoredNight.mode;
     decks = [...restoredNight.decks];
@@ -870,8 +609,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     soft = false;
     landing = false;
     commanding = null;
-    ptp = false;
-    privateCard = null;
+    lifecycle.state.ptp = false;
+    lifecycle.state.privateCard = null;
     releaseUsed = null;
     relOpen = false;
     resumeAvailable = restoredNight.cardId ? restoredNight : null;
@@ -883,7 +622,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     closerState = null;
     closerNeedsReveal = false;
     paused = false;
-    stageMode = false;
+    stagePeek.stageMode = false;
     seedSeen(restoredNight.seen ?? []);
     cancelEndArm();
     clearRetiredUndo();
@@ -896,25 +635,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
    * couple sees is exactly what can land.
    */
   function wheelPool(): WheelSegment[] {
-    const base = eligibleSegments({
+    return wheelPoolFor({
       heatCeiling: night.heatCeiling ?? heatCeiling,
-      adultUnlocked: (night.adultConsent ?? adultConsent)
-        && hasAdultDeck(night.decks),
+      adultUnlocked: (night.adultConsent ?? adultConsent) && hasAdultDeck(night.decks),
+      live: nightLive(),
     });
-    const live = nightLive();
-    // Pass the phone and End the Night both need a night to act on.
-    return base.filter((s) => live || (s.id !== 'H11' && s.id !== 'H14'));
   }
 
-  function wheelSegment(): WheelSegment | null {
-    if (!wheelState?.landedId) return null;
-    return WHEEL_SEGMENTS.find((s) => s.id === wheelState!.landedId) ?? null;
-  }
+  function wheelSegment(): WheelSegment | null { return wheelSegmentFor(wheelState?.landedId); }
 
-  function wheelPromise(): string {
-    const seg = wheelSegment();
-    return seg ? WHEEL_PROMISE[seg.id] : '';
-  }
+  function wheelPromise(): string { return wheelPromiseFor(wheelState?.landedId); }
 
   function wheelAccept(types?: string[]) {
     const seg = wheelSegment();
@@ -961,27 +691,34 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function toggleDeck(id: DeckId) {
     decks = decks.includes(id) ? decks.filter((d) => d !== id) : [...decks, id];
-    if (decks.length === 0) decks = defaultDecksForMode('mixup');
-    adultConsent = false;
+    // Do NOT silently repopulate: Start is already disabled with 'Pick at least one deck',
+    // and resetting to Mixup overrode the couple's explicit choice.
+    // Consent is about adult content: only an adult deck change re-asks it.
+    // Resetting on every toggle (even Spark) locked the adult path for no reason.
+    if (hasAdultDeck([id])) adultConsent = false;
     resumeConsentPending = false;
   }
 </script>
 
-<Mesh />
+<Mesh dim={screen === 'celebrate'} />
 
 {#snippet gatePrompt()}
-  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title">
+  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
     <p>Cards at level 7 and up need a safeword first — a word either of you can say to stop everything, no questions asked.</p>
     <label class="sg-field">Your safeword
-      <input data-testid="safeword-gate-input" bind:value={gateWord} maxlength="24" placeholder="a word that stops everything" autocomplete="off" onkeydown={(e) => { if (e.key === 'Enter') confirmGate(); }} />
+      <input data-testid="safeword-gate-input" bind:value={lifecycle.state.gateWord} maxlength="24" placeholder="a word that stops everything" autocomplete="off" onkeydown={(e) => { if (e.key === 'Enter') confirmGate(); }} />
     </label>
-    <button class="btn btn-primary" data-testid="safeword-gate-set" disabled={!gateWord.trim()} onclick={confirmGate}>Set safeword &amp; deal</button>
+    <button class="btn btn-primary" data-testid="safeword-gate-set" disabled={!lifecycle.state.gateWord.trim()} onclick={confirmGate}>Set safeword &amp; deal</button>
     <button class="btn btn-ghost" data-testid="safeword-gate-under" onclick={stayUnderGate}>Keep tonight under level 7</button>
-    <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
+    <button class="btn btn-ghost" data-testid="safeword-gate-end" onclick={gateEnd}>{lifecycle.state.gateEndArmed ? 'Tap again to end the night' : 'End the night instead'}</button>
   </div>
 {/snippet}
-{#if screen === 'setup'}
+<svelte:window onkeydown={onKey} />
+
+{#if !ageOk}
+  {#if lazyComp.agegate}{@const AgeGateLazy = lazyComp.agegate}<AgeGateLazy onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+{:else if screen === 'setup'}
   <Setup
     bind:names
     bind:mode
@@ -989,6 +726,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     bind:safeword
     bind:heatCeiling
     bind:adultConsent
+    bind:strikeOut
     {setMode}
     {toggleDeck}
     /* B2 (UI audit 6375): `${count} cards` had no singular, so a night with one card left read
@@ -1003,17 +741,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
     onStart={() => { if (!canBeginNight()) return; clearNight(); onStartNight(); }}
-    onBrowse={() => { screen = 'browse'; }}
-    onCustom={() => { screen = 'custom'; }}
+    onBrowse={() => { dispatch({ type: 'BROWSE' }); }}
+    onCustom={() => { dispatch({ type: 'CUSTOM' }); }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
     onPrivacy={() => { screen = 'privacy'; }}
     onRecord={() => { screen = 'record'; }}
-    seedsPlanted={pendingSeeds.length}
+    seedsPlanted={lifecycle.state.pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
     onPtp={async () => {
       if (!canBeginNight()) return;
       await loadDecksForMode(mode); await loadDecks(decks);
-      clearNight(); unlockAudio(); lockScreen(); begin(true); startPtp();
+      clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); startPtp();
     }}
   />
   {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
@@ -1024,36 +762,37 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'seed'}
   {#if lazyComp.seed}{@const SeedSetupLazy = lazyComp.seed}  <SeedSetupLazy
     names={names}
-    existing={pendingSeeds}
-    onDone={(s: Seed[]) => { pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
+    existing={lifecycle.state.pendingSeeds}
+    onDone={(s: Seed[]) => { lifecycle.state.pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
     onClose={() => { screen = 'setup'; }}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'browse'}
   {#if lazyComp.browse}{@const BrowseLazy = lazyComp.browse}  <BrowseLazy
-    heatCeiling={heatCeiling}
     retired={persisted.retired}
     onRetire={(id: string) => { persisted.retired = [...persisted.retired, id]; save(persisted); }}
     onUnretire={(id: string) => { persisted.retired = persisted.retired.filter((r) => r !== id); save(persisted); }}
-    onClose={() => { screen = 'setup'; }}
+    onClose={() => { dispatch({ type: 'BROWSE_CLOSE' }); }}
+    bind:adultConsent
+    heatCeiling={heatCeiling}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'custom'}
-  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { persisted.custom = loadCustom(); screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'handoff'}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
       <div class="crown-sm"><Icon name="heart" size={26} /></div>
       <h2 class="display">Pass the phone.</h2>
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
-      <button class="btn primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
+      <button class="btn btn-primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
-        <button class="btn ghost" onclick={() => dispatch({ type: 'PTP_EXIT' })} data-testid="ptp-exit">Leave private mode</button>
-        <button class="btn ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
+        <button class="btn btn-ghost" onclick={leavePtp} data-testid="ptp-exit">Leave private mode</button>
+        <button class="btn btn-ghost" onclick={endPtp} data-testid="ptp-end">End the night</button>
       </div>
     </div>
   </div>
-{:else if screen === 'private' && privateCard}
+{:else if screen === 'private' && lifecycle.state.privateCard}
   {#if lazyComp.private}{@const PrivateCardLazy = lazyComp.private}  <PrivateCardLazy
-    card={privateCard}
+    card={lifecycle.state.privateCard}
     holder={night.turn}
     {names}
     onDone={privateDone}
@@ -1065,11 +804,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        couple here first ('splash' initial state when persisted.nights is empty); returning
        couples skip straight to setup, and setup's Start is the only tap into play. A room
        link never shows the splash (bootRoom lands on the hub). -->
-  <Splash onBegin={() => { screen = 'setup'; }} />
+  {#if lazyComp.splash}{@const SplashLazy = lazyComp.splash}<SplashLazy onBegin={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
-  <main class="stage" class:stage-mode={stageMode} class:chrome-peek={chromePeek} data-testid="stage" onpointerdown={peekChrome}>
-    {#if stageMode && stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
+  {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
+  <main class="stage" class:stage-mode={stagePeek.stageMode} class:chrome-peek={stagePeek.chromePeek} data-testid="stage" onpointerdown={peekChrome}>
+    {#if stagePeek.stageMode && stagePeek.stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
@@ -1077,15 +817,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
-        <p class="econ-hint" data-testid="economy-coach">3 request tokens each · release is a one-time pass · skips refill every night <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+        <p class="econ-hint" data-testid="economy-coach">3 tokens each · one-time release · skips refill <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
-      <span class="turn-ind" data-testid="whose-turn">{night.turn === 'a' ? (names.a || 'You') : (names.b || 'They')}&rsquo;s turn</span>
+      <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
-        <span class="skips-lbl">skips</span>
+        <span class="skips-lbl">skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
         {#each Array(skips) as _}<i></i>{/each}
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
@@ -1098,18 +838,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {/if}
       </span>
     </div>
-    {#if persisted.nights.length === 0 && count <= 1}
-      <!-- UX pass 2026-12-15: the three-clause economy explainer sat as a third chrome row under the
-           topbar on the first card. The pause screen is the night's manual (pause-legend); the
-           tokens carry a title. Removed from the play surface. -->
-    {/if}
 
     {#if gateCardNow}
       {@render gatePrompt()}
     {:else}
-    <div class="cardzone">
+    <div class="cardzone" class:rel-open={relOpen}>
+      <!-- Stack peek: the next card's edge, rising as you drag. Progress comes from
+           Card's onprogress; it is 0 whenever no drag is active. -->
+      <div class="stack-peek" aria-hidden="true" style="--peek:{Math.min(1, Math.abs(swipeProgress)).toFixed(2)}"></div>
       {#key card.id}
-        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} firstNight={persisted.nights.length === 0} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} />
+        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} onprogress={(p) => (swipeProgress = p)} />
       {/key}
     </div>
     {/if}
@@ -1123,26 +861,42 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="undobtn" onclick={undoRetire} data-testid="retire-undo-btn">Undo</button>
       </div>
     {/if}
+    {#if swipeUndo}
+      <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
+      <div class="undobar" data-testid="swipe-undo" role="status">
+        <span>{swipeUndo.label}.</span>
+        <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
+      </div>
+    {/if}
 
     <!-- The floating games fab is gone (UI audit 2026-12-10 #15): it sat ON the card's right edge,
          inside the swipe-back swipe surface, with a cryptic glyph. The labeled entry now rides the
          dock, where a label costs no swipe area. -->
 
+    {#if dockMoreOpen}
+      <!-- Audit 2026-12-22 #22: the scrim was a fixed child of the backdrop-filtered dock, so it
+           only dimmed the dock's own rectangle. As a stage sibling it covers the whole screen. -->
+      <div class="sheet-scrim" aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
+    {/if}
     <nav class="dock glass" data-testid="dock">
       {#if landing}
         <span class="landing-dock">
           {#if keepPlaying}
             <button class="btn btn-ghost" onclick={() => dispatch({ type: 'KEEP_PLAYING' })} data-testid="keep-playing" title="the night is not over — deal the next card">Keep playing</button>
           {/if}
+          <!-- Audit 2026-12-22 #3/#29: the anchor closing ritual is an invitation here, never a
+               gate — "End the night warm" goes straight to Celebration; this door is optional. -->
+          <button class="btn btn-ghost" onclick={() => dispatch({ type: 'CLOSING_START' })}>Close together</button>
           <button class="btn btn-primary" onclick={end} data-testid="finish">
             End the night warm <Icon name="heart" />
           </button>
         </span>
       {:else}
-        {#if commanding}
+        {#if commanding && !bannerDismissed && !dockMoreOpen}
           <div class="commandbanner" data-testid="command-banner">
             <Icon name="request" size={15} />
             {commanding === 'a' ? (names.a || 'You') : (names.b || 'They')} made a request — skip or soften anytime.
+            <button class="cb-close" onclick={() => (bannerDismissed = true)} aria-label="Close">✕</button>
           </div>
         {/if}
         <button class="btn btn-ghost" onclick={() => dispatch({ type: 'SOFTEN' })} disabled={!card.soften} title="show the softer variant">
@@ -1152,7 +906,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <Icon name="skip" /> <span class="lbl">Skip</span>
         </button>
         {#if relOpen && night.release && night.release.state === 'held'}
-          <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus>
+          <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus={{ close: () => (relOpen = false), restore: () => relStar?.focus() }}>
             <p class="rel-h dim">{(night.release.holder === 'a' ? names.a : names.b) || 'They'} hold{names.a || names.b ? 's' : ''} the release</p>
             {#if night.release.holder === night.turn}
               <button class="btn btn-ghost" onclick={giftRelease} data-testid="release-gift">Gift it — they decide</button>
@@ -1166,44 +920,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-primary" onclick={next} data-testid="next">
           {commanding ? 'Done' : 'Next'} <Icon name="pass" />
         </button>
-        <button class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
+        <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
-          <div
-            class="more-sheet"
-            data-testid="dock-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="More actions"
-            onkeydown={(e) => {
-              if (e.key === 'Escape') {
-                dockMoreOpen = false;
-                const moreBtn = document.querySelector('[data-testid="dock-more"]') as HTMLElement;
-                if (moreBtn) moreBtn.focus();
-                return;
-              }
-              if (e.key !== 'Tab') return;
-              const sel = 'button, [href], input, [tabindex]:not([tabindex="-1"])';
-              const items = [...e.currentTarget.querySelectorAll<HTMLElement>(sel)].filter(
-                (el) => !el.hasAttribute('disabled')
-              );
-              if (!items.length) return;
-              const i = items.indexOf(document.activeElement as HTMLElement);
-              if (e.shiftKey && (i <= 0)) {
-                e.preventDefault();
-                items[items.length - 1].focus();
-              } else if (!e.shiftKey && (i === items.length - 1)) {
-                e.preventDefault();
-                items[0].focus();
-              }
-            }}
-          >
-            <button class="btn btn-ghost token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+          <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
+            <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
+                 aria-label on a role=dialog div did not reach the Android node, so the sheet
+                 now has a real heading and aria-labelledby. -->
+            <h2 id="dock-sheet-title" class="sheet-title">More actions</h2>
+            <button class="btn btn-ghost token" aria-label="Spend a request token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
               <Icon name="request" /> <span class="lbl">Request</span>
             </button>
             <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
               <Icon name="ban" /> <span class="lbl">Never again</span>
             </button>
-            <button class="icon-btn end" class:armed={endArmed} onclick={() => { dockMoreOpen = false; requestEnd(); }} title="end the night warm" aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="ib-lbl">end</span></button>
+            <!-- Audit 2026-12-22 #22: a full-width labeled row — the old round icon-btn stacked the
+                 icon on top of its own "end" micro-label. Keeps the .icon-btn.end hook the
+                 journeys drive, and a stable testid for the new night-end journey. -->
+            <button class="icon-btn end" class:armed={endArmed} onclick={() => { dockMoreOpen = false; requestEnd(); }} aria-label={endArmed ? 'Tap again to end the night' : 'End the night'}><Icon name="end" /><span class="lbl">End the night</span></button>
           </div>
         {/if}
         <!-- UX-2: two-step end. Tap 1 arms (pill shows), tap 2 or 'End it' confirms.
@@ -1212,62 +945,29 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
-            <button class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
+            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
           </div>
         {/if}
       {/if}
     </nav>
     {#if paused}
-      <div class="pause-overlay" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-label="Night paused">
-        <div class="pause-card glass">
-          <h2 class="display">Take your time.</h2>
-          <p class="dim">The cards and timers are paused. Nothing moves until you’re ready.</p>
-          <!-- UI audit 2026-12-10 #9: the night's economy (request tokens, the release) had no
-               on-device explanation — only title tooltips, which do not exist on touch. The pause
-               screen is the night's manual: the dock legend lives here, at zero play-screen cost. -->
-          <p class="pause-legend dim">your dock — soften · skip · never again · request · games · next · end</p>
-          <div class="pause-recap" data-testid="pause-recap">
-            {#if recapArc}
-              <svg class="heat-arc" viewBox="0 0 280 44" preserveAspectRatio="none" role="img" aria-label={`heat across ${recapArc.points.length} card${recapArc.points.length === 1 ? '' : 's'} tonight`} data-testid="pause-heat-arc" data-points={recapArc.points.length}>
-                {#if recapArc.points.length > 1}
-                  <path d={recapArc.path} fill="none" stroke="var(--ember-soft)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-                {/if}
-                <circle cx={recapArc.points[recapArc.points.length - 1].x} cy={recapArc.points[recapArc.points.length - 1].y} r="3" fill="var(--ember-soft)" />
-              </svg>
-            {:else}
-              <p class="dim" data-testid="pause-empty">No cards yet.</p>
-            {/if}
-            <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left · {recapLine.skips} skip{recapLine.skips === 1 ? '' : 's'} left</p>
-            {#if recapKept.length}
-              <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
-                {#each recapKept as k (k.id)}
-                  <button
-                    type="button"
-                    class="kept-chip"
-                    class:picked={night.keeper === k.id}
-                    aria-pressed={night.keeper === k.id}
-                    onclick={() => (night.keeper === k.id ? dispatch({ type: 'KEEPER_CLEAR' }) : dispatch({ type: 'KEEPER_PICK', cardId: k.id }))}
-                  >{k.label}</button>
-                {/each}
-              </div>
-              <p class="dim keeper-line" data-testid="pause-keeper-line">
-                {#if night.keeper}
-                  Tonight's keeper: {recapKept.find((k) => k.id === night.keeper)?.label ?? 'one card'} · used for art staging only — tap it again or
-                  <button type="button" class="linklike" data-testid="pause-keeper-clear" onclick={() => dispatch({ type: 'KEEPER_CLEAR' })}>clear it</button>.
-                {:else}
-                  Tap one card above to keep it tonight · used for art staging only.
-                {/if}
-              </p>
-            {/if}
-          </div>
-          <button class="btn primary" onclick={togglePause} data-testid="pause-resume">Resume the night</button>
-        </div>
-      </div>
+      {#if lazyComp.pause}{@const PauseLazy = lazyComp.pause}<PauseLazy
+        recapArc={recapArc}
+        recapLine={recapLine}
+        recapKept={recapKept}
+        keeper={night.keeper ?? null}
+        pauseOutcomesSentences={pauseOutcomesSentences}
+        onkeeperpick={(cardId: string) => dispatch({ type: 'KEEPER_PICK', cardId })}
+        onkeeperclear={() => dispatch({ type: 'KEEPER_CLEAR' })}
+        onresume={togglePause}
+        onend={endFromPause}
+      />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
     {/if}
   </main>
 {:else if screen === 'games'}
   {#if lazyComp.games}{@const GamesHubLazy = lazyComp.games}  <GamesHubLazy
     initialRoom={bootRoom}
+    firstNight={persisted.nights.length === 0}
     onplay={(g: { id: string; seconds: number; needsReveal: boolean; players: 1 | 2 }) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={async () => {
       // A saved legacy night may be live without the new consent field. The guard
@@ -1276,16 +976,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // With no night running, the shoot round OPENS one: it begins silently (no card
       // yet) and the round's payoff card becomes the night's first card. That keeps the
       // night tally honest - the card is dealt by the reducer's own draw path.
-      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
       dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
     }}
-    onclose={() => { screen = gamesFrom === 'play' ? 'play' : 'setup'; }}
+    onclose={closeGamesHub}
     onwheel={async () => {
       // Same legacy-consent rule as Shoot: a live saved night is not proof of opt-in.
       if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the wheel OPENS one: it begins silently (no card yet)
       // so a card segment has a night to land in. Same rule as the shoot round.
-      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); lockScreen(); begin(true); persistNight(); }
+      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
@@ -1310,11 +1010,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     ontick={() => dispatch({ type: 'CLOSER_TICK' })}
     onpickcomfort={(value: 'hands' | 'shoulder' | 'close') => dispatch({ type: 'CLOSER_PICK_COMFORT', value })}
     ontap={() => dispatch({ type: 'CLOSER_TAP' })}
-    onclose={() => dispatch({ type: 'CLOSER_CLOSE' })}
+    onclose={() => {
+      const endedNight = closerState?.closing === true && closerState?.stage === 'close';
+      dispatch({ type: 'CLOSER_CLOSE' });
+      if (endedNight) void wakeLock.unlock();
+    }}
     onskip={() => dispatch({ type: 'CLOSER_SKIP' })}
-    onleave={() => { dispatch({ type: 'CLOSER_LEAVE' }); keep('game', (GAMES as unknown as { [k: string]: { name?: string } | undefined })[closerState?.game ?? '']?.name ?? closerState?.game ?? '', { rounds: closerState?.round?.rally ?? 0 }); }}
+    onleave={() => {
+      const c = closerState;
+      if (!c) return;
+      const game = c.game;
+      const wasClosing = c.closing === true;
+      const name = (GAMES as unknown as { [k: string]: { name?: string } | undefined })[game]?.name ?? game;
+      const rounds = c.round?.rally ?? 0;
+      dispatch({ type: 'CLOSER_LEAVE' });
+      if (wasClosing) { void wakeLock.unlock(); return; }
+      if (game !== 'life') keep('game', name, { rounds });
+    }}
     oncomplete={() => dispatch({ type: 'GAME_AWARD' })}
-    backlabel={nightLive() ? 'Back to the night' : 'Back to the games'}
+    onrecord={closerState.game === 'life' ? (counts: Record<string, number>) => keep('life', 'A Life', counts) : undefined}
+    backlabel={closerState.closing ? 'Finish the night' : nightLive() ? 'Back to the night' : 'Back to the games'}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'wheel' && wheelState}
   {#if lazyComp.wheel}{@const WheelLazy = lazyComp.wheel}  <WheelLazy
@@ -1344,13 +1059,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <div class="wheel-pick" data-testid="wheel-end-confirm" role="alertdialog" aria-label="End the night?">
       <p>End the night here?</p>
       <div class="wheel-pick-row">
-        <button class="btn ghost" onclick={() => (wheelEndArmed = false)} data-testid="wheel-end-no">Keep playing</button>
-        <button class="btn primary" onclick={() => { wheelEndArmed = false; end(); }} data-testid="wheel-end-yes">End it</button>
+        <button class="btn btn-ghost" onclick={() => (wheelEndArmed = false)} data-testid="wheel-end-no">Keep playing</button>
+        <button class="btn btn-primary" onclick={() => { wheelEndArmed = false; end(); }} data-testid="wheel-end-yes">End it</button>
       </div>
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null }} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null, outcomesSentences: (() => { const lastNight = persisted.nights[persisted.nights.length - 1]; if (!lastNight?.outcomesTop) return []; return formatOutcomesSentences(lastNight.outcomesTop, (id) => { const c = lookupCardFn(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }); })() }} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {/if}
 
 <style>
@@ -1386,24 +1101,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .safeword-gate p { margin: 0; color: var(--ink-dim); line-height: 1.5; }
   .sg-field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 13px; color: var(--ink-dim); }
   .sg-field input { min-height: 44px; padding: 12px 14px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font: inherit; text-align: center; }
+  /* A failed write used to be visible only inside Privacy; say it where it happens. */
+  .save-warn { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 70; margin: 0; font-size: 12px; color: var(--ember-soft); pointer-events: none; }
   .safeword-gate-fixed { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
   .safeword-gate-fixed .safeword-gate { width: min(92vw, 520px); }
-  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(10, 7, 9, 0.82); backdrop-filter: blur(18px); }
-  .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
-  .pause-card h2, .pause-card p { margin: 0; }
-  .pause-legend { font-size: 11.5px; letter-spacing: 0.04em; }
-  .pause-recap { display: flex; flex-direction: column; gap: 10px; }
-  .heat-arc { width: 100%; height: 44px; overflow: visible; }
-  .kept-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .kept-chip { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); color: var(--ink); border: 1px solid transparent; min-height: 32px; }
-  .kept-chip.picked { border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember-soft) 28%, transparent); font-weight: 700; }
-  .keeper-line { font-size: 11.5px; margin: 2px 0 0; }
-  .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
-  /* #4: the landing's two doors sit side by side; display:contents keeps the dock's flex row
-     unchanged so the primary button keeps its stretch. */
+  /* #4: the landing's doors sit side by side; display:contents keeps the dock's flex row
+     unchanged so the primary button keeps its stretch. Audit 2026-12-22: three doors
+     (Keep playing / Close together / End the night warm) must wrap at 360px, never clip. */
   .landing-dock { display: contents; }
+  .dock:has(.landing-dock) { flex-wrap: wrap; }
   .stage.stage-mode .topbar,
-  .stage.stage-mode .dock { opacity: 0.5; transition: opacity 0.3s ease; }
+  .stage.stage-mode .dock { opacity: 0.22; transition: opacity 0.3s ease; }
   .stage.stage-mode .topbar:hover,
   .stage.stage-mode .dock:hover,
   .stage.stage-mode .topbar:focus-within,
@@ -1412,8 +1120,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
-  .econ-hint { margin: 0; padding: 2px 16px 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
-  .stage-hint { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 86px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; max-width: min(88vw, 420px); }
+  .econ-hint { margin: 0 auto; padding: 3px 4px 3px 12px; font-size: var(--fs-fine); display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
+  /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
+     Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
+  .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
+  .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
+  .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
     .stage.stage-mode .cardzone :global(.card) { width: min(90vw, 1120px); }
@@ -1436,16 +1148,34 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
-  .turn-ind { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); flex: none; }
+  /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
+  .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .turn-ind { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+  .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex: none; background: currentColor; }
+  .turn-ind.a { color: var(--p1); } .turn-ind.b { color: var(--p2); }
+  /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
+     row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
+     full row at phone widths is deterministic - no width assumption can collide. */
+  @media (max-width: 420px) {
+    .turn-ind { flex: 1 1 100%; order: 9; text-align: center; white-space: normal; overflow: visible; }
+    /* The label is the widest thing in a 360px row and painted over the skips tally
+       (device 2026-12-22). Hide it VISUALLY, not with display:none - the text still
+       names the star button for assistive tech. */
+    .rel-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* Icon-only header controls on phones: the 9px labels are the clutter, not the
+       functions. aria-label/title keep every control named for screen readers. */
+    .icon-cluster .ib-lbl { display: none; }
+    .icon-cluster { gap: 4px; }
+  }
   .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
   .skips-lbl {
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--dim);
+    color: var(--ink-dim);
     margin-right: 4px;
   }
-  .skips-none { font-size: 0.6rem; color: var(--dim); }
+  .skips-none { font-size: 0.6rem; color: var(--ink-dim); }
   /* tally BARS, not dots — round glowing dots next to the card's heat meter read
      as a second intensity scale (UX-4); a count should look like a count */
   .skips i {
@@ -1455,7 +1185,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     background: var(--ember-soft);
     box-shadow: 0 0 6px rgba(255, 179, 92, 0.45);
   }
-  .tokens { display: inline-flex; gap: 6px; align-items: center; }
+  .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
   .tk {
     min-width: 22px; height: 22px; padding: 0 5px;
     display: grid; place-items: center;
@@ -1466,22 +1196,33 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .tk.a { border-color: color-mix(in srgb, var(--p1) 55%, transparent); }
   .tk.b { border-color: color-mix(in srgb, var(--p2) 55%, transparent); }
-  .tk.cur { color: var(--ink); box-shadow: 0 0 12px rgba(255, 122, 61, 0.25); }
+  .tk.cur { color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,232,188,.22); border-color: #c99a5a; }
   .tk.a.cur { background: color-mix(in srgb, var(--p1) 25%, transparent); }
   .tk.b.cur { background: color-mix(in srgb, var(--p2) 25%, transparent); }
+  /* W1 #473 request-banner economy: one slim informational line. The action lives on
+     Next ("Done"), so the banner never intercepts a control (pointer-events: none on the
+     slab; only the dismiss button opts back in). */
   .commandbanner {
     position: absolute;
-    left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
-    display: inline-flex; align-items: center; gap: 8px;
+    left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 6px;
     width: max-content; max-width: calc(100vw - 32px);
-    padding: 12px 20px; min-height: 52px;
+    max-height: 40px; padding: 6px 12px;
+    pointer-events: none;
     border-radius: var(--r-pill);
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.5), rgba(143, 29, 58, 0.5));
-    border: 1px solid var(--ember);
-    color: #ffd9a0; font-weight: 700; font-size: clamp(13px, 1.8vmin, 16px);
-    white-space: normal; text-align: center;
+    background: rgba(20, 16, 14, 0.94);
+    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+    color: #ffd9a0; font-weight: 600; font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
     z-index: 4;
   }
+  .commandbanner .cb-close {
+    pointer-events: auto;
+    position: relative; flex: 0 0 auto; width: 28px; height: 28px; margin: 0 -6px 0 0;
+    display: grid; place-items: center; border-radius: 50%;
+    background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .commandbanner .cb-close::after { content: ''; position: absolute; inset: -4px; }
   .rel {
     position: relative; /* anchor for the 44px hit area below */
     min-width: 22px; height: 22px; padding: 0 10px;
@@ -1490,7 +1231,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ember-soft);
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
-    box-shadow: 0 0 10px rgba(255, 179, 92, 0.4);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.25);
   }
   /* MEASURED 2026-11-25: the release star was a 22x22 hit target -- the control that decides who
      finishes, and the smallest target in the app. The glyph stays 22px (a 44px disc would crowd
@@ -1505,21 +1246,28 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .rel-pop {
     position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 8px; align-items: stretch;
-    padding: 14px 18px; border-radius: var(--r-pill);
-    background: var(--glass); border: 1px solid var(--ember);
-    z-index: 30; min-width: 240px;
+    padding: 14px 16px; border-radius: 22px;
+    /* Opaque panel (same recipe as .more-sheet): var(--glass) is 4.5% white and let the card
+       prompt read through the dialog (S23 audit 2026-12-22 V2). */
+    background: rgb(20, 16, 14); border: 1px solid var(--ember);
+    z-index: 30; width: min(300px, calc(100vw - 32px));
   }
+  .rel-pop .btn { white-space: nowrap; padding-inline: 14px; }
   .rel-h { margin: 0; font-size: 12px; text-align: center; }
   .icon-btn {
     margin-left: auto;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: var(--glass);
-    border: 1px solid var(--edge);
-    color: var(--ink-dim);
+    /* UX rescue 2026-12-25: the old 4.3%-white glass + dim glyphs read as faint
+       outlines on the dark navy top bar (device w09/w12). A solid dark plate and
+       bright ink make every control unmistakable without changing the layout. */
+    background: linear-gradient(180deg, #2a1912, #160d0b);
+    border: 1px solid #c99a5a;
+    color: var(--ink);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.2), 0 2px 6px rgba(0,0,0,.5);
     transition: color 0.2s ease, transform 0.2s var(--spring);
   }
   /* UX-9 (audit 2026-11-10): icon-only buttons forced glyph recognition in a dark room.
@@ -1528,14 +1276,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .ib-lbl {
     position: absolute;
     bottom: 3px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: currentColor;
     opacity: 0.85;
   }
-  .icon-btn { position: relative; width: auto; min-width: 44px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
+  .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
   .icon-btn.end { margin-left: 0; color: var(--ink-dim); }
   .icon-btn.end.armed { color: var(--ink); border-color: var(--edge-strong); }
@@ -1543,19 +1291,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .end-confirm {
     display: flex; align-items: center; gap: 10px;
     padding: 8px 10px 8px 16px; border-radius: var(--r-pill);
-    background: rgba(20, 16, 14, 0.94); border: 1px solid var(--edge-strong);
-    backdrop-filter: blur(18px);
+    background: rgb(20, 16, 14); border: 1px solid var(--edge-strong);
     font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink);
     white-space: nowrap;
     flex: 1 1 100%;
     justify-content: center;
   }
   .end-confirm .end-yes {
-    min-width: 48px; min-height: 40px; padding: 8px 14px;
+    min-width: 48px; min-height: 44px; padding: 8px 14px;
     border-radius: var(--r-pill); background: var(--ember); color: #fff; font-weight: 600;
   }
   .end-confirm .end-no {
-    min-width: 44px; height: 40px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-dim);
+    min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); color: var(--ink-dim);
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px;
   }
   /* S23 play-test defect 5 (2026-11-10): same class as defect 1, in GRID form. With
@@ -1565,7 +1312,27 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      Two-part fix, because alignment alone cannot help content that is simply too tall:
        (a) safe centring: fall back to start when the item overflows;
        (b) let the card scroll internally instead of growing the row. */
-  .cardzone { flex: 1; display: grid; place-items: safe center; min-height: 0; overflow: hidden; }
+  .cardzone { flex: 1; display: grid; place-items: safe center; min-height: 0; overflow: hidden; position: relative; }
+  /* While the release dialog is open it owns the interaction: the card scroll region must not intercept its buttons (release journey, 2026-12-22). */
+  .cardzone.rel-open { pointer-events: none; }
+  .cardzone > :global(.card) { position: relative; z-index: 1; }
+  .stack-peek {
+    /* Absolutely positioned: as a grid sibling it changed the card row's sizing and
+       pushed the speak panel 19px into overflow (card-fit journey caught it). */
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(92vw, 68vmin);
+    height: 100%;
+    max-height: 100%;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--edge);
+    background: var(--glass-strong);
+    transform: translateY(calc(10px - 10px * var(--peek))) scale(calc(0.94 + 0.05 * var(--peek)));
+    opacity: calc(0.3 + 0.5 * var(--peek));
+    pointer-events: none;
+    z-index: 0;
+  }
   .cardzone > :global(*) { max-height: 100%; }
   /* S23 play-test defect 3 (2026-11-10): quiet undo for the irreversible retire action.
      A modal would interrupt the moment (the wrong fix in this context); a 6s inline bar with a
@@ -1573,7 +1340,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      recovery control is not itself hard to hit in the dark. */
   .undobar {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(96px + env(safe-area-inset-bottom));
+    /* device-walk 2026-12-25: at bottom:96px the undo pill sat ON the card prompt (walk shot
+       p14). Transient status belongs under the topbar, never over the words you're reading. */
+    top: calc(58px + env(safe-area-inset-top));
     z-index: 40;
     display: flex; align-items: center; gap: 14px;
     padding: 12px 14px 12px 18px; border-radius: var(--r-pill);
@@ -1594,15 +1363,27 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
   .icon-cluster { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
   .topbar .icon-btn { margin-left: 0; }
-  /* #9 shipped as the pause-screen legend (.pause-legend) plus the existing aria/title: a visible
+  /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
   /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).
      The warm ending is quiet: the economy steps out, pause/mute stay. */
   .topbar.landing-econ .tokens,
   .topbar.landing-econ .skips { display: none; }
   .gamefab:active { transform: scale(0.94); }
+  .dock.glass {
+    /* Printed card-table rail (live 10/10 pass): opaque lacquered cardstock with a
+       foil rim — no frosted glass, no glowing pill. 48px+ controls unchanged. */
+    background: linear-gradient(180deg, #2a1a14, #160d0c);
+    border: 1px solid #c99a5a;
+    border-radius: 12px;
+    backdrop-filter: none;
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.18), 0 -4px 18px rgba(0,0,0,.6);
+  }
   .dock {
+    /* The card is z-index 1 inside .cardzone; without a stacking level the card
+       intercepted dock controls (a11y journey: End the night click blocked). */
     position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1624,35 +1405,38 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 8px; align-items: stretch;
     padding: 12px 14px; border-radius: 22px;
-    background: rgba(20, 16, 14, 0.96); border: 1px solid var(--edge-strong);
-    backdrop-filter: blur(18px);
-    z-index: 31; min-width: 210px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    /* Audit 2026-12-22 #22: opaque panel (no backdrop-filter — text bled through and WebView
+       compositing made it fight the banner), and phone-wide so the rows read as one sheet. */
+    background: rgb(20, 16, 14); border: 1px solid var(--edge-strong);
+    z-index: 31; width: min(92vw, 360px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   }
-  .more-sheet .btn { white-space: nowrap; width: 100%; }
-  .more-sheet .icon-btn.end { margin: 0 auto; }
+  /* Stage-level scrim: under the dock's stacking level (z-index 2 inside .stage), over the
+     card (z-index 1) and the topbar — it dims the whole screen, not the dock's rectangle. */
+  .sheet-scrim { position: fixed; inset: 0; z-index: 1; background: var(--scrim); }
+  .more-sheet .btn { white-space: nowrap; width: 100%; min-height: 48px; }
+  .more-sheet .sheet-title {
+    margin: 0 0 4px; text-align: center;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);
+  }
+  /* Audit 2026-12-22 #22: full-width labeled row (icon beside the label, never on top of it). */
+  .more-sheet .icon-btn.end {
+    width: 100%; height: 48px; min-height: 48px; margin: 2px 0 0; padding: 0 14px;
+    flex-direction: row; gap: 8px; border-radius: 999px; color: var(--ink-dim);
+    font-size: clamp(13px, 1.7vmin, 16px);
+  }
+  .more-sheet .icon-btn.end .lbl { letter-spacing: 0.02em; }
   .dock .icon-btn.more { font-size: 20px; line-height: 1; }
-  .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); }
+  .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); position: relative; z-index: 32; }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
      The undo bar makes that recoverable; this makes it LESS LIKELY in the first place.
      Destructive actions get: extra separation (a real gap, not just the dock rhythm), a divider
      rule so the boundary is visible rather than inferred, and a muted resting weight so it does
      not read as a peer of Skip. Measured target: >= 1 finger-width of clear space to its left. */
-  .dock .retire {
-    margin-left: clamp(14px, 3.2vmin, 26px);
-    position: relative;
-    opacity: 0.72;
-    font-weight: 500;
-  }
-  .dock .retire::before {
-    content: '';
-    position: absolute;
-    left: calc(-1 * clamp(7px, 1.6vmin, 13px));
-    top: 18%; bottom: 18%; width: 1px;
-    background: var(--edge-strong);
-  }
-  .dock .retire:active,
-  .dock .retire:focus-visible { opacity: 1; }
+  /* Audit 2026-12-22 #22: Never again lives in the More sheet now. The old dock-only dim
+     weight + divider leaked into the sheet through `.dock .retire` and made it look
+     disabled for no reason; the sheet renders it as an ordinary quiet row. */
+  .more-sheet .retire { opacity: 0.9; }
   .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; }
   /* small screens: ghost buttons drop their labels (icons carry the meaning) so the dock never overflows the viewport */
   @media (max-width: 560px) {
@@ -1664,15 +1448,34 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        Two prior labeled-dock builds were withdrawn on card-fit (speak budget); this
        gate decides — if card-fit/tap-targets go red, the hidden-label status quo
        stands with a third measurement behind it. */
-    .dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
-    /* 2026-12-18 (pi-main): 9px/8px is below any readable floor - 10px is the compromise the
-       card-fit gate can pay (the 12px ideal was withdrawn twice on card-fit before). */
-    .dock .btn-ghost .lbl { font-size: 10px; line-height: 1.15; letter-spacing: 0.01em; }
-    .dock .retire .lbl { font-size: 10px; }
-    .dock .btn-primary { padding: 10px 14px; }
-    /* the separation survives as a divider, not as 14px of dead space */
-    .dock .retire { margin-left: 6px; }
-    .dock .retire::before { left: -3px; }
+    /* Only DIRECT dock children (and the landing's doors): the old descendant selectors also
+       restyled the sheet's buttons into stacked micro-label columns (audit 2026-12-22 #22). */
+    .dock > .btn-ghost, .landing-dock .btn-ghost { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 8px; min-width: 44px; }
+    .dock > .btn-ghost .lbl { font-size: 11px; line-height: 1.1; letter-spacing: 0.01em; }
+    .dock > .btn-primary, .landing-dock .btn-primary { padding: 10px 14px; }
+  }
+  /* Smallest supported phone (320x568): the topbar's informational labels and the dock's Next
+     glyph yield space, never touch area. The release star becomes a real 44px target here instead
+     of relying on its pseudo-element hit area. */
+  @media (max-width: 360px) {
+    .topbar { gap: 4px; }
+    .topbar .modetag, .topbar .skips-lbl { display: none; }
+    .topbar .tokens { gap: 3px; }
+    .topbar .tk { min-width: 20px; height: 20px; padding: 0 4px; }
+    .topbar .rel { width: 44px; min-width: 44px; height: 44px; }
+    .topbar .rel::after { display: none; }
+    .dock { gap: 3px; padding: 4px; }
+    .dock .btn-primary { padding: 9px 10px; font-size: 12px; }
+    .dock .btn-primary :global(svg) { display: none; }
+  }
+  /* Landscape phones (<=480px tall): the first-night economy hint owns a full flex row, and
+     at font_scale 1.3 the wrapped topbar starved the card zone to 112px (prompt row 28px;
+     S24 device capture 2026-12-22). The hint stays in portrait; landscape trades it for card
+     height, and the stage padding/gap tighten to match. (Portrait short phones keep the hint:
+     consent-release pins its Got it control at 320x568, so the card fix lives in Card.svelte.) */
+  @media (max-height: 480px) {
+    .econ-hint { display: none; }
+    .stage { gap: 6px; padding: 8px 12px; }
   }
   .retire { color: var(--ink-dim); }
 
@@ -1694,14 +1497,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   .crown-sm { color: var(--ember); }
   .handoff-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .btn.primary {
-    background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent;
-    box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); color: #fff;
-  }
-  .btn.ghost {
-    background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
-    padding: 10px 18px; font-size: clamp(12px, 1.6vmin, 14px);
-  }
   .handoff-card h2 { font-size: clamp(26px, 4.6vmin, 44px); }
   .handoff-card p { font-size: clamp(14px, 2vmin, 18px); line-height: 1.4; max-width: 40ch; }
 </style>
