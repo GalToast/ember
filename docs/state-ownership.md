@@ -48,11 +48,14 @@ check is mutation-proven (inject one assignment → FAIL → restore → PASS).
 | `persistNight` | 11 | **correct** — serialization |
 | `begin` | 14 | **transition** — night creation from the setup choices; `START_NIGHT` exists but expects the state pre-reset, so `begin` writes the setup fields first. The honest fix is for the event to carry them. |
 | `resume` | 8 | **hydration** — restoring `seen`/`loveCounts`/`drawIndex`/`lastBombIndex`/ceiling. Legitimate as hydration, but the reducer now owns the token/turn/release triple, so this function is half one and half the other: the split is the smell, not the writes. |
-| `nextPrivate` / `finishPrivate` | 4 | **transition** — pass-the-phone. `nextPrivate` honors `dueSeed` like
-  `advanceNight` (f483d49), but the private deal still runs in the lifecycle: it calls `draw()` when no
-  seed is due instead of dispatching `PTP_NEXT` (safeword-gate hold). `finishPrivate` writes
-  `night.drawIndex`, `night.seen`, `loveCounts` (via `trackLove`) and `night.cardId` directly — the
-  remaining slice in #343. |
+| `privateDone` | 0 | **reducer-owned** — dispatches `PTP_DONE` (night-lifecycle; App `onDone={privateDone}`); no direct night writes. |
+| `nextPrivate` | 0 | **dispatcher** — `dispatch({ type: 'PTP_NEXT' })` only (night-lifecycle:131); the seeded private deal is reducer truth (#467). |
+
+`finishPrivate` no longer exists (the private deal, its seed handling and the safeword hold moved
+into the reducer, `dealPrivateCard` reducer.ts:153). The only interactive hold left is the
+level>=7 safeword gate: the drawn card is HELD in `night.gatedCard` / `night.gatedFrom` by the
+reducer and released by `SET_SAFEWORD` / `GATE_STAY_UNDER` / `GATE_ABANDON` (reducer.ts:113-172,
+486-506) — no direct writes.
 
 ## Migrating a flow (the recipe that worked four times)
 
