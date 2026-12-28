@@ -97,7 +97,7 @@
   const fmtNight = (iso: string) => {
     const d = new Date(`${iso}T00:00:00`);
     if (Number.isNaN(d.getTime())) return iso.slice(5);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
   const firstNight = $derived(history.length ? fmtNight(history[0].date) : fmtNight(new Date().toISOString().slice(0, 10)));
   const longestNight = $derived(history.length ? Math.max(...history.map((n) => n.cards)) : cards);

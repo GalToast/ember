@@ -955,7 +955,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
-            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep</span></button>
+            <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep playing</span></button>
           </div>
         {/if}
       {/if}
