@@ -27,9 +27,9 @@ export const BUDGETS = {
   // 201,027B / total CSS 200,564B at c7f8ddc. The night-end fix set's UI
   // (pause End control, opaque phone-wide More sheet + full-width END row,
   // dismissible request banner, landing "Close together") adds ~1.0KB index
-  // JS + ~0.6KB CSS over master's 199,988B / 199,966B â€” master sat 12B/34B
+  // JS + ~0.6KB CSS over master's 199,988B / 199,966B — master sat 12B/34B
   // under the old caps, so any feature lands red. New caps keep the
-  // tripwire (â‰ˆ0.5% index / â‰ˆ0.2% CSS headroom).
+  // tripwire (≈0.5% index / ≈0.2% CSS headroom).
   // Ratcheted again 2026-12-25 (W1 #473 counts honesty recipe): measured index
   // 202,040B on 595ae24 + the single canonical count primitive + visible recipe
   // (40B over the 202k cap). New cap keeps the tripwire (~0.48% headroom).
@@ -39,13 +39,13 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  indexBytesMax: 210_100, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  indexBytesMax: 209_400, // v4 card material: measured 209,014B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
-  // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
+  // ~16% headroom (was 2.1M — a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
   singleChunkBytesMax: 700_000,
   // CSS ratchet same date: measured 151,306B total CSS + ~32% headroom.
-  // First CSS budget â€” CSS previously had no ceiling at all.
+  // First CSS budget — CSS previously had no ceiling at all.
   // Ratcheted 2026-12-25 with the index bump (see above): measured 200,564B.
   // Ratcheted again 2026-12-25 (UI material polish): measured 202,559B after the
   // deterministic deck+heat material wash, velvet grain, art-less heat strip and corner
@@ -55,15 +55,7 @@ export const BUDGETS = {
 /* ratcheted 205k->206k 2026-12-25 post-rebase: night-2 visual wave CSS measured 205,761B
    (dock nav-tabs restyle + glow smudge + age-ring on top of sibling slices' 204,086B).
    Legitimate design growth; first-paint intent preserved. */
-  // Ratcheted 2026-12-27 for the probe-verified v12 10/10 card-face port: three heat-specific
-  // engraved plates, Fraunces heat weight axis, stamped-wax pips and turned corner; measured 210,067B.
-  // Ratcheted 2026-12-27 for analog craft treatment (print grain, brass pips, letterpress heat label): measured 210,714B.
-  // Ratcheted 2026-12-27 for the live 10/10 printed-cardstock pass (de-glassmorphism,
-  // foil-stamped timer ticket, printed plate mat, embossed ember beads); measured 211,383B.
-  // Ratcheted 2026-12-28 for plate enrichment (16 SVGs, asset-side) + wiring-audit fixes F1-F4
-  // (felt default stage, ink-first turn indicator, grain 0.025->0.06, foil depth band + deboss):
-  // measured 216,236B.
-  totalCssBytesMax: 218_000, // M4 material pass: measured 217,741B (was 216,700)
+  totalCssBytesMax: 208_700, // v4 hybrid + deck seal + art-frame rim/fold/motif + stamped heat pill: measured 208,656B
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
@@ -77,7 +69,7 @@ export const APK_BUDGETS = {
   /* ratcheted 320k->340k 2026-12-25 post-rebase: index js measured 332,141B (master sibling
      JS slices + night-2 wave ringStyle string). First-paint class preserved (was 329,880B at
      build 12 pre-rebase; +2.3k from wave-2). APK budget had never been re-run on master-era
-     code before build 13 â€” this is the first APK gate on the rebased tree, not a regression
+     code before build 13 — this is the first APK gate on the rebased tree, not a regression
      introduced tonight. */
   indexBytesMax: 350_000,
   totalJsBytesMax: 1_700_000,
@@ -104,7 +96,7 @@ export function measureChunks(dir = ASSETS) {
 
 export function checkBudgets(measured, budgets = BUDGETS) {
   const fails = [];
-  if (!measured) return ['dist/assets missing â€” run npm run build first'];
+  if (!measured) return ['dist/assets missing — run npm run build first'];
   if (measured.indexBytes > budgets.indexBytesMax) {
     fails.push(`index chunk ${measured.indexBytes}B exceeds budget ${budgets.indexBytesMax}B (first-paint regression)`);
   }
@@ -130,11 +122,11 @@ if (isMain) {
   const m = measureChunks();
   const fails = checkBudgets(m, budgets);
   if (m) {
-    console.log(`chunks${apk ? ' (apk)' : ''}: index ${m.indexBytes}B (budget ${budgets.indexBytesMax}) Â· total JS ${m.totalJsBytes}B (budget ${budgets.totalJsBytesMax}) Â· total CSS ${m.totalCssBytes ?? 0}B (budget ${budgets.totalCssBytesMax}) Â· largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${budgets.singleChunkBytesMax})`);
+    console.log(`chunks${apk ? ' (apk)' : ''}: index ${m.indexBytes}B (budget ${budgets.indexBytesMax}) · total JS ${m.totalJsBytes}B (budget ${budgets.totalJsBytesMax}) · total CSS ${m.totalCssBytes ?? 0}B (budget ${budgets.totalCssBytesMax}) · largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${budgets.singleChunkBytesMax})`);
     for (const s of m.files.slice(0, 3)) console.log(`  ${s.file} ${s.bytes}B`);
   }
   if (fails.length) {
-    for (const f of fails) console.error(`FAIL chunk budget â€” ${f}`);
+    for (const f of fails) console.error(`FAIL chunk budget — ${f}`);
     process.exit(1);
   }
   console.log('chunk budgets OK');
