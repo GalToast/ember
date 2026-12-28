@@ -269,10 +269,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     endArmed = false;
     if (endArmTimer) { clearTimeout(endArmTimer); endArmTimer = null; }
   }
-  // Request banner (audit 2026-12-22 #11/#22): dismissible (✕) and hidden while the More
-  // sheet is open, so it can never sit over or under the END control. A new request
-  // re-shows it (spendToken resets the flag).
+  // Request banner (audit 2026-12-22 #11/#22): dismissible (✕), hidden while the More
+  // sheet is open, and timed out on its own (#473: it is information, not a gate) so it can
+  // never sit over or under the END control. A new request re-shows it (spendToken resets).
   let bannerDismissed = $state(false);
+  // #473: spending a request is confirmed first - the token is scarce and the tap used to
+  // spend it instantly. Lives inside the More sheet, so it resets when the sheet closes.
+  let tokenConfirm = $state(false);
+  $effect(() => {
+    if (!commanding || bannerDismissed) return;
+    const t = setTimeout(() => (bannerDismissed = true), 9000);
+    return () => clearTimeout(t);
+  });
   /** audit 2026-12-22 #3: pause carries the same End control as the dock. */
   function endFromPause() { paused = false; requestEnd(); }
   let resumeAvailable = $state(loadNight());
@@ -936,16 +944,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-primary" onclick={next} data-testid="next">
           {commanding ? 'Done' : 'Next'} <Icon name="pass" />
         </button>
-        <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => (dockMoreOpen = !dockMoreOpen)} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
+        <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => { dockMoreOpen = !dockMoreOpen; tokenConfirm = false; }} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
         {#if dockMoreOpen}
           <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
             <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
                  aria-label on a role=dialog div did not reach the Android node, so the sheet
                  now has a real heading and aria-labelledby. -->
             <h2 id="dock-sheet-title" class="sheet-title">More actions</h2>
-            <button class="btn btn-ghost token" aria-label="Spend a request token" onclick={() => { dockMoreOpen = false; spendToken(); }} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
-              <Icon name="request" /> <span class="lbl">Request</span>
-            </button>
+            {#if !tokenConfirm}
+              <button class="btn btn-ghost token" aria-label="Spend a request token" onclick={() => (tokenConfirm = true)} disabled={(night.tokens?.[night.turn] ?? 0) <= 0} data-testid="token" title="spend a request token — invite them to choose the next move; skip and soften stay available">
+                <Icon name="request" /> <span class="lbl">Request</span>
+              </button>
+            {:else}
+              <div class="token-confirm" data-testid="token-confirm" role="group" aria-label="Confirm request">
+                <p>Use one request? They pick the next move. You'll have {Math.max(0, (night.tokens?.[night.turn] ?? 0) - 1)} left.</p>
+                <div class="token-confirm-row">
+                  <button class="btn btn-ghost" data-testid="token-keep" onclick={() => (tokenConfirm = false)}>Keep it</button>
+                  <button class="btn btn-primary" data-testid="token-use" onclick={() => { tokenConfirm = false; dockMoreOpen = false; spendToken(); }}>Use request</button>
+                </div>
+              </div>
+            {/if}
             <button class="btn btn-ghost retire" onclick={() => { dockMoreOpen = false; retire(); }} title="never show this card again" aria-label="Never again">
               <Icon name="ban" /> <span class="lbl">Never again</span>
             </button>
@@ -1493,6 +1511,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      card (z-index 1) and the topbar — it dims the whole screen, not the dock's rectangle. */
   .sheet-scrim { position: fixed; inset: 0; z-index: 1; background: var(--scrim); }
   .more-sheet .btn { white-space: nowrap; width: 100%; min-height: 48px; }
+  /* #473: confirm-before-spend lives in the sheet; readable sentence above two real choices. */
+  .token-confirm { display: flex; flex-direction: column; gap: 8px; }
+  .token-confirm p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-dim); text-align: center; }
+  .token-confirm-row { display: flex; gap: 8px; }
+  .token-confirm-row .btn { flex: 1; }
   .more-sheet .sheet-title {
     margin: 0 0 4px; text-align: center;
     font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);

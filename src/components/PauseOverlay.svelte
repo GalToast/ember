@@ -44,7 +44,10 @@
       {:else}
         <p class="dim" data-testid="pause-empty">No cards yet.</p>
       {/if}
-      <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} played · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left · {recapLine.skips} skip{recapLine.skips === 1 ? '' : 's'} left</p>
+      <!-- #473: skips are always available (home copy says so), so the pause ledger does not
+           print a "skips left" count that made the product look gamified. Requests stay, they
+           are the one scarce thing. -->
+      <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} played · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left</p>
       {#if recapKept.length}
         <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
           {#each recapKept as k (k.id)}
