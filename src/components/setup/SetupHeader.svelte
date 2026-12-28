@@ -191,6 +191,7 @@
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
   /* Composed return card: one ember-tinted surface instead of floating pills on a photo. */
   .resume-card {
+    margin-top: clamp(24px, 12vh, 120px);
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     width: min(92vw, 460px); max-width: 100%;
     padding: clamp(18px, 4vmin, 28px) clamp(14px, 4vw, 24px);
