@@ -167,7 +167,7 @@
   <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
 {/if}
 <style>
-  .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
@@ -192,7 +192,8 @@
      contain letterboxes instead of overflowing. */
   .art-treatment {
     position: relative;
-    overflow: hidden;
+    /* paint-only plate extension (79px) must not be clipped - and must not add layout */
+    overflow: visible;
     background: radial-gradient(120% 70% at 50% 0%,
       color-mix(in srgb, var(--tint, var(--ember)) calc(16% + var(--level, .3) * 20%), transparent), transparent 72%),
       var(--paper, #1a1216);
@@ -204,7 +205,6 @@
        The prompt scroll area yields instead — it is built to scroll. */
     flex: 0 0 auto;
     min-height: 0;
-    padding-bottom: 79px;
     display: flex;
     flex-direction: column;
     gap: 8px;
