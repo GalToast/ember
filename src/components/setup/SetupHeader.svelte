@@ -268,21 +268,10 @@
   .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   /* Direction B (2026-12-28): ruled lines, not boxes - scoped to the name fields. */
   .nfield input[type='text'] {
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--ink-dim) 45%, transparent);
-    border-radius: 0;
-    padding: 8px 2px;
-    min-height: 48px;
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: clamp(16px, 2.4vmin, 20px);
+    background: transparent; border: 0; border-bottom: 1px solid var(--edge);
+    padding: 8px 2px; min-height: 48px; font-family: var(--font-display); font-style: italic;
   }
-  .nfield input[type='text']:focus {
-    outline: none;
-    border-bottom-color: var(--ember-soft);
-    box-shadow: 0 1px 0 0 var(--ember-soft);
-  }
+  .nfield input[type='text']:focus { border-bottom-color: var(--ember-soft); }
   .plabel {
     display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
     font-size: 12.5px; font-weight: 700; letter-spacing: 0.03em;

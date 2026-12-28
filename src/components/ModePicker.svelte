@@ -148,7 +148,6 @@
   .mode.on .m-blurb { color: var(--ink-dim); }
   /* Direction B (2026-12-28): ONE accent - the per-mode temperatures are gone. */
   .mode[data-mode].on { border-color: transparent; border-bottom-color: var(--ember); box-shadow: none; }
-  .mode.on .m-check { color: var(--ember-soft); }
   .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
   /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
      (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is

@@ -351,6 +351,17 @@
 <style>
   .wrap {
     flex: 1;
+    /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
+       `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
+       even when --ink is overridden here, which is what sank the first attempt. */
+    margin: 30px 8px 74px;
+    color: var(--ink);
+    --ink: #38220f; --ink-dim: #7a5a3e;
+    --edge: rgba(140, 90, 50, 0.38);
+    --ember: #8a3a22; --ember-soft: #a4552c;
+    background: linear-gradient(180deg, #f6ecdc, #ecdec6 62%, #e4d3b7);
+    box-shadow: inset 0 0 0 1px rgba(120, 80, 50, 0.28);
+    :global(.hero-bg) { display: none; }
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
        panel, and the measurement showed the Start button pushed to y=809..863 in an
