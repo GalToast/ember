@@ -24,6 +24,7 @@
   import DeckPlate from './DeckPlate.svelte';
   import { artUrl } from '../lib/art';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
+  import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
   let { deck, cardId = '', level = 3, deckLabel = '', compact = false }: { deck: DeckId; cardId?: string; level?: number; deckLabel?: string; compact?: boolean } = $props();
   const eyebrow = $derived((deckLabel || deck).toUpperCase());
@@ -125,6 +126,7 @@
     <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
       {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
     </span>
+    {#if !stagePeek.stageMode}
     <div class="art-flip">
       <button
         type="button"
@@ -146,6 +148,7 @@
         {/each}
       </button>
     </div>
+    {/if}
     <div class="art-eyebrow" data-testid="card-art-eyebrow"><svg class="art-motif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={DECK_MOTIFS[deck] ?? (isAdultDeck ? DECK_MOTIFS.inferno : DECK_MOTIFS.spark)} /></svg>{eyebrow}</div>
     <dialog
       bind:this={stageEl}
@@ -199,12 +202,17 @@
        meta (~78px overlap on device; 22-40px reproduced headlessly), because
        the overflowing content still paints where the next sibling lands.
        The prompt scroll area yields instead — it is built to scroll. */
-    flex: 0 0 auto;
+    /* Fill the card above the absolute .sheet (removes the ~40% empty cream band,
+       P1-2) while staying within card-fit's <=60% focal-band cap. */
+    flex: 0 0 56%;
+    min-height: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
+  /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
+  .art-treatment:not(:has(.art-flip)) { height: 62%; }
   .hero-engraving { z-index: 0; opacity: calc(.34 + var(--level, .3) * .56);
     filter: invert(1) sepia(.85) saturate(1.4); }
   /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).
@@ -214,12 +222,16 @@
     mix-blend-mode: multiply; opacity: calc(.48 + var(--level, .3) * .48); }
   .art-flip {
     width: 100%;
+    flex: 1 1 auto;
     min-height: 0;
     position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
+    /* Clear the top timer/pips row (P1-2: no overlap with art frame). */
+    padding-top: 52px;
+    padding-bottom: 18px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -229,10 +241,11 @@
   .art-frame {
     position: relative;
     display: block;
-    /* Foil-matted keepsake inset: the authored engraved card face owns the full surface. */
-    height: 46%;
-    width: 68%;
-    margin-top: 6px;
+    /* Foil-matted keepsake inset seated BELOW the timer/pips row so no UI overlaps it. */
+    height: 185px;
+    width: auto;
+    max-width: 72%;
+    margin-top: 0;
     margin: 0;
     padding: 0;
     border: 2px solid #d4a45a;
@@ -254,6 +267,7 @@
     transform-style: preserve-3d;
   }
   .art-img {
+    height: 100%;
     /* max constraints (not height:100%): a replaced element with both
        max-width and max-height scales DOWN preserving natural aspect —
        the journey's real-aspect assert (card-art-treatment) measures the
@@ -272,10 +286,10 @@
   /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
   /* Printed-plate finish: genuine fractal paper tooth + warm vignette, NO digital scanlines. */
   .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"),
+    background-image: url('../textures/paper-rag.webp'),
       radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
-    background-size: 256px 256px, 100% 100%;
-    opacity: .18; mix-blend-mode: multiply; }
+    background-size: 180px 180px, 100% 100%;
+    opacity: .22; mix-blend-mode: multiply; }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }

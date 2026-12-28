@@ -423,19 +423,19 @@
       repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
     box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120,70,40,.14);
   }
-  /* Real paper tooth across the whole bone cardstock: feTurbulence fractal grain in
-     multiply, so the surface reads as printed stock instead of a flat gradient. */
-  .card.bone::before {
+  /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre map
+     in soft-light, replacing the synthetic feTurbulence SVG. */
+  .card::before {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    opacity: .14;
+    opacity: .32;
     mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-    background-size: 220px 220px;
+    background-image: url('../textures/paper-rag.webp');
+    background-size: 180px 180px;
   }
   .card.ink {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
@@ -584,12 +584,12 @@
        end. Height stays in the layout budget the old 112px ring blew (S23 defect 6).
        The texty pill form (.card.texty .timer) is unchanged. Measured by card-fit phase 2. */
     width: 100%;
-    border-radius: 999px;
+    border-radius: 2px;
     display: flex; align-items: center; justify-content: flex-end;
-    color: color-mix(in oklab, var(--ember-soft) 45%, var(--ink-dim));
-    /* device walk 2026-12-25 (S23, w09/w19): the number sat pale-on-pale over light art.
-       A tight dark scrim keeps it legible on any art without redesigning the bar. */
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.62), 0 0 8px rgb(0 0 0 / 0.35);
+    /* Stamped ink hairline, desaturated (card-fit sat <= 0.45): no glowing orange capsule. */
+    color: color-mix(in srgb, var(--bg) 62%, var(--ember-soft));
+    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    text-shadow: none;
     padding: 3px 12px;
     flex: 0 1 auto;
     min-height: 0;
@@ -602,6 +602,8 @@
      full-width hairline contract pinned by card-fit.journey.mjs. */
   .card:has(:global([data-art="staged"])) .timer {
     position: absolute;
+    /* Above .art-treatment (position:relative + cream background) - P1-2 timer visibility. */
+    z-index: 5;
     top: clamp(52px, 7.2vmin, 62px);
     right: clamp(20px, 3.8vmin, 32px);
     width: auto;
@@ -614,15 +616,22 @@
     box-shadow: none;
     /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
     background: transparent !important;
-    color: #5b4c46;
+    color: #2e2623;
+    text-shadow: 0 1px 0 rgba(255,248,232,.65);
     font-family: var(--font-display);
     font-variant: small-caps;
     letter-spacing: 0.08em;
   }
+  /* Dark art treatments (ink/velvet) need ivory letterpress instead of dark ink. */
+  .card:has(:global([data-art="staged"][data-paper="ink"])) .timer,
+  .card:has(:global([data-art="staged"][data-paper="velvet"])) .timer {
+    color: #f7e5c8;
+    text-shadow: 0 1px 3px rgba(0,0,0,.85);
+  }
   .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
-  @keyframes pulse { 50% { filter: brightness(1.5); } }
+  @keyframes pulse { 50% { opacity: 0.72; } }
   .timer-inner {
     width: auto; height: auto; border-radius: 999px;
     background: transparent;
