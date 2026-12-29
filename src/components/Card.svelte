@@ -83,6 +83,7 @@
         return {
           textOver: over(cardEl!.querySelector('.textscroll')),
           speakOver: over(cardEl!.querySelector('.speak')),
+          sheetOver: over(cardEl!.querySelector('.sheet')),
         };
       }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
       cardEl.style.setProperty('--fit', String(k));
@@ -519,7 +520,7 @@
     /* The decorative band (motif glyph / staged art) is a flex-column block; in this
        two-column grid it has no cell of its own and painted over the prompt ("Door locks"
        overlap, S21 landscape capture 2026-12-22). Landscape is text-only. */
-    .card :global(.band), .card :global(.art-treatment) { display: none; }
+    .card :global(.band) { display: none; }
     .card {
       /* width follows the long axis here: the base min(92vw, 68vmin) strangles the card to
          ~245px on a 780x360 phone (vmin is height-derived), collapsing both columns. */

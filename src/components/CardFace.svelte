@@ -98,8 +98,9 @@
     box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
   }
 
-  @media (orientation: landscape) and (max-height: 500px) { .sheet { inset: 0 0 0 auto; width: 52%; max-height: 100%; border-top: 0; border-left: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4); } }
-  .v4-head { display: flex; justify-content: center; padding-top: 2px; }
+  @media (orientation: landscape) and (max-height: 500px) { .bleed { inset: 0 52% 0 0; } .sheet { inset: 0 0 0 auto; width: 52%; max-height: 100%; border-top: 0; border-left: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4); } }
+  .sheet :global(.badge-badge), .sheet :global(header.meta) { flex: none; }
+  .v4-head { flex: none; display: flex; justify-content: center; padding-top: 2px; }
   .hairline {
     height: 1px;
     flex: none;
