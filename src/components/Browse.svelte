@@ -107,7 +107,7 @@
 
   <nav class="deckrow" data-testid="browse-decks">
     {#each ALL_DECKS as id (id)}
-      <button class="dchip" class:on={deck === id} class:adult={DECK_META[id as Exclude<DeckId, 'custom'>].adult} onclick={() => pickDeck(id)}>
+      <button class="dchip" class:on={deck === id} class:adult={DECK_META[id as Exclude<DeckId, 'custom'>].adult} aria-pressed={deck === id} onclick={() => pickDeck(id)}>
         {DECK_META[id as Exclude<DeckId, 'custom'>].name}<span class="count dim">{counts[id]}</span>
       </button>
     {/each}
@@ -147,7 +147,7 @@
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
       <Icon name="soften" /> {isSoft ? 'Back up' : 'Soften'}
     </button>
-    <button class="btn retire" class:on={isRetired} onclick={toggleRetire}>
+    <button class="btn retire" class:on={isRetired} aria-pressed={isRetired} onclick={toggleRetire}>
       <Icon name="ban" /> {isRetired ? 'Restore' : 'Never again'}
     </button>
     <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
