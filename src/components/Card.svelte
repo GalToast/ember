@@ -363,7 +363,7 @@
   {/if}
 
   {#if total > 0}
-    <div class="timer" class:done={remaining === 0} class:urgent={remaining <= 10 && remaining > 0} style={timerStyle}>
+    <div class="timer" role="timer" aria-label={remaining === 0 ? 'time up' : `${remaining} seconds left`} class:done={remaining === 0} class:urgent={remaining <= 10 && remaining > 0} style={timerStyle}>
       <div class="timer-inner">
         {#if remaining === 0}
           <span>take your time anyway</span>
