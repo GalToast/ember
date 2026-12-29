@@ -8,7 +8,7 @@ Update it at the end of any session that changes behaviour. One line per change,
 commit sha — that is all it needs to be.
 <!-- status:head=4a9d0df -->
 <!-- status:as-of=2026-12-22T16:04:31Z -->
-<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":false},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":1137,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"afterdark":141,"closer":96,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"66d1200","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":1137,"resolvable":1137,"corpus":1137,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":1137}},"tests":{"journey":74,"unit":125,"net":18,"netJourney":10}} -->
+<!-- status:counts={"generatedFrom":"scripts/count-registry.mjs","decks":{"total":1820,"byDeck":{"afterdark":{"cards":150,"adult":true},"closer":{"cards":100,"adult":false},"curious":{"cards":150,"adult":true},"extreme":{"cards":620,"adult":true},"inferno":{"cards":200,"adult":true},"mindfuck":{"cards":400,"adult":true},"slowburn":{"cards":100,"adult":true},"spark":{"cards":100,"adult":false}},"extremeArtSpec":620},"artStaged":{"present":true,"webp":1137,"byPrefix":{"EXA":50,"EXB":50,"EXC":50,"EXD":50,"EXE":50,"EXF":50,"EXG":50,"EXH":50,"EXI":50,"EXJ":50,"EXK":50,"EXL":50,"afterdark":141,"closer":96,"inferno":200,"spark":100},"registry":{"source":"docs/art-registry.json (scripts/build-art-registry.mjs)","generatedFrom":{"commit":"66d1200","corpusSrc":"C:/tmp/ember-art-full-recovery"},"totals":{"cards":1820,"staged":1137,"resolvable":1137,"corpus":1137,"stagedNotInDecks":[],"corpusNotInDecks":[]},"stagedCards":1137}},"tests":{"journey":75,"unit":125,"net":18,"netJourney":10}} -->
 
 
 ## State now — 2026-12-27 (measured, 9cbf746)
@@ -159,7 +159,7 @@ steps, 25 PASS blocks) · `npm run test:rooms` **7 suites** · `npm run qa:rooms
 - **HEAD `1b4a843`**, tree clean, pushed to `origin/ci/journey-gate` (4 branches on origin). `master` is the
   published branch: **`2ab12b8` (2026-11-19), 83 commits behind**, same package version `2.8.0`.
   `dist/` is not tracked — the live site is `deploy.yml`'s own build of master.
-- **1,400 cards across 7 decks** (spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200,
+- **Deck sizes at this snapshot** (counts have since grown; authoritative totals in the counts marker above) (spark 100, closer 100, slowburn 100, curious 150, afterdark 150, inferno 200,
   extreme 600).
 - `npm test` is **29 steps**, and on 2026-11-30 with a freshly built debug APK it is **rc=0 — all 29 green
   on Windows for the first time** (1,790 assertions across the six tally blocks, 0 failures, 0 APK errors).
@@ -199,9 +199,9 @@ Two traps worth knowing before you run anything:
 
 | # | decision | owner | state |
 |---|---|---|---|
-| 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the 600-card extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | awaiting. **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
+| 1 | **Deploy `master`** — fast-forwards 83 commits: the one-screen setup surface (vibes + heat matrix), the extreme deck, `content/games.json` (+199 lines), 4 deck edits | Fred | awaiting. **Gate verified in `.github/workflows/deploy.yml`**: job 1 = build + 19 journeys on `ubuntu-latest`; job 2 = `check` + `lint` + `npm test` + build + `deploy-pages`. So a broken bundle cannot publish — provided `npm test` is green on Linux, where `signing-verify` returns 0 after a LOUD skip (verified by reading the guard: `if (process.platform !== 'win32') { ...; return; }`) |
 | 2 | ~~R1 landing~~ **LANDED `3318929`** — vibes are the only selector, deck chips behind one 44 px disclosure, a fixed vibe renders no control at all | Fred authorized | 19/19 journey suites pass (415.6 s, exit 0) against `index-YVkthsTg.js`; measured: locked 320×568 fits (Start bottom 489, warning readable), opened 390×844 adds 50 px and still does not scroll, chip height 44 px |
-| 3 | **E (limits-first)** — needs a per-card content tag across 1,400 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
+| 3 | **E (limits-first)** — needs a per-card content tag across 1,820 cards | Fred / muse | costed in [`content-tags.md`](./content-tags.md); not started |
 | 4 | **ROLI v0.3.0 ship** | Fred | artifacts deleted (verified: not in the phone archive either); a cold Rust rebuild wants 10–15 GB against ~7 GB free |
 
 ## Landed 2026-11-28 → 11-30 (newest first)
@@ -221,7 +221,7 @@ Two traps worth knowing before you run anything:
 - `571ccc6` fix: deck text cap scoped to `extreme: 260`; `stripQuotedSpeech` stops splitting on apostrophes
 - `bda8eea` polish: nav row lost its capsule, deck chips got stack glyphs
 - `39b5f8d`, `6dbda59` feat: one-screen setup at 320×568, 360×780, 780×360 — **asserted**, not asserted-by-message
-- `6b466a9` feat: the 600-card extreme deck as its own vibe (11 wiring sites)
+- `6b466a9` feat: the extreme deck as its own vibe (11 wiring sites)
 - `dd1ab9f` fix: the edge slider mapped taps by the wrong box (visible-start selected level **3**)
 
 ## How to take a receipt that means something (2026-11-30)

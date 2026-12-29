@@ -29,7 +29,7 @@
       },
       "slowburn": {
         "cards": 100,
-        "adult": false
+        "adult": true
       },
       "spark": {
         "cards": 100,
@@ -64,7 +64,7 @@
     "registry": {
       "source": "docs/art-registry.json (scripts/build-art-registry.mjs)",
       "generatedFrom": {
-        "commit": "4fb7a83",
+        "commit": "76e7ea5",
         "corpusSrc": "C:/tmp/ember-art-full-recovery"
       },
       "totals": {
@@ -79,7 +79,7 @@
     }
   },
   "tests": {
-    "journey": 74,
+    "journey": 75,
     "unit": 125,
     "net": 18,
     "netJourney": 10
