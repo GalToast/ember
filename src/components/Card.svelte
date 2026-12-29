@@ -319,7 +319,7 @@
    */
   const texty = $derived(sizeClass === 'sm' || sizeClass === 'xs' || (shown.speak && (shown.timebox ?? 0) > 0));
   const timerStyle = $derived(
-    texty
+    true
       ? 'background: rgba(18,11,13,0.88); color: #ffe1a4; border: 1px solid rgba(255,179,92,0.55); padding: 5px 14px; width: auto; height: auto; aspect-ratio: auto; border-radius: 999px;'
       : ringStyle,
   );
