@@ -756,4 +756,5 @@
     animation: none;
     box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35);
   }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>

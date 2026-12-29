@@ -330,7 +330,7 @@
   .art-fold {
     position: absolute;
     right: 0; bottom: 0;
-    width: 26px; height: 26px;
+    width: 44px; height: 44px;
     background: linear-gradient(135deg, transparent 50%,
       color-mix(in srgb, var(--tint, var(--ember)) 62%, #ffd9a0) 50%);
     border-bottom-right-radius: 14px;
