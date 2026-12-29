@@ -112,7 +112,7 @@
     width: 62%;
     height: 62%;
     color: color-mix(in srgb, var(--tint, var(--ember)) 94%, #ffd9a0);
-    filter: drop-shadow(0 0 calc(4px + var(--heat) * 16px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
+    filter: drop-shadow(0 0 calc(2px + var(--heat) * 6px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
   }
   .plate-name {
     font-family: var(--font-display);
