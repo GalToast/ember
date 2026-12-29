@@ -58,6 +58,7 @@
     .sample { min-height: 64px; padding: 10px 18px; }
   }
   .splash {
+    background: rgba(18,11,13,.92);
     width: min(92vw, 640px);
     padding: clamp(28px, 5vmin, 56px);
     display: flex;
@@ -72,7 +73,7 @@
     font-family: var(--font-display, Georgia, serif);
     font-size: clamp(16px, 2.3vmin, 22px);
     line-height: 1.55;
-    color: var(--ink-dim);
+    color: var(--ink);
     max-width: 46ch;
   }
   p em { color: var(--ember-soft); font-style: normal; font-weight: 700; }
