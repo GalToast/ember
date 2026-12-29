@@ -121,7 +121,7 @@
     font-size: clamp(15px, 4.6vmin, 24px);
     letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 86%, #ffd9a0);
+    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 72%, #2e1608);
     padding-left: 0.3em;
   }
   .plate-foot {
