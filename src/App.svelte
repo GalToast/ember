@@ -443,6 +443,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     type CapApp = { addListener?: (e: string, cb: () => void) => void; removeAllListeners?: (e: string) => void; exitApp?: () => void };
     const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: CapApp } } }).Capacitor?.Plugins?.App;
     const onBack = () => {
+      if (gateCardNow) { stayUnderGate(); return; }
+      if (endArmed) { cancelEndArm(); return; }
+      if (dockMoreOpen) { dockMoreOpen = false; return; }
+      if (relOpen) { relOpen = false; return; }
       if (paused) { paused = false; return; }
       if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { onBackGuardPop(); return; }
       if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
