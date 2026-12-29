@@ -217,7 +217,7 @@
     .picker { grid-area: strip; width: 100%; max-width: 100%; min-width: 0; }
     .deckline { font-size: 11px; }
     .modes > .mode { padding: 5px 4px; min-width: auto; }
-    .modes > .mode .m-name { font-size: 10.5px; }
+    .modes > .mode .m-name { font-size: 11px; }
   }
   /* FRED PICK B (2026-12-26), appended LAST so source order wins over all earlier .mode /
      max-height / max-width rules: 3 full tiles + a dedicated ember '› 4th' cue, no fade,

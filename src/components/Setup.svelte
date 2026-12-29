@@ -568,7 +568,7 @@
     min-width: 17px; height: 17px; padding: 0 4px;
     display: inline-flex; align-items: center; justify-content: center;
     border-radius: 9px; background: var(--ember); color: #160b09;
-    font-size: 10px; font-weight: 800; line-height: 1;
+    font-size: 11px; font-weight: 800; line-height: 1;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   }
 
@@ -727,7 +727,7 @@
       padding-inline: 2px; justify-content: center; overflow-x: visible;
       mask-image: none; -webkit-mask-image: none; }
     .more > .browse-btn { width: 100%; min-width: 44px; flex-direction: column; gap: 2px;
-      padding: 4px 0; font-size: 9px; align-items: center; justify-content: center; }
+      padding: 4px 0; font-size: 11px; align-items: center; justify-content: center; }
     .more > .browse-btn .blbl { display: none; }
   }
 </style>

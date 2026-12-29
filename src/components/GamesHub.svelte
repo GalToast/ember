@@ -531,7 +531,7 @@
   .start-here:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .sh-mark { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--ember); }
   .sh-mark :global(.sh-motif) { width: 24px; height: 24px; }
-  .sh-label { font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
+  .sh-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
   .sh-name { flex: 1; font-weight: 650; font-size: 14px; }
   .sh-go { color: var(--ember); font-size: 16px; }
   .game {
@@ -653,20 +653,20 @@
     .hub-thread { height: 14px; margin-top: 0; }
     .hub-scroll { padding-top: 6px; padding-bottom: 6px; }
     .hub-list { gap: 8px; }
-    h3 { margin-bottom: 4px; font-size: 10px; }
+    h3 { margin-bottom: 4px; font-size: 11px; }
     .rack { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
     .game { min-height: 44px; gap: 0; }
     .game-art { height: 42px; }
     .game-art :global(.game-motif) { width: 32px; height: 32px; }
     .game-copy { padding: 4px 9px 5px; }
     .chip-name { font-size: 13.5px; }
-    .chip-meta { font-size: 10.5px; }
+    .chip-meta { font-size: 11px; }
     .chip-intro { display: none; }
     .hub-fade { height: 22px; }
     .start-here { margin-bottom: 6px; padding: 6px 10px; }
     .sh-mark { width: 18px; height: 18px; }
     .sh-mark :global(.sh-motif) { width: 18px; height: 18px; }
-    .sh-label { font-size: 9.5px; }
+    .sh-label { font-size: 11px; }
     .sh-name { font-size: 12.5px; }
     .tower-chooser { padding: 10px 14px; gap: 10px; }
     .tc-head h2 { font-size: 20px; }

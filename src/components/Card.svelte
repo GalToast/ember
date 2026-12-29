@@ -511,7 +511,7 @@
        top-right corner of the meta row instead: out of flow, no row, signal kept. */
     .card :global(div.badge-badge) {
       position: absolute; top: 7px; right: 12px;
-      padding: 2px 8px; font-size: 10px;
+      padding: 2px 8px; font-size: 11px;
     }
     /* The decorative band (motif glyph / staged art) is a flex-column block; in this
        two-column grid it has no cell of its own and painted over the prompt ("Door locks"

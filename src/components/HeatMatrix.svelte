@@ -385,7 +385,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--ink-dim, #a49bb8);
     white-space: nowrap;
     overflow: hidden;
@@ -512,7 +512,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 6px 10px;
-    font-size: 9.5px;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.42);
     letter-spacing: 0.04em;
   }
@@ -538,7 +538,7 @@
     cursor: pointer;
   }
   .mx-decks > summary::-webkit-details-marker { display: none; }
-  .mx-decks > summary::after { content: '▾'; font-size: 9px; opacity: 0.7; }
+  .mx-decks > summary::after { content: '▾'; font-size: 11px; opacity: 0.7; }
   .mx-decks[open] > summary::after { content: '▴'; }
   
   .mx-chip {
@@ -573,7 +573,7 @@
   }
   .mx-chip em {
     font-style: normal;
-    font-size: 10px;
+    font-size: 11px;
     opacity: 0.7;
   }
   .mx-chip.off {
@@ -641,7 +641,7 @@
     }
 
     .mx-name {
-      font-size: 9px;
+      font-size: 11px;
     }
     .mx-name em {
       display: none;
