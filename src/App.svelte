@@ -1421,7 +1421,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     position: absolute;
     inset: 0;
     margin: auto;
-    width: min(92vw, 68vmin);
+    width: min(92vw, 520px);
     height: 100%;
     max-height: 100%;
     border-radius: var(--r-lg);

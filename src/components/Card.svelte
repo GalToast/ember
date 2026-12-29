@@ -628,7 +628,7 @@
     color: #f7e5c8;
     text-shadow: 0 1px 3px rgba(0,0,0,.85);
   }
-  .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+  .timer-lbl { margin-right: 7px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.72; } }
