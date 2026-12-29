@@ -42,7 +42,7 @@
     inset: 0;
     z-index: 200;
     display: grid;
-    place-items: center;
+    place-items: safe center; overflow-y: auto;
     padding: 24px;
     padding-bottom: clamp(24px, 9vmin, 110px); /* optical centre, not dead centre */
     background:

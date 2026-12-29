@@ -85,7 +85,7 @@
 </div>
 
 <style>
-  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(18px); }
+  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: safe center; overflow-y: auto; padding: 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(18px); }
   .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
   .pause-card h2, .pause-card p { margin: 0; }
   .pause-actions { display: flex; flex-direction: column; gap: 10px; }
