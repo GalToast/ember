@@ -1327,7 +1327,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     display: grid; place-items: center; border-radius: 50%;
     background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer;
   }
-  .commandbanner .cb-close::after { content: ''; position: absolute; inset: -4px; }
+  .commandbanner .cb-close::after { content: ''; position: absolute; inset: -8px; }
   .rel {
     position: relative; /* anchor for the 44px hit area below */
     min-width: 22px; height: 22px; padding: 0 10px;
