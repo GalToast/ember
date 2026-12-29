@@ -444,6 +444,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: CapApp } } }).Capacitor?.Plugins?.App;
     const onBack = () => {
       if (screen === 'play' && nightLive()) paused = true;
+      else if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
     };
     capApp?.addListener?.('backButton', onBack);
