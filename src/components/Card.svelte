@@ -189,6 +189,7 @@
     if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14) {
       dragging = false;
       dx = 0;
+      onprogress?.(0);
       activePointer = null;
       return;
     }
@@ -339,7 +340,7 @@
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
-  onpointercancel={up}
+  onpointercancel={() => { dragging=false; dx=0; onprogress?.(0); }}
 >
 
 
