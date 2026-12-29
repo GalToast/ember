@@ -359,7 +359,7 @@
   />
 
   {#if safeword && shown.level >= 7 && !isSoft}
-    <div class="safeword">safe word <strong>{safeword}</strong> — say it anytime, no questions</div>
+    <div class="safeword">safe word <strong>{safeword}</strong></div>
   {/if}
 
   {#if total > 0}
