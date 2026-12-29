@@ -248,14 +248,16 @@
   import { chime, tick as tickSound, deal as dealSound, bomb as bombSound } from '../lib/audio.svelte';
   let lastTick = $state(-1);
   let lastTimebox: number | undefined;
+  let lastCardId: string | undefined;
 
   $effect(() => {
     const nextTotal = shown.timebox ?? 0;
+    const cardId = shown.id;
     const isPaused = paused;
-    if (lastTimebox === undefined) {
+    if (lastTimebox === undefined) { lastCardId = cardId;
       lastTimebox = nextTotal;
       total = nextTotal;
-    } else if (nextTotal !== lastTimebox) {
+    } else if (nextTotal !== lastTimebox || cardId !== lastCardId) { lastCardId = cardId;
       remaining = nextTotal;
       lastTick = -1;
       lastTimebox = nextTotal;

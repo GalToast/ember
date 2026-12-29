@@ -15,7 +15,7 @@
       const data: Record<string, string> = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('ember.')) data[key] = localStorage.getItem(key) ?? '';
+        if (key && (key.startsWith('ember.') || key.startsWith('ember:'))) data[key] = localStorage.getItem(key) ?? '';
       }
       const payload = {
         app: 'ember',

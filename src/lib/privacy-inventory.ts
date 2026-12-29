@@ -34,7 +34,7 @@ export function scanEmberInventory(): InventoryItem[] {
     if (typeof localStorage === 'undefined') return items;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith('ember.') || key === 'ember.diag.probe') continue;
+      if (!key || !(key.startsWith('ember.') || key.startsWith('ember:')) || key === 'ember.diag.probe') continue;
       items.push({ key, category: categorizeEmberKey(key) });
     }
   } catch {

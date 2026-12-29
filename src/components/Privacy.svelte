@@ -100,7 +100,7 @@
   async function exportAll() {
     const data = Object.fromEntries(
       Object.keys(localStorage)
-        .filter((key) => key.startsWith('ember.'))
+        .filter((key) => (key.startsWith('ember.') || key.startsWith('ember:')))
         .map((key) => [key, localStorage.getItem(key)]),
     );
     const serverRooms = [];
@@ -146,7 +146,7 @@
 
   function emberSnapshot(): Record<string, string> {
     return Object.fromEntries(
-      Object.keys(localStorage).filter((k) => k.startsWith('ember.')).map((k) => [k, localStorage.getItem(k) ?? '']),
+      Object.keys(localStorage).filter((k) => (k.startsWith('ember.') || k.startsWith('ember:'))).map((k) => [k, localStorage.getItem(k) ?? '']),
     );
   }
 
@@ -159,7 +159,7 @@
     if (typeof data !== 'object' || data === null || Array.isArray(data)) return 'no Ember data inside';
     const incoming: Record<string, string> = {};
     for (const [key, value] of Object.entries(data)) {
-      if (!key.startsWith('ember.')) return 'a key in this file is not an Ember key';
+      if (!(key.startsWith('ember.') || key.startsWith('ember:'))) return 'a key in this file is not an Ember key';
       if (value === undefined || typeof value === 'function' || typeof value === 'symbol') return `an unusable value rides in under ${key}`;
       incoming[key] = typeof value === 'string' ? value : JSON.stringify(value);
     }
@@ -278,7 +278,7 @@
       }
     }
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith('ember.')) localStorage.removeItem(key);
+      if ((key.startsWith('ember.') || key.startsWith('ember:'))) localStorage.removeItem(key);
     }
     refreshInventory();
     armed = false;
