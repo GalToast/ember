@@ -70,6 +70,7 @@
     const el = cardEl;
     if (!el) return;
     let dead = false;
+    let raf = 0;
     const over = (node: Element | null) => (node ? node.scrollHeight - node.clientHeight : 0);
     const run = () => {
       if (dead || !cardEl) return;
@@ -81,13 +82,29 @@
           textOver: over(cardEl!.querySelector('.textscroll')),
           speakOver: over(cardEl!.querySelector('.speak')),
         };
-      }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
+      }, fitFloorForHeight(window.innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
       cardEl.style.setProperty('--fit', String(k));
+      updateOverflow();
+      updateSpeakOverflow();
+    };
+    const schedule = () => {
+      if (dead || raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; run(); });
     };
     run();
     // fonts land after first paint; re-run so the fit reflects the real metrics
     document.fonts?.ready.then(() => { if (!dead) run(); });
-    return () => { dead = true; };
+    // Viewport/cardbox changes alter the vmin font caps and the fit floor; re-fit on
+    // rAF so rapid resizes coalesce into one pass instead of thrashing layout.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', schedule);
+    return () => {
+      dead = true;
+      if (raf) cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
   });
 
   const sizeClass = $derived.by(() => {
