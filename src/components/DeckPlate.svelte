@@ -71,8 +71,8 @@
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    opacity: calc(.26 + var(--heat) * .44); filter: invert(1) sepia(.85) saturate(1.3);
-    mix-blend-mode: screen; pointer-events: none; }
+    opacity: calc(.55 + var(--heat) * .35); filter: sepia(.9) saturate(1.6) brightness(.45) contrast(1.4);
+    mix-blend-mode: multiply; pointer-events: none; }
   .plate-panel {
     position: absolute;
     top: 0; left: 0; right: 0;
