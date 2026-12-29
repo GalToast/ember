@@ -162,6 +162,5 @@
   @media (prefers-reduced-motion: reduce) {
     .pip.on { animation: none; }
   }
-</style>
+.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.3);mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4}</style>
 
-<style>.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.3);mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4}</style>
