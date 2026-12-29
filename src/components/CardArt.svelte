@@ -1,3 +1,28 @@
+<script module lang="ts">
+  import { artUrl } from '../lib/art';
+
+  /* Art preload cache (2026-12-29): resolved URL + decoded bitmap, shared across
+     CardArt remounts (gate/pause/back re-key the card), so art paints on the first
+     frame instead of flashing DeckPlate then popping in. The plate only swaps to
+     art after decode() settles. Bounded: a night touches far fewer than 64 cards;
+     oldest entries evict first. */
+  const artCache = new Map<string, Promise<string | null>>();
+  export function preloadCardArt(cardId: string): Promise<string | null> {
+    const hit = artCache.get(cardId);
+    if (hit) return hit;
+    const pending = artUrl(cardId).then(async (url) => {
+      if (url && typeof Image !== 'undefined') {
+        const img = new Image();
+        img.src = url;
+        await img.decode().catch(() => undefined);
+      }
+      return url;
+    });
+    if (artCache.size >= 64) artCache.delete(artCache.keys().next().value as string);
+    artCache.set(cardId, pending);
+    return pending;
+  }
+</script>
 <script lang="ts">
   /**
    * CardArt — the card's illustration band (step 5 / visual-ambition slice 1).
@@ -22,7 +47,6 @@
    */
   import type { DeckId } from '../lib/schema';
   import DeckPlate from './DeckPlate.svelte';
-  import { artUrl } from '../lib/art';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
   import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
@@ -41,7 +65,7 @@
     let cancelled = false;
     artSrc = null;
     if (id) {
-      artUrl(id).then((u) => {
+      preloadCardArt(id).then((u) => {
         if (!cancelled) artSrc = u;
       });
     }
@@ -139,7 +163,7 @@
         onpointerup={resetTilt}
         onpointerleave={resetTilt}
       >
-        <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" />
         <!-- engraving moved to .art-treatment (full card face) -->
         <span class="art-fold" aria-hidden="true"></span>
         <span class="art-shine" aria-hidden="true"></span>

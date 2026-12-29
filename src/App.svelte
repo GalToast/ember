@@ -1261,7 +1261,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
   @media (max-width: 420px) {
-    .turn-ind { flex: 1 1 100%; order: 9; text-align: center; white-space: normal; overflow: visible; }
+    /* Declutter (2026-12-29): four stacked chrome rows -> two. Row 1: tokens + skips +
+       icons (modetag/skips label hidden, icon hit areas stay 44px); row 2: whose turn,
+       full-width so it can never paint over the tally (2026-12-22 device bug). The
+       one-time economy coach drops below both rows instead of splitting them. */
+    .topbar { gap: 8px; row-gap: 2px; }
+    .topbar .modetag, .topbar .skips-lbl { display: none; }
+    .topbar.landing-econ .modetag { display: inline; }
+    .topbar .tokens { order: 1; }
+    .topbar .skips { order: 2; }
+    .topbar .icon-cluster { order: 3; }
+    .topbar .icon-btn { min-width: 44px; width: 44px; height: 44px; padding: 0; }
+    .turn-ind { flex: 1 1 100%; order: 4; text-align: center; white-space: normal; overflow: visible; }
+    .econ-hint { order: 5; flex: 1 1 100%; justify-content: center; }
     /* The label is the widest thing in a 360px row and painted over the skips tally
        (device 2026-12-22). Hide it VISUALLY, not with display:none - the text still
        names the star button for assistive tech. */
