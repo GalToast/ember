@@ -58,7 +58,7 @@
     .sample { min-height: 64px; padding: 10px 18px; }
   }
   .splash {
-    background: rgba(18,11,13,.92);
+    background-color: #120b0d; opacity: 1; position: relative; z-index: 2;
     width: min(92vw, 640px);
     padding: clamp(28px, 5vmin, 56px);
     display: flex;
