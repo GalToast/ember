@@ -568,7 +568,7 @@
   }
 
   .safeword {
-    position: absolute; top: 10px; left: 12px; right: 120px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; background: rgba(10,6,8,.72); padding: 6px 10px; border-radius: 999px;
+    position: absolute; top: 10px; left: 12px; right: 190px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; background: rgba(10,6,8,.72); padding: 6px 10px; border-radius: 999px;
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
