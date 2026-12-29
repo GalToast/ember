@@ -11,7 +11,7 @@
 
 <style>
   .hero-bg {
-    position: absolute;
+    position: fixed;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
