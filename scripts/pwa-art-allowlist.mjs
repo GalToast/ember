@@ -10,7 +10,7 @@
  *   3. it resolves to a real card in content/decks/*.json
  *   4. its deck is non-adult (adult === false) AND in PUBLIC_PWA_DECKS
  *   5. its card level (heat) < 10
- *   6. it is not in the pixel-veto / quarantine manifest(s)
+ *   6. it is not in the committed PIXEL_VETO_IDS list or quarantine manifest(s)
  *
  * Anything else (including unregistered frames from base decks, e.g. the 64
  * slowburn vetoes) is excluded with a recorded reason. APK builds use all
@@ -25,6 +25,26 @@ export const PWA_HEAT_CEILING = 9; // heat-10 never reaches public PWA
 export const ADULT_DECKS = ['slowburn', 'afterdark', 'curious', 'inferno', 'extreme', 'mindfuck'];
 
 const QUARANTINE_DIRS = ['C:/tmp/art-quarantine-20261224-veto4', 'C:/tmp/art-quarantine-20261222'];
+
+/**
+ * Committed pixel veto (2026-12-29 full-size audit): spark/closer frames whose
+ * pixels are explicit (topless / nude-in-bed) despite passing the deck+heat
+ * rules above. The quarantine dirs are PC-local paths absent in CI, so the
+ * veto must live in the repo or the public gate silently re-admits them.
+ * APK builds are unaffected (sideload-only art keeps these frames).
+ * Remove an id only after the frame is rerolled/replaced and re-graded.
+ */
+export const PIXEL_VETO_IDS = [
+  'closer-014', // topless, heat 3
+  'closer-015', // nude-in-bed
+  'closer-018', // nude-in-bed
+  'closer-048', // nude-in-bed
+  'closer-072', // topless, heat 2
+  'spark-013', // topless, heat 2
+  'spark-041', // nude-in-bed, heat 1
+  'spark-095', // nude-in-bed
+];
+const PIXEL_VETO = new Set(PIXEL_VETO_IDS.map((id) => id.toUpperCase()));
 
 function loadQuarantinedIds() {
   const ids = new Set();
@@ -76,7 +96,8 @@ export function computePwaArtAllowlist(root = process.cwd()) {
     const upper = id.toUpperCase();
     const card = cardById.get(upper) || cardById.get('EXTREME-' + upper);
     let reason = null;
-    if (!staged.has(id)) reason = 'not in staged registry (veto/untracked)';
+    if (PIXEL_VETO.has(upper)) reason = 'pixel-veto (committed list)';
+    else if (!staged.has(id)) reason = 'not in staged registry (veto/untracked)';
     else if (quarantined.has(upper)) reason = 'pixel-veto quarantine';
     else if (!card) reason = 'no card metadata';
     else if (card.adult || ADULT_DECKS.includes(card.deck)) reason = `adult deck: ${card.deck}`;
