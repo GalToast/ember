@@ -354,7 +354,7 @@
     /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
        `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
        even when --ink is overridden here, which is what sank the first attempt. */
-    margin: 30px 8px 10px;
+    margin: 8px 8px 10px;
     color: var(--ink);
     --ink: #38220f; --ink-dim: #7a5a3e;
     --edge: rgba(140, 90, 50, 0.38);
