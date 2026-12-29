@@ -33,7 +33,7 @@
   const plateTier = $derived(lit <= 4 ? 2 : lit <= 7 ? 6 : 9);
 </script>
 
-<div class="deck-plate" class:compact data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
+<div class="deck-plate" class:compact class:dark={!['spark','closer','slowburn'].includes(deck)} data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
     <img
       class="heat-engraving"
@@ -163,3 +163,5 @@
     .pip.on { animation: none; }
   }
 </style>
+
+<style>.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.3);mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4}</style>
