@@ -124,7 +124,9 @@ export interface TradeView {
 
 interface Acc {
   rankings: Partial<Record<Seat, string[]>>;
+  rankingSeen: Partial<Record<Seat, boolean>>;
   picks: Partial<Record<Seat, string>>;
+  pickSeen: Partial<Record<Seat, boolean>>;
   published: Partial<Record<Seat, string>>;
   /** public "I have chosen" markers — the only way either phone learns the other is ready */
   ready: Partial<Record<Seat, boolean>>;
@@ -132,49 +134,104 @@ interface Acc {
   turned: Partial<Record<Seat, boolean>>;
 }
 
-export function project(events: RoomEvent[], seat: Seat): TradeView {
-  events = liveEvents(events); // events before the last reset are history, never the round
+const emptyAcc = (): Acc => ({ rankings: {}, rankingSeen: {}, picks: {}, pickSeen: {}, published: {}, ready: {}, turned: {} });
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+
+/**
+ * First valid event per seat/phase slot wins, in log order.
+ *
+ * Envelope seat is the only seat authority: a payload claiming the other seat
+ * is rejected, never reinterpreted. Only the earliest unturned round accepts
+ * events. Ranking -> ready marker -> secret pick -> publish in alternating
+ * first-revealer order -> turn page. Publish binds to the first secret pick
+ * when the full log is available (store validation); a redacted projection
+ * enforces seat/phase/order and binds its own visible pick.
+ */
+function reduceTrade(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, Acc>; accepted: Set<number> } {
+  const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
   const rounds = new Map<number, Acc>();
-  let maxRound = 0;
+  const accepted = new Set<number>();
+  const promptIds = new Set(promptsFor(0).map((p) => p.id));
+  let current = 0;
   const at = (r: number): Acc => {
     let a = rounds.get(r);
-    if (!a) {
-      a = { rankings: {}, picks: {}, published: {}, ready: {}, turned: {} };
-      rounds.set(r, a);
-    }
+    if (!a) { a = emptyAcc(); rounds.set(r, a); }
     return a;
   };
 
-  for (const e of events) {
-    const p = e.payload;
-    if (typeof p === 'string' && p === REDACTED) continue; // a hidden secret: envelope only
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    const r = typeof payload.round === 'number' ? payload.round : 0;
-    maxRound = Math.max(maxRound, r);
-    const acc = at(r);
-    if (e.type === 'secret' && Array.isArray(payload.ranking)) {
-      acc.rankings[e.seat] = payload.ranking as string[];
-    }
-    if (e.type === 'secret' && typeof payload.pick === 'string') {
-      acc.picks[e.seat] = payload.pick; // only ever our own: the store redacted theirs
-    }
-    if (e.type === 'move' && payload.pickReady === true && (e.seat === 'a' || e.seat === 'b')) {
-      acc.ready[e.seat as Seat] = true;
-    }
-      if (e.type === 'move' && payload.turned === true && (e.seat === 'a' || e.seat === 'b')) {
-        acc.turned[e.seat as Seat] = true;
+  for (const e of ordered) {
+    if (current >= ROUNDS) break;
+    if (e.seat !== 'a' && e.seat !== 'b') continue;
+    const acc = at(current);
+    const seat = e.seat;
+
+    if (e.payload === REDACTED) {
+      // Tombstones carry no round/kind. In sequence they can only be the next
+      // expected secret for that seat: ranking before ready, pick after ready.
+      if (e.type !== 'secret') continue;
+      if (!acc.rankingSeen[seat] && !acc.ready[seat]) {
+        acc.rankingSeen[seat] = true;
+        accepted.add(e.seq);
+      } else if (acc.ready[seat] && !acc.pickSeen[seat]) {
+        acc.pickSeen[seat] = true;
+        accepted.add(e.seq);
       }
-    if (e.type === 'move' && payload.published === true && typeof payload.pick === 'string' && (payload.seat === 'a' || payload.seat === 'b')) {
-      acc.published[payload.seat as Seat] = payload.pick;
+      continue;
+    }
+    if (!isRecord(e.payload) || e.payload.round !== current) continue;
+    const payload = e.payload;
+
+    if (e.type === 'secret' && 'ranking' in payload) {
+      const ranking = payload.ranking;
+      if (acc.rankingSeen[seat] || acc.ready[seat] || !Array.isArray(ranking)) continue;
+      if (ranking.length !== PROMPT_COUNT || new Set(ranking).size !== PROMPT_COUNT) continue;
+      if (!ranking.every((id) => typeof id === 'string' && promptIds.has(id))) continue;
+      acc.rankingSeen[seat] = true;
+      if (viewer === null || viewer === seat) acc.rankings[seat] = ranking as string[];
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.pickReady === true) {
+      // Own ranking is visible locally; partner ranking is a tombstone that
+      // already marked rankingSeen. Either way ready cannot precede ranking.
+      if (!acc.rankingSeen[seat] || acc.ready[seat]) continue;
+      acc.ready[seat] = true;
+      accepted.add(e.seq);
+    } else if (e.type === 'secret' && 'pick' in payload) {
+      if (!acc.ready[seat] || acc.pickSeen[seat] || typeof payload.pick !== 'string' || !promptIds.has(payload.pick)) continue;
+      acc.pickSeen[seat] = true;
+      if (viewer === null || viewer === seat) acc.picks[seat] = payload.pick;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.published === true) {
+      if (payload.seat !== undefined && payload.seat !== seat) continue;
+      if (typeof payload.pick !== 'string' || !promptIds.has(payload.pick) || acc.published[seat]) continue;
+      if (!acc.ready.a || !acc.ready.b || !acc.pickSeen.a || !acc.pickSeen.b) continue;
+      const first = firstRevealer(current);
+      if (seat !== first && !acc.published[first]) continue;
+      if (acc.picks[seat] && acc.picks[seat] !== payload.pick) continue;
+      acc.published[seat] = payload.pick;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.turned === true) {
+      if (!acc.published.a || !acc.published.b || acc.turned[seat]) continue;
+      acc.turned[seat] = true;
+      accepted.add(e.seq);
+      current += 1;
     }
   }
+  return { rounds, accepted };
+}
+
+/** Store-side check over the full (unredacted) log. */
+export function validateTradeEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
+  return reduceTrade([...events, candidate], null).accepted.has(candidate.seq);
+}
+
+export function project(events: RoomEvent[], seat: Seat): TradeView {
+  const { rounds } = reduceTrade(events, seat);
 
   const promptSet = promptsFor(0); // the same eight are shown to both, seeded from the room
   const other: Seat = seat === 'a' ? 'b' : 'a';
 
   const build = (r: number): RoundView => {
-    const a: Acc = rounds.get(r) ?? { rankings: {}, picks: {}, published: {}, ready: {}, turned: {} };
+    const a: Acc = rounds.get(r) ?? emptyAcc();
     const myRanking = a.rankings[seat] ?? [];
     // your own pick is visible to you immediately (it is your secret); the partner's only once published
     let myPick: string | null = a.published[seat] ?? a.picks[seat] ?? null;

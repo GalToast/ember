@@ -121,6 +121,11 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       // the store owns the position and the clock stamp: a phone out of the loop for two days must not have to
       // guess either. The event's `at` is ignored so loopback and the real store behave the same way.
       const at = Date.now();
+      // Lazy: validation pulls every game projection; first paint must not.
+      // Loopback is the pass-the-phone/dev store, so the chunk loads on send.
+      const { validateGameEvent } = await import('./validate.ts');
+      const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
+      if (!valid.ok) throw new Error(valid.reason);
       const out = appendAt(room, event.seat, event.type, event.payload, at, senderId);
       if (!out.ok) throw new Error(out.reason);
       rooms.set(code, out.room);

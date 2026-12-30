@@ -5,7 +5,7 @@
   // partner gets a ping. Both seats replay the same log through the same engine.
   import { onDestroy } from 'svelte';
   import {
-    appendMove,
+    acceptedRoomLog, appendMove,
     replayAsync,
     pendingTurn,
     parseLog,
@@ -136,17 +136,7 @@
         return;
       }
       notice = client.lastError ?? '';
-      const moves: AsyncLog = [];
-      const seenSeq = new Set<number>();
-      // Server seq is the only authority for order; send() appends our own event
-      // at the end of `seen` without re-sorting, so sort a copy before replay.
-      const events = [...client.events].sort((a, b) => a.seq - b.seq);
-      for (const e of events) {
-        if (seenSeq.has(e.seq)) continue; // send() + catchUp() can both record the same seq
-        seenSeq.add(e.seq);
-        const t = (e.payload as { tower?: { by: Seat; ev: TowerRoomEvent } } | null)?.tower;
-        if (t?.ev) moves.push({ seq: moves.length, by: e.seat, ev: t.ev });
-      }
+      const moves: AsyncLog = acceptedRoomLog(client.events);
       // A stale in-flight refresh (its pull was served before send() landed the
       // event) must never shrink the log: the log only grows by moves, and the
       // one legitimate rollback (send refusal) passes force=true.

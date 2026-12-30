@@ -30,7 +30,7 @@ import {
   type CascadeEvent,
   type CascadeState,
 } from '../../minigames/cascade.ts';
-import { roundOrigin, type TimedEvent } from '../beat.ts';
+import type { TimedEvent } from '../beat.ts';
 import type { GameEventType, RoomEvent, Seat } from '../room.ts';
 
 export interface CascadeSend {
@@ -100,7 +100,7 @@ const objectPayload = (p: unknown): Record<string, unknown> | null =>
 const roundOf = (e: TimedEvent): number | null => {
   const p = objectPayload(e.payload);
   if (!p) return null;
-  return typeof p.round === 'number' && Number.isFinite(p.round) ? p.round : null;
+  return typeof p.round === 'number' && Number.isInteger(p.round) && p.round >= 0 ? p.round : null;
 };
 
 function orderedEvents(events: RoomEvent[]): TimedEvent[] {
@@ -123,9 +123,19 @@ interface RoundTap {
   tappedAt: number;
 }
 
-function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number, deadline: number): RoundTap | null {
+function openFor(events: TimedEvent[], round: number): TimedEvent | null {
   for (const e of events) {
-    if (e.type !== 'move' || e.seat !== seat) continue;
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
+    const p = objectPayload(e.payload);
+    if (!p || p.kind !== 'open' || p.round !== round || !Number.isFinite(e.at)) continue;
+    return e; // first open by seq wins; taps cannot start a round
+  }
+  return null;
+}
+
+function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number, deadline: number, openSeq: number): RoundTap | null {
+  for (const e of events) {
+    if (e.type !== 'move' || e.seat !== seat || e.seq <= openSeq) continue;
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'tap' || p.round !== round) continue;
     if (p.choice !== 0 && p.choice !== 1) continue;
@@ -170,8 +180,9 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
   let needOpen = true;
 
   for (let r = 0; ; r++) {
-    const originR = roundOrigin(ordered, r, roundOf);
-    if (originR === null) {
+    const open = openFor(ordered, r);
+    const originR = open ? open.at : null;
+    if (originR === null || !open) {
       phase = 'open';
       round = r;
       event = null;
@@ -185,8 +196,8 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     const ev = nextEvent({ ...initRun(), played: r }, seed, []);
     const win = windowMs(chain);
     const deadlineR = originR + win;
-    const tapA = tapFor(ordered, r, 'a', originR, deadlineR);
-    const tapB = tapFor(ordered, r, 'b', originR, deadlineR);
+    const tapA = tapFor(ordered, r, 'a', originR, deadlineR, open.seq);
+    const tapB = tapFor(ordered, r, 'b', originR, deadlineR, open.seq);
     const both = tapA !== null && tapB !== null;
 
     round = r;
@@ -299,4 +310,21 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     needOpen,
     line: resultLine({ best } as CascadeState, []),
   };
+}
+
+
+/** Store-side check: open only the projected open round; tap only the live round, first admissible per seat. */
+export function validateCascadeEvent(events: RoomEvent[], candidate: RoomEvent, seed: number): boolean {
+  if (candidate.type !== 'move' || (candidate.seat !== 'a' && candidate.seat !== 'b')) return false;
+  const p = objectPayload(candidate.payload);
+  if (!p || typeof p.round !== 'number' || !Number.isInteger(p.round) || p.round < 0) return false;
+  const view = projectCascade(events, candidate.seat, candidate.at, seed);
+  if (p.kind === 'open') return view.phase === 'open' && view.needOpen && view.round === p.round;
+  if (p.kind !== 'tap' || view.phase !== 'run' || view.round !== p.round || view.myTap !== null) return false;
+  if (view.origin === null || view.deadline === null) return false;
+  const ordered = orderedEvents([...events, candidate]);
+  const open = openFor(ordered, p.round);
+  if (!open) return false;
+  const tap = tapFor(ordered, p.round, candidate.seat, view.origin, view.deadline, open.seq);
+  return tap !== null && tap.choice === p.choice && tap.tappedAt === p.tappedAt;
 }

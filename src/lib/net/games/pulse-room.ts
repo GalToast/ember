@@ -111,9 +111,9 @@ export function beatDeadlineFor(origin: number, beat: number): number {
   return clickAtFor(origin, beat) + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
 }
 
-function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number): number | null {
+function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number, startSeq = -1): number | null {
   for (const e of events) {
-    if (e.type !== 'move' || e.seat !== seat) continue;
+    if (e.type !== 'move' || e.seat !== seat || e.seq <= startSeq) continue;
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'tap' || p.beat !== beat) continue;
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
@@ -133,11 +133,11 @@ function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number)
  * moment can never make the beat fast, so admissibility is judged against the schedule the beat would have had
  * without it (and not retroactively against the faster deadline a landed push creates).
  */
-function pushFor(events: RoomEvent[], beat: number, windowOpen: boolean, unpushedDeadline: number): boolean {
+function pushFor(events: RoomEvent[], beat: number, windowOpen: boolean, unpushedDeadline: number, startSeq = -1): boolean {
   if (beat === 0) return false; // beat 0 is never pushed
   if (!windowOpen) return false;
   for (const e of events) {
-    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b') || e.seq <= startSeq) continue;
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'push' || p.beat !== beat) continue;
     if (!Number.isFinite(e.at) || e.at > unpushedDeadline) continue;
@@ -179,12 +179,15 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   const ordered = orderedEvents(events);
 
   let origin: number | null = null;
+  let startSeq = -1;
   for (const e of ordered) {
-    if (e.type !== 'move') continue;
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'start') continue;
     if (!Number.isFinite(e.at)) continue;
-    if (origin === null || e.at < origin) origin = e.at;
+    origin = e.at; // first start by seq wins; a later start cannot move the origin
+    startSeq = e.seq;
+    break;
   }
   if (origin === null) return introView();
 
@@ -217,13 +220,13 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     // it is the yardstick for whether a push on beat n lands in time to make it fast.
     const unpushedClick = prevClick + baseInterval;
     const unpushedDeadline = unpushedClick + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
-    const pushed = pushFor(ordered, n, streak >= 3 && !pushUsed, unpushedDeadline);
+    const pushed = pushFor(ordered, n, streak >= 3 && !pushUsed, unpushedDeadline, startSeq);
     if (pushed) pushUsed = true;
     // Beat n's click = previous click + beatMs * (n was pushed ? PUSH_INTERVAL_MULT : 1).
     const click = pushed ? prevClick + baseInterval * PUSH_INTERVAL_MULT : unpushedClick;
     const deadlineN = click + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
-    const tapA = tapFor(ordered, n, 'a', deadlineN);
-    const tapB = tapFor(ordered, n, 'b', deadlineN);
+    const tapA = tapFor(ordered, n, 'a', deadlineN, startSeq);
+    const tapB = tapFor(ordered, n, 'b', deadlineN, startSeq);
 
     beat = n;
     clickAt = click;
@@ -334,4 +337,27 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     pushUsed,
     pushed: livePushed,
   };
+}
+
+
+/** Store-side check: first start wins; tap only the pending beat/seat; push only the next beat in an open window. */
+export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
+  if (candidate.type !== 'move' || (candidate.seat !== 'a' && candidate.seat !== 'b')) return false;
+  const p = objectPayload(candidate.payload);
+  if (!p) return false;
+  const view = projectPulse(events, candidate.seat, candidate.at);
+  if (p.kind === 'start') return view.phase === 'intro' && view.needStart;
+  if (view.phase !== 'run') return false;
+  if (p.kind === 'tap') {
+    if (p.beat !== view.beat || view.myTap) return false;
+    const ordered = orderedEvents([...events, candidate]);
+    const start = ordered.find((e) => e.type === 'move' && objectPayload(e.payload)?.kind === 'start');
+    if (!start || view.clickAt === null) return false;
+    const deadline = view.clickAt + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
+    return tapFor(ordered, view.beat, candidate.seat, deadline, start.seq) === p.tappedAt;
+  }
+  if (p.kind === 'push') {
+    return p.beat === view.beat + 1 && view.pushWindow && !view.pushUsed;
+  }
+  return false;
 }

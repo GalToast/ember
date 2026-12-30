@@ -123,42 +123,101 @@ interface Acc {
   drawer: Seat;
   /** public: the drawer has committed a shape, whatever it is */
   drew?: boolean;
+  secretSeen?: boolean;
   secretStroke?: Stroke;
+  /** full-log shape used only to bind reveal; never exposed pre-reveal */
+  boundStroke?: Stroke;
   copy?: Stroke;
   band?: Band;
+  revealed?: boolean;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+const validStroke = (v: unknown): v is Stroke =>
+  Array.isArray(v) && v.length >= 2 && v.length <= 4096 &&
+  v.every((pt) => isRecord(pt) && typeof pt.x === 'number' && typeof pt.y === 'number' &&
+    Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.x >= 0 && pt.x <= 1 && pt.y >= 0 && pt.y <= 1);
+const sameStroke = (a: Stroke, b: Stroke) =>
+  a.length === b.length && a.every((pt, i) => pt.x === b[i].x && pt.y === b[i].y);
+
+/**
+ * First valid event per seat/phase slot wins. Drawer alone marks/draws/judges/
+ * reveals; copier alone copies, only after the shape commitment. A judged
+ * round may reveal late (band and reveal are separate sends), but reveal is
+ * first-wins and binds to the first secret shape on the full log. Future
+ * rounds cannot be pre-seeded before the current round is judged.
+ */
+function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, Acc>; accepted: Set<number> } {
+  const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
+  const rounds = new Map<number, Acc>();
+  const accepted = new Set<number>();
+  let current = 0;
+  const at = (r: number): Acc => {
+    let a = rounds.get(r);
+    if (!a) { a = { drawer: drawerSeat(r) }; rounds.set(r, a); }
+    return a;
+  };
+
+  for (const e of ordered) {
+    // Late reveal for an already-judged round: the only out-of-current event.
+    if (e.type === 'reveal' && isRecord(e.payload) && typeof e.payload.round === 'number') {
+      const r = e.payload.round;
+      const acc = rounds.get(r);
+      if (acc?.band && !acc.revealed && e.seat === acc.drawer && e.payload.seat === e.seat && validStroke(e.payload.stroke)) {
+        if (!acc.boundStroke || sameStroke(e.payload.stroke, acc.boundStroke)) {
+          acc.secretStroke = e.payload.stroke;
+          acc.revealed = true;
+          accepted.add(e.seq);
+          continue;
+        }
+      }
+    }
+    if (current >= ROUNDS) continue;
+    const acc = at(current);
+    const drawer = acc.drawer;
+    const copier: Seat = drawer === 'a' ? 'b' : 'a';
+
+    if (e.payload === REDACTED) {
+      if (e.type === 'secret' && e.seat === drawer && acc.drew && !acc.secretSeen) {
+        acc.secretSeen = true;
+        accepted.add(e.seq);
+      }
+      continue;
+    }
+    if (!isRecord(e.payload) || e.payload.round !== current) continue;
+    const payload = e.payload;
+
+    if (e.type === 'move' && payload.drew === true) {
+      if (e.seat !== drawer || acc.drew) continue;
+      acc.drew = true;
+      accepted.add(e.seq);
+    } else if (e.type === 'secret' && 'stroke' in payload) {
+      if (e.seat !== drawer || !acc.drew || acc.secretSeen || !validStroke(payload.stroke)) continue;
+      acc.secretSeen = true;
+      acc.boundStroke = payload.stroke;
+      if (viewer === null || viewer === drawer) acc.secretStroke = payload.stroke;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && 'stroke' in payload) {
+      if (e.seat !== copier || !acc.drew || !acc.secretSeen || acc.copy || !validStroke(payload.stroke)) continue;
+      acc.copy = payload.stroke;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && 'band' in payload) {
+      if (e.seat !== drawer || !acc.copy || acc.band || !BANDS.includes(payload.band as Band)) continue;
+      acc.band = payload.band as Band;
+      accepted.add(e.seq);
+      current += 1;
+    }
+  }
+  return { rounds, accepted };
+}
+
+/** Store-side check over the full (unredacted) log. */
+export function validateBlindDrawEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
+  return reduceBlindDraw([...events, candidate], null).accepted.has(candidate.seq);
 }
 
 export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
-  events = liveEvents(events); // events before the last reset are history, never the round
-  const rounds = new Map<number, Acc>();
-  for (const e of events) {
-    const p = e.payload;
-    if (typeof p === 'string' && p === REDACTED) continue; // the shape exists and is not ours
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    if (typeof payload.round !== 'number') continue;
-    const r = payload.round;
-    let a = rounds.get(r);
-    if (!a) {
-      a = { drawer: drawerSeat(r) };
-      rounds.set(r, a);
-    }
-    if (e.type === 'move' && payload.drew === true) {
-      a.drew = true;
-    }
-    if (e.type === 'secret' && Array.isArray(payload.stroke)) {
-      a.secretStroke = payload.stroke as Stroke; // only ever our own
-    }
-    if (e.type === 'move' && Array.isArray(payload.stroke)) {
-      a.copy = payload.stroke as Stroke;
-    }
-    if (e.type === 'move' && typeof payload.band === 'string') {
-      a.band = payload.band as Band;
-    }
-    if (e.type === 'reveal' && Array.isArray(payload.stroke)) {
-      a.secretStroke = payload.stroke as Stroke; // published by the reveal
-    }
-  }
+  const { rounds } = reduceBlindDraw(events, seat);
 
   const build = (r: number): RoundView => {
     const a = rounds.get(r) ?? { drawer: drawerSeat(r) };

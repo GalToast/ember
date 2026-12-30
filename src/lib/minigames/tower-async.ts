@@ -143,3 +143,28 @@ export function asyncLogKey(roomCode: string): string {
 }
 
 export { applyEvent };
+
+
+/**
+ * Project room events into the accepted tower log: envelope seat is authority,
+ * payload.by must match it, and every move must pass appendMove against the
+ * accepted prefix. Forged/out-of-phase/duplicate moves are dropped, so a bad
+ * event cannot poison replay or burn a turn.
+ */
+export function acceptedRoomLog(
+  events: readonly { seq: number; seat: Seat; type: string; payload: unknown }[],
+): AsyncLog {
+  let log: AsyncLog = [];
+  const seenSeq = new Set<number>();
+  for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
+    if (seenSeq.has(e.seq)) continue;
+    seenSeq.add(e.seq);
+    if (e.type === 'reset') { log = []; continue; }
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
+    const tower = (e.payload as { tower?: { by?: unknown; ev?: TowerRoomEvent } } | null)?.tower;
+    if (!tower?.ev || tower.by !== e.seat) continue;
+    const out = appendMove(log, e.seat, tower.ev);
+    if (out.ok) log = out.log;
+  }
+  return log;
+}

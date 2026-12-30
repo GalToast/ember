@@ -29,11 +29,11 @@ check('tapSend carries choice and store time', tapSend(1, 1, 999).payload.choice
 // ---- round origin is the earliest store stamp -----------------------------------------
 const dupOpens = [open(1, 'a', 0, 1000), open(2, 'b', 0, 950)];
 v = projectCascade(dupOpens, 'a', 1100, seed);
-check('origin is min store at across duplicate opens', v.origin === 950, v.origin);
+check('origin is first open by seq across duplicate opens', v.origin === 1000, v.origin);
 check('origin exists so no open is needed', v.needOpen === false);
 check('round is open for play', v.phase === 'run', v.phase);
-check('deadline is origin plus the act window', v.deadline === 950 + windowMs(0), v.deadline);
-const deadline0 = 950 + windowMs(0);
+check('deadline is origin plus the act window', v.deadline === 1000 + windowMs(0), v.deadline);
+const deadline0 = 1000 + windowMs(0);
 
 // ---- tap validity ---------------------------------------------------------------------
 let vEarly = projectCascade([open(1, 'a', 0, 1000), tap(2, 'a', 0, 0, 950 - 121, 1000)], 'a', 1500, seed);

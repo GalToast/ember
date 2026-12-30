@@ -112,7 +112,7 @@
       const last = view.round.guesses[view.round.guesses.length - 1];
       const spot = view.round.point;
       if (!last || !spot) return;
-      const send = adjudicate(view.roundIndex, spot, last.point);
+      const send = adjudicate(view.roundIndex, spot, last.point, view.round.difficulty);
       await sendOrThrow(send);
     });
 

@@ -13,7 +13,7 @@
  * Events, in the order they happen:
  *   secret { round, difficulty, point }   the hider's spot — never sent to the seeker
  *   move   { round, guess }               the seeker's tap, public
- *   move   { round, band, distance }      the hider's adjudication, public (distance is coarse on purpose)
+ *   move   { round, band }                the hider's adjudication, public (no distance: it triangulates)
  *   reveal { round }                      the end of a round: the point becomes public
  *
  * Pure: no DOM, no transport, no clock.
@@ -30,7 +30,7 @@ import {
   type Difficulty,
   type Point,
 } from '../../minigames/hot-cold.ts';
-import { REDACTED, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface Send {
   type: GameEventType;
@@ -64,9 +64,10 @@ export function sendGuess(roundIndex: number, guess: Point): Send {
  * The hider's answer. Only the BAND and a coarse distance travel — never a vector to the spot, which would let a
  * seeker triangulate after three guesses and end the round by arithmetic instead of by reading the warmth.
  */
-export function adjudicate(roundIndex: number, point: Point, guess: Point): Send {
+export function adjudicate(roundIndex: number, point: Point, guess: Point, difficulty?: Difficulty | null): Send {
   const d = distance(point, guess);
-  return { type: 'move', payload: { round: roundIndex, band: bandFor(d), distance: Math.round(d * 100) / 100 } };
+  // Band only: an exact/coarse distance is triangulatable across guesses.
+  return { type: 'move', payload: { round: roundIndex, band: d <= radiusFor(difficulty) ? 'found' : bandFor(d) } };
 }
 
 /**
@@ -108,65 +109,112 @@ export interface HotColdView {
 interface Acc {
   hider: Seat;
   difficulty?: Difficulty;
+  secretSeen?: boolean;
   point?: Point;
+  secretPoint?: Point;
   guesses: { point: Point; band?: string; distance?: number }[];
   revealed?: boolean;
 }
 
-function accFor(map: Map<number, Acc>, roundIndex: number): Acc {
-  let a = map.get(roundIndex);
-  if (!a) {
-    a = { hider: hiderSeat(roundIndex), guesses: [] };
-    map.set(roundIndex, a);
-  }
-  return a;
-}
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+const validPoint = (v: unknown): v is Point =>
+  isRecord(v) && typeof v.x === 'number' && typeof v.y === 'number' &&
+  Number.isFinite(v.x) && Number.isFinite(v.y) && v.x >= 0 && v.x <= 1 && v.y >= 0 && v.y <= 1;
+const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
+const BAND_WORDS = new Set(['found', 'hot', 'warm', 'cool', 'cold', 'freezing']);
 
-export function project(events: RoomEvent[], seat: Seat): HotColdView {
+/**
+ * First valid event per seat/phase slot wins. Only the earliest unfinished
+ * round accepts events, so future rounds cannot be pre-seeded. The hider alone
+ * sets difficulty/spot/band/reveal; the seeker alone guesses, and only while
+ * the previous guess has been answered. Reveal binds to the first secret.
+ * Store validation runs this over the full log, where band truth can also be
+ * recomputed from the secret spot; a redacted projection enforces the same
+ * seat/phase/order rules on the envelopes it can see.
+ */
+function reduceHotCold(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, Acc>; accepted: Set<number> } {
+  const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
   const rounds = new Map<number, Acc>();
-  let maxRound = 0;
+  const accepted = new Set<number>();
+  let current = 0;
+  const accFor = (r: number): Acc => {
+    let a = rounds.get(r);
+    if (!a) { a = { hider: hiderSeat(r), guesses: [] }; rounds.set(r, a); }
+    return a;
+  };
+  const roundDone = (a: Acc) =>
+    Boolean(a.revealed && (a.guesses.some((g) => g.band === 'found') || a.guesses.length >= MAX_TAPS));
 
-  for (const e of events) {
-    const p = e.payload;
-    if (typeof p === 'string' && p === REDACTED) {
-      if (e.type === 'secret') {
-        // the spot exists and is not ours: note the round so the flow advances without leaking anything
-        accFor(rounds, 0);
+  for (const e of ordered) {
+    if (current >= ROUNDS) break;
+    const acc = accFor(current);
+    const hider = acc.hider;
+    const seeker: Seat = hider === 'a' ? 'b' : 'a';
+    const found = acc.guesses.some((g) => g.band === 'found');
+    const exhausted = acc.guesses.length >= MAX_TAPS && acc.guesses.every((g) => g.band);
+
+    if (e.payload === REDACTED) {
+      if (e.type === 'secret' && e.seat === hider && acc.difficulty && !acc.secretSeen) {
+        acc.secretSeen = true;
+        accepted.add(e.seq);
       }
       continue;
     }
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    const r = typeof payload.round === 'number' ? payload.round : 0;
-    maxRound = Math.max(maxRound, r);
-    const acc = accFor(rounds, r);
+    if (!isRecord(e.payload) || e.payload.round !== current) continue;
+    const payload = e.payload;
 
-    if (payload.difficulty) acc.difficulty = payload.difficulty as Difficulty;
-    if (e.type === 'secret' && payload.point && typeof payload.point === 'object') {
-      // only ever present for the hider: the store redacted it for everyone else
-      acc.point = payload.point as Point;
-    }
-    if (e.type === 'move' && payload.guess && typeof payload.guess === 'object') {
-      acc.guesses.push({ point: payload.guess as Point });
-    }
-    if (e.type === 'move' && typeof payload.band === 'string') {
-      // attach the band to the most recent unanswered guess
-      const last = [...acc.guesses].reverse().find((g) => !g.band);
-      if (last) {
-        last.band = payload.band;
-        if (typeof payload.distance === 'number') last.distance = payload.distance;
+    if (e.type === 'move' && 'difficulty' in payload) {
+      if (e.seat !== hider || acc.difficulty || !DIFFICULTIES.some((d) => d.id === payload.difficulty)) continue;
+      acc.difficulty = payload.difficulty as Difficulty;
+      accepted.add(e.seq);
+    } else if (e.type === 'secret' && 'point' in payload) {
+      if (e.seat !== hider || !acc.difficulty || acc.secretSeen || !validPoint(payload.point)) continue;
+      acc.secretSeen = true;
+      acc.secretPoint = payload.point;
+      if (viewer === null || viewer === hider) acc.point = payload.point;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && 'guess' in payload) {
+      if (e.seat !== seeker || !acc.secretSeen || found || exhausted || acc.revealed) continue;
+      if (acc.guesses.length >= MAX_TAPS || acc.guesses.some((g) => !g.band) || !validPoint(payload.guess)) continue;
+      acc.guesses.push({ point: payload.guess });
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && 'band' in payload) {
+      const last = acc.guesses[acc.guesses.length - 1];
+      if (e.seat !== hider || !last || last.band || typeof payload.band !== 'string' || !BAND_WORDS.has(payload.band)) continue;
+      if (acc.secretPoint) {
+        const d = distance(acc.secretPoint, last.point);
+        const truth = d <= radiusFor(acc.difficulty) ? 'found' : bandFor(d);
+        if (payload.band !== truth) continue;
       }
-    }
-    if (e.type === 'reveal') {
+      last.band = payload.band;
+      accepted.add(e.seq);
+    } else if (e.type === 'reveal') {
+      if (e.seat !== hider || payload.seat !== e.seat || acc.revealed || !(found || exhausted)) continue;
+      if (!validPoint(payload.point)) continue;
+      if (acc.secretPoint && !samePoint(payload.point, acc.secretPoint)) continue;
+      acc.point = payload.point;
       acc.revealed = true;
-      if (payload.point && typeof payload.point === 'object') acc.point = payload.point as Point;
+      accepted.add(e.seq);
+    } else {
+      continue;
     }
+    if (roundDone(acc)) current += 1;
   }
+  return { rounds, accepted };
+}
+
+/** Store-side check over the full (unredacted) log. */
+export function validateHotColdEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
+  return reduceHotCold([...events, candidate], null).accepted.has(candidate.seq);
+}
+
+export function project(events: RoomEvent[], seat: Seat): HotColdView {
+  const { rounds } = reduceHotCold(events, seat);
 
   const build = (r: number): RoundView => {
     const a = rounds.get(r) ?? { hider: hiderSeat(r), guesses: [] };
     const radius = radiusFor(a.difficulty);
-    const found = a.guesses.some((g) => g.band === 'found' || (a.point && distance(a.point, g.point) <= radius));
+    const found = a.guesses.some((g) => g.band === 'found' || (a.revealed && a.point && distance(a.point, g.point) <= radius));
     return {
       index: r,
       hider: a.hider,

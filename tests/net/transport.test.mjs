@@ -139,23 +139,25 @@ check('storeUrl merges base query with path query', storeUrl('https://store.exam
   await t5.join(code5, 'b', B);
   const a5 = new RoomClient(t5, code5, 'a', A);
   const b5 = new RoomClient(t5, code5, 'b', B);
-  await a5.send('secret', { round: 0, target: 'first' });
-  await b5.send('move', { round: 0, guess: 1 });
-  await a5.send('reveal', { seat: 'a', round: 0, target: 'first' });
+  const target = { heat: 8, pace: 2, closeness: 4 };
+  await a5.send('move', { round: 0, given: { heat: 8, pace: 2 } });
+  await a5.send('secret', { round: 0, target });
+  await b5.send('move', { round: 0, guess: target });
+  await a5.send('reveal', { seat: 'a', round: 0, target });
   await b5.catchUp();
   const storedCursor = b5.position.cursor;
-  check('cursor persisted at the head', storedCursor === 3, b5.position);
+  check('cursor persisted at the head', storedCursor === 4, b5.position);
   // reopen: new client, stored cursor, empty seen
   const reopened = new RoomClient(t5, code5, 'b', B, storedCursor);
   const fresh = await reopened.catchUp();
-  check('reopen replays the full history into the local view', reopened.events.length === 3, reopened.events);
+  check('reopen replays the full history into the local view', reopened.events.length === 4, reopened.events);
   check('replayed history is not reported as fresh news', fresh.length === 0, fresh);
   check('reopened client knows both seats are taken', reopened.bothSeated === true);
-  // new move after reopen is fresh, exactly once
-  await a5.send('secret', { round: 2, target: 'second-secret' });
+  // new move after reopen is fresh, exactly once (round 1: B is psychic)
+  await b5.send('move', { round: 1, given: { heat: 3, pace: 3 } });
   const news5 = await reopened.catchUp();
-  check('post-reopen news arrives once, still redacted', news5.length === 1 && news5[0].payload === '[hidden]', news5);
-  check('history plus news, no duplicates', reopened.events.length === 4, reopened.events.map((e) => e.seq));
+  check('post-reopen news arrives once', news5.length === 1 && news5[0].payload.given.heat === 3, news5);
+  check('history plus news, no duplicates', reopened.events.length === 5, reopened.events.map((e) => e.seq));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

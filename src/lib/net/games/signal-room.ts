@@ -16,6 +16,8 @@
  * else's job, so the flow is testable without either phone existing.
  */
 import {
+  DIALS,
+  DIAL_ORDER,
   PROMPTS,
   ROUNDS,
   promptIndexFor,
@@ -26,7 +28,7 @@ import {
   type Readings,
   type SignalRound,
 } from '../../minigames/signal.ts';
-import { REDACTED, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface SignalSend {
   type: GameEventType;
@@ -92,61 +94,109 @@ export interface SignalView {
 
 interface RoundState {
   given?: Partial<Record<Dial, number>>;
-  /** visible target: own secret, or any secret once revealed */
+  /** a secret envelope has landed in phase, whether or not this seat may read it */
+  secretSeen?: boolean;
+  /** visible target: own secret, or the bound reveal payload */
   target?: Readings;
+  /** full-log target used only to bind the reveal; never exposed by project() */
+  secretTarget?: Readings;
   guess?: Readings;
+  revealed?: boolean;
 }
 
-export function project(events: RoomEvent[], seat: Seat): SignalView {
-  const revealed = new Set<number>(); // per ROUND: psychics repeat (a,b,a,b), per-seat deadlocked round 3
-  const rounds = new Map<number, RoundState>();
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+const validDialValue = (d: Dial, v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= DIALS[d].min && v <= DIALS[d].max;
+const validReadings = (v: unknown): v is Readings =>
+  isRecord(v) && DIAL_ORDER.every((d) => validDialValue(d, v[d]));
+const validGiven = (round: number, v: unknown): v is Partial<Record<Dial, number>> => {
+  if (!isRecord(v)) return false;
+  const hints = hintsForRound(round);
+  return Object.keys(v).length === hints.length && hints.every((d) => validDialValue(d, v[d]));
+};
+const sameReadings = (a: Readings, b: Readings) => DIAL_ORDER.every((d) => a[d] === b[d]);
 
+/**
+ * Accept events in log order, first valid event per phase slot wins.
+ *
+ * The envelope seat is authority; payload seat claims never are. A round cannot
+ * be pre-seeded: only the earliest unfinished round accepts events. Reveal is
+ * bound to the first secret and to the public given dials. In a redacted
+ * projection the guesser cannot compare reveal-to-secret locally (the secret
+ * is a tombstone), so the store validator runs this same reducer over the
+ * full log before append; projection still enforces seat/phase/first-wins and
+ * given-binding on whatever log it is handed.
+ */
+function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, RoundState>; revealed: Set<number>; accepted: Set<number> } {
+  const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
+  const rounds = new Map<number, RoundState>();
+  const revealed = new Set<number>();
+  const accepted = new Set<number>();
+  let current = 0;
   const at = (r: number): RoundState => {
     let s = rounds.get(r);
-    if (!s) {
-      s = {};
-      rounds.set(r, s);
-    }
+    if (!s) { s = {}; rounds.set(r, s); }
     return s;
   };
 
-  for (const e of events) {
-    const p = e.payload;
-    if (typeof p === 'string' && p === REDACTED) {
-      // a hidden secret: the envelope is all we get, and all we need — "they have set something"
-      continue;
-    }
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    const r = typeof payload.round === 'number' ? payload.round : null;
-    if (r === null) {
-      // round-less reveal: ignore (cannot attribute to a round)
-      continue;
-    }
+  for (const e of ordered) {
+    if (current >= ROUNDS) break;
+    const psychic = psychicSeat(current);
+    const guesser: Seat = psychic === 'a' ? 'b' : 'a';
+    const state = at(current);
 
-    if (e.type === 'move' && payload.given && typeof payload.given === 'object') {
-      at(r).given = payload.given as Partial<Record<Dial, number>>;
-    } else if (e.type === 'move' && payload.guess && typeof payload.guess === 'object') {
-      at(r).guess = payload.guess as Readings;
-    } else if (e.type === 'secret' && payload.target && typeof payload.target === 'object') {
-      if (e.seat === seat) at(r).target = payload.target as Readings;
-    } else if (e.type === 'reveal') {
-      revealed.add(r);
-      if (payload.target && typeof payload.target === 'object' && e.type === 'reveal') {
-        at(r).target = payload.target as Readings;
+    if (e.payload === REDACTED) {
+      // A tombstone proves a secret exists only in the exact slot expecting one.
+      if (e.type === 'secret' && e.seat === psychic && state.given && !state.secretSeen) {
+        state.secretSeen = true;
+        accepted.add(e.seq);
       }
+      continue;
     }
-  }
+    if (!isRecord(e.payload)) continue;
+    const payload = e.payload;
+    if (payload.round !== current) continue;
 
-  // second pass: a revealed seat's targets become visible, and every complete round scores the same way on both
-  for (const e of events) {
-    const p = e.payload;
-    if (!p || typeof p !== 'object') continue;
-    const payload = p as Record<string, unknown>;
-    if (e.type === 'secret' && payload.target && typeof payload.round === 'number') {
-      if (revealed.has(payload.round)) at(payload.round).target = payload.target as Readings;
+    if (e.type === 'move' && 'given' in payload) {
+      if (e.seat !== psychic || state.given || !validGiven(current, payload.given)) continue;
+      state.given = payload.given;
+      accepted.add(e.seq);
+    } else if (e.type === 'secret' && 'target' in payload) {
+      const target = payload.target;
+      if (e.seat !== psychic || !state.given || state.secretSeen || !validReadings(target)) continue;
+      if (!hintsForRound(current).every((d) => target[d] === state.given?.[d])) continue;
+      state.secretSeen = true;
+      state.secretTarget = target;
+      if (viewer === null || viewer === psychic) state.target = target;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && 'guess' in payload) {
+      const guess = payload.guess;
+      if (e.seat !== guesser || !state.given || !state.secretSeen || state.guess || !validReadings(guess)) continue;
+      if (!hintsForRound(current).every((d) => guess[d] === state.given?.[d])) continue;
+      state.guess = guess;
+      accepted.add(e.seq);
+    } else if (e.type === 'reveal') {
+      const target = payload.target;
+      if (e.seat !== psychic || payload.seat !== e.seat || !state.guess || state.revealed || !validReadings(target)) continue;
+      if (!hintsForRound(current).every((d) => target[d] === state.given?.[d])) continue;
+      if (state.secretTarget && !sameReadings(target, state.secretTarget)) continue;
+      state.target = target;
+      state.revealed = true;
+      revealed.add(current);
+      accepted.add(e.seq);
+      current += 1;
     }
   }
+  return { rounds, revealed, accepted };
+}
+
+/** Store-side check: would this candidate be the first valid event for its seat/phase slot? */
+export function validateSignalEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
+  return reduceSignal([...events, candidate], null).accepted.has(candidate.seq);
+}
+
+export function project(events: RoomEvent[], seat: Seat): SignalView {
+  const { rounds, revealed } = reduceSignal(events, seat);
 
   const filled: SignalRound[] = [];
   let points = 0;

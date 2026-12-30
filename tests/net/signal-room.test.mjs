@@ -115,7 +115,7 @@ check('the reveal event itself carries the meaning', Boolean(revealEvent) && rev
 check('the secret itself is still a tombstone on their phone', rawB.includes('[hidden]'), rawB.slice(0, 200));
 
 // ---- rounds 2 and 3: psychics repeat, reveals are per-round (deadlock regression) ----
-for (const [round, psychic, guesser, target] of [[2, pa, pb, R(6, 6, 6)], [3, pb, pa, R(2, 8, 3)]]) {
+for (const [round, psychic, guesser, target] of [[2, pa, pb, R(6, 5, 5)], [3, pb, pa, R(2, 5, 3)]]) {
   for (const send of openRound(round, target)) await psychic.send(send.type, send.payload);
   await sync();
   await guesser.send(...Object.values(setGuess(round, target)));

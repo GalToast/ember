@@ -145,8 +145,8 @@ async function makeClient() {
   const events = [
     { seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin },
     { seq: 2, seat: 'a', type: 'move', payload: { beat: 0, kind: 'tap', tappedAt: 1750 }, at: 1800 },
-    { seq: 3, seat: 'b', type: 'move', payload: { beat: 1, kind: 'tap', tappedAt: click1 }, at: 1900 },
-    { seq: 4, seat: 'a', type: 'move', payload: { beat: 1, kind: 'tap', tappedAt: click1 }, at: 1910 },
+    { seq: 3, seat: 'b', type: 'move', payload: { beat: 1, kind: 'tap', tappedAt: click1 }, at: click1 + 10 },
+    { seq: 4, seat: 'a', type: 'move', payload: { beat: 1, kind: 'tap', tappedAt: click1 }, at: click1 + 20 },
   ];
   const now = 3000;
   const viewA = projectPulse(events, 'a', now);

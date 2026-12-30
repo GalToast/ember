@@ -28,6 +28,7 @@ import {
   since,
   bothSeated,
 } from '../src/lib/net/room.ts';
+import { validateGameEvent } from '../src/lib/net/validate.ts';
 
 // 8891: the port every doc, Dockerfile, README and test expects (npm run rooms
 // used to default to 8791 here while docs said 8891 — the quickstart failed
@@ -492,6 +493,8 @@ const server = createServer(async (req, res) => {
       // the store assigns both the position AND the clock stamp: a phone's `at` is its own clock and cannot be trusted
       // as the shared beat. Every event carries the store's receipt time so both phones compute the same origin.
       const at = Date.now();
+      const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
+      if (!valid.ok) return json(res, 409, { error: valid.reason, expectedSeq: room.log.length });
       const out = appendAt(room, event.seat, event.type, event.payload, at, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
       rooms.set(code, out.room);
