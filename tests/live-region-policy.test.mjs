@@ -26,6 +26,7 @@ const ALLOWLIST = new Set([
   'src/components/BlindDrawRoom.svelte',
   'src/components/Browse.svelte',
   'src/components/CascadeRoom.svelte',
+  'src/components/Celebration.svelte', // finale-share result announcement
   'src/components/Closer.svelte',
   'src/components/CustomDeck.svelte',
   'src/components/GamesHub.svelte',

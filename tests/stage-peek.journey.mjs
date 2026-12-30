@@ -51,7 +51,7 @@ async function tapStage(page, expects = 'shown') {
   await page.waitForFunction((mode) => {
     const d = document.querySelector('[data-testid="dock"]');
     const o = d ? parseFloat(getComputedStyle(d).opacity) : -1;
-    return mode === 'shown' ? o > 0.9 : o < 0.5;
+    return mode === 'shown' ? o > 0.9 : o <= 0.1;
   }, expects, { timeout: 5000 }).catch(() => {});
   return true;
 }
@@ -80,7 +80,7 @@ async function tapStage(page, expects = 'shown') {
   // enter stage mode via the topbar toggle
   await page.getByRole('button', { name: 'Fullscreen' }).click();
   await page.waitForFunction(() => document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
-  await page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o < 0.5; }, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o <= 0.1; }, null, { timeout: 5000 }).catch(() => {});
   let s = await stageState(page);
   check('stage mode entered', s.stageMode, JSON.stringify(s));
   check('chrome faded in stage mode', s.dockOpacity <= 0.1, `opacity=${s.dockOpacity}`);

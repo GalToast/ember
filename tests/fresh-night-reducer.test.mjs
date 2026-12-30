@@ -117,7 +117,7 @@ async function main() {
 
   // App begin delegates initialization instead of assigning night fields directly.
   const lifecycle = await readFile(path.join(ROOT, 'src/lib/engine/night-lifecycle.svelte.ts'), 'utf8');
-  const begin = /function begin\(silent = false\) \{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
+  const begin = /function begin\(silent = false(?:, snap\?: StartSnapshot)?\) \{([\s\S]*?)\n    \}/.exec(lifecycle)?.[1] ?? '';
   ok('App begin dispatches START_NIGHT payload', begin.includes("type: 'START_NIGHT'") && begin.includes('silent,') && begin.includes('seeds: nextSeeds') && begin.includes('seen: nextSeen'), begin.slice(0, 240));
   ok('App begin has no direct night seen initialization', !begin.includes('night.seen ='));
   ok('App begin has no direct night token initialization', !begin.includes('night.tokens ='));

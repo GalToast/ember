@@ -93,15 +93,13 @@ try {
     // against the store) and auto-opens itself into 'run'. "Mounted at intro" is the 'open' stage.
     const firstPhase = (await page.getByTestId('cascade-room').getAttribute('data-phase')) ?? '';
     check('a fresh Cascade room starts on its opening stage', firstPhase === 'open' || firstPhase === 'run', firstPhase);
-    await page
-      .waitForFunction(
-        () => ['run', 'beat'].includes(document.querySelector('[data-testid="cascade-room"]')?.getAttribute('data-phase') || ''),
-        null,
-        { timeout: 15000 },
-      )
-      .catch(() => {});
-    check('the Cascade room auto-opens its first round into a playable state',
-      ['run', 'beat'].includes((await page.getByTestId('cascade-room').getAttribute('data-phase') ?? '')));
+    // Both-seated gate: a lone creator must NOT burn the first round — the room
+    // stays on 'open' with waiting copy until the partner joins (two-phone
+    // auto-open is covered by the net suites).
+    await page.getByTestId('cascade-room-waiting').waitFor({ timeout: 15000 }).catch(() => {});
+    check('a lone Cascade room waits for the partner instead of auto-opening',
+      (await page.getByTestId('cascade-room').getAttribute('data-phase')) === 'open' &&
+      /waiting for them to join/.test((await page.getByTestId('cascade-room-waiting').textContent().catch(() => '')) || ''));
     check('a fresh Cascade tally reads empty (chain 0)',
       /chain 0/.test((await page.getByTestId('cascade-room-chain').textContent()) || '') &&
       /thread 3/.test((await page.getByTestId('cascade-room-thread').textContent()) || ''));
