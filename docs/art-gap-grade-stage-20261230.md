@@ -6,24 +6,24 @@ All 259 graded visually from labeled contact sheets (keeper bar: grade >=7, no p
 no broken anatomy/headless/floating-icon defects).
 
 ## Result
-- Keepers staged: 195 (mean grade 7.60)
-- Reroll (candidates exist, none keeper-clean): 64
+- Keepers staged: 194 (mean grade 7.60; 195 graded keeper, afterdark-073 unstaged — ratified 2026-12-24 quarantine veto)
+- Reroll (candidates exist, none keeper-clean): 65 (incl. quarantined afterdark-073)
 - No render exists yet: 146
-- Staged total now: 1610/1,820; remaining gap 210
+- Staged total now: 1609/1,820; remaining gap 211 (corpus still holds 1610 files incl. quarantined afterdark-073 — registry regen from corpus would re-add it until the corpus file is quarantined on PC)
 - Keepers copied as 512px webp q80 to PC corpus `C:/tmp/ember-art-full-recovery` and
   `C:/tmp/art-combined-1800` (both 1,610 frames); receipt `C:/tmp/art-gap-stage-receipt.json`.
 - closer-095 (only PWA-eligible keeper) also landed in `public/art/` + manifest (189 allowed).
   All other keepers are adult-deck art: sideload APK only, never public PWA.
 
 ## Keepers by deck
-- afterdark (6): afterdark-009, afterdark-073, afterdark-089, afterdark-095, afterdark-105, afterdark-138
+- afterdark (5): afterdark-009, afterdark-089, afterdark-095, afterdark-105, afterdark-138
 - closer (1): closer-095
 - curious (16): curious-001, curious-005, curious-007, curious-008, curious-009, curious-010, curious-012, curious-013, curious-015, curious-016, curious-017, curious-018, curious-019, curious-020, curious-023, curious-024
 - mindfuck (155): mindfuck-002, mindfuck-006, mindfuck-013, mindfuck-014, mindfuck-015, mindfuck-016, mindfuck-017, mindfuck-018, mindfuck-019, mindfuck-022, mindfuck-024, mindfuck-027, mindfuck-029, mindfuck-037, mindfuck-042, mindfuck-054, mindfuck-055, mindfuck-060, mindfuck-064, mindfuck-066, mindfuck-071, mindfuck-075, mindfuck-079, mindfuck-081, mindfuck-082, mindfuck-084, mindfuck-087, mindfuck-088, mindfuck-089, mindfuck-091, mindfuck-092, mindfuck-095, mindfuck-101, mindfuck-103, mindfuck-105, mindfuck-107, mindfuck-111, mindfuck-112, mindfuck-114, mindfuck-119, mindfuck-122, mindfuck-123, mindfuck-124, mindfuck-127, mindfuck-128, mindfuck-129, mindfuck-130, mindfuck-131, mindfuck-135, mindfuck-140, mindfuck-142, mindfuck-143, mindfuck-144, mindfuck-149, mindfuck-151, mindfuck-155, mindfuck-157, mindfuck-159, mindfuck-160, mindfuck-161, mindfuck-162, mindfuck-163, mindfuck-164, mindfuck-165, mindfuck-167, mindfuck-170, mindfuck-174, mindfuck-175, mindfuck-176, mindfuck-177, mindfuck-181, mindfuck-182, mindfuck-184, mindfuck-185, mindfuck-186, mindfuck-190, mindfuck-194, mindfuck-195, mindfuck-196, mindfuck-201, mindfuck-202, mindfuck-204, mindfuck-207, mindfuck-208, mindfuck-209, mindfuck-213, mindfuck-215, mindfuck-216, mindfuck-217, mindfuck-219, mindfuck-227, mindfuck-229, mindfuck-232, mindfuck-235, mindfuck-241, mindfuck-244, mindfuck-245, mindfuck-249, mindfuck-255, mindfuck-257, mindfuck-260, mindfuck-262, mindfuck-267, mindfuck-270, mindfuck-275, mindfuck-277, mindfuck-279, mindfuck-283, mindfuck-284, mindfuck-286, mindfuck-287, mindfuck-290, mindfuck-291, mindfuck-292, mindfuck-293, mindfuck-295, mindfuck-298, mindfuck-299, mindfuck-300, mindfuck-302, mindfuck-303, mindfuck-304, mindfuck-307, mindfuck-308, mindfuck-310, mindfuck-311, mindfuck-313, mindfuck-318, mindfuck-319, mindfuck-324, mindfuck-325, mindfuck-333, mindfuck-334, mindfuck-335, mindfuck-336, mindfuck-341, mindfuck-342, mindfuck-343, mindfuck-345, mindfuck-346, mindfuck-348, mindfuck-354, mindfuck-358, mindfuck-360, mindfuck-363, mindfuck-371, mindfuck-373, mindfuck-376, mindfuck-377, mindfuck-379, mindfuck-381, mindfuck-383, mindfuck-386, mindfuck-389, mindfuck-400
 - slowburn (17): slowburn-003, slowburn-011, slowburn-012, slowburn-020, slowburn-032, slowburn-034, slowburn-035, slowburn-038, slowburn-041, slowburn-042, slowburn-044, slowburn-050, slowburn-057, slowburn-059, slowburn-062, slowburn-065, slowburn-074
 
-## Reroll list (64)
-- afterdark (5): afterdark-010, afterdark-075, afterdark-092, afterdark-128, afterdark-130
+## Reroll list (65)
+- afterdark (6): afterdark-010, afterdark-073, afterdark-075, afterdark-092, afterdark-128, afterdark-130
 - closer (3): closer-073, closer-085, closer-094
 - curious (8): curious-002, curious-003, curious-004, curious-006, curious-011, curious-014, curious-021, curious-022
 - inferno (2): inferno-117, inferno-134

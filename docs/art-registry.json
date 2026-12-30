@@ -5,8 +5,8 @@
  },
  "totals": {
   "cards": 1820,
-  "staged": 1610,
-  "resolvable": 1610,
+  "staged": 1609,
+  "resolvable": 1609,
   "corpus": 1610,
   "stagedNotInDecks": [],
   "corpusNotInDecks": []
@@ -2545,7 +2545,6 @@
   "afterdark-070",
   "afterdark-071",
   "afterdark-072",
-  "afterdark-073",
   "afterdark-074",
   "afterdark-076",
   "afterdark-077",

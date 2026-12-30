@@ -608,10 +608,10 @@
   .game-art :global(.game-motif) { transition: transform 0.38s var(--spring-pop); }
   .game:active .game-art :global(.game-motif) { transform: scale(0.92); transition-duration: 0.08s; }
   .start-here { transition: transform 0.38s var(--spring-pop), border-color 0.25s ease, box-shadow 0.3s ease; }
-  @media (hover: hover) { .start-here:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -8px rgba(255, 122, 61, 0.65); } }
+  @media (hover: hover) { .start-here:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--ember) 65%, transparent); } }
   .start-here:active { transform: scale(0.97, 0.94); transition-duration: 0.08s; }
   .tower-modes button { transition: transform 0.38s var(--spring-pop), border-color 0.25s ease, box-shadow 0.3s ease; }
-  @media (hover: hover) { .tower-modes button:hover { transform: translateY(-2px); box-shadow: 0 10px 26px -10px rgba(255, 122, 61, 0.6); } }
+  @media (hover: hover) { .tower-modes button:hover { transform: translateY(-2px); box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--ember) 60%, transparent); } }
   .tower-modes button:active { transform: scale(0.96, 0.94); transition-duration: 0.08s; }
   .chip-name { font-family: var(--font-display); font-weight: 600; font-size: clamp(15px, 2vmin, 17px); line-height: 1.15; }
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }

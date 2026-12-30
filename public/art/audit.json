@@ -1,8 +1,8 @@
 {
   "totals": {
-    "files": 1610,
+    "files": 1609,
     "allowed": 189,
-    "excluded": 1421
+    "excluded": 1420
   },
   "countsByDeckHeat": {
     "closer|heat 2": 84,
@@ -12,7 +12,7 @@
   },
   "excludedCounts": {
     "adult deck: extreme": 600,
-    "adult deck: afterdark": 145,
+    "adult deck: afterdark": 144,
     "adult deck: inferno": 198,
     "adult deck: mindfuck": 354,
     "adult deck: slowburn": 100,
