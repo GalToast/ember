@@ -218,8 +218,15 @@ export function advance(
     // thread. A pair that always plays safe can never regain a thread, which is what makes bold the right call
     // when you believe you are both going to take it.
     const bold = state.current.stakes[a] === 'bold';
-    chain += bold ? 2 : 1;
-    if (bold) thread = Math.min(START_THREAD, thread + 1);
+    // ANTI-CONVENTION: matching on the SAME side as the previous match holds the chain
+    // where it is and restores no thread. "Always press left" is a convention, not a
+    // read of your partner — it must not reach GOAL_CHAIN. Reading the event (and
+    // switching sides when the right answer switches) is what grows the chain.
+    const repeatSide = state.lastBeat?.matched === true && state.lastBeat.a === a;
+    if (!repeatSide) {
+      chain += bold ? 2 : 1;
+      if (bold) thread = Math.min(START_THREAD, thread + 1);
+    }
   } else {
     chain = 0;
     if (a !== null && b !== null) {

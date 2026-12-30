@@ -19,11 +19,11 @@ await t.join(code, 'a', 'dev-a');
 await t.join(code, 'b', 'dev-b');
 const sync = async () => { await A.catchUp(); await B.catchUp(); };
 
-const rankA = ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08'];
+const rankA = ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p08', 'p07']; // a real ranking, not the dealt order (echo-priced)
 const rankB = ['p08', 'p07', 'p06', 'p05', 'p04', 'p03', 'p02', 'p01'];
 
 check('the first revealer alternates', firstRevealer(0) === 'a' && firstRevealer(1) === 'b');
-check('your own ordering is your value list', pointsFor(rankA, 'p01') === 8 && pointsFor(rankA, 'p08') === 1, [pointsFor(rankA, 'p01'), pointsFor(rankA, 'p08')]);
+check('your own ordering is your value list', pointsFor(rankA, 'p01') === 8 && pointsFor(rankA, 'p07') === 1, [pointsFor(rankA, 'p01'), pointsFor(rankA, 'p07')]);
 
 // ---- both rank privately ---------------------------------------------------------------
 let va = project(A.events, 'a');

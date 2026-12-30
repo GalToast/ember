@@ -1242,8 +1242,17 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
     outcome = 'aligned';
     const o = ev.options[a];
     for (const r of RESOURCES) res[r] += o.effects[r] ?? 0;
-    res.closeness += 1;
-    res.friction -= 1;
+    // ANTI-CONVENTION: aligning on the SAME side as the previous aligned chapter is
+    // habit, not closeness — no closeness bonus, and friction rises instead of
+    // falling. Always pressing the first option used to keep friction pinned at
+    // zero for 300/300 seeds: a life nobody actually chose, ending together.
+    const prevAligned = [...state.decisions].reverse().find((d) => d.outcome === 'aligned');
+    if (prevAligned && prevAligned.a === a) {
+      res.friction += 1;
+    } else {
+      res.closeness += 1;
+      res.friction -= 1;
+    }
     line = `You both chose "${o.label.toLowerCase()}".`;
   } else if (a !== null && b !== null) {
     outcome = 'split';

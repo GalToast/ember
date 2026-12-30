@@ -55,12 +55,13 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   check('the goal is a chain of eight', GOAL_CHAIN === 8);
   // build a chain by matching bold options, which pay two
   let s = begin(initRun(), 3);
-  const boldEvent = EVENTS.find((e) => e.stakes[0] === 'bold');
-  s = { ...s, current: boldEvent };
+  const boldLeft = EVENTS.find((e) => e.stakes[0] === 'bold');
+  const boldRight = EVENTS.find((e) => e.stakes[1] === 'bold');
   let guard = 0;
   while (s.chain < GOAL_CHAIN && guard++ < 12) {
-    s = step({ ...s, current: boldEvent }, 0, 0, 3);
-    s = { ...s, current: boldEvent };
+    // honest bold reads alternate sides as the events do; same-side repeats hold (below)
+    const side = guard % 2 === 1 ? 0 : 1;
+    s = step({ ...s, current: side === 0 ? boldLeft : boldRight }, side, side, 3);
   }
   check('matching bold options reaches the goal in four beats', s.chain >= GOAL_CHAIN, s.chain);
   check('and the run is won, not merely tallying', s.won === true, { won: s.won, chain: s.chain });
@@ -191,6 +192,15 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   const one = begin(initRun(), 23);
   const two = begin(initRun(), 23);
   check('the same seed deals the same event', one.current?.id === two.current?.id);
+}
+
+
+// ---- anti-convention: always pressing the same side cannot win --------------------------
+{
+  let s = begin(initRun(), 3);
+  let guard = 0;
+  while (s.phase !== 'result' && guard++ < 40) s = step(s, 0, 0, 3);
+  check('always option 0 never reaches the goal', s.won !== true && s.best < GOAL_CHAIN, { best: s.best, won: s.won });
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -23,7 +23,7 @@ import {
   promptIndexFor,
   hiddenForRound,
   hintsForRound,
-  scoreDial,
+  scoreDialFor,
   type Dial,
   type Readings,
   type SignalRound,
@@ -205,7 +205,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
     const score: Partial<Record<Dial, number>> = {};
     if (s.target && s.guess) {
       for (const d of hiddenForRound(r)) {
-        score[d] = scoreDial(s.target[d], s.guess[d]);
+        score[d] = scoreDialFor(d, s.target[d], s.guess[d]);
         points += score[d] ?? 0;
       }
     }

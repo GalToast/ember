@@ -205,6 +205,17 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   check('the same roles for the same round', psychicFor(2) === psychicFor(2));
 }
 
+
+// ---- anti-convention: touching nothing scores under the goal -----------------------------
+{
+  let s = beginSignal(initSignal(0), 0);
+  for (let r = 0; r < ROUNDS; r++) {
+    s = commitGuess(passVeil(commitPsychic(s))); // both drafts left at neutral
+    s = nextRound(s, 0);
+  }
+  check('all-neutral play scores 6, under GOAL', goalPoints(s) === 6 && !won(s), goalPoints(s));
+}
+
 console.log(`
 ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

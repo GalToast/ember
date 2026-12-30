@@ -186,8 +186,7 @@ export function commitGuess(state: SignalState): SignalState {
   if (!round.target) return state;
   const scored: Partial<Record<Dial, number>> = {};
   for (const d of hiddenForRound(i)) {
-    const delta = Math.abs(round.target[d] - state.draft[d]);
-    scored[d] = delta === 0 ? 3 : delta === 1 ? 2 : 0;
+    scored[d] = scoreDialFor(d, round.target[d], state.draft[d]);
   }
   const rounds = state.rounds.slice();
   rounds[i] = { ...round, guess: state.draft, score: scored };
@@ -212,6 +211,19 @@ export function nextRound(state: SignalState, seed = 0): SignalState {
 export function scoreDial(target: number, guess: number): number {
   const delta = Math.abs(target - guess);
   return delta === 0 ? 3 : delta === 1 ? 2 : 0;
+}
+
+/**
+ * ANTI-CONVENTION pricing: landing exactly on NEUTRAL is worth 1, not 3. Neutral is
+ * where both drafts start, so a pair that touches nothing — psychic commits the
+ * untouched dials, guesser commits the untouched dials — used to score a perfect
+ * 18/18 without either person meaning or reading anything. A neutral exact is a
+ * convention, priced like one: six hidden dials x 1 = 6, under GOAL. Meaning
+ * something off-centre and being read there still pays full.
+ */
+export function scoreDialFor(dial: Dial, target: number, guess: number): number {
+  if (target === guess && target === mid(dial)) return 1;
+  return scoreDial(target, guess);
 }
 
 export interface Run {

@@ -95,6 +95,25 @@ export function rankPoints(order: PromptId[] | null, promptId: PromptId): number
   return i < 0 ? 0 : DEAL_SIZE - i;
 }
 
+/**
+ * ANTI-CONVENTION: what a settled prompt pays each side. If both rankings are
+ * IDENTICAL, the pick pays one less to each (min 1) — the echo discount. Doing
+ * nothing ranks both sides in deal order, which is identical every round and used
+ * to bank 3+3 x3 = 9/9, a perfect win for never deciding anything. Identical
+ * rankings now bank at most 2+2 x3 = 6, under EACH_GOAL. Sharing a top pick while
+ * actually disagreeing underneath still pays full — that is a real read.
+ */
+export function settledPoints(round: Round, promptId: PromptId): { a: number; b: number } {
+  const echo =
+    round.a !== null && round.b !== null && round.a.length === round.b.length &&
+    round.a.every((id, i) => id === round.b![i]);
+  const cut = echo ? 1 : 0;
+  return {
+    a: Math.max(1, rankPoints(round.a, promptId) - cut),
+    b: Math.max(1, rankPoints(round.b, promptId) - cut),
+  };
+}
+
 export interface Round {
   deal: PromptId[];
   /** player one's order, most wanted first */
@@ -237,7 +256,7 @@ export function openNegotiation(state: TradeState): TradeState {
     const rounds = state.rounds.slice();
     const r = rounds[state.roundIndex];
     const pick = r.a![0];
-    rounds[state.roundIndex] = { ...r, pick, outcome: 'free', scored: { a: rankPoints(r.a, pick), b: rankPoints(r.b, pick) } };
+    rounds[state.roundIndex] = { ...r, pick, outcome: 'free', scored: settledPoints(r, pick) };
     return { ...state, phase: 'play', rounds };
   }
   const rounds = state.rounds.slice();
@@ -304,7 +323,7 @@ export function settle(state: TradeState, promptId: PromptId, seat: 0 | 1 = 0): 
       pick: promptId,
       outcome: 'agreed',
       proposal: null,
-      scored: { a: rankPoints(round.a, promptId), b: rankPoints(round.b, promptId) },
+      scored: settledPoints(round, promptId),
     };
     return { ...state, phase: 'play', rounds };
   }

@@ -176,7 +176,10 @@ export function addCompliment(state: RallyState, text: string, call: Heat): Rall
   if (state.phase !== 'run' || state.outcome !== 'running' || state.mode !== 'write') return state;
   if (call !== 1 && call !== 2 && call !== 3) return state;
   const trimmed = text.trim();
-  if (trimmed.split(/\s+/).filter(Boolean).length < RALLY_MIN_WORDS) return state;
+  const words = trimmed.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+  // A compliment needs a detail: at least RALLY_MIN_WORDS DISTINCT words —
+  // "good good good" is one word wearing a trench coat.
+  if (new Set(words).size < RALLY_MIN_WORDS) return state;
   return {
     ...state,
     mode: 'pass',
@@ -205,8 +208,13 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
   const pending = state.pending;
   const ratedBy = otherSeat(pending.by);
   if (heat === 3 && state.scorchingLeft[ratedBy] <= 0) return state;
-  const bonus = pending.call === heat;
-  const points = heat + (bonus ? 1 : 0);
+  // ANTI-CONVENTION: a line whose word-set repeats an earlier rated line is priced
+  // as an echo — 1 point, no call bonus, whatever heat it is given. Copy-pasting
+  // the same three gibberish words and calling/ rating hot used to farm 3 a line.
+  const wordSet = (t: string) => [...new Set(t.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean))].sort().join(' ');
+  const echo = state.compliments.some((c) => wordSet(c.text) === wordSet(pending.text));
+  const bonus = !echo && pending.call === heat;
+  const points = echo ? 1 : heat + (bonus ? 1 : 0);
   const compliment: Compliment = { ...pending, heat, bonus, ratedBy };
   const compliments = [...state.compliments, compliment];
   const score = state.score + points;

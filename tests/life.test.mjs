@@ -47,8 +47,9 @@ const playOut = (seed, policy) => {
         // private picks in due order: first chooser alternates by chapter
         const first = chooserFor(s);
         const second = first === 'a' ? 'b' : 'a';
-        s = tapLife(s, first, 0);
-        s = tapLife(s, second, policy === 'split' ? 1 : 0);
+        const side = policy === 'varied' ? s.chapter % 2 : 0;
+        s = tapLife(s, first, side);
+        s = tapLife(s, second, policy === 'split' ? 1 : side);
         s = resolveChapter(s, seed);
       }
     } else s = nextChapter(s, seed);
@@ -153,7 +154,7 @@ check('every event offers exactly two options', EVENTS.every((e) => e.options.le
   // somewhere in a set of seeds, the J-curve must take at least one life after 66
   const taken = [];
   for (let seed = 0; seed < 40; seed++) {
-    const s = playOut(seed, 'same');
+    const s = playOut(seed, 'varied');
     if (s.ending === 'story-end') taken.push({ seed, age: s.age });
   }
   check('the J-curve takes some lives before the last chapter', taken.length > 0, taken.slice(0, 3));
@@ -331,6 +332,14 @@ function TENSE_COUNT() {
   }
   check('the event decks are all reachable across seeds', ids.size >= 8, ids.size);
   check('the same chapter and seed always deal the same event', eventFor(3, 2).id === eventFor(3, 2).id);
+}
+
+
+// ---- anti-convention: always the first option does not end together ----------------------
+{
+  let together = 0;
+  for (let seed = 0; seed < 40; seed++) if (playOut(seed, 'same').ending === 'together') together++;
+  check('always option 0 rarely/never ends together', together === 0, together);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -291,8 +291,12 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     if (a !== null && b !== null && a === b) {
       agreed = { ...agreed, [ev.category]: agreed[ev.category] + 1 };
       const bold = ev.stakes[a] === 'bold';
-      chain += bold ? 2 : 1;
-      if (bold) thread = Math.min(START_THREAD, thread + 1);
+      // Anti-convention (mirrors cascade.ts): same-side repeat match holds the chain.
+      const repeatSide = lastBeat?.matched === true && lastBeat.a === a;
+      if (!repeatSide) {
+        chain += bold ? 2 : 1;
+        if (bold) thread = Math.min(START_THREAD, thread + 1);
+      }
     } else {
       chain = 0;
       thread -= 1;

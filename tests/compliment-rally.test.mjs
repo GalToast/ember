@@ -151,8 +151,9 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
 {
   let s = beginRally(initRally(5));
   // Two called scorching (4 each, both tokens spent) + two called hot (3 each) = 14.
-  for (const heat of [3, 3, 2, 2]) {
-    s = addCompliment(s, 'a specific lovely detail', heat);
+  const lines = ['your laugh undoes me', 'hands always finding mine', 'that look across rooms', 'you remember every small thing'];
+  for (const [i, heat] of [3, 3, 2, 2].entries()) {
+    s = addCompliment(s, lines[i], heat);
     s = rateCompliment(confirmPass(s), heat);
   }
   check('called ratings reach 14 (4+4+3+3)', s.score === 14, s.score);
@@ -257,6 +258,18 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
     f = rateCompliment(confirmPass(f), 3);
   }
   check('the "x" + scorching farm scores nothing', f.score === 0 && f.compliments.length === 0, { score: f.score });
+}
+
+
+// ---- anti-convention: the same line repeated is priced as an echo -------------------------
+{
+  let s = beginRally(initRally());
+  for (let i = 0; i < 5; i++) {
+    s = addCompliment(s, 'aaa bbb ccc', 2);
+    s = rateCompliment(confirmPass(s), 2);
+  }
+  check('repeated gibberish line farms only echo points', s.score === 3 + 1 + 1 + 1 + 1 && s.outcome !== 'won', s.score);
+  check('one word repeated is not a compliment', addCompliment(beginRally(initRally()), 'good good good', 2).pending === null);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

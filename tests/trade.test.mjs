@@ -220,6 +220,7 @@ const check = (name, ok, detail) => {
   g = commitRank(g);
   g = passVeil(g);
   g = rank(g, d[0], 0);
+  g = rank(g, d[2], 1); // same top, genuinely different underneath
   g = commitRank(g);
   g = openNegotiation(g);
   check('a shared top pick scores 3 and 3', g.rounds[0].scored?.a === 3 && g.rounds[0].scored?.b === 3, g.rounds[0].scored);
@@ -304,6 +305,17 @@ const check = (name, ok, detail) => {
   check('random picks rarely win', random < 0.25, random);
   check('always taking one partner\'s top pick usually loses', sacrifice < 0.5, sacrifice);
   check('honest compromise usually wins', compromise > 0.75, compromise);
+}
+
+
+// ---- anti-convention: ranking nothing (deal order both sides) cannot win -----------------
+{
+  let g = beginTrade(initTrade(), 7);
+  for (let r = 0; r < ROUNDS; r++) {
+    g = commitRank(g); g = passVeil(g); g = commitRank(g); g = openNegotiation(g); g = playRound(g);
+  }
+  const p = goalProgress(g);
+  check('deal-order rankings bank 6 each, under the goal', p.a === 6 && p.b === 6 && !p.hit, p);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

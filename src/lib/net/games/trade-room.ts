@@ -243,7 +243,12 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
       myPick,
       theirPick,
       outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : null,
-      myValue: agreed && myPick ? pointsFor(myRanking, myPick) : null,
+      // Anti-convention: submitting the dealt order untouched is priced down 3 —
+      // rankings are private, so each phone discounts its own echo locally.
+      myValue:
+        agreed && myPick
+          ? Math.max(1, pointsFor(myRanking, myPick) - (myRanking.every((id, i) => id === promptSet[i]?.id) && myRanking.length === promptSet.length ? 3 : 0))
+          : null,
       theirValue: null, // their ranking never crossed the wire, so their value is unknowable — and nobody needs it
     };
   };
