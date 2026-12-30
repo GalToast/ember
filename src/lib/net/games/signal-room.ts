@@ -29,6 +29,9 @@ import {
   type SignalRound,
 } from '../../minigames/signal.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { PAYOFF_CLAIM_AFTER_MS, claimDue, claimForfeitSend } from './payoff-claim.ts';
+
+export { PAYOFF_CLAIM_AFTER_MS };
 
 export interface SignalSend {
   type: GameEventType;
@@ -72,6 +75,16 @@ export function revealTarget(seat: Seat, roundIndex: number, target: Readings): 
   return { type: 'reveal', payload: { seat, round: roundIndex, target } };
 }
 
+/**
+ * Claim the forfeit when the psychic withholds the reveal past the claim
+ * window. The round settles at full marks on the hidden dials — withholding
+ * can never beat revealing (a reveal scores at most that), so the psychic
+ * who knows the score cannot stall the run to protect it.
+ */
+export function claimForfeit(roundIndex: number): SignalSend {
+  return claimForfeitSend(roundIndex);
+}
+
 export type Phase = 'psychic' | 'guess' | 'waiting-on-them' | 'reveal' | 'end';
 
 export interface SignalView {
@@ -90,6 +103,8 @@ export interface SignalView {
   rounds: SignalRound[];
   points: number;
   done: boolean;
+  /** the reveal is withheld past the claim window and this seat may claim the forfeit */
+  canClaimForfeit: boolean;
 }
 
 interface RoundState {
@@ -102,13 +117,28 @@ interface RoundState {
   secretTarget?: Readings;
   guess?: Readings;
   revealed?: boolean;
+  /** settled by the guesser's forfeit claim instead of a reveal */
+  forfeited?: boolean;
+  /** store stamp of the guess — when the reveal came due, for claim timing */
+  guessAt?: number;
+  /** given events accepted this round (initial + re-gives, capped) */
+  givenCount: number;
+  /** identical secret retries accepted (idempotent re-sends, capped) */
+  retries: number;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const validDialValue = (d: Dial, v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= DIALS[d].min && v <= DIALS[d].max;
 const validReadings = (v: unknown): v is Readings =>
-  isRecord(v) && DIAL_ORDER.every((d) => validDialValue(d, v[d]));
+  isRecord(v) && Object.keys(v).length === DIAL_ORDER.length && DIAL_ORDER.every((d) => validDialValue(d, v[d]));
+/** Exact payload shapes: junk fields are log bloat the partner must replay, so they never enter. */
+const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
+  Object.keys(payload).length === keys.length && keys.every((k) => k in payload);
+/** Re-gives are a bounded recovery path, not an unbounded log-growth channel:
+ * the initial given plus at most three re-gives per round. */
+const MAX_GIVES = 4;
+const MAX_RETRIES = 4;
 const validGiven = (round: number, v: unknown): v is Partial<Record<Dial, number>> => {
   if (!isRecord(v)) return false;
   const hints = hintsForRound(round);
@@ -137,7 +167,13 @@ const sameReadings = (a: Readings, b: Readings) => DIAL_ORDER.every((d) => a[d] 
  * secret), so the psychic has seen nothing to adapt to; the guesser simply
  * reads the latest told dials. Once the secret lands, given is frozen again
  * and first-wins resumes. The store validator runs this same reducer, so
- * loopback and the HTTP store accept/reject identically.
+ * loopback and the HTTP store accept/reject identically. Re-gives are capped
+ * (MAX_GIVES) and every payload shape is exact — a re-give carrying 60KB of
+ * junk fields used to enter the log for the partner to replay forever.
+ *
+ * The reveal is the payoff step and the psychic knows the score before
+ * deciding to send it. Withheld past PAYOFF_CLAIM_AFTER_MS from the guess,
+ * the guesser may claim the forfeit (full marks, round settled).
  */
 function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, RoundState>; revealed: Set<number>; accepted: Set<number> } {
   const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
@@ -147,7 +183,7 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
   let current = 0;
   const at = (r: number): RoundState => {
     let s = rounds.get(r);
-    if (!s) { s = {}; rounds.set(r, s); }
+    if (!s) { s = { givenCount: 0, retries: 0 }; rounds.set(r, s); }
     return s;
   };
 
@@ -170,28 +206,50 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
     if (payload.round !== current) continue;
 
     if (e.type === 'move' && 'given' in payload) {
-      // Re-give supersedes only in the given-only recovery window (see above):
-      // once a secret (or a guess, which implies one) exists, given is frozen.
-      if (e.seat !== psychic || state.secretSeen || state.guess || !validGiven(current, payload.given)) continue;
+      if (e.seat !== psychic || !exactKeys(payload, ['round', 'given']) || !validGiven(current, payload.given)) continue;
+      if (state.givenCount >= MAX_GIVES) continue;
+      if (state.secretSeen || state.guess) {
+        // Frozen once the secret exists — except an IDENTICAL re-give, which is
+        // the retry shape when the secret landed but its ack was lost.
+        const given = payload.given;
+        const identical = state.given && hintsForRound(current).every((d) => given[d] === state.given?.[d]);
+        if (!identical) continue;
+      }
       state.given = payload.given;
+      state.givenCount += 1;
       accepted.add(e.seq);
     } else if (e.type === 'secret' && 'target' in payload) {
       const target = payload.target;
-      if (e.seat !== psychic || !state.given || state.secretSeen || !validReadings(target)) continue;
+      if (e.seat !== psychic || !exactKeys(payload, ['round', 'target']) || !state.given || !validReadings(target)) continue;
       if (!hintsForRound(current).every((d) => target[d] === state.given?.[d])) continue;
+      if (state.secretSeen) {
+        if (!state.secretTarget || !sameReadings(target, state.secretTarget) || state.retries >= MAX_RETRIES) continue;
+        state.retries += 1;
+        accepted.add(e.seq);
+        continue;
+      }
       state.secretSeen = true;
       state.secretTarget = target;
       if (viewer === null || viewer === psychic) state.target = target;
       accepted.add(e.seq);
     } else if (e.type === 'move' && 'guess' in payload) {
       const guess = payload.guess;
-      if (e.seat !== guesser || !state.given || !state.secretSeen || state.guess || !validReadings(guess)) continue;
+      if (e.seat !== guesser || !exactKeys(payload, ['round', 'guess']) || !state.given || !state.secretSeen || state.guess || !validReadings(guess)) continue;
       if (!hintsForRound(current).every((d) => guess[d] === state.given?.[d])) continue;
       state.guess = guess;
+      state.guessAt = e.at;
       accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.forfeit === true) {
+      if (e.seat !== guesser || !exactKeys(payload, ['round', 'forfeit'])) continue;
+      if (!state.guess || state.revealed || state.forfeited || !claimDue(state.guessAt, e.at)) continue;
+      state.forfeited = true;
+      revealed.add(current);
+      accepted.add(e.seq);
+      current += 1;
     } else if (e.type === 'reveal') {
       const target = payload.target;
-      if (e.seat !== psychic || payload.seat !== e.seat || !state.guess || state.revealed || !validReadings(target)) continue;
+      if (e.seat !== psychic || payload.seat !== e.seat || !exactKeys(payload, ['seat', 'round', 'target'])) continue;
+      if (!state.guess || state.revealed || state.forfeited || !validReadings(target)) continue;
       if (!hintsForRound(current).every((d) => target[d] === state.given?.[d])) continue;
       if (state.secretTarget && !sameReadings(target, state.secretTarget)) continue;
       state.target = target;
@@ -209,20 +267,36 @@ export function validateSignalEvent(events: RoomEvent[], candidate: RoomEvent): 
   return reduceSignal([...events, candidate], null).accepted.has(candidate.seq);
 }
 
-export function project(events: RoomEvent[], seat: Seat): SignalView {
+export function project(events: RoomEvent[], seat: Seat, now: number = Date.now()): SignalView {
   const { rounds, revealed } = reduceSignal(events, seat);
 
   const filled: SignalRound[] = [];
   let points = 0;
+  let prevTarget: Readings | null = null;
   for (const r of [...rounds.keys()].sort((a, b) => a - b)) {
     const s = rounds.get(r)!;
     const score: Partial<Record<Dial, number>> = {};
-    if (s.target && s.guess) {
+    // Score ONLY settled rounds. The psychic's phone holds target+guess before
+    // the reveal and used to bank the points then, while the guesser's phone
+    // showed 0 for the same log — the two phones disagreed on the score until
+    // the reveal landed. A forfeit settles at full marks (see claimForfeit).
+    if (s.forfeited && s.guess) {
       for (const d of hiddenForRound(r)) {
-        score[d] = scoreDialFor(d, s.target[d], s.guess[d]);
+        score[d] = 3;
+        points += 3;
+      }
+    } else if (s.revealed && s.target && s.guess) {
+      // Anti-convention, mirroring the one-phone game: repeating the previous
+      // round's ENTIRE meaning caps every hidden dial at 1.
+      const repeated = prevTarget !== null && DIAL_ORDER.every((d) => prevTarget![d] === s.target![d]);
+      for (const d of hiddenForRound(r)) {
+        const dialPoints = scoreDialFor(d, s.target[d], s.guess[d]);
+        score[d] = repeated ? Math.min(dialPoints, 1) : dialPoints;
         points += score[d] ?? 0;
       }
     }
+    if (s.revealed && s.target) prevTarget = s.target;
+    else if (s.forfeited) prevTarget = null; // target never published; no meaning to repeat
     filled.push({
       promptIndex: r,
       psychic: psychicSeat(r),
@@ -241,7 +315,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
    */
   const finished = (r: number) => {
     const s = rounds.get(r);
-    return Boolean(s?.target && s?.guess && revealed.has(r));
+    return Boolean(s?.guess && (revealed.has(r) || s.forfeited) && (s.target || s.forfeited));
   };
   let current = 0;
   for (let r = 0; r < ROUNDS; r++) {
@@ -253,7 +327,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
   }
   const done = [...Array(ROUNDS).keys()].every(finished) && rounds.size >= ROUNDS;
   const psychic = psychicSeat(current);
-  const state = rounds.get(current) ?? {};
+  const state: Partial<RoundState> = rounds.get(current) ?? {};
   const iAmPsychic = psychic === seat;
 
   let phase: Phase;
@@ -299,6 +373,9 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
     rounds: filled,
     points,
     done,
+    canClaimForfeit: Boolean(
+      !iAmPsychic && state.guess && !state.revealed && !state.forfeited && claimDue(state.guessAt, now),
+    ),
   };
 }
 

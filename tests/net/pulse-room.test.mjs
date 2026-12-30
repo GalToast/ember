@@ -3,7 +3,7 @@
  * Uses check(name, cond) style with pass/fail counters.
  * Events are RoomEvent-like {seq, seat, type:'move', payload, at}.
  */
-import { clickAtFor, beatDeadlineFor, projectPulse, pushSend, MAX_BEATS, PULSE_RESOLVE_GRACE_MS } from '../../src/lib/net/games/pulse-room.ts';
+import { clickAtFor, beatDeadlineFor, projectPulse, pushSend, validatePulseEvent, MAX_BEATS, PULSE_RESOLVE_GRACE_MS } from '../../src/lib/net/games/pulse-room.ts';
 import { BEAT_TOLERANCE_MS, PAIR_TOLERANCE_MS, PUSH_INTERVAL_MULT, PUSH_SLIP_COST, PUSH_STREAK_GAIN } from '../../src/lib/minigames/pulse.ts';
 import { beginPulse, initPulse, tap as rTap, tick as rTick, push as rPush, beatMs, actForBeat } from '../../src/lib/minigames/pulse.ts';
 import { probeOffset } from '../../src/lib/net/beat.ts';
@@ -420,6 +420,42 @@ async function makeClient() {
   };
   parityRun(false);
   parityRun(true);
+}
+
+
+// ---- #57/#58: armed push survives a pending slip; duplicate pushes refused ------------
+{
+  const origin = 1000;
+  const T = BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
+  const base0 = beatMs(actForBeat(0).bpm);
+  const ev = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
+  let seq = 2;
+  for (let n = 0; n < 3; n++) {
+    const c = clickAtFor(origin, n);
+    ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: n, kind: 'tap', tappedAt: c }, at: c + 50 });
+    ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: n, kind: 'tap', tappedAt: c + 4 }, at: c + 60 });
+  }
+  // streak 3 entering beat 3: push armed on beat 4 during beat 3
+  const pushEv = { seq: seq++, seat: 'a', type: 'move', payload: { kind: 'push', beat: 4 }, at: 3700 };
+  check('#58 first push in the window is accepted by the validator', validatePulseEvent(ev, pushEv) === true);
+  const armed = projectPulse([...ev, pushEv], 'b', 3800);
+  check('#58 armed push shows as used on the partner phone too', armed.pushUsed === true && armed.pushWindow === false, armed);
+  check('#58 duplicate push (either seat) is refused by the validator',
+    validatePulseEvent([...ev, pushEv], { seq: 99, seat: 'b', type: 'move', payload: { kind: 'push', beat: 4 }, at: 3800 }) === false);
+  ev.push(pushEv);
+  // beat 3 slips (only a taps) — the armed push must NOT evaporate
+  const c3 = clickAtFor(origin, 3);
+  ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 }, at: c3 + 50 });
+  const pushedClick4 = c3 + base0 * PUSH_INTERVAL_MULT;
+  const pending4 = projectPulse(ev, 'a', c3 + T + 1);
+  check('#57 push survives the pending slip: beat 4 is pushed', pending4.pushed === true, pending4);
+  check('#57 pushed beat keeps the fast click', pending4.clickAt === pushedClick4, pending4.clickAt);
+  check('#57 pushUsed does not reset after the slip', pending4.pushUsed === true);
+  ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 4, kind: 'tap', tappedAt: pushedClick4 }, at: pushedClick4 + 50 });
+  ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: 4, kind: 'tap', tappedAt: pushedClick4 + 3 }, at: pushedClick4 + 60 });
+  const done = projectPulse(ev, 'a', pushedClick4 + T + 1);
+  check('#57 pushed together after a slip still pays the double', done.streak === PUSH_STREAK_GAIN, done.streak);
+  check('#57 the slip still cost its slip', done.slips === 1, done.slips);
 }
 
   console.log(`\n${pass} passed, ${fail} failed (pulse)`);

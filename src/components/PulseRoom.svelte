@@ -20,9 +20,13 @@
   let nowMs = $state(Date.now());
   let lastSentBeat = $state(-1);
   let lastPushBeat = $state(-1);
+  // The click schedule starts at the start event, so starting solo burns the
+  // whole run before the code can even be shared (Cascade gates the same way).
+  let partnerHere = $state(false);
 
   const recompute = () => {
     nowMs = client.storeNow();
+    partnerHere = client.bothSeated;
     view = projectPulse(client.events, seat, nowMs);
   };
 
@@ -39,7 +43,7 @@
     recompute();
   };
 
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -60,8 +64,18 @@
 
   const start = () =>
     act(async () => {
+      if (!client.bothSeated) return; // never burn the run solo
       const send = startSend();
       await sendOrThrow(send);
+    });
+
+  // Again is a fresh run on the SAME room code (reset marker), not an exit:
+  // exiting left a dead room neither phone could restart.
+  const again = () =>
+    act(async () => {
+      await sendOrThrow({ type: 'reset', payload: {} });
+      lastSentBeat = -1;
+      lastPushBeat = -1;
     });
 
   const tap = () =>
@@ -93,10 +107,21 @@
     const onFocus = () => void refresh();
     window.addEventListener('focus', onFocus);
     const timer = setInterval(recompute, 60);
+    // Join broadcasts over SSE, but if realtime is down the creator would wait
+    // forever for a partner who already joined — poll while waiting (Cascade).
+    let polling = false;
+    const waitPoll = setInterval(() => {
+      if (partnerHere || polling) return;
+      polling = true;
+      void refresh().finally(() => {
+        polling = false;
+      });
+    }, 2000);
     return () => {
       stop();
       window.removeEventListener('focus', onFocus);
       clearInterval(timer);
+      clearInterval(waitPoll);
     };
   });
 
@@ -130,7 +155,12 @@
 
   {#if view.phase === 'intro'}
     <p class="hint mg-hint-center">Tap together on each click. {GOAL_STREAK} togethers in a row wins; {MAX_SLIPS} slips ends it.</p>
-    <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="pulse-room-start" onclick={start}>Start the pulse</button>
+    {#if partnerHere}
+      <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="pulse-room-start" onclick={start}>Start the pulse</button>
+    {:else}
+      <p class="waiting" data-testid="pulse-room-waiting-partner">waiting for them to join — share the code {code}. The pulse starts once you are both here.</p>
+      <button class="primary mg-primary-ink" type="button" disabled data-testid="pulse-room-start">Start the pulse</button>
+    {/if}
   {:else if view.phase === 'run'}
     <p class="beatnum mg-prompt" data-testid="pulse-room-beat">beat {view.beat + 1}</p>
     <button class="tap" type="button" disabled={!canTap} data-testid="pulse-room-tap" onclick={tap}>Tap</button>
@@ -148,7 +178,7 @@
       <p class="abandoned" role="status" data-testid="pulse-room-abandoned">{abandonText}</p>
     {/if}
     <p class="result" data-testid="pulse-room-result">{view.line}</p>
-    <button class="primary mg-primary-ink" type="button" data-testid="pulse-room-again" onclick={exitRoom}>Again</button>
+    <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="pulse-room-again" onclick={again}>Again</button>
   {/if}
 
   {#if error}
