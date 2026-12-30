@@ -25,6 +25,7 @@
     won,
     closingLine,
     gapLine,
+    readLabel,
     DIAL_ORDER,
     DIALS,
     ROUNDS,
@@ -205,7 +206,7 @@
         <div class="row mg-card" class:free={!scored} data-testid="signal-score-{dial}">
           <span class="rn">{dial}</span>
           <span class="vals" data-testid="signal-pair-{dial}">{currentRound(g).target?.[dial]} · {currentRound(g).guess?.[dial]}</span>
-          <span class="pts" class:exact={scored && currentRound(g).score?.[dial] === 3}>{scored ? (currentRound(g).score?.[dial] === 3 ? 'exact' : currentRound(g).score?.[dial] === 2 ? 'one step' : 'far') : 'shown'}</span>
+          <span class="pts" class:exact={scored && currentRound(g).target?.[dial] === currentRound(g).guess?.[dial]}>{scored ? readLabel(currentRound(g).target?.[dial] ?? 0, currentRound(g).guess?.[dial] ?? 0) : 'shown'}</span>
         </div>
       {/each}
       {#if gapLine(g)}

@@ -164,8 +164,18 @@ export function stepPhysics(state: GravityState, dt: number): void {
           if (Math.abs(b.angleVa) > 0.12) b.resting = false; // committed to the fall
           continue;
         }
-        // Settled: bleed residual motion, ease tilt back to flat.
-        b.vx = 0; b.vy = 0; b.omega = 0;
+        // Settled, but a resting block with real horizontal velocity SLIDES:
+        // friction bleeds it, it does not vanish. Zeroing vx every substep
+        // made the gust decoration — it could add at most ~2.3 px/s per frame
+        // against a 25 px/s un-rest threshold that was never reached.
+        if (Math.abs(b.vx) > 0.5) {
+          b.x += b.vx * stepSize;
+          b.vx *= Math.max(0, 1 - state.friction * 6 * stepSize);
+          if (Math.abs(b.vx) <= 0.5) b.vx = 0;
+        } else {
+          b.vx = 0;
+        }
+        b.vy = 0; b.omega = 0;
         b.angleVa *= Math.max(0, 1 - 8 * stepSize);
         if (Math.abs(b.angleVa) < 0.001) b.angleVa = 0;
         continue;

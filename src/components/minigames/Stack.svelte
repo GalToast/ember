@@ -85,9 +85,16 @@
     return 'miss';
   });
 
-  // Stake screen: whoever has not picked yet chooses (a first, then b behind the veil).
+  // Stake screen: pass-and-pick behind a veil. The pick buttons are not in
+  // the DOM until the pending seat confirms they hold the phone — A used to
+  // pick on the shared screen with B watching, so the coordination risk the
+  // stake exists for never existed. After each pick the veil drops again.
+  let veilLiftedFor = $state<string | null>(null);
+  const pendingSeat = $derived(stack.stakePick.a === null ? 'a' : 'b');
+  const veilKey = $derived(`${stack.actIndex}-${pendingSeat}`);
   const pickStake = (stake: Stake) => {
-    stack = chooseStake(stack, stack.stakePick.a === null ? 'a' : 'b', stake);
+    veilLiftedFor = null;
+    stack = chooseStake(stack, pendingSeat, stake);
   };
 
   // Reveal beat: the resolved stake stays on the run screen until the act's first beat lands.
@@ -169,16 +176,19 @@
   {:else if stack.phase === 'stake'}
     <main class="panel mg-panel" data-testid="stack-stake">
       <h2 data-testid="stack-stake-title">Act {stack.actIndex + 1} — pick a stake</h2>
-      {#if stack.stakePick.a === null}
-        <p class="stake-turn" data-testid="stack-stake-turn">Player A picks first — steady or bold?</p>
+      {#if veilLiftedFor !== veilKey}
+        <p class="stake-turn" data-testid="stack-stake-turn">Pass to Player {pendingSeat === 'a' ? 'A' : 'B'} — the other player looks away</p>
+        <div class="taps">
+          <button class="tap-btn" type="button" data-testid="stack-stake-veil" onclick={() => (veilLiftedFor = veilKey)}>I'm Player {pendingSeat === 'a' ? 'A' : 'B'} — show my pick</button>
+        </div>
       {:else}
-        <p class="stake-turn" data-testid="stack-stake-turn">A: chosen · Pass to Player B</p>
+        <p class="stake-turn" data-testid="stack-stake-turn">Player {pendingSeat === 'a' ? 'A' : 'B'} picks — steady or bold? No peeking.</p>
+        <div class="taps">
+          <button class="tap-btn" type="button" data-testid="stack-stake-steady" aria-label="Pick steady for this act" onclick={() => pickStake('steady')}>Steady</button>
+          <button class="tap-btn" type="button" data-testid="stack-stake-bold" aria-label="Pick bold for this act" onclick={() => pickStake('bold')}>Bold</button>
+        </div>
       {/if}
-      <div class="taps">
-        <button class="tap-btn" type="button" data-testid="stack-stake-steady" aria-label="Pick steady for this act" onclick={() => pickStake('steady')}>Steady</button>
-        <button class="tap-btn" type="button" data-testid="stack-stake-bold" aria-label="Pick bold for this act" onclick={() => pickStake('bold')}>Bold</button>
-      </div>
-      <p class="goal">Both steady = ×1 · both bold = ×2 and the tower can bank to 16 · a mismatch costs the tower 1</p>
+      <p class="goal">Both steady = ×1 · both bold = ×2 and the tower can bank to 18 · a mismatch costs the tower 1</p>
     </main>
   {:else if stack.phase === 'run'}
     <main class="panel mg-panel" data-testid="stack-run">

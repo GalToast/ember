@@ -135,22 +135,43 @@ export const EVENTS: CascadeEvent[] = [
   { id: 'sick', category: 'work', text: 'One of you is clearly too ill to work.', options: ['Stay home', 'Push through'], stakes: ['safe', 'bold'] },
 ];
 
-/** Deterministic selection: same seed + history → same events. The caller supplies the seed. */
+/**
+ * Deterministic selection: same seed + history → same events. The caller supplies the seed.
+ *
+ * The pool (every event, anchor categories duplicated so they come up ~2x) is
+ * SHUFFLED by the seed and dealt in order by `played`. The old stride-7 walk
+ * over the pool collapsed whenever gcd(7, pool.length) > 1 — a single anchor
+ * category with three events makes a 21-pool, and stride 7 over 21 visits
+ * only 3 indices: the run looped the same three events and honest
+ * bold-matching could never reach the goal (0/50 seeds). A seeded shuffle
+ * deals distinct events until the pool wraps, whatever the anchor set.
+ */
 export function nextEvent(state: CascadeState, seed: number, anchors: Category[] = []): CascadeEvent {
-  const seen = new Set<string>();
-  // prefer anchor categories ~2x: build a weighted pool without randomness in selection order
   const pool: CascadeEvent[] = [];
   for (const e of EVENTS) {
     pool.push(e);
     if (anchors.includes(e.category)) pool.push(e);
   }
-  const start = Math.abs(seed + state.played * 7) % pool.length;
-  for (let i = 0; i < pool.length; i++) {
-    const cand = pool[(start + i) % pool.length];
-    if (!seen.has(cand.id) || i === pool.length - 1) return cand;
-    seen.add(cand.id);
+  // mulberry32, seeded from the run seed: same seed → same deck order.
+  let a = (Math.floor(seed) * 2654435761) >>> 0;
+  const rng = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return EVENTS[0];
+  let idx = ((state.played % pool.length) + pool.length) % pool.length;
+  // An anchor duplicate can land beside its twin; never deal the event that
+  // just resolved back-to-back.
+  if (state.current && pool[idx].id === state.current.id && pool.length > 1) {
+    idx = (idx + 1) % pool.length;
+  }
+  return pool[idx];
 }
 
 export function initRun(): CascadeState {
@@ -219,7 +240,9 @@ export function tap(state: CascadeState, player: 'a' | 'b', option: 0 | 1): Casc
  * Advance the clock. The window closing resolves the event:
  *  - both picked the same option → chain + 1, thread restored by one (max 3)
  *  - they diverged → chain 0, thread - 1 if both picks are safe, -2 if at least one pick is bold, and the divergence is recorded as a fragment
- *  - nobody answered in time → chain 0, thread - 1 (the pair went quiet, which is also a miss)
+ *  - silence (one or both picks missing) → chain 0, thread - 2. Silence used
+ *    to cost 1 — cheaper than a bold disagreement — so withholding a tap was
+ *    the discount play. Going quiet now costs at least as much as splitting.
  * The run ends when the thread hits 0 or the event cap is reached.
  */
 export function advance(
@@ -267,7 +290,7 @@ export function advance(
       divergences = [...divergences, key];
       split = { ...split, [state.current.category]: split[state.current.category] + 1 };
     } else {
-      thread -= 1;
+      thread -= 2;
     }
   }
 

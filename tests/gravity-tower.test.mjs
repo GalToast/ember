@@ -57,5 +57,18 @@ const run = (s, steps) => { for (let i = 0; i < steps; i++) stepPhysics(s, 1 / 6
   ok('deterministic', JSON.stringify(build()) === JSON.stringify(build()));
 }
 
+// ---- regression: the gust actually moves a resting block (#43) ----
+{
+  const s = createState({ groundY: 340 });
+  const b = spawnBlock(s, 'mid');
+  b.x = 300; b.y = 340 - b.h / 2; b.resting = true;
+  s.blocks.push(b);
+  const x0 = b.x;
+  for (let f = 0; f < 39; f++) { b.vx += 140 / 60; stepPhysics(s, 1 / 60); } // 650 ms gust, as the surface feeds it
+  for (let f = 0; f < 180; f++) stepPhysics(s, 1 / 60);
+  ok('gust slides a resting block a real distance', b.x - x0 > 15, `dx=${(b.x - x0).toFixed(1)}`);
+  ok('and it settles resting again, not launched', b.resting && b.vx === 0);
+}
+
 console.log(`\ngravity-tower: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

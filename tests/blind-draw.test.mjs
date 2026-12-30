@@ -68,7 +68,9 @@ check('a copy beyond the radius scores 0', scoreStroke(line(), line().map((p) =>
 {
   const half = line().map((p, i) => ({ x: p.x, y: i < 10 ? p.y : p.y + 0.3 }));
   const s = scoreStroke(line(), half);
-  check('a half-right copy scores about a half', s > 0.4 && s < 0.6, s);
+  // half on the line, half wandering off it (and the jump adds excess line):
+  // well under the top band now, where it used to score about a half
+  check('a half-right copy scores under the top band', s > 0.2 && s < TOP_BAND_MIN_SCORE, s);
 }
 check('an empty copy does not divide by zero', scoreStroke(line(), []) === 0);
 {
@@ -400,6 +402,26 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('a dash copy cannot bank the top band', judged.band === 'close' && judged.bandCapped === true && judged.scores[0] === 1, { band: judged.band, s: judged.scores[0] });
   // boundary: exactly at the minimum span is valid
   check('a stroke exactly at the minimum extent is valid', isValidStroke([{ x: 0.4, y: 0.5 }, { x: 0.4 + MIN_STROKE_EXTENT, y: 0.5 }]) === true);
+}
+
+// ---- regression: grid scribble cannot pass the honesty gate (#42) ----
+{
+  const spiral = [];
+  for (let i = 0; i <= 200; i++) { const t = (i / 200) * Math.PI * 6; const r = 0.05 + 0.35 * (i / 200); spiral.push({ x: 0.5 + r * Math.cos(t), y: 0.5 + r * Math.sin(t) }); }
+  const star = [];
+  for (let i = 0; i <= 10; i++) { const t = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 0.16 : 0.4; star.push({ x: 0.5 + r * Math.cos(t), y: 0.5 + r * Math.sin(t) }); }
+  for (const rows of [5, 7, 9, 11]) {
+    const grid = [];
+    for (let row = 0; row < rows; row++) {
+      const y = 0.08 + row * (0.84 / (rows - 1));
+      if (row % 2 === 0) grid.push({ x: 0.08, y }, { x: 0.92, y });
+      else grid.push({ x: 0.92, y }, { x: 0.08, y });
+    }
+    check(`grid scribble (${rows} rows) vs spiral under top band`, scoreStroke(spiral, grid) < TOP_BAND_MIN_SCORE, scoreStroke(spiral, grid));
+    check(`grid scribble (${rows} rows) vs star under top band`, scoreStroke(star, grid) < TOP_BAND_MIN_SCORE, scoreStroke(star, grid));
+  }
+  const jittered = star.map((p, i) => ({ x: p.x + ((i % 3) - 1) * 0.02, y: p.y + (i % 2 ? 0.015 : -0.015) }));
+  check('an honest jittered copy still clears the top band', scoreStroke(star, jittered) >= TOP_BAND_MIN_SCORE, scoreStroke(star, jittered));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

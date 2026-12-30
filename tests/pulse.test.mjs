@@ -83,8 +83,8 @@ check('both inside tolerance and close together is a together', judgeBeat(click,
     // tap nobody: skipped, so nothing changes but the clock
     s = tick(s, beatMs(actForBeat(s.beatIndex).bpm));
   }
-  check('skipped beats do not end the run', s.phase === 'run' && s.slips === 0, { phase: s.phase, slips: s.slips });
-  check('but the clock keeps going', s.beatIndex >= 10, s.beatIndex);
+  check('abstaining ends the run: skipped beats slip', s.phase === 'result' && s.won === false && s.slips >= MAX_SLIPS, { phase: s.phase, slips: s.slips });
+  check('and it ends on the third skipped beat', s.beatIndex === 2, s.beatIndex);
 
   let l = beginPulse(initPulse());
   guard = 0;
@@ -229,13 +229,13 @@ const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
   check('the skipped pushed beat is recorded as skipped', s.history[s.history.length - 1].verdict === 'skipped', s.history[s.history.length - 1].verdict);
 }
 {
-  // --- an UNPUSHED skipped beat still costs nothing (normal beats unchanged) ---
+  // --- an UNPUSHED skipped beat slips like any other miss (abstain is not free) ---
   let s = togethers(beginPulse(initPulse()), 3);
   s = tap(s, 'a', s.beatAt);
   s = tap(s, 'b', s.beatAt);
   s = resolveBeat(s);
   s = resolveBeat(s); // skipped, unpushed
-  check('an unpushed skipped beat costs no slips', s.slips === 0, s.slips);
+  check('an unpushed skipped beat costs one slip', s.slips === 1, s.slips);
   check('an unpushed slip still costs exactly one', (() => {
     let r = togethers(beginPulse(initPulse()), 1);
     r = tap(r, 'a', r.beatAt);
@@ -278,5 +278,17 @@ const resolveBeat = (s) => tick(s, s.beatAt - s.t + 2);
   check('a pushed together carries the run to the goal', s.phase === 'result' && s.won === true && s.streak === 13, { phase: s.phase, won: s.won, streak: s.streak });
   check('a win resets the push multipliers', s.nextIntervalMult === 1 && s.nextTogetherMult === 1);
 }
+// ---- regression: push cannot be armed after the outcome is known (#82) ----
+{
+  let s = togethers(beginPulse(initPulse()), 3);
+  check('push window open at a 3-streak', s.pushWindow === true);
+  const tapped = tap(tap(s, 'a', s.beatAt), 'b', s.beatAt);
+  const late = push(tapped, 'a');
+  check('push after both thumbs are in is refused', late === tapped && !late.pushUsedThisRound);
+  const oneTapped = tap(s, 'a', s.beatAt);
+  check('push after one thumb is in is refused', push(oneTapped, 'b') === oneTapped);
+  check('push before any tap still arms', push(s, 'a').pushUsedThisRound === true);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
