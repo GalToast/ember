@@ -222,6 +222,10 @@ const timedCard = [{
   await start(page, { mode: 'inferno' });
   await page.getByTestId('dock-more').click();
   await page.getByTestId('token').click();
+  // 2026-12-30 (pi-main, #481): the confirm step (token -> token-confirm -> "Use request")
+  // precedes the banner; the sheet closes and the banner shows only after confirming.
+  await page.getByTestId('token-use').click();
+  await page.getByTestId('command-banner').waitFor({ state: 'visible', timeout: 8000 });
   const banner = await page.getByTestId('command-banner').textContent() || '';
   check('request banner preserves skip/soften', /skip|soften/i.test(banner), banner);
   check('skip remains available during request', await page.getByTestId('skip').count() === 1);

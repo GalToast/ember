@@ -44,6 +44,9 @@ function check(name, cond, detail = '') {
   // 2. spend a token: request banner appears, skip/soften remain available
   await page.getByTestId('dock-more').click();
   await page.getByTestId('token').click();
+  // 2026-12-30 (pi-main, #481): the confirm step (token -> token-confirm -> "Use request")
+  // precedes the banner; walk the real UX.
+  await page.getByTestId('token-use').click();
   await page.getByTestId('command-banner').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   check('request banner shows', await page.getByTestId('command-banner').count() === 1);
   check('request card belongs to the requesting player', await page.getByTestId('card').evaluate(el => el.classList.contains('p2')));
