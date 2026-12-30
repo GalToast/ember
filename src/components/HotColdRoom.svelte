@@ -28,6 +28,8 @@
   let view: HotColdView = $state(project([], seat));
   let rung = $state<Difficulty>('close');
   let draft: Point | null = $state(null);
+  let kcrosshair: Point = $state({ x: 0.5, y: 0.5 });
+  let seenResetSeq = -1;
   let error = $state('');
   let busy = $state(false);
 
@@ -41,6 +43,8 @@
     // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
     error = client.lastError ?? '';
     view = project(client.events, seat, Date.now());
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    if (resetSeq !== seenResetSeq) { seenResetSeq = resetSeq; draft = null; }
     void syncRoomTurn(code, view.mine, seat);
   };
 
@@ -60,7 +64,7 @@
    * this surface swallowed refusals entirely: a tap did nothing, with no error and no clue — the same silent-
    * rejection class that cost time in the adapters. Every send goes through here.
    */
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -94,12 +98,21 @@
     });
   };
 
-  // Keyboard path for the two role="button" field divs: a keyboard activation has no
-  // coordinates, so Enter/Space places at the CENTER of the field (documented limitation).
+  // Keyboard path: arrows move a visible crosshair anywhere on the field;
+  // Enter/Space places at the crosshair (not just the center).
   const onFieldKey = (ev: KeyboardEvent) => {
-    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const step = ev.shiftKey ? 0.01 : 0.05;
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    if (ev.key === 'ArrowUp') kcrosshair = { x: kcrosshair.x, y: clamp01(kcrosshair.y - step) };
+    else if (ev.key === 'ArrowDown') kcrosshair = { x: kcrosshair.x, y: clamp01(kcrosshair.y + step) };
+    else if (ev.key === 'ArrowLeft') kcrosshair = { x: clamp01(kcrosshair.x - step), y: kcrosshair.y };
+    else if (ev.key === 'ArrowRight') kcrosshair = { x: clamp01(kcrosshair.x + step), y: kcrosshair.y };
+    else if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      onFieldPoint({ ...kcrosshair });
+      return;
+    } else return;
     ev.preventDefault();
-    onFieldPoint({ x: 0.5, y: 0.5 });
   };
 
   const hideIt = () =>
@@ -115,6 +128,13 @@
 
   // The band/reveal has been withheld past the claim window: settle the round
   // instead of waiting forever on the seat who knows where the spot is.
+  // Again is a fresh run on the SAME room code (reset marker), not an exit.
+  const again = () =>
+    act(async () => {
+      await sendOrThrow({ type: 'reset', payload: {} });
+      draft = null;
+    });
+
   const claim = () =>
     act(async () => {
       await sendOrThrow(claimForfeit(view.roundIndex));
@@ -168,7 +188,9 @@
     </div>
     <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot">
       {#if draft}<span class="mark draft" style="left:{draft.x * 100}%; top:{draft.y * 100}%"></span>{/if}
+      <span class="kcross" data-testid="hot-cold-room-kcrosshair" style="left:{kcrosshair.x * 100}%; top:{kcrosshair.y * 100}%"></span>
     </div>
+    <p class="kpos" role="status" aria-live="polite">crosshair {(kcrosshair.x * 100).toFixed(0)}%, {(kcrosshair.y * 100).toFixed(0)}% (arrows move, Enter places)</p>
     <button class="primary mg-primary-flush" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
   {:else if view.phase === 'seek'}
     <p class="line" data-testid="hot-cold-room-band">{lastBand ? bandLine(lastBand) : 'tap the board to start'}</p>
@@ -177,7 +199,9 @@
       {#each view.round.guesses as g, i (i)}
         <span class="mark guess" data-testid="hot-cold-room-guess-{i}" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
       {/each}
+      <span class="kcross" data-testid="hot-cold-room-kcrosshair" style="left:{kcrosshair.x * 100}%; top:{kcrosshair.y * 100}%"></span>
     </div>
+    <p class="kpos" role="status" aria-live="polite">crosshair {(kcrosshair.x * 100).toFixed(0)}%, {(kcrosshair.y * 100).toFixed(0)}% (arrows move, Enter places)</p>
     {#if view.canClaimForfeit}
       <p class="line">They have not answered in over a day. Claim the round as found?</p>
       <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-claim" onclick={claim}>Claim the round</button>
@@ -189,6 +213,7 @@
   {:else}
     {#if view.done}
       <p class="line" data-testid="hot-cold-room-outcome">{hotColdOutcomeLine(view, seat)}</p>
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-again" onclick={again}>Again</button>
     {:else}
       <p class="line" data-testid="hot-cold-room-waiting">
         {view.round.found ? 'found it' : view.round.tapsLeft === 0 ? 'they ran out of taps' : 'waiting on them'}
@@ -246,6 +271,8 @@
   .field.wait { cursor: default; opacity: 0.8; }
   .mark { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; }
   .mark.draft { background: var(--ember); }
+  .kcross { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.55); pointer-events: none; }
+  .kpos { margin: 0; font-size: 11px; color: var(--ink-dim); text-align: center; }
   .mark.guess { border: 2px solid rgba(255,255,255,0.6); }
   .mark.guess[data-band='found'] { background: #7ee2a8; border-color: #7ee2a8; }
   .mark.guess[data-band='hot'] { background: #ffb37a; border-color: #ffb37a; }

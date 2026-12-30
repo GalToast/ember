@@ -24,6 +24,9 @@
  */
 import { WORDS, GOAL_READS, isValidStroke, type Point, type Stroke } from '../../minigames/blind-draw.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { PAYOFF_CLAIM_AFTER_MS, claimDue, claimForfeitSend } from './payoff-claim.ts';
+
+export { PAYOFF_CLAIM_AFTER_MS };
 
 export type Band = 'not it' | 'close' | 'you read my hand';
 
@@ -124,6 +127,14 @@ export function judgeCopy(roundIndex: number, band: Band, stroke: Stroke): Send[
 
 
 
+/** Claim the forfeit when the drawer withholds the judgement past the claim
+ * window. The round settles at the top band — withholding can never beat
+ * judging (a judgement pays at most that), so the drawer who knows how the
+ * copy came out cannot stall the run to protect the score. */
+export function claimForfeit(roundIndex: number): Send {
+  return claimForfeitSend(roundIndex);
+}
+
 export type Phase = 'draw' | 'copy' | 'judge' | 'waiting' | 'end';
 
 export interface RoundView {
@@ -136,6 +147,8 @@ export interface RoundView {
   /** B's copy, once submitted */
   copy: Stroke | null;
   band: Band | null;
+  /** settled by the copier's forfeit claim instead of a judgement */
+  forfeited: boolean;
   points: number;
   /** the shape was published — the copier can compare lines */
   revealed: boolean;
@@ -151,6 +164,8 @@ export interface BlindDrawView {
   done: boolean;
   /** true when this seat drew the shape for the current round */
   iAmDrawer: boolean;
+  /** the judgement is withheld past the claim window and this seat may claim the forfeit */
+  canClaimForfeit: boolean;
 }
 
 interface Acc {
@@ -162,7 +177,10 @@ interface Acc {
   /** full-log shape used only to bind reveal; never exposed pre-reveal */
   boundStroke?: Stroke;
   copy?: Stroke;
+  /** store stamp of the copy — when the judgement came due, for claim timing */
+  copyAt?: number;
   band?: Band;
+  forfeited?: boolean;
   revealed?: boolean;
   /** identical marker/secret retries accepted so far (idempotent re-sends, capped) */
   retries: number;
@@ -178,6 +196,10 @@ const validStroke = (v: unknown): v is Stroke =>
   v.every((pt) => isRecord(pt) && typeof pt.x === 'number' && typeof pt.y === 'number' &&
     Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.x >= 0 && pt.x <= 1 && pt.y >= 0 && pt.y <= 1) &&
   isValidStroke(v as Stroke);
+/** The exact gate the store applies to a stroke (bounds [0,1] included) — the
+ * surface gates Done on this, not just isValidStroke, so an off-canvas draft
+ * can never enable a send the validator will refuse. */
+export const isSendableStroke = (v: unknown): v is Stroke => validStroke(v);
 const sameStroke = (a: Stroke, b: Stroke) =>
   a.length === b.length && a.every((pt, i) => pt.x === b[i].x && pt.y === b[i].y);
 /** Exact payload shapes: junk fields are log bloat the partner must replay, so they never enter. */
@@ -280,7 +302,15 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
         continue;
       }
       acc.copy = payload.stroke;
+      acc.copyAt = e.at;
       accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.forfeit === true) {
+      if (e.seat !== copier || !exactKeys(payload, ['round', 'forfeit'])) continue;
+      if (!acc.copy || acc.band || !claimDue(acc.copyAt, e.at)) continue;
+      acc.band = 'you read my hand';
+      acc.forfeited = true;
+      accepted.add(e.seq);
+      current += 1;
     } else if (e.type === 'move' && 'band' in payload) {
       if (e.seat !== drawer || !acc.copy || acc.band || !exactKeys(payload, ['round', 'band']) || !BANDS.includes(payload.band as Band)) continue;
       acc.band = payload.band as Band;
@@ -296,7 +326,7 @@ export function validateBlindDrawEvent(events: RoomEvent[], candidate: RoomEvent
   return reduceBlindDraw([...events, candidate], null).accepted.has(candidate.seq);
 }
 
-export function project(events: RoomEvent[], seat: Seat, seed = 0): BlindDrawView {
+export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number = Date.now()): BlindDrawView {
   // Same code, new run after reset: shift the word deal (see signal-room).
   if (seed) seed += events.filter((e) => e.type === 'reset').length * 7;
   const { rounds } = reduceBlindDraw(events, seat);
@@ -310,6 +340,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0): BlindDrawVie
       shape: a.secretStroke ?? null,
       copy: a.copy ?? null,
       band: a.band ?? null,
+      forfeited: Boolean(a.forfeited),
       points: a.band ? bandValue(a.band) : 0,
       revealed: Boolean(a.revealed),
     };
@@ -354,7 +385,10 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0): BlindDrawVie
   const done = all.every((r) => r.band !== null);
   const total = all.reduce((n, r) => n + r.points, 0);
 
-  return { roundIndex: current, phase: done ? 'end' : phase, mine, round, rounds: all, total, done, iAmDrawer };
+  const canClaimForfeit = Boolean(
+    !done && !iAmDrawer && acc?.copy && !acc?.band && claimDue(acc.copyAt, now),
+  );
+  return { roundIndex: current, phase: done ? 'end' : phase, mine, round, rounds: all, total, done, iAmDrawer, canClaimForfeit };
 }
 
 /**

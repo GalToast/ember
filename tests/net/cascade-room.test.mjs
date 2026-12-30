@@ -2,7 +2,7 @@
  * Cascade two-phone projection: rounds, deadlines, beats, and abandon on silence.
  * Pure tests over the room event log; no transport, no timers.
  */
-import { codeSeed, openSend, tapSend, revealSend, revealDue, validateCascadeEvent, projectCascade } from '../../src/lib/net/games/cascade-room.ts';
+import { codeSeed, openSend, tapSend, revealSend, revealDue, validateCascadeEvent, projectCascade, retryDelayMs } from '../../src/lib/net/games/cascade-room.ts';
 import { GOAL_CHAIN, START_THREAD, initRun, nextEvent, windowMs } from '../../src/lib/minigames/cascade.ts';
 
 let pass = 0, fail = 0;
@@ -168,6 +168,22 @@ check('thread start is 3', t0 === 3);
   const vOnce = projectCascade(once, 'a', 1000 + windowMs(0) + 2600 + 900, seed);
   check('#45 one withheld reveal is silence, not yet abandon',
     vOnce.abandoned === false && vOnce.lastBeat?.reason === 'silence', { a: vOnce.abandoned, b: vOnce.lastBeat });
+}
+
+
+// ---- fix200 #32/#39: auto-open race backoff + reset (Again) projection -----------------
+{
+  check('#32 retry delay grows and caps', retryDelayMs(0) === 1000 && retryDelayMs(1) === 2000 && retryDelayMs(3) === 8000 && retryDelayMs(99) === 15000,
+    [retryDelayMs(0), retryDelayMs(1), retryDelayMs(3), retryDelayMs(99)]);
+  // the race premise: partner's open landed, my identical auto-open is refused
+  const landed = [open(1, 'b', 0, 1000)];
+  check('#32 losing auto-open is refused by the validator',
+    validateCascadeEvent(landed, open(2, 'a', 0, 1010), seed) === false);
+  check('#32 after the pull the board no longer needs an open',
+    projectCascade(landed, 'a', 1020, seed).needOpen === false);
+  const resetLog = [open(1, 'a', 0, 1000), { seq: 2, seat: 'b', type: 'reset', payload: {}, at: 2000 }];
+  const vr = projectCascade(resetLog, 'a', 2100, seed);
+  check('#39 reset projects a fresh run needing round 0 open', vr.phase === 'open' && vr.round === 0 && vr.needOpen === true && vr.chain === 0, vr);
 }
 
 console.log(`\n${pass} passed, ${fail} failed (cascade)`);

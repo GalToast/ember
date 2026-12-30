@@ -84,6 +84,11 @@ export interface PulseRoomView {
   pushUsed: boolean;
   /** the pending beat is a pushed one: it arrived PUSH_INTERVAL_MULT sooner and scores at the pushed rule */
   pushed: boolean;
+  /** beat whose on-beat window closed but whose arrival grace is still running: input has
+   * already advanced to `beat`, yet a late-arriving on-beat tap for this beat still counts */
+  closingBeat: number | null;
+  closingClickAt: number | null;
+  closingMyTap: boolean;
 }
 
 const objectPayload = (p: unknown): Record<string, unknown> | null =>
@@ -176,6 +181,9 @@ function introView(): PulseRoomView {
     pushWindow: false,
     pushUsed: false,
     pushed: false,
+    closingBeat: null,
+    closingClickAt: null,
+    closingMyTap: false,
   };
 }
 
@@ -215,6 +223,10 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   let liveA: number | null = null;
   let liveB: number | null = null;
   let livePushed = false; // the pending beat is a pushed one
+  let closingBeat: number | null = null;
+  let closingClickAt: number | null = null;
+  let closingTapA: number | null = null;
+  let closingTapB: number | null = null;
 
   let prevClick = origin; // beat n's unpushed click sits on prevClick + full beat; a landed push moves it in
   let prevEnteringStreak = 0; // streak entering beat n-1 — when a push on beat n is armed
@@ -241,6 +253,23 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     deadline = deadlineN;
 
     if (now < deadlineN) {
+      // Input advances at click+tolerance, not at the resolve deadline
+      // (click+tolerance+grace): at act 3 a pushed interval is 328ms, shorter
+      // than the 390ms resolve delay, so waiting for the deadline left the
+      // next click already past before its beat could even be tapped. The
+      // closing beat keeps its arrival grace for scoring (a late on-beat tap
+      // still counts, see validatePulseEvent) while the surface moves on.
+      // At most one beat can be closing: the shortest interval (328ms)
+      // still exceeds the grace (300ms).
+      if (now >= click + BEAT_TOLERANCE_MS && n + 1 < MAX_BEATS) {
+        closingBeat = n;
+        closingClickAt = click;
+        closingTapA = tapA;
+        closingTapB = tapB;
+        prevClick = click;
+        prevEnteringStreak = enteringStreak;
+        continue;
+      }
       phase = 'run';
       liveA = tapA;
       liveB = tapB;
@@ -329,7 +358,12 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
       return Boolean(p && p.kind === 'push' && p.beat === beat + 1);
     });
   const pushUsedView = pushUsed || armedPush;
-  const pushWindow = phase === 'run' && streak >= 3 && !pushUsedView;
+  // While a beat is closing its verdict is unsettled, so the streak the
+  // window would be judged on is not final: offer the push only once it
+  // resolves (still during the pending beat — the deadline lands before
+  // the pending click at every unpushed tempo, and the push targets the
+  // beat after, so no opportunity is lost).
+  const pushWindow = phase === 'run' && closingBeat === null && streak >= 3 && !pushUsedView;
 
   return {
     phase,
@@ -356,6 +390,9 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     pushWindow,
     pushUsed: pushUsedView,
     pushed: livePushed,
+    closingBeat: phase === 'run' ? closingBeat : null,
+    closingClickAt: phase === 'run' ? closingClickAt : null,
+    closingMyTap: phase === 'run' && (seat === 'a' ? closingTapA : closingTapB) !== null,
   };
 }
 
@@ -369,12 +406,17 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
   if (p.kind === 'start') return view.phase === 'intro' && view.needStart;
   if (view.phase !== 'run') return false;
   if (p.kind === 'tap') {
-    if (p.beat !== view.beat || view.myTap) return false;
+    // The pending beat, or the closing beat whose arrival grace is still
+    // running (input advanced at click+tolerance; its late on-beat tap
+    // must still land or the grace would be a lie).
+    const closing = p.beat === view.closingBeat && view.closingClickAt !== null;
+    if (closing ? view.closingMyTap : p.beat !== view.beat || view.myTap) return false;
     const ordered = orderedEvents([...events, candidate]);
     const start = ordered.find((e) => e.type === 'move' && objectPayload(e.payload)?.kind === 'start');
-    if (!start || view.clickAt === null) return false;
-    const deadline = view.clickAt + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
-    return tapFor(ordered, view.beat, candidate.seat, deadline, start.seq) === p.tappedAt;
+    const clickAt = closing ? view.closingClickAt : view.clickAt;
+    if (!start || clickAt === null) return false;
+    const deadline = clickAt + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
+    return tapFor(ordered, p.beat as number, candidate.seat, deadline, start.seq) === p.tappedAt;
   }
   if (p.kind === 'push') {
     if (p.beat !== view.beat + 1 || !view.pushWindow || view.pushUsed) return false;

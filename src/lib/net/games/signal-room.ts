@@ -124,10 +124,12 @@ interface RoundState {
   forfeited?: boolean;
   /** store stamp of the guess — when the reveal came due, for claim timing */
   guessAt?: number;
-  /** given events accepted this round (initial + re-gives, capped) */
+  /** distinct gives accepted this round (initial + superseding re-gives, capped) */
   givenCount: number;
-  /** identical secret retries accepted (idempotent re-sends, capped) */
-  retries: number;
+  /** store stamp of the last accepted given (identical-retry spacing) */
+  lastGivenAt?: number;
+  /** store stamp of the last accepted secret (identical-retry spacing) */
+  lastSecretAt?: number;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
@@ -139,9 +141,17 @@ const validReadings = (v: unknown): v is Readings =>
 const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
   Object.keys(payload).length === keys.length && keys.every((k) => k in payload);
 /** Re-gives are a bounded recovery path, not an unbounded log-growth channel:
- * the initial given plus at most three re-gives per round. */
+ * the initial given plus at most three SUPERSEDING re-gives per round. */
 const MAX_GIVES = 4;
-const MAX_RETRIES = 4;
+/** Identical re-sends (the ack-lost retry shape) are rate-limited, never
+ * count-capped: a count cap was exhaustible — four retries whose secret
+ * send kept failing used up the given budget, after which the surface's
+ * given-first send threw before the secret was ever attempted and the
+ * round bricked permanently. A minimum spacing bounds log growth the
+ * same way without ever closing the recovery path for good. */
+export const IDENTICAL_RETRY_MIN_MS = 1000;
+const retrySpaced = (lastAt: number | undefined, at: number) =>
+  typeof lastAt === 'number' && Number.isFinite(lastAt) && Number.isFinite(at) && at - lastAt >= IDENTICAL_RETRY_MIN_MS;
 const validGiven = (round: number, v: unknown): v is Partial<Record<Dial, number>> => {
   if (!isRecord(v)) return false;
   const hints = hintsForRound(round);
@@ -186,7 +196,7 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
   let current = 0;
   const at = (r: number): RoundState => {
     let s = rounds.get(r);
-    if (!s) { s = { givenCount: 0, retries: 0 }; rounds.set(r, s); }
+    if (!s) { s = { givenCount: 0 }; rounds.set(r, s); }
     return s;
   };
 
@@ -210,28 +220,34 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
 
     if (e.type === 'move' && 'given' in payload) {
       if (e.seat !== psychic || !exactKeys(payload, ['round', 'given']) || !validGiven(current, payload.given)) continue;
-      if (state.givenCount >= MAX_GIVES) continue;
-      if (state.secretSeen || state.guess) {
-        // Frozen once the secret exists — except an IDENTICAL re-give, which is
-        // the retry shape when the secret landed but its ack was lost.
-        const given = payload.given;
-        const identical = state.given && hintsForRound(current).every((d) => given[d] === state.given?.[d]);
-        if (!identical) continue;
+      const given = payload.given;
+      const identical = Boolean(state.given) && hintsForRound(current).every((d) => given[d] === state.given?.[d]);
+      if (identical) {
+        // The ack-lost retry shape: spaced, not count-capped (see above).
+        if (!retrySpaced(state.lastGivenAt, e.at)) continue;
+      } else {
+        // A superseding give: only before the secret exists (frozen after),
+        // and bounded so the told dials cannot churn forever.
+        if (state.secretSeen || state.guess) continue;
+        if (state.givenCount >= MAX_GIVES) continue;
+        state.givenCount += 1;
       }
       state.given = payload.given;
-      state.givenCount += 1;
+      state.lastGivenAt = e.at;
       accepted.add(e.seq);
     } else if (e.type === 'secret' && 'target' in payload) {
       const target = payload.target;
       if (e.seat !== psychic || !exactKeys(payload, ['round', 'target']) || !state.given || !validReadings(target)) continue;
       if (!hintsForRound(current).every((d) => target[d] === state.given?.[d])) continue;
       if (state.secretSeen) {
-        if (!state.secretTarget || !sameReadings(target, state.secretTarget) || state.retries >= MAX_RETRIES) continue;
-        state.retries += 1;
+        if (!state.secretTarget || !sameReadings(target, state.secretTarget)) continue;
+        if (!retrySpaced(state.lastSecretAt, e.at)) continue;
+        state.lastSecretAt = e.at;
         accepted.add(e.seq);
         continue;
       }
       state.secretSeen = true;
+      state.lastSecretAt = e.at;
       state.secretTarget = target;
       if (viewer === null || viewer === psychic) state.target = target;
       accepted.add(e.seq);

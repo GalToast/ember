@@ -264,7 +264,10 @@
     <p class="sub">Both picks are in. {iAmFirst ? 'You are the one who opens it this round.' : 'They open theirs first this round.'}</p>
     <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-publish" onclick={publish}>Show my pick</button>
   {:else if view.phase === 'resolved'}
-    <p class="outcome" data-testid="trade-room-outcome">{view.round.outcome === 'agreed' ? `you both chose ${textFor(view.round.myPick ?? '')}` : 'you chose different things — nothing scored'}</p>
+    <p class="outcome" data-testid="trade-room-outcome">{view.round.outcome === 'agreed' ? `settled on ${textFor(view.round.agreedPick ?? view.round.myPick ?? '')}` : 'you chose different things — nothing scored'}</p>
+    <p class="sub" data-testid="trade-room-picks">
+      you chose {view.round.myPick ? textFor(view.round.myPick) : '—'} · they chose {view.round.theirPick ? textFor(view.round.theirPick) : 'never opened theirs'}
+    </p>
     {#if view.round.outcome === 'agreed' && view.round.myValue}
       <p class="worth" data-testid="trade-room-worth">that was worth {view.round.myValue} to you</p>
     {/if}

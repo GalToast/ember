@@ -29,6 +29,9 @@
   // svelte-ignore state_referenced_locally -- seat is fixed per room mount
   let view: SignalView = $state(project([], seat, roomSeed(code, 'signal'))); // seat is fixed per room mount
   let draft: Readings = $state({ heat: 5, pace: 3, closeness: 3 });
+  /** which run/round/role the draft belongs to — a new one starts clean, so
+   * last round's target/guess is never prefilled into this round's dials */
+  let draftKey = '';
   let error = $state('');
   let busy = $state(false);
 
@@ -46,6 +49,12 @@
     // Update partner's last event for presence
     await syncPartnerLastAt(code, seat, fresh);
     view = project(client.events, seat, roomSeed(code, 'signal'), Date.now());
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    const key = `${resetSeq}:${view.roundIndex}:${view.phase === 'psychic' ? 'set' : view.phase === 'guess' ? 'guess' : ''}`;
+    if (key !== draftKey) {
+      draftKey = key;
+      if (view.phase === 'psychic' || view.phase === 'guess') draft = { heat: 5, pace: 3, closeness: 3 };
+    }
     /**
      * ONE WRITE for cursor and turn.
      *
@@ -84,7 +93,7 @@
    * this surface swallowed refusals entirely: a tap did nothing, with no error and no clue — the same silent-
    * rejection class that cost time in the adapters. Every send goes through here.
    */
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -98,6 +107,11 @@
       await refresh();
     } catch (e) {
       error = String((e as Error).message ?? e);
+      // A refused send may mean the event already landed (lost ack): pull
+      // so the board shows the landed state instead of a stale retry loop.
+      const shown = error;
+      await refresh();
+      if (!error) error = shown;
     } finally {
       busy = false;
     }
@@ -105,7 +119,18 @@
 
   const sendTarget = () =>
     act(async () => {
-      for (const send of openRound(view.roundIndex, draft)) await sendOrThrow(send);
+      const [given, secret] = openRound(view.roundIndex, draft);
+      // The secret is the send that recovers a given-only round: attempt it
+      // even when the identical given is refused (spaced retry), or the
+      // refusal would brick the round before the secret is ever tried.
+      let givenError: unknown = null;
+      try {
+        await sendOrThrow(given);
+      } catch (e) {
+        givenError = e;
+      }
+      await sendOrThrow(secret);
+      void givenError; // secret landed: the given refusal was the retry shape, not a failure
     });
 
   const sendGuess = () =>
@@ -130,6 +155,12 @@
 
   // The reveal has been withheld past the claim window: settle at full marks
   // instead of waiting forever on the seat who knows the score.
+  // Again is a fresh run on the SAME room code (reset marker), not an exit.
+  const again = () =>
+    act(async () => {
+      await sendOrThrow({ type: 'reset', payload: {} });
+    });
+
   const claim = () =>
     act(async () => {
       await sendOrThrow(claimForfeit(view.roundIndex));
@@ -220,6 +251,7 @@
     {#if view.done}
       <p class="big" data-testid="signal-room-points">{view.points}</p>
       <p class="of">points of hidden readings landed</p>
+      <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-again" onclick={again}>Again</button>
     {/if}
     <button class="ghost mg-room-ghost" type="button" data-testid="signal-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}

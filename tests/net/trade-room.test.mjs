@@ -266,5 +266,29 @@ check('the game is three rounds', ROUNDS === 3);
     va3.round.outcome === 'agreed' && va3.round.myValue === pointsFor(rankA, 'p01'), va3.round);
 }
 
+
+// ---- fix200 #37/#41: forfeit outcome names the settled pick; both picks exposed --------
+{
+  const evAt = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  const log = [
+    evAt(1, 'a', 'secret', { round: 0, ranking: rankA }, 10),
+    evAt(2, 'b', 'secret', { round: 0, ranking: rankB }, 11),
+    evAt(3, 'a', 'move', { round: 0, pickReady: true }, 12),
+    evAt(4, 'b', 'move', { round: 0, pickReady: true }, 13),
+    evAt(5, 'a', 'secret', { round: 0, pick: 'p06' }, 14),
+    evAt(6, 'b', 'secret', { round: 0, pick: 'p01' }, 15),
+  ];
+  const claim = evAt(7, 'b', 'move', { round: 0, forfeit: true, pick: 'p01' }, 15 + PAYOFF_CLAIM_AFTER_MS);
+  check('#37 forfeit claim accepted', validateTradeEvent(log, claim) === true);
+  const vaF = project([...log, claim], 'a', 0, claim.at);
+  check('#37 the withholder sees the settled pick, not their own',
+    vaF.round.myPick === 'p06' && vaF.round.agreedPick === 'p01' && vaF.round.theirPick === 'p01', vaF.round);
+  check('#37 the withholder is scored on the settled pick',
+    vaF.round.myValue === pointsFor(rankA, 'p01'), vaF.round);
+  const vbF = project([...log, claim], 'b', 0, claim.at);
+  check('#41 the claimer sees both picks (theirs unopened)',
+    vbF.round.myPick === 'p01' && vbF.round.agreedPick === 'p01' && vbF.round.theirPick === null, vbF.round);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -207,5 +207,18 @@ check('the spot appears in the seeker log ONLY after the reveal event', rawB.inc
   check('#59 the run has a winner', doneView.done === true && doneView.winner === 'b', doneView.winner);
 }
 
+
+// ---- fix200 #39: reset (Again) projection ----------------------------------------------
+{
+  const evAt = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  const log = [
+    evAt(1, 'a', 'move', { round: 0, difficulty: 'close' }, 10),
+    evAt(2, 'a', 'secret', { round: 0, point: { x: 0.3, y: 0.4 } }, 20),
+    evAt(3, 'b', 'reset', {}, 30),
+  ];
+  const fresh = project(log, 'a', 40);
+  check('#39 reset projects a fresh run', fresh.roundIndex === 0 && fresh.phase === 'hide' && fresh.done === false, fresh);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
