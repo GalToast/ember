@@ -103,6 +103,10 @@ check('Keep going does not inherit the landing flag or keeper', n2?.landing !== 
 console.log('\n--- 4. More sheet layout + request banner ---');
 await page.getByTestId('dock-more').click();
 await page.getByTestId('token').click();
+// 2026-12-30 (pi-main, #469): the product added a confirm step before spending a request
+// token (token -> token-confirm -> "Use request"); the sheet closes and the banner only
+// shows after confirming. Walk the real UX instead of the retired one-step path.
+await page.getByTestId('token-use').click();
 await page.getByTestId('command-banner').waitFor({ state: 'visible', timeout: 5000 });
 check('request banner shows after Request', await page.getByTestId('command-banner').count() === 1);
 check('banner is dismissible', await page.locator('.commandbanner .cb-close').count() === 1);
