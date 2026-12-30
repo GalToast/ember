@@ -174,9 +174,13 @@
   </div>
 {:else}
   <!-- Card-face v4 (Qwen4 local-vision grade 6/10, composition=0 "empty upper panel"): the authored DeckPlate replaces BOTH the subtle AdultMotion and the decksk strip with one focal object � deck mark + name + expressive heat pips � so every art-less deck reads as a crafted card, never a flat void. Pure (deck, level). -->
-  <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
+  <!-- Living plate: same lerped pointer vars as staged art, inherited by DeckPlate layers. -->
+  <div bind:this={bandEl} onpointermove={track} onpointerleave={untrack} onpointerup={untrack} class="plate-live">
+    <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
+  </div>
 {/if}
 <style>
+  .plate-live { position: absolute; inset: 0; }
   .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }

@@ -58,6 +58,7 @@
       <span class="plate-rule"></span>
     </div>
   </div>
+  <span class="plate-light" aria-hidden="true"></span><span class="plate-motes" aria-hidden="true"></span>
 </div>
 
 <style>
@@ -202,6 +203,45 @@
   .deck-plate.compact .plate-name { font-size: 23px; letter-spacing: 0.24em; }
   .deck-plate.compact .plate-foot { gap: 4px; }
   .deck-plate.compact .pip { width: 10px; height: 10px; }
+
+
+  /* Living plate (2026-12-30): no-art cards get staged art's treatment —
+     engraving counter-moves, seal drifts/tilts toward pointer, name/pips
+     at shallower depths, seal glow + engraving breathe on heat tempo,
+     reactive light + rising motes. Vars lerped by CardArt; idle = centre. */
+  .heat-engraving { translate: calc(var(--px,0)*-8px) calc(var(--py,0)*-6px);
+    animation: plate-breathe calc(9s - var(--heat)*4s) ease-in-out infinite alternate; }
+  @keyframes plate-breathe { to { opacity: calc(.52 + var(--heat)*.24); } }
+  .plate-seal { translate: calc(var(--px,0)*6px) calc(var(--py,0)*5px);
+    transform: rotateX(calc(var(--py,0)*-6deg)) rotateY(calc(var(--px,0)*8deg));
+    animation: seal-breathe calc(9s - var(--heat)*4s) ease-in-out infinite alternate; }
+  @keyframes seal-breathe { to { scale: 1.025;
+    box-shadow: 0 14px 30px -10px rgba(29,15,28,.55),
+      0 0 calc(22px + var(--heat)*44px) color-mix(in srgb, var(--tint,var(--ember)) calc(50% + var(--heat)*42%), transparent),
+      inset 0 0 0 5px rgba(255,233,196,.16),
+      inset 0 0 0 6px color-mix(in srgb, var(--tint,var(--ember)) 45%, #b8862f); } }
+  .plate-mark { translate: calc(var(--px,0)*-3px) calc(var(--py,0)*-2px); }
+  .plate-name { translate: calc(var(--px,0)*3px) calc(var(--py,0)*2px); }
+  .plate-foot { translate: calc(var(--px,0)*4px) calc(var(--py,0)*3px); }
+  .plate-light { position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(46% 38% at var(--lx,50%) var(--ly,42%),
+      rgba(255,214,160,calc(.30 + var(--heat)*.32)), transparent 70%);
+    mix-blend-mode: soft-light; }
+  .plate-motes { position:absolute; inset:0; pointer-events:none;
+    background-image:
+      radial-gradient(1.6px 1.6px at 18% 62%, rgba(255,190,120,.9), transparent 70%),
+      radial-gradient(1.2px 1.2px at 64% 72%, rgba(255,170,100,.8), transparent 70%),
+      radial-gradient(1.4px 1.4px at 82% 54%, rgba(255,205,140,.85), transparent 70%),
+      radial-gradient(1px 1px at 38% 76%, rgba(255,180,110,.7), transparent 70%),
+      radial-gradient(1.3px 1.3px at 50% 58%, rgba(255,195,130,.8), transparent 70%);
+    background-size:100% 190%; opacity:calc(.22 + var(--heat)*.68);
+    animation: plate-motes calc(11s - var(--heat)*5s) linear infinite; }
+  @keyframes plate-motes { to { background-position:6px -190%,-4px -190%,3px -190%,-6px -190%,5px -190%; } }
+  @media (prefers-reduced-motion: reduce) {
+    .heat-engraving,.plate-seal,.plate-motes { animation:none !important; }
+    .heat-engraving,.plate-seal,.plate-mark,.plate-name,.plate-foot { translate:none; }
+    .plate-seal { transform:none; } .plate-light { display:none; }
+  }
 
   /* Landscape: sheet moves to the right half, plate owns the full left height —
      the 54% portrait confinement would squash the composition there. */
