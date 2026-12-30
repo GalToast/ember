@@ -313,7 +313,7 @@
     from { opacity: 0.4; transform: translateX(8px); }
     to { opacity: 1; transform: none; }
   }
-  .bcard.hot {
+  .bcard::before { content:''; position:absolute; inset:10px; border:1px solid rgba(255,217,160,.18); border-radius:calc(var(--r-lg) - 8px); pointer-events:none; } .bcard.hot {
     background: linear-gradient(160deg, rgba(255,122,61,0.10), rgba(255,82,115,0.06)), var(--glass-strong);
     border-color: rgba(255, 140, 70, 0.4);
   }
@@ -350,7 +350,7 @@
   .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.4vmin, 13px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
   .speak p { font-family: var(--font-display); font-style: italic; font-size: clamp(15px, 2.3vmin, 23px); color: var(--ink); }
   .retirednote { font-size: clamp(12px, 1.5vmin, 13px); color: var(--ink-dim); }
-  .controls { display: flex; gap: clamp(8px, 1.6vmin, 14px); justify-content: center; flex-wrap: wrap; }
+  .controls { display: flex; gap: clamp(8px,1.6vmin,14px); justify-content: center; flex-wrap: wrap; width:min(92vw,68vmin); margin:0 auto; } .controls .btn.primary { flex:1; justify-content:center; min-height:54px; font-size:16px; }
   .btn {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 11px 18px; min-height: 48px; border-radius: var(--r-pill);

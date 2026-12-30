@@ -132,7 +132,7 @@
 <style>
   .wrap { flex: 1; display: grid; place-items: center; padding: clamp(20px, 4vmin, 48px); z-index: 1; overflow-y: auto; }
   .panel {
-    width: min(92vw, 620px);
+    width: min(94vw, 620px); border-radius: var(--r-lg); border: 1px solid rgba(255,179,92,.22); background:var(--glass-strong);
     padding: clamp(24px, 4.4vmin, 48px);
     display: flex; flex-direction: column; align-items: center;
     gap: clamp(12px, 2.2vmin, 20px); text-align: center;
@@ -152,10 +152,10 @@
     resize: vertical;
   }
   textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .btn { min-height: 48px; padding: 12px 28px; }
+  .btn { min-height: 52px; padding: 13px 30px; width: min(100%,340px); } .back { width:auto; }
   .back { opacity: 0.7; }
   .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag-chip { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,0.04); color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
+  .tag-chip { min-height: 44px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,0.04); color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .tag-chip.on { color: var(--ink); border-color: var(--ember-soft); background: rgba(255,122,61,0.16); }
   .seed-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
 </style>

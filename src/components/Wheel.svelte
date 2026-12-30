@@ -257,7 +257,7 @@
     width: min(88vw, 350px, 50vh);
     aspect-ratio: 1;
     height: auto;
-    overflow: visible;
+    overflow: visible; filter:drop-shadow(0 18px 30px rgba(0,0,0,.5));
   }
   .wheel-disc {
     transform-box: view-box;
@@ -285,7 +285,7 @@
   .wheel-legend {
     display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
     margin: 0; padding: 0 8px; list-style: none;
-    font-size: 12.5px; color: var(--ink-dim); text-align: left;
+    font-size: 13px; color: var(--ink-dim); text-align: left; padding:12px 16px; border:1px solid var(--edge); border-radius:var(--r-md); background:var(--glass);
     max-width: 430px; width: min(92vw, 430px);
   }
   .wheel-legend li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

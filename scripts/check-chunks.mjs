@@ -94,7 +94,9 @@ export const BUDGETS = {
   // flourish on thread/slider/deck selector, Fred): measured 230,079B combined.
   // Ratcheted 2026-12-30 for the 360px release-label visually-hidden rule
   // (S23 audit V1 pin restored after labeled-chrome dropped it): measured 230,587B.
-  totalCssBytesMax: 230_900,
+  // Ratcheted 2026-12-30 whole-app polish audit (Custom 2x2 tiles/empty plate,
+  // Seed 44px chips/panel, Browse card frame, Wheel disc/legend): measured 231,501B.
+  totalCssBytesMax: 232_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
