@@ -55,7 +55,7 @@
 <section class="picker" data-testid="modes">
   <div class="phead">
     <span class="sec-label">Pick a vibe</span>
-    <span class="dim tiny">the vibe picks your decks</span>
+    <span class="dim tiny">swipe — six vibes</span>
   </div>
     <!-- VIBES AS A STRIP (2026-11-28): the 2x2 tile grid cost 215px of a 746px screen — the single
          biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
@@ -65,7 +65,7 @@
     <div class="modes" bind:this={strip}>
       {#each MODES as m, idx (m.id)}
         {#if idx === 3}
-          <button class="vibe-more" type="button" data-testid="vibe-more" aria-label="More vibes" onclick={scrollModes}>›<small>4th</small></button>
+          <button class="vibe-more" type="button" data-testid="vibe-more" aria-label="Show 3 more vibes: Inferno, Extreme, and Mindfuck" onclick={scrollModes}><span>More vibes</span><small>Inferno + 2 ›</small></button>
         {/if}
         <button
           class="mode"
@@ -244,4 +244,17 @@
   .mode .m-blurb { display: none; }
   /* the 4th cue joins the tabs instead of staying a box among them */
   .vibe-more { border: 0 !important; background: none !important; }
+  /* Visual audit 2026-12-30: '› 4th' explained nothing. The cue now names what
+     is hidden and reads as a button, not stray punctuation. */
+  @media (max-width: 480px) {
+    .vibe-more { border: 1px solid color-mix(in srgb, var(--ember) 55%, transparent) !important;
+      background: color-mix(in srgb, var(--ember) 12%, transparent) !important;
+      border-radius: 999px; color: var(--ember); gap: 3px; padding: 6px 8px; }
+    .vibe-more span { font: 700 13px/1.1 system-ui, sans-serif; white-space: nowrap; }
+    .vibe-more small { font: 600 10.5px/1.1 system-ui, sans-serif; color: var(--ink-dim); white-space: nowrap; }
+  }
+  @media (max-width: 340px) {
+    .vibe-more span { font-size: 11.5px; }
+    .vibe-more small { font-size: 9.5px; }
+  }
 </style>

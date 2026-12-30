@@ -188,12 +188,13 @@ export function poolRecipe(opts: {
   const base = vibeName && vibeDecks
     ? vibeName
     : selected.map(name).join(' · ') || 'No decks';
-  const terms = [
-    base,
-    ...excluded.map((id) => `− ${name(id)}`),
-    ...added.map((id) => `+ ${name(id)}`),
-  ].join(' ');
-  const recipe = `${count} = ${terms}, heat ≤ ${ceiling}${complete ? '' : ' (some decks still loading)'}`;
+  // Plain words, not developer math (visual audit 2026-12-30): the headline
+  // already carries the count; this line says where the pool came from.
+  const list = (ids: string[]) => ids.map(name).join(' or ');
+  const recipe = `${base}`
+    + (excluded.length ? ` without ${list(excluded)}` : '')
+    + (added.length ? ` plus ${added.map(name).join(' and ')}` : '')
+    + ` · heat up to ${ceiling}${complete ? '' : ' (some decks still loading)'}`;
   return { count, complete, recipe };
 }
 

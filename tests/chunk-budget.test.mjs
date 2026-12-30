@@ -18,7 +18,7 @@ function ok(name, cond, detail = '') {
 // night-end UI measured index 201,027B / CSS 200,564B at c7f8ddc).
 // Synced 2026-12-27 to scripts/check-chunks.mjs (index 209,400 from v4 card material;
 // CSS 210,500 from the probe-verified v12 card-face port, measured 210,288B).
-ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 213_700 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 219_000, JSON.stringify(BUDGETS));
+ok('budgets are the recorded tripwires', BUDGETS.indexBytesMax === 216_000 && BUDGETS.totalJsBytesMax === 1_550_000 && BUDGETS.singleChunkBytesMax === 700_000 && BUDGETS.totalCssBytesMax === 221_000, JSON.stringify(BUDGETS));
 
 const dir = mkdtempSync(path.join(tmpdir(), 'chunk-budget-'));
 try {

@@ -386,4 +386,18 @@
     box-shadow: none;
   }
   .start-btn:disabled { border-color: var(--edge); color: var(--ink-dim); }
+  /* Visual audit 2026-12-30: the rails' 92vw width forced the grid wider than the
+     setup sheet, so Start bled off the right edge; and the transparent stamped
+     outline was the lowest-contrast element on screen. Contain every track to
+     the sheet and give the primary CTA a filled, high-contrast face. */
+  .go-row { width: min(100%, 640px); max-width: 100%; min-width: 0; box-sizing: border-box;
+    grid-template-columns: auto minmax(0, 1fr); }
+  .go-row .rails { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .start-btn { width: 100%; min-width: 0; box-sizing: border-box;
+    background: linear-gradient(180deg, #9c4526, #7e3319);
+    border: 1px solid #5f2411; color: #fff7e8;
+    box-shadow: 0 8px 22px rgba(94, 36, 17, 0.35), inset 0 1px 0 rgba(255, 247, 232, 0.25); }
+  .start-btn:not(:disabled):hover { background: linear-gradient(180deg, #a84c29, #8a3a1d); }
+  .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
+    border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
 </style>

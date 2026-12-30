@@ -196,10 +196,8 @@ async function main() {
 
   // Counts honesty (W1 #473): the printed recipe is derived from the SAME pool as the headline count.
   const recipeText = (await page.getByTestId('count-recipe').textContent()) ?? '';
-  check('count-recipe starts with the same eligible count',
-    recipeText.trim().startsWith(`${eligible1Text?.trim()} = `), recipeText);
-  check('count-recipe names the authority terms and the heat edge',
-    /= .*, heat ≤ \d+/.test(recipeText), recipeText);
+  check('count-recipe explains the pool in plain words (no developer math)',
+    !recipeText.includes('=') && /heat up to \d+/.test(recipeText), recipeText);
 
   // ---- 5. Deck row toggles (compact mode: Advanced rows) change distribution --
   // In compact mode, rows live in the Advanced disclosure - one per deck in ALL_DECKS (8).
@@ -256,8 +254,8 @@ async function main() {
   check('eligible-count drops with spark off', Number(await eligible1.textContent()) < eligibleBefore, await eligible1.textContent());
   // Custom-deck mode: the recipe names the selected decks once, with NO duplicated '+ term'.
   const customRecipe = (await page.getByTestId('count-recipe').textContent()) ?? '';
-  check('custom-deck recipe has no duplicated + additions',
-    customRecipe.startsWith(`${eligible1Text ? (await eligible1.textContent())?.trim() : ''} = `) && !/ \+ /.test(customRecipe),
+  check('custom-deck recipe names the decks once, in plain words',
+    customRecipe.includes('heat up to') && !customRecipe.includes(' plus '),
     customRecipe);
   await sparkChip.click({ timeout: 5000 });
   await waitChip('spark', 'true');

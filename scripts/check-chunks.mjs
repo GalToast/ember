@@ -77,7 +77,9 @@ export const BUDGETS = {
   // measured 216,236B.
   // Ratcheted 2026-12-28 for the camera notch housing + topbar cutout clearance (felt stays
   // edge-to-edge): measured 218,510B with the notch at its first refined size.
-  totalCssBytesMax: 219_000, // notch housing + clearance: measured 218,510B (was 218,000)
+  // Ratcheted 2026-12-30 for setup/games visual audit fixes (contained filled
+  // Start CTA, named vibe cue, games scroll fade + meta contrast): measured 220,622B.
+  totalCssBytesMax: 221_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
