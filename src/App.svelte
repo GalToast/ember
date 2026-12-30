@@ -451,13 +451,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const now = Date.now();
       if (now - lastBackAt < 250) return;
       lastBackAt = now;
-      if (gateCardNow) { stayUnderGate(); return; }
-      if (endArmed) { cancelEndArm(); return; }
-      if (wheelEndArmed) { wheelEndArmed = false; return; }
-      if (wheelPick) { wheelPick = null; return; }
-      if (dockMoreOpen) { dockMoreOpen = false; return; }
-      if (relOpen) { relOpen = false; return; }
-      if (paused) { paused = false; return; }
+      if (closeTopModal(true)) return;
       if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { handleGuardedBack(); return; }
       if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
@@ -510,7 +504,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
   function onKey(e: KeyboardEvent) {
-    if (screen !== 'play' || !card || night.gatedCard || paused || dockMoreOpen || relOpen || endArmed || e.repeat) return;
+    if (screen !== 'play' || !card || night.gatedCard || paused || dockMoreOpen || relOpen || endArmed || stagePeek.artStageOpen || e.repeat) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -607,6 +601,28 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function closeGamesHub() { screen = gamesFrom === 'play' ? 'play' : 'setup'; }
   function leavePtp() { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }
   let gamesBack: (() => boolean) | null = null;
+  /**
+   * One Back route for every modal layer, topmost first (audit #26): the
+   * native Back handler closed sheet/confirm/gate, but browser popstate
+   * skipped straight to pause/exit, leaving two dialog traps live at once.
+   * Both paths now come through here. `fromNative` only gates the pause
+   * overlay: popstate-Back while paused stays paused (night-end journey),
+   * native Back resumes.
+   */
+  function closeTopModal(fromNative: boolean): boolean {
+    if (gateCardNow) { stayUnderGate(); return true; }
+    if (stagePeek.artStageOpen) {
+      document.querySelector<HTMLDialogElement>('[data-testid="card-art-stage"][open]')?.close();
+      return true;
+    }
+    if (endArmed) { cancelEndArm(); return true; }
+    if (wheelEndArmed) { wheelEndArmed = false; return true; }
+    if (wheelPick) { wheelPick = null; return true; }
+    if (dockMoreOpen) { dockMoreOpen = false; return true; }
+    if (relOpen) { relOpen = false; return true; }
+    if (paused && fromNative) { paused = false; return true; }
+    return false;
+  }
   function handleGuardedBack() {
     const s = screen;
     if (!BACK_GUARDED.has(s)) return;
@@ -621,11 +637,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // Only a real popstate consumes the sentinel. Capacitor backButton calls
     // handleGuardedBack directly, leaving the sentinel armed (no double-count).
     backGuardOn = false;
-    handleGuardedBack();
-    if (BACK_GUARDED.has(screen)) armBackGuard();
+    // Modal layers first (sheet/confirm/gate/art dialog), screen route second.
+    if (!closeTopModal(false)) handleGuardedBack();
+    if (BACK_GUARDED.has(screen) || gateCardNow) armBackGuard();
   }
   $effect(() => {
-    if (BACK_GUARDED.has(screen)) armBackGuard();
+    // The safeword gate can sit over setup/handoff too — arm for it wherever
+    // it appears, or browser Back exits instead of staying under the gate.
+    if (BACK_GUARDED.has(screen) || gateCardNow) armBackGuard();
     window.addEventListener('popstate', onBackGuardPop);
     return () => window.removeEventListener('popstate', onBackGuardPop);
   });
@@ -1179,12 +1198,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
   />{:else}{@render lazyFallback('wheel')}{/if}
   {#if wheelPick}
-    <div class="wheel-pick" data-testid="wheel-pick">
-      <p>{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
+    <div class="wheel-pick" data-testid="wheel-pick" role="dialog" aria-modal="true" aria-labelledby="wheel-pick-title" use:dialogFocus={{ close: () => (wheelPick = null), initial: '[data-testid="wheel-pick-truth"]', restore: () => { void tick().then(() => document.querySelector<HTMLElement>('[data-testid="wheel-accept"]')?.focus()); } }}>
+      <p id="wheel-pick-title">{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
       <div class="wheel-pick-row">
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['truth']); }} data-testid="wheel-pick-truth">Truth</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['dare']); }} data-testid="wheel-pick-dare">Dare</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['challenge']); }} data-testid="wheel-pick-challenge">Challenge</button>
+        <button class="btn btn-ghost" onclick={() => (wheelPick = null)} data-testid="wheel-pick-cancel">Not now</button>
       </div>
     </div>
   {/if}

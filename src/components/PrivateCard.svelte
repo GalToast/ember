@@ -62,6 +62,16 @@
     e.preventDefault();
     if (!e.repeat) { keyHeld = true; press(); }
   }
+  // Backgrounding must re-seal even a latched (3-press) reveal: the next person
+  // to pick the phone up is not necessarily the holder. Hold count resets too,
+  // so re-opening takes the same deliberate presses as the first time.
+  function reseal() {
+    activePointers.clear();
+    keyHeld = false;
+    holding = false;
+    revealed = false;
+    holdCount = 0;
+  }
   function keyUp(e: KeyboardEvent) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
     e.preventDefault();
@@ -69,6 +79,9 @@
     release();
   }
 </script>
+
+<svelte:window onblur={reseal} />
+<svelte:document onvisibilitychange={() => { if (document.hidden) reseal(); }} />
 
 <div class="pcwrap" data-testid="private-card">
   <div class="pc-meta">
@@ -90,8 +103,8 @@
       onblur={() => { activePointers.clear(); keyHeld = false; release(); }}
       role="button"
       tabindex="0"
-      aria-label={visible
-        ? `Private card revealed`
+      aria-label={visible && card
+        ? `Private card revealed: ${card.text}${card.speak ? ` Say: ${card.speak}` : ''}`
         : `Private card for ${holderName}, sealed. Press and hold to read.`}
     >
       {#if visible}

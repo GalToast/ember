@@ -124,6 +124,11 @@
   let pointerY = 0;
   let pointerDrag = false;
   function onPointerDown(e: PointerEvent) {
+    // First finger owns the edge: a second finger landing mid-drag must not
+    // hijack a consent ceiling, and capture keeps a sloppy drag (off the
+    // 44px rail) tracking instead of silently dying at the rail's edge.
+    if (pointerId !== -1) return;
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     pointerId = e.pointerId;
     pointerX = e.clientX;
     pointerY = e.clientY;
@@ -142,7 +147,10 @@
     const dy = e.clientY - pointerY;
     if (!pointerDrag) {
       if (dx * dx + dy * dy < 36) return;
-      if (dy * dy >= dx * dx) { pointerId = -1; return; }
+      if (dy * dy >= dx * dx) {
+        try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* already released */ }
+        pointerId = -1; return;
+      }
       pointerDrag = true;
     }
     setHeat(levelAt(e.clientX));
@@ -153,7 +161,8 @@
     pointerId = -1;
     if (tap) setHeat(levelAt(e.clientX));
   }
-  function onPointerCancel() {
+  function onPointerCancel(e: PointerEvent) {
+    if (pointerId !== e.pointerId) return;
     pointerId = -1;
     pointerDrag = false;
   }

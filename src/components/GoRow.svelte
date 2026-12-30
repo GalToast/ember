@@ -252,24 +252,16 @@
   /* Figure-ground on a warm backdrop: the button is fully opaque yet read as disabled
      against the lit haze. The shared card shadow (a token, not a raw colour) lifts it back. */
   .start-btn:not(:disabled) { box-shadow: var(--shadow-card); }
-  /* reference text, not a decision: it lives under the CTA only when there is room.
-     Visibility is defined ONCE here: display:none below 661px, block from 661px up,
-     safeword-needed exception. Do NOT re-declare `.go-row .rails { display:none }`
-     inside the layout media blocks below — the pre-2026-12-21 copies there overrode
-     the min-height:661 rule in source order and hid the rails on every phone-sized
-     viewport (broke coherence/themes/strikeout/safeword/install-card journeys). */
-  .go-row .rails { grid-area: safety; display: none; background: none; border: 0; padding: 0; box-shadow: none; }
-  /* Safeword-required exception (UX50 #5, device #8449): below 661px the rails are
-     display:none as reference text -- but the safeword INPUT is a required decision,
-     not reference. .safeword-needed keys on safewordRequired ALONE (latched: typing
-     the first character must not hide the field mid-entry, and the broader .reserve
-     would force the rails into states that do not need them). Specificity (0,3,0)
-     beats the (0,2,0) hide rules above at every breakpoint. */
-  .go-row.safeword-needed .rails { display: block; }
-  /* compact: only the safeword row shows — the full list would force scroll at small heights */
-  .go-row.safeword-needed .rail-list li:not(:has(.sw-input)):not(.strikeout-li) { display: none; }
-  @media (min-height: 661px) {
-    .go-row .rails { display: block; }
+  /* The rails summary is the ONLY entry to the safeword field, the strike-out
+     chips and the install card, so it is never display:none (audit #12: below
+     661px height all three were unreachable unless the ceiling was >=7).
+     Closed, it costs one 44px summary row; the setup column scrolls and the
+     dock stays sticky if a short phone cannot fit it. */
+  .go-row .rails { grid-area: safety; display: block; background: none; border: 0; padding: 0; box-shadow: none; }
+  /* Compact opened panel on short screens: the decision rows (safeword input,
+     strike-out chips, install) stay; reference rows yield. */
+  @media (max-height: 660px) {
+    .go-row .rail-list li:not(:has(.sw-input)):not(.strikeout-li):not([data-testid="install-card"]) { display: none; }
   }
   /* It is a <summary>: a control, so the 44px floor applies (tap-targets caught a 18px version immediately).
      The space is paid for by the strip and the rail, not by shrinking a target. */

@@ -13,6 +13,10 @@ export const stagePeek = $state({
 	stageMode: false,
 	chromePeek: false,
 	stageHint: false,
+	// Card-art fullscreen dialog is open (audit #30): App's keyboard/Back
+	// routing and Card's timer must treat it as the modal it is, even though
+	// it lives three components down inside the card face.
+	artStageOpen: false,
 });
 
 let hintTimer: ReturnType<typeof setTimeout> | null = null;

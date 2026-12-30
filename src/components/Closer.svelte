@@ -11,6 +11,7 @@
   // of them misses a tick, and the number on screen stops matching the number the
   // state machine thinks it has.
 
+  import { tick } from 'svelte';
   import { GAMES, runPrompt, revealText, warmLine } from '../lib/closer';
   import { minigameFor } from '../lib/minigames/registry';
   import type { GameId, CloserStage, CloserRound } from '../lib/closer';
@@ -83,6 +84,31 @@
   // is worse than no control.
   const TAP_GAMES: GameId[] = ['hot-cold'];
   const canTap = $derived(TAP_GAMES.includes(game));
+
+  // Stage transitions unmount the focused control (Begin -> run, timer ->
+  // reveal, Done -> close), stranding keyboard/SR focus on <body> with no
+  // announcement (audit #88). On a stage CHANGE (not mount — App owns the
+  // arrival focus), land focus on the new stage's primary action; the live
+  // region below speaks the stage. Reveal/close lines already role=status.
+  let prevStage: CloserStage | null = null;
+  $effect(() => {
+    const s = stage;
+    if (prevStage === null || prevStage === s) { prevStage = s; return; }
+    prevStage = s;
+    void tick().then(() => {
+      const sel = s === 'run'
+        ? '[data-testid="closer-tap"], [data-testid="closer-skip"]'
+        : s === 'reveal' ? '[data-testid="closer-done"]'
+        : s === 'close' ? '[data-testid="closer-back"]'
+        : '[data-testid="closer-begin"], [data-testid="closer-comfort-hands"]';
+      document.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+    });
+  });
+  const stageAnnounce = $derived(
+    stage === 'intro' ? `${def.name}. ${def.intro}`
+    : stage === 'run' ? (prompt ?? `${def.name} — go.`)
+    : '',
+  );
 </script>
 
 {#if def.kind === 'minigame' && minigame}{@const MiniGame = minigame.component}
@@ -92,6 +118,7 @@
     <MiniGame onclose={() => (onleave ?? onskip)()} {oncomplete} {onrecord} {names} />
 {:else}
 <div class="closer" data-testid="closer-screen" data-game={game} data-stage={stage}>
+  <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="closer-announce">{stageAnnounce}</p>
   <!-- the ember thread, here as the connector the round hangs from: p1 on the left,
        p2 on the right, and the lit end is whose beat it is. -->
   <div class="ethread closer-thread" data-testid="ember-thread" data-turn={turn} style="--thread-energy:{energy}">
