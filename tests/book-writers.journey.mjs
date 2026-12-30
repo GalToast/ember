@@ -12,6 +12,7 @@
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const b = await chromium.launch({ args: ['--mute-audio', '--mute-audio'] });
@@ -68,8 +69,10 @@ check('the entry is a night with a card count', book[0]?.kind === 'night' && (bo
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
 await stepThroughSplash(page); // reload before the night is booked lands on splash-first
-await page.getByTestId('record-open').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-await page.getByTestId('record-open').click({ timeout: 8000 });
+// 2026-12-30 (pi-main, #481): record-open lives in the "new" dock panel (inert unless
+// dockOpen==='new'); the suite clicked it without opening the panel. Use the canonical
+// dockOpen helper like the other suites.
+await (await dockOpen(page, 'record-open')).click({ timeout: 8000 });
 await page.getByTestId('record').waitFor({ timeout: 8000 });
 const kept = (await page.getByTestId('record-book').textContent()) || '';
 check('the record shows the night that was just kept', /A night of cards/.test(kept), kept.slice(0, 80));
