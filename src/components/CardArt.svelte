@@ -147,7 +147,7 @@
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
     <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-    <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
+    <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true"><span class="pips-lbl">heat</span>
       {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
     </span>
     {#if !stagePeek.stageMode}
@@ -232,8 +232,9 @@
     /* @1.3 S23 fix: .bleed is absolute over the whole card, so without a cap the
        treatment's bottom paints into .sheet's HEAT/meta row. Scale the cap with
        --fit so it always stays above the lower printed sheet. */
-    height: 56%;
-    max-height: 56%;
+    /* 59%: art bottom meets the sheet, no blank cream band. */
+    height: 59%;
+    max-height: 59%;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -261,7 +262,8 @@
        All journey-pinned affordances stay: data-testid, 2px border + offset outline,
        real aspect, tilt, click -> fullscreen stage. */
     justify-content: center;
-    padding: 2px 12px 8px;
+    /* Reserved pips/timer row; narrower sides widen the frame. */
+    padding: 24px 6px 4px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -334,9 +336,9 @@
     position: absolute;
     /* Same row as the ink-stamped timer, just below the foil deck cartouche
        (card-fit.journey.mjs requires <=14px vertical center delta). */
-    top: 55px;
+    top: 50px;
     /* 68px crowded the timer pill (2px gap at 360px, card-fit needs >=8): scale with width */
-    left: clamp(40px, 15vw, 68px);
+    left: 16px; /* labeled strip is wider; left-align with frame so timer clears it */
     display: flex;
     gap: 4px;
     /* Stamped gauge: the pips sit ON a pressed strip, not floating on the plate. */
@@ -349,7 +351,10 @@
     pointer-events: none;
   }
   /* Die-cut embossed ember beads: solid pressed wax, not hollow digital health-bar dots. */
-  .art-pips i { width: 6px; height: 6px; border-radius: 50%;
+  .pips-lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #f7e5c8; margin-right: 2px; align-self: center; }
+  .art-treatment[data-paper="bone"] .pips-lbl { color: #3a1d0e; }
+  .art-pips i { width: 6px; align-self: center; height: 6px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #4a3328, #1e120e 70%);
     box-shadow: inset 0 1px 1px rgba(0,0,0,.7), 0 1px 0 rgba(255,220,170,.12); }
   .art-pips i.on { background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 55%, #3a1208);

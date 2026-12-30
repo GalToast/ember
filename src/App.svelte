@@ -872,6 +872,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
+        <span class="tokens-lbl">requests</span>
         {#each (['a', 'b'] as const) as who (who)}
           <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
         {/each}
@@ -982,7 +983,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-primary" onclick={next} data-testid="next">
           {commanding ? 'Done' : 'Next'} <Icon name="pass" />
         </button>
-        <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => { dockMoreOpen = !dockMoreOpen; tokenConfirm = false; }} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span></button>
+        <button bind:this={dockMoreEl} class="icon-btn more" class:open={dockMoreOpen} data-testid="dock-more" aria-label="More actions" aria-haspopup="dialog" aria-expanded={dockMoreOpen} onclick={() => { dockMoreOpen = !dockMoreOpen; tokenConfirm = false; }} title="more actions — request, never again, end the night"><span aria-hidden="true">⋯</span><span class="more-lbl" aria-hidden="true">more</span></button>
         {#if dockMoreOpen}
           <div class="more-sheet" data-testid="dock-sheet" role="dialog" aria-modal="true" aria-labelledby="dock-sheet-title" use:dialogFocus={{ close: () => (dockMoreOpen = false), restore: () => dockMoreEl?.focus() }}>
             <!-- TalkBack audit 2026-12-22: the sheet exposed an UNLABELLED dialog container.
@@ -1311,29 +1312,28 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
   @media (max-width: 420px) {
-    /* Declutter (2026-12-29): four stacked chrome rows -> two. Row 1: tokens + skips +
-       icons (modetag/skips label hidden, icon hit areas stay 44px); row 2: whose turn,
-       full-width so it can never paint over the tally (2026-12-22 device bug). The
-       one-time economy coach drops below both rows instead of splitting them. */
+    /* Labeled chrome (audit 2026-12-30): row 1 turn + labeled icons, row 2
+       economy in words (requests/release/skips; tally bars redundant). */
     .topbar { gap: 8px; row-gap: 2px; }
-    .topbar .modetag, .topbar .skips-lbl { display: none; }
+    .topbar .modetag { display: none; }
     .topbar.landing-econ .modetag { display: inline; }
-    .topbar .tokens { order: 1; }
-    .topbar .skips { order: 2; }
-    .topbar .icon-cluster { order: 3; }
-    .topbar .icon-btn { min-width: 44px; width: 44px; height: 44px; padding: 0; }
-    .turn-ind { flex: 1 1 100%; order: 4; text-align: center; white-space: normal; overflow: visible; }
+    .turn-ind { flex: 1 1 auto; order: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar .icon-cluster { order: 2; }
+    .topbar .tokens { order: 3; }
+    .topbar .skips { order: 4; }
+    .topbar .skips i { display: none; }
+    .topbar .icon-btn { min-width: 44px; width: 44px; height: 48px; padding: 0 0 12px; }
     .econ-hint { order: 5; flex: 1 1 100%; justify-content: center; }
-    /* The label is the widest thing in a 360px row and painted over the skips tally
-       (device 2026-12-22). Hide it VISUALLY, not with display:none - the text still
-       names the star button for assistive tech. */
-    .rel-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    /* Icon-only header controls on phones: the 9px labels are the clutter, not the
-       functions. aria-label/title keep every control named for screen readers. */
-    .icon-cluster .ib-lbl { display: none; }
     .icon-cluster { gap: 4px; }
   }
   .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
+  .tokens-lbl {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    margin-right: 2px;
+  }
   .skips-lbl {
     font-size: 11px;
     letter-spacing: 0.08em;
@@ -1595,7 +1595,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     font-size: clamp(13px, 1.7vmin, 16px);
   }
   .more-sheet .icon-btn.end .lbl { letter-spacing: 0.02em; }
-  .dock .icon-btn.more { font-size: 20px; line-height: 1; }
+  .dock .icon-btn.more { font-size: 20px; line-height: 1; flex-direction: column; gap: 1px; min-width: 48px; min-height: 52px; padding: 4px 6px; }
+  .dock .more-lbl { font-size: 11px; line-height: 1.1; letter-spacing: 0.01em; }
   .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); position: relative; z-index: 32; }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
@@ -1632,7 +1633,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      of relying on its pseudo-element hit area. */
   @media (max-width: 360px) {
     .topbar { gap: 4px; }
-    .topbar .modetag, .topbar .skips-lbl { display: none; }
+    .topbar .modetag { display: none; }
     .topbar .tokens { gap: 3px; }
     .topbar .tk { min-width: 20px; height: 20px; padding: 0 4px; }
     .topbar .rel { width: 44px; min-width: 44px; height: 44px; }

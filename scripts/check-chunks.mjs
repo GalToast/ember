@@ -79,7 +79,9 @@ export const BUDGETS = {
   // edge-to-edge): measured 218,510B with the notch at its first refined size.
   // Ratcheted 2026-12-30 for setup/games visual audit fixes (contained filled
   // Start CTA, named vibe cue, games scroll fade + meta contrast): measured 220,622B.
-  totalCssBytesMax: 221_000,
+  // Ratcheted 2026-12-30 for labeled chrome + art band/pips + no-art plate
+  // redesign (7bb0551): measured 223,276B combined.
+  totalCssBytesMax: 224_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

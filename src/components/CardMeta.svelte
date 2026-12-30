@@ -60,7 +60,7 @@
   /* One clear hierarchy: the wax pips own heat; the label is a quiet engraved caption,
      not a second headline competing with the card type. */
   .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.7vmin, 14px);
-    font-weight: 600; letter-spacing: 0.16em; color: var(--ink-dim);
+    font-weight: 700; letter-spacing: 0.16em; color: var(--ink);
     text-shadow: 0 1px 0 rgba(255,248,232,.12); }
   .meta {
     display: flex; align-items: center; gap: 4px 12px; color: var(--ink-dim); flex-wrap: wrap;
