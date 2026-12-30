@@ -872,20 +872,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
-        <span class="tokens-lbl">requests</span>
+        <span class="tokens-lbl">requests left</span>
         {#each (['a', 'b'] as const) as who (who)}
-          <span class="tk {who}" class:cur={night.turn === who}>{night.tokens[who]}</span>
+          <span class="tk {who}" class:cur={night.turn === who} aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).slice(0, 1).toUpperCase()}</span>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release · {(night.release.holder === 'a' ? names.a : names.b) || 'held'}</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
-        <p class="econ-hint" data-testid="economy-coach">3 tokens each · one-time release · skips refill <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+        <p class="econ-hint" data-testid="economy-coach">3 requests each to spend · the release decides the last move · skips refill <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
       <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
-        <span class="skips-lbl">skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
+        <span class="skips-lbl">skips left</span><span class="skips-n" aria-hidden="true">{skips}</span>
         {#each Array(skips) as _}<i></i>{/each}
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
@@ -1353,8 +1353,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
   /* Stamped ink score counters, not glowing UI pills. */
   .tk {
-    min-width: 22px; height: 22px; padding: 0 5px;
-    display: grid; place-items: center;
+    min-width: 30px; height: 22px; padding: 0 5px;
+    display: inline-flex; align-items: center; justify-content: center;
     border-radius: 2px;
     font-family: var(--font-display); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
     border: 1px solid var(--edge); border-bottom: 2px solid color-mix(in srgb, var(--gold) 35%, transparent);
@@ -1364,6 +1364,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .tk.a { border-bottom-color: color-mix(in srgb, var(--p1) 55%, transparent); }
   .tk.b { border-bottom-color: color-mix(in srgb, var(--p2) 55%, transparent); }
   .tk.cur { color: var(--ink); }
+  .tk-who { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; opacity: 0.72; margin-right: 3px; }
   .tk.a.cur { background: color-mix(in srgb, var(--p1) 18%, var(--shell-stock)); }
   .tk.b.cur { background: color-mix(in srgb, var(--p2) 18%, var(--shell-stock)); }
   /* W1 #473 request-banner economy: one slim informational line. The action lives on

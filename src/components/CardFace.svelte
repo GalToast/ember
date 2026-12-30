@@ -44,7 +44,6 @@
   <div class="bleed" aria-hidden="true">
     <DeckWatermark deck={card.deck} />
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
-    <span class="fold" aria-hidden="true"></span>
   </div>
   <div class="sheet glass">
     <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
@@ -61,16 +60,6 @@
   /* Option 3: full-bleed art + floating frosted sheet. Sheet reuses .glass; card is already
      positioned and DOM order stacks the sheet above the bleed, so no extra positioning needed. */
   .bleed { position: absolute; inset: 0; overflow: hidden; }
-  /* Corner fold from the v3/v4 card lab: a deck-tinted triangle that makes the card read as
-     an object with a turned edge, not a flat rectangle. Inert under reduced motion. */
-  .fold {
-    position: absolute; right: 0; bottom: 0;
-    width: 40px; height: 40px;
-    background: linear-gradient(135deg, transparent 50%,
-      color-mix(in srgb, #fff8ea 22%, var(--tint, var(--ember))) 50%,
-      color-mix(in srgb, var(--tint, var(--ember)) 55%, #ffd9a0) 74%);
-    border-bottom-right-radius: var(--r-lg); opacity: 0.95;
-  }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
      as placeholder"). The element stays in the DOM (card-fit journey pins its band geometry and

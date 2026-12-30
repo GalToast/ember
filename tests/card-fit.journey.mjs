@@ -189,13 +189,13 @@ await page.waitForFunction(() => {
   // 2026-12-26 staged-art cards put a compact pill to the RIGHT of the art heat pips,
   // because Option 3 full-bleed art makes CardFace absolute and the old full-width bar
   // cut through the deck eyebrow and crowded the pips. Both forms stay <=30px tall.
-  const stagedArt = await page.locator('[data-testid="card-art-pips"]').count();
-  const pipsBox = stagedArt ? await page.locator('[data-testid="card-art-pips"]').boundingBox() : null;
+  const stagedArt = await page.locator('[data-testid="card-art-treatment"]').count();
+  const pipsCount = await page.locator('[data-testid="card-art-pips"]').count();
   const timerBox = await page.locator('.timer').boundingBox();
-  if (stagedArt && pipsBox && timerBox) {
-    check('staged-art timer is a compact pill clearing the heat pips',
-      ringMetrics.h <= 30 && timerBox.x >= pipsBox.x + pipsBox.width + 8 && Math.abs((timerBox.y + timerBox.height / 2) - (pipsBox.y + pipsBox.height / 2)) <= 14,
-      `timerX=${Math.round(timerBox.x)} pipsRight=${Math.round(pipsBox.x + pipsBox.width)} timerH=${ringMetrics.h}`);
+  if (stagedArt && timerBox) {
+    check('staged-art timer is a compact pill, heat pips strip deduped away',
+      ringMetrics.h <= 30 && pipsCount === 0,
+      `timerX=${Math.round(timerBox.x)} pips=${pipsCount} timerH=${ringMetrics.h}`);
   } else {
     check('timer is a slim hairline (height <= 30px, width >= 72% of card)', !!ringMetrics && ringMetrics.h <= 30 && ringMetrics.w >= ringMetrics.cardW * 0.72, ringMetrics ? `timer=${Math.round(ringMetrics.w)}x${Math.round(ringMetrics.h)} cardW=${Math.round(ringMetrics.cardW)}` : '');
   }

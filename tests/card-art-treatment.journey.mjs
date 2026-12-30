@@ -148,6 +148,9 @@ async function enterCard(page, night) {
     if (!img.naturalWidth) return img.complete; // art present, wait while it decodes (lazy/async since 40c8978)
     const r = img.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return false;
+    // Mid-flip (rotateY~88deg) the box is a sliver with a bogus ratio; under CPU load
+    // rounded dims can repeat there and fake stability. Settled means real aspect too.
+    if (Math.abs(r.width / r.height - img.naturalWidth / img.naturalHeight) > 0.2) { window.__caStable = 0; return false; }
     const now = [Math.round(r.width), Math.round(r.height)].join(',');
     if (window.__caLast === now) window.__caStable = (window.__caStable || 0) + 1;
     else { window.__caLast = now; window.__caStable = 0; }
@@ -182,7 +185,8 @@ async function enterCard(page, night) {
       const flip = document.querySelector('.art-flip');
       const text = document.querySelector('[data-testid="card"] .text');
       const pips = document.querySelector('[data-testid="card-art-pips"]');
-      if (!img || !frame || !text || !pips) return null;
+      const heatLevels = document.querySelectorAll('[data-testid="heat-level"]');
+      if (!img || !frame || !text) return null;
       const ir = img.getBoundingClientRect();
       const tr = text.getBoundingClientRect();
       const fs = getComputedStyle(frame);
@@ -197,9 +201,10 @@ async function enterCard(page, night) {
         outlineStyle: fs.outlineStyle,
         flipAnim: flip ? getComputedStyle(flip).animationName : '',
         kbAnim: getComputedStyle(img).animationName,
-        pipsOn: pips.querySelectorAll('i.on').length,
-        pipsTotal: pips.querySelectorAll('i').length,
-        pipLevel: pips.getAttribute('data-level'),
+        pipsPresent: !!pips,
+        heatLevelCount: heatLevels.length,
+        heatLevelText: heatLevels[0]?.textContent?.trim() ?? '',
+        foldPresent: !!frame.querySelector('.art-fold'),
         embers: frame.querySelectorAll('.art-ember').length,
         shine: !!frame.querySelector('.art-shine'),
         eyebrow: document.querySelector('[data-testid="card-art-eyebrow"]')?.textContent?.trim() ?? '',
@@ -211,7 +216,7 @@ async function enterCard(page, night) {
     check('art image loaded', !!m && m.naturalW > 0, m ? `${m.naturalW}x${m.naturalH}` : 'no metrics');
     check('art keeps its real aspect (no cover-crop)', !!m && Math.abs(m.boxRatio - m.naturalW / m.naturalH) < 0.05 && m.fit === 'contain', m ? `box ${m.boxRatio.toFixed(2)} vs natural ${(m.naturalW / m.naturalH).toFixed(2)}, fit=${m.fit}` : '');
     check('gold double frame (border + offset outline)', !!m && m.borderW === '2px' && m.outlineStyle === 'solid' && m.outlineW !== '0px', m ? `border ${m.borderW} ${m.borderC}, outline ${m.outlineW} ${m.outlineStyle}` : '');
-    check('heat pips on art match the card level', !!m && m.pipsTotal === 10 && m.pipsOn === artNight.cardLevel && m.pipLevel === String(artNight.cardLevel), m ? `${m.pipsOn}/${m.pipsTotal} data-level=${m.pipLevel} expected=${artNight.cardLevel}` : '');
+    check('heat reads once (sheet meta, no art pips strip)', !!m && !m.pipsPresent && m.heatLevelCount === 1 && m.heatLevelText === `Heat ${artNight.cardLevel} of 10`, m ? `pips=${m.pipsPresent} heatCount=${m.heatLevelCount} '${m.heatLevelText}'` : '');
     check('deck eyebrow names the deck', !!m && m.eyebrow.toUpperCase() === artNight.deckName.toUpperCase(), m?.eyebrow + ' vs ' + artNight.deckName);
     check('prompt sits below the art', !!m && m.textTop >= m.artBottom - 4 && m.prompt.includes(artNight.cardText.slice(0, 20)), m ? `art bottom ${Math.round(m.artBottom)} text top ${Math.round(m.textTop)}` : '');
     // S23 finding #8451: on device the deck eyebrow overlapped the header meta (~78px)
@@ -226,7 +231,7 @@ async function enterCard(page, night) {
     });
     check('eyebrow does not overlap header meta', !!layout && layout.eyeBottom <= layout.metaTop + 2, layout ? `eyebrow ${Math.round(layout.eyeTop)}-${Math.round(layout.eyeBottom)} meta top ${Math.round(layout.metaTop)}` : 'missing rects');
     check('prompt is not clipped by the card bottom', !!layout && layout.textBottom <= layout.cardBottom + 2, layout ? `text bottom ${Math.round(layout.textBottom)} card bottom ${Math.round(layout.cardBottom)}` : 'missing rects');
-    check('deal-in flip + Ken Burns + shine + embers present', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.embers >= 1, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} embers=${m.embers}` : '');
+    check('deal-in flip + Ken Burns + shine present, no ember dots or fold corner on art', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.embers === 0 && !m.foldPresent, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} embers=${m.embers} fold=${m.foldPresent}` : '');
 
     // 3D tilt follows the pointer over the art.
     const box = await page.getByTestId('card-art-open').boundingBox();
@@ -278,7 +283,7 @@ async function enterCard(page, night) {
     const ember = document.querySelector('.art-ember');
     return img ? { anim: getComputedStyle(img).animationName, emberDisplay: ember ? getComputedStyle(ember).display : 'none' } : null;
   });
-  check('reduced motion: art renders, Ken Burns/emembers off', !!rm && rm.anim === 'none' && rm.emberDisplay === 'none', rm ? JSON.stringify(rm) : 'no img');
+  check('reduced motion: art renders, Ken Burns off, no ember dots', !!rm && rm.anim === 'none' && rm.emberDisplay === 'none', rm ? JSON.stringify(rm) : 'no img');
 
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 

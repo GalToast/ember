@@ -85,29 +85,6 @@
   // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
   // 'custom' has no motif. As a complete Record it was a baselined type error that 'extreme' only widened.
 
-  // ── card-art treatment (board #8280, staged art only) ─────────────────
-  // FNV-1a over the card id -> stable 32-bit int. Cheap, no deps, deterministic.
-  function hash(s: string): number {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    return h >>> 0;
-  }
-
-  const h = $derived(hash(cardId || deck));
-
-  // Deterministic rising embers derived from the same card hash: position,
-  // duration and delay repeat per card, across reloads and devices.
-  const embers = $derived(
-    Array.from({ length: 12 }, (_, i) => ({
-      x: ((h >>> (i * 2 + 1)) % 97) + 1,
-      dur: 3 + ((h >>> (i + 3)) % 5),
-      delay: -((h >>> (i + 7)) % 6),
-    })),
-  );
-
   let stageOpen = $state(false);
   let stageEl = $state<HTMLDialogElement | null>(null);
   let tiltX = $state(0);
@@ -138,8 +115,7 @@
 
 {#if artSrc}
   <!-- Staged keeper art (APK + PWA since owner ruling 2026-12-25).
-       Full-width at its real aspect (no cover-crop), gold double frame, heat pips
-       on the art, deck eyebrow below; tap opens the fullscreen stage. The tilt
+       Full-width at its real aspect (no cover-crop), gold double frame, deck eyebrow below; tap opens the fullscreen stage. The tilt
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
@@ -147,9 +123,6 @@
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
     <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-    <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true"><span class="pips-lbl">heat</span>
-      {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
-    </span>
     {#if !stagePeek.stageMode}
     <div class="art-flip">
       <button
@@ -165,11 +138,7 @@
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" />
         <!-- engraving moved to .art-treatment (full card face) -->
-        <span class="art-fold" aria-hidden="true"></span>
         <span class="art-shine" aria-hidden="true"></span>
-        {#each embers as e}
-          <span class="art-ember" aria-hidden="true" style="--x:{e.x}%;--dur:{e.dur}s;--delay:{e.delay}s"></span>
-        {/each}
       </button>
     </div>
     {/if}
@@ -262,7 +231,7 @@
        All journey-pinned affordances stay: data-testid, 2px border + offset outline,
        real aspect, tilt, click -> fullscreen stage. */
     justify-content: center;
-    /* Reserved pips/timer row; narrower sides widen the frame. */
+    /* Reserved timer row; narrower sides widen the frame. Heat reads once, in the sheet meta. */
     padding: 24px 6px 4px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
@@ -330,47 +299,6 @@
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
-  /* One stamped heat meter on the frame: high-contrast pips on a tinted backing, so the
-     level reads at a glance instead of floating as an unlabeled dot strip. */
-  .art-pips {
-    position: absolute;
-    /* Same row as the ink-stamped timer, just below the foil deck cartouche
-       (card-fit.journey.mjs requires <=14px vertical center delta). */
-    top: 50px;
-    /* 68px crowded the timer pill (2px gap at 360px, card-fit needs >=8): scale with width */
-    left: 16px; /* labeled strip is wider; left-align with frame so timer clears it */
-    display: flex;
-    gap: 4px;
-    /* Stamped gauge: the pips sit ON a pressed strip, not floating on the plate. */
-    padding: 3px 6px;
-    border: 0;
-    border-radius: 3px;
-    background: linear-gradient(180deg, rgba(255,232,188,.10), rgba(20,8,4,.18));
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), inset 0 -1px 0 rgba(0,0,0,.35), 0 1px 0 rgba(255,245,230,.10);
-    z-index: 4;
-    pointer-events: none;
-  }
-  /* Die-cut embossed ember beads: solid pressed wax, not hollow digital health-bar dots. */
-  .pips-lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #f7e5c8; margin-right: 2px; align-self: center; }
-  .art-treatment[data-paper="bone"] .pips-lbl { color: #3a1d0e; }
-  .art-pips i { width: 6px; align-self: center; height: 6px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #4a3328, #1e120e 70%);
-    box-shadow: inset 0 1px 1px rgba(0,0,0,.7), 0 1px 0 rgba(255,220,170,.12); }
-  .art-pips i.on { background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 55%, #3a1208);
-    box-shadow: inset 0 1px 0 rgba(255,240,200,.55), 0 1px 2px rgba(0,0,0,.6); }
-  /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
-  .art-fold {
-    position: absolute;
-    right: 0; bottom: 0;
-    width: 26px; height: 26px;
-    background: linear-gradient(135deg, transparent 50%,
-      color-mix(in srgb, var(--tint, var(--ember)) 62%, #ffd9a0) 50%);
-    border-bottom-right-radius: 14px;
-    opacity: 0.9;
-    pointer-events: none;
-    z-index: 3;
-  }
   .art-shine {
     position: absolute;
     inset: 0;
@@ -381,21 +309,6 @@
   }
   @keyframes art-shine {
     55%, 100% { transform: translateX(120%); }
-  }
-  .art-ember {
-    position: absolute;
-    bottom: -6px;
-    left: var(--x, 50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #ffb060;
-    animation: art-rise var(--dur, 5s) linear infinite;
-    animation-delay: var(--delay, 0s);
-    pointer-events: none;
-  }
-  @keyframes art-rise {
-    to { transform: translateY(-360px) translateX(22px); opacity: 0; }
   }
   /* UX rescue 2026-12-25: with Option 3's floating sheet, an eyebrow below the art
      landed right on top of the meta/prompt and read as a collision. Place the deck
@@ -510,8 +423,7 @@
     to { stroke-dashoffset: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-      .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
-    .art-ember { display: none; }
+      .art-flip, .art-img, .art-shine { animation: none !important; }
     .art-frame { transition: none; transform: none !important; }
   }
 </style>
