@@ -252,9 +252,11 @@
     width: min(88vw, 350px);
   }
   .wheel {
-    width: min(88vw, 350px);
+    /* 2026-12-30 (pi-main, #481): max-height:50vh clamped the height in landscape while the
+       width stayed 350px, squashing the disc to 350x195 (aspect lost). Size the width by the
+       SAME min() so the square survives; height:auto follows the intrinsic ratio. */
+    width: min(88vw, 350px, 50vh);
     height: auto;
-    max-height: 50vh;
     overflow: visible;
   }
   .wheel-disc {
