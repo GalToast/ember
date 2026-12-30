@@ -8,7 +8,7 @@
 </script>
 
 <div class="wrap pop">
-  <EmberBackdrop strength={0.40} />
+  <EmberBackdrop strength={0.56} />
   <div class="glass splash">
     <Icon name="heart" size={44} />
       <h1 class="display">Get close.</h1>
@@ -50,15 +50,19 @@
     .sample { min-height: 64px; padding: 10px 18px; }
   }
   .splash {
-    background-color: #120b0d; opacity: 1; position: relative; z-index: 2;
+    background:#120b0d;
+    position: relative; z-index: 2;
     width: min(92vw, 640px);
     padding: clamp(28px, 5vmin, 56px);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items:center; justify-content:space-evenly;
     gap: clamp(14px, 2.6vmin, 24px);
-    text-align: center;
+    text-align: center; border-radius: var(--r-surface);
+    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
+    box-shadow:0 20px 50px #0009;
   }
+  @media (min-height: 700px) { .splash { min-height: min(640px, calc(100dvh - 64px)); } }
   .splash > :global(svg) { color: var(--ember); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--ember) 50%, transparent)); animation: breathe 7s ease-in-out infinite; }
   @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   p {
@@ -75,10 +79,12 @@
   .sample {
     position: relative;
     width: min(78vw, 380px); min-height: 92px; padding: 18px 22px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    display: flex; flex-direction: column; align-items:center; justify-content:space-evenly; gap: 8px;
     border-radius: var(--r-md); background: #1a110a; border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
     color: var(--ink); cursor: pointer; touch-action: manipulation;
+    transition:transform .18s ease;
   }
+  .sample:hover, .sample:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ember) 45%, transparent); }
   .sample::before {
     content: '';
     position: absolute;
@@ -92,7 +98,7 @@
     font-weight: 600;
     letter-spacing: 0.02em;
     font-size: 17px;
-    min-height: 52px;
+    min-height: 54px; width: min(100%, 380px);
     padding: 0 34px;
     border: 1px solid color-mix(in srgb, var(--ember) 70%, transparent);
     border-radius: 999px;
@@ -101,19 +107,18 @@
     /* emboss press-mark */
     box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-  .ember-cta:hover { background: var(--ember); transform: none; box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.2), inset 0 -3px 0 rgba(60, 20, 5, 0.35); }
+  .ember-cta:hover { background: var(--ember); }
   .sample-text { font-size: clamp(15px, 2.2vmin, 19px); line-height: 1.45; }
   /* 2026-12-20: the taste-card actually turns over instead of swapping text */
   .sample.flipped .sample-text { animation: flip-in 0.5s ease; }
   @keyframes flip-in {
     from { transform: rotateY(90deg); opacity: 0; }
-    to   { transform: rotateY(0deg); opacity: 1; }
+    to   { transform: rotateY(0deg); }
   }
   @media (prefers-reduced-motion: reduce) {
     .sample.flipped .sample-text { animation: none; }
   }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .thread { position: relative; width: min(72%, 340px); height: 1px; pointer-events: none;
     background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 18%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 82%, transparent);
     box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent); }
@@ -127,7 +132,6 @@
     box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
   @media (prefers-reduced-motion: reduce) { .thread::before { animation: none; opacity: 0; } }
 
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .btn-primary:active { transform: scale(0.96); }
   /**
    * Reduced motion (2026-11-25): the 1px hover lift is a MOTION effect, and under

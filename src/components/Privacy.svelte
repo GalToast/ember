@@ -307,13 +307,13 @@
         This phone isn't saving Ember data right now (private mode or storage full) — tonight won't be here after a reload. Export everything below and keep the file somewhere private.
       </p>
     {/if}
-    <h2 class="sec-h">On this phone</h2>
+    <section class="sec"><h2 class="sec-h">On this phone</h2>
     <!-- Two-phone rooms sync through the room server when one is configured (see roomsCopy below),
          so the lead must not promise that nothing is ever uploaded. -->
     <p class="privacy-lead" data-testid="privacy-lead">{roomsBase && !isLoopback()
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
-      : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p>
-    <h2 class="sec-h">What's stored</h2>
+      : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p></section>
+    <section class="sec"><h2 class="sec-h">What's stored</h2>
     <p class="dim" data-testid="privacy-stored-words">Your names and settings, the night in progress and the ones you finished, cards you wrote, wishes, the things you said yes and no to, and themes counted from your games. It all stays in this app's private storage on this phone.</p>
     <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
 
@@ -325,14 +325,14 @@
         <button class="btn btn-ghost" data-testid="privacy-themes-clear" onclick={clearThemeRecord}>Clear themes</button>
       </div>
     {/if}
-    <h2 class="sec-h">What leaves this phone</h2>
+    </section><section class="sec"><h2 class="sec-h">What leaves this phone</h2>
     <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone, except a two-phone room, where the move you make goes to your partner's phone. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
-    <h2 class="sec-h">Controls</h2>
+    </section><section class="sec"><h2 class="sec-h">Controls</h2>
     <label class="secure-toggle">
       <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
       <span><strong>Block screenshots and recents previews</strong><small>Android app only. While Ember is open, screenshots and the recent-apps preview are blocked.</small></span>
     </label>
-    <div class="actions">
+    </section><div class="actions sec">
       <h2 class="sec-h">Take it with you</h2>
       <button class="btn btn-primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
       <label class="btn btn-ghost import">
@@ -360,7 +360,7 @@
       </div>
     {/if}
     {#if message}<p class="message" role="status" data-testid="privacy-message">{message}</p>{/if}
-    <div class="install" data-testid="install-section">
+    <div class="install sec" data-testid="install-section">
       <p class="install-h"><strong>Install Ember on this phone</strong></p>
       {#if installed}
         <p class="dim install-hint" data-testid="install-pwa-hint" role="status">Ember is installed on this phone. It opens like an app and plays offline.</p>
@@ -396,7 +396,7 @@
         <p class="dim">Screenshots and recents previews are blocked on Android with the FLAG_SECURE flag.</p>
       </div>
     </details>
-    <div class="danger">
+    <div class="danger sec">
       {#if armed}
         <div role="group" aria-labelledby="privacy-delete-q">
           <p id="privacy-delete-q">Delete every Ember night, custom card, kept note, wish, name, and setting on this device? This cannot be undone — export first if you might want any of it back.</p>
@@ -416,19 +416,21 @@
 <style>
   /* Hierarchy (UI audit 2026-12-22): the screen opened with eleven dim technical lines.
      The lead states the privacy fact; the diagnostics below are supporting detail. */
-  .privacy-lead { font-size: 14.5px; line-height: 1.5; color: var(--ink); margin: 2px 0 10px; }
+  .privacy-lead { font-family: var(--font-display, Georgia, serif); font-size: 19px; line-height: 1.45; color: var(--ink); margin: 0; }
 
   .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); padding-top: calc(var(--safe-top) + clamp(18px, 4vmin, 42px)); overflow-y: auto; z-index: 1; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--ember-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
   h1 { margin: 8px 0 0; font-size: clamp(30px, 5vmin, 52px); }
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); }
-  .panel { width: min(100%, 720px); margin-inline: auto; padding: clamp(20px, 4vmin, 36px); display: flex; flex-direction: column; gap: 18px; }
+  .panel { width: min(100%, 720px); margin-inline: auto; padding: 0; display: flex; flex-direction: column; gap: 14px; background: none; border: 0; box-shadow: none; }
+  .sec, .diagnostics { padding:20px; border: 1px solid var(--edge); border-radius: var(--r-surface);
+    background: var(--shell-stock);
+    display: flex; flex-direction: column; gap: 12px; }
+  .actions.sec { flex-direction: row; } .actions .sec-h { flex-basis: 100%; }
   .panel p { margin: 0; line-height: 1.5; }
   .buildline { text-align: center; font-size: 12px; margin: 0; }
-  .diagnostics { border-top: 1px solid var(--edge); padding-top: 14px; }
   .diagnostics summary { cursor: pointer; font-size: 13px; color: var(--ink-dim); min-height: 44px; display: flex; align-items: center; }
-  .diagnostics[open] summary { margin-bottom: 8px; }
   .diagnostics .diag { display: flex; flex-direction: column; gap: 6px; }
   .actions, .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .import { position: relative; cursor: pointer; }
@@ -439,16 +441,16 @@
   .import-confirm p { margin: 0; font-size: 14px; line-height: 1.45; }
   .import-confirm .keys { font-size: 12px; word-break: break-word; }
   .storage-warning { color: var(--p2); font-size: 14px; font-weight: 700; margin: 0; line-height: 1.45; }
-  .sec-h { margin: 18px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); cursor: pointer; }
+  .sec-h { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ember-soft); }
+  .sec-h::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg); background: var(--ember); }
+  .sec-h::after { content: ''; flex: 1; height: 1px; background:var(--edge); }
+  .secure-toggle { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--edge); border-radius: var(--r-md); cursor: pointer; background: color-mix(in srgb, var(--ink) 3%, transparent); }
   .secure-toggle input { margin-top: 4px; accent-color: var(--ember); }
   .secure-toggle span { display: flex; flex-direction: column; gap: 4px; }
   .secure-toggle small { color: var(--ink-dim); }
-  .install { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
   .install-h { margin: 0; }
   .install-hint { font-size: 13px; margin: 0; }
-  .install-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
+  .install-reason { font-size:12px; color:var(--ink-dim); }
   .install-guide { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; }
-  .danger { border-top: 1px solid var(--edge); padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
   .danger-btn { background: var(--p2); color: #fff; }
 </style>
