@@ -127,12 +127,31 @@ const r3Result = (await page.getByTestId('hot-cold-result').textContent()) || ''
 check('round 3: exact spot ends search', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'reveal');
 check('round 3: reveal shows spot', (await page.getByTestId('hot-cold-hidden').count()) === 1);
 check('round 3: reveals taps', /Found/.test(r3Result), r3Result);
-// Advance to end phase after 3rd round
+// --- Round 4 (the run is 4 rounds; the tally comes after the last reveal) ---
 await page.getByTestId('hot-cold-next').click();
-// round 3: the hider picks a rung again
 if ((await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide') {
   await page.getByTestId('hot-cold-rung-wide').click();
 }
+check('round 4 begins on hide', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'hide');
+check('round 4 hider name', /player two/i.test((await page.getByTestId('hot-cold').textContent()) || ''));
+
+await tapField(0.42, 0.58);
+check('round 4: hidden spot placed', (await page.getByTestId('hot-cold-hidden').count()) === 1);
+await page.getByTestId('hot-cold-hide-done').click();
+check('round 4: hands over to veil', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'veil');
+await page.getByTestId('hot-cold-veil').click();
+check('round 4: search stage live', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'seek');
+check('round 4: hidden spot absent from DOM', (await page.getByTestId('hot-cold-hidden').count()) === 0);
+
+await tapField(0.42, 0.58);
+await page.waitForSelector('[data-testid=hot-cold-result]', { state: 'visible' });
+const r4Result = (await page.getByTestId('hot-cold-result').textContent()) || '';
+check('round 4: exact spot ends search', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'reveal');
+check('round 4: reveal shows spot', (await page.getByTestId('hot-cold-hidden').count()) === 1);
+check('round 4: reveals taps', /Found/.test(r4Result), r4Result);
+
+// Advance to end phase after the 4th (final) round
+await page.getByTestId('hot-cold-next').click();
 check('advance to end phase', (await page.getByTestId('hot-cold').getAttribute('data-phase')) === 'end');
 // ---- hot-cold-closing — verify closing line shape while result panel is on screen ----
 const closingText = (await page.getByTestId('hot-cold-closing').textContent()) || '';
