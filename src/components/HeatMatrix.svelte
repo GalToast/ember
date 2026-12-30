@@ -296,6 +296,7 @@
     --deck-afterdark: #7b6cff;
     --deck-inferno: #ff5273;
     --deck-extreme: #ff7a3d;
+    --deck-mindfuck: #e04fd8;
     display: flex;
     flex-direction: column;
     gap: 8px;

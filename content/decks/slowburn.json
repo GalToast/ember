@@ -110,7 +110,7 @@
       "timebox": 60,
       "text": "Kiss their neck for thirty seconds — slow enough that they close their eyes. Breathe them in at the curve.",
       "speak": "While you do, tell them the moment this week you felt most accomplished.",
-      "soften": "Forehead kiss plus the compliment.",
+      "soften": "Ten slow seconds on their neck, then rest your forehead against theirs.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: side-view female neck exposed, male head group pivot at neck (110,55); @keyframes neck-kiss: 0%/100% lips at jaw hinge, 20% mouth path slides down neck translateY(16 units) keyframes every 15% along curve, 50% lips linger at collarbone curve hold 50-75%, his hand group on her waist translateX(±4 units) breathing sync; 4.5s, ease-in-out, seamless loop.",
       "tags": [
@@ -182,7 +182,7 @@
       "bomb": true,
       "text": "Kiss a slow line down their neck, unhurried, whispering at every pause what that spot does to you.",
       "timebox": 180,
-      "soften": "Three slow kisses, three true things.",
+      "soften": "Three kisses down their neck, one whispered truth at the last.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: reclining silhouette with head turned, second silhouette kneeling beside, lip group transform-origin at mouth center (100,50); @keyframes neck-kiss-line: 0%/100% translateY(0) rotate(0), 20% translateY(10 units) rotate(-3deg) lips pressing at jaw hinge, 40% translateY(22 units) rotate(-6deg) at neck curve, 60% translateY(34 units) rotate(-8deg) at collarbone dip, each kiss point holds 8% frozen; 4s, ease-in-out, loop resets as lips lift from final point.",
       "tags": [
@@ -212,7 +212,7 @@
       "together": true,
       "timebox": 120,
       "text": "For sixty seconds, describe their body out loud using only words you would want whispered back to you.",
-      "soften": "One sentence each, whispered.",
+      "soften": "Thirty seconds, one feature only, said like you mean it.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: standing silhouettes embraced, one hand group tracing the other's side from waist to shoulder (transform-origin fingertip 110,90); @keyframes body-whisper: 0%/100% translateY(0) rotate(0), 35% translateY(-24 units) rotate(4deg) fingertips climbing the ribs, 50% hold at shoulder blade with a subtle pulse (scale 1.02 at hand pivot), 75% translateY(-6 units) rotate(-2deg) thumb brushing the neck; 4.2s, ease-in-out, loop resets as hand settles at waist.",
       "tags": [
@@ -228,7 +228,7 @@
       "text": "Trace their lips with one fingertip and let them almost kiss it — pull away each time. Three near-misses, then give them the real thing.",
       "speak": "Say what's next, each sentence starting 'I want'.",
       "timebox": 120,
-      "soften": "Trace their hand instead. Same rule.",
+      "soften": "Trace their lips once, slow, and kiss them before the tease turns into a test.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: facing silhouettes, one index fingertip hovering at the other's lip center (transform-origin tip 100,62); @keyframes near-miss: 0%/100% translateY(0) scale(1), 18% translateY(-3 units) scale(0.95) lip parts slightly, 28% translateY(2 units) scale(1.05) fingertip pulls back, 45% repeat second approach, 62% repeat third, 78% translateY(-8 units) scale(1) finally pressing lip to fingertip hold 15%; 3.6s, ease-in-out, seamless loop on the hold.",
       "tags": [
@@ -945,9 +945,7 @@
       "timebox": 300,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on a bed suggested by horizontal line at y=105, phone silhouettes at frame edges fading out via opacity keyframes 1-0 at 0-15%; @keyframes home-alone: 0%/100% close embrace translateX(0), 33% gentle rock translateX(-5), 66% quiet pause hold, 5s ease-in-out seamless; warm dark palette #180e10/#6d2f3a/#d89db8, dim lamp glow radial gradient.",
-      "tags": [
-        "photos-video"
-      ]
+      "tags": []
     },
     {
       "id": "slowburn-068",

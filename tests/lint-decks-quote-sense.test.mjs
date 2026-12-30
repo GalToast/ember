@@ -21,7 +21,7 @@ const ok = (name, cond, detail = '') => {
   }
 };
 
-const card = (id, deck, level, text) => ({ id, deck, type: 'truth', level, text });
+const card = (id, deck, level, text) => ({ id, deck, type: 'truth', level, text, love: 'words' });
 const deckFile = (id, adult, cards) => ({ id, name: id, adult, cards });
 
 const run = (text, deck = 'afterdark', level = 4) => {

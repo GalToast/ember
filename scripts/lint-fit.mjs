@@ -17,6 +17,11 @@
 // lint-fit-baseline.json (id -> eff at pin time) as a ratchet: CI fails on a NEW
 // offender or a pinned eff growing, passes otherwise. Re-pin deliberately with
 // --update-baseline after content burn-down; the pin list should only shrink.
+// 2026-12-30 deliberate re-pin (100-bug #32): extreme/mindfuck gained derived
+// timeboxes, so 44 long cards now carry the +40 timer chip and sit in the xs
+// band (max eff 298). That is the timer rendering as intended, not text growth;
+// speak derivation is fit-gated so no pin is speak-driven. Burn-down path is
+// trimming those cards' text, not dropping their timers.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';

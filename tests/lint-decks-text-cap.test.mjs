@@ -24,7 +24,7 @@ const ok = (name, cond, detail = '') => {
   }
 };
 
-const card = (id, deck, level, text) => ({ id, deck, type: 'dare', level, text, soften: 'Say it softer.' });
+const card = (id, deck, level, text) => ({ id, deck, type: 'dare', level, text, soften: 'Say it softer.', love: 'words' });
 const deckFile = (id, adult, cards) => ({ id, name: id, adult, cards });
 
 const runIn = (files) => {
@@ -47,12 +47,12 @@ const runIn = (files) => {
 const tail = (r) => r.out.trim().split(NL).slice(-2).join(' | ');
 
 const extremeAtCap = runIn({
-  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, 'x'.repeat(260))]),
+  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, 'X'.repeat(260))]),
 });
 ok('extreme accepts exactly 260 characters', extremeAtCap.code === 0, tail(extremeAtCap));
 
 const extremeOverCap = runIn({
-  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, 'x'.repeat(261))]),
+  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, 'X'.repeat(261))]),
 });
 ok('extreme rejects 261 characters with the 260 cap in the error', extremeOverCap.code === 1 && /261 > 260/.test(extremeOverCap.out), tail(extremeOverCap));
 
@@ -65,16 +65,16 @@ const BASE = [
   ['inferno', 9, true],
 ];
 for (const [deck, level, adult] of BASE) {
-  const atCap = runIn({ [`${deck}.json`]: deckFile(deck, adult, [card(`${deck}-001`, deck, level, 'x'.repeat(160))]) });
+  const atCap = runIn({ [`${deck}.json`]: deckFile(deck, adult, [card(`${deck}-001`, deck, level, 'X'.repeat(160))]) });
   ok(`${deck} accepts exactly 160 characters`, atCap.code === 0, tail(atCap));
 
-  const overCap = runIn({ [`${deck}.json`]: deckFile(deck, adult, [card(`${deck}-001`, deck, level, 'x'.repeat(161))]) });
+  const overCap = runIn({ [`${deck}.json`]: deckFile(deck, adult, [card(`${deck}-001`, deck, level, 'X'.repeat(161))]) });
   ok(`${deck} rejects 161 characters`, overCap.code === 1 && /161 > 160/.test(overCap.out), tail(overCap));
 }
 
 const mixed = runIn({
-  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, 'x'.repeat(260))]),
-  'inferno.json': deckFile('inferno', true, [card('inferno-001', 'inferno', 9, 'x'.repeat(161))]),
+  'extreme.json': deckFile('extreme', true, [card('extreme-001', 'extreme', 8, 'X'.repeat(260))]),
+  'inferno.json': deckFile('inferno', true, [card('inferno-001', 'inferno', 9, 'X'.repeat(161))]),
 });
 ok(
   'mixed run applies both caps: extreme passes, inferno fails',

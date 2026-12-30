@@ -8,8 +8,10 @@
 //      mirrored as TAG_VOCAB in src/lib/game.svelte.ts). Partial coverage is a FAIL:
 //      a deck where some cards carry tags and others do not cannot ship (a ranked
 //      consent feature must not silently treat an untagged card as "no tags").
-//      A deck with zero tagged cards is advisory only (not every adult deck is tagged
-//      yet — only extreme is, 600/600 on 2026-12-15).
+//      `tags: []` is explicit reviewed-none (spark: 3 photos-video cards, 97 reviewed
+//      none) and counts as covered — distinct from a missing field, which is
+//      unreviewed. A deck with zero covered cards is advisory only (closer).
+//      Tag coherence: hands-mouth-only + penetration/anal/toys is a FAIL (#100).
 //
 // Exit 1 on: malformed/duplicate deck-level tags, malformed/duplicate/unknown-vocab
 // per-card tags, or partial per-card coverage. Advisory lines (0 tagged / no tags)
@@ -106,7 +108,12 @@ function validateCardTags(cards) {
       continue;
     }
     if (t.length === 0) {
-      errors.push(`${id}: tags is an empty array (omit the field or add a tag)`);
+      // Explicit reviewed-none: covered, no strikeable content.
+      tagged++;
+      continue;
+    }
+    if (t.includes('hands-mouth-only') && t.some((x) => ['penetration', 'anal', 'toys'].includes(x))) {
+      errors.push(`${id}: contradictory tags: hands-mouth-only with penetration/anal/toys`);
       continue;
     }
 
