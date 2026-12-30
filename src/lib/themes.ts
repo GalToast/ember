@@ -35,14 +35,28 @@ export type ThemeRecord = Partial<Record<Category, ThemeCounts>>;
 
 const empty = (): ThemeCounts => ({ split: 0, agreed: 0 });
 
+/**
+ * One count, made safe (100-bug #93): Infinity used to pass the typeof
+ * check, render "Infinity of Infinity", NaN the draw weight, and vanish
+ * on resave (JSON.stringify(Infinity) is null). Non-finite/non-number
+ * counts drop the category; finite counts floor and cap far above any
+ * lifetime of Cascade runs so split+agreed can never overflow.
+ */
+export const THEME_COUNT_CAP = 100000;
+function count(v: unknown): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  return Math.min(THEME_COUNT_CAP, Math.max(0, Math.floor(v)));
+}
+
 export function sanitizeNames(raw: unknown): ThemeRecord {
   const out: ThemeRecord = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const cat of CATEGORIES) {
     const v = (raw as Record<string, unknown>)[cat] as ThemeCounts | undefined;
-    if (v && typeof v.split === 'number' && typeof v.agreed === 'number') {
-      out[cat] = { split: Math.max(0, v.split), agreed: Math.max(0, v.agreed) };
-    }
+    if (!v || typeof v !== 'object') continue;
+    const split = count(v.split);
+    const agreed = count(v.agreed);
+    if (split !== null && agreed !== null) out[cat] = { split, agreed };
   }
   return out;
 }
@@ -59,9 +73,9 @@ export function loadThemes(): ThemeRecord {
 export function saveThemes(record: ThemeRecord): void {
   try {
     localStorage.setItem(THEMES_KEY, JSON.stringify(sanitizeNames(record)));
-    noteStorageWrite(true);
+    noteStorageWrite(true, THEMES_KEY);
   } catch {
-    noteStorageWrite(false);
+    noteStorageWrite(false, THEMES_KEY);
   }
 }
 
@@ -69,11 +83,14 @@ export function saveThemes(record: ThemeRecord): void {
 export function recordRun(record: ThemeRecord, run: Pick<CascadeState, 'split' | 'agreed'>): ThemeRecord {
   const next: ThemeRecord = { ...record };
   for (const cat of CATEGORIES) {
-    const s = run.split[cat] ?? 0;
-    const a = run.agreed[cat] ?? 0;
+    const s = count(run.split[cat] ?? 0) ?? 0;
+    const a = count(run.agreed[cat] ?? 0) ?? 0;
     if (s === 0 && a === 0) continue;
     const cur = next[cat] ?? empty();
-    next[cat] = { split: cur.split + s, agreed: cur.agreed + a };
+    next[cat] = {
+      split: Math.min(THEME_COUNT_CAP, (count(cur.split) ?? 0) + s),
+      agreed: Math.min(THEME_COUNT_CAP, (count(cur.agreed) ?? 0) + a),
+    };
   }
   return next;
 }
@@ -87,18 +104,19 @@ export function recordFinishedRun(run: Pick<CascadeState, 'split' | 'agreed'>): 
 export function clearThemes(): void {
   try {
     localStorage.removeItem(THEMES_KEY);
-    noteStorageWrite(true);
+    noteStorageWrite(true, THEMES_KEY);
   } catch {
     /* nothing to clear — but a failed clear is still a failed write */
-    noteStorageWrite(false);
+    noteStorageWrite(false, THEMES_KEY);
   }
 }
 
 /** Counted-sentence lines for surfaces: 'You split 3× and agreed 1× on family (4 moments)'. */
 export function themeLines(record: ThemeRecord): string[] {
   const lines: string[] = [];
+  const clean = sanitizeNames(record);
   for (const cat of CATEGORIES) {
-    const v = record[cat];
+    const v = clean[cat];
     if (!v || (v.split === 0 && v.agreed === 0)) continue;
     const total = v.split + v.agreed;
     lines.push(

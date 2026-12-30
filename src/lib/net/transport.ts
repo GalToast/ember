@@ -95,10 +95,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
     if (!opts.persistKey) return;
     try {
       localStorage.setItem(opts.persistKey, JSON.stringify([...rooms.values()]));
-      noteStorageWrite(true);
+      noteStorageWrite(true, opts.persistKey);
     } catch {
       /* private mode or quota: the session still works, it just will not survive a reload */
-      noteStorageWrite(false);
+      noteStorageWrite(false, opts.persistKey);
     }
   };
 
@@ -107,10 +107,11 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       const raw = localStorage.getItem(opts.persistKey);
       const parsed = raw ? (JSON.parse(raw) as Room[]) : [];
       for (const room of parsed) if (room?.code) rooms.set(room.code, room);
-      noteStorageWrite(true);
+      // A successful READ says nothing about writes (100-bug #98): it used to
+      // clear the storage-health warning while the night still wasn't saving.
     } catch {
       /* a corrupt blob must not stop the app booting — storage read failure, data loss */
-      noteStorageWrite(false);
+      noteStorageWrite(false, opts.persistKey);
     }
   }
 

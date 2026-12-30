@@ -28,13 +28,16 @@ export const HAPTIC_MS = {
   startGap: 30,
 } as const;
 //
-// Rule: vibrate() honors the same mute switch as audio (ember.muted), read
-// directly so this module stays rune-free for esbuild-bundled tests.
+// Rule: vibrate() honors the same mute switch as audio — the shared
+// in-memory switch in mute.ts (100-bug #97), not a fresh localStorage read
+// that could disagree with audio after a failed persist. mute.ts is
+// rune-free, so this module stays importable by strip-types tests.
+import { sharedMuted } from './mute.ts';
 
 function vibrate(ms: number) {
   if (typeof navigator === 'undefined' || !navigator.vibrate) return;
   try {
-    if (localStorage.getItem('ember.muted') === '1') return;
+    if (sharedMuted()) return;
     navigator.vibrate(ms);
   } catch { /* best effort — haptics are never critical */ }
 }

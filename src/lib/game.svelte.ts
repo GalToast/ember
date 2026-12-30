@@ -20,7 +20,9 @@ export function themeWeight(c: Card, record: ReturnType<typeof loadThemes>): num
   const counts = record[cat as keyof typeof record];
   if (!counts) return 1;
   const total = counts.split + counts.agreed;
-  if (total <= 0) return 1;
+  // Non-finite counts (Infinity split/agreed) used to NaN the weight and
+  // pin the draw pool to its last card (100-bug #93) — unweighted instead.
+  if (!Number.isFinite(total) || !Number.isFinite(counts.agreed) || total <= 0) return 1;
   return 1 + 2 * (counts.agreed / total);
 }
 
@@ -185,7 +187,7 @@ export function load(): Persisted {
 }
 
 export function save(p: Persisted) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); noteWrite(true); } catch { noteWrite(false); }
+  try { localStorage.setItem(KEY, JSON.stringify(p)); noteWrite(true, KEY); } catch { noteWrite(false, KEY); }
 }
 
 // ---- live night state (persisted every mutation so interruptions never lose a night) ----
@@ -418,14 +420,14 @@ export function loadNight(): NightState | null {
 }
 
 export function saveNight(n: NightState) {
-  try { localStorage.setItem(NIGHT_KEY, JSON.stringify(n)); noteWrite(true); } catch { noteWrite(false); }
+  try { localStorage.setItem(NIGHT_KEY, JSON.stringify(n)); noteWrite(true, NIGHT_KEY); } catch { noteWrite(false, NIGHT_KEY); }
 }
 
 export function clearNight() {
   // State-changing remove: a failed removal leaves the finished night in
   // storage and it resurrects as a resumable night next session — surface
   // it like every other write (B5), never swallow it bare.
-  try { localStorage.removeItem(NIGHT_KEY); noteWrite(true); } catch { noteWrite(false); }
+  try { localStorage.removeItem(NIGHT_KEY); noteWrite(true, NIGHT_KEY); } catch { noteWrite(false, NIGHT_KEY); }
 }
 
 // ---- custom cards ("Our Deck") — written by the couple, stored in localStorage ----
@@ -439,8 +441,11 @@ export function loadCustom(): Card[] {
   return [];
 }
 
-export function saveCustom(cards: Card[]) {
-  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(cards)); noteWrite(true); } catch { noteWrite(false); }
+/** Persist custom cards; returns whether the write landed so callers never
+ *  report success (or discard a draft) for a save that failed (100-bug #33). */
+export function saveCustom(cards: Card[]): boolean {
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(cards)); noteWrite(true, CUSTOM_KEY); return true; }
+  catch { noteWrite(false, CUSTOM_KEY); return false; }
 }
 
 export interface CustomValidation { ok: boolean; errors: string[] }
@@ -508,7 +513,7 @@ function loadRecent(): void {
 }
 
 function persistRecent(): void {
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrder)); noteWrite(true); } catch { noteWrite(false); }
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentOrder)); noteWrite(true, RECENT_KEY); } catch { noteWrite(false, RECENT_KEY); }
 }
 
 /** Cap for per-card outcomes (adaptive step 1): oldest-inserted evicted first. */

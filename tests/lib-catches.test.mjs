@@ -15,7 +15,7 @@
  * Run: node --experimental-strip-types --no-warnings tests/lib-catches.test.mjs
  */
 import { readFileSync } from 'node:fs';
-import { storageHealth, noteStorageWrite } from '../src/lib/storage-health.ts';
+import { storageHealth, noteStorageWrite, resetStorageHealth } from '../src/lib/storage-health.ts';
 import { saveSeeds } from '../src/lib/seeds.ts';
 import { saveThemes } from '../src/lib/themes.ts';
 
@@ -32,7 +32,7 @@ const current = () => {
   return v;
 };
 
-storageHealth.set({ failed: false });
+resetStorageHealth();
 ok('starts clean', current().failed === false);
 
 // Real catch-path exercise: no localStorage in node -> save catches -> flag set
@@ -40,21 +40,23 @@ saveSeeds([{ who: 'a', wish: 'test wish' }]);
 ok('saveSeeds failure routes via noteStorageWrite(false)', current().failed === true);
 
 noteStorageWrite(true);
+ok('#98 default success does not clear ember.seeds failure', current().failed === true);
+noteStorageWrite(true, 'ember.seeds');
 ok('reset works', current().failed === false);
 
 saveThemes({ Music: ['slow'] });
 ok('saveThemes failure routes via noteStorageWrite(false)', current().failed === true);
 
-noteStorageWrite(true);
+noteStorageWrite(true, 'ember.themes');
 ok('reset works again', current().failed === false);
 
 // Source contracts (no escape hatches — these must be literally true)
 const seedsSrc = readFileSync(new URL('../src/lib/seeds.ts', import.meta.url), 'utf8');
-ok('seeds.ts saveSeeds catch routes', /catch\s*\{[^}]*noteStorageWrite\(false\)/.test(seedsSrc));
+ok('seeds.ts saveSeeds catch routes', /catch\s*\{[^}]*noteStorageWrite\(false, /.test(seedsSrc));
 const themesSrc = readFileSync(new URL('../src/lib/themes.ts', import.meta.url), 'utf8');
-ok('themes.ts saveThemes catch routes', /catch\s*\{[^}]*noteStorageWrite\(false\)/.test(themesSrc));
+ok('themes.ts saveThemes catch routes', /catch\s*\{[^}]*noteStorageWrite\(false, /.test(themesSrc));
 const transportSrc = readFileSync(new URL('../src/lib/net/transport.ts', import.meta.url), 'utf8');
-ok('transport.ts loopback persist catch routes', /catch\s*\{[^}]*noteStorageWrite\(false\)/.test(transportSrc));
+ok('transport.ts loopback persist catch routes', /catch\s*\{[^}]*noteStorageWrite\(false, /.test(transportSrc));
 
 console.log(`\n${pass} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);

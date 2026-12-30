@@ -99,16 +99,16 @@ export function saveSeeds(seeds: Seed[]) {
   try {
     if (seeds.length === 0) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify(seeds));
-    noteStorageWrite(true);
+    noteStorageWrite(true, KEY);
   } catch {
     // private mode — seeds are a nicety, never a blocker, but the failure
     // still belongs on the storage-health surface (top50-v2 #13 slice)
-    noteStorageWrite(false);
+    noteStorageWrite(false, KEY);
   }
 }
 
 export function clearSeeds() {
-  try { localStorage.removeItem(KEY); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+  try { localStorage.removeItem(KEY); noteStorageWrite(true, KEY); } catch { noteStorageWrite(false, KEY); }
 }
 
 /** Card numbers where a seed arrives: early enough to shape the night, late enough
