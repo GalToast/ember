@@ -21,9 +21,13 @@
  * together streak and beat records carry across acts.
  *
  * Each beat: target time inside the act; taps within +/- tolerance count.
- * Both in -> +3 (x multiplier); exactly one -> +1 (x multiplier); neither ->
- * -penalty for the act (x multiplier). Tower clamps to [0, 12]; reaching 0
- * loses immediately. Surviving to 90 s of run clock with tower > 0 wins.
+ * BOTH players are required on every beat (2026-12-30 redesign): both in ->
+ * +3 (x multiplier); exactly one in -> -1 (x multiplier) — one thumb alone
+ * drops the tower, so a solo tapper falls inside act 1; neither -> -penalty
+ * for the act (x multiplier). Tower clamps to [0, 12] steady, but a both-bold
+ * act raises the cap to 16: bold early banks height above 12 as a buffer for
+ * later acts, bold at the cap just doubles the losses — that is the stake
+ * decision. Reaching 0 loses immediately. Surviving to 90 s with tower > 0 wins.
  */
 
 export type StackPhase = 'intro' | 'stake' | 'run' | 'end';
@@ -66,13 +70,21 @@ export interface StackState {
 export const STACK_GOAL_MS = 90_000;
 export const STACK_START_TOWER = 8;
 export const STACK_MAX_TOWER = 12;
+/** Cap during a both-bold act: bold banks buffer height above the steady cap. */
+export const STACK_BOLD_MAX_TOWER = 16;
+/** Cost of a beat only one partner lands (before multiplier). */
+export const STACK_ONE_IN_COST = 1;
 /** Immediate tower cost when the partners' stakes mismatch. */
 export const STACK_MISMATCH_COST = 1;
 
+// Tolerances widened 2026-12-30 (120/90/60 -> 150/115/85): two thumbs on one
+// phone is the honest input, and act 3 at +/-60 ms was brutal for real pairs
+// while a solo tapper never felt it. Both-in is now required, so the window
+// can afford to be human.
 export const STACK_ACTS = [
-  { startMs: 0, endMs: 30_000, intervalMs: 750, toleranceMs: 120, penalty: 1 },
-  { startMs: 30_000, endMs: 60_000, intervalMs: 577, toleranceMs: 90, penalty: 2 },
-  { startMs: 60_000, endMs: 90_000, intervalMs: 469, toleranceMs: 60, penalty: 3 },
+  { startMs: 0, endMs: 30_000, intervalMs: 750, toleranceMs: 150, penalty: 1 },
+  { startMs: 30_000, endMs: 60_000, intervalMs: 577, toleranceMs: 115, penalty: 2 },
+  { startMs: 60_000, endMs: 90_000, intervalMs: 469, toleranceMs: 85, penalty: 3 },
 ] as const;
 
 /** Number of beats whose target is strictly before the act end: 39 / 51 / 63. */
@@ -142,7 +154,7 @@ export function chooseStake(state: StackState, seat: Seat, stake: Stake): StackS
   const word: StakeWord = picks.a === picks.b ? (picks.a === 'bold' ? 'both-bold' : 'both-steady') : 'mismatch';
   const multiplier = word === 'both-bold' ? 2 : 1;
   const rawDelta = word === 'mismatch' ? -STACK_MISMATCH_COST : 0;
-  const tower = Math.max(0, Math.min(STACK_MAX_TOWER, state.tower + rawDelta));
+  const tower = Math.max(0, state.tower + rawDelta);
   const lost = tower <= 0;
   return {
     ...state,
@@ -164,8 +176,9 @@ function resolveCurrentBeat(state: StackState): StackState {
   const aIn = state.taps.a !== null && Math.abs(state.taps.a) <= tol;
   const bIn = state.taps.b !== null && Math.abs(state.taps.b) <= tol;
   const together = aIn && bIn;
-  const rawDelta = (together ? 3 : aIn || bIn ? 1 : -act.penalty) * m;
-  const tower = Math.max(0, Math.min(STACK_MAX_TOWER, state.tower + rawDelta));
+  const rawDelta = (together ? 3 : aIn || bIn ? -STACK_ONE_IN_COST : -act.penalty) * m;
+  const cap = Math.max(m > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER, state.tower);
+  const tower = Math.max(0, Math.min(cap, state.tower + rawDelta));
   const togetherStreak = together ? state.togetherStreak + 1 : 0;
   const beat: BeatResult = {
     index: state.beatIndex,
@@ -231,8 +244,9 @@ export function tick(state: StackState, dtMs: number): StackState {
       const aIn = taps.a !== null && Math.abs(taps.a) <= tol;
       const bIn = taps.b !== null && Math.abs(taps.b) <= tol;
       const together = aIn && bIn;
-      const rawDelta = (together ? 3 : aIn || bIn ? 1 : -act.penalty) * multiplier;
-      const nextTower = Math.max(0, Math.min(STACK_MAX_TOWER, tower + rawDelta));
+      const rawDelta = (together ? 3 : aIn || bIn ? -STACK_ONE_IN_COST : -act.penalty) * multiplier;
+      const cap = Math.max(multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER, tower);
+      const nextTower = Math.max(0, Math.min(cap, tower + rawDelta));
       beats.push({ index: beatIndex, aIn, bIn, together, delta: nextTower - tower });
       togetherStreak = together ? togetherStreak + 1 : 0;
       bestTogether = Math.max(bestTogether, togetherStreak);

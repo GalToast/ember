@@ -33,11 +33,11 @@ check('stack opens on intro', (await page.getByTestId('stack').getAttribute('dat
 check('intro has an h1 heading', (await page.locator('h1').count()) === 1);
 
 check('production page has no test clock hook', await page.evaluate(() => !('__emberStackTestClock' in window)));
-check('first-time coach line shown in Stack intro', (await page.getByTestId('coach-line-stack').count()) === 1 && /tap the beat/i.test((await page.getByTestId('coach-line-stack').textContent()) || ''));
+check('first-time coach line shown in Stack intro', (await page.getByTestId('coach-line-stack').count()) === 1 && /tap every beat together/i.test((await page.getByTestId('coach-line-stack').textContent()) || ''));
 await page.getByTestId('stack-begin').click();
 check('begin moves to the act-1 stake pick', (await page.getByTestId('stack').getAttribute('data-phase')) === 'stake', await page.getByTestId('stack').getAttribute('data-phase'));
 check('stake screen offers the two typed picks', (await page.getByTestId('stack-stake-steady').count()) === 1 && (await page.getByTestId('stack-stake-bold').count()) === 1);
-check('stake rule line states all three outcomes', /Both steady = ×1 · both bold = ×2 · a mismatch costs the tower 1/.test((await page.getByTestId('stack-stake').textContent()) || ''));
+check('stake rule line states all three outcomes', /Both steady = ×1 · both bold = ×2 and the tower can bank to 16 · a mismatch costs the tower 1/.test((await page.getByTestId('stack-stake').textContent()) || ''));
 // A picks steady; the veil must not show A's value to B.
 await page.getByTestId('stack-stake-steady').click();
 const turnText = (await page.getByTestId('stack-stake-turn').textContent()) || '';

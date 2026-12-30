@@ -9,6 +9,7 @@
     closingLine,
     BEAT_COUNTS,
     STACK_MAX_TOWER,
+    STACK_BOLD_MAX_TOWER,
     STACK_ACTS,
     stackBeatTarget,
     type Stake,
@@ -104,8 +105,8 @@
   const feedbackText = $derived.by(() => {
     const last = stack.beats.at(-1);
     if (!last) return '';
-    if (last.together) return `perfect +${last.delta}`;
-    if (last.aIn || last.bIn) return `+${last.delta}`;
+    if (last.together) return `together +${last.delta}`;
+    if (last.aIn || last.bIn) return `only one of you — ${last.delta}`;
     return `miss ${last.delta}`;
   });
 
@@ -161,7 +162,7 @@
       <h1>Stack</h1>
       <CoachLine gameId="stack" />
       <p class="goal">
-        Keep the tower standing for ninety seconds. Tap the beat — together earns a bonus.
+        Keep the tower standing for ninety seconds. Both of you, every beat — a beat only one of you lands drops it.
       </p>
       <button class="primary" type="button" data-testid="stack-begin" onclick={start}>Begin</button>
     </main>
@@ -177,7 +178,7 @@
         <button class="tap-btn" type="button" data-testid="stack-stake-steady" aria-label="Pick steady for this act" onclick={() => pickStake('steady')}>Steady</button>
         <button class="tap-btn" type="button" data-testid="stack-stake-bold" aria-label="Pick bold for this act" onclick={() => pickStake('bold')}>Bold</button>
       </div>
-      <p class="goal">Both steady = ×1 · both bold = ×2 · a mismatch costs the tower 1</p>
+      <p class="goal">Both steady = ×1 · both bold = ×2 and the tower can bank to 16 · a mismatch costs the tower 1</p>
     </main>
   {:else if stack.phase === 'run'}
     <main class="panel mg-panel" data-testid="stack-run">
@@ -194,12 +195,12 @@
           role="progressbar"
           aria-label="Tower level"
           aria-valuemin="0"
-          aria-valuemax={STACK_MAX_TOWER}
+          aria-valuemax={stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER}
           aria-valuenow={stack.tower}
         >
-          <div class="tower-fill" style="width: {(stack.tower / STACK_MAX_TOWER) * 100}%"></div>
+          <div class="tower-fill" style="width: {(stack.tower / (stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER)) * 100}%"></div>
         </div>
-        <span class="tower-text" data-testid="stack-tower-level">{stack.tower} / {STACK_MAX_TOWER}</span>
+        <span class="tower-text" data-testid="stack-tower-level">{stack.tower} / {stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER}</span>
       </div>
 
       <p class="beat" data-testid="stack-beat">Beat {shownBeat} of {beatsInAct}</p>

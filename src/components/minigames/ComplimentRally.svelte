@@ -1,13 +1,14 @@
 <script lang="ts">
-  // Compliment Rally — partner-rated praise under a 60-second clock.
-  // The writer adds one line; the phone passes to the partner, who rates it warm/hot/scorching.
-  // The rater becomes the next writer. Reach 12 partner-given points before the clock runs out.
+  // Compliment Rally — partner-rated praise under a 90-second clock.
+  // The writer adds a line (3+ words) and calls the rating; the phone passes behind a veil;
+  // the partner rates warm/hot/scorching (one scorching token each). Call matched = +1 bonus.
   import CoachLine from './CoachLine.svelte';
   import EmberThread from '../EmberThread.svelte';
   import {
     initRally,
     beginRally,
     addCompliment,
+    confirmPass,
     rateCompliment,
     tick,
     closingLine,
@@ -36,6 +37,7 @@
 
   // Input state
   let draft = $state('');
+  let call = $state<Heat>(2);
   let lastSubmittedAt = $state(0);
 
   const start = () => {
@@ -43,6 +45,7 @@
     seed = Math.floor(Math.random() * 1e6);
     g = beginRally(initRally(seed));
     draft = '';
+    call = 2;
     lastSubmittedAt = 0;
   };
 
@@ -75,7 +78,7 @@
     // Debounce: prevent accidental double-submit
     if (now - lastSubmittedAt < 300) return;
     lastSubmittedAt = now;
-    g = addCompliment(g, draft);
+    g = addCompliment(g, draft, call);
     draft = '';
   };
 
@@ -105,8 +108,8 @@
     <div class="panel mg-panel">
       <h1>Compliment Rally</h1>
       <CoachLine gameId="compliment-rally" />
-      <p class="rule">Take turns. One of you writes a compliment with a new detail — then pass the phone and let them rate it.</p>
-      <p class="hint">You both want {RALLY_GOAL} partner-given points in 60 seconds: Warm-up, Rally, Blitz.</p>
+      <p class="rule">Write a compliment with a real detail, call how they'll rate it — then pass the phone and let them rate it. Read them right for a bonus point.</p>
+      <p class="hint">You both want {RALLY_GOAL} points in 90 seconds. Each of you holds one scorching to spend — or save.</p>
       <button class="primary mg-primary" type="button" data-testid="cr-begin" onclick={start}>Begin</button>
     </div>
 
@@ -119,9 +122,17 @@
         </span>
       </div>
 
-      {#if g.mode === 'rate' && g.pending}
-        <div class="cr-veil" data-testid="cr-veil">
+      {#if g.mode === 'pass' && g.pending}
+        <div class="cr-veil" data-testid="cr-pass">
           <p class="who" data-testid="cr-who">Pass to {nameOf(rater)}</p>
+          <p>{nameOf(g.pending.by)} wrote you a line. No peeking at their call.</p>
+          <button class="primary mg-primary" type="button" data-testid="cr-pass-confirm" onclick={() => { g = confirmPass(g); }}>
+            I'm {nameOf(rater)} — show me
+          </button>
+        </div>
+      {:else if g.mode === 'rate' && g.pending}
+        <div class="cr-veil" data-testid="cr-veil">
+          <p class="who" data-testid="cr-who">{nameOf(rater)} rates it</p>
           <p>{nameOf(g.pending.by)} wrote:</p>
           <p class="cr-pending-line" data-testid="cr-pending-line">“{g.pending.text}”</p>
           <p>How good was it? ({nameOf(rater)} rates it)</p>
@@ -132,9 +143,10 @@
                 type="button"
                 data-testid={`cr-rate-${h}`}
                 aria-label={`${HEAT_LABELS[h as Heat]} (+${h})`}
+                disabled={h === 3 && g.scorchingLeft[rater] <= 0}
                 onclick={() => rate(h as Heat)}
               >
-                <span>{h} · {HEAT_LABELS[h as Heat]}</span>
+                <span>{h} · {HEAT_LABELS[h as Heat]}{#if h === 3} · {g.scorchingLeft[rater]} left{/if}</span>
               </button>
             {/each}
           </div>
@@ -144,20 +156,35 @@
 
         {#if g.lastRating}
           <p class="cr-last" data-testid="cr-last-rating">
-            {nameOf(g.lastRating.ratedBy)} rated it: <strong>{HEAT_LABELS[g.lastRating.heat]}</strong> (+{g.lastRating.heat})
+            {nameOf(g.lastRating.ratedBy)} rated it: <strong>{HEAT_LABELS[g.lastRating.heat]}</strong> (+{g.lastRating.points}){#if g.lastRating.bonus} — you called it{/if}
           </p>
         {/if}
 
         <div class="cr-input" data-testid="cr-input">
           <textarea
             bind:value={draft}
-            placeholder="Add a specific detail…"
+            placeholder="Add a specific detail — three words or more…"
             onkeydown={handleKeydown}
             aria-label="Your compliment"
             rows={2}
             maxlength={280}
           ></textarea>
-          <button class="primary mg-primary" type="button" data-testid="cr-submit" onclick={submit} disabled={!draft.trim()}>
+          <div class="heat-picker" data-testid="cr-call" role="group" aria-label="Call the rating you expect">
+            <span class="meta">They'll say:</span>
+            {#each [1, 2, 3] as h (h)}
+              <button
+                class="heat-btn"
+                style={call === h ? 'border-color:var(--ember-soft);background:var(--panel-tint)' : ''}
+                type="button"
+                data-testid={`cr-call-${h}`}
+                aria-pressed={call === h}
+                onclick={() => { call = h as Heat; }}
+              >
+                <span>{HEAT_LABELS[h as Heat]}</span>
+              </button>
+            {/each}
+          </div>
+          <button class="primary mg-primary" type="button" data-testid="cr-submit" onclick={submit} disabled={draft.trim().split(/\s+/).filter(Boolean).length < 3}>
             Pass it over to rate
           </button>
         </div>
@@ -207,14 +234,13 @@
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   .rule { margin: 0; max-width: 40ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 38ch; font-size: 12.5px; color: var(--ink-dim); }
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+  .who { margin: 2px 0 8px; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
 
   .cr-scorebar {
     display: flex;
     align-items: baseline;
     justify-content: center;
     gap: 14px;
-    margin: 2px 0 6px;
   }
   .cr-score {
     font-size: 28px;
@@ -233,7 +259,6 @@
 
   .heat-picker {
     display: flex;
-    flex-wrap: wrap;
     gap: 8px;
     justify-content: center;
   }
@@ -251,6 +276,7 @@
     cursor: pointer;
   }
   .heat-btn:hover, .heat-btn:focus-visible { border-color: var(--ember-soft); }
+  .heat-btn[disabled]{opacity:.4}
   .heat-btn:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
 
   .cr-input {
@@ -271,7 +297,6 @@
     font-family: inherit;
     font-size: 16px;
     line-height: 1.4;
-    resize: vertical;
     box-sizing: border-box;
   }
   .cr-input textarea:focus-visible {
@@ -334,15 +359,7 @@
     background: var(--ember-soft);
     transition: width 0.25s linear;
   }
-  .cr-timer span {
-    position: absolute;
-    right: 16px;
-    top: -28px;
-    font-size: 14px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--ember-soft);
-  }
+  .cr-timer span{position:absolute;right:16px;top:-28px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ember-soft)}
 
   .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .big { margin: 8px 0 0; font-size: clamp(20px, 4vmin, 28px); line-height: 1.3; font-style: italic; }

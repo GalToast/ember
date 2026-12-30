@@ -1,14 +1,19 @@
 /* eslint-env es2022 */
 
 /**
- * Compliment Rally — partner-rated praise under a 60-second clock.
+ * Compliment Rally — partner-rated praise under a 90-second clock.
  *
- * Two people, one phone, passed back and forth. The writer adds one specific compliment; the phone passes to
- * the other player, who rates it warm / hot / scorching (1–3) — the writer never rates their own line. The
- * rater becomes the next writer. The pair's score is the sum of the partner-given heats: reach RALLY_GOAL (12)
- * before RALLY_DURATION_MS (60 s) and the run is won; run out of time below it and it is lost.
+ * Two people, one phone, passed back and forth. The writer adds one specific compliment (at least
+ * RALLY_MIN_WORDS words — "x" is not a compliment) and CALLS the rating they think it will get
+ * (warm / hot / scorching), hidden from the rater. The phone passes behind a veil — the line stays
+ * hidden until the partner confirms they hold the phone — and the partner rates it; the writer never
+ * rates their own line. Points are the partner's heat, +1 bonus when the writer read their partner
+ * right and the call matches. Each rater holds ONE scorching token for the whole run: spend it on
+ * this line or save it for a better one — that, plus the call, is the decision the old game lacked
+ * (2026-12-30 redesign; before, "x" + scorching x4 won in seconds and honest play barely fit 60 s).
+ * Reach RALLY_GOAL (14) before RALLY_DURATION_MS (90 s) to win; run out below it and it is lost.
  *
- * Three announced acts (Warm-up / Rally / Blitz) set the pace across the 60 seconds.
+ * Three announced acts (Warm-up / Rally / Blitz) set the pace across the 90 seconds.
  *
  * Pure reducer: no DOM, no storage, no Date.now, no timers, no randomness.
  */
@@ -21,6 +26,10 @@ export interface Compliment {
   text: string;
   /** the partner's rating: 1 warm, 2 hot, 3 scorching */
   heat: Heat;
+  /** the rating the writer called before the pass — hidden from the rater */
+  call: Heat;
+  /** true when the call matched the rating (+1 bonus point) */
+  bonus: boolean;
   /** who wrote the line */
   by: Seat;
   /** who rated it — always the other player */
@@ -31,6 +40,8 @@ export interface Compliment {
 export interface PendingCompliment {
   text: string;
   by: Seat;
+  /** the writer's hidden call on how the partner will rate this line */
+  call: Heat;
   atMs: number;
 }
 
@@ -39,6 +50,10 @@ export interface LastRating {
   by: Seat;
   ratedBy: Seat;
   heat: Heat;
+  call: Heat;
+  bonus: boolean;
+  /** heat + (bonus ? 1 : 0) — what the line actually scored */
+  points: number;
 }
 
 export interface RallyAct {
@@ -54,17 +69,23 @@ export const HEAT_LABELS: Record<Heat, string> = {
   3: 'scorching',
 };
 
-/** Partner-rated points needed to win the run. */
-export const RALLY_GOAL = 12;
+/** Partner-rated points (heat + call bonuses) needed to win the run. */
+export const RALLY_GOAL = 14;
 
-/** Total run time. */
-export const RALLY_DURATION_MS = 60_000;
+/** Total run time — 90 s, so an honest write/pass/rate pace fits. */
+export const RALLY_DURATION_MS = 90_000;
 
-/** Three announced acts of 20 seconds each. */
+/** A compliment needs a specific detail: at least this many words. */
+export const RALLY_MIN_WORDS = 3;
+
+/** Scorching ratings each partner may give in one run — spend or save. */
+export const RALLY_SCORCHING_TOKENS = 1;
+
+/** Three announced acts of 30 seconds each. */
 export const RALLY_ACTS: readonly RallyAct[] = [
-  { n: 1, label: 'Warm-up', startMs: 0, endMs: 20_000 },
-  { n: 2, label: 'Rally', startMs: 20_000, endMs: 40_000 },
-  { n: 3, label: 'Blitz', startMs: 40_000, endMs: RALLY_DURATION_MS },
+  { n: 1, label: 'Warm-up', startMs: 0, endMs: 30_000 },
+  { n: 2, label: 'Rally', startMs: 30_000, endMs: 60_000 },
+  { n: 3, label: 'Blitz', startMs: 60_000, endMs: RALLY_DURATION_MS },
 ] as const;
 
 export interface RallyState {
@@ -73,14 +94,16 @@ export interface RallyState {
   t: number;
   /** who writes the next line (and who wrote the pending line while mode is 'rate') */
   turn: Seat;
-  /** 'write': the writer is typing; 'rate': the phone has passed to the partner to rate the pending line */
-  mode: 'write' | 'rate';
+  /** 'write': typing + calling; 'pass': veil up, line hidden until the partner confirms; 'rate': partner rates */
+  mode: 'write' | 'pass' | 'rate';
   /** the line waiting for the partner's rating; unscored until rated */
   pending: PendingCompliment | null;
   /** only rated lines — a pending line never counts toward the score or the best line */
   compliments: Compliment[];
-  /** sum of partner-given heats */
+  /** sum of partner-given heats + call bonuses */
   score: number;
+  /** scorching ratings each seat may still give this run */
+  scorchingLeft: { a: number; b: number };
   /** the most recent rating, for the "they said: hot (+2)" beat */
   lastRating: LastRating | null;
   outcome: 'running' | 'won' | 'lost';
@@ -96,6 +119,7 @@ export function initRally(_seed = 0): RallyState {
     pending: null,
     compliments: [],
     score: 0,
+    scorchingLeft: { a: RALLY_SCORCHING_TOKENS, b: RALLY_SCORCHING_TOKENS },
     lastRating: null,
     outcome: 'running',
     won: null,
@@ -111,6 +135,7 @@ export function beginRally(_state: RallyState): RallyState {
     pending: null,
     compliments: [],
     score: 0,
+    scorchingLeft: { a: RALLY_SCORCHING_TOKENS, b: RALLY_SCORCHING_TOKENS },
     lastRating: null,
     outcome: 'running',
     won: null,
@@ -143,38 +168,55 @@ function bestOf(compliments: Compliment[]): Compliment | null {
 }
 
 /**
- * The writer adds a line. No heat is chosen here — the partner's rating is the score.
- * Empty / whitespace-only lines are refused. Only the writer's turn ('write' mode) is accepted.
+ * The writer adds a line and calls the rating they expect (hidden from the rater).
+ * Lines under RALLY_MIN_WORDS words are refused — a compliment needs a detail.
+ * The phone then goes behind the pass veil; the line is not rateable yet.
  */
-export function addCompliment(state: RallyState, text: string): RallyState {
+export function addCompliment(state: RallyState, text: string, call: Heat): RallyState {
   if (state.phase !== 'run' || state.outcome !== 'running' || state.mode !== 'write') return state;
+  if (call !== 1 && call !== 2 && call !== 3) return state;
   const trimmed = text.trim();
-  if (trimmed.length === 0) return state;
+  if (trimmed.split(/\s+/).filter(Boolean).length < RALLY_MIN_WORDS) return state;
   return {
     ...state,
-    mode: 'rate',
-    pending: { text: trimmed, by: state.turn, atMs: state.t },
+    mode: 'pass',
+    pending: { text: trimmed, by: state.turn, call, atMs: state.t },
   };
 }
 
 /**
- * The partner rates the pending line 1–3. That heat is the line's points; the rater becomes the next writer.
- * Reaching RALLY_GOAL ends the run as a win immediately.
+ * The partner confirms they hold the phone: the veil lifts and the line can be rated.
+ * Rating before this is refused, so the writer cannot rate their own line in one motion.
+ */
+export function confirmPass(state: RallyState): RallyState {
+  if (state.phase !== 'run' || state.outcome !== 'running' || state.mode !== 'pass' || !state.pending) return state;
+  return { ...state, mode: 'rate' };
+}
+
+/**
+ * The partner rates the pending line 1–3. Points are the heat, +1 when the writer's
+ * hidden call matched. A scorching rating spends the rater's one token; with none
+ * left it is refused — save it or spend it is the rater's decision. The rater
+ * becomes the next writer. Reaching RALLY_GOAL ends the run as a win immediately.
  */
 export function rateCompliment(state: RallyState, heat: Heat): RallyState {
   if (state.phase !== 'run' || state.outcome !== 'running' || state.mode !== 'rate' || !state.pending) return state;
   if (heat !== 1 && heat !== 2 && heat !== 3) return state;
   const pending = state.pending;
   const ratedBy = otherSeat(pending.by);
-  const compliment: Compliment = { ...pending, heat, ratedBy };
+  if (heat === 3 && state.scorchingLeft[ratedBy] <= 0) return state;
+  const bonus = pending.call === heat;
+  const points = heat + (bonus ? 1 : 0);
+  const compliment: Compliment = { ...pending, heat, bonus, ratedBy };
   const compliments = [...state.compliments, compliment];
-  const score = state.score + heat;
-  const lastRating: LastRating = { text: pending.text, by: pending.by, ratedBy, heat };
+  const score = state.score + points;
+  const lastRating: LastRating = { text: pending.text, by: pending.by, ratedBy, heat, call: pending.call, bonus, points };
   const reached = score >= RALLY_GOAL;
   return {
     ...state,
     compliments,
     score,
+    scorchingLeft: heat === 3 ? { ...state.scorchingLeft, [ratedBy]: state.scorchingLeft[ratedBy] - 1 } : state.scorchingLeft,
     lastRating,
     pending: null,
     mode: 'write',
