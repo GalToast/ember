@@ -105,16 +105,52 @@ async function notifyOtherSeat(room, fromSeat) {
 
 const rooms = new Map(); // code -> room
 const streams = new Map(); // code -> Set<res>
+// Deleted codes stay tombstoned (in memory + a marker file) so an in-flight
+// persist or a restart can never resurrect a room the couple deleted, and a
+// fresh room never reuses the code while old tokens/streams may still exist.
+const tombstones = new Map(); // code -> deletedAt ms
+
+// Per-room mutex: mutations (POST/DELETE on one room) run one at a time, in
+// arrival order. Without it two phones tapping together both captured the
+// same stale room across `await readBody(req)`, appended from the same base,
+// and the second `rooms.set` silently overwrote the first move (same seq).
+const roomLockTails = new Map(); // code -> tail promise of the lock queue
+function acquireRoomLock(code) {
+  const prev = roomLockTails.get(code) ?? Promise.resolve();
+  let release;
+  const held = new Promise((r) => { release = r; });
+  const tail = prev.catch(() => {}).then(() => held);
+  roomLockTails.set(code, tail);
+  tail.finally(() => {
+    if (roomLockTails.get(code) === tail) roomLockTails.delete(code);
+  }).catch(() => {});
+  return prev.catch(() => {}).then(() => release);
+}
 
 /* ---------------------------------------------------------------------------------------------------------- */
 
 const fileFor = (code) => join(STORE, `${code}.json`);
+const markerFor = (code) => join(STORE, `${code}.deleted`);
 
 async function loadAll() {
   if (!existsSync(STORE)) return;
   const { readdir } = await import('node:fs/promises');
-  const files = (await readdir(STORE)).filter((f) => f.endsWith('.json'));
+  const entries = await readdir(STORE);
+  const files = entries.filter((f) => f.endsWith('.json'));
   const now = Date.now();
+  // Tombstones first: a marker means the couple deleted this room. Drop any
+  // room file a crash left behind and keep the code dead; markers older than
+  // the room TTL are swept (the room file is long gone by then).
+  for (const f of entries.filter((f) => f.endsWith('.deleted'))) {
+    const code = f.slice(0, -'.deleted'.length);
+    const mtimeMs = (await stat(join(STORE, f)).catch(() => null))?.mtimeMs || now;
+    if (now - mtimeMs > TTL_MS) {
+      await unlink(join(STORE, f)).catch(() => {});
+      continue;
+    }
+    tombstones.set(code, mtimeMs);
+    await unlink(fileFor(code)).catch(() => {});
+  }
   let sweptExpired = 0;
   for (const f of files) {
     try {
@@ -159,6 +195,7 @@ async function persist(room) {
   // an older snapshot land after a newer one.
   const prev = persistChains.get(code) ?? Promise.resolve();
   const next = prev.catch(() => {}).then(async () => {
+    if (tombstones.has(code)) return; // deleted: a late persist must not resurrect the file
     await mkdir(STORE, { recursive: true });
     const tmp = `${fileFor(code)}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
     await writeFile(tmp, data, 'utf8');
@@ -169,6 +206,22 @@ async function persist(room) {
     if (persistChains.get(code) === next) persistChains.delete(code);
   }).catch(() => {});
   return next;
+}
+
+/** Tell every stream the room is deleted, then close them: a deleted room
+ *  must not keep SSE connections (or their ping timers) alive. */
+function closeStreams(code) {
+  const set = streams.get(code);
+  if (!set) return;
+  streams.delete(code);
+  for (const res of set) {
+    try {
+      res.write(`event: change\ndata: ${JSON.stringify({ deleted: true, version: 0 })}\n\n`);
+      res.end();
+    } catch {
+      /* already gone */
+    }
+  }
 }
 
 function broadcast(code) {
@@ -308,6 +361,7 @@ const server = createServer(async (req, res) => {
     return res.end();
   }
 
+  let releaseRoomLock = null;
   try {
     if ((req.method === 'POST' || req.method === 'DELETE') && rateLimited(req)) {
       return json(res, 429, { error: 'rate limited — try again in a minute' });
@@ -317,7 +371,7 @@ const server = createServer(async (req, res) => {
       const body = await readBody(req).catch(() => ({}));
       const game = typeof body?.game === 'string' ? body.game.slice(0, 40) : 'unknown';
       let code;
-      do code = randomCode(); while (rooms.has(code));
+      do code = randomCode(); while (rooms.has(code) || tombstones.has(code));
       const room = createRoom(code, game);
       rooms.set(code, room);
       await persist(room);
@@ -326,6 +380,13 @@ const server = createServer(async (req, res) => {
 
     if (parts[0] !== 'room' || !parts[1]) return json(res, 404, { error: 'not found' });
     const code = parts[1].toUpperCase();
+    // Serialize mutations per room BEFORE capturing the room or reading the
+    // body: the room object a handler acts on must be the latest committed
+    // one, not a snapshot from before a partner's simultaneous move. GETs
+    // (view/export/time/stream) stay lock-free — the stream is long-lived.
+    if (req.method === 'POST' || req.method === 'DELETE') {
+      releaseRoomLock = await acquireRoomLock(code);
+    }
     const room = rooms.get(code);
     if (!room) return json(res, 404, { error: 'no such room' });
 
@@ -335,9 +396,17 @@ const server = createServer(async (req, res) => {
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      // Tombstone first, then drain the persist chain: a write already in
+      // flight must land (and be unlinked below), never rename itself back
+      // into existence after the delete. The marker file makes the delete
+      // survive a restart even if the unlink below is lost to a crash.
+      tombstones.set(code, Date.now());
       rooms.delete(code);
+      await persistChains.get(code)?.catch(() => {});
+      await mkdir(STORE, { recursive: true }).catch(() => {});
+      await writeFile(markerFor(code), String(Date.now()), 'utf8').catch(() => {});
       await unlink(fileFor(code)).catch(() => {});
-      broadcast(code);
+      closeStreams(code);
       return json(res, 200, { deleted: true, code });
     }
 
@@ -528,6 +597,8 @@ const server = createServer(async (req, res) => {
     return json(res, 404, { error: 'not found' });
   } catch (e) {
     return json(res, 400, { error: String(e.message ?? e) });
+  } finally {
+    releaseRoomLock?.();
   }
 });
 

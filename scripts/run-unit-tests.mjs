@@ -116,6 +116,7 @@ export const UNIT_TESTS = [
   ['tests/loop-cleanup.test.mjs'],
   ['tests/signing-verify.test.mjs'],
   ['tests/rooms-store-privacy.test.mjs'],
+  ['tests/rooms-mutex-tombstone.test.mjs'],
   ['tests/seen-memory.test.mjs'],
   ['tests/waiting-refresh.test.mjs'],
   ['tests/strikeout.test.mjs'],
