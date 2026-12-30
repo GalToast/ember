@@ -92,7 +92,6 @@ function play(fn: (c: AudioContext) => void) {
 /** card deal: a soft whoosh + warm landing tone. Quiet — it happens many times a night. */
 export function deal() { play((c) => {
     noiseBurst(c, 0.30, 520, 0.7, 0.045, 0, 1500);
-    noiseBurst(c, 0.18, 1800, 1.1, 0.016, 0.05, 900);
     tone(c, 320, 0.24, 0.045, 0.12, 'sine', 430);
   });
 }
@@ -135,7 +134,6 @@ export function whoosh(dir: 'right' | 'left' = 'right', velocity = 0.6) { play((
     const dur = 0.34 - Math.min(0.14, v * 0.05);
     const [from, to] = dir === 'right' ? [420, 2100] : [2100, 420];
     noiseBurst(c, dur, from, 0.65, 0.035 + v * 0.022, 0, to);
-    noiseBurst(c, dur * 0.7, from * 1.8, 1.3, 0.012 + v * 0.007, 0.02, to * 1.4);
   });
 }
 
@@ -145,6 +143,5 @@ export function heartbeat(intensity = 0.6) { play((c) => {
     const g = 0.05 + i * 0.09;
     tone(c, 62, 0.16, g, 0, 'sine', 40);
     tone(c, 54, 0.13, g * 0.72, 0.19, 'sine', 38);
-    noiseBurst(c, 0.10, 160, 0.8, g * 0.18, 0, 90);
   });
 }
