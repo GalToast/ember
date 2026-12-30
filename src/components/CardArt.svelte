@@ -20,6 +20,10 @@
     });
     if (artCache.size >= 64) artCache.delete(artCache.keys().next().value as string);
     artCache.set(cardId, pending);
+    // A transient failure must not poison the cache for the session:
+    // evict null/rejected results so the next mount retries.
+    void pending.then((u) => { if (!u && artCache.get(cardId) === pending) artCache.delete(cardId); },
+      () => { if (artCache.get(cardId) === pending) artCache.delete(cardId); });
     return pending;
   }
 </script>
@@ -67,7 +71,7 @@
     if (id) {
       preloadCardArt(id).then((u) => {
         if (!cancelled) artSrc = u;
-      });
+      }).catch(() => undefined);
     }
     return () => {
       cancelled = true;

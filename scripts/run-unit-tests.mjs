@@ -63,6 +63,7 @@ export const UNIT_TESTS = [
   ['tests/resume-reducer.test.mjs'],
   ['tests/reducer-screen.test.mjs'],
   ['tests/cascade-boost.test.mjs'],
+  ['tests/probe-keep-playing.test.mjs'],
   ['tests/plan-writes-completeness.test.mjs'],
   ['tests/ptp-current-focused.test.mjs'],
   ['tests/reducer-ptp.test.mjs'],

@@ -544,7 +544,7 @@ export function deckWeight(deckId: string, nightsLog: NightLog[]): number {
 }
 
 
-export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number; boost?: string[] }): Card | null {
+export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number; boost?: string[]; probe?: boolean }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
   // into a deck would be dealt to couples who never opted into that band. `night.heatCeiling` is the
@@ -579,6 +579,13 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   if (bombGap < 3) {
     const calm = pool.filter((c) => !c.bomb);
     if (calm.length > 0) pool = calm;
+  }
+  if (pool.length === 0 && opts?.probe) {
+    // Exhaustion would reset seen/recent on a real draw, so the probe asks
+    // whether that reset pool exists — without performing the reset.
+    const reset = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? [])
+      .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    return reset[0] ?? null;
   }
   if (pool.length === 0) {
     // deck exhausted: reset tonight's seen and retry still honouring the rolling
@@ -639,7 +646,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     }
   }
   if (!card) return null;
-  noteSeen(card.id);
+  if (!opts?.probe) noteSeen(card.id); // probe must not burn the card it peeked at
   return card;
 }
 
@@ -771,5 +778,5 @@ export function probeKeepPlaying(
   except: Card,
   custom: Card[],
 ): boolean {
-  return Boolean(draw(mode, decks, retired, night, except, custom));
+  return Boolean(draw(mode, decks, retired, night, except, custom, { probe: true }));
 }

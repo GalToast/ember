@@ -9,7 +9,7 @@
   import { dialogFocus } from './lib/app-focus';
   import { createWakeLockController } from './lib/app-wakelock';
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
-  import { LAZY_LOADERS, lazyComp, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
+  import { LAZY_LOADERS, lazyComp, lazyError, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
   import { load, save, loadNight, saveNight, clearNight, seedSeen, reloadRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
@@ -752,6 +752,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      real punch-hole). Surfaces run edge-to-edge; --safe-top is content clearance
      inside each screen's own top padding, never a visible strip. -->
 
+{#snippet lazyFallback(key: LazyKey)}
+  {#if lazyError[key]}<button class="lazy-load" data-testid="lazy-retry" onclick={() => void loadLazy(key)}>Couldn't load — tap to retry</button>{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+{/snippet}
 {#snippet gatePrompt()}
   <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" use:dialogFocus={{ close: stayUnderGate, initial: '[data-testid="safeword-gate-input"]' }}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
@@ -767,7 +770,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 <svelte:window onkeydown={onKey} />
 
 {#if !ageOk}
-  {#if lazyComp.agegate}{@const AgeGateLazy = lazyComp.agegate}<AgeGateLazy onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.agegate}{@const AgeGateLazy = lazyComp.agegate}<AgeGateLazy onconfirm={() => { setAgeConfirmed(); ageOk = true; }} />{:else}{@render lazyFallback('agegate')}{/if}
 {:else if screen === 'setup'}
   <Setup
     bind:names
@@ -812,16 +815,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   />
   {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
 {:else if screen === 'record'}
-  {#if lazyComp.record}{@const KeptLazy = lazyComp.record}<KeptLazy onClose={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.record}{@const KeptLazy = lazyComp.record}<KeptLazy onClose={() => { screen = 'setup'; }} />{:else}{@render lazyFallback('record')}{/if}
 {:else if screen === 'privacy'}
-  {#if lazyComp.privacy}{@const PrivacyLazy = lazyComp.privacy}<PrivacyLazy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.privacy}{@const PrivacyLazy = lazyComp.privacy}<PrivacyLazy onClose={() => { screen = 'setup'; }} onRestore={restoreData} />{:else}{@render lazyFallback('privacy')}{/if}
 {:else if screen === 'seed'}
   {#if lazyComp.seed}{@const SeedSetupLazy = lazyComp.seed}  <SeedSetupLazy
     names={names}
     existing={lifecycle.state.pendingSeeds}
     onDone={(s: Seed[]) => { lifecycle.state.pendingSeeds = s; saveSeeds(s); screen = 'setup'; }}
     onClose={() => { screen = 'setup'; }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('seed')}{/if}
 {:else if screen === 'browse'}
   {#if lazyComp.browse}{@const BrowseLazy = lazyComp.browse}  <BrowseLazy
     retired={persisted.retired}
@@ -830,9 +833,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onClose={() => { dispatch({ type: 'BROWSE_CLOSE' }); }}
     bind:adultConsent
     heatCeiling={heatCeiling}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('browse')}{/if}
 {:else if screen === 'custom'}
-  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}{@render lazyFallback('custom')}{/if}
 {:else if screen === 'handoff'}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
@@ -853,7 +856,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     {names}
     {safeword}
     onDone={privateDone}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('private')}{/if}
 {:else if screen === 'splash'}
   <!-- Splash-first (reorder landed 2026-12-11, was round-1 #1 / task #375): on the FIRST
        night the contract lands before setup, with a sample-card flip inside the splash, so
@@ -861,7 +864,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        couple here first ('splash' initial state when persisted.nights is empty); returning
        couples skip straight to setup, and setup's Start is the only tap into play. A room
        link never shows the splash (bootRoom lands on the hub). -->
-  {#if lazyComp.splash}{@const SplashLazy = lazyComp.splash}<SplashLazy onBegin={() => { screen = 'setup'; }} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.splash}{@const SplashLazy = lazyComp.splash}<SplashLazy onBegin={() => { screen = 'setup'; }} />{:else}{@render lazyFallback('splash')}{/if}
 {:else if screen === 'play' && card}
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
@@ -1032,7 +1035,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         onkeeperclear={() => dispatch({ type: 'KEEPER_CLEAR' })}
         onresume={togglePause}
         onend={endFromPause}
-      />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+      />{:else}{@render lazyFallback('pause')}{/if}
     {/if}
   </main>
 {:else if screen === 'games'}
@@ -1078,7 +1081,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('games')}{/if}
 {:else if screen === 'shoot' && shootState}
   {#if lazyComp.shoot}{@const ShootLazy = lazyComp.shoot}  <ShootLazy
     mode={shootState.mode}
@@ -1088,7 +1091,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onfallback={() => dispatch({ type: 'SHOOT_FALLBACK' })}
     onroundend={() => dispatch({ type: 'SHOOT_ROUND_END' })}
     onexit={() => { dispatch({ type: 'SHOOT_EXIT' }); keep('game', 'Shoot', { rounds: shootState?.shotCount ?? 0 }); }}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('shoot')}{/if}
 {:else if screen === 'closer' && closerState}
   {#if lazyComp.closer}{@const CloserLazy = lazyComp.closer}  <CloserLazy
     game={closerState.game}
@@ -1119,7 +1122,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     oncomplete={() => dispatch({ type: 'GAME_AWARD' })}
     onrecord={closerState.game === 'life' ? (counts: Record<string, number>) => keep('life', 'A Life', counts) : undefined}
     backlabel={closerState.closing ? 'Finish the night' : nightLive() ? 'Back to the night' : 'Back to the games'}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('closer')}{/if}
 {:else if screen === 'wheel' && wheelState}
   {#if lazyComp.wheel}{@const WheelLazy = lazyComp.wheel}  <WheelLazy
     segments={wheelPool()}
@@ -1133,7 +1136,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
     onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
-  />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  />{:else}{@render lazyFallback('wheel')}{/if}
   {#if wheelPick}
     <div class="wheel-pick" data-testid="wheel-pick">
       <p>{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
@@ -1154,7 +1157,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null, outcomesSentences: (() => { const lastNight = persisted.nights[persisted.nights.length - 1]; if (!lastNight?.outcomesTop) return []; return formatOutcomesSentences(lastNight.outcomesTop, (id) => { const c = lookupCardFn(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }); })() }} onAgain={() => begin()} onHome={home} />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null, outcomesSentences: (() => { const lastNight = persisted.nights[persisted.nights.length - 1]; if (!lastNight?.outcomesTop) return []; return formatOutcomesSentences(lastNight.outcomesTop, (id) => { const c = lookupCardFn(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }); })() }} onAgain={() => begin()} onHome={home} />{:else}{@render lazyFallback('celebrate')}{/if}
 {/if}
 
 <style>

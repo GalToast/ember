@@ -30,9 +30,25 @@ export const LAZY_LOADERS: Record<LazyKey, () => Promise<{ default: Component<an
 
 export const lazyComp = $state<Partial<Record<LazyKey, Component<any>>>>({});
 export const lazyLoading = $state<Partial<Record<LazyKey, boolean>>>({});
+export const lazyError = $state<Partial<Record<LazyKey, boolean>>>({});
 
 export async function loadLazy(key: LazyKey) {
   if (lazyComp[key] || lazyLoading[key]) return;
   lazyLoading[key] = true;
-  try { lazyComp[key] = (await LAZY_LOADERS[key]()).default; } catch { /* chunk retry next visit */ } finally { lazyLoading[key] = false; }
+  lazyError[key] = false;
+  // One failed chunk fetch (deploy race, offline blip) used to brick the
+  // screen on "Warming up…" forever: callers are effects keyed on screen,
+  // which never re-fire while you sit there. Retry with backoff, then
+  // surface lazyError so the fallback can offer a tap-to-retry.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      lazyComp[key] = (await LAZY_LOADERS[key]()).default;
+      lazyLoading[key] = false;
+      return;
+    } catch {
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 400 * 3 ** attempt));
+    }
+  }
+  lazyError[key] = true;
+  lazyLoading[key] = false;
 }

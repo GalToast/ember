@@ -39,25 +39,34 @@
   });
   const visible = $derived(holding || revealed);
 
-  function down() {
+  // Multi-touch must not latch the card open: track active pointerIds and
+  // count one press per 0->1 transition, however many fingers land at once.
+  const activePointers = new Set<number>();
+  let keyHeld = false;
+  function press() {
+    if (!holding) {
+      holdCount += 1;
+      if (holdCount >= 3) revealed = true; // pressed 3 times: it's yours to keep reading
+    }
     holding = true;
-    holdCount += 1;
-    if (holdCount >= 3) revealed = true; // pressed 3 times: it's yours to keep reading
   }
-  function up() { holding = false; }
-  function leave() { holding = false; }
+  function release() { holding = activePointers.size > 0 || keyHeld; }
+  function down(e: PointerEvent) { activePointers.add(e.pointerId); press(); }
+  function up(e?: PointerEvent) { if (e) activePointers.delete(e.pointerId); release(); }
+  function leave(e: PointerEvent) { activePointers.delete(e.pointerId); release(); }
   // Keyboard parity for the hold: the pad is tabbable (tabindex=0), so Enter/Space must drive the
   // same down/up lifecycle as the pointer — otherwise keyboard and switch users can focus a control
   // that does nothing. Space scroll is prevented; key-repeat is ignored so a held key counts once.
   function keyDown(e: KeyboardEvent) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
     e.preventDefault();
-    if (!e.repeat) down();
+    if (!e.repeat) { keyHeld = true; press(); }
   }
   function keyUp(e: KeyboardEvent) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
     e.preventDefault();
-    up();
+    keyHeld = false;
+    release();
   }
 </script>
 
@@ -78,7 +87,7 @@
       onpointercancel={up}
       onkeydown={keyDown}
       onkeyup={keyUp}
-      onblur={up}
+      onblur={() => { activePointers.clear(); keyHeld = false; release(); }}
       role="button"
       tabindex="0"
       aria-label={visible

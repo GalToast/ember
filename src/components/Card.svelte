@@ -173,7 +173,8 @@
     springRaf = 0;
     settling = false;
   }
-  onDestroy(cancelSpring);
+  let flyTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => { cancelSpring(); if (flyTimer) clearTimeout(flyTimer); });
 
   // Sub-threshold release: underdamped spring home. It crosses rest, overshoots
   // to the other side and wobbles in — release velocity feeds the overshoot, so
@@ -290,7 +291,7 @@
     // buzzes once via haptic() on the onSwipe dispatch, with the mute guard.
     // Firing here too double-buzzed every swipe (12/8ms + 10/14ms) and bypassed mute.
     const flyCardId = shown.id;
-    setTimeout(() => {
+    flyTimer = setTimeout(() => {
       fly = 'none';
       // If dock/keyboard already advanced during the flight, this swipe's
       // card is gone — firing now would skip the fresh card unseen.
@@ -314,6 +315,8 @@
   import { chime, tick as tickSound, deal as dealSound, bomb as bombSound } from '../lib/audio.svelte';
   let lastTick = $state(-1);
   let lastTimebox: number | undefined;
+  let timerDeadline = 0;
+  let timerLeftMs: number | null = null;
   let lastCardId: string | undefined;
 
   $effect(() => {
@@ -324,6 +327,7 @@
       lastTimebox = nextTotal;
       total = nextTotal;
     } else if (nextTotal !== lastTimebox || cardId !== lastCardId) { lastCardId = cardId;
+      timerDeadline = 0; timerLeftMs = null;
       remaining = nextTotal;
       lastTick = -1;
       lastTimebox = nextTotal;
@@ -331,10 +335,16 @@
     }
     running = total > 0 && !isPaused && remaining > 0;
     if (interval) clearInterval(interval);
+    if (isPaused && timerDeadline) { timerLeftMs = Math.max(0, timerDeadline - Date.now()); timerDeadline = 0; }
     if (total > 0 && !isPaused && remaining > 0) {
-      // Wall-clock deadline, not decrement-per-tick: backgrounded/throttled
-      // intervals (locked phone) used to stretch the countdown.
-      const deadline = Date.now() + remaining * 1000;
+      // Wall-clock deadline kept OUTSIDE the effect's reactive reads: this
+      // effect re-runs on every `remaining` tick, and recomputing
+      // Date.now()+remaining*1000 each run granted up to +250ms per second
+      // (pause-spam could freeze the countdown entirely). The deadline is
+      // set once per card/resume from the exact ms left, never re-granted.
+      if (!timerDeadline) timerDeadline = Date.now() + (timerLeftMs ?? remaining * 1000);
+      timerLeftMs = null;
+      const deadline = timerDeadline;
       interval = setInterval(() => {
         if (!running) return;
         const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -410,7 +420,7 @@
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
-  onpointercancel={() => { if (dragging) { dragging=false; activePointer=null; startSpring(); } }}
+  onpointercancel={(e) => { if (dragging && e.pointerId === activePointer) { dragging=false; activePointer=null; startSpring(); } }}
 >
 
 

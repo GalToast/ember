@@ -53,7 +53,9 @@ export const BUDGETS = {
   // measured 215,533B.
   // Ratcheted 2026-12-30 for card swipe juice (bend/tilt/spring/overshoot,
   // lib/card-juice): measured 217,256B on a6cd6a7, +1,898B over that base.
-  indexBytesMax: 218_000,
+  // Ratcheted 2026-12-30 for P1 sweep (lazy-chunk retry + tap-to-retry,
+  // timer deadline, swipe fly-timer clear): measured 218,198B.
+  indexBytesMax: 218_500,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

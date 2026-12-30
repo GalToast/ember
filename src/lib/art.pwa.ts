@@ -27,9 +27,9 @@ let manifest: Promise<Set<string>> | null = null;
 function loadManifest(): Promise<Set<string>> {
   if (!manifest) {
     manifest = fetch('./art/manifest.json')
-      .then((r) => (r.ok ? r.json() : []))
+      .then((r) => { if (!r.ok) throw new Error('manifest'); return r.json(); })
       .then((ids: string[]) => new Set(ids.filter((id) => typeof id === 'string' && PUBLIC_ID.test(id))))
-      .catch(() => new Set<string>());
+      .catch(() => { manifest = null; return new Set<string>(); }); // retry next card, don't disable art all session
   }
   return manifest;
 }
