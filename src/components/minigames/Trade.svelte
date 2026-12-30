@@ -165,8 +165,11 @@
       {/if}
       <div class="rack">
         {#each round.deal as id (id)}
-          <button class="chip" type="button" data-testid="trade-pick-{id}" onclick={() => (g = settle(g, id, round.proposal && round.proposal.id === id ? (round.proposal.by === 0 ? 1 : 0) : proposer))}>
-            {PROMPTS_BY_ID[id].text}{round.proposal?.id === id ? ' — tap to agree' : ''}
+          <!-- fix200 #73: the tap always acts as the CURRENT proposer. The old
+               handler flipped the seat to the partner when tapping a proposal,
+               so the proposer agreed with themselves and settled solo. -->
+          <button class="chip" type="button" data-testid="trade-pick-{id}" onclick={() => (g = settle(g, id, proposer))}>
+            {PROMPTS_BY_ID[id].text}{round.proposal?.id === id ? (round.proposal.by === proposer ? ' — waiting for them to agree' : ' — tap to agree') : ''}
           </button>
         {/each}
       </div>

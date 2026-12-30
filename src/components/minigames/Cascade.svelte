@@ -29,6 +29,7 @@
     type Category,
   } from '../../lib/minigames/cascade';
   import EmberThread from '../EmberThread.svelte';
+  import { tick } from 'svelte';
   import { recordFinishedRun } from '../../lib/themes';
   import { noteStorageWrite } from '../../lib/game.svelte';
 
@@ -118,6 +119,36 @@
     const merged = mergeRecord(loadRecord(), run);
     return { line: resultLine(run, merged.anchors), anchors: merged.anchors };
   });
+
+  // fix200 #79: timed choices were invisible to screen readers — the event
+  // and options swapped with no live region, both halves' buttons had
+  // identical names, and phase changes unmounted the focused button.
+  const announcement = $derived(
+    run.phase === 'run' && run.current
+      ? `${run.current.text} Choices: ${run.current.options[0]} or ${run.current.options[1]}. Chain ${run.chain} of ${GOAL_CHAIN}.`
+      : run.phase === 'beat' && run.lastBeat
+        ? `${run.lastBeat.matched ? 'You matched.' : run.lastBeat.a === null || run.lastBeat.b === null ? 'Silence.' : 'You split.'} Chain ${run.chain}, thread ${run.thread}.`
+        : run.phase === 'result'
+          ? `${run.won ? 'You did it.' : 'It broke.'} Longest chain ${run.best}.`
+          : '',
+  );
+  $effect(() => {
+    const phase = run.phase;
+    if (phase === 'intro') return;
+    void tick().then(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const target = document.querySelector<HTMLElement>(
+        phase === 'run' ? '[data-testid="cascade-a-0"]'
+        : phase === 'beat' ? '[data-testid="cascade-beat"]'
+        : '[data-testid="cascade-back-night"]',
+      );
+      if (target) {
+        if (target.tabIndex < 0 && target.tagName !== 'BUTTON') target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+    });
+  });
 </script>
 
 <div class="cascade" data-testid="cascade" data-phase={run.phase}>
@@ -135,6 +166,7 @@
   </header>
 
   <EmberThread id="cascade" energy={run.phase === 'intro' ? 0.32 : run.phase === 'result' ? 0.32 : 0.78} />
+  <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-testid="cascade-announcer">{announcement}</p>
 
   {#if run.phase === 'intro'}
     <div class="stage mg-panel intro">
@@ -165,6 +197,7 @@
               disabled={run.taps[who] !== null}
               type="button"
               data-testid="cascade-{who}-{opt}"
+              aria-label={`${who === 'a' ? (names.a || 'Player one') : (names.b || 'Player two')}: ${run.current?.options[opt]}${run.current?.stakes[opt] === 'bold' ? ', bold' : ''}`}
               onclick={() => press(who as 'a' | 'b', opt as 0 | 1)}
             >
               {run.current?.options[opt]}
@@ -215,6 +248,7 @@
     min-height: 100%;
     box-sizing: border-box;
   }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .exit:hover { color: var(--ink); }
   .meters { display: flex; align-items: center; gap: 14px; }
   .act { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }

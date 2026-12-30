@@ -35,6 +35,7 @@ const ALLOWLIST = new Set([
   'src/components/Kept.svelte',
   'src/components/HotColdRoom.svelte',
   'src/components/minigames/BlindDraw.svelte',
+  'src/components/minigames/Cascade.svelte', // timed-choice announcements, fix200 #79
   'src/components/minigames/Signal.svelte', // phase announcements, a11y audit 2026-12-22
   'src/components/minigames/Stack.svelte',
   'src/components/minigames/TowerPhysics.svelte',

@@ -105,6 +105,24 @@
     saveShelfToStorage(shelf);
   }
   let selectedId = $state<string | null>(null);
+  // fix200 #78: roving tabindex — one tab stop into the tower, arrows move
+  // between blocks, instead of 54 indistinguishable tab stops.
+  let focusedBlockId = $state<string | null>(null);
+  function onTowerKey(e: KeyboardEvent) {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+    const wrap = e.currentTarget as HTMLElement;
+    const blocks = [...wrap.querySelectorAll<HTMLButtonElement>('.block:not(:disabled)')];
+    const at = blocks.indexOf(document.activeElement as HTMLButtonElement);
+    if (at < 0 || blocks.length === 0) return;
+    e.preventDefault();
+    // DOM order is layers bottom-to-top (visual column-reverse): Up/Right
+    // move up the tower, Down/Left move down it.
+    const step = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1;
+    const next = e.key === 'Home' ? 0
+      : e.key === 'End' ? blocks.length - 1
+      : Math.max(0, Math.min(blocks.length - 1, at + step));
+    blocks[next]?.focus();
+  }
   // --- drag extraction (physics verb): drag the block OUT of its slot -----
   // Spring-lag follow (lerp toward pointer), axis-free; commit at >=70% of
   // block width dragged out. Jerk (direction reversals + peak speed) feeds
@@ -464,10 +482,10 @@
     class:summit={tower.phase === 'summit'}
     style="--lean:{lean}deg; --shake:{shakePx}px"
   >
-    <div class="tower" role="group" aria-label="Shared tower">
+    <div class="tower" role="group" aria-label="Shared tower" onkeydown={onTowerKey}>
       {#each tower.layers as layer, li (li)}
         <div class="layer">
-          {#each layer as block (block.id)}
+          {#each layer as block, bi (block.id)}
             <button
               type="button"
               class="block {heatClass(block.heat)}"
@@ -477,8 +495,10 @@
               class:dragging={isDragging && dragId === block.id}
               style={isDragging && dragId === block.id ? `--dx:${dragDx.toFixed(1)}px;--dy:${dragDy.toFixed(1)}px` : undefined}
               disabled={tower.phase !== 'build' || holding}
+              tabindex={(focusedBlockId ?? selectedId ?? legal.values().next().value) === block.id ? 0 : -1}
+              onfocus={() => (focusedBlockId = block.id)}
               aria-pressed={selectedId === block.id}
-              aria-label={`Block heat ${block.heat}${legal.has(block.id) ? ', pullable' : ''}${selectedId === block.id ? ', selected' : ''}`}
+              aria-label={`Layer ${li + 1} of ${tower.layers.length} from the bottom, block ${bi + 1} of ${layer.length}, heat ${block.heat}, worth ${blockValue(block, li, tower.layers.length)}${legal.has(block.id) ? ', pullable' : ', not pullable'}${selectedId === block.id ? ', selected' : ''}`}
               onpointerdown={(e) => startDrag(e, block)}
               onpointermove={onDragMove}
               onpointerup={endDrag}

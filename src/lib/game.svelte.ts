@@ -247,6 +247,10 @@ export interface NightState {
   timeRemaining?: number;
   /** H07: soften exactly the next dealt card, then clear */
   softenNext?: boolean;
+  /** fix200 #62: the CURRENT card is showing its softened variant. Persisted
+   *  with the night so a reload cannot un-soften a card the couple softened
+   *  (softenNext alone only ever described the NEXT card). */
+  soft?: boolean;
   /**
    * Per-card outcomes (adaptive dealing step 1, design: C:/tmp/adaptive-dealing-design.md):
    * how often this couple skipped / softened each card. Instrumentation ONLY —
@@ -311,8 +315,22 @@ export function sanitizeCard(c: unknown, opts: { custom?: boolean } = {}): Card 
   if (typeof o.id !== 'string' || !o.id || typeof o.text !== 'string' || !o.text.trim()) return null;
   if (typeof o.type !== 'string' || !CARD_TYPES.has(o.type)) return null;
   const deck = opts.custom ? 'custom' : (typeof o.deck === 'string' && (ALL_DECKS as string[]).concat('custom').includes(o.deck) ? o.deck : 'custom');
+  // fix200 #72: an id must not impersonate another deck/seed. A custom card
+  // named 'spark-001'/'seed-a-3' collided with the real card in seen/retired/
+  // recap/art lookups (retiring the custom retired the deck card forever).
+  // Custom ids are rewritten into the custom- namespace (card preserved);
+  // a non-custom card whose id does not belong to its deck is rejected —
+  // the only non-custom caller is the held gated card, where dropping an
+  // incoherent hold is the safe failure.
+  let id = o.id.slice(0, 80);
+  if (deck === 'custom') {
+    if (!id.startsWith('custom-') && !id.startsWith('seed-')) id = `custom-${id}`.slice(0, 80);
+    if (opts.custom && id.startsWith('seed-')) id = `custom-${id}`.slice(0, 80);
+  } else if (!id.startsWith(`${deck}-`)) {
+    return null;
+  }
   const card: Card = {
-    id: o.id.slice(0, 80), deck: deck as DeckId, type: o.type as Card['type'],
+    id, deck: deck as DeckId, type: o.type as Card['type'],
     level: Math.min(clampLevel(typeof o.level === 'number' ? o.level : undefined), opts.custom ? 6 : 10) as HeatLevel,
     text: o.text.slice(0, 600),
   };
@@ -344,14 +362,30 @@ export function sanitizeNight(n: unknown): NightState | null {
   if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
   const o = n as Record<string, unknown>;
   const cardId = typeof o.cardId === 'string' && o.cardId ? o.cardId.slice(0, 80) : null;
-  const gatedCard = sanitizeCard(o.gatedCard);
+  const rawGated = sanitizeCard(o.gatedCard);
   const count = num(o.count, 0);
   // A fresh pass-the-phone night held at the safeword gate has count 0 and no
   // cardId yet, but it is a real night (seeds, strike-outs, the held card):
   // dropping it here lost the whole night on reload. Count 0 without a held
   // card is still a ghost (e.g. a silent reset that never dealt) and drops.
-  if ((!cardId && !gatedCard) || (count <= 0 && !gatedCard)) return null;
+  if ((!cardId && !rawGated) || (count <= 0 && !rawGated)) return null;
   const modes: Mode[] = ['chill', 'heat', 'mixup', 'inferno', 'extreme', 'mindfuck'];
+  const mode: Mode = modes.includes(o.mode as Mode) ? (o.mode as Mode) : 'mixup';
+  // fix200 #72 cross-field coherence: fields were each plausible alone but
+  // impossible together (chill + extreme + ceiling 10 + drawIndex 100000 on
+  // a 1-card night passed). True invariants only — decks are NOT forced to
+  // the vibe's set, because Setup deck chips and the wheel's Double Down
+  // legitimately deal a custom deck list under another mode label.
+  let decks = strArr(o.decks, 16).filter((d): d is DeckId => (ALL_DECKS as string[]).includes(d));
+  // An empty deck list cannot deal; resume used to fall back to whatever
+  // decks the setup screen happened to hold (a consent widening). Repair to
+  // the mode's own decks, which the resume-consent renewal then gates.
+  if (decks.length === 0) decks = decksForMode(mode);
+  // A held card is by construction a level>=7 card from tonight's decks
+  // (custom caps at 6, seeds are level 2): anything else is forged.
+  const gatedCard = rawGated && rawGated.level >= NEGOTIATION_GATE && decks.includes(rawGated.deck)
+    ? rawGated : null;
+  if (count <= 0 && !gatedCard) return null;
   const loveCounts: Record<string, number> = {};
   if (o.loveCounts && typeof o.loveCounts === 'object' && !Array.isArray(o.loveCounts)) {
     for (const [k, v] of Object.entries(o.loveCounts as Record<string, unknown>)) {
@@ -360,7 +394,13 @@ export function sanitizeNight(n: unknown): NightState | null {
   }
   const tokens = (o.tokens && typeof o.tokens === 'object' ? o.tokens : {}) as Record<string, unknown>;
   const seenIds = strArr(o.seen);
-  const drawIndex = num(o.drawIndex, count);
+  // The current card was dealt, so it is in tonight's seen list on every
+  // real deal path; repair a missing entry instead of resuming a card the
+  // night claims it never dealt (keeper/recap coherence).
+  if (cardId && !seenIds.includes(cardId)) seenIds.push(cardId);
+  // Every draw is counted before/at deal time, so drawIndex can never pass
+  // count (a held gate card is the one count-without-draw state).
+  const drawIndex = Math.min(num(o.drawIndex, count), count);
   const release = (o.release && typeof o.release === 'object' ? o.release : {}) as Record<string, unknown>;
   const outcomes: NightState['outcomes'] = {};
   if (o.outcomes && typeof o.outcomes === 'object' && !Array.isArray(o.outcomes)) {
@@ -373,8 +413,8 @@ export function sanitizeNight(n: unknown): NightState | null {
   }
   return {
     ...DEFAULT_NIGHT_BASE,
-    mode: modes.includes(o.mode as Mode) ? (o.mode as Mode) : 'mixup',
-    decks: strArr(o.decks, 16).filter((d): d is DeckId => (ALL_DECKS as string[]).includes(d)),
+    mode,
+    decks,
     cardId, count,
     // Economy caps (#79): skips refill to 6 and tokens to 3 per player every
     // night — nothing in the game grants more, so an imported 99999/99 is a
@@ -387,10 +427,12 @@ export function sanitizeNight(n: unknown): NightState | null {
     lastBombIndex: num(o.lastBombIndex, -99, -99, drawIndex),
     safeword: typeof o.safeword === 'string' ? o.safeword.slice(0, 60) : '',
     gatedCard,
-    gatedFrom: o.gatedFrom === 'play' || o.gatedFrom === 'ptp' ? o.gatedFrom : null,
+    gatedFrom: gatedCard && (o.gatedFrom === 'play' || o.gatedFrom === 'ptp') ? o.gatedFrom : null,
     // The keeper is picked from cards seen tonight; an unseen keeper is forged (#79).
     keeper: typeof o.keeper === 'string' && seenIds.includes(o.keeper) ? o.keeper.slice(0, 80) : null,
-    landing: o.landing === true,
+    // The warm landing only ever deals spark/closer; a landing flag on any
+    // other card would skip the real landing at END.
+    landing: o.landing === true && !!cardId && (cardId.startsWith('spark-') || cardId.startsWith('closer-')),
     heatCeiling: typeof o.heatCeiling === 'number' ? clampLevel(o.heatCeiling) : DEFAULT_HEAT_CEILING,
     // strikeOut: taxonomy tags only — a bare string ('anal') used to spread
     // into single letters and silently un-strike everything.
@@ -400,6 +442,7 @@ export function sanitizeNight(n: unknown): NightState | null {
     adultConsent: o.adultConsent === true,
     ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),
     softenNext: o.softenNext === true,
+    soft: o.soft === true && !!cardId,
     outcomes,
     tokens: { a: num(tokens.a, 3, 0, 3), b: num(tokens.b, 3, 0, 3) },
     turn: o.turn === 'b' ? 'b' : 'a',
@@ -409,8 +452,14 @@ export function sanitizeNight(n: unknown): NightState | null {
       state: release.state === 'spent' || release.state === 'gifted' ? release.state : 'held',
     },
     ...(typeof o.lastType === 'string' && CARD_TYPES.has(o.lastType) ? { lastType: o.lastType } : {}),
-    typeRun: num(o.typeRun, 0, 0, 99),
-    seeds: sanitizeSeeds(o.seeds),
+    // A same-type run cannot exceed the draws that produced it.
+    typeRun: num(o.typeRun, 0, 0, Math.max(drawIndex, 0)),
+    // A seed marked dealt in the future (at > drawIndex) would never deal
+    // and would skew dueSeeds' slot accounting; un-mark it so it stays due.
+    seeds: sanitizeSeeds(o.seeds).map((seed) =>
+      seed.at !== undefined && seed.at > drawIndex
+        ? { ...seed, at: undefined, cardId: undefined }
+        : seed),
   };
 }
 
@@ -568,15 +617,41 @@ export function computeOutcomesTop(outcomes?: Record<string, CardOutcome>): Nigh
 function noteSeen(id: string): void {
   loadRecent();
   seen.add(id);
-  if (!recent.has(id)) {
+  // fix200 #67: re-dealing a card already in the rolling window must REFRESH
+  // its recency. Before, it kept its old slot, so it stayed "oldest" forever
+  // and the warm-landing fallback kept re-picking the same card.
+  const at = recentOrder.indexOf(id);
+  if (at >= 0) recentOrder.splice(at, 1);
+  recent.add(id);
+  recentOrder.push(id);
+  while (recentOrder.length > RECENT_CAP) {
+    const old = recentOrder.shift();
+    if (old) recent.delete(old);
+  }
+  persistRecent();
+}
+
+/** Snapshot of the cross-night rolling window, oldest first (fix200 #66/#68). */
+export function recentIds(): string[] {
+  loadRecent();
+  return [...recentOrder];
+}
+
+/** Restore a recentIds() snapshot exactly (swipe-undo rollback, fix200 #68). */
+export function restoreRecent(ids: string[]): void {
+  recent.clear();
+  recentOrder.length = 0;
+  recentLoaded = true;
+  for (const id of ids) {
+    if (typeof id !== 'string' || !id || recent.has(id)) continue;
     recent.add(id);
     recentOrder.push(id);
-    while (recentOrder.length > RECENT_CAP) {
-      const old = recentOrder.shift();
-      if (old) recent.delete(old);
-    }
-    persistRecent();
   }
+  while (recentOrder.length > RECENT_CAP) {
+    const old = recentOrder.shift();
+    if (old) recent.delete(old);
+  }
+  persistRecent();
 }
 
 /** Test/shutdown hook and Privacy's forget-me: drop the rolling window entirely. */
@@ -668,7 +743,7 @@ export function deckWeight(deckId: string, nightsLog: NightLog[]): number {
 }
 
 
-export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number; boost?: string[]; probe?: boolean }): Card | null {
+export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightState, except?: Card, customCards?: Card[], opts?: { types?: string[]; minLevel?: number; boost?: string[]; probe?: boolean; excludeCustom?: boolean }): Card | null {
   const retiredSet = new Set(retired);
   // HEAT CEILING (10-level scale, 2026-11-10). Without this, the first level-8 card anyone writes
   // into a deck would be dealt to couples who never opted into that band. `night.heatCeiling` is the
@@ -694,6 +769,9 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     (!typeFilter || typeFilter.includes(c.type)) &&
     (minLevel === undefined || clampLevel(c.level) >= minLevel);
   loadRecent();
+  // fix200 #65: a deck-filtered draw (the wheel's After Dark segment asks for
+  // adult decks only) must not leak custom cards in through the concat.
+  const customPool = opts?.excludeCustom ? [] : (customCards ?? []);
   // Tonight's seen list is the NIGHT's, not only this module's set (#25): a
   // caller that rebuilt the night without seedSeen() (resume/import paths)
   // used to re-deal cards already shown tonight. ns.seen is authoritative;
@@ -701,7 +779,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   const nightSeen = new Set(ns.seen ?? []);
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
-    .concat(customCards ?? [])
+    .concat(customPool)
     .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !nightSeen.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
@@ -712,7 +790,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   if (pool.length === 0 && opts?.probe) {
     // Exhaustion would reset seen/recent on a real draw, so the probe asks
     // whether that reset pool exists — without performing the reset.
-    const reset = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? [])
+    const reset = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool)
       .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
     return reset[0] ?? null;
   }
@@ -720,9 +798,9 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     // deck exhausted: reset tonight's seen and retry still honouring the rolling
     // window; only if THAT is empty too do we shed recent (small pools must not starve)
     seen.clear();
-    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) {
-      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customCards ?? []).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
       if (pool.length === 0) return null;
     }
   }
@@ -864,17 +942,28 @@ export function drawWarmLanding(decks: DeckId[], retired: string[], night?: Nigh
     noteSeen(card.id);
     return card;
   }
-  // fallback: everything gentle is already seen tonight. Prefer the OLDEST-seen card
-  // (furthest back in the night) so the landing never echoes the card you just played,
-  // and only randomize among the first third of the night's history.
+  // Fallback tiers (fix200 #67): the pool above is empty when every gentle
+  // card is seen tonight OR in the cross-night window. Repeating a card from
+  // TONIGHT while unseen-tonight gentle cards exist (only recent-blocked) is
+  // the repeat couples noticed, so tier 2 deals an unseen-tonight card,
+  // oldest-in-recent first. Only when every gentle card was dealt tonight
+  // does tier 3 repeat, preferring the OLDEST-seen tonight so the landing
+  // never echoes the card just played.
   const gentle = base.filter(gentleOk);
   if (gentle.length === 0) return null;
-  const nightSeenOrder = [...(night?.seen ?? []), ...seen];
-  const oldestFirst = gentle
-    .map((c) => ({ c, at: nightSeenOrder.indexOf(c.id) }))
+  const tonight = night?.seen ?? [];
+  const unseenTonight = gentle
+    .filter((c) => !tonight.includes(c.id))
+    .map((c) => ({ c, at: recentOrder.indexOf(c.id) }))
+    .sort((a, b) => a.at - b.at);
+  const oldestTonight = gentle
+    .map((c) => ({ c, at: tonight.indexOf(c.id) }))
     .filter((x) => x.at >= 0)
     .sort((a, b) => a.at - b.at);
-  const candidates = (oldestFirst.length > 0 ? oldestFirst.slice(0, Math.max(3, Math.ceil(oldestFirst.length / 3))).map((x) => x.c) : gentle);
+  const ranked = unseenTonight.length > 0 ? unseenTonight : oldestTonight;
+  const candidates = ranked.length > 0
+    ? ranked.slice(0, Math.max(3, Math.ceil(ranked.length / 3))).map((x) => x.c)
+    : gentle;
   const card = candidates[Math.floor(Math.random() * candidates.length)];
   noteSeen(card.id);
   return card;

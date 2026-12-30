@@ -111,10 +111,10 @@ async function main() {
   {
     const state = baseState({ night: { drawIndex: 2, seeds: [{ who: 'a', wish: 'say it once', boundary: 'no cameras' }] } });
     const next = reducer(state, { type: 'PTP_NEXT' });
-    ok('PTP_NEXT: seed does not land on its author', next.screen.card?.id !== 'seed-a-3', next.screen.card?.id);
+    ok('PTP_NEXT: seed does not land on its author', !next.screen.card?.id.startsWith('seed-'), next.screen.card?.id);
     const handed = reducer(next, { type: 'PTP_DONE' });
     const partners = reducer(handed, { type: 'PTP_NEXT' });
-    eq('PTP_NEXT: deferred seed dealt to the partner', partners.screen.card?.id, 'seed-a-4');
+    ok('PTP_NEXT: deferred seed dealt to the partner', /^seed-a-4-[a-z0-9]+$/.test(partners.screen.card?.id ?? ''), partners.screen.card?.id);
     eq('PTP_NEXT: seed marked with its card number', partners.night.seeds?.[0]?.at, 4);
   }
 
@@ -247,7 +247,9 @@ async function main() {
     const next = reducer(state, { type: 'PTP_EXIT' });
     sameScreen('PTP_EXIT: private -> play', next.screen, 'play');
     eq('PTP_EXIT: from private advances count', next.night.count, 2);
-    eq('PTP_EXIT: from private flips turn to b', next.night.turn, 'b');
+    // fix200 #64: a just read the private card, so the public card goes to
+    // b (pre-flip) and the post-deal turn is a again — not two in a row for a.
+    eq('PTP_EXIT: from private deals public card to partner', next.night.turn, 'a');
   }
 
   // ---- PRIVACY INVARIANT: private card never in NightState, never in persisted payload ----

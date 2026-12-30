@@ -3,7 +3,7 @@
   import Setup from './components/Setup.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
-  import { loadSeeds, saveSeeds, type Seed } from './lib/seeds';
+  import { loadSeeds, saveSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { tick } from 'svelte';
   import { dialogFocus } from './lib/app-focus';
@@ -11,7 +11,7 @@
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, lazyError, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
-  import { load, save, loadNight, saveNight, clearNight, seedSeen, reloadRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -342,6 +342,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     get screen() { return screen; }, set screen(v) { screen = v; },
     get count() { return count; }, set count(v) { count = v; },
     get card() { return card; }, set card(v) { card = v; },
+    get soft() { return soft; }, set soft(v) { soft = v; },
     get landing() { return landing; }, set landing(v) { landing = v; },
     get skips() { return skips; }, set skips(v) { skips = v; },
     get resumeAvailable() { return resumeAvailable; }, set resumeAvailable(v) { resumeAvailable = v; },
@@ -353,7 +354,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night, persisted,
     dispatch, persistNight, unlockAudio, countNow, keep, lookupCard, next,
   });
-  const { onStartNight, begin, startPtp, nextPrivate, confirmGate, stayUnderGate, gateEnd, privateDone, handoffDone, endPtp, resume, end } = lifecycle;
+  const { onStartNight, begin, ptpStartPoolOk, startPtp, nextPrivate, confirmGate, stayUnderGate, gateEnd, privateDone, handoffDone, endPtp, resume, end } = lifecycle;
 
   const gateCardNow = $derived(night.gatedCard);
   // Safeword gate focus (#46): a modal dialog must take focus on open and
@@ -388,12 +389,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const nextCardId = (night.gatedCard || lifecycle.state.ptp)
       ? night.cardId
       : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
-    if (nextCardId !== null || !lifecycle.state.ptp) night.cardId = nextCardId;
+    // fix200 #63: never erase a stored cardId just because no public card is
+    // mounted right now (resume dispatch persisted before the lookup and
+    // wiped the id it was about to resolve).
+    if (nextCardId !== null) night.cardId = nextCardId;
     night.ptp = lifecycle.state.ptp;
     night.count = count;
     night.skips = skips;
     night.safeword = safeword;
     night.landing = landing;
+    night.soft = soft;
     night.tokens = night.tokens ?? { a: 3, b: 3 };
     night.turn = night.turn ?? 'a';
     saveNight(night);
@@ -491,13 +496,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   /** One-step undo for a swipe: the night + the card that was on screen, restored exactly. */
-  let swipeUndo = $state<{ night: never; card: never; soft: boolean; commanding: 'a' | 'b' | null; bannerDismissed: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  let swipeUndo = $state<{ night: never; card: never; soft: boolean; landing: boolean; keepPlaying: boolean; seen: string[]; recent: string[]; commanding: 'a' | 'b' | null; bannerDismissed: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   function armSwipeUndo(label: string) {
     if (swipeUndo) clearTimeout(swipeUndo.timer);
     swipeUndo = {
       night: $state.snapshot(night) as never,
       card: $state.snapshot(card) as never,
       soft,
+      // fix200 #68: landing/keepPlaying and the module seen/recent sets are
+      // part of the snapshot — undo used to lose the landing and burn the
+      // replacement card into seen/recent.
+      landing,
+      keepPlaying,
+      seen: seenIds(),
+      recent: recentIds(),
       commanding,
       bannerDismissed,
       label,
@@ -524,8 +536,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     dispatch({
       type: 'RESTORE_SWIPE',
       night: snap.night,
-      screen: { type: 'play', card: snap.card, soft: snap.soft, landing: false, keepPlaying: false },
+      screen: { type: 'play', card: snap.card, soft: snap.soft, landing: snap.landing, keepPlaying: snap.keepPlaying },
     });
+    // Roll the draw engine's memory back too: the replacement card the swipe
+    // dealt was never actually played once undone.
+    seedSeen(snap.seen);
+    restoreRecent(snap.recent);
     persistNight();
   }
 
@@ -612,6 +628,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     const deckId = id.split('-')[0] as DeckId;
     return DECKS_MAP[deckId]?.cards.find((c: { id: string }) => c.id === id)
       ?? loadCustom().find((c: { id: string }) => c.id === id)
+      // fix200 #69: seed cards live only on the night — without this they
+      // were invisible in the recap/kept row/outcomes.
+      ?? seedCardById(id, night.seeds)
       ?? null;
   };
 
@@ -705,7 +724,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
       outcomes: undefined, ptp: false, lastType: undefined, typeRun: undefined,
       awardsDealt: 0, lastAwardCardId: undefined, timeRemaining: undefined,
-      softenNext: false,
+      softenNext: false, soft: false,
     }, restoredNight);
     mode = restoredNight.mode;
     decks = [...restoredNight.decks];
@@ -769,7 +788,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function wheelPromise(): string { return wheelPromiseFor(wheelState?.landedId); }
 
   let wheelAccepting = false;
-  async function wheelAccept(types?: string[]) {
+  // fix200 #61: "Soften next" on a wildcard/your-call segment opens the kind
+  // picker first; the soften intent must survive until the pick deals.
+  let wheelSoftenPending = false;
+  async function wheelAccept(types?: string[], softenNext = false) {
+    const soften = softenNext || wheelSoftenPending;
     if (wheelAccepting) return;
     const seg = wheelSegment();
     if (!seg) {
@@ -779,6 +802,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if (seg.category === 'move') {
       // Wildcard and Your Call ask before they act: the pick IS the draw.
       if ((seg.move === 'wildcard' || seg.move === 'your-call') && !types?.length) {
+        wheelSoftenPending = soften;
         wheelPick = seg.move;
         return;
       }
@@ -807,6 +831,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           break;
         case 'pass-phone':
           wheelPick = null;
+          // fix200 #61: record softenNext before the private deal (it applies
+          // to the next public card; private cards render no soft variant).
+          if (soften) dispatch({ type: 'WHEEL_ACCEPT', softenNext: true });
           // The app's own pass-the-phone flow: it draws the private card and hands
           // the phone over. PTP_START is not a reducer transition, so calling the
           // real entry point is what actually changes the phone.
@@ -820,7 +847,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           break;
       }
     }
-    dispatch({ type: 'WHEEL_ACCEPT', types });
+    wheelSoftenPending = false;
+    dispatch({ type: 'WHEEL_ACCEPT', types, softenNext: soften || undefined });
   }
 
   function setMode(m: Mode) {
@@ -904,6 +932,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       try {
         await loadDecksForMode(mode); await loadDecks(decks);
         if (!canBeginNight()) return;
+        // fix200 #71: no drawable card at this ceiling/decks — say so on
+        // setup instead of clearing the saved night and phantom-landing.
+        if (!ptpStartPoolOk()) return;
         clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); startPtp();
       } finally { lifecycle.state.starting = false; }
     }}
@@ -1231,7 +1262,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onlanded={(id: WheelSegmentId) => { haptics.landed(); dispatch({ type: 'WHEEL_LANDED', id }); }}
     onaccept={() => wheelAccept()}
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}
-    onsoften={() => dispatch({ type: 'WHEEL_ACCEPT', softenNext: true })}
+    onsoften={() => wheelAccept(undefined, true)}
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
   />{:else}{@render lazyFallback('wheel')}{/if}
   {#if wheelPick}
@@ -1241,7 +1272,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['truth']); }} data-testid="wheel-pick-truth">Truth</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['dare']); }} data-testid="wheel-pick-dare">Dare</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['challenge']); }} data-testid="wheel-pick-challenge">Challenge</button>
-        <button class="btn btn-ghost" onclick={() => (wheelPick = null)} data-testid="wheel-pick-cancel">Not now</button>
+        <button class="btn btn-ghost" onclick={() => { wheelPick = null; wheelSoftenPending = false; }} data-testid="wheel-pick-cancel">Not now</button>
       </div>
     </div>
   {/if}

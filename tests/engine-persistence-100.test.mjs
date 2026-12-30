@@ -107,7 +107,7 @@ async function main() {
     const c3 = reducer(clean, { type: 'NEXT' });
     ok('#7 seed does not land on its author at card 3', !c3.screen.card?.id.startsWith('seed-'), c3.screen.card?.id);
     const c4 = reducer(c3, { type: 'NEXT' });
-    eq('#7 seed arrives as the partner card at card 4', c4.screen.card?.id, 'seed-a-4');
+    ok('#7 seed arrives as the partner card at card 4', /^seed-a-4-[a-z0-9]+$/.test(c4.screen.card?.id ?? ''), c4.screen.card?.id);
     eq('#7 dealt seed is stamped', c4.night.seeds[0].at, 4);
   }
 

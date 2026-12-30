@@ -114,6 +114,8 @@
           class:on={round?.difficulty === d.id}
           type="button"
           data-testid="hot-cold-rung-{d.id}"
+          disabled={!!round?.hidden}
+          aria-pressed={round?.difficulty === d.id}
           onclick={() => (g = chooseDifficulty(g, d.id as Difficulty))}
         >
           <b>{d.id}</b>
@@ -124,7 +126,9 @@
     <p class="mg-sub">{round?.difficulty ? 'Now tap the spot.' : 'A tight spot is hard to survive and pays more.'}</p>
     <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or press enter to use the middle">
       {#if round?.hidden}
-        <span class="hidden-mark" data-testid="hot-cold-hidden"></span>
+        <!-- fix200 #75: the hide marker had no left/top, so it sat top-left
+             wherever the hider actually tapped. -->
+        <span class="hidden-mark" data-testid="hot-cold-hidden" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%"></span>
       {/if}
     </div>
     <button

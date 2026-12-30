@@ -34,6 +34,9 @@
   let gustUntil = 0;
 
   let dragKind: BlockKind | null = null;
+  // fix200 #77: one pointer owns the drag. A second finger used to hijack
+  // dragKind/position, and its cancel killed the first finger's drag.
+  let dragPointerId: number | null = null;
   let dragX = $state(0);
   let dragY = $state(0);
   let dragVx = 0;
@@ -151,6 +154,8 @@
   }
 
   function resetGame() {
+    dragKind = null;
+    dragPointerId = null;
     phys = createState({ groundY: GROUND_Y });
     trayIndex = 0;
     turn = 'a';
@@ -169,8 +174,9 @@
   }
 
   function onTrayDown(e: PointerEvent, kind: BlockKind) {
-    if (gameOver) return;
+    if (gameOver || dragPointerId !== null) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    dragPointerId = e.pointerId;
     dragKind = kind;
     dragVx = 0;
     lastPX = e.clientX;
@@ -181,7 +187,7 @@
   }
 
   function onTrayMove(e: PointerEvent) {
-    if (!dragKind) return;
+    if (!dragKind || e.pointerId !== dragPointerId) return;
     const now = performance.now();
     const dt = Math.max(1, now - lastPT);
     dragVx = dragVx * 0.6 + (((e.clientX - lastPX) / dt) * 1000 * 0.6 + dragVx * 0.4);
@@ -193,9 +199,10 @@
   }
 
   function onTrayUp(e: PointerEvent) {
-    if (!dragKind) return;
+    if (!dragKind || e.pointerId !== dragPointerId) return;
     const kind = dragKind;
     dragKind = null;
+    dragPointerId = null;
     const p = toArena(e.clientX, e.clientY);
     if (p.x < 0 || p.x > ARENA_W || p.y < 0 || p.y > ARENA_H) return; // released outside arena: cancel
     const block = spawnBlock(phys, kind);
@@ -266,9 +273,9 @@
         onpointerdown={(e) => onTrayDown(e, kind)}
         onpointermove={onTrayMove}
         onpointerup={onTrayUp}
-        onpointercancel={() => { dragKind = null; }}
+        onpointercancel={(e) => { if (e.pointerId === dragPointerId) { dragKind = null; dragPointerId = null; } }}
         onkeydown={(e) => {
-          if (gameOver) return;
+          if (gameOver || dragKind) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             const b = spawnBlock(phys, kind);

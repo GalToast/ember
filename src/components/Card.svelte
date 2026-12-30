@@ -332,9 +332,19 @@
     if (lastTimebox === undefined) { lastCardId = cardId;
       lastTimebox = nextTotal;
       total = nextTotal;
-    } else if (nextTotal !== lastTimebox || cardId !== lastCardId) { lastCardId = cardId;
+    } else if (nextTotal !== lastTimebox || cardId !== lastCardId) {
+      const sameCard = cardId === lastCardId;
+      lastCardId = cardId;
       timerDeadline = 0; timerLeftMs = null;
-      remaining = nextTotal;
+      // fix200 #62: a soft toggle on the SAME card changes timebox
+      // (soft hides it) — preserve the countdown instead of resetting it
+      // to full on "Back up" (or zeroing it on Soften). A genuinely new
+      // card seeds from the night's persisted remaining or its timebox.
+      remaining = sameCard && nextTotal === 0
+        ? remaining
+        : remainingSeconds !== undefined
+          ? Math.min(remainingSeconds, nextTotal)
+          : nextTotal;
       lastTick = -1;
       lastTimebox = nextTotal;
       total = nextTotal;

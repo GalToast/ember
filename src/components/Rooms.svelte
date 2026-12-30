@@ -248,17 +248,39 @@
             reject(e);
           }, 3000)),
         ]);
-        for (const r of identity.rooms) {
-          if (!r.token) continue;
-          await fetch(storeUrl(base, `/room/${r.code}/subscribe`), {
+        // fix200 #74: alerts register PER ROOM. The toggle used to claim
+        // "on" unconditionally — with no rooms, or every registration
+        // failing (fetch resolves on HTTP errors too), nothing could ever
+        // alert. Only a registration the store accepted turns it on.
+        const registrable = identity.rooms.filter((r): r is typeof r & { token: string } => !!r.token);
+        if (registrable.length === 0) {
+          await sub.unsubscribe().catch(() => {});
+          pushOn = false;
+          pushMsg = 'Create or join a room first — alerts register for a room.';
+          return;
+        }
+        let registered = 0;
+        for (const r of registrable) {
+          const ok = await fetch(storeUrl(base, `/room/${r.code}/subscribe`), {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-room-token': r.token },
             body: JSON.stringify({ seat: r.seat, senderId: identity.id, subscription: sub.toJSON() }),
             // Wedge guard (S21 device-proof 2026-12-16): a stalled funnel fetch
             // left pushBusy=true forever with no error surface. 5s abort per room.
             signal: AbortSignal.timeout(5000),
-          }).catch(() => { noteFailure('net'); });
+          }).then((res) => res.ok).catch(() => { noteFailure('net'); return false; });
+          if (ok) registered++;
+          else noteFailure('net');
         }
+        if (registered === 0) {
+          await sub.unsubscribe().catch(() => {});
+          pushOn = false;
+          pushMsg = 'Could not register alerts for your room — try again when the room store is reachable.';
+          return;
+        }
+        pushMsg = registered < registrable.length
+          ? `Alerts on for ${registered} of ${registrable.length} rooms.`
+          : '';
         pushOn = true;
       } else {
         const sub = await reg.pushManager.getSubscription();
@@ -299,12 +321,13 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub) return;
       const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
-      await fetch(storeUrl(base, `/room/${code}/subscribe`), {
+      const res = await fetch(storeUrl(base, `/room/${code}/subscribe`), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-room-token': room.token },
         body: JSON.stringify({ seat: room.seat, senderId: identity.id, subscription: sub.toJSON() }),
         signal: AbortSignal.timeout(5000),
-      }).catch(() => { noteFailure('net'); });
+      }).catch(() => null);
+      if (!res?.ok) noteFailure('net');
     } catch { noteFailure('net'); }
   }
 

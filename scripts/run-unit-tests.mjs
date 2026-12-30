@@ -171,6 +171,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/icon-haptics.test.mjs'],
   [...STRIP, 'tests/first-night.test.mjs'],
   [...STRIP, 'tests/fresh-night-reducer.test.mjs'],
+  ['tests/fix200-lane-f.test.mjs'],
 ];
 
 /**

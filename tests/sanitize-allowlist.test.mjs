@@ -54,7 +54,7 @@ ok('bare-string strikeOut does not un-strike into letters', night.strikeOut.leng
 ok('night seeds sanitized', night.seeds.length === 1 && night.seeds[0].boundaryTags.join() === 'oral');
 ok('ceiling clamped, consent not widened', night.heatCeiling === 10 && night.adultConsent === false);
 ok('tokens/turn/safeword coerced', night.tokens.a === 0 && night.turn === 'a' && night.safeword === '');
-ok('gated card tags sanitized', night.gatedCard.tags === undefined);
+ok('incoherent gated card dropped (fix200 #72)', night.gatedCard === null);
 ok('corrupt night absent', sanitizeNight({ cardId: 5, count: 3 }) === null && sanitizeNight(null) === null);
 
 // Fresh pass-the-phone night held at the safeword gate: count 0, no cardId
