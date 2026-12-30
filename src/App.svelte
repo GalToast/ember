@@ -1258,7 +1258,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
-  .econ-hint { margin: 0 auto; padding: 6px 6px 6px 12px; font-size: var(--fs-fine); line-height:1.45;color:var(--ink-dim);background:var(--glass);border:1px solid var(--edge); display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; text-align: left; }
+  .econ-hint { margin: 0 auto; padding:5px 2px 1px;font-size:var(--fs-fine);line-height:1.4;color:var(--ink-dim);background:0;border-top:1px solid var(--edge);display:inline-flex;align-items:center;gap:8px; text-align: left; }
   /* Economy demoted once taught. */
   .econ-quiet .tokens,.econ-quiet .skips{opacity:.72}
   .econ-quiet .tokens:hover,.econ-quiet .tokens:focus-within,.econ-quiet .skips:hover{opacity:1}
@@ -1305,7 +1305,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     /* Calm chrome: row 1 turn + labeled icons, row 2 one quiet economy line
        (Requests F 3 C 3, release, Skips 6) — sentence case, no rules or boxes,
        every label and 44px target kept. */
-    .topbar { gap: 14px; row-gap: 0; }
+    .topbar { gap: 10px; row-gap: 0; }
+    .topbar .skips{margin-left:auto}
+    .tokens-lbl,.skips-lbl,.rel-lbl,.topbar .tk{font-size:12px}
+    .topbar .tk:not(.cur) .tk-who{color:var(--ink-dim)}
     .topbar .modetag { display: none; }
     .topbar.landing-econ .modetag { display: inline; }
     .turn-ind { flex: 1 1 auto; order: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
