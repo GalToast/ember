@@ -76,7 +76,10 @@ await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
   check('an agreed pick is offered', (await pick.count()) === 1);
-  await pick.click();
+  await pick.click(); // propose
+  await page.waitForTimeout(120);
+  check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await pick.click(); // the other seat agrees
 }
 check('the round settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
@@ -108,7 +111,10 @@ await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
   check('an agreed pick is offered', (await pick.count()) === 1);
-  await pick.click();
+  await pick.click(); // propose
+  await page.waitForTimeout(120);
+  check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await pick.click(); // the other seat agrees
 }
 check('round 2 settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);
@@ -139,7 +145,10 @@ await page.waitForTimeout(150);
 if ((await phase()) === 'negotiate') {
   const pick = page.locator('[data-testid^="trade-pick-"]').first();
   check('an agreed pick is offered', (await pick.count()) === 1);
-  await pick.click();
+  await pick.click(); // propose
+  await page.waitForTimeout(120);
+  check('one tap only proposes, it does not settle', (await phase()) === 'negotiate', await phase());
+  await pick.click(); // the other seat agrees
 }
 check('round 3 settles into play', (await phase()) === 'play', await phase());
 check('the played prompt is named', ((await page.getByTestId('trade-played').textContent()) || '').length > 8);

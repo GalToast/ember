@@ -19,7 +19,7 @@
  *
  * Pure: no DOM, no transport, no clock. The clock lives in the surface, because async Trade has none.
  */
-import { PROMPTS, ROUNDS, GOAL_POINTS, type Prompt } from '../../minigames/trade.ts';
+import { PROMPTS, ROUNDS, type Prompt } from '../../minigames/trade.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface Send {
@@ -260,7 +260,7 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
  * The run's shared target: bank this many points over three rounds to win.
  * Each seat scores its own agreed prompts from its own private ranking.
  */
-export const TRADE_GOAL = GOAL_POINTS;
+export const TRADE_GOAL = 16; // own scale: 8 prompts ranked, points 8..1, three rounds
 
 /** Did this seat reach the goal — its own total, because the partner's ranking (and thus their total) never crosses the wire. */
 export function tradeOutcome(view: TradeView): 'won' | 'lost' {

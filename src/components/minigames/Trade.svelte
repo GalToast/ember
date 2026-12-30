@@ -23,7 +23,7 @@
     goalLine,
     outcomeOf,
     actForRound,
-    GOAL_POINTS,
+    EACH_GOAL,
     PROMPTS_BY_ID,
     NEGOTIATE_MS,
     ROUNDS,
@@ -35,6 +35,7 @@
   let { onclose, oncomplete, onrecord, names = { a: '', b: '' } }: { onclose: () => void; oncomplete?: () => void; onrecord?: (counts: Record<string, number>) => void; names?: { a: string; b: string } } = $props();
 
   let seed = $state(3);
+  let proposer: 0 | 1 = $state(0);
   let g: TradeState = $state(initTrade());
   let awardedRun = -1;
 
@@ -47,9 +48,9 @@
   const round = $derived(g.rounds[g.roundIndex] ?? null);
   const picked = $derived(round?.pick ? PROMPTS_BY_ID[round.pick] : null);
 
-  // The negotiation clock. Only runs in the negotiate phase; 250ms is plenty for a 60s countdown.
+  // The negotiation clock. Only runs once talking starts; 250ms is plenty for a 60s countdown.
   $effect(() => {
-    if (g.phase !== 'negotiate') return;
+    if (g.phase !== 'negotiate' || !round?.talking) return;
     const id = setInterval(() => (g = tick(g, 250)), 250);
     return () => clearInterval(id);
   });
@@ -85,7 +86,7 @@
   <EmberThread id="trade" energy={g.phase === 'negotiate' ? 0.8 : g.phase === 'rank' ? 0.5 : 0.32} />
 
   {#if g.phase !== 'intro' && g.phase !== 'end'}
-    <p class="goal" data-testid="trade-goal">the goal: bank {GOAL_POINTS} together · you have {gp.total}</p>
+    <p class="goal" data-testid="trade-goal">the goal: {EACH_GOAL} each · {names.a || 'player one'} {gp.a} · {names.b || 'player two'} {gp.b}</p>
   {/if}
 
   {#if g.phase === 'intro'}
@@ -93,7 +94,7 @@
       <h1>Trade</h1>
       <CoachLine gameId="trade" />
       <p class="rule">Three prompts each, ranked alone in the order you would actually want them. Then a shrinking clock to agree on one: 60s, 45s, 30s.</p>
-      <p class="hint">Together you bank what the shared prompt is worth to each of you — reach {GOAL_POINTS} over three rounds to do it. If the clock runs out, the round plays the prompt you both ranked highest and nobody scores it. That is the rule, not a punishment.</p>
+      <p class="hint">Your ranking is what it is worth to you: first is 3, second 2, third 1. You BOTH have to bank {EACH_GOAL} over three rounds — giving your partner nothing cannot win it. If the clock runs out, the round plays the prompt you both ranked highest and nobody scores it.</p>
       <button class="primary mg-primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'rank'}
@@ -104,7 +105,7 @@
       {#each g.draft as id, i (id)}
         <li class="row" data-testid="trade-rank-{i}">
           <span class="num">{i + 1}</span>
-          <span class="text">{PROMPTS_BY_ID[id].text}<em class="worth" data-testid="trade-worth-{id}">worth {round?.values[g.ranker === 0 ? 'a' : 'b'][id]} to you</em></span>
+          <span class="text">{PROMPTS_BY_ID[id].text}<em class="worth" data-testid="trade-worth-{id}">worth {3 - i} to you</em></span>
           <span class="moves">
             <button type="button" class="mv" data-testid="trade-up-{id}" disabled={i === 0} onclick={() => move(id, -1)} aria-label="move up">↑</button>
             <button type="button" class="mv" data-testid="trade-down-{id}" disabled={i === g.draft.length - 1} onclick={() => move(id, 1)} aria-label="move down">↓</button>
@@ -120,7 +121,7 @@
         <div class="rack">
           {#each left as id (id)}
             <button class="chip" type="button" data-testid="trade-place-{id}" onclick={() => (g = rank(g, id, g.draft.length))}>
-              {PROMPTS_BY_ID[id].text} <em class="worth">worth {round?.values[g.ranker === 0 ? 'a' : 'b'][id]}</em>
+{PROMPTS_BY_ID[id].text}
             </button>
           {/each}
         </div>
@@ -142,7 +143,7 @@
     </div>
   {:else if g.phase === 'negotiate' && round}
     <p class="clock" data-testid="trade-clock">{seconds}s</p>
-    <p class="prompt">You have both ranked. Agree on one before the clock runs out. If it runs out, the round plays and neither of you scores it.</p>
+    <p class="prompt">{round.talking ? 'Agree on one before the clock runs out. One of you proposes, the other confirms.' : 'You have both ranked. The clock starts when you start talking.'}</p>
 
     <div class="orders">
       <div class="side" data-testid="trade-side-a">
@@ -159,17 +160,21 @@
       </div>
     </div>
 
-    <button class="primary mg-primary" type="button" data-testid="trade-open" onclick={() => (g = openNegotiation(g))}>
-      {sameTop(g) ? 'You picked the same — play it' : `Start talking (${Math.ceil(act.clockMs / 1000)}s)`}
-    </button>
-
-    {#if sameTop(g)}
-      <p class="hint">Both of you put the same prompt first. Nothing to negotiate.</p>
+    {#if !round.talking}
+      <button class="primary mg-primary" type="button" data-testid="trade-open" onclick={() => (g = openNegotiation(g))}>
+        {sameTop(g) ? 'You picked the same — play it' : `Start talking (${Math.ceil(act.clockMs / 1000)}s)`}
+      </button>
+      {#if sameTop(g)}<p class="hint">Both of you put the same prompt first. Nothing to negotiate.</p>{/if}
     {:else}
+      <p class="hint" data-testid="trade-proposer">{proposer === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} proposes — tap to switch
+        <button type="button" class="mv" data-testid="trade-switch" onclick={() => (proposer = proposer === 0 ? 1 : 0)} aria-label="switch proposer">⇄</button></p>
+      {#if round.proposal}
+        <p class="hint" role="status" data-testid="trade-proposal">{round.proposal.by === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} proposed “{PROMPTS_BY_ID[round.proposal.id].text}” — {round.proposal.by === 0 ? (names.b || 'player two') : (names.a || 'player one')}, tap it to agree, or propose another.</p>
+      {/if}
       <div class="rack">
         {#each round.deal as id (id)}
-          <button class="chip" type="button" data-testid="trade-pick-{id}" onclick={() => (g = settle(g, id))}>
-            {PROMPTS_BY_ID[id].text}
+          <button class="chip" type="button" data-testid="trade-pick-{id}" onclick={() => (g = settle(g, id, round.proposal && round.proposal.id === id ? (round.proposal.by === 0 ? 1 : 0) : proposer))}>
+            {PROMPTS_BY_ID[id].text}{round.proposal?.id === id ? ' — tap to agree' : ''}
           </button>
         {/each}
       </div>
@@ -183,7 +188,7 @@
         {:else if round?.outcome === 'expired'}
           <p class="worth-line dim" role="status" data-testid="trade-took">the clock ran out — this one scored nothing for either of you</p>
         {/if}
-      <p class="hint" data-testid="trade-progress">banked {gp.total} of {gp.goal}</p>
+      <p class="hint" data-testid="trade-progress">banked {gp.a} and {gp.b} of {gp.goal} each</p>
       <button class="primary mg-primary" type="button" data-testid="trade-next" onclick={() => (g = playRound(g))}>
         {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
       </button>
@@ -194,7 +199,7 @@
       <p class="line" data-testid="trade-goal-line">{goalLine(g)}</p>
       <p class="counts" data-testid="trade-counts">{t.free} · {t.agreed} · {t.expired}</p>
       <p class="of">free · agreed · ran out</p>
-      <p class="took" data-testid="trade-tally">you took {t.tookA} · they took {t.tookB}</p>
+      <p class="took" data-testid="trade-tally">{names.a || 'player one'} took {t.tookA} · {names.b || 'player two'} took {t.tookB} · {EACH_GOAL} each to win</p>
       <p class="line" data-testid="trade-closing">{closingLine(g)}</p>
       <div class="actions mg-actions">
         <button class="primary mg-primary" type="button" data-testid="trade-again" onclick={start}>Again</button>
