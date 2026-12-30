@@ -1,6 +1,6 @@
 import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
-import { clampLevel, type HeatLevel } from './schema';
+import { clampLevel, NEGOTIATION_GATE, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';
 import { loadThemes } from './themes.ts';
 import { sanitizeSeeds, sanitizeBoundaryTags } from './seeds.ts';
@@ -350,10 +350,12 @@ export function sanitizeNight(n: unknown): NightState | null {
   const loveCounts: Record<string, number> = {};
   if (o.loveCounts && typeof o.loveCounts === 'object' && !Array.isArray(o.loveCounts)) {
     for (const [k, v] of Object.entries(o.loveCounts as Record<string, unknown>)) {
-      if (LOVE_KINDS.has(k)) loveCounts[k] = num(v, 0, 0, 10000);
+      if (LOVE_KINDS.has(k)) loveCounts[k] = num(v, 0, 0, Math.max(count, 1));
     }
   }
   const tokens = (o.tokens && typeof o.tokens === 'object' ? o.tokens : {}) as Record<string, unknown>;
+  const seenIds = strArr(o.seen);
+  const drawIndex = num(o.drawIndex, count);
   const release = (o.release && typeof o.release === 'object' ? o.release : {}) as Record<string, unknown>;
   const outcomes: NightState['outcomes'] = {};
   if (o.outcomes && typeof o.outcomes === 'object' && !Array.isArray(o.outcomes)) {
@@ -369,27 +371,32 @@ export function sanitizeNight(n: unknown): NightState | null {
     mode: modes.includes(o.mode as Mode) ? (o.mode as Mode) : 'mixup',
     decks: strArr(o.decks, 16).filter((d): d is DeckId => (ALL_DECKS as string[]).includes(d)),
     cardId, count,
-    skips: num(o.skips, 0),
-    seen: strArr(o.seen),
+    // Economy caps (#79): skips refill to 6 and tokens to 3 per player every
+    // night — nothing in the game grants more, so an imported 99999/99 is a
+    // hole, not a state. (tokensSpent in the finale went negative off 99.)
+    skips: num(o.skips, 0, 0, 6),
+    seen: seenIds,
     loveCounts,
-    drawIndex: num(o.drawIndex, count),
-    lastBombIndex: num(o.lastBombIndex, -99, -99),
+    drawIndex,
+    // A bomb cannot have landed after the last draw (#79).
+    lastBombIndex: num(o.lastBombIndex, -99, -99, drawIndex),
     safeword: typeof o.safeword === 'string' ? o.safeword.slice(0, 60) : '',
     gatedCard,
     gatedFrom: o.gatedFrom === 'play' || o.gatedFrom === 'ptp' ? o.gatedFrom : null,
-    keeper: typeof o.keeper === 'string' && o.keeper ? o.keeper.slice(0, 80) : null,
+    // The keeper is picked from cards seen tonight; an unseen keeper is forged (#79).
+    keeper: typeof o.keeper === 'string' && seenIds.includes(o.keeper) ? o.keeper.slice(0, 80) : null,
     landing: o.landing === true,
     heatCeiling: typeof o.heatCeiling === 'number' ? clampLevel(o.heatCeiling) : DEFAULT_HEAT_CEILING,
     // strikeOut: taxonomy tags only — a bare string ('anal') used to spread
     // into single letters and silently un-strike everything.
     strikeOut: sanitizeBoundaryTags(o.strikeOut),
-    awardsDealt: num(o.awardsDealt, 0, 0, 100),
-    ...(typeof o.lastAwardCardId === 'string' && o.lastAwardCardId ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
+    awardsDealt: num(o.awardsDealt, 0, 0, 2),
+    ...(typeof o.lastAwardCardId === 'string' && seenIds.includes(o.lastAwardCardId) ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
     adultConsent: o.adultConsent === true,
     ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),
     softenNext: o.softenNext === true,
     outcomes,
-    tokens: { a: num(tokens.a, 3, 0, 99), b: num(tokens.b, 3, 0, 99) },
+    tokens: { a: num(tokens.a, 3, 0, 3), b: num(tokens.b, 3, 0, 3) },
     turn: o.turn === 'b' ? 'b' : 'a',
     ptp: o.ptp === true,
     release: {
@@ -679,10 +686,15 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     (!typeFilter || typeFilter.includes(c.type)) &&
     (minLevel === undefined || clampLevel(c.level) >= minLevel);
   loadRecent();
+  // Tonight's seen list is the NIGHT's, not only this module's set (#25): a
+  // caller that rebuilt the night without seedSeen() (resume/import paths)
+  // used to re-deal cards already shown tonight. ns.seen is authoritative;
+  // the module set covers deals this session made before the night caught up.
+  const nightSeen = new Set(ns.seen ?? []);
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
     .concat(customCards ?? [])
-    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !nightSeen.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
   if (bombGap < 3) {
@@ -710,8 +722,12 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   let card: Card | undefined;
   const loves = Object.entries(ns.loveCounts || {});
   if (loves.length > 0 && Math.random() < 0.5) {
-    const min = Math.min(...loves.map(([, n]) => n));
-    const starved = loves.filter(([, n]) => n === min).map(([l]) => l);
+    // Absent languages count as the true zero they are (#77): min over only
+    // the PRESENT keys reinforced the one language already served.
+    const counts = (['words', 'time', 'touch', 'service', 'gifts'] as const)
+      .map((l) => [l, ns.loveCounts?.[l] ?? 0] as const);
+    const min = Math.min(...counts.map(([, n]) => n));
+    const starved = counts.filter(([, n]) => n === min).map(([l]) => l as string);
     const balanced = pool.filter((c) => c.love && starved.includes(c.love));
     if (balanced.length > 0) pool = balanced;
   }
@@ -755,7 +771,12 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     }
   }
   if (!card) return null;
-  if (!opts?.probe) noteSeen(card.id); // probe must not burn the card it peeked at
+  // A level>=7 card drawn with no safeword is HELD at the gate, not dealt
+  // (#70): burning it into seen/recent here excluded a card the couple never
+  // saw from tonight and the whole rolling window when they stayed under or
+  // ended. SET_SAFEWORD's release marks it seen at deal time instead.
+  const heldAtGate = clampLevel(card.level) >= NEGOTIATION_GATE && !ns.safeword?.trim();
+  if (!opts?.probe && !heldAtGate) noteSeen(card.id); // probe must not burn the card it peeked at
   return card;
 }
 
@@ -789,12 +810,22 @@ export function cascadeBoostLoves(record: unknown): string[] {
   return loves;
 }
 
-export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null {
+export function drawWarmLanding(decks: DeckId[], retired: string[], night?: NightState): Card | null {
   const retiredSet = new Set(retired);
   const base = (['spark', 'closer'] as DeckId[]).flatMap((id) => (DECKS[id] ? DECKS[id].cards : []));
   loadRecent();
+  // The landing is a dealt card, so tonight's boundaries bind it too (#71):
+  // a ceiling-1 night must not land on level 2, and a struck card is struck
+  // at the end of the night exactly as during it.
+  const ceiling = Math.min(2, night?.heatCeiling ?? DEFAULT_HEAT_CEILING);
+  const struck = new Set(night?.strikeOut ?? []);
+  const nightSeen = new Set(night?.seen ?? []);
+  const gentleOk = (c: Card) => !retiredSet.has(c.id)
+    && !c.tags?.some((tg) => struck.has(tg))
+    && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge')
+    && clampLevel(c.level) <= ceiling && c.love !== 'touch';
   const pool = base
-    .filter((c) => !retiredSet.has(c.id) && !seen.has(c.id) && !recent.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
+    .filter((c) => gentleOk(c) && !seen.has(c.id) && !nightSeen.has(c.id) && !recent.has(c.id));
   if (pool.length > 0) {
     // #17: prefer the couple's most-agreed theme category (counted record only);
     // any failure or empty intersection falls back to the gentle pool untouched.
@@ -828,11 +859,11 @@ export function drawWarmLanding(decks: DeckId[], retired: string[]): Card | null
   // fallback: everything gentle is already seen tonight. Prefer the OLDEST-seen card
   // (furthest back in the night) so the landing never echoes the card you just played,
   // and only randomize among the first third of the night's history.
-  const gentle = base.filter((c) => !retiredSet.has(c.id) && (c.type === 'truth' || c.type === 'topic' || c.type === 'challenge') && (c.level ?? 9) <= 2 && c.love !== 'touch');
+  const gentle = base.filter(gentleOk);
   if (gentle.length === 0) return null;
-  const nightSeen = [...seen];
+  const nightSeenOrder = [...(night?.seen ?? []), ...seen];
   const oldestFirst = gentle
-    .map((c) => ({ c, at: nightSeen.indexOf(c.id) }))
+    .map((c) => ({ c, at: nightSeenOrder.indexOf(c.id) }))
     .filter((x) => x.at >= 0)
     .sort((a, b) => a.at - b.at);
   const candidates = (oldestFirst.length > 0 ? oldestFirst.slice(0, Math.max(3, Math.ceil(oldestFirst.length / 3))).map((x) => x.c) : gentle);
@@ -852,9 +883,12 @@ export function seenIds(): string[] {
 }
 
 export function seedSeen(ids: string[]): void {
-  loadRecent();
+  // Tonight's set only (#25): noteSeen() also fed the cross-night rolling
+  // window, so seeding a rebuilt night (or the focusCustom hook's whole base
+  // deck) flooded/evicted the 800-card recent memory with cards that were
+  // not dealt. Cards actually dealt already entered recent at deal time.
   seen.clear();
-  for (const id of ids) if (typeof id === 'string' && id) noteSeen(id);
+  for (const id of ids) if (typeof id === 'string' && id) seen.add(id);
 }
 
 export function trackLove(ns: NightState, card: Card) {
