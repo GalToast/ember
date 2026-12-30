@@ -291,6 +291,14 @@ export class RoomClient {
   readonly seat: Seat;
   readonly senderId: SeatId;
   private cursor: Cursor = 0;
+  /**
+   * A persisted cursor says "already read up to here" — it does NOT carry the events themselves.
+   * A fresh client built from a stored cursor (Signal/Cascade persist theirs) starts with an empty
+   * `seen`, so pulling `since=cursor` blinds it to the whole history: the projection resets to
+   * round 0 and duplicate moves overwrite the real game. The first catchUp therefore replays from
+   * 0 to rebuild `seen`; only events at/after the stored cursor count as fresh news.
+   */
+  private hydrated = false;
   private last: Pull | null = null;
   /** events this client has actually seen, oldest first — the local view for status and staleness */
   private seen: RoomEvent[] = [];
@@ -315,8 +323,9 @@ export class RoomClient {
   /** Pull anything new and advance the cursor. Idempotent: a pull with no news changes nothing. */
   async catchUp(): Promise<RoomEvent[]> {
     let pull: Pull;
+    let freshFrom = this.cursor;
     try {
-      pull = await this.transport.pull(this.code, this.seat, this.cursor);
+      pull = await this.transport.pull(this.code, this.seat, this.hydrated ? this.cursor : 0);
       this.lastError = null;
       noteNetFailure(true);
     } catch (e) {
@@ -326,6 +335,15 @@ export class RoomClient {
       return [];
     }
     this.last = pull;
+    const hydrating = !this.hydrated;
+    this.hydrated = true;
+    // The room shrank under our stored cursor (recreated/reset store): history we hold is from a
+    // log that no longer exists. Drop it and take the pulled log as truth, cursor included.
+    if (hydrating && pull.head < freshFrom) {
+      this.seen = [];
+      this.cursor = pull.head;
+      freshFrom = 0;
+    }
     // dedupe by seq: our own event may already be in `seen` because send() records it optimistically.
     // The store's copy is authoritative for `at` (the store stamps it), so a known seq is REPLACED in place
     // rather than skipped — otherwise a realtime game would keep the phone's own clock stamp for its own move
@@ -335,9 +353,11 @@ export class RoomClient {
     const fresh: RoomEvent[] = [];
     for (const e of pull.events) {
       const known = bySeq.has(e.seq);
-      if (e.seq < this.cursor && !known) continue;
+      // Hydration replays pre-cursor history into `seen` without reporting it as news;
+      // a normal pull still ignores anything below the cursor it did not already hold.
+      if (!hydrating && e.seq < freshFrom && !known) continue;
       bySeq.set(e.seq, e);
-      if (!known && e.seq >= this.cursor) fresh.push(e);
+      if (!known && e.seq >= freshFrom) fresh.push(e);
     }
     this.seen = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
     if (pull.head > this.cursor) this.cursor = pull.head;
@@ -442,6 +462,11 @@ export class RoomClient {
   /** the newest position the store has acknowledged, as far as this client knows */
   get head(): number {
     return Math.max(this.cursor, this.last?.head ?? 0);
+  }
+
+  /** Both seats taken, per the last pull. False until the first pull answers — never guess presence. */
+  get bothSeated(): boolean {
+    return Boolean(this.last?.seats?.a && this.last?.seats?.b);
   }
 
   get position(): { cursor: Cursor; head: number } {

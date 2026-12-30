@@ -20,9 +20,16 @@
   let busy = $state(false);
   let nowMs = $state(Date.now());
   let openInFlight = $state<number | null>(null);
+  // A round's clock starts at its `open`, so opening is starting the game. Never auto-open before
+  // the first sync+pull (the initial empty projection always "needs" round 0, even mid-game) and
+  // never while the partner seat is empty: creating a room used to burn the whole run — three
+  // threads in ~10s — before the code could even be shared.
+  let ready = $state(false);
+  let partnerHere = $state(false);
 
   const recompute = () => {
     nowMs = client.storeNow();
+    partnerHere = client.bothSeated;
     view = projectCascade(client.events, seat, nowMs, codeSeed(code));
     if (openInFlight !== null && (!view.needOpen || view.round > openInFlight)) {
       openInFlight = null;
@@ -100,22 +107,35 @@
         error = String((e as Error).message ?? e);
       }
       await refresh();
+      ready = true;
+      recompute();
     })();
     const stop = client.listen(() => void refresh());
     const onFocus = () => void refresh();
     window.addEventListener('focus', onFocus);
     const timer = setInterval(recompute, 60);
+    // Join broadcasts over SSE, but if realtime is down the creator would wait forever for a
+    // partner who already joined — poll while waiting so the gate can actually open.
+    let polling = false;
+    const waitPoll = setInterval(() => {
+      if (partnerHere || polling) return;
+      polling = true;
+      void refresh().finally(() => {
+        polling = false;
+      });
+    }, 2000);
     return () => {
       stop();
       window.removeEventListener('focus', onFocus);
       clearInterval(timer);
+      clearInterval(waitPoll);
     };
   });
 
   // Auto-open once per projected round. Keep the round marked after a successful
   // send until the projection advances; clear it on failure so a later refresh retries.
   $effect(() => {
-    if (!view.needOpen || busy || openInFlight === view.round) return;
+    if (!ready || !partnerHere || !view.needOpen || busy || openInFlight === view.round) return;
     const round = view.round;
     openInFlight = round;
     void openRound(round).then((ok) => {
@@ -151,7 +171,7 @@
   </div>
 
   {#if view.phase === 'open'}
-    <p class="waiting" data-testid="cascade-room-waiting">opening the round…</p>
+    <p class="waiting" data-testid="cascade-room-waiting">{partnerHere ? 'opening the round…' : 'waiting for them to join — share the code above. The clock starts when they arrive.'}</p>
   {:else if view.phase === 'run'}
     <p class="prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
     {#if view.event}

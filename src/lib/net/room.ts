@@ -190,7 +190,7 @@ function nextTurn(room: Room, event: RoomEvent): Seat | null {
  * What a seat's phone is allowed to receive.
  *
  * Other seats' `secret` events keep their envelope (so the UI can show "they have chosen") but lose the payload
- * unless that seat has since been revealed in the current round. A reset is the round boundary: pre-reset secrets
+ * unless a later reveal from that seat opened that secret's game round. A reset is the round boundary: pre-reset secrets
  * stay tombstones even after a later reveal.
  *
  * A `reveal` event also carries the secret itself (Signal's target, Hot & Cold's point, Blind Draw's stroke), so
@@ -203,10 +203,29 @@ export function viewFor(room: Room, seat: Seat): Room {
   for (let i = 0; i < room.log.length; i++) {
     if (room.log[i].type === 'reset') roundBoundary = i;
   }
+  // A reveal publishes only the secrets it actually opened: ones from the same seat, in the current
+  // reset-round, that already existed when the reveal landed — and, when the reveal names a game round,
+  // only that round's secrets. `revealedSeats` alone is per-seat and survives into later game rounds
+  // (Signal/Hot & Cold/Blind Draw never send `reset`), so trusting it here handed the partner every
+  // FUTURE secret from a seat that had revealed once. The reveal event is the scope, not the seat.
+  const roundOf = (e: RoomEvent): number | null => {
+    const p = e.payload as { round?: unknown } | null;
+    return p && typeof p === 'object' && typeof p.round === 'number' ? p.round : null;
+  };
+  const secretRevealed = (e: RoomEvent, i: number): boolean =>
+    room.log.some(
+      (r, j) =>
+        r.type === 'reveal' &&
+        r.seat === e.seat &&
+        r.payload !== REDACTED &&
+        j > i &&
+        j > roundBoundary &&
+        (roundOf(r) === null || roundOf(e) === null || roundOf(r) === roundOf(e)),
+    );
   const log = room.log.map((e, i) => {
     if (e.type === 'secret') {
       if (e.seat === seat) return e;
-      if (i > roundBoundary && room.revealedSeats.includes(e.seat)) return e; // revealed this round: safe to publish in full
+      if (i > roundBoundary && secretRevealed(e, i)) return e; // opened by a later reveal of this round
       return { ...e, payload: REDACTED };
     }
     if (e.type === 'reveal') {
