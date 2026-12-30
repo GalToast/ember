@@ -119,7 +119,7 @@
 </script>
 
 <div class="cascade" data-testid="cascade" data-phase={run.phase}>
-  <header class="top">
+  <header class="mg-top">
     <button class="exit mg-exit" type="button" data-testid="cascade-exit" onclick={onclose}>Back</button>
     <div class="meters">
       <span class="act" data-testid="cascade-act">{actFor(run.chain).label}</span>
@@ -136,9 +136,9 @@
 
   {#if run.phase === 'intro'}
     <div class="stage mg-panel intro">
-      <h1>Cascade</h1>
+      <h1 class="mg-title">Cascade</h1>
       <CoachLine gameId="cascade" />
-      <p class="rule">
+      <p class="mg-rule-wide">
         One screen, two thumbs. You each get the same two choices — <b>tap the same one</b> and the
         chain grows. Split, and a thread snaps.
       </p>
@@ -155,7 +155,7 @@
     <div class="hands">
       {#each ['a', 'b'] as const as who}
         <section class="hand" data-testid="cascade-hand-{who}" aria-label={who === 'a' ? (names.a || 'player one') : (names.b || 'player two')}>
-          <span class="who">{who === 'a' ? 'You' : 'Them'}{run.taps[who] !== null ? ' · locked ✓' : ''}</span>
+          <span class="mg-who">{who === 'a' ? 'You' : 'Them'}{run.taps[who] !== null ? ' · locked ✓' : ''}</span>
           {#each [0, 1] as opt}
             <button
               class="opt"
@@ -189,7 +189,7 @@
       <p class="outcome mg-outcome" data-testid="cascade-outcome">{run.won ? 'You did it' : 'It broke'}</p>
       <p class="big" data-testid="cascade-best">{run.best}</p>
       <p class="sub">longest chain</p>
-      <p class="line" data-testid="cascade-result">{finish.line}</p>
+      <p class="mg-line" data-testid="cascade-result">{finish.line}</p>
       {#if finish.anchors.length}
         <p class="anchor" data-testid="cascade-anchor">{anchorLine(finish.anchors)}</p>
       {/if}
@@ -213,7 +213,6 @@
     min-height: 100%;
     box-sizing: border-box;
   }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .exit:hover { color: var(--ink); }
   .meters { display: flex; align-items: center; gap: 14px; }
   .act { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
@@ -229,9 +228,6 @@
   .thread { display: inline-flex; gap: 6px; }
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
   .bead.on { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
-
-  h1 { margin: 0; font-size: clamp(26px, 6vmin, 38px); }
-  .rule { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
   .rule.dim { color: var(--ink-dim); font-size: 13.5px; }
   .anchor { margin: 0; max-width: 40ch; font-size: 13px; color: var(--gold); }
 
@@ -255,7 +251,6 @@
 
   .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
   .hand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
-  .who { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
   .opt {
     /* 44px floor, 132px ceiling: six panels of one short phrase at 320 used to read as empty boxes */
     flex: 1;
@@ -278,7 +273,6 @@
 
   .big { margin: 0; font-size: clamp(52px, 14vmin, 96px); line-height: 1; font-weight: 800; }
   .sub { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .cascade { gap: 8px; padding: 10px 16px; }

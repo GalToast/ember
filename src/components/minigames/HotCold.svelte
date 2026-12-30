@@ -99,15 +99,15 @@
 
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
-      <h1>Hot &amp; Cold</h1>
+      <h1 class="mg-title">Hot &amp; Cold</h1>
       <CoachLine gameId="hotcold" />
       <p class="rule mg-rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
-      <p class="hint">{ROUNDS} rounds, taking turns hiding. You share {TAP_POOL} taps across all {ROUNDS} rounds — a round ends after {MAX_TAPS}, so the goal is to find every spot before the pocket runs out.</p>
+      <p class="mg-hint">{ROUNDS} rounds, taking turns hiding. You share {TAP_POOL} taps across all {ROUNDS} rounds — a round ends after {MAX_TAPS}, so the goal is to find every spot before the pocket runs out.</p>
       <button class="primary mg-primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>
     </div>
   {:else if g.phase === 'hide'}
     <p class="who mg-who">{hiderName} hides</p>
-    <p class="prompt">Pick how tight a spot you are giving them, then tap where it is.</p>
+    <p class="mg-sub">Pick how tight a spot you are giving them, then tap where it is.</p>
     <div class="rungs" data-testid="hot-cold-rungs">
       {#each DIFFICULTIES as d}
         <button
@@ -122,7 +122,7 @@
         </button>
       {/each}
     </div>
-    <p class="prompt">{round?.difficulty ? 'Now tap the spot.' : 'A tight spot is hard to survive and pays more.'}</p>
+    <p class="mg-sub">{round?.difficulty ? 'Now tap the spot.' : 'A tight spot is hard to survive and pays more.'}</p>
     <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or press enter to use the middle">
       {#if round?.hidden}
         <span class="hidden-mark" data-testid="hot-cold-hidden"></span>
@@ -193,9 +193,9 @@
     <div class="panel mg-panel">
       <p class="outcome mg-outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
       <p class="big" data-testid="hot-cold-taps">{score(g).found} / {ROUNDS}</p>
-      <p class="of">found · {g.tapsLeft} taps left</p>
+      <p class="mg-of">found · {g.tapsLeft} taps left</p>
       <p class="payout" data-testid="hc-totals">{names.a || 'player one'} {totals.a} · {names.b || 'player two'} {totals.b}</p>
-      <p class="line" data-testid="hot-cold-closing">{closingLine(g)}</p>
+      <p class="mg-line" data-testid="hot-cold-closing">{closingLine(g)}</p>
       <div class="actions mg-actions">
         <button class="primary mg-primary" type="button" data-testid="hot-cold-again" onclick={restart}>Again</button>
         <button class="ghost mg-ghost" type="button" onclick={onclose}>Back to the games</button>
@@ -205,10 +205,6 @@
 </div>
 
 <style>
-
-  h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .hint { margin: 0; max-width: 34ch; font-size: 12.5px; color: var(--ink-dim); }
-  .prompt { margin: 0; text-align: center; font-size: 15px; color: var(--ink-dim); }
 
   .band { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 26px); display: flex; align-items: baseline; justify-content: center; gap: 12px; }
   .delta { font-size: 12px; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p2, #ff3d6e); }
@@ -238,14 +234,11 @@
   .result { margin: 0; text-align: center; font-size: clamp(17px, 3.8vmin, 22px); }
   .payout { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
   .big { margin: 0; font-size: clamp(46px, 12vmin, 76px); font-weight: 800; line-height: 1; }
-  .of { margin: -4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }
 
   .primary:disabled { opacity: 0.4; cursor: default; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .hc { gap: 6px; padding: 8px 14px; }
     .field { min-height: 150px; }
-    .panel { margin-top: 0; }
   }
 </style>

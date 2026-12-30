@@ -41,10 +41,12 @@
   let lastPT = 0;
 
   const KIND_COLORS: Record<BlockKind, string> = {
-    light: '#7a5a2e',
-    mid: '#9a4d22',
-    heavy: '#7c2d1e',
+    light: '#a97a3e',
+    mid: '#b85c28',
+    heavy: '#93331f',
   };
+  const KIND_TOP: Record<BlockKind, string> = { light: '#d9ab63', mid: '#e08a44', heavy: '#c05236' };
+  const KIND_SHADE: Record<BlockKind, string> = { light: '#6e4c20', mid: '#7a3a16', heavy: '#5c1f12' };
 
   function topmostY(): number {
     let top = GROUND_Y;
@@ -55,33 +57,79 @@
     return top;
   }
 
+  function blockFace(ctx: CanvasRenderingContext2D, kind: BlockKind, w: number, h: number) {
+    const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+    grad.addColorStop(0, KIND_TOP[kind]);
+    grad.addColorStop(0.5, KIND_COLORS[kind]);
+    grad.addColorStop(1, KIND_SHADE[kind]);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 4);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,217,160,0.45)';
+    ctx.stroke();
+    // grain: two quiet lines so a block reads as wood, not a flat chip
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 5, -h / 6); ctx.lineTo(w / 2 - 5, -h / 6);
+    ctx.moveTo(-w / 2 + 5, h / 6); ctx.lineTo(w / 2 - 5, h / 6);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,233,196,0.5)';
+    ctx.fillRect(-w / 2 + 3, -h / 2 + 2, w - 6, 1.5);
+  }
+
   function render() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, ARENA_W, ARENA_H);
-    // ground
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(0, GROUND_Y, ARENA_W, 3);
-    // blocks
+    // ember hearth glow behind the stack
+    const glow = ctx.createRadialGradient(ARENA_W / 2, GROUND_Y, 20, ARENA_W / 2, GROUND_Y, 320);
+    glow.addColorStop(0, 'rgba(255,107,53,0.16)');
+    glow.addColorStop(1, 'rgba(255,107,53,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+    // height ticks every 50px, labelled by the meter chip in DOM
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.setLineDash([2, 6]);
+    ctx.beginPath();
+    for (let y = GROUND_Y - 50; y > 0; y -= 50) { ctx.moveTo(0, y); ctx.lineTo(ARENA_W, y); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // ground plank
+    const plank = ctx.createLinearGradient(0, GROUND_Y, 0, GROUND_Y + 14);
+    plank.addColorStop(0, '#8a5a30');
+    plank.addColorStop(1, '#4a2c14');
+    ctx.fillStyle = plank;
+    ctx.beginPath();
+    ctx.roundRect(8, GROUND_Y, ARENA_W - 16, 12, 5);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,217,160,0.55)';
+    ctx.fillRect(12, GROUND_Y + 1, ARENA_W - 24, 1.5);
     for (const b of phys.blocks) {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.angleVa);
-      ctx.fillStyle = KIND_COLORS[b.kind];
-      ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 3;
+      blockFace(ctx, b.kind, b.w, b.h);
       ctx.restore();
     }
-    // drag ghost
     if (dragKind) {
       const w = dragKind === 'light' ? 60 : dragKind === 'mid' ? 50 : 40;
       const h = dragKind === 'light' ? 20 : 25;
+      // drop guide from ghost to plank
+      ctx.strokeStyle = 'rgba(255,196,107,0.4)';
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(dragX, dragY + h / 2); ctx.lineTo(dragX, GROUND_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.save();
-      ctx.globalAlpha = 0.75;
-      ctx.fillStyle = KIND_COLORS[dragKind];
-      ctx.fillRect(dragX - w / 2, dragY - h / 2, w, h);
+      ctx.translate(dragX, dragY);
+      ctx.globalAlpha = 0.85;
+      blockFace(ctx, dragKind, w, h);
       ctx.restore();
     }
     const h = Math.max(0, Math.round(GROUND_Y - topmostY()));
@@ -183,11 +231,12 @@
   });
 </script>
 
-<section class="tower-physics" aria-label="Gravity Tower physics sandbox">
-  <header>
-    <h2>Gravity Tower</h2>
-    <button type="button" class="ghost" onclick={onclose}>Close</button>
+<section class="tower-physics mg-shell" aria-label="Gravity Tower physics sandbox">
+  <header class="mg-top">
+    <button type="button" class="mg-exit" onclick={onclose}>Back</button>
+    <span class="mg-meta">gravity keeps the score</span>
   </header>
+  <h2>Gravity Tower</h2>
 
   <p class="turn-line" aria-live="polite">
     {#if gameOver}
@@ -200,7 +249,7 @@
   <div class="canvas-wrap">
     <canvas bind:this={canvas} class="tower-canvas" aria-label="Gravity tower arena"></canvas>
     <div class="height-meter" aria-label={'Tower height ' + heightPx + 'px'}>
-      <span>{heightPx}</span>
+      <span>{heightPx}</span><small>high</small>
     </div>
   </div>
 
@@ -209,7 +258,7 @@
       <div
         class="tray-block"
         class:next={i === trayIndex}
-        style="background:{KIND_COLORS[kind]}"
+        style="--face:{KIND_COLORS[kind]};--face-top:{KIND_TOP[kind]};--face-shade:{KIND_SHADE[kind]}"
         role="button"
         tabindex="0"
         aria-label={`${kind} block`}
@@ -228,39 +277,80 @@
           }
         }}
       >
-        <span aria-hidden="true">•••</span>
+        <span class="tray-name" aria-hidden="true">{kind}</span>
       </div>
     {/each}
   </div>
 
-  <div class="actions">
+  <div class="actions mg-actions">
     {#if !gameOver}
-      <button type="button" class="ghost" onclick={gust} disabled={!phys.blocks.length}>Wind gust ↓</button>
+      <button type="button" class="mg-ghost" onclick={gust} disabled={!phys.blocks.length}>Wind gust ↓</button>
     {:else}
-      <button type="button" onclick={resetGame}>Rebuild the tower</button>
+      <button type="button" class="mg-primary" onclick={resetGame}>Rebuild the tower</button>
     {/if}
-    <button type="button" class="ghost" onclick={resetGame}>Start over</button>
+    <button type="button" class="mg-ghost" onclick={resetGame}>Start over</button>
   </div>
 
-  <p class="hint">Light, mid, heavy. Stack high, stack square — gravity keeps the score.</p>
+  <p class="mg-hint">Light, mid, heavy. Stack high, stack square — gravity keeps the score.</p>
 </section>
 
 <style>
-  .tower-physics { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; max-width: 30rem; margin: 0 auto; }
-  header { display: flex; justify-content: space-between; align-items: center; }
-  h2 { font-size: 1.3em; margin: 0; }
-  .turn-line { min-height: 1.3em; margin: 0; font-size: 0.95em; }
-  .canvas-wrap { position: relative; }
-  .tower-canvas { width: 100%; height: auto; aspect-ratio: 600 / 400; background: rgb(255 255 255 / 0.04); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 0.6em; touch-action: none; }
-  .height-meter { position: absolute; top: 6px; left: 8px; font-size: 0.8em; opacity: 0.8; }
-  .tray { display: flex; gap: 0.6rem; }
-  .tray-block { width: 54px; min-height: 44px; border-radius: 0.35em; border: 1px solid rgb(255 255 255 / 0.25); display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: rgb(255 255 255 / 0.75); }
-  .tray-block.next { box-shadow: 0 0 0 2px rgb(255 255 255 / 0.7); }
-  .tray-block:active { cursor: grabbing; }
-  .tray-block:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .actions button, .ghost { padding: 0.55em 1em; min-height: 44px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.3); background: rgb(255 255 255 / 0.08); color: inherit; cursor: pointer; font-size: 0.95em; }
-  .actions button:disabled { opacity: 0.45; cursor: default; }
-  .ghost { background: transparent; }
-  .hint { font-size: 0.85em; opacity: 0.75; margin: 0; }
+  .tower-physics { gap: 10px; }
+  h2 {
+    margin: 0; text-align: center; font-family: var(--font-display);
+    font-size: clamp(26px, 5.6vmin, 36px); letter-spacing: 0.01em;
+  }
+  .turn-line {
+    min-height: 1.3em; margin: 0; text-align: center;
+    font-size: 14px; color: var(--gold);
+  }
+  .canvas-wrap {
+    position: relative; border-radius: var(--r-surface); overflow: hidden;
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 108%, rgba(255,107,53,0.14), transparent 60%),
+      var(--shell-stock);
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--edge));
+    box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 30%, transparent),
+      inset 0 -18px 30px -18px rgba(0,0,0,0.7), var(--shadow-card);
+  }
+  .tower-canvas { display: block; width: 100%; height: auto; aspect-ratio: 600 / 400; touch-action: none; }
+  .height-meter {
+    position: absolute; top: 10px; left: 10px; display: flex; align-items: baseline; gap: 4px;
+    padding: 5px 11px; border-radius: var(--r-pill);
+    background: var(--scrim); border: 1px solid color-mix(in srgb, var(--gold) 30%, var(--edge));
+    font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--ember-soft);
+  }
+  .height-meter small {
+    font-family: var(--font-ui); font-size: 10px; font-weight: 400;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim);
+  }
+  .tray { display: flex; gap: 10px; justify-content: center; }
+  .tray-block {
+    flex: 1; max-width: 128px; min-height: 52px; border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 9px, rgba(0,0,0,0.16) 9px 10px),
+      linear-gradient(180deg, var(--face-top), var(--face) 52%, var(--face-shade));
+    box-shadow: inset 0 1px 0 rgba(255,233,196,0.55), 0 6px 14px -6px rgba(0,0,0,0.65);
+    display: grid; place-items: center; cursor: grab; touch-action: none;
+    user-select: none; -webkit-user-select: none;
+    opacity: 0.62; transform: translateY(2px) scale(0.97);
+    transition: opacity var(--motion-med), transform .38s var(--spring-pop);
+  }
+  .tray-block.next {
+    opacity: 1; transform: none;
+    box-shadow: inset 0 1px 0 rgba(255,233,196,0.65), 0 0 0 2px var(--ember-soft),
+      0 8px 22px -6px var(--glow-warm);
+  }
+  .tray-block:active { cursor: grabbing; transform: scale(0.95, 0.92); transition-duration: 0.08s; }
+  .tray-name {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    color: rgba(255,248,232,0.92); text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  }
+  .actions .mg-ghost:disabled { opacity: 0.45; cursor: default; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tray-block { transition: none; transform: none; }
+    .tray-block:active { transform: none; }
+  }
 </style>

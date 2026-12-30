@@ -106,10 +106,10 @@
 
   {#if g.phase === 'intro'}
     <div class="panel mg-panel">
-      <h1>Compliment Rally</h1>
+      <h1 class="mg-title">Compliment Rally</h1>
       <CoachLine gameId="compliment-rally" />
       <p class="rule mg-rule-wide">Write a compliment with a real detail, call how they'll rate it — then pass the phone and let them rate it. Read them right for a bonus point.</p>
-      <p class="hint">You both want {RALLY_GOAL} points in 90 seconds. Each of you holds one scorching to spend — or save.</p>
+      <p class="mg-hint">You both want {RALLY_GOAL} points in 90 seconds. Each of you holds one scorching to spend — or save.</p>
       <button class="primary mg-primary" type="button" data-testid="cr-begin" onclick={start}>Begin</button>
     </div>
 
@@ -124,7 +124,7 @@
 
       {#if g.mode === 'pass' && g.pending}
         <div class="cr-veil" data-testid="cr-pass">
-          <p class="who" data-testid="cr-who">Pass to {nameOf(rater)}</p>
+          <p class="mg-who" data-testid="cr-who">Pass to {nameOf(rater)}</p>
           <p>{nameOf(g.pending.by)} wrote you a line. No peeking at their call.</p>
           <button class="primary mg-primary" type="button" data-testid="cr-pass-confirm" onclick={() => { g = confirmPass(g); }}>
             I'm {nameOf(rater)} — show me
@@ -132,7 +132,7 @@
         </div>
       {:else if g.mode === 'rate' && g.pending}
         <div class="cr-veil" data-testid="cr-veil">
-          <p class="who" data-testid="cr-who">{nameOf(rater)} rates it</p>
+          <p class="mg-who" data-testid="cr-who">{nameOf(rater)} rates it</p>
           <p>{nameOf(g.pending.by)} wrote:</p>
           <p class="cr-pending-line" data-testid="cr-pending-line">“{g.pending.text}”</p>
           <p>How good was it? ({nameOf(rater)} rates it)</p>
@@ -152,7 +152,7 @@
           </div>
         </div>
       {:else}
-        <p class="who" data-testid="cr-who">{currentPlayer}'s turn to write</p>
+        <p class="mg-who" data-testid="cr-who">{currentPlayer}'s turn to write</p>
 
         {#if g.lastRating}
           <p class="cr-last" data-testid="cr-last-rating">
@@ -229,10 +229,6 @@
 </div>
 
 <style>
-
-  h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .hint { margin: 0; max-width: 38ch; font-size: 12.5px; color: var(--ink-dim); }
-  .who { margin: 2px 0 8px; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
 
   .cr-scorebar {
     display: flex;
@@ -365,7 +361,6 @@
 
   @media (max-height: 480px) and (min-width: 640px) {
     .cr { gap: 6px; padding: 8px 14px; }
-    .panel { margin-top: 0; }
     .cr-input { gap: 6px; }
     .cr-input textarea { min-height: 56px; }
   }

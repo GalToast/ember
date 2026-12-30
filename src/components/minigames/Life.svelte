@@ -150,13 +150,13 @@
       <p class="who">{veil === 'a' ? (names.a || 'Player one') : veil === 'b' ? (names.b || 'Player two') : ''}</p>
       <p class="label">your objective for this life — read it, then hide it</p>
       <p class="obj" data-testid="life-obj-{veil}">{veil === 'b' ? life.objectives.b.text : life.objectives.a.text}</p>
-      <p class="hint">Your partner never sees this. Neither of you is told the other's.</p>
+      <p class="mg-hint">Your partner never sees this. Neither of you is told the other's.</p>
       {#if carryLine(carry)}
         <p class="carry" data-testid="life-carry">{carryLine(carry)}</p>
         <button class="ghost small" type="button" data-testid="life-carry-clear" onclick={clearCarry}>Forget what you carried</button>
       {/if}
       <button
-        class="primary"
+        class="mg-primary"
         type="button"
         data-testid={veil === 'a' ? 'life-pass-to-b' : 'life-begin'}
         onclick={() => {
@@ -172,8 +172,8 @@
     <div class="veil" data-testid="life-choice-veil">
       <p class="who">{nameOf(first)} has chosen</p>
       <p class="obj">Locked in, and hidden.</p>
-      <p class="hint">Pass the phone to {nameOf(chooser)}. Neither choice is shown until both are in.</p>
-      <button class="primary" type="button" data-testid="life-pass-choice" onclick={() => (choiceVeil = false)}>
+      <p class="mg-hint">Pass the phone to {nameOf(chooser)}. Neither choice is shown until both are in.</p>
+      <button class="mg-primary" type="button" data-testid="life-pass-choice" onclick={() => (choiceVeil = false)}>
         I am {nameOf(chooser)} — show the chapter
       </button>
     </div>
@@ -186,7 +186,7 @@
     {/if}
 
     {#if bothIn}
-      <p class="hint center" data-testid="life-both-in">Both choices are in — here they are, together.</p>
+      <p class="mg-hint" data-testid="life-both-in">Both choices are in — here they are, together.</p>
       <div class="hands">
         {#each ['a', 'b'] as const as who}
           <section class="hand" data-testid="life-hand-{who}" aria-label={nameOf(who)}>
@@ -204,7 +204,7 @@
           </section>
         {/each}
       </div>
-      <button class="primary wide" type="button" data-testid="life-close-chapter" onclick={closeChapter}>
+      <button class="mg-primary wide" type="button" data-testid="life-close-chapter" onclick={closeChapter}>
         Close the chapter
       </button>
     {:else if chooser}
@@ -219,7 +219,7 @@
           >{life.current?.options[opt].label}</button>
         {/each}
       </section>
-      <p class="hint center">Your partner does not see this until both choices are in.</p>
+      <p class="mg-hint">Your partner does not see this until both choices are in.</p>
     {/if}
     </div>
   {:else if life.phase === 'chapter'}
@@ -227,7 +227,7 @@
       <p class="line">{life.lastOutcome}</p>
       {#if life.forcedNext === 'burnout'}<p class="forced">You have nothing left. Next chapter is not yours to choose.</p>{/if}
       {#if life.forcedNext === 'broke'}<p class="forced">The money is gone. Next chapter is not yours to choose.</p>{/if}
-      <button class="primary" type="button" data-testid="life-next" onclick={advance}>Next chapter</button>
+      <button class="mg-primary" type="button" data-testid="life-next" onclick={advance}>Next chapter</button>
     </div>
   {:else if life.phase === 'end' && profile}
     <div class="record" data-testid="life-record">
@@ -244,8 +244,8 @@
         </p>
       {/each}
       <p class="question" data-testid="life-question">{profile.question}</p>
-      <div class="actions">
-        <button class="primary" type="button" data-testid="life-back-night" onclick={onclose}>Back to the night</button>
+      <div class="mg-actions">
+        <button class="mg-primary" type="button" data-testid="life-back-night" onclick={onclose}>Back to the night</button>
         <button class="ghost mg-ghost" type="button" data-testid="life-again" onclick={newLife}>Another life</button>
       </div>
     </div>
@@ -262,7 +262,6 @@
   .veil .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .label { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .obj { margin: 4px 0; font-size: clamp(20px, 4.6vmin, 28px); line-height: 1.3; max-width: 24ch; }
-  .hint { margin: 0; font-size: 12px; color: var(--ink-dim); max-width: 34ch; }
   .carry { margin: 4px 0 0; max-width: 36ch; font-size: 12.5px; color: var(--gold); }
   .ghost.small { min-height: 44px; padding: 0 14px; font-size: 12.5px; }
 
@@ -273,12 +272,9 @@
   .hands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .hand { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
   .hand .who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
-  .hint.center { text-align: center; align-self: center; }
   .opt { min-height: 64px; border-radius: 12px; border: 1px solid var(--edge-strong); background: rgba(255,255,255,0.04); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.25; padding: 10px; cursor: pointer; }
   .opt.picked { border-color: var(--ember); background: rgba(255,107,53,0.16); }
-
-  .primary { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .primary.wide { width: 100%; }
+  .wide { width: 100%; }
 
   .record { display: flex; flex-direction: column; gap: 8px; }
   .years { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
@@ -288,7 +284,6 @@
   .objective b { color: var(--ink-dim); text-transform: uppercase; font-size: 11px; letter-spacing: 0.08em; }
   .objective:not(.met) b { color: var(--p2, #ff3d6e); }
   .question { margin: 12px 0 4px; font-size: 16px; font-style: italic; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
   @media (max-height: 480px) and (min-width: 640px) {
     .life { gap: 8px; padding: 10px 16px; }

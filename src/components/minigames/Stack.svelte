@@ -159,7 +159,7 @@
 
   {#if stack.phase === 'intro'}
     <main class="panel mg-panel" data-testid="stack-intro">
-      <h1>Stack</h1>
+      <h1 class="mg-title">Stack</h1>
       <CoachLine gameId="stack" />
       <p class="goal">
         Keep the tower standing for ninety seconds. Both of you, every beat — a beat only one of you lands drops it.
@@ -219,14 +219,14 @@
     </main>
   {:else}
     <main class="panel mg-panel" data-testid="stack-end">
-      <h2 class="outcome" data-testid="stack-outcome">
+      <h2 class="mg-headline" data-testid="stack-outcome">
         {stack.outcome === 'won' ? 'You kept it standing' : 'The tower fell'}
       </h2>
       <p class="goal" data-testid="stack-goal-line">{closingLine(stack)}</p>
       <p class="best" data-testid="stack-best">Best together streak: {stack.bestTogether}</p>
       <div class="actions mg-actions">
         <button class="primary mg-primary-ink" type="button" data-testid="stack-back-night" onclick={onclose}>Back to the night</button>
-        <button class="ghost" type="button" data-testid="stack-again" onclick={start}>Again</button>
+        <button class="mg-ghost" type="button" data-testid="stack-again" onclick={start}>Again</button>
       </div>
     </main>
   {/if}
@@ -246,9 +246,7 @@
     color: var(--ink);
     font-size: 14px;
   }
-  h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
   h2 { margin: 0; font-size: clamp(20px, 5vmin, 28px); }
-  .outcome { font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; line-height: 1.05; }
   .goal { margin: 0; text-align: center; font-size: 12.5px; letter-spacing: 0.06em; color: var(--ink-dim); max-width: 34ch; }
   .best { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .tower-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
@@ -276,7 +274,6 @@
   opacity: calc(0.25 + 0.75 * var(--beat-p));
   transform: scale(calc(0.8 + 0.55 * var(--beat-p)));
 }
-  .ghost { min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
     .tower-fill, .tap-btn { transition: none; }
     .beat-cue { transform: none; opacity: 0.5; }
