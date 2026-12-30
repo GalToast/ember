@@ -19,6 +19,7 @@ import {
   rewardFor,
   roundPayout,
   totalPayout,
+  personPayout,
   payoutLine,
   DIFFICULTIES,
   STEP,
@@ -110,8 +111,8 @@ check('a diagonal is the hypotenuse', Math.abs(distance(P(0, 0), P(0.3, 0.4)) - 
     g = seek(g, P(0.5, 0.5));
     if (g.phase === 'reveal') g = nextRound(g);
   }
-  check('the hider alternates every round', JSON.stringify(hiders) === JSON.stringify([0, 1, 0]), hiders);
-  check('three found rounds end the game', g.phase === 'end', g.phase);
+  check('the hider alternates every round', JSON.stringify(hiders) === JSON.stringify([0, 1, 0, 1]), hiders);
+  check('all found rounds end the game', g.phase === 'end', g.phase);
 }
 
 // ---- scoring and the closing line ------------------------------------------------------
@@ -124,7 +125,7 @@ check('a diagonal is the hypotenuse', Math.abs(distance(P(0, 0), P(0.3, 0.4)) - 
   const s = score(g);
   check('a found round scores its taps', s.taps === 2 && s.found === 1 && s.played === 1, s);
   check('the closing line carries its counts', /\d/.test(closingLine(g)), closingLine(g));
-  check('a run that found one of three says so with counts', /found 1 of 3|found all/i.test(closingLine(g)), closingLine(g));
+  check('a run that found one says so with counts', /found 1 of 4|found all/i.test(closingLine(g)), closingLine(g));
 }
 {
   let g = passVeil(confirmHide(hide(arm(beginGame(initGame())), P(0.5, 0.5))));
@@ -282,5 +283,16 @@ check('an unplayed game has a line too', closingLine(initGame()).length > 5);
   check("the second round's payout line points at the seeker", payoutLine(sums, 1) === 'wide rung · 4 to the seeker — the spot was found', payoutLine(sums, 1));
 }
 
+{
+  check('rounds are even so each player hides equally', ROUNDS % 2 === 0, ROUNDS);
+  // round 1 (a hides, survived close +6 to a), round 2 (b hides, found wide +4 to seeker a)
+  let s = passVeil(confirmHide(hide(arm(beginGame(initGame()), 'close'), P(0.5, 0.5))));
+  for (let i = 0; i < MAX_TAPS; i++) s = seek(s, P(0.05, 0.05));
+  s = nextRound(s);
+  s = passVeil(confirmHide(hide(arm(s, 'wide'), P(0.5, 0.5))));
+  s = seek(s, P(0.5, 0.5));
+  const pp = personPayout(s);
+  check('person payout banks to people, not roles', pp.a === 10 && pp.b === 0, pp);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

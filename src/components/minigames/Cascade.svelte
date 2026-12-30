@@ -104,7 +104,10 @@
 
   const press = (who: 'a' | 'b', option: 0 | 1) => {
     if (run.phase !== 'run') return;
-    run = tap(run, who, option);
+    const next = tap(run, who, option);
+    // Both picks in: resolve NOW. Waiting out the window only gave the second tapper time to
+    // read the first pick off the shared screen and copy it.
+    run = next.taps.a !== null && next.taps.b !== null ? advance(next, windowMs(next.chain), seed, anchors) : next;
   };
 
   // The result view needs the anchors INCLUDING this run's, so it recomputes from the live record.
@@ -152,11 +155,12 @@
     <div class="hands">
       {#each ['a', 'b'] as const as who}
         <section class="hand" data-testid="cascade-hand-{who}" aria-label={who === 'a' ? (names.a || 'player one') : (names.b || 'player two')}>
-          <span class="who">{who === 'a' ? 'You' : 'Them'}</span>
+          <span class="who">{who === 'a' ? 'You' : 'Them'}{run.taps[who] !== null ? ' · locked ✓' : ''}</span>
           {#each [0, 1] as opt}
             <button
               class="opt"
-              class:picked={run.taps[who] === opt}
+              class:locked={run.taps[who] !== null}
+              disabled={run.taps[who] !== null}
               type="button"
               data-testid="cascade-{who}-{opt}"
               onclick={() => press(who as 'a' | 'b', opt as 0 | 1)}
@@ -280,7 +284,7 @@
     padding: 8px;
     cursor: pointer;
   }
-  .opt.picked { border-color: var(--ember); background: rgba(255, 107, 53, 0.16); }
+  .opt.locked{opacity:.55}
   /* the stake is part of the decision, so it is on the button, not in a legend */
   .stake { display: block; margin-top: 4px; font-size: 11px; font-style: normal; letter-spacing: 0.12em;
     text-transform: uppercase; color: var(--gold); }

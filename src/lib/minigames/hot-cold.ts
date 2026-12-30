@@ -20,7 +20,7 @@ export const FOUND_RADIUS = 0.07;
  * The field is read in STEP-sized units, and the classic found radius is TWO steps — so `close` is exactly the
  * radius this game always had, and the other two rungs are multiples of it. Before each hide the hider picks a
  * rung: how big a spot the seeker has to hit. The rung is a bet against the pair's SHARED TAP POCKET (TAP_POOL,
- * 18 taps for the whole run), not a free lunch for either side:
+ * 24 taps for the whole run), not a free lunch for either side:
  * - a TIGHT rung (`close`, radius 0.07) is the smallest spot — the hardest for the seeker to land in — and it
  *   pays the hider the most: `close` = 6, `wide` = 4, `far` = 3. A loose rung is easy to find and pays less.
  * - the cost lands on the PAIR, not the hider: when the hider picks a tight rung and the seeker hunts long, the
@@ -90,7 +90,8 @@ export interface GameState {
   won: boolean;
 }
 
-export const ROUNDS = 3;
+/** Four rounds: each player hides twice. Three handed player one two hides to player two's one. */
+export const ROUNDS = 4;
 /** A round gives up after this many taps, so nobody is stuck hunting forever. */
 export const MAX_TAPS = 12;
 
@@ -99,7 +100,7 @@ export const MAX_TAPS = 12;
  * allowance: every round spends from the same pocket, so an inefficient round costs you the next one — and the
  * goal is to find all three spots before the pocket is empty.
  */
-export const TAP_POOL = 18;
+export const TAP_POOL = 24;
 
 /** How much a guess moved you: a teaching signal, not just a temperature. */
 export type Delta = 'closer' | 'farther' | 'first' | 'found';
@@ -271,6 +272,20 @@ export function roundPayout(state: GameState, index = state.roundIndex): RoundPa
   return round.foundIn !== null
     ? { status: 'found', reward, to: 'seeker' }
     : { status: 'survived', reward, to: 'hider' };
+}
+
+/** Per-PERSON tallies: round r's hider is player r%2 (player one hides first), so a survived
+ * hide pays that person and a found one pays the other. Role totals hid who actually banked. */
+export function personPayout(state: GameState): { a: number; b: number } {
+  const out = { a: 0, b: 0 };
+  for (let i = 0; i < state.rounds.length; i++) {
+    const p = roundPayout(state, i);
+    if (!p) continue;
+    const hiderIsA = i % 2 === 0;
+    const toA = p.to === 'hider' ? hiderIsA : !hiderIsA;
+    if (toA) out.a += p.reward; else out.b += p.reward;
+  }
+  return out;
 }
 
 /** The run's two tallies. A hider's points are the hides that survived; a seeker's are the ones they cracked. */

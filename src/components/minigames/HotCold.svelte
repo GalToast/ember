@@ -27,7 +27,7 @@
     radiusFor,
     rewardFor,
     payoutLine,
-    totalPayout,
+    personPayout,
     TAP_POOL,
     type Difficulty,
   } from '../../lib/minigames/hot-cold';
@@ -43,7 +43,7 @@
   // the hider's stake, made visible: what this finished round banked, and the running role totals (the hider
   // alternates each round, so the tallies are role-based, not name-based)
   const payout = $derived(payoutLine(g));
-  const totals = $derived(totalPayout(g));
+  const totals = $derived(personPayout(g));
   const restart = () => {
     awardedRun = -1;
     g = beginGame(initGame());
@@ -102,7 +102,7 @@
       <h1>Hot &amp; Cold</h1>
       <CoachLine gameId="hotcold" />
       <p class="rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
-      <p class="hint">{ROUNDS} rounds, taking turns hiding. You share {TAP_POOL} taps across all three rounds — a round ends after {MAX_TAPS}, so the goal is to find every spot before the pocket runs out.</p>
+      <p class="hint">{ROUNDS} rounds, taking turns hiding. You share {TAP_POOL} taps across all {ROUNDS} rounds — a round ends after {MAX_TAPS}, so the goal is to find every spot before the pocket runs out.</p>
       <button class="primary mg-primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>
     </div>
   {:else if g.phase === 'hide'}
@@ -172,7 +172,7 @@
     </p>
     {#if payout}
       <p class="payout" data-testid="hc-payout">{payout}</p>
-      <p class="payout" data-testid="hc-totals">hider {totals.hider} · seeker {totals.seeker}</p>
+      <p class="payout" data-testid="hc-totals">{names.a || 'player one'} {totals.a} · {names.b || 'player two'} {totals.b}</p>
     {/if}
     <div class="field reveal" data-testid="hot-cold-field">
       <span class="hidden-mark" data-testid="hot-cold-hidden" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%"></span>
@@ -194,7 +194,7 @@
       <p class="outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
       <p class="big" data-testid="hot-cold-taps">{score(g).found} / {ROUNDS}</p>
       <p class="of">found · {g.tapsLeft} taps left</p>
-      <p class="payout" data-testid="hc-totals">hider {totals.hider} · seeker {totals.seeker}</p>
+      <p class="payout" data-testid="hc-totals">{names.a || 'player one'} {totals.a} · {names.b || 'player two'} {totals.b}</p>
       <p class="line" data-testid="hot-cold-closing">{closingLine(g)}</p>
       <div class="actions mg-actions">
         <button class="primary mg-primary" type="button" data-testid="hot-cold-again" onclick={restart}>Again</button>

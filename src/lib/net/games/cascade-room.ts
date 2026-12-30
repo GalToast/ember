@@ -104,8 +104,10 @@ const roundOf = (e: TimedEvent): number | null => {
 };
 
 function orderedEvents(events: RoomEvent[]): TimedEvent[] {
+  // A reset starts a NEW run: pre-reset events must not project into it.
+  const lastReset = events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
   return events
-    .filter((e) => e.type !== 'reset')
+    .filter((e) => e.type !== 'reset' && e.seq > lastReset)
     .slice()
     .sort((a, b) => a.seq - b.seq) as TimedEvent[];
 }
@@ -131,6 +133,8 @@ function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number,
     if (tappedAt === null) continue;
     if (tappedAt < origin - TAP_EARLY_MS || tappedAt > deadline) continue;
     if (!Number.isFinite(e.at) || e.at > deadline + ARRIVAL_GRACE_MS) continue;
+    // Bounded claim: tappedAt must sit near its store arrival, not be backdated into the window.
+    if (tappedAt < e.at - 750 || tappedAt > e.at + 300) continue;
     return { choice: p.choice, tappedAt };
   }
   return null;

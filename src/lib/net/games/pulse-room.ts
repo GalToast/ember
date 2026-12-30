@@ -90,8 +90,10 @@ const objectPayload = (p: unknown): Record<string, unknown> | null =>
   p && typeof p === 'object' ? (p as Record<string, unknown>) : null;
 
 function orderedEvents(events: RoomEvent[]): RoomEvent[] {
+  // A reset starts a NEW run: pre-reset events must not project into it.
+  const lastReset = events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
   return events
-    .filter((e) => e.type !== 'reset')
+    .filter((e) => e.type !== 'reset' && e.seq > lastReset)
     .slice()
     .sort((a, b) => a.seq - b.seq);
 }
@@ -117,6 +119,8 @@ function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number)
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
     if (tappedAt === null) continue;
     if (!Number.isFinite(e.at) || e.at > deadline) continue;
+    // Bounded claim: tappedAt must sit near its store arrival, not be forged onto the click.
+    if (tappedAt < e.at - 300 || tappedAt > e.at + 300) continue;
     return tappedAt;
   }
   return null;
