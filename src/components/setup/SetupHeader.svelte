@@ -252,7 +252,7 @@
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(92vw, 520px); max-width: 100%; }
+  .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(88vw, 520px); max-width: 100%; box-sizing: border-box; padding-inline: 6px; } /* re-audit: You/Them dots clipped at sheet edges */
   .ember-thread {
     position: absolute; left: 0; top: 0; width: 100%; height: 24px;
     overflow: visible; pointer-events: none; z-index: 0; }

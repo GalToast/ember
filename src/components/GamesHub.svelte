@@ -292,7 +292,7 @@
                 <span class="chip-intro">Pull a block. Build the night.</span>
               </span>
             </button>
-            <button class="game game-box" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:{toneOf('pulse')}" title="Pulse — two phones, one rhythm.">
+            <button class="game game-box two-phone" type="button" onclick={openPulsePicker} data-testid="games-pulse" data-game="pulse" style="--accent:{toneOf('pulse')}" title="Pulse — two phones, one rhythm.">
               <span class="game-art" aria-hidden="true"><GameArt id="pulse" className="game-motif" /></span>
               <span class="game-copy">
                 <span class="chip-name">Pulse</span>
@@ -301,7 +301,7 @@
               </span>
             </button>
             {#each realGames as g (g.id)}
-              <button class="game game-box" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+              <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
                 <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
                 <span class="game-copy">
                   <span class="chip-name">{g.name}</span>
@@ -320,7 +320,7 @@
               <h3>{group.label}</h3>
               <div class="rack">
                 {#each prompts as g (g.id)}
-                  <button class="game game-box" onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                  <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
                     <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
                     <span class="game-copy">
                       <span class="chip-name">{g.name}</span>
@@ -451,6 +451,7 @@
     margin-inline: auto;
   }
   .hub-head h1 {
+    font-family: var(--font-display); font-weight: 600;
     margin: 0;
     font-size: clamp(24px, 4.4vmin, 40px);
     letter-spacing: -0.01em;
@@ -596,7 +597,7 @@
     pointer-events: none;
   }
   .game-art :global(.game-motif) { position: relative; z-index: 1; width: 54px; height: 54px; }
-  .tower-game .game-art { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--ember) 28%, var(--bg)), var(--bg)); color: var(--ember-soft); }
+  .tower-game .game-art { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--ember) 28%, var(--bg)), var(--bg)); color: var(--ink); }
   .game-copy { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 9px; }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.97); }
@@ -708,6 +709,9 @@
     color: var(--ember-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
   .chip-meta { font-size: 12px; font-weight: 650; letter-spacing: 0.02em;
     color: color-mix(in srgb, var(--ink) 80%, var(--ink-dim)); }
-  .chip-intro { font-size: 12px; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); }
+  .chip-intro { font-size: 12px; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32.4px; }
+  .game.two-phone .chip-meta { color: var(--ember-soft); }
+  .game.two-phone .chip-meta::before { content: '◉ '; }
   @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }
+  @media (max-height: 480px) { .chip-intro { display: none; min-height: 0; } }
 </style>

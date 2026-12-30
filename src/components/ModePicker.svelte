@@ -55,7 +55,7 @@
 <section class="picker" data-testid="modes">
   <div class="phead">
     <span class="sec-label">Pick a vibe</span>
-    <span class="dim tiny">swipe — six vibes</span>
+    <span class="dim tiny">six vibes</span>
   </div>
     <!-- VIBES AS A STRIP (2026-11-28): the 2x2 tile grid cost 215px of a 746px screen — the single
          biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
@@ -127,6 +127,7 @@
     .modes > .mode .m-top { justify-content: center; }
   }
   .mode {
+    position: relative;
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
     min-width: 84px; /* device walk 2026-12-25: no shrink-floor on the BASE rule = the 4th
        tile became vertical letter garbage at 390px. With 84px all four fit at 390 (4x84+3x7=357);
@@ -141,13 +142,15 @@
   .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .mode.on {
     background: transparent;
-    border-bottom-color: var(--ember);
+    border-bottom-color: transparent;
     box-shadow: none;
   }
   .mode.on .m-name { color: var(--ink); }
   .mode.on .m-blurb { color: var(--ink-dim); }
   /* Direction B (2026-12-28): ONE accent - the per-mode temperatures are gone. */
-  .mode[data-mode].on { border-color: transparent; border-bottom-color: var(--ember); box-shadow: none; }
+  .mode[data-mode].on { border-color: transparent; border-bottom-color: transparent; box-shadow: none; }
+  /* re-audit: short underline under the name, not a full-tile rule */
+  .mode.on::after { content: ''; position: absolute; left: 9px; bottom: 2px; width: 28px; height: 2px; border-radius: 2px; background: var(--ember); }
   .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
   /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
      (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is
@@ -249,9 +252,9 @@
   @media (max-width: 480px) {
     .vibe-more { border: 1px solid color-mix(in srgb, var(--ember) 55%, transparent) !important;
       background: color-mix(in srgb, var(--ember) 12%, transparent) !important;
-      border-radius: 999px; color: var(--ember); gap: 3px; padding: 6px 8px; }
-    .vibe-more span { font: 700 13px/1.1 system-ui, sans-serif; white-space: nowrap; }
-    .vibe-more small { font: 600 10.5px/1.1 system-ui, sans-serif; color: var(--ink-dim); white-space: nowrap; }
+      border-radius: 999px; color: var(--ember); gap: 1px; padding: 4px 8px; align-self: center; min-height: 44px; }
+    .vibe-more span { font: 700 12px/1.1 system-ui, sans-serif; white-space: nowrap; }
+    .vibe-more small { font: 600 9.5px/1.1 system-ui, sans-serif; color: var(--ink-dim); white-space: nowrap; }
   }
   @media (max-width: 340px) {
     .vibe-more span { font-size: 11.5px; }

@@ -242,6 +242,7 @@
     >
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
             <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
+            <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
       </div>
     </div>
   </div>
@@ -625,4 +626,9 @@
       animation: none;
     }
   }
+  /* Re-audit 2026-12-30: slider had no end labels — the handle number said
+     where you are, nothing said which way is hotter. Labels ride inside the
+     44px rail so the one-screen height budget is untouched. */
+  .mx-end { position: absolute; bottom: 0; font-size: 11px; font-weight: 600; color: var(--ink-dim); pointer-events: none; }
+  .mx-end.lo { left: 2px; } .mx-end.hi { right: 2px; }
 </style>
