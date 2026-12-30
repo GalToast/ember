@@ -332,7 +332,8 @@
     /* Same row as the ink-stamped timer, just below the foil deck cartouche
        (card-fit.journey.mjs requires <=14px vertical center delta). */
     top: 55px;
-    left: 68px;
+    /* 68px crowded the timer pill (2px gap at 360px, card-fit needs >=8): scale with width */
+    left: clamp(40px, 15vw, 68px);
     display: flex;
     gap: 4px;
     /* Stamped gauge: the pips sit ON a pressed strip, not floating on the plate. */

@@ -249,27 +249,6 @@
     color: var(--ink, #f2efff);
     margin-right: 3px;
   }
-  .mx-line .none { color: var(--good, #7ec98a); }
-  .mx-hero b {
-    font: 600 30px/1 var(--serif, Georgia, serif);
-    letter-spacing: -0.5px;
-    margin-right: 5px;
-  }
-  .mx-hero span,
-  .mx-side span {
-    font-size: 11px;
-    color: var(--ink-dim, #a49bb8);
-  }
-  .mx-side {
-    text-align: right;
-  }
-  .mx-side b {
-    display: block;
-    font-size: 13px;
-  }
-  .mx-side b.none {
-    color: var(--good, #7ec98a);
-  }
 
   .mx-gridwrap {
     position: relative;
@@ -488,36 +467,8 @@
   }
   .mx-rail-inner::before { right: 8px; background: var(--edge-strong); }
   .mx-rail-inner::after { width: calc(var(--edge-pct, 50%) - 8px); background: var(--ember); opacity: 0.85; }
-  .mx-ticks {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    gap: 3px;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.35);
-    text-align: center;
-  }
-  .mx-ticks .on {
-    color: var(--ember, #ff7a3d);
-    font-weight: 700;
-  }
 
-  .mx-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 10px;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.42);
-    letter-spacing: 0.04em;
-  }
 
-  /* deck chips: one 44px strip instead of seven 44px rows (308px -> 44px) */
   .mx-locked {
     margin: 0;
     min-height: 44px;
@@ -527,91 +478,13 @@
     color: var(--ink-dim, #a49bb8);
   }
 
-  .mx-decks > summary {
-    list-style: none;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    color: var(--ink-dim, #a49bb8);
-    cursor: pointer;
-  }
-  .mx-decks > summary::-webkit-details-marker { display: none; }
-  .mx-decks > summary::after { content: '▾'; font-size: 11px; opacity: 0.7; }
-  .mx-decks[open] > summary::after { content: '▴'; }
   
-  .mx-chip {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 11px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--ink, #f2efff);
-    font: 600 12px/1 inherit;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  /* A dot said only "colour". A stack says "cards, and this many": one hairline per 100 cards, so Spark is
-     thin and Extreme is six bands deep. It keeps the chip's label (which a proportional bar cannot: at
-     34px wide "Slow Burn" wraps and overflows), so the control stays legible while the glyph carries size. */
-  .mx-chip i {
-    width: 11px;
-    height: calc(var(--bands) * 3.5px);
-    border-radius: 2px;
-    background: repeating-linear-gradient(
-      to bottom,
-      var(--c) 0 2px,
-      transparent 2px 3.5px
-    );
-    filter: drop-shadow(0 0 4px var(--c));
-    flex: none;
-  }
-  .mx-chip em {
-    font-style: normal;
-    font-size: 11px;
-    opacity: 0.7;
-  }
-  .mx-chip.off {
-    opacity: 0.45;
-    border-style: dashed;
-  }
-  .mx-chip.off i {
-    opacity: 0.35;
-    filter: none;
-  }
 
   .mx-legend {
     margin: 0;
     font-size: 12px;
     color: var(--ink-dim, #a49bb8);
     letter-spacing: 0.02em;
-  }
-  .mx-key i {
-    display: inline-block;
-    width: 11px;
-    height: 7px;
-    border-radius: 2px;
-    margin-right: 3px;
-    vertical-align: middle;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-  }
-  .mx-key .k-awake {
-    background: var(--ember, #ff7a3d);
-  }
-  .mx-key .k-asleep {
-    background: repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.3) 0 2px,
-      rgba(255, 255, 255, 0.08) 2px 4px
-    );
-  }
-  .mx-key .k-off {
-    border-style: dashed;
   }
 
   /* the sentence a screen reader gets instead of the grid */

@@ -37,7 +37,9 @@
   };
 </script>
 
-<svg class="deck-watermark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<!-- mark = the small sheet-head seal (v4 deck marks, fd57832); the integrate reconcile
+     dropped the variant, so the head rendered a SECOND giant top-band watermark. -->
+<svg class={mark ? 'deck-mark' : 'deck-watermark'} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={mark ? 1.4 : 0.5} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d={motifs[deck] ?? motifs.spark} />
 </svg>
 
@@ -60,5 +62,9 @@
     opacity: 0.10;
     pointer-events: none;
     z-index: 0;
+  }
+  .deck-mark {
+    width: 22px; height: 22px; opacity: .92; color: var(--tint, var(--ember));
+    pointer-events: none; flex: none;
   }
 </style>

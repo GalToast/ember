@@ -81,13 +81,15 @@ console.log(`NOTE emulation: root fontSize 130% ${moved ? 'MOVED geometry (pin b
 // measured tradeoff (107px wrap cost) left intact by design.
 check('.pname wraps (names never silently truncate)', (await wsOf('.pname')) === 'normal', await wsOf('.pname'));
 check('.mx-line wraps by default (edge summary never truncated)', (await wsOf('.mx-line')) !== 'nowrap', await wsOf('.mx-line'));
+// Compact deck chips were removed 2026-12-18 (matrix rows are the override surface);
+// the setup heat control is now the rail — pin its 44px floor instead of the dead chip.
 const chip = await page.evaluate(() => {
-  const el = document.querySelector('.mx-chip');
+  const el = document.querySelector('[data-testid="heat-matrix-track"]');
   if (!el) return null;
   const cs = getComputedStyle(el);
-  return { ws: cs.whiteSpace, minH: cs.minHeight, overflow: cs.overflow };
+  return { h: el.getBoundingClientRect().height, overflow: cs.overflow };
 });
-check('.mx-chip grows/wraps instead of truncating (min-height floor intact)', !!chip && chip.minH === '44px' && chip.overflow !== 'hidden', JSON.stringify(chip));
+check('heat rail keeps 44px floor, no truncation (chip contract successor)', !!chip && chip.h >= 44 && chip.overflow !== 'hidden', JSON.stringify(chip));
 const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
 check('every button has an accessible name', unnamed === 0, `${unnamed} unnamed`);
 check('zero page errors', Errors.length === 0, Errors[0] || '');

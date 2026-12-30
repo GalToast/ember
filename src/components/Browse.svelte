@@ -180,6 +180,13 @@
     background: var(--glass); overflow: hidden;
   }
   .prog + .pos { margin-left: 10px; }
+  /* S23 audit 2026-12-22 V6: at phone widths (360px + font-scale 1.3) the decorative
+     progress bar starves .brand into eliding to "Bro…" — the bar yields, the count
+     still gives position. Pinned by fontscale13.journey.mjs. */
+  @media (max-width: 480px) {
+    .prog { display: none; }
+    .pos { margin-left: auto; }
+  }
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
   .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }

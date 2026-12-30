@@ -408,7 +408,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     } catch { /* benign: fullscreen unsupported/denied — stage mode state still flips below */ }
   }
 
-  function next() { if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
+  // Safeword gate is modal (dock inert), but guard the handlers too: a synthetic or
+  // keyboard path must never deal past a held level-7+ card (safeword-gate journey).
+  function next() { if (gateCardNow) return; if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -451,7 +453,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   });
 
   function skip() {
-    if (skips <= 0) return;
+    if (gateCardNow || skips <= 0) return;
     if (screen === 'play') armSwipeUndo('Skipped');
     haptics.skip();
     dispatch({ type: 'SKIP' });

@@ -79,10 +79,17 @@ async function fresh(page, { mode = 'mixup', heat = 6 } = {}) {
   }
   check('Tab cycles inside the gate (no escape)', escaped === false, String(escaped));
 
-  // the dock must not be able to deal past the gate
+  // the dock must not be able to deal past the gate. The gate is a real modal
+  // (dialogFocus inerts the background), so Next is inert and a real hit-test
+  // click lands on the stage — force:true performs that hit test instead of
+  // waiting forever for actionability. Handler guard covers synthetic clicks.
   if (await page.getByTestId('next').count()) {
-    await page.getByTestId('next').click();
-  await page.getByTestId('safeword-gate').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    const nextInert = await page.evaluate(() =>
+      !!document.querySelector('[data-testid="next"]')?.closest('[inert]'));
+    check('dock Next is inert while gate is open', nextInert);
+    await page.getByTestId('next').click({ force: true }).catch(() => {});
+    await page.evaluate(() => document.querySelector('[data-testid="next"]')?.click());
+    await page.waitForTimeout(300);
   }
   check('Next cannot bypass the gate', (await page.getByTestId('card').count()) === 0 && (await page.getByTestId('safeword-gate').count()) === 1);
 
