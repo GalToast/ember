@@ -92,7 +92,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for seed boundary tag chips: measured 228,312B isolated.
   // Ratcheted 2026-12-30 for setup 11/10 (living vibe-reactive hero, premium
   // flourish on thread/slider/deck selector, Fred): measured 230,079B combined.
-  totalCssBytesMax: 230_500,
+  // Ratcheted 2026-12-30 for the 360px release-label visually-hidden rule
+  // (S23 audit V1 pin restored after labeled-chrome dropped it): measured 230,587B.
+  totalCssBytesMax: 230_900,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

@@ -1616,6 +1616,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .topbar .tokens { gap: 3px; }
     .topbar .tk { min-width: 20px; height: 20px; padding: 0 4px; }
     .topbar .rel { width: 44px; min-width: 44px; height: 44px; }
+    /* At 360 the economy row cannot carry the holder name beside Requests/Skips
+       (the 44px star button above would paint it over its neighbours). Hide the
+       label VISUALLY only — the button's aria-label ("Release — <holder> holds
+       it") still names it for assistive tech (S23 audit V1; release journey pin). */
+    .rel-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .topbar .rel::after { display: none; }
     .dock { gap: 3px; padding: 4px; }
     .dock .btn-primary { padding: 9px 10px; font-size: 12px; }
