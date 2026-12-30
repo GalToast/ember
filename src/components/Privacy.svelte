@@ -418,7 +418,7 @@
      The lead states the privacy fact; the diagnostics below are supporting detail. */
   .privacy-lead { font-size: 14.5px; line-height: 1.5; color: var(--ink); margin: 2px 0 10px; }
 
-  .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); overflow-y: auto; z-index: 1; }
+  .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); padding-top: calc(var(--safe-top) + clamp(18px, 4vmin, 42px)); overflow-y: auto; z-index: 1; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--ember-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
   h1 { margin: 8px 0 0; font-size: clamp(30px, 5vmin, 52px); }

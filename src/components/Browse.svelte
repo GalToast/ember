@@ -226,6 +226,7 @@
     gap: clamp(10px, 1.8vmin, 18px);
     z-index: 1;
     padding: clamp(12px, 2.4vmin, 28px);
+    padding-top: calc(var(--safe-top) + clamp(12px, 2.4vmin, 28px));
     min-height: 0;
   }
   /* MEASURED 2026-11-26 at 360px: the header overflowed by 14px because .brand could not shrink. The

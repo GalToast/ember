@@ -9,8 +9,8 @@
      displayCutout insets = Rect(0, 98 - 0, 0) at density 3.0, i.e. 32.7dp, bounding box
      x 510..570 / y 0..98 -- a centred punch-hole. env(safe-area-inset-top) resolves to 0 in this
      WebView (MainActivity draws fullscreen), so the clearance has to be an explicit number.
-     34px clears 32.7dp with a pixel to spare, and #app is the single place that applies it, so no
-     screen can forget. */
+     34px clears 32.7dp with a pixel to spare. It is content clearance inside each
+     screen's top padding, NOT a reserved bar on #app (that read as a blue notch band). */
   --safe-top: 34px;
   /* two players, two colors — they meet in ember light */
   --p1: #4a9eff;
@@ -334,10 +334,13 @@ input[type='text']:focus {
 }
 @media (prefers-reduced-motion: reduce) { #heat-aura .h-glow { animation: none; } }
 
-/* Every screen's top edge starts below the cutout. This is deliberately on #app rather than on each
-   screen: the setup page had its own floor, but the play screen's topbar (mode tag / tokens /
-   skips) sat at ~8px and ran straight under the punch-hole. One authority, no screen can drift. */
-#app { padding-top: max(var(--safe-top), env(safe-area-inset-top)); box-sizing: border-box; }
+/* No reserved top bar (Fred 2026-12-30): #app used to hold a 34px strip for the
+   punch-hole, and with the Mesh blue orb behind it that strip read as an entire
+   blue bar acting as a fake notch. Surfaces now run edge-to-edge to the top of
+   the glass; --safe-top survives only as CONTENT clearance inside each screen's
+   own top padding (setup/games/browse/custom/privacy/record wraps, play topbar),
+   so centered content still clears the real camera and nothing shifts. */
+#app { padding-top: 0; box-sizing: border-box; }
 /* ---- ember thread (the games-frame signature) -----------------------------
    ONE element carries the boldness of this layer: a thread that ties p1 blue on the
    left to p2 pink on the right and passes through ember light in the middle. It is

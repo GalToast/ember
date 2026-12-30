@@ -748,11 +748,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
 <Mesh dim={screen === 'celebrate'} />
 
-<!-- Camera housing: a shaped notch cut into the tabletop, not a reserved bar.
-     Height matches the clearance #app already holds (app.css --safe-top, 34px: the S23
-     WebView reports env(safe-area-inset-top)=0), so content below never collides and
-     the strip above reads as hardware. Inert + hidden from AT. -->
-<div class="notch" aria-hidden="true"></div>
+<!-- No fake camera housing and no reserved top bar (Fred 2026-12-30: only the
+     real punch-hole). Surfaces run edge-to-edge; --safe-top is content clearance
+     inside each screen's own top padding, never a visible strip. -->
 
 {#snippet gatePrompt()}
   <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" use:dialogFocus={{ close: stayUnderGate, initial: '[data-testid="safeword-gate-input"]' }}>
@@ -1160,18 +1158,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {/if}
 
 <style>
-  /* Camera housing: a notch cut into the strip #app reserves (app.css --safe-top) - hardware, not a bar. */
-  .notch {
-    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
-    width: calc(var(--safe-top, 34px) - 2px); height: var(--safe-top, 34px);
-    display: flex; align-items: center; justify-content: center;
-    background:
-      linear-gradient(112deg, rgba(255,232,188,.08), transparent 44%),
-      linear-gradient(180deg, #0a0708, #1a1214 62%, #2c2021);
-    border-radius: 0 0 16px 16px;
-    box-shadow: inset 0 -1px 0 rgba(255,232,188,.14), inset 0 -4px 7px rgba(0,0,0,.65), 0 3px 10px rgba(0,0,0,.5);
-    z-index: 20; pointer-events: none;
-  }
   .stage {
     flex: 1;
     display: flex;
@@ -1216,7 +1202,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* Physical tabletop stage: the card rests flat on espresso felt with a hard contact edge —
      no floating app shadow, no neon seal ring, matte sheet with paper tooth, debossed pips. */
   /* Felt + vignette now live on #app so the surface is continuous through the
-     safe-top strip; .stage adds no second background or padding seam. */
+     top edge; .stage adds no second background or padding seam. */
   .stage.stage-mode { background: transparent; padding: 0; }
   /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
   .stage.stage-mode .topbar { padding-top: var(--safe-top); }

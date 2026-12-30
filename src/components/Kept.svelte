@@ -226,7 +226,7 @@
 </div>
 
 <style>
-  .record { display: flex; flex-direction: column; gap: 16px; padding: 20px 18px 32px; height: 100%; overflow-y: auto; }
+  .record { display: flex; flex-direction: column; gap: 16px; padding: calc(var(--safe-top) + 20px) 18px 32px; height: 100%; overflow-y: auto; }
   .top { display: flex; align-items: center; justify-content: space-between; }
   .exit { background: none; border: 1px solid var(--edge); border-radius: 12px; color: inherit; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 44px; }
   .meta { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }

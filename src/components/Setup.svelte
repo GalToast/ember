@@ -409,7 +409,7 @@
        24px from the top edge, i.e. straight under it. env(safe-area-inset-top) is 0 in this WebView
        (the activity draws fullscreen), so the clearance has to be an explicit floor, not a max()
        that resolves to the old 16-24px clamp. */
-    padding: clamp(16px, 3vmin, 40px); /* top clearance now owned by #app (--safe-top) */
+    padding: clamp(16px, 3vmin, 40px); padding-top: calc(var(--safe-top) + clamp(16px, 3vmin, 40px)); /* surface fills to the glass; brand clears the punch-hole */
     z-index: 1; overflow-y: auto;
     position: relative;
   }

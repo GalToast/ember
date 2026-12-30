@@ -438,6 +438,7 @@
     flex-direction: column;
     gap: 0;
     padding: clamp(16px, 3vmin, 32px);
+    padding-top: calc(var(--safe-top) + clamp(16px, 3vmin, 32px));
     z-index: 1;
     position: relative;
   }
