@@ -8,10 +8,14 @@
  * private pick. Both stores (loopback transport and server/rooms.mjs) call
  * this before append; a rejected event never enters the log.
  *
- * Unknown games keep the generic room rules (envelope seat, order, reveal
- * ownership in room.ts). Known games accept only their own event shapes:
+ * Unknown games do NOT get a free pass: a game id the store does not know
+ * (and that is not the legacy generic 'unknown') accepts no events at all,
+ * and even generic rooms accept only real envelope types with bounded
+ * payloads. Known games accept only their own event shapes:
  * `state`/`seat-join` snapshots are not a back door around phase checks.
- * `reset` stays a room-level operation either held seat may send.
+ * `reset` stays a room-level operation either held seat may send — but a
+ * reset with nothing live to reset is a no-op success that appends NOTHING,
+ * so reset spam (or both phones tapping Again) cannot grow the log.
  */
 import { acceptedRoomLog, appendMove } from '../minigames/tower-async.ts';
 import type { TowerRoomEvent } from '../minigames/tower-room.ts';
@@ -21,7 +25,7 @@ import { validateHotColdEvent } from './games/hot-cold-room.ts';
 import { validatePulseEvent } from './games/pulse-room.ts';
 import { validateSignalEvent } from './games/signal-room.ts';
 import { validateTradeEvent } from './games/trade-room.ts';
-import { roomSeed, type EventType, type Room, type RoomEvent, type Seat } from './room.ts';
+import { KNOWN_ROOM_GAMES, liveEvents, roomSeed, type EventType, type Room, type RoomEvent, type Seat } from './room.ts';
 
 /**
  * `payload` is present when the store must stamp/normalize the event before
@@ -29,9 +33,16 @@ import { roomSeed, type EventType, type Room, type RoomEvent, type Seat } from '
  * a client-supplied roll is a forged outcome). Callers MUST append the
  * returned payload instead of the client's when present.
  */
-export type Validation = { ok: true; payload?: unknown } | { ok: false; reason: string };
+export type Validation =
+  | { ok: true; payload?: unknown; noop?: boolean }
+  | { ok: false; reason: string };
 
-const KNOWN = new Set(['signal', 'hot-cold', 'trade', 'blind-draw', 'cascade', 'pulse', 'tower-async']);
+const KNOWN = new Set<string>(KNOWN_ROOM_GAMES);
+const EVENT_TYPES = new Set<string>(['seat-join', 'move', 'secret', 'reveal', 'state', 'reset']);
+/** Hard ceiling on a room log: every append rewrites the whole room file, so an unbounded log is O(n^2) IO. */
+export const MAX_ROOM_LOG = 20_000;
+/** Generic ('unknown') rooms have no game validator to bound payloads, so the envelope bounds them. */
+const MAX_GENERIC_PAYLOAD_BYTES = 8192;
 
 export function validateGameEvent(
   room: Room,
@@ -40,9 +51,24 @@ export function validateGameEvent(
   payload: unknown,
   at: number,
 ): Validation {
-  if (!KNOWN.has(room.game)) return { ok: true };
-  if (type === 'reset') return { ok: true };
   if (seat !== 'a' && seat !== 'b') return { ok: false, reason: 'seat must be a or b' };
+  if (!EVENT_TYPES.has(type)) return { ok: false, reason: `unknown event type ${String(type)}` };
+  if (type === 'reset') {
+    // Nothing live since the last reset (or ever): coalesce. Both phones
+    // tapping Again, a double-tap, and a reset-spam loop all land here —
+    // success, but no marker appended and no whole-room rewrite.
+    const live = liveEvents(room.log).some((e) => e.type !== 'reset');
+    // Normalize the payload too: a reset marker must not be a 64KB junk carrier.
+    return live ? { ok: true, payload: {} } : { ok: true, payload: {}, noop: true };
+  }
+  if (room.log.length >= MAX_ROOM_LOG) return { ok: false, reason: 'room log is full — start a new room' };
+  if (!KNOWN.has(room.game)) {
+    if (room.game !== 'unknown') return { ok: false, reason: `unknown game ${room.game}` };
+    let size = 0;
+    try { size = JSON.stringify(payload ?? null).length; } catch { return { ok: false, reason: 'payload is not JSON' }; }
+    if (size > MAX_GENERIC_PAYLOAD_BYTES) return { ok: false, reason: 'payload too large for a generic room' };
+    return { ok: true };
+  }
 
   const candidate: RoomEvent = { seq: room.log.length, seat, type, payload, at };
   let ok = false;

@@ -14,6 +14,7 @@ import { noteFailure } from '../diagnostics.ts';
 import { probeOffset } from './beat.ts';
 import {
   createRoom,
+  KNOWN_ROOM_GAMES,
   join as joinSeat,
   append,
   appendAt,
@@ -42,7 +43,10 @@ export interface Pull {
 }
 
 export interface Transport {
-  create(game?: string): Promise<string>;
+  /** Create a room. With `senderId`, seat 'a' is reserved for the creator atomically at creation
+   *  (and its token issued) — otherwise anyone who learns/guesses the code before the creator's
+   *  follow-up join can take seat 'a' and lock the creator out of their own room. */
+  create(game?: string, senderId?: SeatId): Promise<string>;
   join(code: string, seat: Seat, senderId: SeatId): Promise<Room>;
   send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number; at?: number }>;
   /** Everything after the cursor, already redacted for this seat. */
@@ -121,10 +125,18 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
 
   return {
     get: (code) => rooms.get(code),
-    async create(game = 'unknown') {
+    async create(game = 'unknown', senderId?: SeatId) {
+      if (game !== 'unknown' && !(KNOWN_ROOM_GAMES as readonly string[]).includes(game)) {
+        throw new Error(`unknown game ${game}`);
+      }
       let code = '';
       do code = randomCode(); while (rooms.has(code));
-      rooms.set(code, createRoom(code, game));
+      let room = createRoom(code, game);
+      if (senderId) {
+        const out = joinSeat(room, 'a', senderId);
+        if (out.ok) room = out.room;
+      }
+      rooms.set(code, room);
       save();
       return code;
     },
@@ -154,6 +166,10 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
         const { validateGameEvent } = await import('./validate.ts');
         const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
         if (!valid.ok) throw new Error(valid.reason);
+        if (valid.noop) {
+          // Coalesced reset: success without appending (see validate.ts).
+          return { seq: room.log.length - 1, head: room.log.length, at: room.log[room.log.length - 1]?.at ?? at };
+        }
         // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
         const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
         if (!out.ok) throw new Error(out.reason);
@@ -235,12 +251,19 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   const rawFetch = opts.fetch ?? fetch;
   const timeoutMs = opts.timeoutMs ?? 15_000;
   /**
-   * Every store request is time-bounded. Without this a hung pull never
-   * settles, session's resyncInflight joins the dead run forever, and the
-   * badge/home resync stays frozen until reload. AbortController asks the
-   * fetch to stop; the race guarantees rejection even if it ignores the signal.
+   * Every store request is time-bounded, fetch AND body read inside ONE
+   * deadline. Without this a hung pull never settles and resync wedges. Racing only the fetch
+   * promise bounded the headers: a store (or middlebox) that sent headers
+   * then trickled/stalled the body hung `r.json()` forever after the timer
+   * was cleared — resync wedged exactly as if there were no timeout.
+   * A non-JSON body is reported, not thrown as a bare SyntaxError: callers
+   * must still see the HTTP status (a non-JSON 401 must evict the dead
+   * token; a non-JSON 200 must not be mistaken for a pull).
    */
-  const doFetch = (input: string, init: RequestInit = {}): Promise<Response> => {
+  const fetchJson = async (
+    input: string,
+    init: RequestInit = {},
+  ): Promise<{ ok: boolean; status: number; data: any; jsonOk: boolean }> => {
     const ctl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<never>((_resolve, reject) => {
@@ -249,9 +272,21 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         reject(new Error('room store timed out'));
       }, timeoutMs);
     });
-    return Promise.race([rawFetch(input, { ...init, signal: ctl.signal }), timedOut]).finally(() =>
-      clearTimeout(timer),
-    ) as Promise<Response>;
+    const work = (async () => {
+      const r = await rawFetch(input, { ...init, signal: ctl.signal });
+      let data: any = {};
+      let jsonOk = true;
+      try {
+        data = await r.json();
+      } catch {
+        jsonOk = false;
+        data = {};
+      }
+      return { ok: r.ok, status: r.status, data, jsonOk };
+    })();
+    return Promise.race([work, timedOut]).finally(() => clearTimeout(timer)) as Promise<{
+      ok: boolean; status: number; data: any; jsonOk: boolean;
+    }>;
   };
 
   // Seat tokens: issued by the store at join, kept here in memory and mirrored
@@ -261,38 +296,42 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   const tokens = new Map<string, string>();
   const tokenKey = (code: string, seat: Seat) => `${code}:${seat}`;
   const tokenForSeat = (code: string, seat: Seat) => tokens.get(tokenKey(code, seat)) ?? opts.tokenFor?.(code, seat);
-  const authHeaders = (code: string, seat: Seat): Record<string, string> => {
-    const t = tokenForSeat(code, seat);
-    return t ? { 'x-room-token': t } : {};
-  };
-
-  // A 401 means the presented token is dead (rotated/reset): evict it from
-  // the jar so it is not presented forever. The caller (session) evicts the
-  // persisted copy and surfaces the seat-lost state.
-  const evictIf401 = (status: number, code?: string, seat?: Seat) => {
-    if (status === 401 && code && seat) tokens.delete(tokenKey(code, seat));
+  // A 401 means the PRESENTED token is dead (rotated/reset): evict it from
+  // the jar so it is not presented forever — but ONLY if the jar still holds
+  // that same token. Two concurrent joins race: the winner stores a fresh
+  // token, the loser's 401 then used to delete the winner's fresh credential
+  // unconditionally, bricking the seat that had just been won.
+  const evictIf401 = (status: number, code?: string, seat?: Seat, presented?: string) => {
+    if (status !== 401 || !code || !seat) return;
+    if (!presented || tokens.get(tokenKey(code, seat)) !== presented) return;
+    tokens.delete(tokenKey(code, seat));
   };
 
   const post = async (path: string, body: unknown, code?: string, seat?: Seat) => {
-    const r = await doFetch(url(path), {
+    const presented = code && seat ? tokenForSeat(code, seat) : undefined;
+    const { ok, status, data, jsonOk } = await fetchJson(url(path), {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(code && seat ? authHeaders(code, seat) : {}) },
+      headers: { 'content-type': 'application/json', ...(presented ? { 'x-room-token': presented } : {}) },
       body: JSON.stringify(body),
     });
-    const data = await r.json().catch(() => {
-      noteFailure('net');
-      return {};
-    });
-    if (!r.ok) {
-      evictIf401(r.status, code, seat);
-      throw new HttpError(data.error ?? `HTTP ${r.status}`, r.status);
+    if (!jsonOk) noteFailure('net');
+    if (!ok) {
+      evictIf401(status, code, seat, presented);
+      throw new HttpError(data.error ?? `HTTP ${status}`, status);
     }
+    if (!jsonOk) throw new Error('room store returned a non-JSON response');
     return data;
   };
 
   return {
-    async create(game = 'unknown') {
-      const data = await post('/room', { game });
+    async create(game = 'unknown', senderId?: SeatId) {
+      const data = await post('/room', { game, ...(senderId ? { senderId } : {}) });
+      // Seat 'a' was reserved atomically at creation: keep its token so the
+      // follow-up join presents it (rotation) instead of racing a stranger.
+      if (typeof data.token === 'string' && (data.seat === 'a' || data.seat === 'b') && typeof data.code === 'string') {
+        tokens.set(tokenKey(data.code, data.seat), data.token);
+        opts.onToken?.(data.code, data.seat, data.token);
+      }
       return data.code as string;
     },
     async join(code, seat, senderId) {
@@ -313,25 +352,37 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       };
     },
     async probe(code, seat, clientAt) {
-      const r = await doFetch(url(`/room/${code}/time`, `seat=${seat}&clientAt=${encodeURIComponent(String(clientAt))}`), {
-        headers: authHeaders(code, seat),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        evictIf401(r.status, code, seat);
-        throw new HttpError(data.error ?? `HTTP ${r.status}`, r.status);
+      const presented = tokenForSeat(code, seat);
+      const { ok, status, data } = await fetchJson(
+        url(`/room/${code}/time`, `seat=${seat}&clientAt=${encodeURIComponent(String(clientAt))}`),
+        { headers: presented ? { 'x-room-token': presented } : {} },
+      );
+      if (!ok) {
+        evictIf401(status, code, seat, presented);
+        throw new HttpError(data.error ?? `HTTP ${status}`, status);
       }
-      return {
-        clientAt: typeof data.clientAt === 'number' ? (data.clientAt as number) : clientAt,
-        storeAt: data.storeAt as number,
-      };
+      // A malformed 200 (missing/non-numeric storeAt, or an echo that is not
+      // our clientAt) is a FAILED probe, not a measurement: accepting it fed
+      // probeOffset an unusable sample and wiped a good clock offset to 0.
+      if (!Number.isFinite(data.storeAt) || data.clientAt !== clientAt) {
+        throw new Error('room store returned a malformed clock probe');
+      }
+      return { clientAt, storeAt: data.storeAt as number };
     },
     async pull(code, seat, cursor) {
-      const r = await doFetch(url(`/room/${code}`, `seat=${seat}&since=${cursor}`), { headers: authHeaders(code, seat) });
-      const data = await r.json();
-      if (!r.ok) {
-        evictIf401(r.status, code, seat);
-        throw new HttpError(data.error ?? `HTTP ${r.status}`, r.status);
+      const presented = tokenForSeat(code, seat);
+      const { ok, status, data, jsonOk } = await fetchJson(url(`/room/${code}`, `seat=${seat}&since=${cursor}`), {
+        headers: presented ? { 'x-room-token': presented } : {},
+      });
+      if (!ok) {
+        // Even a non-JSON error body carries its status: a 401 here must
+        // evict the dead token (it used to die as a SyntaxError before the
+        // eviction line, so the dead token was presented forever).
+        evictIf401(status, code, seat, presented);
+        throw new HttpError(data.error ?? `HTTP ${status}`, status);
+      }
+      if (!jsonOk || !data || typeof data !== 'object') {
+        throw new Error('room store returned a malformed pull');
       }
       return data as Pull;
     },
@@ -417,16 +468,33 @@ export class RoomClient {
       noteNetFailure(false);
       return [];
     }
-    this.last = pull;
-    const hydrating = !this.hydrated;
-    this.hydrated = true;
-    // The room shrank under our stored cursor (recreated/reset store): history we hold is from a
-    // log that no longer exists. Drop it and take the pulled log as truth, cursor included.
-    if (hydrating && pull.head < freshFrom) {
+    // The log shrank under our cursor (store reset/recreated, room replaced):
+    // history we hold is from a log that no longer exists. This recovery used
+    // to be gated on hydration only — a client that had already caught up
+    // kept its phantom `seen`, its cursor stayed past the new head, every
+    // later pull asked since=<past-the-end>, and the client was bricked
+    // until reload. Recover whenever it happens: drop `seen`, re-pull the
+    // whole (shorter) log, take it as truth, cursor included.
+    let shrank = false;
+    if (pull.head < this.cursor) {
+      try {
+        // Hydration already pulled from 0; only a caught-up client (which
+        // pulled since=cursor and got a short/empty tail) needs the re-pull.
+        if (this.hydrated) pull = await this.transport.pull(this.code, this.seat, 0);
+      } catch (e) {
+        this.lastError = String((e as Error).message ?? e);
+        noteFailure('net');
+        noteNetFailure(false);
+        return [];
+      }
+      shrank = true;
       this.seen = [];
       this.cursor = pull.head;
       freshFrom = 0;
     }
+    this.last = pull;
+    const hydrating = !this.hydrated || shrank;
+    this.hydrated = true;
     // dedupe by seq: our own event may already be in `seen` because send() records it optimistically.
     // The store's copy is authoritative for `at` (the store stamps it), so a known seq is REPLACED in place
     // rather than skipped — otherwise a realtime game would keep the phone's own clock stamp for its own move
@@ -468,11 +536,14 @@ export class RoomClient {
         /* one failed probe is not fatal: keep the offset we have */
       }
     }
-    // Only a probe that ANSWERED may move the offset: probeOffset([]) is 0,
-    // and assigning it on total failure threw away a good measured offset —
-    // tap windows shifted by the full clock skew (the comment above promised
-    // the opposite).
-    if (got.length) this.clockOffset = probeOffset(got);
+    // Only a probe that ANSWERED USABLY may move the offset: probeOffset([])
+    // is 0, and assigning it on total failure — or on malformed 200s whose
+    // storeAt is missing/non-finite — threw away a good measured offset and
+    // tap windows shifted by the full clock skew.
+    const usable = got.filter(
+      (g) => Number.isFinite(g.clientAt) && Number.isFinite(g.storeAt) && Number.isFinite(g.receivedAt),
+    );
+    if (usable.length) this.clockOffset = probeOffset(usable);
     return this.clockOffset;
   }
 

@@ -270,6 +270,7 @@ async function runResync(): Promise<ResyncOutcome[]> {
       const outcomes: ResyncOutcome[] = [];
       for (const room of identity.rooms) {
         let outcome: ResyncOutcome = { code: room.code, seat: room.seat, ok: false, gone: false, seatLost: false, turn: room.turn };
+        let presentedToken: string | undefined;
         try {
           // A seat the store already rejected is not retried every foreground
           // check: it needs a re-seat, and hammering it only re-401s.
@@ -280,11 +281,20 @@ async function runResync(): Promise<ResyncOutcome[]> {
           // Seat tokens survive a reload only in the identity store; the transport's token
           // jar is in-memory. Hydrate it before pulling (clientFor does the same) or the
           // pull goes out unauthenticated -> 401 -> console error on every foreground check.
-          if (room.token) seatTokens.set(seatTokenKey(room.code, room.seat), room.token);
+          // Only fill an EMPTY jar slot: the identity snapshot this run started
+          // from can be older than a token a concurrent join just rotated into
+          // the jar, and overwriting the fresh token with the stale one made
+          // the pull 401 — after which eviction deleted the fresh credential.
+          const jarKey = seatTokenKey(room.code, room.seat);
+          if (room.token && !seatTokens.has(jarKey)) seatTokens.set(jarKey, room.token);
+          // The credential this run actually presents; a 401 may only evict
+          // THIS token, never a fresher one rotated in while we pulled.
+          presentedToken = seatTokens.get(jarKey);
           let pull = await transport.pull(room.code, room.seat, room.cursor);
           // The log shrank under our cursor (store reset/recreated): events
           // below the stale cursor would be skipped forever. Re-pull whole.
-          if (pull.head < room.cursor) pull = await transport.pull(room.code, room.seat, 0);
+          const shrank = pull.head < room.cursor;
+          if (shrank) pull = await transport.pull(room.code, room.seat, 0);
           // room.turn is never assigned by any game (turn-based gating would
           // reject simultaneous moves), so pull.turn is always null and the
           // waiting badge was always 0. Derive the effective turn instead:
@@ -311,12 +321,22 @@ async function runResync(): Promise<ResyncOutcome[]> {
           await mutateIdentity((current) => {
             const stored = current.rooms.find((r) => r.code === room.code);
             if (!stored) return current;
+            // This pull may be STALE by the time the write runs: a room
+            // surface can have advanced the stored cursor (and turn) while
+            // we were pulling. Writing pull.head unconditionally rewound
+            // the cursor past events already seen (re-delivery / badge
+            // flapping) and clobbered the fresher turn. Only a genuine
+            // shrink — and only when nobody advanced past our snapshot —
+            // may move the cursor backwards.
+            const advanced = stored.cursor > room.cursor;
+            const cursor = shrank && !advanced ? pull.head : Math.max(stored.cursor, pull.head);
+            const effectiveTurn = advanced && stored.cursor > pull.head ? stored.turn : turn;
             const next = {
               ...stored,
-              cursor: pull.head,
-              turn,
+              cursor,
+              turn: effectiveTurn,
               partnerLastAt: Math.max(stored.partnerLastAt ?? 0, partnerLastAt) || undefined,
-              lastAt: stored.turn !== turn ? Date.now() : stored.lastAt,
+              lastAt: stored.turn !== effectiveTurn ? Date.now() : stored.lastAt,
             };
             if (
               next.cursor === stored.cursor && next.turn === stored.turn &&
@@ -329,18 +349,39 @@ async function runResync(): Promise<ResyncOutcome[]> {
           if (isSeatAuthError(e)) {
             // Dead token: evict it everywhere (jar + persisted copy) and mark
             // the room seat-lost so surfaces can prompt a re-seat instead of
-            // reporting "store unreachable" forever.
-            seatLostRooms.add(seatTokenKey(room.code, room.seat));
-            seatTokens.delete(seatTokenKey(room.code, room.seat));
-            await mutateIdentity((current) => ({
-              ...current,
-              rooms: current.rooms.map((r) => {
-                if (r.code !== room.code || !r.token) return r;
-                const { token: _dead, ...rest } = r;
-                return rest;
-              }),
-            })).catch(() => { /* eviction is best-effort; seatLostRooms still stops the loop */ });
-            outcome = { ...outcome, seatLost: true, error: SEAT_LOST_LINE };
+            // reporting "store unreachable" forever. ONLY the token this run
+            // presented, though: if a concurrent join rotated a fresh token
+            // into the jar/store while our pull was in flight, this 401 is
+            // about the OLD credential — evicting unconditionally deleted
+            // the fresh one and marked a healthy seat lost.
+            const jarKey = seatTokenKey(room.code, room.seat);
+            const stillOurs = seatTokens.get(jarKey) === presentedToken; // both undefined = no credential at all: also seat-lost
+            if (stillOurs) {
+              seatTokens.delete(jarKey);
+              const after = await mutateIdentity((current) => ({
+                ...current,
+                rooms: current.rooms.map((r) => {
+                  if (r.code !== room.code || r.token !== presentedToken) return r;
+                  const { token: _dead, ...rest } = r;
+                  return rest;
+                }),
+              })).catch(() => null /* eviction is best-effort */);
+              // The persisted copy may already hold a FRESHER token than the
+              // one that 401'd (rotated + remembered while we pulled): then
+              // the seat is not lost and must not be marked as such.
+              const storedToken = after?.rooms.find((r) => r.code === room.code)?.token;
+              if (storedToken && storedToken !== presentedToken) {
+                seatLostRooms.delete(jarKey);
+                outcome = { ...outcome, error: 'seat token rotated during resync — will retry with the fresh token' };
+              } else {
+                seatLostRooms.add(jarKey);
+                outcome = { ...outcome, seatLost: true, error: SEAT_LOST_LINE };
+              }
+            } else {
+              // A fresher token exists: the seat is not lost, this run was
+              // just stale. Next resync presents the fresh credential.
+              outcome = { ...outcome, error: 'seat token rotated during resync — will retry with the fresh token' };
+            }
           } else {
             /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
             noteNetFailure(false);
@@ -387,7 +428,11 @@ export async function clientFor(code: string): Promise<{ client: RoomClient; sea
   const identity = await getIdentity();
   const stored = roomFor(identity, code);
   if (!stored) return null;
-  if (stored.token) seatTokens.set(seatTokenKey(code, stored.seat), stored.token);
+  // Fill an empty jar slot only — never overwrite a fresher rotated token
+  // with the stored snapshot (see runResync).
+  if (stored.token && !seatTokens.has(seatTokenKey(code, stored.seat))) {
+    seatTokens.set(seatTokenKey(code, stored.seat), stored.token);
+  }
   return {
     client: new RoomClient(getTransport(), code, stored.seat, identity.id, stored.cursor),
     seat: stored.seat,

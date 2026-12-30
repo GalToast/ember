@@ -313,7 +313,7 @@
     working = true;
     error = '';
     try {
-      const code = await transport.create(game);
+      const code = await transport.create(game, identity.id); // seat 'a' reserved atomically at creation
       await transport.join(code, 'a', identity.id);
       await persist({
         code,

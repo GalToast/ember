@@ -95,6 +95,10 @@ export function roomSeed(code: string, salt = ''): number {
   return h >>> 0;
 }
 
+/** Games with a store-side validator. Anything else is not a room game the store will create or accept moves for
+ *  ('unknown' is the legacy generic room: constrained envelope rules only, see validate.ts). */
+export const KNOWN_ROOM_GAMES = ['signal', 'hot-cold', 'trade', 'blind-draw', 'cascade', 'pulse', 'tower-async'] as const;
+
 export function createRoom(code = roomCode(), game = 'unknown'): Room {
   return { code, game, seats: {}, turn: null, log: [], version: 0, revealedSeats: [], seatTokenHashes: {} };
 }

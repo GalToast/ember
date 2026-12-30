@@ -89,7 +89,11 @@ export function parseIdentity(raw: string | null): Identity {
     if (!parsed || typeof parsed !== 'object') return newIdentity();
     const id = typeof parsed.id === 'string' && parsed.id.length >= 8 ? parsed.id : deviceId();
     const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim().slice(0, 40) : suggestName();
-    const rooms = Array.isArray(parsed.rooms) ? parsed.rooms.filter(isStoredRoom).map(sanitizeRoom) : [];
+    // Dedupe by code (first wins = newest first): a duplicated record would
+    // shadow the real credential and resync would pull the room twice.
+    const seenCodes = new Set<string>();
+    const rooms = (Array.isArray(parsed.rooms) ? parsed.rooms.filter(isStoredRoom).map(sanitizeRoom) : [])
+      .filter((r) => (seenCodes.has(r.code) ? false : (seenCodes.add(r.code), true)));
     return { id, name, rooms };
   } catch {
     return newIdentity(); // defensive parse: corrupt or half-written identity never stops app booting
@@ -142,7 +146,13 @@ export function upsertRoom(identity: Identity, room: StoredRoom): Identity {
   const next = sanitizeRoom(room);
   const existing = identity.rooms.find((r) => r.code === next.code);
   if (!existing) {
-    return { ...identity, rooms: [next, ...identity.rooms].slice(0, 20) };
+    // NO silent cap: this list holds seat TOKENS. Dropping the oldest room
+    // at 21 silently discarded its credential while the seat stayed held
+    // server-side — the couple was locked out with no warning and no way
+    // back short of a re-seat. A room record is ~200 bytes; keeping every
+    // room the user actually joined is the honest behaviour. Leaving a
+    // room is forgetRoom, an explicit act.
+    return { ...identity, rooms: [next, ...identity.rooms] };
   }
   const merged: StoredRoom = {
     ...existing,

@@ -114,10 +114,11 @@ const room = (over = {}) => ({
 {
   let id = newIdentity('Sam');
   for (let i = 0; i < 25; i++) id = upsertRoom(id, room({ code: `R${String(i).padStart(3, '0')}`, lastAt: i }));
-  check('the list is capped at twenty rooms', id.rooms.length === 20, id.rooms.length);
+  check('no silent cap discards a room credential at 21+ (2026-12-30 #29)', id.rooms.length === 25, id.rooms.length);
+  check('the oldest room is still there', id.rooms.some((r) => r.code === 'R000'));
   check('the newest is first', id.rooms[0].code === 'R024', id.rooms[0].code);
   id = upsertRoom(id, room({ code: 'ZERO', joinedAt: 1, lastAt: 1 }));
-  check('a newly joined room is kept even if the list is full', id.rooms.some((r) => r.code === 'ZERO'));
+  check('a newly joined room is kept', id.rooms.some((r) => r.code === 'ZERO'));
   const before = id.rooms.length;
   id = forgetRoom(id, 'ZERO');
   check('forgetting removes it', !id.rooms.some((r) => r.code === 'ZERO') && id.rooms.length === before - 1);
