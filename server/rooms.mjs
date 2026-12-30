@@ -21,6 +21,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 // drift. Node 24 strips TypeScript types natively, so this needs no build step and no loader flag.
 import {
   createRoom,
+  KNOWN_ROOM_GAMES,
   join as joinSeat,
   append,
   appendAt,
@@ -36,27 +37,43 @@ import { validateGameEvent } from '../src/lib/net/validate.ts';
 const PORT = Number(process.env.ROOM_PORT ?? 8891);
 const HOST = process.env.ROOM_HOST ?? '0.0.0.0';
 const STORE = process.env.ROOM_STORE ?? join(process.cwd(), '.rooms');
-/** Rooms older than this are dropped on boot; async needs durability, not immortality. */
+/** Rooms older than this are dropped (boot sweep AND periodic sweep); async needs durability, not immortality. */
 const TTL_MS = Number(process.env.ROOM_TTL_MS ?? 1000 * 60 * 60 * 24 * 30);
+/** A room nobody ever sat in is almost certainly an abandoned/spammed create: it expires fast. */
+const EMPTY_TTL_MS = Number(process.env.ROOM_EMPTY_TTL_MS ?? 1000 * 60 * 60);
+/** A seated room with no moves yet gets longer (partner may join tomorrow), but not the full TTL. */
+const NO_LOG_TTL_MS = Number(process.env.ROOM_NO_LOG_TTL_MS ?? 1000 * 60 * 60 * 24 * 7);
+/** How often the periodic TTL sweep runs (boot-only sweeping let a long-lived store grow without bound). */
+const SWEEP_MS = Number(process.env.ROOM_SWEEP_MS ?? 1000 * 60 * 60);
+/** Hard cap on live rooms: creation past this is 503, not another file on disk. */
+const MAX_ROOMS = Number(process.env.ROOM_MAX_ROOMS ?? 10_000);
+/** Stricter per-IP cap on creation than on writes generally (creation mints files). 0 disables. */
+const CREATE_LIMIT_PER_MIN = Number(process.env.ROOM_CREATE_LIMIT_PER_MIN ?? 20);
+/** Deadline for a request body to fully arrive. Bodies are read BEFORE the room lock (see handler),
+ *  so a slow body ties up only its own connection — and only for this long. */
+const BODY_TIMEOUT_MS = Number(process.env.ROOM_BODY_TIMEOUT_MS ?? 30_000);
 
 // Per-IP fixed-window rate limit on writes (roadmap Phase 1.1). The store is
 // internet-facing via funnel; generous default (120/min) that normal couples
 // never approach, env-tunable to 0 = disabled for local dev/tests.
 const RATE_LIMIT_PER_MIN = Number(process.env.ROOM_RATE_LIMIT_PER_MIN ?? 120);
 const rateWindows = new Map();
-function rateLimited(req) {
-  if (!(RATE_LIMIT_PER_MIN > 0)) return false;
+const createRateWindows = new Map();
+function rateLimitedIn(windows, limit, req) {
+  if (!(limit > 0)) return false;
   const ip = req.socket?.remoteAddress ?? 'unknown';
   const now = Date.now();
-  let w = rateWindows.get(ip);
+  let w = windows.get(ip);
   if (!w || now - w.start > 60_000) {
-    if (rateWindows.size > 10_000) rateWindows.clear();
+    if (windows.size > 10_000) windows.clear();
     w = { start: now, count: 0 };
-    rateWindows.set(ip, w);
+    windows.set(ip, w);
   }
   w.count += 1;
-  return w.count > RATE_LIMIT_PER_MIN;
+  return w.count > limit;
 }
+const rateLimited = (req) => rateLimitedIn(rateWindows, RATE_LIMIT_PER_MIN, req);
+const createRateLimited = (req) => rateLimitedIn(createRateWindows, CREATE_LIMIT_PER_MIN, req);
 
 // Web Push (async your-move pings). VAPID keys come from the environment; without
 // them subscriptions are still stored (a later deploy can start sending) but
@@ -122,7 +139,8 @@ async function notifyOtherSeat(room, fromSeat) {
 }
 
 const rooms = new Map(); // code -> room
-const streams = new Map(); // code -> Set<res>
+const streams = new Map(); // code -> Set<{res, seat, hash}> — hash = sha256 of the token the stream presented
+const roomActivity = new Map(); // code -> last activity ms (creation / commit / boot mtime), for the TTL sweep
 // Deleted codes stay tombstoned (in memory + a marker file) so an in-flight
 // persist or a restart can never resurrect a room the couple deleted, and a
 // fresh room never reuses the code while old tokens/streams may still exist.
@@ -229,6 +247,7 @@ async function loadAll() {
         room.reSeatTokens = room.reSeatTokens && typeof room.reSeatTokens === 'object' ? room.reSeatTokens : {};
       }
       rooms.set(room.code, room);
+      roomActivity.set(room.code, staleSince || now);
     } catch {
       /* a corrupt file must not stop the store booting */
     }
@@ -281,6 +300,7 @@ async function persist(room) {
 async function commitRoom(code, next) {
   await persist(next);
   rooms.set(code, next);
+  roomActivity.set(code, Date.now());
   return next;
 }
 
@@ -294,24 +314,87 @@ function closeStreams(code) {
   const set = streams.get(code);
   if (!set) return;
   streams.delete(code);
-  for (const res of set) {
+  for (const entry of set) {
     try {
-      res.write(`event: change\ndata: ${JSON.stringify({ deleted: true, version: 0 })}\n\n`);
-      res.end();
+      entry.res.write(`event: change\ndata: ${JSON.stringify({ deleted: true, version: 0 })}\n\n`);
+      entry.res.end();
     } catch {
       /* already gone */
     }
   }
 }
 
-function broadcast(code) {
+/**
+ * Close streams whose presented token is no longer the seat's token.
+ *
+ * A stream used to be authorized once at connect and then lived forever:
+ * after a re-seat (or a join rotation) evicted a seat, the evicted phone's
+ * SSE stream stayed live and kept receiving change nudges for a room it
+ * could no longer pull (401). Every rotation path calls this after commit,
+ * and broadcast/ping re-check as defence in depth.
+ */
+function pruneStreams(code) {
   const set = streams.get(code);
   if (!set) return;
-  for (const res of set) {
+  const room = rooms.get(code);
+  for (const entry of [...set]) {
+    const want = room?.seatTokenHashes?.[entry.seat];
+    if (!room || !want || !codeMatches(entry.hash, want)) {
+      set.delete(entry);
+      try { entry.res.end(); } catch { /* already gone */ }
+    }
+  }
+  if (!set.size) streams.delete(code);
+}
+
+/**
+ * Periodic TTL sweep. Expiry used to run only at boot, so a long-lived
+ * store accumulated every room ever created (at the write rate limit,
+ * ~172k files/day) until restart. Now: unseated rooms expire on the short
+ * EMPTY_TTL, seated-but-never-played on NO_LOG_TTL, played rooms on the
+ * full TTL since last activity. Each expiry takes the room lock and
+ * re-checks, tombstones first (an in-flight persist must not resurrect
+ * the file), then unlinks and closes streams.
+ */
+async function sweepRooms(now = Date.now()) {
+  for (const [code, deletedAt] of [...tombstones]) {
+    if (now - deletedAt > TTL_MS) {
+      tombstones.delete(code);
+      await unlink(markerFor(code)).catch(() => {});
+    }
+  }
+  for (const code of [...rooms.keys()]) {
+    const room = rooms.get(code);
+    if (!room) continue;
+    const last = roomActivity.get(code) ?? 0;
+    const ttl = !room.seats?.a && !room.seats?.b ? EMPTY_TTL_MS : room.log.length ? TTL_MS : NO_LOG_TTL_MS;
+    if (!last || now - last <= ttl) continue;
+    const release = await acquireRoomLock(code);
     try {
-      res.write(`event: change\ndata: ${JSON.stringify({ version: rooms.get(code)?.version ?? 0 })}\n\n`);
+      const current = rooms.get(code);
+      const currentLast = roomActivity.get(code) ?? 0;
+      if (!current || now - currentLast <= ttl) continue; // activity landed while we waited
+      tombstones.set(code, now);
+      rooms.delete(code);
+      roomActivity.delete(code);
+      await persistChains.get(code)?.catch(() => {});
+      await unlink(fileFor(code)).catch(() => {});
+      closeStreams(code);
+    } finally {
+      release();
+    }
+  }
+}
+
+function broadcast(code) {
+  pruneStreams(code);
+  const set = streams.get(code);
+  if (!set) return;
+  for (const entry of set) {
+    try {
+      entry.res.write(`event: change\ndata: ${JSON.stringify({ version: rooms.get(code)?.version ?? 0 })}\n\n`);
     } catch {
-      set.delete(res);
+      set.delete(entry);
     }
   }
 }
@@ -334,30 +417,54 @@ const readBody = (req, limit = 64 * 1024) =>
     let size = 0;
     const chunks = [];
     let settled = false;
+    // A body that never finishes must not hold anything forever: bodies are
+    // read before the room lock, and this deadline bounds even the
+    // connection. An unauthenticated slow-trickle used to lock the room
+    // indefinitely (lock first, readBody second, no deadline).
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      const e = new Error('body timed out');
+      e.statusCode = 408;
+      reject(e);
+    }, BODY_TIMEOUT_MS);
+    timer.unref?.();
+    const settle = (fn, v) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(v);
+    };
     req.on('data', (c) => {
-      if (settled) return; // drain-and-discard the rest; the handler is answering 413
+      if (settled) return; // drain-and-discard the rest; the handler is answering 413/408
       size += c.length;
       if (size > limit) {
         // Reject with a status the handler turns into a graceful 413. The old
         // code destroyed the socket here, so a legal-but-large move (a long
         // Blind Draw stroke) died as a connection reset with no answer at all.
-        settled = true;
         chunks.length = 0;
         const e = new Error('body too large');
         e.statusCode = 413;
-        reject(e);
+        settle(reject, e);
         return;
       }
       chunks.push(c);
     });
     req.on('end', () => {
       try {
-        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {});
+        settle(resolve, chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {});
       } catch (e) {
-        reject(new Error('bad json'));
+        settle(reject, new Error('bad json'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (e) => settle(reject, e));
+    req.on('close', () => {
+      // Client vanished mid-body: settle instead of leaking the handler.
+      const e = new Error('body aborted');
+      e.statusCode = 408;
+      settle(reject, e);
+    });
   });
 
 const tokenHash = (t) => createHash('sha256').update(String(t)).digest('hex');
@@ -450,6 +557,11 @@ function claimReSeatToken(room, token, senderId) {
   delete store[hash];
   if (!entry.expiresAt || !(entry.expiresAt > Date.now())) return { ok: false, reason: 're-seat token expired' };
   if (entry.seat !== 'a' && entry.seat !== 'b') return { ok: false, reason: 'invalid re-seat token' };
+  // One connection, one seat (join() enforces this; the claim path did not):
+  // claiming seat a while already holding seat b left a=b=same senderId,
+  // a "couple" of one — both seats' secrets readable by one phone.
+  const other = entry.seat === 'a' ? 'b' : 'a';
+  if (room.seats?.[other] === senderId) return { ok: false, reason: `connection already holds seat ${other}` };
   room.seats = { ...(room.seats ?? {}), [entry.seat]: senderId };
   const fresh = issueSeatToken(room, entry.seat);
   return { ok: true, seat: entry.seat, token: fresh };
@@ -474,27 +586,78 @@ const server = createServer(async (req, res) => {
     if ((req.method === 'POST' || req.method === 'DELETE') && rateLimited(req)) {
       return json(res, 429, { error: 'rate limited — try again in a minute' });
     }
-    // POST /room -> { code }
+    // POST /room { game, senderId? } -> { code, seat?, token? }
+    // With senderId, seat 'a' is reserved for the creator ATOMICALLY with
+    // creation and its token issued in the same response. Creation used to
+    // reserve no seat: anyone who learned (or guessed) the code before the
+    // creator's follow-up join could take seat 'a', and the creator got 409
+    // from their own room. Without senderId the room is created unseated
+    // (legacy clients/tests) and expires on the short empty-room TTL.
     if (req.method === 'POST' && parts.length === 1 && parts[0] === 'room') {
+      if (createRateLimited(req)) {
+        return json(res, 429, { error: 'rate limited — try again in a minute' });
+      }
       const body = await readBody(req).catch((e) => { if (e?.statusCode) throw e; return {}; });
       const game = typeof body?.game === 'string' ? body.game.slice(0, 40) : 'unknown';
+      if (game !== 'unknown' && !KNOWN_ROOM_GAMES.includes(game)) {
+        return json(res, 400, { error: `unknown game ${game}` });
+      }
+      const senderId = body?.senderId;
+      if (senderId !== undefined && !validSenderId(senderId)) {
+        return json(res, 400, { error: 'senderId must be at most 64 chars' });
+      }
+      // Cap check after the body read, in the same synchronous stretch as
+      // pendingCodes.add below: checking before the await let a burst of
+      // concurrent creates all pass under the cap.
+      if (MAX_ROOMS > 0 && rooms.size + pendingCodes.size >= MAX_ROOMS) {
+        return json(res, 503, { error: 'room store is full — try again later' });
+      }
       let code;
       do code = randomCode(); while (rooms.has(code) || tombstones.has(code) || pendingCodes.has(code));
       pendingCodes.add(code);
       try {
-        await commitRoom(code, createRoom(code, game));
+        let room = createRoom(code, game);
+        let token;
+        if (senderId) {
+          const out = joinSeat(room, 'a', senderId);
+          if (!out.ok) return json(res, 409, { error: out.reason });
+          room = structuredClone(out.room);
+          token = issueSeatToken(room, 'a');
+        }
+        await commitRoom(code, room);
+        return json(res, 201, token ? { code, seat: 'a', token } : { code });
       } finally {
         pendingCodes.delete(code);
       }
-      return json(res, 201, { code });
     }
 
     if (parts[0] !== 'room' || !parts[1]) return json(res, 404, { error: 'not found' });
     const code = parts[1].toUpperCase();
-    // Serialize mutations per room BEFORE capturing the room or reading the
-    // body: the room object a handler acts on must be the latest committed
-    // one, not a snapshot from before a partner's simultaneous move. GETs
-    // (view/export/time/stream) stay lock-free — the stream is long-lived.
+    // Exact route shapes only. Dispatch used to look at parts[2] alone, so
+    // POST /room/:code/join/extra (or /events/anything) matched the join/
+    // events handler — suffix confusion that rotated tokens and appended
+    // events on URLs that are not routes at all.
+    const POST_ACTIONS = new Set(['join', 'reseat-mint', 'reseat-claim', 'events', 'subscribe', 'unsubscribe']);
+    const GET_ACTIONS = new Set(['export', 'time', 'stream']);
+    const routeOk =
+      (parts.length === 2 && (req.method === 'GET' || req.method === 'DELETE')) ||
+      (parts.length === 3 && req.method === 'POST' && POST_ACTIONS.has(parts[2])) ||
+      (parts.length === 3 && req.method === 'GET' && GET_ACTIONS.has(parts[2]));
+    if (!routeOk || code.length > 12) return json(res, 404, { error: 'not found' });
+    // Read the body BEFORE taking the room lock. The lock used to be taken
+    // first, so an unauthenticated slow-trickle body held the room
+    // indefinitely and every legitimate move queued behind it. The room
+    // snapshot is still captured only AFTER the lock, so handlers never act
+    // on stale state; a complete request simply no longer queues behind an
+    // incomplete one. GETs stay lock-free — the stream is long-lived.
+    let body = {};
+    if (req.method === 'POST') {
+      body = await readBody(req).catch((e) => {
+        if (e?.statusCode) throw e;
+        if (parts[2] === 'reseat-mint') return {}; // mint tolerated a missing/bad body before; keep that
+        throw e;
+      });
+    }
     if (req.method === 'POST' || req.method === 'DELETE') {
       releaseRoomLock = await acquireRoomLock(code);
     }
@@ -513,6 +676,7 @@ const server = createServer(async (req, res) => {
       // survive a restart even if the unlink below is lost to a crash.
       tombstones.set(code, Date.now());
       rooms.delete(code);
+      roomActivity.delete(code);
       await persistChains.get(code)?.catch(() => {});
       await mkdir(STORE, { recursive: true }).catch(() => {});
       // Either durability mechanism suffices — the marker makes loadAll drop
@@ -527,6 +691,7 @@ const server = createServer(async (req, res) => {
       if (!markerOk && !unlinkOk) {
         tombstones.delete(code);
         rooms.set(code, room);
+        roomActivity.set(code, Date.now());
         return json(res, 500, { error: 'delete could not be made durable — room not deleted, try again' });
       }
       closeStreams(code);
@@ -551,7 +716,7 @@ const server = createServer(async (req, res) => {
     // Held by another sender: 409 (unchanged). The token is the credential; the
     // senderId alone never is (it is self-asserted and appears in views).
     if (req.method === 'POST' && parts[2] === 'join') {
-      const { seat, senderId, token } = await readBody(req);
+      const { seat, senderId, token } = body ?? {};
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!validSenderId(senderId)) return json(res, 400, { error: 'senderId required (max 64 chars)' });
       const heldBy = room.seats[seat];
@@ -581,7 +746,6 @@ const server = createServer(async (req, res) => {
      *  stored as a sha256 hash under room.reSeatTokens. Receipt is { token } only.
      */
     if (req.method === 'POST' && parts[2] === 'reseat-mint') {
-      const body = await readBody(req).catch((e) => { if (e?.statusCode) throw e; return {}; });
       const seat = body?.seat;
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       const presented = req.headers['x-room-token'] ?? body?.token ?? null;
@@ -602,7 +766,7 @@ const server = createServer(async (req, res) => {
      *  On success a fresh regular seat token is issued for the new holder.
      */
     if (req.method === 'POST' && parts[2] === 'reseat-claim') {
-      const { token, senderId } = await readBody(req);
+      const { token, senderId } = body ?? {};
       if (!token || !validSenderId(senderId)) return json(res, 400, { error: 'token and senderId (max 64 chars) required' });
       // Claim on a clone: a persist failure must not consume the single-use
       // token or rotate the seat — the claimer retries with the same token.
@@ -616,7 +780,7 @@ const server = createServer(async (req, res) => {
 
     // POST /room/:code/events { senderId, event }
     if (req.method === 'POST' && parts[2] === 'events') {
-      const { senderId, event } = await readBody(req);
+      const { senderId, event } = body ?? {};
       if (!validSenderId(senderId) || !event) return json(res, 400, { error: 'senderId (max 64 chars) and event required' });
       if (!seatTokenOk(room, event.seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       // the store assigns both the position AND the clock stamp: a phone's `at` is its own clock and cannot be trusted
@@ -624,6 +788,18 @@ const server = createServer(async (req, res) => {
       const at = Date.now();
       const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
       if (!valid.ok) return json(res, 409, { error: valid.reason, expectedSeq: room.log.length });
+      if (valid.noop) {
+        // Coalesced reset (nothing live to reset): success, but nothing
+        // appended, persisted, broadcast, or pinged — reset spam cannot
+        // grow the log or force whole-room rewrites.
+        return json(res, 200, {
+          version: room.version,
+          seq: room.log.length - 1,
+          head: room.log.length,
+          at: room.log[room.log.length - 1]?.at ?? at,
+          noop: true,
+        });
+      }
       // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
       const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
@@ -639,7 +815,7 @@ const server = createServer(async (req, res) => {
     // POST /room/:code/subscribe {seat, senderId, subscription} — register a Web Push
     // subscription for a seat (token-checked like every other seat action).
     if (req.method === 'POST' && parts[2] === 'subscribe') {
-      const { seat, senderId, subscription } = await readBody(req);
+      const { seat, senderId, subscription } = body ?? {};
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!validSenderId(senderId)) return json(res, 400, { error: 'senderId required (max 64 chars)' });
       if (!validSubscription(subscription)) {
@@ -657,7 +833,7 @@ const server = createServer(async (req, res) => {
 
     // POST /room/:code/unsubscribe {seat, senderId, endpoint}
     if (req.method === 'POST' && parts[2] === 'unsubscribe') {
-      const { seat, senderId, endpoint } = await readBody(req);
+      const { seat, senderId, endpoint } = body ?? {};
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!validSenderId(senderId) || typeof endpoint !== 'string' || endpoint.length > 1024) return json(res, 400, { error: 'senderId and endpoint (within size bounds) required' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
@@ -712,24 +888,35 @@ const server = createServer(async (req, res) => {
         'access-control-allow-origin': '*',
       });
       res.write(`event: ready\ndata: ${JSON.stringify({ version: room.version })}\n\n`);
+      // Remember WHICH credential this stream presented: if that seat's
+      // token rotates (re-seat / rejoin), pruneStreams closes this stream
+      // instead of leaving an evicted phone receiving change nudges.
+      const entry = { res, seat, hash: tokenHash(presentedToken(req, url)) };
       if (!streams.has(code)) streams.set(code, new Set());
-      streams.get(code).add(res);
+      streams.get(code).add(entry);
       const ping = setInterval(() => {
+        pruneStreams(code); // defence in depth: a stale stream dies within one ping
+        if (!streams.get(code)?.has(entry)) {
+          clearInterval(ping);
+          return;
+        }
         try {
           res.write(': ping\n\n'); // keeps proxies from closing a quiet async room
         } catch {
           /* ignore */
         }
       }, 25000);
+      ping.unref?.();
       req.on('close', () => {
         clearInterval(ping);
-        streams.get(code)?.delete(res);
+        streams.get(code)?.delete(entry);
       });
       return;
     }
 
     return json(res, 404, { error: 'not found' });
   } catch (e) {
+    if (e?.statusCode === 408) res.setHeader('connection', 'close');
     return json(res, e?.statusCode ?? 400, { error: String(e.message ?? e) });
   } finally {
     releaseRoomLock?.();
@@ -762,8 +949,8 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
       } else {
         // Fallback: manual close (pre-Node 18.2)
         for (const set of streams.values()) {
-          for (const res of set) {
-            try { res.end(); } catch { /* already closed */ }
+          for (const entry of set) {
+            try { entry.res.end(); } catch { /* already closed */ }
           }
         }
       }
@@ -775,6 +962,10 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
 }
 
 await loadAll();
+if (SWEEP_MS > 0) {
+  const sweepTimer = setInterval(() => { void sweepRooms().catch(() => {}); }, SWEEP_MS);
+  sweepTimer.unref?.();
+}
 server.listen(PORT, HOST, () => {
   const n = rooms.size;
   console.log(`[rooms] listening on http://${HOST}:${PORT}  store=${STORE}  rooms=${n}`);

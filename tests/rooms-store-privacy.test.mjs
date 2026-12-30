@@ -74,7 +74,7 @@ try {
   const ev = await fetch(`${BASE}/room/${code}/events`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-room-token': a.token },
-    body: JSON.stringify({ senderId: 'phone-a', event: { seat: 'a', type: 'say', payload: { text: 'hello' } } }),
+    body: JSON.stringify({ senderId: 'phone-a', event: { seat: 'a', type: 'move', payload: { text: 'hello' } } }),
   });
   check('event accepted', ev.status === 200, ev.status);
 

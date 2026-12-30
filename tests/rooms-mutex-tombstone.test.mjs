@@ -41,7 +41,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 let proc = null;
 async function boot() {
   proc = spawn(process.execPath, ['server/rooms.mjs'], {
-    env: { ...process.env, ROOM_PORT: String(PORT), ROOM_HOST: '127.0.0.1', ROOM_STORE: STORE, ROOM_RATE_LIMIT_PER_MIN: '0' },
+    env: { ...process.env, ROOM_PORT: String(PORT), ROOM_HOST: '127.0.0.1', ROOM_STORE: STORE, ROOM_RATE_LIMIT_PER_MIN: '0', ROOM_CREATE_LIMIT_PER_MIN: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   for (let i = 0; i < 50; i++) {
@@ -77,7 +77,7 @@ const event = (code, seat, token, n) => post(
 try {
   check('server boots', await boot());
 
-  const { code } = await (await post('/room', { game: 'mutex-test' })).json();
+  const { code } = await (await post('/room', { game: 'unknown' })).json();
   const a = await (await post(`/room/${code}/join`, { seat: 'a', senderId: 'phone-a' })).json();
   const b = await (await post(`/room/${code}/join`, { seat: 'b', senderId: 'phone-b' })).json();
   check('both seats seated', Boolean(a.token && b.token));
@@ -94,8 +94,11 @@ try {
   const landed = new Set(after.events.map((e) => e.payload?.n).filter((n) => n !== undefined));
   check('every concurrent payload is in the log', landed.size === 20, [...landed]);
 
-  // A slow body holds the room: a second move sent complete while the first
-  // body is still arriving must wait its turn, then land after it.
+  // A slow body must NOT hold the room (2026-12-30 #16): bodies are read
+  // before the room lock, so a second move sent complete while the first
+  // body is still arriving lands immediately; the slow move lands after it
+  // completes. An unauthenticated slow-trickle previously locked the room
+  // indefinitely.
   const slowBody = JSON.stringify({ senderId: 'phone-a', event: { seat: 'a', type: 'move', payload: { n: 'slow' } } });
   let slowResolve;
   const slowDone = new Promise((r) => { slowResolve = r; });
@@ -115,14 +118,14 @@ try {
     return { status: r.status, body: await r.json() };
   });
   await sleep(200);
-  check('second move waits behind the in-flight first body', !secondSettled);
+  check('second move lands while the first body is still in flight', secondSettled);
   slowReq.end(slowBody.slice(10));
   const [slow, secondRes] = await Promise.all([slowDone, second]);
-  check('slow move lands before the queued move', slow.status === 200 && secondRes.status === 200 && slow.body.seq < secondRes.body.seq,
+  check('both moves land, distinct seqs, complete request first', slow.status === 200 && secondRes.status === 200 && secondRes.body.seq < slow.body.seq,
     { slow: slow.body, second: secondRes.body });
 
   // Two phones racing for the same free seat: exactly one wins.
-  const { code: code2 } = await (await post('/room', { game: 'mutex-test' })).json();
+  const { code: code2 } = await (await post('/room', { game: 'unknown' })).json();
   const joins = await Promise.all([
     post(`/room/${code2}/join`, { seat: 'a', senderId: 'racer-1' }),
     post(`/room/${code2}/join`, { seat: 'a', senderId: 'racer-2' }),

@@ -74,7 +74,7 @@ try {
   const ev = await fetch(`${BASE}/room/${code}/events`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-room-token': b.token },
-    body: JSON.stringify({ senderId: 'phone-b', event: { seat: 'b', type: 'say', payload: { text: 'hi' } } }),
+    body: JSON.stringify({ senderId: 'phone-b', event: { seat: 'b', type: 'move', payload: { text: 'hi' } } }),
   });
   check('event append works with subscription present', ev.status === 200, ev.status);
 
@@ -157,7 +157,7 @@ try {
     check('subscribe still accepted with VAPID set', sub2.status === 200, sub2.status);
     const ev2 = await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/events`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': b2.token },
-      body: JSON.stringify({ senderId: 'phone-b', event: { seat: 'b', type: 'say', payload: { text: 'hi' } } }),
+      body: JSON.stringify({ senderId: 'phone-b', event: { seat: 'b', type: 'move', payload: { text: 'hi' } } }),
     });
     check('event append works while send path is a no-op', ev2.status === 200, ev2.status);
     for (let i = 0; i < 20 && !/VAPID keys are set but web-push is unavailable/.test(log2); i++) {
