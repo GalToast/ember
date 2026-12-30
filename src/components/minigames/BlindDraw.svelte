@@ -279,7 +279,7 @@
         <button class="primary mg-primary" type="button" data-testid="blind-draw-band-youreadmyhand" onclick={() => (round = judgeCopy(round, 'you read my hand'))}>You read my hand</button>
         <p class="mg-hint-center" data-testid="blind-draw-best">the drawer decides — you drew it, so you are the judge</p>
       {#if round.attempt < 1}
-        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; locked = false; }}>Once more</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; locked = false; }}>Once more — new shape</button>
       {/if}
       <button class="ghost mg-ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
     </div>
@@ -302,7 +302,7 @@
     {/if}
     <div class="mg-actions">
       {#if round.attempt < 1}
-        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; locked = false; }}>Once more</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; locked = false; }}>Once more — new shape</button>
       {/if}
       <button class="primary mg-primary" type="button" data-testid="blind-draw-next" onclick={advanceRun}>{round.roundIndex + 1 < RUN_ROUNDS ? `Next shape (${round.roundIndex + 2} of ${RUN_ROUNDS})` : 'See the result'}</button>
       <button class="mg-ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New run</button>

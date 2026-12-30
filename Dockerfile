@@ -1,14 +1,27 @@
-# The room store. One Node file, no dependencies, one volume.
+# The room store. One Node file, no build step, one volume.
 #
 # Node 24 is required: the server imports the TypeScript protocol directly and relies on native type stripping,
 # so there is no build step and no second implementation of the protocol to drift.
 FROM node:24-alpine
 WORKDIR /app
 
-# the server plus the protocol it shares with the app
+# The server plus the full protocol import graph it shares with the app:
+# rooms.mjs -> net/room.ts + net/validate.ts -> net/games/*.ts + net/beat.ts
+# -> the minigame reducers those validators project with. Copying only
+# room.ts (the old image) crashed on boot: validate.ts was missing.
 COPY server ./server
-COPY src/lib/net/room.ts ./src/lib/net/room.ts
-COPY package.json ./
+COPY src/lib/net ./src/lib/net
+COPY src/lib/minigames/blind-draw.ts src/lib/minigames/cascade.ts \
+     src/lib/minigames/hot-cold.ts src/lib/minigames/pulse.ts \
+     src/lib/minigames/signal.ts src/lib/minigames/trade.ts \
+     src/lib/minigames/tower-async.ts src/lib/minigames/tower-room.ts \
+     src/lib/minigames/tower-pull.ts ./src/lib/minigames/
+COPY package.json package-lock.json ./
+
+# web-push is the store's one runtime dependency (your-move pings); without it
+# subscriptions are stored but never sent. Install only it, not the app tree.
+RUN npm install --no-save --ignore-scripts --omit=dev web-push@4.0.0 \
+ && npm cache clean --force
 
 ENV ROOM_PORT=8891 \
     ROOM_HOST=0.0.0.0 \

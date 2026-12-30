@@ -242,13 +242,27 @@ export function judgeCopy(round: Round, band: string): Round {
 }
 
   /**
-   * The one retry: back to copy with A's stroke kept, B's erased. The glimpse supply is NOT refunded — it is one
-   * allowance per shape shared across both attempts, so a retried shape plays with whatever it still has.
+   * The one retry: a NEW shape, drawn fresh. Judge/reveal both show A's exact line, so
+   * re-copying the same stroke was tracing from memory — the top band was bankable by
+   * anyone who looked. The drawer draws again (B has never seen the new line); the
+   * glimpse supply is NOT refunded and the best judged band so far is kept, so the
+   * retry is a second honest attempt, not a free pass.
    */
 export function retry(round: Round): Round {
   if ((round.phase !== 'judge' && round.phase !== 'reveal') || round.attempt >= 1) return round;
-  // keep glimpsesLeft/glimpsesUsed/judgedBest: the retried shape keeps its spent supply and its best judged band
-  return { ...round, phase: 'copy', b: null, score: null, attempt: 1, flashMs: 0 };
+  // keep glimpsesLeft/glimpsesUsed/judgedBest: the retry keeps its spent supply and its best judged band
+  return {
+    ...round,
+    phase: 'draw',
+    a: null,
+    b: null,
+    score: null,
+    band: null,
+    bandValue: null,
+    bandCapped: false,
+    attempt: 1,
+    flashMs: 0,
+  };
 }
 
 /** Distance from a point to a segment, the primitive everything here is built on. */

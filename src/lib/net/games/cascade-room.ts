@@ -31,7 +31,7 @@ import {
   type CascadeState,
 } from '../../minigames/cascade.ts';
 import type { TimedEvent } from '../beat.ts';
-import type { GameEventType, RoomEvent, Seat } from '../room.ts';
+import { REDACTED, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface CascadeSend {
   type: GameEventType;
@@ -42,8 +42,19 @@ export function openSend(round: number): CascadeSend {
   return { type: 'move', payload: { round, kind: 'open' } };
 }
 
+/**
+ * A tap is a SECRET, not a public move: as a move, the partner's choice sat in
+ * both logs before the other seat tapped (UI-only concealment). The choice is
+ * published by a bound `reveal` (see revealSend) once both seats have committed
+ * or the deadline passes; viewFor redacts the secret until then.
+ */
 export function tapSend(round: number, choice: 0 | 1, tappedAt: number): CascadeSend {
-  return { type: 'move', payload: { round, kind: 'tap', choice, tappedAt } };
+  return { type: 'secret', payload: { round, kind: 'tap', choice, tappedAt } };
+}
+
+/** Publish my committed tap. Payload must match the secret tap exactly (store-checked). */
+export function revealSend(seat: Seat, round: number, choice: 0 | 1, tappedAt: number): CascadeSend {
+  return { type: 'reveal', payload: { seat, round, kind: 'tap', choice, tappedAt } };
 }
 
 /** Deterministic seed for a room code, so both phones deal the same events in the same order. */
@@ -119,9 +130,18 @@ function emptyCats(): Record<Category, number> {
 }
 
 interface RoundTap {
-  choice: 0 | 1;
-  tappedAt: number;
+  /** null while the partner's secret tap is still redacted on this phone */
+  choice: 0 | 1 | null;
+  tappedAt: number | null;
+  /** store arrival of the commitment (timing checks when payload is redacted) */
+  at: number;
+  /** choice published: legacy move tap, own secret, or a bound reveal landed */
+  revealed: boolean;
+  revealAt: number | null;
 }
+
+/** After the deadline, committed-but-unrevealed taps get this long to reveal before counting as silence. */
+export const REVEAL_GRACE_MS = 2500;
 
 function openFor(events: TimedEvent[], round: number): TimedEvent | null {
   for (const e of events) {
@@ -134,20 +154,42 @@ function openFor(events: TimedEvent[], round: number): TimedEvent | null {
 }
 
 function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number, deadline: number, openSeq: number): RoundTap | null {
+  let commit: RoundTap | null = null;
   for (const e of events) {
-    if (e.type !== 'move' || e.seat !== seat || e.seq <= openSeq) continue;
+    if (e.seat !== seat || e.seq <= openSeq) continue;
+    // Partner's secret tap, still redacted: a commitment exists, choice unknown.
+    // Arrival time is store-stamped, so the window check still binds.
+    if (e.type === 'secret' && e.payload === REDACTED) {
+      if (commit) continue;
+      if (!Number.isFinite(e.at) || e.at < origin - TAP_EARLY_MS || e.at > deadline + ARRIVAL_GRACE_MS) continue;
+      commit = { choice: null, tappedAt: null, at: e.at, revealed: false, revealAt: null };
+      continue;
+    }
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'tap' || p.round !== round) continue;
     if (p.choice !== 0 && p.choice !== 1) continue;
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
     if (tappedAt === null) continue;
     if (tappedAt < origin - TAP_EARLY_MS || tappedAt > deadline) continue;
+    if (e.type === 'reveal') {
+      // A reveal publishes the earlier commitment; it must match it exactly.
+      if (!commit || commit.revealed) continue;
+      if (commit.choice !== null && (commit.choice !== p.choice || commit.tappedAt !== tappedAt)) continue;
+      if (commit.choice === null && (tappedAt < commit.at - 750 || tappedAt > commit.at + 300)) continue;
+      commit = { choice: p.choice, tappedAt, at: commit.at, revealed: true, revealAt: e.at };
+      continue;
+    }
+    if (e.type !== 'secret' && e.type !== 'move') continue;
+    if (commit) continue; // first valid commitment wins
     if (!Number.isFinite(e.at) || e.at > deadline + ARRIVAL_GRACE_MS) continue;
     // Bounded claim: tappedAt must sit near its store arrival, not be backdated into the window.
     if (tappedAt < e.at - 750 || tappedAt > e.at + 300) continue;
-    return { choice: p.choice, tappedAt };
+    // Legacy public move taps are already published; secret taps are not,
+    // even when this phone can read its own (or a post-reveal unredacted) copy.
+    const revealed = e.type === 'move';
+    commit = { choice: p.choice, tappedAt, at: e.at, revealed, revealAt: null };
   }
-  return null;
+  return commit;
 }
 
 export function projectCascade(events: RoomEvent[], seat: Seat, now: number, seed: number): CascadeRoomView {
@@ -176,6 +218,8 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
   let lastWindow = window;
   let curA: 0 | 1 | null = null;
   let curB: 0 | 1 | null = null;
+  let curTapA = false;
+  let curTapB = false;
   let beatUntil: number | null = null;
   let needOpen = true;
 
@@ -198,7 +242,8 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     const deadlineR = originR + win;
     const tapA = tapFor(ordered, r, 'a', originR, deadlineR, open.seq);
     const tapB = tapFor(ordered, r, 'b', originR, deadlineR, open.seq);
-    const both = tapA !== null && tapB !== null;
+    const both = Boolean(tapA?.revealed && tapB?.revealed);
+    const anyUnrevealed = Boolean((tapA && !tapA.revealed) || (tapB && !tapB.revealed));
 
     round = r;
     event = ev;
@@ -208,9 +253,11 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     lastWindow = win;
     curA = tapA ? tapA.choice : null;
     curB = tapB ? tapB.choice : null;
+    curTapA = tapA !== null;
+    curTapB = tapB !== null;
     needOpen = false;
 
-    if (!both && now < deadlineR) {
+    if (!both && (now < deadlineR || (anyUnrevealed && now < deadlineR + REVEAL_GRACE_MS))) {
       phase = 'run';
       break;
     }
@@ -238,8 +285,9 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
       break;
     }
 
-    const a = curA;
-    const b = curB;
+    // Only revealed choices score; a commitment never revealed counts as silence.
+    const a = tapA?.revealed ? tapA.choice : null;
+    const b = tapB?.revealed ? tapB.choice : null;
     if (a !== null && b !== null && a === b) {
       agreed = { ...agreed, [ev.category]: agreed[ev.category] + 1 };
       const bold = ev.stakes[a] === 'bold';
@@ -273,7 +321,7 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
       break;
     }
 
-    const nextOpenAt = (both ? Math.max(tapA!.tappedAt, tapB!.tappedAt) : deadlineR) + BEAT_MS;
+    const nextOpenAt = (both ? Math.max(tapA!.tappedAt ?? 0, tapB!.tappedAt ?? 0, tapA!.revealAt ?? 0, tapB!.revealAt ?? 0) : deadlineR + (anyUnrevealed ? REVEAL_GRACE_MS : 0)) + BEAT_MS;
     if (now < nextOpenAt) {
       phase = 'beat';
       beatUntil = nextOpenAt;
@@ -282,7 +330,6 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
   }
 
   const myChoice = seat === 'a' ? curA : curB;
-  const otherChoice = seat === 'a' ? curB : curA;
 
   return {
     phase,
@@ -302,7 +349,7 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     leftMs: phase === 'run' && deadline !== null ? Math.max(0, deadline - now) : 0,
     beatLeftMs: phase === 'beat' && beatUntil !== null ? Math.max(0, beatUntil - now) : 0,
     myTap: phase === 'run' ? myChoice : null,
-    partnerTapped: phase === 'run' ? otherChoice !== null : false,
+    partnerTapped: phase === 'run' ? (seat === 'a' ? curTapB : curTapA) : false,
     lastBeat,
     agreed,
     split,
@@ -313,18 +360,56 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
 }
 
 
-/** Store-side check: open only the projected open round; tap only the live round, first admissible per seat. */
+/**
+ * The reveal this seat owes right now, if any: my secret tap is committed, not
+ * yet revealed, and either the partner has committed too or the deadline has
+ * passed. The component auto-sends it; revealing early would hand the partner
+ * my choice while they can still tap.
+ */
+export function revealDue(events: RoomEvent[], seat: Seat, now: number, seed: number): CascadeSend | null {
+  const view = projectCascade(events, seat, now, seed);
+  if (view.phase !== 'run' || view.myTap === null || view.deadline === null) return null;
+  if (!view.partnerTapped && now <= view.deadline) return null;
+  const ordered = orderedEvents(events);
+  const open = openFor(ordered, view.round);
+  if (!open || view.origin === null) return null;
+  const mine = tapFor(ordered, view.round, seat, view.origin, view.deadline, open.seq);
+  if (!mine || mine.revealed || mine.choice === null || mine.tappedAt === null) return null;
+  return revealSend(seat, view.round, mine.choice, mine.tappedAt);
+}
+
+/**
+ * Store-side check: open only the projected open round; secret tap only the
+ * live round, first admissible per seat; reveal only bound to my committed
+ * secret tap, once both seats committed or the deadline passed. Public move
+ * taps are refused — that was the leak.
+ */
 export function validateCascadeEvent(events: RoomEvent[], candidate: RoomEvent, seed: number): boolean {
-  if (candidate.type !== 'move' || (candidate.seat !== 'a' && candidate.seat !== 'b')) return false;
+  if (candidate.seat !== 'a' && candidate.seat !== 'b') return false;
   const p = objectPayload(candidate.payload);
   if (!p || typeof p.round !== 'number' || !Number.isInteger(p.round) || p.round < 0) return false;
   const view = projectCascade(events, candidate.seat, candidate.at, seed);
-  if (p.kind === 'open') return view.phase === 'open' && view.needOpen && view.round === p.round;
-  if (p.kind !== 'tap' || view.phase !== 'run' || view.round !== p.round || view.myTap !== null) return false;
+  if (p.kind === 'open') {
+    return candidate.type === 'move' && view.phase === 'open' && view.needOpen && view.round === p.round;
+  }
+  if (p.kind !== 'tap' || view.phase !== 'run' || view.round !== p.round) return false;
   if (view.origin === null || view.deadline === null) return false;
-  const ordered = orderedEvents([...events, candidate]);
+  const ordered = orderedEvents(events);
   const open = openFor(ordered, p.round);
   if (!open) return false;
-  const tap = tapFor(ordered, p.round, candidate.seat, view.origin, view.deadline, open.seq);
-  return tap !== null && tap.choice === p.choice && tap.tappedAt === p.tappedAt;
+  if (candidate.type === 'secret') {
+    if (view.myTap !== null) return false;
+    const withCandidate = orderedEvents([...events, candidate]);
+    const tap = tapFor(withCandidate, p.round, candidate.seat, view.origin, view.deadline, open.seq);
+    return tap !== null && tap.choice === p.choice && tap.tappedAt === p.tappedAt && !tap.revealed;
+  }
+  if (candidate.type === 'reveal') {
+    if (p.seat !== candidate.seat) return false;
+    const mine = tapFor(ordered, p.round, candidate.seat, view.origin, view.deadline, open.seq);
+    if (!mine || mine.revealed || mine.choice !== p.choice || mine.tappedAt !== p.tappedAt) return false;
+    const other: Seat = candidate.seat === 'a' ? 'b' : 'a';
+    const theirs = tapFor(ordered, p.round, other, view.origin, view.deadline, open.seq);
+    return theirs !== null || candidate.at > view.deadline;
+  }
+  return false;
 }

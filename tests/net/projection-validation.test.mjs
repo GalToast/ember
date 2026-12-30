@@ -157,5 +157,26 @@ const sends = (seat, list) => list.map((s) => ev(seat, s.type, s.payload));
   check('validate: unknown games keep generic rules', validateGameEvent({ ...room, game: 'unknown' }, 'a', 'state', {}, Date.now()).ok);
 }
 
+// ---- Tower: store stamps roll/seed, client forgery never enters the log -----
+{
+  const t = loopbackTransport();
+  const code = await t.create('tower-async');
+  await t.join(code, 'a', 'dev-a');
+  await t.join(code, 'b', 'dev-b');
+  const A = new RoomClient(t, code, 'a', 'dev-a');
+  check('tower store: init accepted', (await A.send('move', { tower: { by: 'a', ev: { type: 'init', seed: 424242 } } })).ok);
+  const room1 = t.get(code);
+  const initEv = room1.log[room1.log.length - 1].payload.tower.ev;
+  check('tower store: init seed is store-stamped, not client-chosen', initEv.seed !== 424242, initEv);
+  const { replayAsync } = await import('../../src/lib/minigames/tower-async.ts');
+  const { legalPulls } = await import('../../src/lib/minigames/tower-pull.ts');
+  const blk = legalPulls(replayAsync(acceptedRoomLog(room1.log)))[0];
+  const forged = { type: 'pull', blockId: blk.blockId, roll: 0.999999, tremble: 0, charge: 2.5 };
+  check('tower store: pull accepted', (await A.send('move', { tower: { by: 'a', ev: forged } })).ok);
+  const pullEv = t.get(code).log.at(-1).payload.tower.ev;
+  check('tower store: roll is store-stamped, not the forged 0.999999', pullEv.roll !== 0.999999 && pullEv.roll >= 0 && pullEv.roll < 1, pullEv);
+  check('tower store: max charge floors tremble', pullEv.tremble >= 0.18, pullEv);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

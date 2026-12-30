@@ -2,7 +2,7 @@
  * Cascade two-phone projection: rounds, deadlines, beats, and abandon on silence.
  * Pure tests over the room event log; no transport, no timers.
  */
-import { codeSeed, openSend, tapSend, projectCascade } from '../../src/lib/net/games/cascade-room.ts';
+import { codeSeed, openSend, tapSend, revealSend, revealDue, validateCascadeEvent, projectCascade } from '../../src/lib/net/games/cascade-room.ts';
 import { GOAL_CHAIN, START_THREAD, initRun, nextEvent, windowMs } from '../../src/lib/minigames/cascade.ts';
 
 let pass = 0, fail = 0;
@@ -115,6 +115,37 @@ const missOnce = [
 ];
 const vOne = projectCascade(missOnce, 'a', 40000, seed);
 check('a tap on the next round resets the miss streak', vOne.abandoned === false, { abandoned: vOne.abandoned, phase: vOne.phase });
+
+// ---- secret taps: choice never on the partner's wire before reveal -------------------
+check('tapSend is a secret, not a public move', tapSend(0, 0, 1100).type === 'secret');
+const secretTap = (seq, seat, round, choice, tappedAt, at) => ({ seq, seat, type: 'secret', payload: { round, kind: 'tap', choice, tappedAt }, at });
+const redactedTap = (seq, seat, at) => ({ seq, seat, type: 'secret', payload: '[hidden]', at });
+const reveal = (seq, seat, round, choice, tappedAt, at) => ({ seq, seat, type: 'reveal', payload: { seat, round, kind: 'tap', choice, tappedAt }, at });
+// B's phone: A's tap arrives redacted
+const bViewLog = [open(1, 'a', 0, 1000), redactedTap(2, 'a', 1110)];
+let vB = projectCascade(bViewLog, 'b', 1400, seed);
+check('partner secret tap shows tapped, choice hidden', vB.partnerTapped === true && vB.lastBeat === null && vB.phase === 'run', vB);
+// store validation over the full log
+const fullLog = [open(1, 'a', 0, 1000), secretTap(2, 'a', 0, 0, 1100, 1110)];
+check('public move tap is refused by the store', validateCascadeEvent(fullLog, tap(3, 'b', 0, 0, 1150, 1160), seed) === false);
+check('secret tap is accepted by the store', validateCascadeEvent(fullLog, secretTap(3, 'b', 0, 0, 1150, 1160), seed) === true);
+check('early reveal (partner not committed, before deadline) is refused',
+  validateCascadeEvent(fullLog, reveal(3, 'a', 0, 0, 1100, 1200), seed) === false);
+const bothCommitted = [...fullLog, secretTap(3, 'b', 0, 0, 1150, 1160)];
+check('reveal not matching the committed secret is refused',
+  validateCascadeEvent(bothCommitted, reveal(4, 'a', 0, 1, 1100, 1200), seed) === false);
+check('bound reveal after both committed is accepted',
+  validateCascadeEvent(bothCommitted, reveal(4, 'a', 0, 0, 1100, 1200), seed) === true);
+check('revealDue fires only once both committed',
+  revealDue(fullLog, 'a', 1200, seed) === null && revealDue(bothCommitted, 'a', 1200, seed)?.type === 'reveal');
+// both revealed resolves; unrevealed past grace counts as silence
+const bothRevealed = [...bothCommitted, reveal(4, 'a', 0, 0, 1100, 1200), reveal(5, 'b', 0, 0, 1150, 1210)];
+let vRev = projectCascade(bothRevealed, 'b', 1300, seed);
+check('both reveals resolve the beat', vRev.phase === 'beat' && vRev.lastBeat?.matched === true, vRev.lastBeat);
+let vGrace = projectCascade(bothCommitted, 'a', 1000 + windowMs(0) + 100, seed);
+check('committed but unrevealed stays in run during reveal grace', vGrace.phase === 'run', vGrace.phase);
+let vExpired = projectCascade(bothCommitted, 'a', 1000 + windowMs(0) + 2600, seed);
+check('never-revealed taps count as silence after grace', vExpired.lastBeat?.reason === 'silence' && vExpired.lastBeat?.a === null, vExpired.lastBeat);
 
 check('goal chain is 8', GOAL_CHAIN === 8);
 check('thread start is 3', t0 === 3);

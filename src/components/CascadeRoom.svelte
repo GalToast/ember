@@ -6,7 +6,7 @@
    * abandon moment from the store's stamps, so no phone has to tell the other it gave up. The partner's choice
    * stays hidden until the beat.
    */
-  import { codeSeed, openSend, tapSend, projectCascade, type CascadeRoomView } from '../lib/net/games/cascade-room';
+  import { codeSeed, openSend, tapSend, revealDue, projectCascade, type CascadeRoomView } from '../lib/net/games/cascade-room';
   import { GOAL_CHAIN, START_THREAD } from '../lib/minigames/cascade';
   import { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -20,6 +20,7 @@
   let busy = $state(false);
   let nowMs = $state(Date.now());
   let openInFlight = $state<number | null>(null);
+  let revealInFlight = $state<number | null>(null);
   // A round's clock starts at its `open`, so opening is starting the game. Never auto-open before
   // the first sync+pull (the initial empty projection always "needs" round 0, even mid-game) and
   // never while the partner seat is empty: creating a room used to burn the whole run — three
@@ -140,6 +141,22 @@
     openInFlight = round;
     void openRound(round).then((ok) => {
       if (!ok && openInFlight === round) openInFlight = null;
+    });
+  });
+
+  // Taps are secret commitments; publish mine once both seats committed or
+  // the deadline passes (revealDue decides), exactly once per round.
+  $effect(() => {
+    if (!ready || busy) return;
+    const due = revealDue(client.events, seat, nowMs, codeSeed(code));
+    if (!due) return;
+    const round = (due.payload as { round: number }).round;
+    if (revealInFlight === round) return;
+    revealInFlight = round;
+    void act(async () => {
+      await sendOrThrow(due);
+    }).then((ok) => {
+      if (!ok && revealInFlight === round) revealInFlight = null;
     });
   });
 

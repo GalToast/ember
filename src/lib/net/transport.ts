@@ -126,7 +126,8 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       const { validateGameEvent } = await import('./validate.ts');
       const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
       if (!valid.ok) throw new Error(valid.reason);
-      const out = appendAt(room, event.seat, event.type, event.payload, at, senderId);
+      // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
+      const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
       if (!out.ok) throw new Error(out.reason);
       rooms.set(code, out.room);
       save();

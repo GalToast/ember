@@ -23,7 +23,13 @@ import { validateSignalEvent } from './games/signal-room.ts';
 import { validateTradeEvent } from './games/trade-room.ts';
 import type { EventType, Room, RoomEvent, Seat } from './room.ts';
 
-export type Validation = { ok: true } | { ok: false; reason: string };
+/**
+ * `payload` is present when the store must stamp/normalize the event before
+ * append (Tower: the roll and deck seed are the store's, never the client's —
+ * a client-supplied roll is a forged outcome). Callers MUST append the
+ * returned payload instead of the client's when present.
+ */
+export type Validation = { ok: true; payload?: unknown } | { ok: false; reason: string };
 
 const KNOWN = new Set(['signal', 'hot-cold', 'trade', 'blind-draw', 'cascade', 'pulse', 'tower-async']);
 
@@ -63,8 +69,22 @@ export function validateGameEvent(
       if (type !== 'move') break;
       const tower = (payload as { tower?: { by?: unknown; ev?: TowerRoomEvent } } | null)?.tower;
       if (!tower?.ev || tower.by !== seat) break;
-      ok = appendMove(acceptedRoomLog(room.log), seat, tower.ev).ok;
-      break;
+      // Store authority: the collapse roll and the deck seed are stamped here,
+      // never taken from the client. A forged roll:0.999 / tremble:0 /
+      // charge:max summit, or a seed-shopped init/redeal, cannot enter the log.
+      // Charge is a hold-length wager, so it also floors tremble: max charge
+      // needs a long hold, and a long hold cannot be tremble-free.
+      let ev: TowerRoomEvent = tower.ev;
+      if (ev.type === 'pull') {
+        const charge = Math.min(2.5, Math.max(1, Number.isFinite(ev.charge) ? ev.charge! : 1));
+        const tremble = Math.min(1, Math.max(Number.isFinite(ev.tremble) ? ev.tremble! : 0.5, 0.12 * (charge - 1)));
+        ev = { ...ev, roll: Math.random(), tremble, charge };
+      } else if (ev.type === 'init' || ev.type === 'redeal') {
+        ev = { ...ev, seed: Math.floor(Math.random() * 2147483647) };
+      }
+      const out = appendMove(acceptedRoomLog(room.log), seat, ev);
+      if (!out.ok) break;
+      return { ok: true, payload: { tower: { by: seat, ev } } };
     }
   }
   return ok ? { ok: true } : { ok: false, reason: `not a legal ${room.game} move for seat ${seat} right now` };

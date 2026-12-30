@@ -411,16 +411,17 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { deleted: true, code });
     }
 
-    // GET /room/:code/export?seat=a with the seat token -> everything the store holds
-    // for this room, unredacted (it is the couple's own record), token hashes excluded.
+    // GET /room/:code/export?seat=a with the seat token -> this seat's record of the room.
+    // Redacted for the requesting seat exactly like every other view: export is not a
+    // side door around viewFor, or either seat could pull the partner's unrevealed
+    // Signal target / Trade ranking / Blind Draw shape before the reveal.
     if (req.method === 'GET' && parts[2] === 'export') {
       // Export is token-gated; throttle attempts so the token can't be guessed online.
       if (rateLimited(req)) return json(res, 429, { error: 'rate limited — try again in a minute' });
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
-      const { seatTokenHashes, reSeatTokens, subscriptions: _s, ...mine } = room;
-      return json(res, 200, { exportedAt: new Date().toISOString(), room: mine });
+      return json(res, 200, { exportedAt: new Date().toISOString(), room: redactFor(room, seat) });
     }
 
     // POST /room/:code/join { seat, senderId, token? } — free seat: issue a token.
@@ -495,7 +496,8 @@ const server = createServer(async (req, res) => {
       const at = Date.now();
       const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
       if (!valid.ok) return json(res, 409, { error: valid.reason, expectedSeq: room.log.length });
-      const out = appendAt(room, event.seat, event.type, event.payload, at, senderId);
+      // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
+      const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
       rooms.set(code, out.room);
       await persist(out.room);

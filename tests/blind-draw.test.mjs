@@ -157,9 +157,10 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('judging sets bandValue', r.bandValue === 0.5);
   // a band survives the retry as 'best'
   r = retry(r);
-  check('retry returns to copy', r.phase === 'copy' && r.a !== null && r.b === null && r.attempt === 1);
-  // set up a new copy with a better band
+  check('retry deals a new shape (revealed line cannot be re-copied)', r.phase === 'draw' && r.a === null && r.b === null && r.attempt === 1);
+  // drawer draws a fresh shape, then a new copy with a better band
   const betterCopy = line();
+  r = submitDraw(r, line());
   r = { ...r, phase: 'copy' };
   r = submitCopy(r, betterCopy);
   // after second judge, best should be the better band value
@@ -174,8 +175,8 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
   const first = r.score;
   r = retry(r);
-  check('one retry returns to copy with A kept and B erased', r.phase === 'copy' && r.a !== null && r.b === null && r.attempt === 1);
-  const better = { ...r, phase: 'copy' };
+  check('one retry returns to draw with A erased (no tracing the revealed line)', r.phase === 'draw' && r.a === null && r.b === null && r.attempt === 1);
+  const better = { ...submitDraw(r, line()), phase: 'copy' };
   const r2 = submitCopy(better, line());
   check('the retry keeps the better of the two', r2.best === 1, { first, best: r2.best });
   check('a second retry is refused', retry({ ...r2, attempt: 1 }).phase === 'judge');
@@ -222,7 +223,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   d = submitCopy(d, line());
   const retried = retry(d);
   check('a retry does not refund the spent glimpses', retried.glimpsesLeft === 0 && retried.glimpsesUsed === GLIMPSES, { left: retried.glimpsesLeft, used: retried.glimpsesUsed });
-  check('the retried attempt plays blind with what is left', retried.phase === 'copy' && retried.flashMs === 0 && retried.attempt === 1 && retried.b === null);
+  check('the retried attempt redraws blind with what is left', retried.phase === 'draw' && retried.flashMs === 0 && retried.attempt === 1 && retried.b === null && retried.a === null);
 }
 
 // ---- rendering helpers -------------------------------------------------------------------
@@ -314,6 +315,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('an honest top band banks two points', rt.scores[0] === 2 && rt.bandCapped === false, rt.scores);
   rt = retry(rt);
   check('the retry keeps the spent glimpse supply, no refund', rt.glimpsesLeft === 0 && rt.glimpsesUsed === 3 && rt.attempt === 1, { left: rt.glimpsesLeft, used: rt.glimpsesUsed });
+  rt = { ...submitDraw(rt, line()), phase: 'copy' };
   rt = submitCopy(rt, strokeAt());
   rt = judgeCopy(rt, 'not it');
   check('a retried shape keeps its best judged band', rt.scores[0] === 2, rt.scores);
