@@ -20,6 +20,7 @@
   // under quota/saveData guards (see lib/pwa/prefetch.svelte.ts). Opening Advanced is
   // explicit intent for the full matrix counts, so HeatMatrix loads everything on open.
   import { NEGOTIATION_GATE, type Card, type HeatLevel } from '../lib/schema';
+  import { setupZeroCards, setupSafewordRequired } from '../lib/setup-pool';
 
   let {
     names = $bindable(),
@@ -138,21 +139,23 @@
   // unloaded deck is unknown, not empty - saveData may skip the mount
   // load) and no eligible custom card rescues the pool. The lifecycle
   // re-checks the real pool after loading, before anything is cleared.
-  const zeroCards = $derived.by(() => {
-    if (decks.length === 0 || decks.includes('custom')) return false;
-    const loaded = $decksStore;
-    if (!decks.every((id) => loaded[id])) return false;
-    const retired = new Set(load().retired);
-    const struck = new Set(strikeOut);
-    const eligible = (c: Card) => c.level <= heatCeiling && !retired.has(c.id) && !c.tags?.some((t) => struck.has(t));
-    return !decks.some((id) => loaded[id]?.cards.some(eligible)) && !loadCustom().some(eligible);
-  });
+  // fix200 #9: pool math lives in lib/setup-pool — the pool is selected
+  // decks + custom cards (what draw() deals from), in both directions.
+  const poolInput = $derived.by(() => ({
+    decks: [...decks],
+    loaded: $decksStore,
+    custom: loadCustom(),
+    heatCeiling,
+    retired: load().retired,
+    strikeOut: [...strikeOut],
+  }));
+  const zeroCards = $derived(setupZeroCards(poolInput));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0 && (!adultSelected || adultConsent) && !zeroCards && !starting);
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
-  const safewordRequired = $derived.by(() => heatCeiling >= NEGOTIATION_GATE && decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.level >= NEGOTIATION_GATE && c.level <= heatCeiling)));
+  const safewordRequired = $derived(setupSafewordRequired(poolInput, NEGOTIATION_GATE));
   const poolHasTags = $derived(decks.some((id) => $decksStore[id]?.cards.some((c: Card) => c.tags?.length)));
   // APK surfaces have no Web Push (Capacitor WebView, no FCM bridge — #6 verdict 2026-12-16):
   // the honest signal is counted rooms whose stored turn is yours.

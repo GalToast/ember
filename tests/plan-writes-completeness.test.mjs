@@ -28,7 +28,7 @@ function ok(name, cond, detail) {
 
 function baseState(overrides = {}) {
   const night = {
-    mode: 'mixup', decks: ['spark', 'closer', 'slowburn', 'afterdark', 'curious'], cardId: null,
+    mode: 'mixup', decks: ['spark', 'closer', 'slowburn', 'afterdark', 'curious'], cardId: null, adultConsent: true,
     count: 0, skips: 6, seen: [], loveCounts: {}, drawIndex: 0, lastBombIndex: -99, safeword: '',
     landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'b', state: 'held' },
     ...(overrides.night || {}),
@@ -124,7 +124,8 @@ async function main() {
   // Award cap: GAME_AWARD reads awardsDealt from the night App hands back, so
   // the tally + stamp must mirror or the cap never engages (farmable awards).
   {
-    const closer = { type: 'closer', game: 'cascade', stage: 'run', round: { secondsLeft: 60, rally: 0 }, needsReveal: false, returnTo: { type: 'setup' } };
+    // fix200 #5: a legitimate award round was opened from live play (returnTo play)
+    const closer = { type: 'closer', game: 'cascade', stage: 'run', round: { secondsLeft: 60, rally: 0 }, needsReveal: false, returnTo: { type: 'play', card: { id: 'spark-001', deck: 'spark', type: 'truth', level: 1, text: 'x' }, soft: false, landing: false } };
     const prev = baseState({ screen: closer, night: { drawIndex: 1, count: 1, awardsDealt: 1, lastAwardCardId: 'old-1' } });
     const next = reducer(prev, { type: 'GAME_AWARD' });
     const plan = planWrites(next, prev, { cardId: undefined, mode: prev.night.mode, heatCeiling: 6, decks: prev.night.decks });

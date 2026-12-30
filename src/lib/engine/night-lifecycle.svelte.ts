@@ -270,6 +270,15 @@ export function createNightLifecycle(host: NightHost) {
       const n = loadNight();
       if (!n) return;
       const savedDecks = n.decks?.length ? [...n.decks] : host.decks;
+      // fix200 #6: while resume-consent renewal is pending, Setup's safety
+      // rails (safeword / heat ceiling / strike-outs) are editable — those
+      // edits are the couple tightening boundaries before re-entering. The
+      // second resume() tap used to overwrite all three from the stored
+      // night, silently discarding the edits. Capture them before any
+      // stored-value assignment and re-apply them below.
+      const renewalEdits = host.resumeConsentPending
+        ? { safeword: host.safeword, heatCeiling: host.heatCeiling, strikeOut: [...host.strikeOut] }
+        : null;
       // Adult nights written before the consent field (or with an explicit false) must
       // renew mutual opt-in before any adult card is rendered again.
       if (hasAdultDeck(savedDecks) && !n.adultConsent) {
@@ -277,6 +286,9 @@ export function createNightLifecycle(host: NightHost) {
         host.decks = savedDecks;
         host.safeword = n.safeword || '';
         host.heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
+        // Seed the strike chips from the saved night too, so renewal edits
+        // start from tonight's real boundaries (fix200 #6).
+        if (!host.resumeConsentPending) host.strikeOut = [...(n.strikeOut ?? [])];
         if (!host.resumeConsentPending || !host.adultConsent) {
           host.resumeConsentPending = true;
           host.adultConsent = false;
@@ -315,6 +327,14 @@ export function createNightLifecycle(host: NightHost) {
       // copied App's empty array over them and a resume silently un-struck them.
       host.strikeOut = n.strikeOut ?? [];
       night.strikeOut = n.strikeOut ?? [];
+      if (renewalEdits) {
+        host.safeword = renewalEdits.safeword;
+        host.heatCeiling = renewalEdits.heatCeiling;
+        host.strikeOut = [...renewalEdits.strikeOut];
+        night.safeword = renewalEdits.safeword;
+        night.heatCeiling = renewalEdits.heatCeiling;
+        night.strikeOut = [...renewalEdits.strikeOut];
+      }
       host.landing = n.landing || false;
       dispatch({
         type: 'RESUME',

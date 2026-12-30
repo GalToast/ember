@@ -337,7 +337,16 @@ export function reducer(state: State, event: Event): State {
       event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN' ||
       // PTP_NEXT while held would re-roll the private draw until a sub-gate
       // card dealt - the hold must be answered, not evaded.
-      event.type === 'PTP_NEXT')
+      event.type === 'PTP_NEXT' ||
+      // fix200 #4: the games topbar stayed live under the gate prompt, and
+      // GAME_AWARD / WHEEL_ACCEPT (and the other game deal/entry events) were
+      // not blocked — a minigame/wheel deal bypassed the safeword hold while
+      // the gated card stayed held. No game entry or game deal while held;
+      // SET_SAFEWORD / GATE_STAY_UNDER / END / GATE_ABANDON still pass.
+      event.type === 'GAME_AWARD' || event.type === 'WHEEL_ACCEPT' ||
+      event.type === 'WHEEL_START' || event.type === 'CLOSER_START' ||
+      event.type === 'SHOOT_START' || event.type === 'SHOOT_ROUND_END' ||
+      event.type === 'PTP_EXIT')
   ) {
     return state;
   }
@@ -593,6 +602,16 @@ export function reducer(state: State, event: Event): State {
       // 2026-12-16, pi-main #8803): max 2 awards per night — the loop stays
       // alive across an evening without letting a 30-second minigame farm it.
       if (state.screen.type !== 'closer' || state.night.drawIndex <= 0) return state;
+      // fix200 #5: a finished/abandoned night must not be resurrected by an
+      // award deal. The closing ritual and the warm landing mean the night
+      // is ending/ended; a round opened from setup/games (returnTo not the
+      // play screen) has no live night to award into — drawIndex>0 there is
+      // the previous night's residue. Adult decks additionally require the
+      // recorded mutual consent, so an award can never deal adult content
+      // into a night that never opted in.
+      if (state.screen.closing || state.night.landing) return state;
+      if (state.screen.returnTo && state.screen.returnTo.type !== 'play') return state;
+      if (hasAdultDeck(state.night.decks) && !state.night.adultConsent) return state;
       const awards = typeof state.night.awardsDealt === 'number' ? state.night.awardsDealt : 0;
       if (awards >= 2) return state;
       // count increments at the CALLER (NEXT does the same wrap) — advanceNight

@@ -72,7 +72,10 @@ export function decksForMode(m: Mode): DeckId[] {
 export const DECK_META: Record<Exclude<DeckId, 'custom'>, { name: string; adult: boolean; cards: number }> = {
   spark: { name: 'Spark', adult: false, cards: 100 },
   closer: { name: 'Closer', adult: false, cards: 100 },
-  slowburn: { name: 'Slow Burn', adult: false, cards: 100 },
+  // fix200 #1: content/decks/slowburn.json is adult:true; DECK_META said false, so
+  // Setup/Browse dealt/browsed it with no mutual-consent gate. Meta follows content
+  // (consent-gated is the safe direction; lint-decks now pins adult sync too).
+  slowburn: { name: 'Slow Burn', adult: true, cards: 100 },
   afterdark: { name: 'After Dark', adult: true, cards: 150 },
   curious: { name: 'Curious', adult: true, cards: 150 },
   inferno: { name: 'Inferno', adult: true, cards: 200 },

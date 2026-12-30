@@ -1207,7 +1207,8 @@
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette at counter stance, male behind with chin near her shoulder (head group transform-origin neck (155,45)); @keyframes shoulder-kisses: 0%/100% lips 10 units from shoulder, 20% translateX(-8 units) first kiss lands, 35% lift, 45% second kiss lower on blade, 60% lift, 70% third kiss at spine-top, 85% head rests chin-down (rotate(8deg)), 100% reset; 3.6s, ease-in-out, seamless.",
       "tags": [
-        "hands-mouth-only"
+        "hands-mouth-only",
+        "outside-bedroom"
       ]
     },
     {

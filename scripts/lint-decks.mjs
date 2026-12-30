@@ -193,10 +193,15 @@ if (!onlyDeck && !process.env.EMBER_DECKS_DIR) {
   const src = readFileSync('src/lib/game.svelte.ts', 'utf8');
   const metaBlock = src.match(/DECK_META[^=]*=\s*\{([\s\S]*?)\};/)?.[1] ?? '';
   const meta = Object.fromEntries([...metaBlock.matchAll(/(\w+):\s*\{[^}]*cards:\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  // fix200 #1: adult flag must sync too — slowburn content adult:true vs meta
+  // adult:false bypassed the mutual-consent/Browse gates entirely.
+  const metaAdult = Object.fromEntries([...metaBlock.matchAll(/(\w+):\s*\{[^}]*adult:\s*(true|false)/g)].map((m) => [m[1], m[2] === 'true']));
   for (const f of readdirSync(DECKS_DIR).filter((x) => x.endsWith('.json')).sort()) {
     const id = f.replace(/\.json$/, '');
-    const onDisk = JSON.parse(readFileSync(join(DECKS_DIR, f), 'utf8')).cards?.length ?? 0;
+    const deck = JSON.parse(readFileSync(join(DECKS_DIR, f), 'utf8'));
+    const onDisk = deck.cards?.length ?? 0;
     if (meta[id] !== onDisk) { console.error(`DECK_META ${id}: cards=${meta[id]} but disk has ${onDisk}`); errors++; }
+    if (metaAdult[id] !== Boolean(deck.adult)) { console.error(`DECK_META ${id}: adult=${metaAdult[id]} but content adult=${Boolean(deck.adult)}`); errors++; }
   }
 }
 

@@ -225,8 +225,8 @@ async function main() {
   const closerChip = page.getByTestId('matrix-row-closer');
   const infernoChip = page.getByTestId('matrix-row-inferno');
 
-  // Default chill selection (probe-verified 2026-12-15): spark/closer/slowburn ON,
-  // curious/afterdark/inferno/extreme OFF. (Previous draft assumed spark/closer off.)
+  // Default selection (fix200 #1): spark/closer ON; slowburn is adult:true in
+  // content and now gated like curious/afterdark/inferno/extreme (OFF by default).
   check('spark row starts pressed (no off)', (await sparkChip.getAttribute('aria-pressed')) === 'true' && !(await sparkChip.getAttribute('class')).includes('off'));
   check('closer row starts pressed (no off)', (await closerChip.getAttribute('aria-pressed')) === 'true' && !(await closerChip.getAttribute('class')).includes('off'));
   check('inferno row starts off (adult deck, unselected)', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
@@ -264,14 +264,14 @@ async function main() {
 
   // ---- 6. Eligible-count is consistent with slider position -------------------
   // With default chill decks restored (§5), edge 10 awakes every selected card:
-  // spark+closer+slowburn = 300. Edge 1 awakes only level-1 cards (settled value
+  // spark+closer = 200 (Slow Burn adult-gated out of the default, fix200 #1). Edge 1 awakes only level-1 cards (settled value
   // measured 90 in the failing run — assert strictly-between, not a magic number).
   await track.focus();
   await page.keyboard.press('End');
   await waitEdge(10);
-  await waitCount(300);
+  await waitCount(200);
   const awakeAt10 = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
-  check('eligible-count at edge 10 = all selected cards (300)', (await getAriaNow()) === 10 && awakeAt10 === 300, `edge=${await getAriaNow()} awake=${awakeAt10}`);
+  check('eligible-count at edge 10 = all selected cards (200)', (await getAriaNow()) === 10 && awakeAt10 === 200, `edge=${await getAriaNow()} awake=${awakeAt10}`);
   await track.focus();
   await page.keyboard.press('Home');
   await waitEdge(1);

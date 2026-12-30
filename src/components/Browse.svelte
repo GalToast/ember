@@ -37,11 +37,20 @@
   // one-time on mount: if cards have been retired, open on the most recent one
   // (review-your-retires: restore or confirm, without hunting for it)
   let initialized = false;
+  // fix200 #8: the retire-review jump is a MOUNT decision only. A custom
+  // last-retired id never resolves in decksStore, so `initialized` stayed
+  // false — then retiring any card in Browse re-ran this effect, jumped to
+  // that card and set showBeyond=true, revealing above-heat cards with no
+  // deliberate reveal tap. Unknown/custom ids settle initialization at
+  // once, and any user interaction (pick/nav/retire) closes the window.
+  let interacted = false;
   $effect(() => {
     if (initialized) return;
+    if (interacted) { initialized = true; return; }
     const rid = retired[retired.length - 1];
     if (!rid) { initialized = true; return; }
     const d = rid.split('-')[0] as DeckId;
+    if (!(ALL_DECKS as string[]).includes(d)) { initialized = true; return; }
     // Reactive registry (#24): reading $decksStore re-runs this effect when the
     // deck chunk lands; until then the findIndex misses and we simply wait.
     const i = $decksStore[d]?.cards.findIndex((c) => c.id === rid) ?? -1;
@@ -81,6 +90,7 @@
   const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: undefined } : card);
 
   function pickDeck(id: DeckId) {
+    interacted = true;
     deck = id;
     index = 0;
     soft = false;
@@ -104,12 +114,13 @@
     cardEl?.focus();
   }
   // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
-  function next() { if (!cards.length) return; const wrap = safeIndex >= cards.length - 1; index = wrap ? 0 : safeIndex + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
-  function prev() { if (!cards.length) return; const wrap = safeIndex <= 0; index = wrap ? cards.length - 1 : safeIndex - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
+  function next() { interacted = true; if (!cards.length) return; const wrap = safeIndex >= cards.length - 1; index = wrap ? 0 : safeIndex + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
+  function prev() { interacted = true; if (!cards.length) return; const wrap = safeIndex <= 0; index = wrap ? cards.length - 1 : safeIndex - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   onDestroy(clearUndo); // never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
+    interacted = true;
     if (!card) return;
     if (isRetired) { onUnretire?.(card.id); clearUndo(); }
     else {

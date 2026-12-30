@@ -58,6 +58,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/wheel.test.mjs'],
   ['tests/command-reducer.test.mjs'],
   ['tests/d2-award.test.mjs'],
+  [...STRIP, 'tests/fix200-lane-a.test.mjs'],
   ['tests/machine-reducer-parity.test.mjs'],
   ['tests/reducer-safeword.test.mjs'],
   ['tests/engine-persistence-100.test.mjs'],

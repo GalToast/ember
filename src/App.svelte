@@ -71,7 +71,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if (names.a || names.b) save({ ...persisted, names });
   });
   let mode = $state<Mode>('mixup');
-  // FIRST LOAD preselects the Mixup vibe's NON-ADULT decks only (spark/closer/slowburn).
+  // FIRST LOAD preselects the Mixup vibe's NON-ADULT decks only (spark/closer;
+  // Slow Burn is adult:true in content and gated like the other adult decks).
   // Audit 2026-12-14 Tier-1 #4: the old default (`ALL_DECKS` minus inferno/extreme/mindfuck)
   // included afterdark + curious — 18+ decks preselected on first load, so consent was
   // one checkbox on top of default adult content. Adult decks now come in only via an
@@ -974,7 +975,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="icon-btn" onclick={goFullscreen} title="fullscreen for the TV" aria-label="Fullscreen"><Icon name="expand" /><span class="ib-lbl">TV</span></button>
         <button class="icon-btn" onclick={togglePause} title={paused ? 'resume the night' : 'pause the night'} data-testid="pause" aria-label={paused ? 'Resume' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={17} /><span class="ib-lbl">{paused ? 'play' : 'pause'}</span></button>
         <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound off' : 'sound on'} data-testid="mute" aria-label={isMuted() ? 'Sound on' : 'Sound off'}><Icon name={isMuted() ? 'volume-x' : 'volume'} size={17} /><span class="ib-lbl">{isMuted() ? 'unmute' : 'mute'}</span></button>
-        {#if !landing && !commanding && !retiredUndo}
+        {#if !landing && !commanding && !retiredUndo && !gateCardNow}
           <button class="icon-btn" onclick={() => { gamesFrom = 'play'; screen = 'games'; }} data-testid="games-open" title="play a game instead of a card" aria-label="Play a game"><Icon name="challenge" size={17} /><span class="ib-lbl">games</span></button>
         {/if}
       </span>

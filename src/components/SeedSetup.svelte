@@ -32,9 +32,13 @@
   /** who just sealed — `holder` flips to 'b' on the handoff screen, so the copy
    *  must remember the author or it credits the wrong partner. */
   let sealedBy = $state<'a' | 'b'>('a');
-  // intentional mount-time copy: the setup flow edits a local copy, `existing` is the persisted snapshot
-  // svelte-ignore state_referenced_locally -- intentional mount-time editing copy of the persisted seeds
-  const seeds = $state<Seed[]>([...existing]);
+  // fix200 #7: only wishes sealed in THIS flow carry into tonight. Seeding
+  // from `existing` meant a stale partner wish survived "Just one tonight" /
+  // B's "Not tonight" and was dealt unreconfirmed. `existing` stays a prop
+  // (the caller owns persistence; cancelling at A's step via onClose leaves
+  // it untouched), but it is never silently re-planted here.
+  void existing;
+  const seeds = $state<Seed[]>([]);
 
   const holder = $derived(step === 'a' ? 'a' : 'b');
   const holderName = $derived(holder === 'a' ? (names.a || 'you') : (names.b || 'you'));

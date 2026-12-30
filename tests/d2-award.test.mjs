@@ -34,6 +34,7 @@ function makeState({ awardsDealt, drawIndex = 1, screenType = 'closer' } = {}) {
     night: {
       mode: 'mixup',
       decks: ['spark', 'closer', 'slowburn', 'afterdark', 'curious'],
+      adultConsent: true, // fix200 #5: award into adult decks requires recorded consent
       cardId: card.id,
       count: 1,
       skips: 6,
