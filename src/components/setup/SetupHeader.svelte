@@ -279,8 +279,10 @@
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
     align-self: flex-start; padding: 1px 5px; border-radius: 6px;
     background: #efe3cc; }
-  .plabel.p1 { color: color-mix(in srgb, var(--p1) 55%, var(--ink)); }
-  .plabel.p2 { color: color-mix(in srgb, var(--p2) 55%, var(--ink)); justify-content: flex-end; align-self: flex-end; }
+  /* 2026-12-30 ruling (muse-vm 8108): bright labels win — player labels carry the full
+     --p1/--p2 token, not a muted 55% mix. The page-colour plate (P0 6308) is untouched. */
+  .plabel.p1 { color: var(--p1); }
+  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }

@@ -180,6 +180,13 @@
     background: var(--glass); overflow: hidden;
   }
   .prog + .pos { margin-left: 10px; }
+  /* 2026-12-30 ruling (muse-vm 8108): a11y wins fontscale. At narrow widths the decorative
+     progress bar yields its space so the title is never elided (it wraps instead); the count
+     readout stays. Wide-screen behaviour is unchanged. */
+  @media (max-width: 420px) {
+    .prog { display: none; }
+    .brand { white-space: normal; }
+  }
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
   .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }
