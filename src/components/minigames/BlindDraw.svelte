@@ -210,6 +210,7 @@
     <p class="mg-hint">One stroke, big enough to copy. Lift your finger and it locks.</p>
     <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -- keyboard pen: focus + arrows are the point (#31) -->
     <svg
       class="canvas"
       viewBox="0 0 100 100"
@@ -251,6 +252,7 @@
     <div class="canvas-wrap">
       <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -- keyboard pen: focus + arrows are the point (#31) -->
       <svg
         class="canvas copy"
         viewBox="0 0 100 100"

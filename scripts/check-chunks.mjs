@@ -61,10 +61,9 @@ export const BUDGETS = {
   // light tracking, Fred): measured 223,295B.
   // Ratcheted 2026-12-30 for 5 polish passes + sound design combined:
   // measured 224,215B index.
-  // Ratcheted 2026-12-30 for 100-bug lane G UI/a11y fixes (unified Back
-  // routing, card-art modal guard, wake-lock ownership, safety rails always
-  // reachable): measured 225,901B index.
-  indexBytesMax: 227_000,
+  // Ratcheted 2026-12-30 for the merged 100-bug fix (all 8 lanes: engine,
+  // room games, UI/a11y, storage, local games): measured 232,137B index.
+  indexBytesMax: 233_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

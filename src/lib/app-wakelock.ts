@@ -20,7 +20,7 @@ export function createWakeLockController() {
         if (!wanted) { try { await s.release(); } catch { /* already released */ } return; }
         lock = s;
         s.addEventListener?.('release', () => { if (lock === s) lock = null; });
-      } catch { /* unsupported/denied — screen may sleep, night unaffected */ }
+      } catch { /* benign: wake lock unsupported/denied — screen may sleep, night unaffected */ }
       finally { pending = null; }
     })();
     return pending;
