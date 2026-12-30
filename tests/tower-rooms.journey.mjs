@@ -8,13 +8,13 @@
  * seq + catchUp pulls are the wire; the UI only ever replays. Needs a
  * room-bound build (VITE_ROOMS_URL) + live store:
  *   VITE_ROOMS_URL=http://127.0.0.1:8891 node node_modules/vite/bin/vite.js build
- *   BASE=http://127.0.0.1:5223 node tests/tower-rooms.journey.mjs
+ *   BASE=http://127.0.0.1:4173 node tests/tower-rooms.journey.mjs
  */
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
-const BASE = process.env.BASE || 'http://127.0.0.1:5223';
+const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 
 let pass = 0, fail = 0;

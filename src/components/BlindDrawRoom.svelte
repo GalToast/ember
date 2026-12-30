@@ -20,7 +20,7 @@
   import type { Point, Stroke } from '../lib/minigames/blind-draw';
   import { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
-  import { syncRoomTurn } from '../lib/net/session';
+  import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
   import EmberThread from './EmberThread.svelte';
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
@@ -32,28 +32,44 @@
   let busy = $state(false);
   let kdrawing = $state(false);
   let kcrosshair: Point = $state({ x: 0.5, y: 0.5 });
+  let gone = $state(false);
+  let resyncCue = $state('');
+  let cueTimer: ReturnType<typeof setTimeout> | null = null;
+  let partnerLastAt = $state(0);
+  const clearCueTimer = () => { if (cueTimer) { clearTimeout(cueTimer); cueTimer = null; } };
+  const showCue = (text: string, fade: boolean) => { clearCueTimer(); resyncCue = text; if (fade) cueTimer = setTimeout(() => (resyncCue = ''), 2600); };
+  const relTime = (at: number): string => { const sec = Math.floor((Date.now() - at) / 1000); if (sec < 45) return 'just now'; const m = Math.floor(sec / 60); if (m < 60) return `${m}m ago`; const h = Math.floor(m / 60); return h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`; };
+  const exitRoom = () => { window.dispatchEvent(new Event('ember:room-closed')); onclose(); };
 
-  const refresh = async () => {
-    try {
-      await client.catchUp();
-    } catch (e) {
-      error = String((e as Error).message ?? e);
+  const refresh = async (opts: { cue?: boolean } = {}) => {
+    let fresh: { seat: 'a' | 'b'; at: number }[] = [];
+    try { fresh = await client.catchUp(); } catch { fresh = []; }
+    if (client.lastError) {
+      if (isRoomGoneError(client.lastError)) { gone = true; resyncCue = ''; error = ''; return; }
+      gone = false; error = '';
+      showCue('couldn’t reach the room store — showing last known', false);
       return;
     }
-    // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
-    error = client.lastError ?? '';
+    gone = false; error = '';
+    await syncPartnerLastAt(code, seat, fresh);
+    partnerLastAt = Math.max(0, ...client.events.filter((e) => e.seat !== seat).map((e) => e.at));
     view = project(client.events, seat);
     void syncRoomTurn(code, view.mine, seat);
+    if (opts.cue) showCue('up to date', true);
   };
 
   $effect(() => {
     void refresh();
     const stop = client.listen(() => void refresh());
-    const onFocus = () => void refresh();
+    const onFocus = () => void refresh({ cue: true });
+    const onOnline = () => void refresh({ cue: true });
     window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
     return () => {
       stop();
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
+      clearCueTimer();
     };
   });
 
@@ -157,12 +173,22 @@
 
 <div class="bdroom" data-testid="blind-draw-room" data-phase={view.phase} data-round={view.roundIndex}>
   <header class="top">
-    <button class="exit" type="button" data-testid="blind-draw-room-exit" onclick={onclose}>Back</button>
+    <button class="exit" type="button" data-testid="blind-draw-room-exit" onclick={exitRoom}>Back</button>
     <span class="code" data-testid="blind-draw-room-code">{code}</span>
     <span class="meta">{view.done ? 'the run' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="blind-draw-room" energy={view.phase === 'judge' ? 0.5 : 0.75} />
+
+  {#if gone}
+    <div class="gone-panel" data-testid="blind-draw-room-gone" role="alert">
+      <p class="gone-title">This room ended</p>
+      <p class="gone-line">It may have been deleted, expired, or never existed on the store. Both phones are locked out of it now.</p>
+      <button class="primary" type="button" data-testid="blind-draw-room-gone-back" onclick={exitRoom}>Back to my rooms</button>
+    </div>
+  {:else}
+    {#if partnerLastAt > 0}<p class="presence" data-testid="blind-draw-room-presence">partner last active {relTime(partnerLastAt)}</p>{/if}
+    {#if resyncCue}<p class="resync-cue" role="status" aria-live="polite" data-testid="blind-draw-room-resync">{resyncCue}</p>{/if}
 
   <p class="who" data-testid="blind-draw-room-who">
     {roleLine(view)}
@@ -225,6 +251,7 @@
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="blind-draw-room-error">{error}</p>{/if}
+  {/if}
 </div>
 
 <style>
@@ -252,4 +279,9 @@
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
+  .gone-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; text-align: center; border: 1px dashed var(--edge-strong); border-radius: 16px; }
+  .gone-title { margin: 0; font-size: 18px; font-weight: 800; }
+  .gone-line { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 38ch; }
+  .resync-cue { margin: 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
+  .presence { margin: 2px 0 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
 </style>
