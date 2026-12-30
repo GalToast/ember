@@ -22,7 +22,9 @@ const baselinePath = resolve(scriptDir, 'type-check-baseline.json');
 const update = process.argv.includes('--update-baseline');
 const injectProbe = process.argv.includes('--inject-probe');
 
-const svelteCheckBin = resolve(root, 'node_modules', 'svelte-check', 'bin', 'svelte-check');
+// EMBER_SVELTE_CHECK_BIN: test seam for crash fixtures (tests/type-check-gate).
+const svelteCheckBin = process.env.EMBER_SVELTE_CHECK_BIN
+  || resolve(root, 'node_modules', 'svelte-check', 'bin', 'svelte-check');
 const args = [
   svelteCheckBin,
   '--tsconfig', 'tsconfig.json',
@@ -66,9 +68,23 @@ for (const line of String(run.stdout || '').split(/\r?\n/)) {
   }
 }
 
-if (diagnostics.length === 0 && run.status !== 0) {
-  console.error('[check-types] svelte-check failed but no machine diagnostics were parsed:');
-  console.error(output.trim().slice(0, 8000));
+// #88: a checker that crashes PARTWAY emits some diagnostics and exits
+// non-zero; the old guard only failed when ZERO diagnostics parsed, so a
+// crash after the baseline-known errors passed as a clean gate. Require
+// svelte-check's own completion record (`<ts> COMPLETED n FILES e ERRORS
+// ...`) and require its error count to match what we parsed.
+const completed = String(run.stdout || '').match(/COMPLETED\s+(\d+)\s+FILES\s+(\d+)\s+ERRORS\s+(\d+)\s+WARNINGS/);
+if (!completed) {
+  console.error(`[check-types] svelte-check did not complete (exit ${run.status}, ${diagnostics.length} diagnostic(s) parsed, no COMPLETED record) — treating partial output as failure:`);
+  console.error(output.trim().slice(-8000));
+  process.exit(1);
+}
+if (Number(completed[2]) !== diagnostics.length) {
+  console.error(`[check-types] svelte-check reported ${completed[2]} ERRORS but ${diagnostics.length} diagnostic(s) parsed — output was truncated or unparseable, refusing to gate on it.`);
+  process.exit(1);
+}
+if (Number(completed[1]) === 0) {
+  console.error('[check-types] svelte-check completed over 0 FILES — tsconfig/workspace resolution broke, refusing a vacuous pass.');
   process.exit(1);
 }
 

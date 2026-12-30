@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package com.fredcouples.ember;
 
 import static org.junit.Assert.*;
 

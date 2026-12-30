@@ -77,7 +77,14 @@ if (args.includes('--check')) {
     console.error(`FAIL journey suite drift: ${all.length} on disk vs ${registered} in docs/counts-registry.json — regenerate with \`node scripts/count-registry.mjs\``);
     process.exit(1);
   }
-  console.log(`ok   journey suites match registry (${all.length})`);
+  // tests/net journeys run under rooms-qa (discovered there, #84); assert
+  // the directory is non-empty so a moved/renamed suite can't vanish.
+  const netJourneys = readdirSync('tests/net').filter((f) => f.endsWith('.journey.mjs'));
+  if (netJourneys.length === 0) {
+    console.error('FAIL no tests/net/*.journey.mjs found — rooms-qa would run nothing');
+    process.exit(1);
+  }
+  console.log(`ok   journey suites match registry (${all.length}) + ${netJourneys.length} net journeys via rooms-qa discovery`);
   process.exit(0);
 }
 

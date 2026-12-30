@@ -29,8 +29,9 @@ permissions:
 jobs:
   gates:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-node-ci
       - name: disk floor (warn-only in CI; hard gate is local preflight:disk)
         run: node scripts/disk-floor.mjs --warn-only
@@ -47,13 +48,14 @@ jobs:
 
   journeys:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     # 2026-12-16: four deterministic shards in parallel (see scripts/run-journeys.mjs --shard)
     strategy:
       fail-fast: true
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-node-ci
       - uses: ./.github/actions/playwright-chromium
       # Same contract as the rooms job below (and the deploy workflow): the two-phone
@@ -88,8 +90,9 @@ jobs:
 
   art-journeys:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-node-ci
         with:
           node-version: 24
@@ -142,8 +145,9 @@ jobs:
     # Without all three the app falls back to loopback, every browser context gets its own private room table,
     # and the journeys "pass" while testing nothing about the wire. qa:rooms refuses to run unless a store answers.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-node-ci
         with:
           node-version: 24
@@ -187,3 +191,38 @@ jobs:
           BASE: http://127.0.0.1:4173
           ROOMS_URL: http://127.0.0.1:8891
         run: npm run qa:rooms
+
+  android:
+    # #91: no workflow ever ran gradlew, and the instrumented test asserted
+    # the Capacitor template package (com.getcapacitor.app) instead of
+    # com.fredcouples.ember — Android could break on master unnoticed.
+    # Unit tests + debug assemble + instrumented test on an emulator.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-node-ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build web bundle + cap sync (APK assets must exist to assemble)
+        run: |
+          npm run build:apk
+          npx cap sync android
+          node scripts/verify-apk.mjs --staging
+      - name: Gradle unit tests + assemble debug + compile instrumented tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instrumented tests on emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          working-directory: ./android
+          script: ./gradlew connectedDebugAndroidTest

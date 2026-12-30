@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package com.fredcouples.ember;
 
 import static org.junit.Assert.*;
 
@@ -21,6 +21,9 @@ public class ExampleInstrumentedTest {
         // Context of the app under test.
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertEquals("com.getcapacitor.app", appContext.getPackageName());
+        // #91: was the Capacitor template's package, so this test
+        // could only ever fail against the real applicationId — and no CI
+        // job ran it to notice.
+        assertEquals("com.fredcouples.ember", appContext.getPackageName());
     }
 }

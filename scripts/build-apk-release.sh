@@ -12,15 +12,18 @@
 #
 # Usage: scripts/build-apk-release.sh [--dry-run] [--out DIR]
 # Env:   JAVA_HOME (honored if already 21+), APK_OUT_DIR (default /c/tmp)
-set -u
+# #89: without -e/pipefail a failed mkdir/cp still fell through to the
+# "APK READY" banner. Fail fast; the copy is verified before READY prints.
+set -euo pipefail
 cd "$(dirname "$0")/.." || exit 9
 ROOT="$(pwd)"
 
 DRY=0; OUT="${APK_OUT_DIR:-/c/tmp}"
-for a in "$@"; do
-  case "$a" in
-    --dry-run) DRY=1 ;;
-    --out) shift; OUT="$1" ;;
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY=1; shift ;;
+    --out) [ $# -ge 2 ] || { echo "FAIL: --out needs a directory" >&2; exit 2; }; OUT="$2"; shift 2 ;;
+    *) echo "FAIL: unknown argument $1" >&2; exit 2 ;;
   esac
 done
 
@@ -39,7 +42,7 @@ pick_java() {
               "/c/Program Files/Java/latest"; do
     [ -n "$cand" ] || continue
     [ -x "$cand/bin/java" ] || continue
-    v=$("$cand/bin/java" -version 2>&1 | head -1 | sed -E 's/.*version "([0-9]+).*/\1/')
+    v=$("$cand/bin/java" -version 2>&1 | head -1 | sed -E 's/.*version "([0-9]+).*/\1/' || true)
     if [ "${v:-0}" -ge 21 ] 2>/dev/null; then echo "$cand"; return 0; fi
   done
   echo ""
@@ -61,7 +64,7 @@ if [ ! -d "$ART_DIR" ]; then
   echo "  NOT to <tmp>/art-local. Without it the APK bundles zero staged frames silently." >&2
   exit 1
 fi
-WEBP_COUNT=$(ls "$ART_DIR"/*.webp 2>/dev/null | wc -l)
+WEBP_COUNT=$(ls "$ART_DIR"/*.webp 2>/dev/null | wc -l || true)
 step "staged art: $WEBP_COUNT webp under $ART_DIR"
 if [ "$WEBP_COUNT" -eq 0 ]; then
   echo "FAIL: 0 staged webp found — refusing to build an art-free APK that looks released." >&2
@@ -105,9 +108,16 @@ if [ "$DRY" = 0 ]; then
   step "signing-verify (release cert identity)"
   node scripts/signing-verify.mjs || { echo "FAIL: signing-verify — APK cert does not match the declared release key" >&2; exit 1; }
   BYTES=$(stat -c%s "$APK" 2>/dev/null || stat -f%z "$APK")
-  SHA=$(sha256sum "$APK" 2>/dev/null | cut -c1-16)
+  SHA=$(sha256sum "$APK" | cut -c1-16)
   DEST="$OUT/ember-apk-release-${HEAD}.apk"
-  cp "$APK" "$DEST"
+  mkdir -p "$OUT" || { echo "FAIL: cannot create output dir $OUT" >&2; exit 1; }
+  cp "$APK" "$DEST" || { echo "FAIL: copy to $DEST failed — no APK delivered" >&2; exit 1; }
+  DEST_BYTES=$(stat -c%s "$DEST" 2>/dev/null || stat -f%z "$DEST")
+  DEST_SHA=$(sha256sum "$DEST" | cut -c1-16)
+  if [ "$DEST_BYTES" != "$BYTES" ] || [ "$DEST_SHA" != "$SHA" ]; then
+    echo "FAIL: copied APK does not match built APK ($DEST_BYTES/$DEST_SHA vs $BYTES/$SHA)" >&2
+    exit 1
+  fi
   echo "APK READY: $DEST ($BYTES bytes, sha256 $SHA…)"
   echo "  sideload: adb -s <serial> install -r $DEST"
 else

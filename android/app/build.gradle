@@ -58,7 +58,11 @@ android {
                     keyAlias keystoreProps['keyAlias']
                     keyPassword keystoreProps['keyPassword']
                 }
-            } else if (project.hasProperty('allowDebugRelease')) {
+            } else if (project.hasProperty('allowDebugRelease')
+                    && project.property('allowDebugRelease').toString().toBoolean()) {
+                // #90: presence alone enabled debug signing, so an explicit
+                // -PallowDebugRelease=false (the safe-looking spelling)
+                // debug-signed the release. The VALUE decides now.
                 logger.warn('WARNING: release build DEBUG-SIGNED (-PallowDebugRelease) — not installable over the real release')
                 signingConfig signingConfigs.debug
             } else {
