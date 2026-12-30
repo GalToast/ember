@@ -100,13 +100,14 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('summit reachable at summitAt placements', s.placements >= 3, `placements=${s.placements} phase=${s.phase}`);
 }
 
-// tremble (v3 hold wager): the tremble multiplier runs 0.1x (steady) .. 6.1x (shaking apart), clamped
+// tremble (v5 hold wager): the multiplier runs 0.4x (steady) .. 2.75x (shaking apart), clamped.
+// v3/v4's 0.1x floor made a minimum hold nearly risk-free (hottest+min-hold summited 98.4%).
 {
   const s0 = initialTower(deck());
   const b = s0.layers[0][0];
   const base = pullRisk(s0, b, 0);
-  ok('steady hands cut risk to 0.1x', Math.abs(effectiveRisk(s0, b, 0, 0) - base * 0.1) < 1e-9, `${effectiveRisk(s0, b, 0, 0)} vs ${base * 0.1}`);
-  ok('shaking apart raises risk to 6.1x', Math.abs(effectiveRisk(s0, b, 0, 1) - Math.min(0.95, base * 6.1)) < 1e-9);
+  ok('steady hands cut risk to 0.4x', Math.abs(effectiveRisk(s0, b, 0, 0) - base * 0.4) < 1e-9, `${effectiveRisk(s0, b, 0, 0)} vs ${base * 0.4}`);
+  ok('shaking apart raises risk to 2.75x', Math.abs(effectiveRisk(s0, b, 0, 1) - Math.min(0.95, base * 2.75)) < 1e-9);
   ok('tremble is monotone', effectiveRisk(s0, b, 0, 0) < effectiveRisk(s0, b, 0, 0.5) && effectiveRisk(s0, b, 0, 0.5) < effectiveRisk(s0, b, 0, 1));
   ok('tremble clamps to [0,1]', effectiveRisk(s0, b, 0, 7) === effectiveRisk(s0, b, 0, 1) && effectiveRisk(s0, b, 0, -3) === effectiveRisk(s0, b, 0, 0));
   // older tuning versions keep the old multiplier (v1/v2 replay integrity)
@@ -151,7 +152,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   const cur = { ...initialTower(deck()), placements: 12 };
   const v1 = { ...initialTower(deck(), undefined, 1), placements: 12 };
   const v2 = { ...initialTower(deck(), undefined, 2), placements: 12 };
-  ok('current TUNING version is 4', TUNING_CURRENT_VERSION === 4 && cur.constsV === 4);
+  ok('current TUNING version is 5', TUNING_CURRENT_VERSION === 5 && cur.constsV === 5);
   ok('v1/v2 keep their old summitAt (24 / 20)', v1.summitAt === 24 && v2.summitAt === 20, `${v1.summitAt}/${v2.summitAt}`);
   ok('current summitAt defaults to 60 points', cur.summitAt === 60 && cur.maxMoves === MAX_MOVES, `${cur.summitAt}/${cur.maxMoves}`);
   ok('v1 keeps the old risk heightGrowth (v2 higher)', pullRisk(v2, b, 3) > pullRisk(v1, b, 3));

@@ -101,6 +101,9 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
       return steady(state, ev.by); // actor spends own token (schema fix: was turn-implicit)
 
     case 'pause':
+      // build only: a crafted pause must not resurrect a finished tower
+      // into 'repair' (appendMove gates this too; replay defends itself)
+      if (state.phase !== 'build') return state;
       return {
         ...state,
         phase: 'repair',
@@ -111,7 +114,12 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
       return resumeBuild(state);
 
     case 'redeal':
-      return initialTower(buildDeckFromSeed(ev.seed));
+      // Terminal only, and the session's tuning survives the redeal: a
+      // unilateral mid-build redeal erased the run in progress, and
+      // initialTower's default silently reset constsV to current (a v2
+      // session replaying at summit 20 jumped to the 60-point tuning).
+      if (state.phase !== 'summit' && state.phase !== 'exhausted') return state;
+      return initialTower(buildDeckFromSeed(ev.seed), undefined, state.constsV);
 
     case 'cool':
       return coolBlock(state, ev.blockId, ev.by);

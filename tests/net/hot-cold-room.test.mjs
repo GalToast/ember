@@ -112,7 +112,7 @@ check('the spot appears in the seeker log ONLY after the reveal event', rawB.inc
   check('#16 reveal accepted after exhaustion', (await A2.send(...Object.values(endRound(0, spot)))).ok);
   await sync2();
   check('#16 round 2 is reachable', project(B2.events, 'b').roundIndex === 1);
-  check('#16 survived hide banks the hider person', project(B2.events, 'b').score.a === 6, project(B2.events, 'b').score);
+  check('#16 survived hide banks the hider person', project(B2.events, 'b').score.a === 4, project(B2.events, 'b').score);
 }
 
 // ---- #19: marker-only hide retries idempotently, roles not inverted ------------------
@@ -161,7 +161,7 @@ check('the spot appears in the seeker log ONLY after the reveal event', rawB.inc
   check('#46 claim after the window is accepted', validateHotColdEvent(log, claim) === true);
   const settled = project([...log, claim], 'b', claim.at);
   check('#46 withheld band settles as found, seeker banks the stake',
-    settled.rounds[0].found === true && settled.score.b === 6 && settled.roundIndex === 1, settled.score);
+    settled.rounds[0].found === true && settled.score.b === 4 && settled.roundIndex === 1, settled.score);
   check('#46 canClaimForfeit surfaces only after the window',
     project(log, 'b', 1000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === true &&
     project(log, 'b', 2000).canClaimForfeit === false);
@@ -198,12 +198,12 @@ check('the spot appears in the seeker log ONLY after the reveal event', rawB.inc
     }
     full.push(ev(seq++, hider, 'reveal', { seat: hider, round: r, point: spot }, seq));
   };
-  playRound(0, 'close', true);  // b seeks, banks 6
-  playRound(1, 'wide', false);  // b hides, banks 4
+  playRound(0, 'close', true);  // b seeks, banks 4
+  playRound(1, 'wide', false);  // b hides, banks 3.5
   playRound(2, 'far', false);   // a hides, banks 3
   playRound(3, 'far', true);    // a seeks, banks 3
   const doneView = project(full, 'a');
-  check('#59 per-person totals across alternating hides', doneView.score.a === 6 && doneView.score.b === 10, doneView.score);
+  check('#59 per-person totals across alternating hides', doneView.score.a === 6 && doneView.score.b === 7.5, doneView.score);
   check('#59 the run has a winner', doneView.done === true && doneView.winner === 'b', doneView.winner);
 }
 

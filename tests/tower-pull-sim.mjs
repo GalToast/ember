@@ -4,6 +4,7 @@
  *
  * Policies (N seeds each):
  *   minhold   the old dominant choice: lowest-heat block, release at the minimum hold (300 ms)
+ *   hottest   hottest block, minimum hold (250 ms) — summited 98.4% under v4
  *   midhold   highest-value block, fixed 800 ms hold
  *   maxhold   highest-value block, hold to the charge cap (1500 ms)
  *   riskaware highest-value block, hold short on hot blocks (heat>=7: 300ms, 4-6: 700ms, 1-3: 1500ms)
@@ -55,6 +56,9 @@ function trembleForHold(heat, heldMs, wobble, rng) {
 }
 
 function chooseBlock(policy, s, legal, blocks) {
+  if (policy === 'hottest') {
+    return legal.reduce((a, b) => (blocks.get(b.blockId).heat > blocks.get(a.blockId).heat ? b : a));
+  }
   if (policy === 'minhold') {
     // the old dominant choice: lowest heat wins
     return legal.reduce((a, b) => (blocks.get(b.blockId).heat < blocks.get(a.blockId).heat ? b : a));
@@ -70,6 +74,7 @@ function chooseBlock(policy, s, legal, blocks) {
 
 function holdFor(policy, heat) {
   if (policy === 'minhold') return 300;
+  if (policy === 'hottest') return 250;
   if (policy === 'maxhold') return MAX_HOLD_MS;
   if (policy === 'midhold') return 800;
   if (heat >= 7) return 300;
@@ -124,7 +129,7 @@ function stats(policy) {
   };
 }
 
-const policies = ['minhold', 'midhold', 'maxhold', 'riskaware'];
+const policies = ['minhold', 'hottest', 'midhold', 'maxhold', 'riskaware'];
 const table = policies.map(stats);
 
 console.log(`Tower Pull sim — N=${N}, goal=${initialTower(deck(1)).summitAt} pts, MAX_MOVES=${MAX_MOVES}, COLLAPSE_LOSS=${COLLAPSE_LOSS}, CHARGE_MAX=${CHARGE_MAX}`);
@@ -152,6 +157,11 @@ if (!b) allOk = false;
 const c = ra.median >= 14 && ra.median <= 24;
 console.log(`(c) riskaware median in 14-24 move band: ${c ? 'YES' : 'NO'} (median=${ra.median})`);
 if (!c) allOk = false;
+
+const hot = table.find((t) => t.policy === 'hottest');
+const d = hot.summitRate < ra.summitRate - 0.05 && hot.summitRate < 0.9;
+console.log(`(d) hottest+min-hold is not the dominant line: ${d ? 'YES' : 'NO'} (hottest summit=${(hot.summitRate * 100).toFixed(1)}% median=${hot.median}; riskaware summit=${(ra.summitRate * 100).toFixed(1)}%)`);
+if (!d) allOk = false;
 
 console.log(`(info) midhold: summit=${(mh.summitRate * 100).toFixed(1)}% median=${mh.median} collapses=${mh.collapses.toFixed(2)} (heat-aware riskaware collapses=${ra.collapses.toFixed(2)})`);
 

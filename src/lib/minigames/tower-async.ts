@@ -10,7 +10,7 @@
  * only from the seat whose turn the replayed state says it is, steady may
  * come from either seat (the partner steadies — that asymmetry is the game),
  * pause from either seat in build, resume from either seat in repair/fallen.
- * A later redeal starts a new deck but CONTINUES the chain (seq never resets),
+ * A redeal after a terminal phase starts a new deck but CONTINUES the chain (seq never resets),
  * so a single log can carry a whole evening.
  */
 import { replay, applyEvent, type TowerRoomEvent } from './tower-room.ts';
@@ -28,7 +28,18 @@ export type AsyncLog = LoggedMove[];
 
 export type AppendResult =
   | { ok: true; log: AsyncLog }
-  | { ok: false; reason: 'seq-gap' | 'wrong-seat' | 'wrong-phase' | 'empty-log' | 'bad-init' | 'illegal-pull'; log: AsyncLog };
+  | { ok: false; reason: 'seq-gap' | 'wrong-seat' | 'wrong-phase' | 'empty-log' | 'bad-init' | 'illegal-pull' | 'no-op' | 'log-full'; log: AsyncLog };
+
+/**
+ * Hard cap on moves in one deal (init/redeal segment). appendMove replays
+ * the whole log to validate, so an unbounded log is O(n^2) work on every
+ * append and every phone that opens it — and pause/resume (or formerly
+ * no-op cools) could grow it forever without a single pull. A real deal
+ * needs at most MAX_MOVES pulls + an admit each + 4 token spends +
+ * pause/resume beats; 160 leaves generous room for check-ins while
+ * bounding replay. A redeal after a terminal phase opens a fresh segment.
+ */
+export const MAX_SEGMENT_MOVES = 160;
 
 /** Replay a whole chain to the current TowerState (empty log = fresh tower). */
 export function replayAsync(log: AsyncLog): TowerState {
@@ -93,9 +104,26 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
       if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
       break; // either seat may cool prep; token spender must match actor
     case 'redeal':
-      break; // either seat, any phase except mid-hold (no holds in async)
+      // either seat, but only once the run is over: mid-build a unilateral
+      // redeal erased the partner's run (and reset the tuning version)
+      if (state.phase !== 'summit' && state.phase !== 'exhausted') return { ok: false, reason: 'wrong-phase', log };
+      break;
     default:
       return { ok: false, reason: 'wrong-phase', log };
+  }
+  // Segment cap (see MAX_SEGMENT_MOVES): count back to the last init/redeal.
+  let segment = 0;
+  for (let i = log.length - 1; i >= 0; i--) {
+    segment++;
+    if (log[i].ev.type === 'init' || log[i].ev.type === 'redeal') break;
+  }
+  if (ev.type !== 'redeal' && segment >= MAX_SEGMENT_MOVES) return { ok: false, reason: 'log-full', log };
+  // No-op moves never enter the log: a cool on a nonexistent/heat-1 block,
+  // a steady with no tokens, a duplicate admit — each used to append fine,
+  // growing the replayed log (O(n^2) validation) while changing nothing.
+  // The engine is pure, so "did it change the state" is decidable here.
+  if (ev.type !== 'init' && JSON.stringify(applyEvent(state, ev)) === JSON.stringify(state)) {
+    return { ok: false, reason: 'no-op', log };
   }
   return { ok: true, log: [...log, { seq: expected, by, ev }] };
 }

@@ -275,6 +275,11 @@ export function tick(state: StackState, dtMs: number): StackState {
     if (actIndex < 2) {
       if (t >= act.endMs) {
         // Act boundary: stop the run clock and open the next act's stake pick.
+        // Clamp t to the boundary: a frame that overshoots the act end (up
+        // to ~250ms) used to carry the overshoot into the next act, eating
+        // its first beat's window — the stake pause freezes the clock, so
+        // time past the boundary is not the next act's to lose.
+        t = act.endMs;
         actIndex += 1;
         beatIndex = 0;
         taps = { a: null, b: null };

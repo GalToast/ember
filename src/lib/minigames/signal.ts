@@ -239,7 +239,13 @@ export function scoreDial(target: number, guess: number): number {
  * specific — off-centre and off the rails — and being read there pays full.
  */
 export function scoreDialFor(dial: Dial, target: number, guess: number): number {
-  if (target === guess && (target === mid(dial) || target === DIALS[dial].min || target === DIALS[dial].max)) return 1;
+  // The cap covers the whole convention TARGET, not just the exact hit:
+  // pricing only the exact read at 1 made missing a rail by one (10 vs 9)
+  // pay 2 — more than reading it exactly. A convention meaning pays at
+  // most 1 however close the read lands, so exact never pays less than near.
+  if (target === mid(dial) || target === DIALS[dial].min || target === DIALS[dial].max) {
+    return Math.min(scoreDial(target, guess), 1);
+  }
   return scoreDial(target, guess);
 }
 
@@ -277,8 +283,11 @@ export function run(state: SignalState): Run {
     for (const d of hiddenForRound(i)) {
       attempted++;
       const gap = Math.abs(r.target[d] - r.guess[d]);
-      if (r.score[d] === 3) exact++;
-      else if (r.score[d] === 2) near++;
+      // Count by the GAP, not the points: a priced exact read (rail/neutral/
+      // repeat, 1 point) IS an exact read — keying off score===3 reported
+      // "0 landed" for a run of exact reads that were merely priced.
+      if (gap === 0) exact++;
+      else if (gap === 1) near++;
       if (!worst || gap > worst.gap) worst = { dial: d, gap };
     }
   }

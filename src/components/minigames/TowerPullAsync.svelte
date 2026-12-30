@@ -336,7 +336,7 @@
       {#if canAdmit}
         <button type="button" class="ghost" onclick={() => void act({ type: 'admit', by: seat })}>That was shaky</button>
       {/if}
-      <button type="button" class="ghost" onclick={() => void act({ type: 'redeal', seed: Date.now() % 2147483647 })} disabled={!isDone && !myTurn}>
+      <button type="button" class="ghost" onclick={() => void act({ type: 'redeal', seed: Date.now() % 2147483647 })} disabled={!isDone}>
         Redeal
       </button>
     {/if}

@@ -265,7 +265,9 @@ export function submitCopy(round: Round, stroke: Stroke): Round {
     band: null,
     bandValue: null,
     bandCapped: false,
-    best: Math.max(round.best ?? 0, score),
+    // `best` is NOT updated here: it is the best JUDGED band (judgeCopy),
+    // and mixing the machine score in meant a perfect-scoring copy the
+    // drawer judged 'not it' still showed "best of two: 100%".
   };
 }
 
