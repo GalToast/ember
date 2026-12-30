@@ -14,7 +14,7 @@
  * so a single log can carry a whole evening.
  */
 import { replay, applyEvent, type TowerRoomEvent } from './tower-room.ts';
-import { TUNING_VERSIONS, type TowerState } from './tower-pull.ts';
+import { TUNING_VERSIONS, legalPulls, type TowerState } from './tower-pull.ts';
 
 export type Seat = 'a' | 'b';
 
@@ -28,7 +28,7 @@ export type AsyncLog = LoggedMove[];
 
 export type AppendResult =
   | { ok: true; log: AsyncLog }
-  | { ok: false; reason: 'seq-gap' | 'wrong-seat' | 'wrong-phase' | 'empty-log' | 'bad-init'; log: AsyncLog };
+  | { ok: false; reason: 'seq-gap' | 'wrong-seat' | 'wrong-phase' | 'empty-log' | 'bad-init' | 'illegal-pull'; log: AsyncLog };
 
 /** Replay a whole chain to the current TowerState (empty log = fresh tower). */
 export function replayAsync(log: AsyncLog): TowerState {
@@ -62,6 +62,11 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
     case 'pull':
       if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
       if (by !== state.turn) return { ok: false, reason: 'wrong-seat', log };
+      // Top-layer (or nonexistent) pulls never enter the log — the engine
+      // refuses them too, but a logged no-op would still burn the turn.
+      if (!legalPulls(state).some((l) => l.blockId === ev.blockId)) {
+        return { ok: false, reason: 'illegal-pull', log };
+      }
       break;
     case 'steady':
       if (state.phase === 'summit' || state.phase === 'exhausted') return { ok: false, reason: 'wrong-phase', log };

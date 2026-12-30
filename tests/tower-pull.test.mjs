@@ -246,6 +246,13 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('admit blocked outside build', admit(safewordPause(s0), 'a').easedNext === null);
 }
 
+{
+  const s0 = initialTower(deck());
+  const topId = s0.layers[s0.layers.length - 1][0].id;
+  const r = pull(s0, topId, () => 0.999);
+  ok('top-layer pull refused (no re-place farm)', r.ok === false && r.reason === 'top-layer', JSON.stringify(r.ok));
+  ok('top-layer refusal leaves state untouched', r.state === s0 && s0.placements === 0 && s0.moves === 0);
+}
 ok('TUNING summitAt matches the current version (60-point goal)', TUNING.summitAt === TUNING_VERSIONS[TUNING_CURRENT_VERSION].summitAt && TUNING.summitAt >= 48 && TUNING.summitAt <= 72, String(TUNING.summitAt));
 ok('rollover: sum of current version goal, pull budget and v3 tremble constants', TUNING_VERSIONS[3].trembleBase === 0.1 && TUNING_VERSIONS[3].trembleScale === 6 && MAX_MOVES === 30);
 

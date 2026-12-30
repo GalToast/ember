@@ -17,10 +17,14 @@
         const key = localStorage.key(i);
         if (key && (key.startsWith('ember.') || key.startsWith('ember:'))) data[key] = localStorage.getItem(key) ?? '';
       }
+      // version+data make this file importable by Privacy > Import everything;
+      // app/localStorage stay for older builds, which accept the recovery shape.
       const payload = {
         app: 'ember',
+        version: 1,
         exportedAt: new Date().toISOString(),
-        note: 'Local phone data only (localStorage keys starting ember.). Rooms stored on a server are not included.',
+        note: 'Local phone data only (localStorage keys starting ember.). Rooms stored on a server are not included. Re-import via Privacy > Import everything.',
+        data,
         localStorage: data,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });

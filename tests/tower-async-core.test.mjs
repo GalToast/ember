@@ -58,8 +58,8 @@ for (let seed = 1; seed <= 60 && !fallenLog; seed++) {
     if (st.phase === 'fallen' || st.phase === 'repair') { fallenLog = log; break; }
     if (st.phase !== 'build') break;
     const seat = st.turn;
-    const topLayer = st.layers[st.layers.length - 1];
-    const blk = topLayer?.[topLayer.length - 1];
+    // legal pull only (top layer is refused): hardest legal target = bottom layer
+    const blk = st.layers[0]?.[0];
     if (!blk) break;
     const r = appendMove(log, seat, { type: 'pull', blockId: blk.id, roll: 0.01, tremble: 1 });
     if (!r.ok) break;
@@ -97,5 +97,13 @@ ok('parseLog invalid chain -> []', parseLog(serializeLog([{ seq: 3, by: 'a', ev:
 ok('asyncLogKey shape', asyncLogKey('ABCD') === 'ember.towerasync.ABCD');
 ok('replayAsync empty -> fresh build state', replayAsync([]).phase === 'build');
 
+{
+  const st = replayAsync(log1);
+  const topId = st.layers[st.layers.length - 1][0].id;
+  const r = appendMove(log1, 'a', { type: 'pull', blockId: topId, roll: 0.999, tremble: 0.1 });
+  ok('appendMove top-layer pull -> illegal-pull', !r.ok && r.reason === 'illegal-pull', JSON.stringify(r));
+  const ghost = appendMove(log1, 'a', { type: 'pull', blockId: 'nope', roll: 0.999, tremble: 0.1 });
+  ok('appendMove nonexistent pull -> illegal-pull', !ghost.ok && ghost.reason === 'illegal-pull');
+}
 console.log(`\ntower-async-core: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

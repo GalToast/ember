@@ -192,7 +192,7 @@ export function pullRisk(state: TowerState, block: TowerBlock, layerIdx: number)
 
 export type PullOutcome =
   | { ok: true; state: TowerState }
-  | { ok: false; reason: 'no-such-block' | 'wrong-phase'; state: TowerState }
+  | { ok: false; reason: 'no-such-block' | 'wrong-phase' | 'top-layer'; state: TowerState }
   | { ok: 'collapsed'; state: TowerState };
 
 /**
@@ -220,6 +220,10 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   });
   if (!found) return { ok: false, reason: 'no-such-block', state };
   const f = found as { layer: number; idx: number; block: TowerBlock };
+  // House rule, enforced in the ENGINE (not just the UI's legalPulls paint):
+  // the top layer is never pullable. Pulling it and re-placing it on top
+  // banked points risk-free — a farm in async and a hole in crafted logs.
+  if (f.layer === state.layers.length - 1) return { ok: false, reason: 'top-layer', state };
   const eased = state.easedNext === state.turn;
   const effTremble = eased ? tremble * 0.85 : tremble;
   const risk = effectiveRisk(state, f.block, f.layer, effTremble);

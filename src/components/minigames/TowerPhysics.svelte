@@ -93,7 +93,8 @@
     const dt = Math.min(0.05, (t - lastT) / 1000 || 1 / 60);
     lastT = t;
     if (performance.now() < gustUntil) {
-      for (const b of phys.blocks) b.vx += 140 * dt;
+      // Resting blocks ignore vx in the engine; a gust must un-rest them.
+      for (const b of phys.blocks) { b.vx += 140 * dt; if (b.vx > 25) b.resting = false; }
     }
     stepPhysics(phys, Math.min(dt, 1 / 60));
     if (!gameOver && hasToppled(phys)) gameOver = true;
@@ -215,8 +216,9 @@
         onpointerdown={(e) => onTrayDown(e, kind)}
         onpointermove={onTrayMove}
         onpointerup={onTrayUp}
-        onpointercancel={onTrayUp}
+        onpointercancel={() => { dragKind = null; }}
         onkeydown={(e) => {
+          if (gameOver) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             const b = spawnBlock(phys, kind);

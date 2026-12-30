@@ -6,6 +6,7 @@
   import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
+  import { parseImportPayload } from '../lib/privacy-import';
   import { isLoopback } from '../lib/net/session';
   import { storeUrl } from '../lib/net/transport';
   import { loadIdentity, type StoredRoom } from '../lib/net/identity';
@@ -151,18 +152,11 @@
   }
 
   function stageImport(fileName: string, raw: string): StagedImport | string {
-    let payload: unknown;
-    try { payload = JSON.parse(raw); } catch { return 'that file is not JSON'; }
-    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return 'unsupported file';
-    const { version, data } = payload as { version?: unknown; data?: unknown };
-    if (version !== 1) return 'unsupported version';
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) return 'no Ember data inside';
-    const incoming: Record<string, string> = {};
-    for (const [key, value] of Object.entries(data)) {
-      if (!(key.startsWith('ember.') || key.startsWith('ember:'))) return 'a key in this file is not an Ember key';
-      if (value === undefined || typeof value === 'function' || typeof value === 'symbol') return `an unusable value rides in under ${key}`;
-      incoming[key] = typeof value === 'string' ? value : JSON.stringify(value);
-    }
+    // Accepts both Ember-produced shapes: Privacy export {version:1,data}
+    // and Recovery export {app:'ember',localStorage} (see privacy-import.ts).
+    const parsed = parseImportPayload(raw);
+    if (!parsed.ok) return parsed.reason;
+    const incoming = parsed.incoming;
     const backup = emberSnapshot();
     const added: string[] = [];
     const updated: string[] = [];
@@ -238,6 +232,7 @@
     }
     noteStorageWrite(true);
     secure = localStorage.getItem('ember.secure') === '1';
+    themeRecord = loadThemes();
     refreshInventory();
     pendingImport = null;
     message = p.added.length + p.updated.length
@@ -281,6 +276,7 @@
       if ((key.startsWith('ember.') || key.startsWith('ember:'))) localStorage.removeItem(key);
     }
     refreshInventory();
+    themeRecord = loadThemes();
     armed = false;
     secure = false;
     message = storeFailed

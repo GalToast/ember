@@ -175,7 +175,7 @@
   }
 
   function startHold() {
-    if (!selected || holding) return;
+    if (!selected || holding || !legal.has(selected.id)) return; // top layer is not pullable
     holding = true;
     tremble = 0;
     peakTremble = 0;
@@ -310,7 +310,7 @@
       <button
         type="button"
         class="pull-btn"
-        disabled={!selected || tower.phase !== 'build' || !myTurn}
+        disabled={!selected || !legal.has(selected.id) || tower.phase !== 'build' || !myTurn}
         onpointerdown={(e) => {
           // Capture the pointer: the button label changes length while holding, which can reflow the
           // button out from under the pointer on a slow runner and fire pointerleave -> endHold.

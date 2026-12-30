@@ -458,11 +458,25 @@ function noteSeen(id: string): void {
 /** Test/shutdown hook and Privacy's forget-me: drop the rolling window entirely. */
 // (Privacy delete clears all ember.* keys via localStorage scan; this export keeps
 // the in-memory half honest if a caller clears storage underneath us.)
+// It REMOVES the key instead of persisting [] — writing after a delete-all
+// resurrects an ember.seen.v1 the user just erased.
 export function forgetRecent(): void {
-  loadRecent();
   recent.clear();
   recentOrder.length = 0;
-  persistRecent();
+  recentLoaded = true;
+  try { localStorage.removeItem(RECENT_KEY); } catch { /* storage gone is the goal anyway */ }
+}
+
+/**
+ * Re-read the rolling window from storage as it stands NOW (Privacy import /
+ * delete-all just rewrote or erased it). Imported ember.seen.v1 survives;
+ * after a delete the window is empty and nothing is written back.
+ */
+export function reloadRecent(): void {
+  recent.clear();
+  recentOrder.length = 0;
+  recentLoaded = false;
+  loadRecent();
 }
 
 /**

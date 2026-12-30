@@ -11,7 +11,7 @@
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
-  import { load, save, loadNight, saveNight, clearNight, seedSeen, forgetRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { load, save, loadNight, saveNight, clearNight, seedSeen, reloadRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -638,6 +638,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     safeword = restoredNight.safeword;
     heatCeiling = restoredNight.heatCeiling ?? DEFAULT_HEAT_CEILING;
     adultConsent = restoredNight.adultConsent ?? false;
+    // Boundary tags are state too: without this, delete-all left strikeOut
+    // in memory and persistNight() re-saved it into the next night.
+    strikeOut = [...(restoredNight.strikeOut ?? [])];
+    coachShown = readEconomyCoachSeen();
+    waitingRooms = 0;
+    loadMuted();
     count = restoredNight.count;
     skips = restoredNight.skips;
     card = null;
@@ -659,7 +665,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     paused = false;
     stagePeek.stageMode = false;
     resetSessionCaches();
-    forgetRecent();
+    // Reload (not forget): an imported seen window must survive the restore,
+    // and after delete-all this writes nothing back to storage.
+    reloadRecent();
     seedSeen(restoredNight.seen ?? []);
     ageOk = ageConfirmed();
     cancelEndArm();
