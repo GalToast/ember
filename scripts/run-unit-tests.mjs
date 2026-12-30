@@ -50,6 +50,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/b4-lib-catches.test.mjs'],
+  [...STRIP, 'tests/seeds-lib.test.mjs'], // task 478 coverage-floor item: seeds+themes blocks
   [...STRIP, 'tests/shoot.test.mjs'],
   [...STRIP, 'tests/closer.test.mjs'],
   [...STRIP, 'tests/wheel.test.mjs'],
