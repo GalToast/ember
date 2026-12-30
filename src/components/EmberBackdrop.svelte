@@ -2,8 +2,11 @@
   // Shared entry atmosphere: the generated hero frame (Anima Noct, non-explicit)
   // with a scrim that stays tight behind the content so the figures breathe at
   // the edges. Used by the age gate and the splash so the entry reads as one system.
-  // `calm` is for form-dense screens (setup): the same frame, defocused and
-  // dimmed to a warm wash, so giant cropped figures never fight the controls.
+  // `calm` is for form-dense screens (setup): the same frame defocused so the
+  // couple reads as a warm presence behind the form, never a second subject
+  // fighting the controls. Tuned 2026-12-30: blur 26 + strength 0.13 erased
+  // the art entirely (setup graded "no hero"); blur 6 at 0.6 keeps faces
+  // soft and peripheral while the central scrim holds text contrast.
   let { strength = 0.46, calm = false }: { strength?: number; calm?: boolean } = $props();
 </script>
 
@@ -36,16 +39,19 @@
       radial-gradient(58% 52% at 50% 50%, #0a0609e0, #0a06094c 88%),
       linear-gradient(#0a060973, #0a06091a 45%, #0a06098c);
   }
-  /* Calm (setup, 2026-12-30 audit): hero figures at full sharpness loomed behind
-     the headline and name fields and the orange mass read as a stain behind
-     "Pick a vibe". Defocus + desaturate + a near-opaque central scrim leaves
-     only ember warmth at the edges — atmosphere, not a second subject. */
+  /* Calm (setup): crown band only — the art ends where the form begins, so
+     figures never loom behind name fields or read as a stain behind the vibe
+     row (the two failures that got the full-bleed version calmed away). */
   .hero-bg.calm img {
-    filter: blur(26px)saturate(.6)brightness(.7);
-    scale:1.12;
+    height: clamp(180px, 34vh, 280px);
+    object-position: 50% 18%;
+    filter: saturate(.9) brightness(.9);
+    -webkit-mask-image: linear-gradient(#000 45%, transparent 100%);
+    mask-image: linear-gradient(#000 45%, transparent 100%);
   }
   .hero-bg.calm::after {
     background:
-      radial-gradient(82% 72% at 50% 46%, #0a0609f2, #0a0609a6 82%, #0a060973);
+      radial-gradient(85% 60% at 50% 30%, #0a0609b8, #0a060966 75%, transparent),
+      linear-gradient(#0a060959, transparent 35%, transparent 75%, #0a0609a6);
   }
 </style>

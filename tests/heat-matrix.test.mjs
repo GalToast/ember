@@ -122,9 +122,11 @@ const recipe = poolRecipe({
 });
 eq('recipe count matches buildMatrix for the selected decks',
   recipe.count, buildMatrix(decks, selectedMixup, 6).awake);
-eq('recipe shows the vibe, the exclusion and the heat edge in plain words',
-  recipe.recipe, 'Mixup without Slow Burn · heat up to 6');
+eq('recipe shows the vibe and the exclusion in plain words, heat said once on the thumb',
+  recipe.recipe, 'Mixup without Slow Burn');
 eq('recipe is complete when all selected decks are loaded', recipe.complete, true);
+eq('recipe hides when it would only repeat the vibe name',
+  poolRecipe({ selected: mixupIds, vibeName: 'Mixup', vibeDecks: mixupIds, ceiling: 6, loaded, deckNames }).recipe, '');
 const partial = poolRecipe({
   selected: ['spark', 'slowburn'], vibeName: 'Mixup', vibeDecks: mixupIds,
   ceiling: 6, loaded: { spark: loaded.spark }, deckNames,
@@ -132,13 +134,13 @@ const partial = poolRecipe({
 eq('recipe flags a still-loading deck honestly', partial.complete, false);
 eq('recipe names both exclusions and additions',
   poolRecipe({ selected: [...mixupIds, 'inferno'], vibeName: 'Mixup', vibeDecks: mixupIds, ceiling: 6, loaded, deckNames })
-    .recipe === 'Mixup plus Inferno · heat up to 6', true);
+    .recipe === 'Mixup plus Inferno', true);
 const custom = poolRecipe({
   selected: ['spark', 'slowburn'], vibeName: null, vibeDecks: null,
   ceiling: 6, loaded, deckNames,
 });
 eq('custom mode names selected decks once, no duplicate + terms',
-  custom.recipe, 'Spark · Slow Burn · heat up to 6');
+  custom.recipe, 'Spark · Slow Burn');
 
 console.log('');
 if (failures) {

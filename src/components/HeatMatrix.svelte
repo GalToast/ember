@@ -202,7 +202,7 @@
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
     <b>{pool.count}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
-    <span class="dim" data-testid="count-recipe">{pool.recipe}</span>
+    {#if pool.recipe}<span class="dim" data-testid="count-recipe">{pool.recipe}</span>{/if}
   </p>
 
   <div class="mx-gridwrap">

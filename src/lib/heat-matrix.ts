@@ -190,11 +190,19 @@ export function poolRecipe(opts: {
     : selected.map(name).join(' · ') || 'No decks';
   // Plain words, not developer math (visual audit 2026-12-30): the headline
   // already carries the count; this line says where the pool came from.
+  // Heat is said ONCE on setup (2026-12-30): the slider thumb directly under
+  // this line carries the ceiling number, so the recipe no longer repeats
+  // "heat up to N" — the count's derivation is decks here + thumb there.
   const list = (ids: string[]) => ids.map(name).join(' or ');
+  // Nothing excluded/added and fully loaded: the recipe would only repeat
+  // the vibe name already on the tab + Tonight line — say nothing instead.
+  if (vibeName && vibeDecks && !excluded.length && !added.length && complete) {
+    return { count, complete, recipe: '' };
+  }
   const recipe = `${base}`
     + (excluded.length ? ` without ${list(excluded)}` : '')
     + (added.length ? ` plus ${added.map(name).join(' and ')}` : '')
-    + ` · heat up to ${ceiling}${complete ? '' : ' (some decks still loading)'}`;
+    + (complete ? '' : ' · some decks still loading');
   return { count, complete, recipe };
 }
 
