@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
+  import { dialogFocus } from '../../lib/app-focus';
   import { type Names } from '../../lib/setup-data';
   import { prefetchState, prefetchBadgeLabel } from '../../lib/pwa/prefetch.svelte';
 
@@ -71,7 +72,7 @@
        and a quiet discard stays available once the form is open. -->
   {#if showFreshForm}
     {#if freshArmed}
-      <div class="fresh-confirm" role="alertdialog" aria-label="Discard this night?">
+      <div class="fresh-confirm" role="alertdialog" aria-modal="true" aria-label="Discard this night?" use:dialogFocus={{ close: () => (freshArmed = false), initial: '[data-testid="fresh-cancel"]' }}>
         <span class="fc-q">Discard the night in progress?</span>
         <button class="fresh fc-yes" data-testid="fresh-confirm" onclick={() => { freshArmed = false; onRestart(); }}>Yes, start over</button>
         <button class="fresh fc-no" data-testid="fresh-cancel" onclick={() => (freshArmed = false)}>Keep it</button>

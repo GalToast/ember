@@ -2,9 +2,8 @@
  * Dialog focus journey (support #46): the release dialog is a REAL modal —
  * use:dialogFocus focuses the first action on open, traps Tab inside, and
  * Escape closes + restores focus to the star. Pin all three behaviors.
- * The dock more-sheet (role=dialog, non-modal) is characterized as-is:
- * opens/closes via its toggle; focus-in/Escape gaps are documented in the
- * 2026-12-16 audit note on the board (App owner), not asserted green here.
+ * The dock more-sheet is pinned the same way: focus-in, inert background,
+ * Escape close + focus restore.
  *
  * Setup uses clicks/fills (this journey pins DIALOG behavior, not input
  * modality — keyboard-only setup is tests/keyboard-flow.journey.mjs).
@@ -61,18 +60,26 @@ const restored = await page.evaluate(() =>
   document.activeElement?.getAttribute('data-testid') === 'release');
 check('Escape restores focus to the release star', restored);
 
-// --- Dock more-sheet: opens/closes via toggle (characterization).
+// --- Dock more-sheet: a real modal too — focus in, background inert,
+// Escape closes and restores focus to the toggle.
 await page.getByTestId('dock-more').click();
 await page.getByTestId('dock-sheet').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 check('dock sheet opens', await page.getByTestId('dock-sheet').isVisible().catch(() => false));
-const focusInSheet = await page.evaluate(() => {
+const sheetState = await page.evaluate(() => {
   const sh = document.querySelector('[data-testid="dock-sheet"]');
-  return !!sh?.contains(document.activeElement);
+  const toggle = document.querySelector('[data-testid="dock-more"]');
+  return { focusIn: !!sh?.contains(document.activeElement), toggleInert: !!toggle?.closest('[inert]') };
 });
-console.log(`  NOTE dock-sheet focus-in on open: ${focusInSheet} (gap candidate — see board note)`);
-await page.getByTestId('dock-more').click();
+check('focus moved inside dock sheet on open', sheetState.focusIn);
+check('background is inert while dock sheet is open', sheetState.toggleInert);
+await page.keyboard.press('Escape');
 await page.getByTestId('dock-sheet').waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
-check('dock sheet closes via toggle', !(await page.getByTestId('dock-sheet').isVisible().catch(() => false)));
+check('Escape closes dock sheet', !(await page.getByTestId('dock-sheet').isVisible().catch(() => false)));
+const sheetRestored = await page.evaluate(() => ({
+  focused: document.activeElement?.getAttribute('data-testid') === 'dock-more',
+  inertLeft: !!document.querySelector('[data-testid="dock-more"]')?.closest('[inert]'),
+}));
+check('Escape restores focus to dock-more and lifts inert', sheetRestored.focused && !sheetRestored.inertLeft, sheetRestored);
 
 check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
 await browser.close();

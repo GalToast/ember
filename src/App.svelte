@@ -351,17 +351,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         document.querySelector<HTMLInputElement>('[data-testid="safeword-gate-input"]')?.focus());
     }
   });
-  function gateTrap(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.preventDefault(); stayUnderGate(); return; }
-    if (e.key !== 'Tab') return;
-    const root = e.currentTarget as HTMLElement;
-    const items = [...root.querySelectorAll<HTMLElement>('input, button:not([disabled])')];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (i < 0) return;
-    e.preventDefault();
-    const next = e.shiftKey ? items[(i - 1 + items.length) % items.length] : items[(i + 1) % items.length];
-    next?.focus();
-  }
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
 
   function persistNight() {
@@ -742,7 +731,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 <div class="notch" aria-hidden="true"></div>
 
 {#snippet gatePrompt()}
-  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" onkeydown={gateTrap}>
+  <div class="safeword-gate glass" data-testid="safeword-gate" role="dialog" aria-modal="true" aria-labelledby="safeword-gate-title" tabindex="-1" use:dialogFocus={{ close: stayUnderGate, initial: '[data-testid="safeword-gate-input"]' }}>
     <h2 id="safeword-gate-title">A level {gateCardNow?.level} card is next.</h2>
     <p>Cards at level 7 and up need a safeword first — a word either of you can say to stop everything, no questions asked.</p>
     <label class="sg-field">Your safeword
@@ -951,7 +940,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
               <button class="btn btn-ghost" onclick={giftRelease} data-testid="release-gift">Gift it — they decide</button>
               <button class="btn btn-ghost" onclick={spendRelease} data-testid="release-spend">Choose our last move</button>
             {:else}
-              <p class="rel-h dim">tap the star again to close</p>
               <button class="btn btn-ghost" onclick={() => { relOpen = false; relStar?.focus(); }} data-testid="release-close">Close</button>
             {/if}
           </div>
@@ -991,7 +979,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <!-- UX-2: two-step end. Tap 1 arms (pill shows), tap 2 or 'End it' confirms.
              Larger target (44px btn), moved visually apart by the armed pill itself. -->
         {#if endArmed}
-          <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-label="End the night?">
+          <div class="end-confirm" data-testid="end-confirm" role="alertdialog" aria-modal="true" aria-label="End the night?" use:dialogFocus={{ close: cancelEndArm, initial: '.end-no' }}>
             <span class="end-q">End it?</span>
             <button class="end-yes" onclick={() => { cancelEndArm(); end(); }} data-testid="end-confirm-yes">End it</button>
             <button bind:this={endKeepEl} class="end-no" onclick={cancelEndArm} aria-label="Keep playing">✕<span>Keep playing</span></button>
@@ -1107,7 +1095,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
   {#if wheelEndArmed}
-    <div class="wheel-pick" data-testid="wheel-end-confirm" role="alertdialog" aria-label="End the night?">
+    <div class="wheel-pick" data-testid="wheel-end-confirm" role="alertdialog" aria-modal="true" aria-label="End the night?" use:dialogFocus={{ close: () => (wheelEndArmed = false), initial: '[data-testid="wheel-end-no"]' }}>
       <p>End the night here?</p>
       <div class="wheel-pick-row">
         <button class="btn btn-ghost" onclick={() => (wheelEndArmed = false)} data-testid="wheel-end-no">Keep playing</button>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ArcGeometry, KeptChip, RecapStats } from '../lib/recap';
+  import { dialogFocus } from '../lib/app-focus';
 
   let {
     recapArc,
@@ -25,7 +26,7 @@
   } = $props();
 </script>
 
-<div class="pause-overlay" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-label="Night paused">
+<div class="pause-overlay" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-label="Night paused" use:dialogFocus={{ close: onresume, initial: '[data-testid="pause-resume"]' }}>
   <div class="pause-card glass">
     <h2 class="display">Take your time.</h2>
     <p class="dim">The cards and timers are paused. Nothing moves until you’re ready.</p>

@@ -17,6 +17,7 @@
   // and it wakes when you reach for a game — pointer or keyboard, the same response.
 
   import GameArt from './GameArt.svelte';
+  import { dialogFocus } from '../lib/app-focus';
   import Rooms from './Rooms.svelte';
   import { isLoopback } from '../lib/net/session';
   import SignalRoom from './SignalRoom.svelte';
@@ -341,7 +342,7 @@
   </div>
   {#if towerChooserOpen}
     <div class="room-veil tower-chooser-veil" data-testid="tower-chooser-veil">
-      <div class="tower-chooser" role="dialog" aria-modal="true" aria-labelledby="tower-chooser-title">
+      <div class="tower-chooser" role="dialog" aria-modal="true" aria-labelledby="tower-chooser-title" use:dialogFocus={{ close: () => (towerChooserOpen = false), initial: '[data-testid="tower-mode-pull"]' }}>
         <header class="tc-head">
           <div>
             <p class="tc-kicker">Tower Pull</p>

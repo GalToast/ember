@@ -39,7 +39,9 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  indexBytesMax: 210_100, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  // Ratcheted 2026-12-30 for real modal traps (inert background + focus
+  // restore on every dialog/alertdialog): measured 210,672B.
+  indexBytesMax: 211_100, // P1-2/3 land on local-calendar-day master: measured 210,030B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
