@@ -185,8 +185,22 @@ writeDeck('card-empty.json', {
 });
 const r10 = runLint();
 const o10 = r10.stdout + r10.stderr;
-assert(r10.exitCode === 1, 'empty per-card tags array should exit 1. exitCode: ' + r10.exitCode + '. out: ' + o10.substring(0, 300));
-assert(o10.includes('empty array'), 'should say empty array. out: ' + o10.substring(0, 300));
+assert(r10.exitCode === 0, 'empty per-card tags array is reviewed-none and should exit 0. exitCode: ' + r10.exitCode + '. out: ' + o10.substring(0, 300));
+assert(o10.includes('per-card tags 1/1'), 'reviewed-none counts as covered. out: ' + o10.substring(0, 300));
+console.log('  PASS');
+
+// ---- test 10b: contradictory tag pair FAIL ----
+console.log('--- Test 10b: contradictory tags ---');
+setup();
+writeDeck('card-contradictory.json', {
+  name: 'Card Contradictory',
+  adult: true,
+  cards: [{ id: 'c1', type: 'dare', level: 8, text: 'a', tags: ['hands-mouth-only', 'penetration'] }],
+});
+const r10b = runLint();
+const o10b = r10b.stdout + r10b.stderr;
+assert(r10b.exitCode === 1, 'hands-mouth-only + penetration should exit 1. exitCode: ' + r10b.exitCode + '. out: ' + o10b.substring(0, 300));
+assert(o10b.includes('contradictory tags'), 'should say contradictory tags. out: ' + o10b.substring(0, 300));
 console.log('  PASS');
 
 // ---- test 11: untagged cards advisory (no error) ----

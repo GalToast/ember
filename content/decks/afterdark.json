@@ -671,7 +671,8 @@
       "level": 5,
       "tags": [
         "teasing-denial",
-        "power-play"
+        "power-play",
+        "penetration"
       ],
       "text": "They straddle you. You don't move. They grind down inch by inch. First one to make a sound loses — loser gets fucked however winner wants.",
       "speak": "Quiet. Take it slow. I'll win.",
@@ -686,7 +687,7 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "hands-mouth-only"
+        "penetration"
       ],
       "text": "Bite down hard on their trap. Suck a mark that lasts days. While your fingers fuck them open underneath.",
       "speak": "Everyone sees this tomorrow. They'll know.",
@@ -731,7 +732,7 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "hands-mouth-only"
+        "penetration"
       ],
       "text": "Moan their name like you're already coming — then shove two fingers in them and make the sound real.",
       "speak": "Yeah. Right there. Say it again.",
@@ -788,7 +789,7 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "hands-mouth-only"
+        "penetration"
       ],
       "text": "Sixty seconds: your mouth on their neck, your fingers knuckle-deep inside them. Make them come before the timer hits zero.",
       "speak": "Come for me. Now. Timer's running.",
@@ -1104,7 +1105,7 @@
       "tags": [
         "oral",
         "anal",
-        "hands-mouth-only"
+        "penetration"
       ],
       "text": "Sixty seconds: your mouth on them, your fingers knuckle-deep in their ass. Do not stop until they come.",
       "speak": "Come on my face. Come on my fingers. Now.",
@@ -1119,8 +1120,8 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "hands-mouth-only",
-        "dirty-talk"
+        "dirty-talk",
+        "penetration"
       ],
       "text": "Stand behind them. Reach around. Two fingers inside, thumb pressing where it makes them buckle. Whisper what you are going to do next.",
       "speak": "You are already aching and I have not even started.",
@@ -1270,7 +1271,7 @@
       "type": "dare",
       "level": 6,
       "tags": [
-        "hands-mouth-only"
+        "penetration"
       ],
       "text": "Spit in their mouth. Kiss it deep. Make them swallow. Then fuck them while the taste lingers on both your tongues.",
       "speak": "Swallow it. Taste me. Now taste yourself on me.",
@@ -1317,7 +1318,6 @@
       "type": "challenge",
       "level": 5,
       "tags": [
-        "hands-mouth-only",
         "anal"
       ],
       "text": "Map each other's holes with your fingers. Trace. Enter. They guide your hand. You follow their map. Switch.",
@@ -1381,7 +1381,7 @@
         "hands-mouth-only"
       ],
       "text": "One blanket, three minutes: your hands on each other under it, completely silent. First to make a sound loses.",
-      "soften": "Blanket. Mutual slow touch. Silent. First to moan gets fucked however the other wants.",
+      "soften": "Blanket, slow hands, no sound contest: first to make a sound picks where the hands go next.",
       "together": true,
       "timebox": 180,
       "love": "touch",
@@ -1920,7 +1920,7 @@
     {
       "id": "afterdark-129",
       "deck": "afterdark",
-      "type": "ice",
+      "type": "challenge",
       "level": 5,
       "tags": [
         "penetration",

@@ -46,6 +46,19 @@ A `bomb: true` card is hotter than its deck's baseline — the "OH!" moment. Rul
 - Draw engine occasionally (1-in-5) favors bombs when available — keeps decks unpredictable.
 - Bombs follow the same consent rails as everything: soften variant present, no body-commanding, invitation not order.
 - Inferno is ALL bombs, all extreme, warning screen before entry, its own mode — never sprinkled into general draws.
+- Extreme/Mindfuck: level 10 = bomb, everything below baseline is not (derived 2026-12-30, see below).
+
+## Card metadata derivation (Extreme + Mindfuck, 2026-12-30)
+
+Extreme and Mindfuck shipped with zero `love`/`timebox`/`speak`/`together`/`bomb`
+(0/1020), so love-balancing never fired there and duration cards had no timer chip.
+`scripts/backfill-card-metadata.mjs` derived the missing fields (fills missing only,
+never overwrites a hand edit): `love` keyword-scored by primary love language;
+`bomb` = level 10; `timebox` = first duration stated in the card text (penalty/
+future-frame durations excluded, listed in the script); `speak` = the card's own
+quoted line, only when the lint-fit envelope still fits; `together` = explicit
+mutual/simultaneous wording only. Heuristic, not hand-authored — overrule any card
+by editing its JSON. `love` is now lint-required on every card.
 
 ## Never (hard bans)
 

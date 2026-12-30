@@ -137,6 +137,11 @@ for (const [gi, g] of data.games.entries()) {
       fail(FILE, g.id, `${field} must be a string 1..160 chars`);
       process.exit(1);
     }
+    // BRACE placeholder: copy renders verbatim, {best line} shipped once
+    if (/\{[^}]*\}/.test(g[field])) {
+      fail(FILE, g.id, `${field} contains a {brace} placeholder`);
+      process.exit(1);
+    }
     // BANNED
     if (BANNED.some((r) => r.test(g[field]))) {
       fail(FILE, g.id, `${field} contains banned clinical word`);

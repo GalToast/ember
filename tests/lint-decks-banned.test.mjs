@@ -25,7 +25,7 @@ const ok = (n, c, d = '') => {
   }
 };
 
-const card = (id, text) => ({ id, deck: 'spark', type: 'dare', level: 1, text, soften: 'A softer version.' });
+const card = (id, text) => ({ id, deck: 'spark', type: 'dare', level: 1, text, soften: 'A softer version.', love: 'words' });
 const deckFor = (id, text) => ({ id, name: id, adult: false, cards: [card(`${id}-001`, text)] });
 
 const run = (text) => {

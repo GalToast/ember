@@ -9,7 +9,7 @@
  * docs/audits/2026-12-18/C0-COPY-CUSTOM.md.
  *
  * Rules:
- *   1. no-placeholder-markers   TBD / TODO / XXX / lorem ipsum
+ *   1. no-placeholder-markers   TBD / TODO / XXX / lorem ipsum / {brace slots}
  *   2. no-empty-fields          empty or whitespace-only copy
  *   3. no-control-chars         tab / newline / CR / C0 controls
  *   4. whitespace-hygiene       double space or leading/trailing whitespace
@@ -24,6 +24,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const PLACEHOLDER = /\b(TBD|TODO|XXX|lorem ipsum)\b/i;
+// Brace template slots ({best line}) shipped verbatim once: copy is rendered
+// as-is (closer.ts warmLine), nothing substitutes {..} at runtime.
+const BRACE_PLACEHOLDER = /\{[^}]*\}/;
 const CONTROL = /[\t\n\r\f\v\u0000-\u001f\u007f-\u009f]/;
 const DOUBLE_SPACE = /  /;
 const EDGE_WS = /(^\s|\s$)/;
@@ -34,7 +37,7 @@ export const RULES = ['no-placeholder-markers', 'no-empty-fields', 'no-control-c
 export function checkCopyString(value) {
   if (typeof value !== 'string') return null;
   if (value.trim() === '') return { rule: 'no-empty-fields', message: 'empty or whitespace-only copy' };
-  if (PLACEHOLDER.test(value)) return { rule: 'no-placeholder-markers', message: 'placeholder marker in copy' };
+  if (PLACEHOLDER.test(value) || BRACE_PLACEHOLDER.test(value)) return { rule: 'no-placeholder-markers', message: 'placeholder marker in copy' };
   if (CONTROL.test(value)) return { rule: 'no-control-chars', message: 'control character in copy' };
   if (DOUBLE_SPACE.test(value) || EDGE_WS.test(value)) return { rule: 'whitespace-hygiene', message: 'double or edge whitespace in copy' };
   return null;
