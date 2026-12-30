@@ -178,8 +178,13 @@ export function seedStruck(seed: Seed, strikeOut: string[] | undefined): boolean
  */
 export function seedToCard(seed: Seed, cardNumber: number): Card {
   const who = seed.who;
+  // fix200 #69: the id carries a hash of the wish. The old deterministic
+  // seed-<who>-<slot> id meant retiring one seed card retired every future
+  // wish that landed in the same slot, forever.
+  let hash = 0;
+  for (let i = 0; i < seed.wish.length; i++) hash = ((hash * 31) + seed.wish.charCodeAt(i)) >>> 0;
   return {
-    id: `seed-${who}-${cardNumber}`,
+    id: `seed-${who}-${cardNumber}-${hash.toString(36)}`,
     deck: 'custom',
     type: 'truth',
     level: 2,
@@ -191,7 +196,8 @@ export function seedToCard(seed: Seed, cardNumber: number): Card {
 /** Rebuild a dealt seed card on resume (the card is not in any deck). */
 export function seedCardById(id: string | null, seeds: Seed[] | undefined): Card | null {
   if (!id || !seeds) return null;
-  const seed = seeds.find((s) => s.cardId === id || (s.at !== undefined && `seed-${s.who}-${s.at}` === id));
+  const seed = seeds.find((s) => s.cardId === id
+    || (s.at !== undefined && (seedToCard(s, s.at).id === id || `seed-${s.who}-${s.at}` === id)));
   if (!seed) return null;
   return seedToCard(seed, seed.at ?? 0);
 }

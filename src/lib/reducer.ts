@@ -13,7 +13,7 @@
 import type { Card, DeckId } from './schema';
 import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, recentIds, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
 export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeeds, seedToCard, seedStruck, type Seed } from './seeds';
@@ -107,14 +107,17 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       cardId: seeded.id,
       turn: state.night.turn === 'a' ? 'b' : 'a',
       softenNext: false,
-      timeRemaining: (state.night.softenNext ?? false) ? undefined : seeded.timebox,
+      soft: (state.night.softenNext ?? false) && !!seeded.soften,
+      timeRemaining: (state.night.softenNext ?? false) && seeded.soften ? undefined : seeded.timebox,
       loveCounts: { ...state.night.loveCounts },
     };
     trackLove(night, seeded); // owns lastType/typeRun (#76)
     markSeen(seeded.id);
-    return { ...state, screen: playScreen(seeded, state.night.softenNext ?? false, false), night };
+    return { ...state, screen: playScreen(seeded, night.soft ?? false, false), night };
   }
 
+  // fix200 #65: a deck-filtered draw (wheel After Dark) excludes custom.
+  const drawOpts = { ...opts, excludeCustom: !!opts?.decks };
   let c = draw(
     state.night.mode,
     opts?.decks ?? state.night.decks,
@@ -122,12 +125,16 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     state.night,
     except,
     state.persisted.custom ?? [],
-    opts,
+    drawOpts,
   );
-  if (!c && opts?.types?.length) {
+  if (!c && (opts?.types?.length || opts?.minLevel !== undefined)) {
     // The wheel promised a KIND of card the pool no longer has. A plain card beats
     // ending the night over an empty filter - and the copy on the wheel only ever
     // promised a kind, so a plain card still keeps the promise honest.
+    // fix200 #66: same for a level floor (first-night ceiling pin): when no
+    // card at the floor is drawable, deal a plain card instead of falling
+    // through exhaustion into the warm landing as the night's first card.
+    // The deck filter itself is preserved either way (#65).
     c = draw(
       state.night.mode,
       opts?.decks ?? state.night.decks,
@@ -135,7 +142,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       state.night,
       except,
       state.persisted.custom ?? [],
-      { minLevel: opts.minLevel, boost: opts.boost },
+      { boost: opts.boost, excludeCustom: !!opts.decks },
     );
   }
   if (!c) {
@@ -166,7 +173,8 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     cardId: c.id,
     turn: state.night.turn === 'a' ? 'b' : 'a',
     softenNext: false,
-    timeRemaining: (state.night.softenNext ?? false) ? undefined : c.timebox,
+    soft: (state.night.softenNext ?? false) && !!c.soften,
+    timeRemaining: (state.night.softenNext ?? false) && c.soften ? undefined : c.timebox,
     // trackLove mutates the night it is given — copy the nested map so the input state stays pure.
     // It also owns lastType/typeRun: setting them here too double-counted the
     // run (#76), so the pacing cap banned 2-in-a-row instead of 3.
@@ -176,7 +184,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
 
   return {
     ...state,
-    screen: playScreen(c, state.night.softenNext ?? false, false),
+    screen: playScreen(c, night.soft ?? false, false),
     night,
   };
 }
@@ -195,14 +203,24 @@ function dealPrivateCard(state: State): State {
   const seeds = seeded
     ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
     : state.night.seeds;
+  // fix200 #65: custom cards deal privately too — this call never passed them.
   const c = seeded ?? draw(
     state.night.mode,
     state.night.decks,
     state.persisted.retired,
     state.night,
     undefined,
+    state.persisted.custom ?? [],
   );
-  if (!c) return endNight(state);
+  if (!c) {
+    // fix200 #71: pass-the-phone started with no drawable card must not
+    // phantom-deal the warm landing (or log a 0-card night). No card has
+    // been dealt yet, so there is no night to end — back to setup.
+    if (state.night.count <= 0 && state.night.drawIndex <= 0) {
+      return { ...state, screen: { type: 'setup' }, night: { ...state.night, ptp: false, soft: false } };
+    }
+    return endNight(state);
+  }
   // SAFEWORD GATE (P0), the same rule advanceNight applies: a level>=7 private card
   // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
   // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
@@ -213,6 +231,7 @@ function dealPrivateCard(state: State): State {
     ...state.night,
     seeds,
     ptp: true,
+    soft: false,
     count: state.night.count + 1,
     drawIndex: nextCardNumber,
     seen: [...state.night.seen, c.id],
@@ -310,6 +329,7 @@ function endNight(state: State): State {
         cardId: w.id,
         turn: state.night.turn === 'a' ? 'b' : 'a',
         softenNext: false,
+        soft: false,
         timeRemaining: w.timebox,
         loveCounts: { ...state.night.loveCounts },
       };
@@ -363,6 +383,25 @@ export function reducer(state: State, event: Event): State {
       };
     }
 
+    case 'RESUME_DEAL': {
+      // fix200 #63: the saved cardId no longer resolves (deck changed, custom
+      // deleted, seed gone). Deal a replacement into the SAME count slot for
+      // the SAME recipient instead of dead-ending on setup: pre-flip the turn
+      // (advanceNight flips it back), carry the softened state over, and let
+      // a landing that cannot resolve become a normal card again.
+      if (state.night.count <= 0 || state.night.gatedCard) return state;
+      return advanceNight({
+        ...state,
+        night: {
+          ...state.night,
+          turn: state.night.turn === 'a' ? 'b' : 'a',
+          softenNext: state.night.soft ?? false,
+          landing: false,
+          ptp: false,
+        },
+      });
+    }
+
     case 'START_NIGHT': {
       // Fresh-night payloads move initialization into the reducer. No-payload
       // callers keep the legacy count+1/advance behavior; silent resets without
@@ -409,6 +448,7 @@ export function reducer(state: State, event: Event): State {
             strikeOut: event.strikeOut ? [...event.strikeOut] : [],
             timeRemaining: undefined,
             softenNext: false,
+            soft: false,
             tokens: { a: 3, b: 3 },
             turn: 'a',
             release: { holder: 'b', state: 'held' },
@@ -435,7 +475,10 @@ export function reducer(state: State, event: Event): State {
         const opts = firstNightDrawOpts(cards, started.night.heatCeiling ?? DEFAULT_HEAT_CEILING, {
           struck: started.night.strikeOut ?? [],
           retired: state.persisted.retired,
-          seen: started.night.seen ?? [],
+          // fix200 #66: the floor must be drawable — cards in the cross-night
+          // recent window are not in draw()'s first pool, so a floor set by
+          // one of them pinned the first deal to an empty pool.
+          seen: [...(started.night.seen ?? []), ...recentIds()],
         });
         if (opts) return advanceNight(started, undefined, { ...opts, boost: event.boost });
       }
@@ -473,14 +516,17 @@ export function reducer(state: State, event: Event): State {
     }
 
     case 'SOFTEN': {
-      if (state.screen.type !== 'play') return state;
+      if (state.screen.type !== 'play' || !state.screen.card.soften) return state;
       const soft = !state.screen.soft;
       return {
         ...state,
         screen: { ...state.screen, soft },
         night: {
           ...state.night,
-          timeRemaining: soft ? undefined : state.screen.card.timebox,
+          // fix200 #62: persist the softened state, and PRESERVE the timer:
+          // softening hid it, un-softening used to restart it at full.
+          soft,
+          timeRemaining: state.night.timeRemaining ?? (soft ? undefined : state.screen.card.timebox),
           // adaptive step 1: record the activation (soft turning ON), not the toggle-off
           ...(soft ? { outcomes: noteOutcome(state.night.outcomes, state.screen.card.id, 'softened') } : null),
         },
@@ -490,6 +536,11 @@ export function reducer(state: State, event: Event): State {
     case 'RETIRE': {
       if (state.screen.type !== 'play') return state;
       const id = state.screen.card.id;
+      // fix200 #69: a seed card is a one-night wish, not a deck card —
+      // retiring it must not block future wishes. Advance without retiring.
+      if (id.startsWith('seed-')) {
+        return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } }, state.screen.card);
+      }
       const persisted = { ...state.persisted, retired: [...state.persisted.retired, id] };
       save(persisted);
       return advanceNight({ ...state, persisted, night: { ...state.night, count: state.night.count + 1 } }, state.screen.card);
@@ -541,16 +592,25 @@ export function reducer(state: State, event: Event): State {
       };
     }
 
-    case 'PTP_EXIT':
+    case 'PTP_EXIT': {
       // Leaving pass-the-phone mid-night. The exit button used to fire NEXT, which
       // the reducer refuses outside 'play' — so "Leave private mode" was a dead
       // button on the handoff screen (passthephone.journey: "exit returns to play").
       // This is the same advance as NEXT, but reachable from handoff/private, and it
       // counts the public card it deals.
+      // fix200 #64: exiting from the PRIVATE screen, the turn holder just read
+      // their private card — dealing the public card to the same player gave
+      // them two in a row and skipped the partner. Flip first so the public
+      // card goes to the partner. From handoff the turn already flipped
+      // (PTP_DONE), so no flip there.
+      const turn = state.screen.type === 'private'
+        ? (state.night.turn === 'a' ? 'b' : 'a')
+        : state.night.turn;
       return advanceNight({
         ...state,
-        night: { ...state.night, count: state.night.count + 1, ptp: false },
+        night: { ...state.night, count: state.night.count + 1, ptp: false, turn },
       });
+    }
 
     case 'GATE_STAY_UNDER': {
       // The gate's second door: keep tonight under level 7 without setting a
@@ -645,13 +705,14 @@ export function reducer(state: State, event: Event): State {
         cardId: gated.id,
         turn: fromPtp ? state.night.turn : (state.night.turn === 'a' ? 'b' : 'a'),
         softenNext: false,
-        timeRemaining: wasSoft ? undefined : gated.timebox,
+        soft: !fromPtp && wasSoft && !!gated.soften,
+        timeRemaining: wasSoft && gated.soften ? undefined : gated.timebox,
         // trackLove mutates the night it is given — copy the nested map so the input state stays pure
         loveCounts: { ...state.night.loveCounts },
       };
       trackLove(night, gated); // owns lastType/typeRun (#76)
       markSeen(gated.id); // dealt now, so seen now — not at draw time (#70)
-      return { ...state, screen: fromPtp ? { type: 'private', card: gated, turn: state.night.turn } : playScreen(gated, wasSoft, false), night };
+      return { ...state, screen: fromPtp ? { type: 'private', card: gated, turn: state.night.turn } : playScreen(gated, night.soft ?? false, false), night };
     }
 
     case 'CLOSING_START':
@@ -864,12 +925,14 @@ export function reducer(state: State, event: Event): State {
           wheelDrawOpts(seg, softened, event.types),
         );
       }
-      // Move segments never consume a card.
+      // Move segments never consume a card. fix200 #61: every branch starts
+      // from `softened` — starting from `state` dropped softenNext, so
+      // "Soften next" on a move segment did nothing to the next card.
       switch (seg.move) {
         case 'swap-turns':
           return {
-            ...state,
-            night: { ...state.night, turn: state.night.turn === 'a' ? 'b' : 'a' },
+            ...softened,
+            night: { ...softened.night, turn: state.night.turn === 'a' ? 'b' : 'a' },
             screen: state.screen.returnTo,
           };
         case 'switch-decks': {
@@ -883,10 +946,10 @@ export function reducer(state: State, event: Event): State {
           // nobody loaded emptied the pool and ended the night on the next
           // draw. App preloads before dispatch; if any target deck is still
           // absent, keep tonight's decks rather than deal from nothing.
-          if (!nextDecks.every((d) => DECKS[d])) return { ...state, screen: state.screen.returnTo };
+          if (!nextDecks.every((d) => DECKS[d])) return { ...softened, screen: state.screen.returnTo };
           return {
-            ...state,
-            night: { ...state.night, mode: nextMode, decks: nextDecks },
+            ...softened,
+            night: { ...softened.night, mode: nextMode, decks: nextDecks },
             screen: state.screen.returnTo,
           };
         }
@@ -894,26 +957,26 @@ export function reducer(state: State, event: Event): State {
           // Double Down keeps the couple's chosen ceiling and moves onto the hot
           // DECKS. The wheel only offers this move after adult opt-in.
           const hotDecks = decksForMode('heat');
-          if (!hotDecks.every((d) => DECKS[d])) return { ...state, screen: state.screen.returnTo };
+          if (!hotDecks.every((d) => DECKS[d])) return { ...softened, screen: state.screen.returnTo };
           return {
-            ...state,
-            night: { ...state.night, decks: hotDecks },
+            ...softened,
+            night: { ...softened.night, decks: hotDecks },
             screen: state.screen.returnTo,
           };
         }
         case 'soften-only':
           return {
-            ...state,
-            night: { ...state.night, softenNext: true },
+            ...softened,
+            night: { ...softened.night, softenNext: true },
             screen: state.screen.returnTo,
           };
         case 'wildcard':
         case 'your-call':
           // The player (or the other player) picks the kind; the pick IS the draw.
-          if (event.types?.length) return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } }, undefined, { types: event.types });
-          return { ...state, screen: state.screen.returnTo };
+          if (event.types?.length) return advanceNight({ ...softened, night: { ...softened.night, count: softened.night.count + 1 } }, undefined, { types: event.types });
+          return { ...softened, screen: state.screen.returnTo };
         default:
-          return { ...state, screen: state.screen.returnTo };
+          return { ...softened, screen: state.screen.returnTo };
       }
     }
 

@@ -62,6 +62,8 @@ export type Event =
       boost?: string[];
     }
   | { type: 'RESUME'; tokens: Tokens; turn: Turn; release: ReleaseState }
+  // fix200 #63: saved cardId no longer resolves — deal a replacement into the same slot
+  | { type: 'RESUME_DEAL' }
   | { type: 'NEXT' }
   | { type: 'KEEP_PLAYING' }
   | { type: 'SKIP' }

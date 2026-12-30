@@ -30,7 +30,7 @@ function close(name, got, want) {
   ok(name, Math.abs(got - want) < 1e-9, `got ${got}, want ${want}`);
 }
 
-const firstCard = { id: 'spark-001', deck: 'spark', type: 'truth', level: 1, text: 'Warm-up.' };
+const firstCard = { id: 'spark-001', deck: 'spark', type: 'truth', level: 1, text: 'Warm-up.', soften: 'Gentler.' };
 function makeState(over = {}) {
   return {
     screen: { type: 'play', card: firstCard, soft: false, landing: false },

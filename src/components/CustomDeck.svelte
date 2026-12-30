@@ -35,12 +35,14 @@
   let draftSnapshot = $state('');
   let backArmed = $state(false);
   function start(type: CardType) {
+    exampleUndo = null;
     draft = newCustomCard(type, author);
     draftSnapshot = JSON.stringify(draft);
     backArmed = false;
     validation = { ok: false, errors: ['write the card'] };
   }
   function edit(c: Card) {
+    exampleUndo = null;
     draft = { ...c };
     // The selector must tell the truth about whose card is open: editing B's
     // card while the selector still showed A headed it "A's card" and saved as B.
@@ -70,11 +72,24 @@
     validation = validateCustom(draft, cards.filter((c) => c.id !== draft!.id));
   }
 
+  // fix200 #80: "Try an example" overwrote the draft with no way back.
+  let exampleUndo = $state<{ text: string; soften?: string; speak?: string } | null>(null);
   function useExample() {
     if (!draft) return;
+    if (!exampleUndo) {
+      exampleUndo = { text: draft.text, soften: draft.soften, speak: draft.speak };
+    }
     draft.text = 'Hold their hand and look them in the eye while you say one thing you have never said out loud.';
     draft.soften = 'Say it with no rush — just eye contact.';
     draft.speak = 'I am glad this is us.';
+    revalidate();
+  }
+  function undoExample() {
+    if (!draft || !exampleUndo) return;
+    draft.text = exampleUndo.text;
+    draft.soften = exampleUndo.soften;
+    draft.speak = exampleUndo.speak;
+    exampleUndo = null;
     revalidate();
   }
 
@@ -92,6 +107,7 @@
     }
     cards = next;
     saveMsg = '';
+    exampleUndo = null;
     draft = null;
     backArmed = false;
   }
@@ -248,6 +264,9 @@
         ></textarea>
       </label>
       <button type="button" class="ghost" data-testid="custom-example" onclick={useExample}>Try an example</button>
+      {#if exampleUndo}
+        <button type="button" class="ghost" data-testid="custom-example-undo" onclick={undoExample}>Undo example — back to my draft</button>
+      {/if}
       {#if draft.type === 'dare' || draft.type === 'challenge'}
         <label class="field" for="custom-soften-input">
           <span>Softer variant (required)</span>

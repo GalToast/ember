@@ -260,7 +260,7 @@ async function main() {
     ok('GamesHub surfaces first-night suggestion as a Start here row', hub.includes('data-testid="games-first-night"') && hub.includes('class="start-here first-pick"') && !hub.includes('class="chip-badge"'));
     ok('GamesHub does not reorder realGames', /const realGames = \$derived\(rows\.filter\(\(g\) => g\.kind === 'minigame'\)\)/.test(hub));
     const reducerSrc = await readFile(path.join(ROOT, 'src/lib/reducer.ts'), 'utf8');
-    ok('reducer first-night floor ignores seen cards', reducerSrc.includes('seen: started.night.seen ?? []'));
+    ok('reducer first-night floor ignores seen+recent cards (fix200 #66)', reducerSrc.includes('seen: [...(started.night.seen ?? []), ...recentIds()]'));
     const machine = await readFile(path.join(ROOT, 'src/lib/machine.ts'), 'utf8');
     ok('machine closer screen carries optional closing flag', machine.includes('closing?: boolean'));
     const games = JSON.parse(await readFile(path.join(ROOT, 'content/games.json'), 'utf8'));

@@ -359,30 +359,33 @@
       </div>
     </div>
   {/if}
+  <!-- fix200 #76: every veil is a modal dialog (dialogFocus inerts the hub
+       behind it, traps Tab, Escape closes, focus restores to the tile).
+       Plain veils left the hub tabbable behind them and stranded focus. -->
   {#if towerOpen}
-    <div class="room-veil" data-testid="tower-veil">
+    <div class="room-veil" data-testid="tower-veil" role="dialog" aria-modal="true" aria-label="Tower Pull" use:dialogFocus={{ close: () => (towerOpen = false) }}>
       <TowerPull onclose={() => (towerOpen = false)} />
     </div>
   {/if}
   {#if soloOpen}
-    <div class="room-veil" data-testid="tower-solo-veil">
+    <div class="room-veil" data-testid="tower-solo-veil" role="dialog" aria-modal="true" aria-label="Practice Tower" use:dialogFocus={{ close: () => (soloOpen = false) }}>
       <TowerPull solo onclose={() => (soloOpen = false)} />
     </div>
   {/if}
   {#if asyncOpen}
-    <div class="room-veil" data-testid="tower-async-veil">
+    <div class="room-veil" data-testid="tower-async-veil" role="dialog" aria-modal="true" aria-label="Tower Pull async" use:dialogFocus={{ close: () => (asyncOpen = false) }}>
       <TowerPullAsync onclose={() => (asyncOpen = false)} />
     </div>
   {/if}
   {#if gravOpen}
-    <div class="room-veil" data-testid="tower-grav-veil">
+    <div class="room-veil" data-testid="tower-grav-veil" role="dialog" aria-modal="true" aria-label="Gravity Tower" use:dialogFocus={{ close: () => (gravOpen = false) }}>
       <TowerPhysics onclose={() => (gravOpen = false)} />
     </div>
   {/if}
 
   {#if room}
     <!-- the room sits over the hub rather than replacing it: closing it puts you back in the list you came from -->
-    <div class="room-veil" data-testid="room-veil">
+    <div class="room-veil" data-testid="room-veil" role="dialog" aria-modal="true" aria-label="Two-phone room" use:dialogFocus={{ close: () => (room = null) }}>
       {#if room.game === 'signal'}
         <SignalRoom code={room.code} seat={room.seat} client={room.client} onclose={() => (room = null)} />
       {:else if room.game === 'hot-cold'}

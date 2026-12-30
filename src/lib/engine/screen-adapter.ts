@@ -189,6 +189,7 @@ export function planWrites(
 			adultConsent: n.adultConsent,
 			timeRemaining: n.timeRemaining,
 			softenNext: n.softenNext,
+			soft: n.soft ?? false,
 			// RESUME restores the saved token/turn/release triple through the reducer.
 			release: n.release,
 			// Safeword gate mirrors (P0): the reducer owns the held card + the word.

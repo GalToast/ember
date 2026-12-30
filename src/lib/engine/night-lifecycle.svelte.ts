@@ -34,6 +34,8 @@ export interface NightHost {
   screen: string;
   count: number;
   card: Card | null;
+  /** current card showing its softened variant (fix200 #62) */
+  soft: boolean;
   landing: boolean;
   skips: number;
   resumeAvailable: NightState | null;
@@ -159,6 +161,12 @@ export function createNightLifecycle(host: NightHost) {
       st.privateCard = null;
       st.gateWord = '';
       st.gateEndArmed = false;
+      // A silent begin (pass-the-phone) deals no public card: the previous
+      // night's card/soft/landing must not persist into the fresh night
+      // (persistNight copies them over the reducer's reset).
+      host.card = null;
+      host.soft = false;
+      host.landing = false;
       dispatch({
         type: 'START_NIGHT',
         silent,
@@ -195,6 +203,15 @@ export function createNightLifecycle(host: NightHost) {
     }
 
     // ---- pass-the-phone flow ----
+    /** fix200 #71: setup PTP gets the same drawable-pool check as a normal
+     *  start — extreme at ceiling 6 used to clear the saved night, deal
+     *  nothing, and phantom-deal the warm landing. Call AFTER decks load,
+     *  BEFORE clearing/beginning; sets the setup error when the pool is dry. */
+    function ptpStartPoolOk(): boolean {
+      if (startPoolHasCard(snapshotStart())) return true;
+      st.startError = 'No cards at this heat — raise the ceiling or pick another deck.';
+      return false;
+    }
     function startPtp() {
       st.ptp = true;
       nextPrivate(); // first private card goes to the turn holder (a) directly — no public draw first
@@ -309,6 +326,21 @@ export function createNightLifecycle(host: NightHost) {
       night.gatedFrom = n.gatedFrom ?? null;
       night.seeds = n.seeds ?? [];
       night.softenNext = n.softenNext;
+      night.soft = n.soft ?? false;
+      // fix200 #63: restore the dealt-card bookkeeping BEFORE dispatch —
+      // dispatch persists, and persistNight with a null public card erased
+      // the stored cardId before the lookup below ever ran.
+      night.cardId = n.cardId;
+      night.seen = n.seen || [];
+      night.loveCounts = n.loveCounts || {};
+      night.drawIndex = n.drawIndex || 0;
+      night.lastBombIndex = n.lastBombIndex ?? -99;
+      night.outcomes = n.outcomes;
+      night.keeper = n.keeper ?? null;
+      night.awardsDealt = n.awardsDealt ?? 0;
+      night.lastAwardCardId = n.lastAwardCardId;
+      night.lastType = n.lastType;
+      night.typeRun = n.typeRun;
       host.skips = n.skips;
       host.count = n.count;
       // Strike-outs are persisted on the night; without this the next persistNight()
@@ -316,6 +348,15 @@ export function createNightLifecycle(host: NightHost) {
       host.strikeOut = n.strikeOut ?? [];
       night.strikeOut = n.strikeOut ?? [];
       host.landing = n.landing || false;
+      // Resolve the current card before any persist can touch cardId. A dealt
+      // seed is not in any deck — rebuild it from the night's own seeds.
+      // Pass-the-phone never renders the stored card publicly, and a gated
+      // hold renders the held card, so only the plain resume path sets it.
+      const resumedCard = (!n.ptp && !(n.gatedCard && n.gatedFrom !== 'ptp'))
+        ? (seedCardById(n.cardId ?? '', n.seeds) ?? host.lookupCard(n.cardId ?? ''))
+        : null;
+      host.card = resumedCard;
+      host.soft = !!resumedCard && n.soft === true && !!resumedCard.soften;
       dispatch({
         type: 'RESUME',
         tokens: n.tokens ?? { a: 3, b: 3 },
@@ -329,10 +370,8 @@ export function createNightLifecycle(host: NightHost) {
       if (n.ptp) {
         st.ptp = true;
         st.privateCard = null;
-        night.seen = n.seen || [];
-        night.loveCounts = n.loveCounts || {};
-        night.drawIndex = n.drawIndex || 0;
-        night.lastBombIndex = n.lastBombIndex ?? -99;
+        host.card = null;
+        host.soft = false;
         seedSeen(night.seen);
         host.count = n.count;
         host.screen = 'handoff';
@@ -346,20 +385,13 @@ export function createNightLifecycle(host: NightHost) {
       // hold does — the prompt renders instead of its text, and END /
       // stay-under / set-safeword all work from there.
       if (n.gatedCard && n.gatedFrom !== 'ptp') {
-        night.seen = n.seen || [];
-        night.loveCounts = n.loveCounts || {};
-        night.drawIndex = n.drawIndex || 0;
-        night.lastBombIndex = n.lastBombIndex ?? -99;
         seedSeen(night.seen); // the held card is not seen until released (#70)
         host.card = n.gatedCard;
         host.screen = 'play';
         persistNight();
         return;
       }
-      const deckId = n.cardId?.split('-')[0] as DeckId;
-      // A dealt seed is not in any deck — rebuild it from the night's own seeds,
-      // or a resumed night would silently step over the card the couple was on.
-      host.card = seedCardById(n.cardId ?? '', n.seeds) ?? host.lookupCard(n.cardId ?? '');
+      host.card = resumedCard;
       // #4 (round-2 reviewer finding): a resumed LANDING must keep its escape button. host.keepPlaying
       // is mirrored from dispatch results only, and RESUME rebuilds the play screen outside the
       // reducer's endNight probe — without this line a resumed night's landing is the one-way
@@ -368,16 +400,21 @@ export function createNightLifecycle(host: NightHost) {
         ? probeKeepPlaying(host.mode, host.decks, persisted.retired, night, host.card, persisted.custom ?? [])
         : false;
       if (host.card) {
-        night.seen = n.seen || [];
-        night.loveCounts = n.loveCounts || {};
-        night.drawIndex = n.drawIndex || 0;
-        night.lastBombIndex = n.lastBombIndex ?? -99;
         seedSeen(host.card.id ? [...night.seen, host.card.id] : night.seen);
         countNow((s) => recordCardSeen(host.count, s));
         host.screen = 'play';
         persistNight();
       } else {
-        host.next();
+        // fix200 #63: the saved card no longer resolves. host.next() no-opped
+        // here (NEXT needs the play screen; resume sits on setup) and the
+        // night dead-ended with its cardId already erased. Deal a
+        // replacement into the same slot instead.
+        seedSeen(night.seen);
+        dispatch({ type: 'RESUME_DEAL' });
+        if (host.screen !== 'play') {
+          // Pool truly dry: the reducer landed/celebrated; nothing to resume.
+          host.resumeAvailable = null;
+        }
       }
     }
 
@@ -411,8 +448,11 @@ export function createNightLifecycle(host: NightHost) {
         countNow((s) => recordNightEnd('completed', s));
         clearNight();
         host.resumeAvailable = null;
+        // fix200 #70: only release the wake lock when the night actually
+        // finished — END that deals the warm landing left the landing card
+        // on a screen free to sleep.
+        void unlockScreen();
       }
-      void unlockScreen();
       swell();
       } finally {
         st.ending = false;
@@ -423,6 +463,7 @@ export function createNightLifecycle(host: NightHost) {
     state: st,
     onStartNight,
     begin,
+    ptpStartPoolOk,
     startPtp,
     nextPrivate,
     confirmGate,
