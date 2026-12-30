@@ -404,7 +404,7 @@
     user-select: none;
     -webkit-user-select: none;
     padding: clamp(22px, 4vmin, 44px) clamp(20px, 3.6vmin, 40px);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-surface);
     display: flex;
     flex-direction: column;
     gap: clamp(14px, 2.4vmin, 26px);

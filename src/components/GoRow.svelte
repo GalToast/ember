@@ -394,10 +394,11 @@
     grid-template-columns: auto minmax(0, 1fr); }
   .go-row .rails { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
   .start-btn { width: 100%; min-width: 0; box-sizing: border-box;
-    background: linear-gradient(180deg, #9c4526, #7e3319);
-    border: 1px solid #5f2411; color: #fff7e8;
-    box-shadow: 0 8px 22px rgba(94, 36, 17, 0.35), inset 0 1px 0 rgba(255, 247, 232, 0.25); }
-  .start-btn:not(:disabled):hover { background: linear-gradient(180deg, #a84c29, #8a3a1d); }
+    border-radius: var(--cta-radius);
+    background: var(--cta-bg);
+    border: 1px solid var(--cta-border); color: var(--cta-ink);
+    box-shadow: var(--cta-shadow); }
+  .start-btn:not(:disabled):hover { filter: brightness(1.06); }
   .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
     border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
 </style>

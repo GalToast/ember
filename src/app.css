@@ -60,6 +60,15 @@
 
   /* radii */
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
+  /* Cohesion (2026-12-30): one surface + one CTA language across setup/card/games.
+     --r-surface is THE corner for sheet, card and game tiles; --cta-* is THE primary
+     action face (Start, Next, every .btn-primary) so the screens read as one product. */
+  --r-surface: 26px;
+  --cta-radius: 18px;
+  --cta-bg: linear-gradient(180deg, #ffc478, #f08a3c 55%, #dd6a24);
+  --cta-ink: #2a1206;
+  --cta-border: #ffd9a0;
+  --cta-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.7), 0 4px 14px -4px rgba(221, 106, 36, 0.65);
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the
@@ -136,7 +145,11 @@ body::after {
   padding-top: 0;
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
 }
-#app:has(.stage)::before {
+#app:has(.hub) {
+  /* games sits on the same espresso felt tabletop as play, not a navy void */
+  background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
+}
+#app:has(.stage)::before, #app:has(.hub)::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
 }
@@ -171,7 +184,7 @@ body::after {
   background-size: 110px 110px;
   background-blend-mode: soft-light;
   border: 1px solid var(--edge);
-  border-radius: var(--r-md);
+  border-radius: var(--r-surface);
   box-shadow: inset 0 1px 0 rgba(255, 235, 205, 0.08), 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
@@ -189,7 +202,7 @@ h1[tabindex='-1']:focus { outline: none; }
 .btn {
   min-height: 54px;
   padding: 13px 28px;
-  border-radius: var(--r-pill);
+  border-radius: var(--cta-radius);
   font-weight: 600;
   font-size: clamp(15px, 2vmin, 18px);
   letter-spacing: 0.01em;
@@ -202,12 +215,12 @@ h1[tabindex='-1']:focus { outline: none; }
 .btn:disabled { opacity: 1; cursor: not-allowed; box-shadow: none; }
 
 .btn-primary {
-  /* Physical-tabletop 10/10: matte ink press-mark tile, no glowing gradient pill. */
-  background: var(--stock-ink);
-  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--edge));
-  border-radius: 3px;
-  color: var(--ember-soft);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--bg) 75%, transparent);
+  /* Cohesion: the one ember CTA face, shared with Start and Next. */
+  background: var(--cta-bg);
+  border: 1px solid var(--cta-border);
+  border-radius: var(--cta-radius);
+  color: var(--cta-ink);
+  box-shadow: var(--cta-shadow);
 }
 /* W1 contrast: disabled CTA still reads as the primary action awaiting names — flat fill
    (no gradient/glow), brighter label + quiet ember-tinted rim. */
@@ -221,7 +234,7 @@ h1[tabindex='-1']:focus { outline: none; }
 .btn-ghost {
   background: var(--shell-stock);
   border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge));
-  border-radius: 3px;
+  border-radius: var(--cta-radius);
   color: var(--ink);
   /* Carved tile, not a flat tray chip: lit top-left lip, dark bottom-right wall. */
   box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent);

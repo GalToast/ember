@@ -541,7 +541,7 @@
     min-height: 44px;
     margin: 0 0 8px;
     padding: 8px 12px;
-    border-radius: var(--r-md);
+    border-radius: var(--r-surface);
     border: 1px solid color-mix(in srgb, var(--ember) 48%, var(--edge));
     background: color-mix(in srgb, var(--ember) 10%, var(--glass));
     color: var(--ink);
@@ -563,7 +563,7 @@
     flex-direction: column;
     min-height: 52px;
     padding: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--r-surface);
     border: 1px solid color-mix(in srgb, var(--ember-soft) 38%, var(--edge));
     background: var(--shell-stock);
     color: var(--ink);
@@ -583,7 +583,7 @@
     background:
       radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent, var(--ember)) 22%, var(--bg)), transparent 72%),
       repeating-linear-gradient(112deg, color-mix(in srgb, var(--ink) 2%, transparent) 0 1px, transparent 1px 5px),
-      var(--bg);
+      var(--shell-stock);
     color: var(--ink);
   }
   .game-art::after {
