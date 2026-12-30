@@ -55,7 +55,7 @@
   // Install first-run card (below the fold, after the rail): shows until dismissed
   // or installed. Button mirrors Privacy's rule — enabled only by a genuine
   // deferred prompt captured in main.ts, one-shot.
-  let installDismissed = $state(localStorage.getItem('ember.install-card-dismissed') === '1');
+  let installDismissed = $state((() => { try { return localStorage.getItem('ember.install-card-dismissed') === '1'; } catch { return false; } })());
   let cardInstalled = $state(!!window.__emberInstalled || window.matchMedia?.('(display-mode: standalone)').matches === true);
   let cardInstallReady = $state(!!window.__emberInstallPrompt);
   let cardInstallMsg = $state('');

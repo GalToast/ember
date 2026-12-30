@@ -70,7 +70,7 @@ export function createNightLifecycle(host: NightHost) {
       // Deck preload (bundle slice B): draw() is sync over LOADED host.decks only.
       await loadDecksForMode(host.mode);
       await loadDecks(host.decks);
-      if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks();
+      try { if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks(); } catch { /* blocked storage: night starts normally */ }
       countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
       clearNight();
       begin();

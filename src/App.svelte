@@ -11,7 +11,7 @@
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
-  import { load, save, loadNight, saveNight, clearNight, seedSeen, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { load, save, loadNight, saveNight, clearNight, seedSeen, forgetRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -27,7 +27,7 @@ import { haptics } from './lib/haptics';
 import { noteStorageWrite, storageHealth } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
-  import { refreshWaitingRooms } from './lib/net/session';
+  import { refreshWaitingRooms, resetSessionCaches } from './lib/net/session';
 
   const persisted = $state(load());
   loadMuted(); // sound preference before any sound fires
@@ -497,7 +497,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
   function onKey(e: KeyboardEvent) {
-    if (screen !== 'play' || !card || night.gatedCard) return;
+    if (screen !== 'play' || !card || night.gatedCard || paused || dockMoreOpen || relOpen || endArmed || e.repeat) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -653,7 +653,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     closerNeedsReveal = false;
     paused = false;
     stagePeek.stageMode = false;
+    resetSessionCaches();
+    forgetRecent();
     seedSeen(restoredNight.seen ?? []);
+    ageOk = ageConfirmed();
     cancelEndArm();
     clearRetiredUndo();
   }

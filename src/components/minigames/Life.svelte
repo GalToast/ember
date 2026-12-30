@@ -48,8 +48,8 @@
 
   type Veil = 'a' | 'b' | 'open';
   let veil = $state<Veil>('a');
-  let seed = $state(4);
-  let life: LifeState = $state(beginLife(4, loadCarry()));
+  let seed = $state(Math.floor(Math.random() * 1e6));
+  let life: LifeState = $state(beginLife(seed, loadCarry()));
   //
   // The guard is a PLAIN variable, not $state: an effect that reads `carry` and writes `carry` re-triggers
   // itself, and Svelte reports effect_update_depth_exceeded. Caught by the journey's pageerror listener, not by

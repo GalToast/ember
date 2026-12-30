@@ -98,7 +98,7 @@ interface RoundState {
 }
 
 export function project(events: RoomEvent[], seat: Seat): SignalView {
-  const revealed = new Set<Seat>();
+  const revealed = new Set<number>(); // per ROUND: psychics repeat (a,b,a,b), per-seat deadlocked round 3
   const rounds = new Map<number, RoundState>();
 
   const at = (r: number): RoundState => {
@@ -120,7 +120,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
     const payload = p as Record<string, unknown>;
     const r = typeof payload.round === 'number' ? payload.round : null;
     if (r === null) {
-      if (e.type === 'reveal' && (payload.seat === 'a' || payload.seat === 'b')) revealed.add(payload.seat as Seat);
+      // round-less reveal: ignore (cannot attribute to a round)
       continue;
     }
 
@@ -131,7 +131,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
     } else if (e.type === 'secret' && payload.target && typeof payload.target === 'object') {
       if (e.seat === seat) at(r).target = payload.target as Readings;
     } else if (e.type === 'reveal') {
-      if (payload.seat === 'a' || payload.seat === 'b') revealed.add(payload.seat as Seat);
+      revealed.add(r);
       if (payload.target && typeof payload.target === 'object' && e.type === 'reveal') {
         at(r).target = payload.target as Readings;
       }
@@ -144,7 +144,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
     if (!p || typeof p !== 'object') continue;
     const payload = p as Record<string, unknown>;
     if (e.type === 'secret' && payload.target && typeof payload.round === 'number') {
-      if (revealed.has(e.seat)) at(payload.round).target = payload.target as Readings;
+      if (revealed.has(payload.round)) at(payload.round).target = payload.target as Readings;
     }
   }
 
@@ -177,7 +177,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
    */
   const finished = (r: number) => {
     const s = rounds.get(r);
-    return Boolean(s?.target && s?.guess && revealed.has(psychicSeat(r)));
+    return Boolean(s?.target && s?.guess && revealed.has(r));
   };
   let current = 0;
   for (let r = 0; r < ROUNDS; r++) {
@@ -202,7 +202,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
       mine = true;
     } else if (!state.guess) {
       phase = 'waiting-on-them'; // they are reading you
-    } else if (!revealed.has(seat)) {
+    } else if (!revealed.has(current)) {
       phase = 'reveal'; // the guess is in; open your meaning
       mine = true;
     } else {

@@ -44,7 +44,9 @@
   function seal() {
     if (!canSeal) return;
     sealedBy = holder;
-    seeds.push({ who: holder, wish: wish.trim(), boundary: boundary.trim() });
+    const prior = seeds.findIndex((s) => s.who === holder);
+    const entry: Seed = { who: holder, wish: wish.trim(), boundary: boundary.trim() };
+    if (prior >= 0) seeds[prior] = entry; else seeds.push(entry);
     wish = '';
     boundary = '';
     if (holder === 'a') step = 'handoff';

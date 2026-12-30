@@ -45,6 +45,13 @@ let identityPromise: Promise<Identity> | null = null;
 const seatTokens = new Map<string, string>();
 const seatTokenKey = (code: string, seat: 'a' | 'b') => `${code}:${seat}`;
 
+/** Privacy delete/import: drop every in-memory room cache so deleted rooms/tokens cannot resurrect on next write. */
+export function resetSessionCaches(): void {
+  identityPromise = null;
+  seatTokens.clear();
+  transport = null;
+}
+
 export function setStore(next: KeyValueStore): void {
   store = next;
   identityPromise = null;

@@ -122,8 +122,10 @@
   .textscroll::-webkit-scrollbar { display: none; }
   .textscroll.more::after {
     content: '';
-    position: absolute;
+    /* sticky, not absolute: absolute inside the scroller scrolls with content */
+    position: sticky;
     bottom: 0; left: 0; right: 0;
+    flex: none; margin-top: -20px;
     height: 20px;
     pointer-events: none;
     /* Match the printed ink sheet, not --bg: a 40px pure-black fade blacked out
@@ -176,8 +178,10 @@
   /* Bottom fade affordance on speak: dark-to-transparent gradient at bottom when content overflows. */
   .speak.more::after {
     content: '';
-    position: absolute;
+    position: sticky;
+    display: block;
     bottom: 0; left: 0; right: 0;
+    margin-top: -18px;
     height: 18px;
     pointer-events: none;
     background: linear-gradient(to top, var(--shell-stock), transparent);

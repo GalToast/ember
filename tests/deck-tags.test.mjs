@@ -4,7 +4,7 @@
 
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { rmSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 // Portable paths (2026-12-15): hardcoded '/c/Program Files/nodejs/node' +
@@ -12,7 +12,10 @@ import { execFileSync } from 'node:child_process';
 // everywhere else (local + CI). Use process.execPath, repo root from this
 // file, and the OS temp dir.
 const ROOT = resolve(import.meta.dirname, '..');
-const DECKS_DIR = resolve(tmpdir(), 'ember-deck-test-fixtures');
+// Unique per process: a fixed tmp name made concurrent test runs (two
+// agents/CI jobs on one box) delete each other's fixtures mid-test —
+// observed 2026-12-30 as "valid deck" failing on another run's dup-deck.
+const DECKS_DIR = mkdtempSync(resolve(tmpdir(), 'ember-deck-test-fixtures-'));
 
 let passed = 0;
 let failed = 0;

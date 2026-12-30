@@ -340,6 +340,8 @@
     // it to '' — the first version passed an empty code to the router and the room looked lost.
     const code = trimmed;
     if (working || code.length !== 4) return;
+    const own = identity.rooms.find((r) => r.code === code);
+    if (own) { joining = ''; onopen?.(code, own.game || 'unknown'); return; } // own room: reopen, never take partner seat
     working = true;
     error = '';
     try {

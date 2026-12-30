@@ -170,7 +170,15 @@ export interface Persisted { names: { a: string; b: string }; nights: NightLog[]
 export function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { retired: [], ...JSON.parse(raw), custom: loadCustom() };
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<Persisted>;
+      return {
+        names: { a: typeof p.names?.a === 'string' ? p.names.a : '', b: typeof p.names?.b === 'string' ? p.names.b : '' },
+        nights: Array.isArray(p.nights) ? p.nights.filter((n) => n && typeof n === 'object') : [],
+        retired: Array.isArray(p.retired) ? p.retired.filter((x) => typeof x === 'string') : [],
+        custom: loadCustom(),
+      };
+    }
   } catch { /* fresh start: private mode or corrupt JSON — defaults, no state change */ }
   return { names: { a: '', b: '' }, nights: [], retired: [], custom: loadCustom() };
 }
@@ -310,7 +318,7 @@ const CUSTOM_KEY = 'ember.custom';
 export function loadCustom(): Card[] {
   try {
     const raw = localStorage.getItem(CUSTOM_KEY);
-    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return a; }
+    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter((c) => c && typeof c.text === 'string' && typeof c.id === 'string'); }
   } catch { /* fresh: private mode or corrupt — empty custom deck, no state change */ }
   return [];
 }

@@ -24,7 +24,7 @@
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
   let view: HotColdView = $state(project([], seat));
-  let rung: Difficulty = 'close';
+  let rung = $state<Difficulty>('close');
   let draft: Point | null = $state(null);
   let error = $state('');
   let busy = $state(false);
@@ -83,8 +83,8 @@
     return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
   };
 
-  const onField = (ev: PointerEvent) => {
-    const p = tapPoint(ev);
+  const onField = (ev: PointerEvent) => onFieldPoint(tapPoint(ev));
+  const onFieldPoint = (p: Point) => {
     if (view.phase === 'hide' && view.mine) draft = p;
     else if (view.phase === 'seek' && view.mine) void act(async () => {
       const send = sendGuess(view.roundIndex, p);
@@ -97,8 +97,7 @@
   const onFieldKey = (ev: KeyboardEvent) => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     ev.preventDefault();
-    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-    onField({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 } as PointerEvent);
+    onFieldPoint({ x: 0.5, y: 0.5 });
   };
 
   const hideIt = () =>

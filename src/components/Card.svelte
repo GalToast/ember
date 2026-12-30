@@ -191,8 +191,7 @@
       dragging = false;
       dx = 0;
       onprogress?.(0);
-      activePointer = null;
-      return;
+      return; // keep activePointer until up/cancel: no second-finger hijack
     }
     // Rubber-band past 60% of the viewport: the drag resists instead of following
     // 1:1, so the fling reads as released tension rather than a slide.
@@ -208,7 +207,7 @@
     if (!crossed && Math.abs(nx) >= THRESHOLD) { crossed = true; haptics.tap(); }
   }
   function up(e?: PointerEvent) {
-    if (!dragging) return;
+    if (!dragging) { if (!e || e.pointerId === activePointer) activePointer = null; return; }
     if (e && e.pointerId !== activePointer) return;
     dragging = false;
     activePointer = null;
@@ -228,9 +227,12 @@
     // No haptic here (B4/haptics census 2026-12-15): App's next()/skip() already
     // buzzes once via haptic() on the onSwipe dispatch, with the mute guard.
     // Firing here too double-buzzed every swipe (12/8ms + 10/14ms) and bypassed mute.
+    const flyCardId = shown.id;
     setTimeout(() => {
       fly = 'none';
-      if (!landing) onSwipe?.(dir === 'right' ? 'next' : 'skip');
+      // If dock/keyboard already advanced during the flight, this swipe's
+      // card is gone — firing now would skip the fresh card unseen.
+      if (!landing && shown.id === flyCardId) onSwipe?.(dir === 'right' ? 'next' : 'skip');
     }, 190);
   }
 
@@ -265,23 +267,28 @@
       lastTimebox = nextTotal;
       total = nextTotal;
     }
-    running = total > 0 && !isPaused;
+    running = total > 0 && !isPaused && remaining > 0;
     if (interval) clearInterval(interval);
-    if (total > 0 && !isPaused) {
+    if (total > 0 && !isPaused && remaining > 0) {
+      // Wall-clock deadline, not decrement-per-tick: backgrounded/throttled
+      // intervals (locked phone) used to stretch the countdown.
+      const deadline = Date.now() + remaining * 1000;
       interval = setInterval(() => {
-        if (running && remaining > 0) {
-          remaining -= 1;
+        if (!running) return;
+        const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (next !== remaining) {
+          remaining = next;
           onRemaining?.(remaining);
+          if (remaining <= 10 && remaining > 0 && lastTick !== remaining) {
+            lastTick = remaining;
+            tickSound();
+          }
+          if (remaining === 0) {
+            running = false;
+            chime();
+          }
         }
-        if (remaining <= 10 && remaining > 0 && running && lastTick !== remaining) {
-          lastTick = remaining;
-          tickSound();
-        }
-        if (remaining === 0 && running) {
-          running = false;
-          chime();
-        }
-      }, 1000);
+      }, 250);
     }
     return () => { if (interval) clearInterval(interval); };
   });
@@ -341,7 +348,7 @@
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
-  onpointercancel={() => { dragging=false; dx=0; onprogress?.(0); }}
+  onpointercancel={() => { dragging=false; dx=0; activePointer=null; onprogress?.(0); }}
 >
 
 
