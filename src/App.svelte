@@ -867,19 +867,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
   <main class="stage" class:stage-mode={stagePeek.stageMode} class:chrome-peek={stagePeek.chromePeek} data-testid="stage" onpointerdown={peekChrome}>
     {#if stagePeek.stageMode && stagePeek.stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
-    <div class="topbar" class:landing-econ={landing}>
+    <div class="topbar" class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
         <span class="tokens-lbl">Requests</span>
         {#each (['a', 'b'] as const) as who (who)}
-          <span class="tk {who}" class:cur={night.turn === who} aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).slice(0, 1).toUpperCase()}</span>{night.tokens[who]}</span>
+          <span class="tk {who}" class:cur={night.turn === who} aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).split(' ')[0].slice(0, 9)}</span>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state === 'held'}
-          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">release · {(night.release.holder === 'a' ? names.a : names.b) || 'held'}</span></button>
+          <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release — {(night.release.holder === 'a' ? names.a : names.b) || 'held'} holds it" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">{(night.release.holder === 'a' ? names.a : names.b) || 'release'}</span></button>
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
-        <p class="econ-hint" data-testid="economy-coach">3 requests each to spend · the release decides the last move · skips refill <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+        <p class="econ-hint" data-testid="economy-coach">Spend a request and they pick the next move. The ✦ release picks how tonight ends. Skips pass a card, no questions. <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
       <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
@@ -1255,7 +1255,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .lazy-load { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--ink-dim); font-size: 14px; }
   .lazy-ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--edge-strong); border-top-color: var(--ember); animation: lazy-spin 0.9s linear infinite; }
   @keyframes lazy-spin { to { transform: rotate(360deg); } }
-  .econ-hint { margin: 0 auto; padding: 3px 4px 3px 12px; font-size: var(--fs-fine); display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-pill); }
+  .econ-hint { margin: 0 auto; padding: 6px 6px 6px 12px; font-size: var(--fs-fine); line-height:1.45;color:var(--ink-dim);background:var(--glass);border:1px solid var(--edge); display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; text-align: left; }
+  /* Economy demoted once taught. */
+  .econ-quiet .tokens,.econ-quiet .skips{opacity:.72}
+  .econ-quiet .tokens:hover,.econ-quiet .tokens:focus-within,.econ-quiet .skips:hover{opacity:1}
   /* The dismiss button measured 31x16 on the first card — below the 44px touch floor.
      Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
   .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
