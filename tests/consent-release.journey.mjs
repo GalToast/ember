@@ -286,9 +286,13 @@ const timedCard = [{
   }, timedCard);
   await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-lead').waitFor({ state: 'visible', timeout: 8000 });
-  // W1 #473: diagnostics are hidden from the human screen; the actionable storage
-  // warning (absent on a healthy store) is the only saving-health surface.
-  check('privacy diagnostics block hidden', (await page.getByTestId('privacy-diagnostics').count()) === 0);
+  // W1 #473 alignment (2026-12-30, pi-main): the product's documented contract (Audit #8/
+  // design #9, Privacy.svelte) is diagnostics PRESENT behind a collapsed disclosure so the
+  // trust screen reads in human words first; the raw-key inventory stays hidden until opened
+  // (privacy-center enforces the same standard). Assert collapsed + hidden-until-opened.
+  const diag = page.getByTestId('privacy-diagnostics');
+  check('privacy diagnostics starts collapsed', (await diag.count()) === 1 && (await diag.evaluate((d) => d.open === false)));
+  check('diagnostics inventory hidden until opened', (await page.getByTestId('privacy-inventory').isVisible().catch(() => false)) === false);
   check('no storage warning on a healthy store', (await page.getByTestId('privacy-storage-warning').count()) === 0);
   const leaves = await page.evaluate(() => {
     const h = [...document.querySelectorAll('[data-testid="privacy-screen"] h2')].find((e) => /What leaves this phone/i.test(e.textContent));
