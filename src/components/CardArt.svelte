@@ -125,6 +125,8 @@
 
   $effect(() => {
     if (stageOpen && stageEl && !stageEl.open) stageEl.showModal();
+    stagePeek.artStageOpen = stageOpen;
+    return () => { if (stageOpen) stagePeek.artStageOpen = false; };
   });
   function openStage() {
     stageOpen = true;

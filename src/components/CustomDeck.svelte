@@ -29,12 +29,40 @@
     { id: 'topic', label: 'Topic' },
   ];
 
+  // Snapshot of the draft as opened, so Back can tell a dirty draft from a
+  // merely-open one and arm instead of silently discarding (audit #89).
+  let draftSnapshot = $state('');
+  let backArmed = $state(false);
   function start(type: CardType) {
-    author = author === 'a' ? 'a' : 'b'; // keep current selector
     draft = newCustomCard(type, author);
+    draftSnapshot = JSON.stringify(draft);
+    backArmed = false;
     validation = { ok: false, errors: ['write the card'] };
   }
-  function edit(c: Card) { draft = { ...c }; revalidate(); }
+  function edit(c: Card) {
+    draft = { ...c };
+    // The selector must tell the truth about whose card is open: editing B's
+    // card while the selector still showed A headed it "A's card" and saved as B.
+    author = c.author === 'b' ? 'b' : 'a';
+    draftSnapshot = JSON.stringify(draft);
+    backArmed = false;
+    revalidate();
+  }
+  function pickAuthor(who: 'a' | 'b') {
+    author = who;
+    // Reassigning mid-draft reassigns the draft too — selector, heading and
+    // the saved author can never disagree.
+    if (draft) draft.author = who;
+  }
+  const draftDirty = $derived(!!draft && JSON.stringify(draft) !== draftSnapshot);
+  function back() {
+    if (draftDirty && !backArmed) {
+      backArmed = true;
+      setTimeout(() => (backArmed = false), 4000);
+      return;
+    }
+    onClose?.();
+  }
 
   function revalidate() {
     if (!draft) return;
@@ -56,6 +84,7 @@
     else cards = [...cards, { ...draft }];
     saveCustom(cards);
     draft = null;
+    backArmed = false;
   }
   // Two-tap delete arm (sig20 #11 a11y pass): the delete control was a 40px icon-only
   // button whose only name was a title-tooltip — invisible to touch and to screen
@@ -106,11 +135,11 @@
 
 <div class="wrap enter" data-testid="custom-deck">
   <header class="head">
-    <button class="back" onclick={onClose} data-testid="custom-close"><Icon name="skip" /> Back</button>
+    <button class="back" class:armed={backArmed} onclick={back} data-testid="custom-close"><Icon name="skip" /> {backArmed ? 'Tap again — lose the draft' : 'Back'}</button>
     <div class="brand"><Icon name="heart" size={18} /> Our deck <span class="dim">({cards.length})</span></div>
     <div class="who">
-      <button class="who-btn" class:on={author === 'a'} aria-pressed={author === 'a'} onclick={() => { author = 'a'; }} data-testid="who-a">{names.a || 'P1'}</button>
-      <button class="who-btn" class:on={author === 'b'} aria-pressed={author === 'b'} onclick={() => { author = 'b'; }} data-testid="who-b">{names.b || 'P2'}</button>
+      <button class="who-btn" class:on={author === 'a'} aria-pressed={author === 'a'} onclick={() => pickAuthor('a')} data-testid="who-a">{names.a || 'P1'}</button>
+      <button class="who-btn" class:on={author === 'b'} aria-pressed={author === 'b'} onclick={() => pickAuthor('b')} data-testid="who-b">{names.b || 'P2'}</button>
     </div>
   </header>
   <p class="dim hint">Cards you write get dealt into nights like any other deck — and each card remembers who wrote it. Write wants you haven't said out loud yet; the draw does the saying for you.</p>
@@ -198,7 +227,7 @@
       {/each}
       {#if validation.ok}<div class="okline" role="status">ready — dealt into every mode from tonight</div>{/if}
       <div class="erow">
-        <button class="mini" class:armed={discardArmed} onclick={() => { if (!discardArmed) { discardArmed = true; setTimeout(() => (discardArmed = false), 4000); return; } discardArmed = false; draft = null; }}>{discardArmed ? 'Sure? Discard' : 'Discard'}</button>
+        <button class="mini" class:armed={discardArmed} onclick={() => { if (!discardArmed) { discardArmed = true; setTimeout(() => (discardArmed = false), 4000); return; } discardArmed = false; backArmed = false; draft = null; }}>{discardArmed ? 'Sure? Discard' : 'Discard'}</button>
         <button class="mini save" onclick={save} disabled={!validation.ok} data-testid="custom-save">Add to Our Deck</button>
         {#if saveReason}<p class="mini-reason" role="status" data-testid="custom-save-reason">{saveReason}</p>{/if}
       </div>
@@ -210,6 +239,7 @@
   .wrap { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: clamp(10px, 1.8vmin, 18px); z-index: 1; padding: clamp(12px, 2.4vmin, 28px); padding-top: calc(var(--safe-top) + clamp(12px, 2.4vmin, 28px)); min-height: 0; overflow-y: auto; }
   .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .brand { font-weight: 800; font-size: clamp(14px, 2vmin, 18px); display: inline-flex; align-items: center; gap: 8px; }
+  .back.armed { color: var(--p2); border-color: var(--p2); }
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-size: 13px; font-weight: 700; }
   .who { display: flex; flex-wrap: wrap; gap: 6px; }
   .who-btn { min-height: 44px; min-width: 44px; padding: 7px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }

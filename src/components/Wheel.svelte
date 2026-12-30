@@ -8,7 +8,7 @@
   // EXACTLY under the pointer. The couple sees the segment that takes effect, and
   // onlanded() reports that same segment - the reducer still owns the truth.
   import type { WheelSegment, WheelSegmentId } from '../lib/wheel';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
 
   let {
     segments,
@@ -139,6 +139,20 @@
   // carry (see src/app.css): it answers the spin, never competes with it. Restrained
   // while idle, fully awake while the disc is turning, warm and settled once the
   // segment is under the pointer.
+  // Landing unmounts the spinning status and mounts the actions; focus was
+  // on <body> (or the now-gone status) and the result was colour + text with
+  // no announcement (audit #88). Speak it (role=status below) and, when the
+  // controls are ours to offer, land focus on Take it — but never steal it
+  // from a control the player is already on (kind picker / end confirm).
+  $effect(() => {
+    if (!landed || !controls) return;
+    void tick().then(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      document.querySelector<HTMLElement>('[data-testid="wheel-accept"]')?.focus({ preventScroll: true });
+    });
+  });
+
   const energyLevel = $derived(spinning && !landed ? 0.95 : landedSegment ? 0.7 : 0.34);
   const energy = $derived(energyLevel.toFixed(2));
 </script>
@@ -213,11 +227,11 @@
   </svg>
 
   {#if spinning && !landed}
-    <p class="wheel-status" data-testid="wheel-spinning">Spinning…</p>
+    <p class="wheel-status" data-testid="wheel-spinning" role="status">Spinning…</p>
   {/if}
 
   {#if landedSegment}
-    <p class="wheel-landed" data-testid="wheel-landed">{landedSegment.label}</p>
+    <p class="wheel-landed" data-testid="wheel-landed" role="status" aria-live="polite">{landedSegment.label}</p>
     {#if promise}
       <p class="wheel-promise" data-testid="wheel-promise">{promise}</p>
     {/if}
@@ -248,7 +262,7 @@
 </div>
 
 <style>
-  .wheel-screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:clamp(12px,3vmin,28px);text-align:center;z-index:1}
+  .wheel-screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:clamp(12px,3vmin,28px);text-align:center;z-index:1;overflow-y:auto;overscroll-behavior:contain}
   .wheel-thread{flex:none;width:min(88vw,350px)}
   .wheel{width:min(88vw,350px,50vh);aspect-ratio:1;height:auto;overflow:visible;filter:drop-shadow(0 18px 30px color-mix(in srgb, var(--bg) 55%, transparent)) drop-shadow(0 0 22px color-mix(in srgb, var(--ember) 18%, transparent))}
   .wheel-disc{transform-box:view-box;transform-origin:175px 175px}
@@ -278,5 +292,18 @@
   .wheel-legend li.won{color:var(--ember-soft);font-weight:700;text-shadow:0 0 12px color-mix(in srgb, var(--ember) 55%, transparent)}
   .wheel-actions{display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;width:min(94vw,430px)}
   .wheel-actions .btn{flex:1 1 0;min-width:0;min-height:48px;padding-inline:6px;white-space:nowrap}
+  /* Short phones (320x568 / 360x640, audit #28): thread + disc + landed +
+     promise + legend + actions measured ~662px in a centred non-scrolling
+     column, clipping Take it/Skip/Done off-screen. Shrink the disc and the
+     gaps so the whole decision fits; overflow-y above is the backstop. */
+  @media (max-height:700px){
+    .wheel-screen{gap:8px;padding:10px 12px}
+    .wheel-screen>*{flex:none}
+    .wheel{width:min(88vw,350px,32dvh)}
+    .wheel-legend{padding:8px 14px 7px;font-size:12px}
+    .wheel-legend li{padding-block:1px}
+    .wheel-landed{font-size:1.2rem}
+    .wheel-promise{font-size:.88rem}
+  }
   @media (prefers-reduced-motion:reduce){.pointer.tick,.hub.lit path,.wheel-landed,.wheel-promise{animation:none}.wedge{transition:none}}
 </style>

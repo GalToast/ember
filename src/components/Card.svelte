@@ -7,6 +7,7 @@
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
   import { dragTransform, rubberBand, springStep, springSettled, clamp } from '../lib/card-juice';
   import { onDestroy } from 'svelte';
+  import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
   // Card-face v4 (Fred GO 2026-12-26): hybrid material is a pure function of (deck, level) —
   // never text or seed, preserving Tier-1 seed indistinguishability.
@@ -323,7 +324,7 @@
   $effect(() => {
     const nextTotal = shown.timebox ?? 0;
     const cardId = shown.id;
-    const isPaused = paused;
+    const isPaused = paused || stagePeek.artStageOpen;
     if (lastTimebox === undefined) { lastCardId = cardId;
       lastTimebox = nextTotal;
       total = nextTotal;
@@ -422,7 +423,7 @@
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
-  onpointercancel={(e) => { if (dragging && e.pointerId === activePointer) { dragging=false; activePointer=null; startSpring(); } }}
+  onpointercancel={(e) => { if (e.pointerId === activePointer) { const wasDragging = dragging; dragging=false; activePointer=null; if (wasDragging) startSpring(); } }}
 >
 
 

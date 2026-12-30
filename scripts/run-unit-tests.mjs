@@ -53,6 +53,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/game.test.mjs'],
   [...STRIP, 'tests/b4-lib-catches.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],
+  [...STRIP, 'tests/wakelock.test.mjs'],
   [...STRIP, 'tests/closer.test.mjs'],
   [...STRIP, 'tests/wheel.test.mjs'],
   ['tests/command-reducer.test.mjs'],

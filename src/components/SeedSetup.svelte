@@ -124,7 +124,10 @@
         Seal it <Icon name="pass" size={15} />
       </button>
       {#if sealReason}<p class="seed-reason" role="status" data-testid="seed-seal-reason">{sealReason}</p>{/if}
-      <button class="btn btn-ghost back" onclick={onClose} data-testid="seed-back">Not tonight</button>
+      <!-- On B's step, declining must not discard A's already-sealed wish:
+           only the handoff skip persisted it, so "Not tonight" here silently
+           dropped it. B declining = one seed tonight, same as the skip. -->
+      <button class="btn btn-ghost back" onclick={step === 'b' ? skipRest : onClose} data-testid="seed-back">Not tonight</button>
     {/if}
   </div>
 </div>

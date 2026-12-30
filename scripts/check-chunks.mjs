@@ -61,7 +61,10 @@ export const BUDGETS = {
   // light tracking, Fred): measured 223,295B.
   // Ratcheted 2026-12-30 for 5 polish passes + sound design combined:
   // measured 224,215B index.
-  indexBytesMax: 225_000,
+  // Ratcheted 2026-12-30 for 100-bug lane G UI/a11y fixes (unified Back
+  // routing, card-art modal guard, wake-lock ownership, safety rails always
+  // reachable): measured 225,901B index.
+  indexBytesMax: 227_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -107,7 +110,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for 5 polish passes (Celebration/Closer,
   // Kept/Recovery, Wheel/Shoot, Private/Warn, minigames) combined:
   // measured 242,824B CSS after token-only Wheel/Shoot.
-  totalCssBytesMax: 243_000,
+  // Ratcheted 2026-12-30 lane G (Wheel short-screen fit, Browse long-card
+  // scroll, BlindDraw focus ring): measured 243,602B CSS.
+  totalCssBytesMax: 244_500,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
