@@ -214,6 +214,13 @@ async function threadGeometry(page) {
   await disclosure.locator('summary').click();
   await page.getByTestId('matrix-row-spark').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
   check('opening it reveals the rows', await page.getByTestId('matrix-row-spark').isVisible());
+
+  // Deck-row truncation (Fred screenshot 2026-12-30): "Slow Burn off" / "After Dark off"
+  // clipped inside the old 74px label column. Every row's name+status must fit its box.
+  const clipped = await page.evaluate(() => [...document.querySelectorAll('.mx-name')]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1)
+    .map((el) => el.textContent.trim()));
+  check('no deck row label is truncated', clipped.length === 0, clipped.join(' | '));
   // ---- the matrix is a real slider: ARIA, keyboard, and numbers that move -------------------------
   const track = page.getByTestId('heat-matrix-track');
   const awakeNow = async () => (await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent())?.trim();

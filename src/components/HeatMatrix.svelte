@@ -338,9 +338,9 @@
     right: 10px;
     top: 8px;
     bottom: 46px;
-    /* 74px label column + the 8px row gap = where the first cell actually starts. Using 74 here shifted
+    /* 96px label column + the 8px row gap = where the first cell actually starts. Using 96 here shifted
        the edge and the ticks a whole column left of the cells. */
-    padding-left: 82px;
+    padding-left: 104px;
     box-sizing: border-box;
     pointer-events: none;
     z-index: 1;
@@ -352,7 +352,7 @@
     position: relative;
     height: 44px;
     margin-top: 0;
-    padding-left: 82px;
+    padding-left: 104px;
     box-sizing: border-box;
     cursor: ew-resize;
     touch-action: pan-y;
@@ -417,7 +417,7 @@
   }
   .mx-row {
     display: grid;
-    grid-template-columns: 74px 1fr;
+    grid-template-columns: 96px 1fr;
     gap: 8px;
     align-items: center;
     width: 100%;
@@ -516,6 +516,11 @@
     height: 44px;
   }
   .mx.compact .mx-legend { display: none; }
+  /* Deck rows in the disclosure are two-line: name + status own the full width
+     (status right), cells span below. The old 74px label column clipped
+     "Slow Burn off" / "After Dark off" (Fred screenshot 2026-12-30). */
+  .mx.compact .mx-row { grid-template-columns: 1fr; gap: 6px; padding: 7px 2px 9px; }
+  .mx.compact .mx-name { font-size: 12px; }
   .mx.compact .mx-handle {
     top: 2px;
   }
@@ -610,14 +615,14 @@
   /* 320px: drop the per-row ratio and tighten the label column so cells keep their width */
   @media (max-width: 340px) {
     .mx-row {
-      grid-template-columns: 58px 1fr;
+      grid-template-columns: 76px 1fr;
       gap: 6px;
     }
     .mx-rail {
-      padding-left: 64px; /* 58 label + 6 gap */
+      padding-left: 84px; /* 76 label + 8 gap */
     }
     .mx-overlay {
-      padding-left: 64px;
+      padding-left: 84px;
     }
 
     .mx-name {
