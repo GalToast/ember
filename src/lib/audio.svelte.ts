@@ -130,7 +130,7 @@ export function swell() { play((c) => {
 /** card whoosh: air swept by the fling. Direction flips the sweep; velocity
  * (px/ms, clamped) sets brightness + level so a hard throw sounds thrown. */
 export function whoosh(dir: 'right' | 'left' = 'right', velocity = 0.6) { play((c) => {
-    const v = Math.min(2.2, Math.max(0.25, Math.abs(velocity)));
+    const v = Math.min(2.2, Math.abs(velocity) || 0.6);
     const dur = 0.34 - Math.min(0.14, v * 0.05);
     const [from, to] = dir === 'right' ? [420, 2100] : [2100, 420];
     noiseBurst(c, dur, from, 0.65, 0.035 + v * 0.022, 0, to);
@@ -139,8 +139,7 @@ export function whoosh(dir: 'right' | 'left' = 'right', velocity = 0.6) { play((
 
 /** heartbeat: lub-dub, felt more than heard. intensity 0..1 (heat / urgency). */
 export function heartbeat(intensity = 0.6) { play((c) => {
-    const i = Math.min(1, Math.max(0, intensity));
-    const g = 0.05 + i * 0.09;
+    const g = 0.05 + Math.min(1, intensity) * 0.09;
     tone(c, 62, 0.16, g, 0, 'sine', 40);
     tone(c, 54, 0.13, g * 0.72, 0.19, 'sine', 38);
   });
