@@ -107,5 +107,40 @@ if (existsSync('dist/art/manifest.json')) {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+// #10 vetted-source hash bypass: an explicit frame placed at a non-art
+// public path (public/hero-entry.webp) used to vet ITSELF — the gate hashed
+// whatever sat under public//src/ and the dist copy matched. Non-art images
+// are now vetted only by reviewed pins (scripts/pwa-image-pins.json).
+{
+  const root = mkdtempSync(resolve(tmpdir(), 'ember-pwa-pin-'));
+  try {
+    cpSync('public', resolve(root, 'public'), { recursive: true });
+    cpSync('src/textures', resolve(root, 'src/textures'), { recursive: true });
+    cpSync('content/decks', resolve(root, 'content/decks'), { recursive: true });
+    mkdirSync(resolve(root, 'docs'), { recursive: true });
+    cpSync('docs/art-registry.json', resolve(root, 'docs/art-registry.json'));
+    mkdirSync(resolve(root, 'scripts'), { recursive: true });
+    cpSync('scripts/pwa-image-pins.json', resolve(root, 'scripts/pwa-image-pins.json'));
+    const dist = resolve(root, 'dist');
+    cpSync('public/art', resolve(dist, 'art'), { recursive: true });
+    cpSync('public/hero-entry.webp', resolve(dist, 'hero-entry.webp'));
+    const gateIn = () => {
+      try { execFileSync(process.execPath, [resolve('scripts/assert-no-art.mjs'), dist], { cwd: root, stdio: 'pipe' }); return 0; }
+      catch (e) { return e.status; }
+    };
+    ok('assert-no-art PASS with pinned hero-entry', gateIn() === 0);
+    // Explicit frame overwrites the hero in BOTH source and dist (vite copy).
+    const explicit = Buffer.alloc(4096, 0xee);
+    writeFileSync(resolve(root, 'public/hero-entry.webp'), explicit);
+    writeFileSync(resolve(dist, 'hero-entry.webp'), explicit);
+    ok('assert-no-art FAILS when hero-entry bytes change (no self-vetting)', gateIn() === 1);
+    // A brand-new unpinned non-art image also fails closed.
+    cpSync('public/hero-entry.webp', resolve(root, 'public/hero-entry.webp'));
+    writeFileSync(resolve(root, 'public/new-poster.webp'), explicit);
+    writeFileSync(resolve(dist, 'new-poster.webp'), explicit);
+    ok('assert-no-art FAILS on unpinned new public image', gateIn() === 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
 console.log(`\nPWA ART HARD GATE ${failed ? 'FAIL' : 'PASS'} (${checks - failed}/${checks})`);
 process.exit(failed ? 1 : 0);

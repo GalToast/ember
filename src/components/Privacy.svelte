@@ -7,9 +7,10 @@
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
   import { parseImportPayload } from '../lib/privacy-import';
+  import { bumpDataEpoch, exportableData, fetchWithTimeout, installLink } from '../lib/privacy-ops';
   import { isLoopback } from '../lib/net/session';
   import { storeUrl } from '../lib/net/transport';
-  import { loadIdentity, type StoredRoom } from '../lib/net/identity';
+  import { loadIdentity } from '../lib/net/identity';
   let buildInfo = $state<string | null>(null);
   // PRIV0: local inventory is keys-by-category only — never values (values stay on device).
   let privacyInventory = $state<InventoryItem[]>([]);
@@ -36,9 +37,15 @@
 
   let themeRecord = $state<ThemeRecord | null>(null);
   onMount(() => { themeRecord = loadThemes(); });
-  function clearThemeRecord() { clearThemes(); themeRecord = {}; refreshInventory(); }
+  function clearThemeRecord() { if (busy) return; clearThemes(); themeRecord = {}; refreshInventory(); }
   let armed = $state(false);
   let message = $state('');
+  // #12: export/import/delete are mutually exclusive. Controls used to stay
+  // live during the async server loops, so a staged import could be
+  // confirmed mid-delete (resurrecting everything) or a delete started
+  // mid-import. One busy flag disables every data control and each handler
+  // re-checks it on entry.
+  let busy = $state<'export' | 'import' | 'delete' | null>(null);
   // Install path: the deferred prompt is captured in main.ts at boot (it fires
   // once, possibly before this screen mounts). The button is enabled ONLY by
   // that real event — never fake-enabled for a nicer-looking screen.
@@ -67,7 +74,7 @@
     installMsg = choice.outcome === 'accepted' ? 'Installing Ember…' : 'No problem — install any time from your browser menu.';
   }
   function copyInstallLink() {
-    const url = location.href;
+    const url = installLink(location.href);
     navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
   }
   // B4 follow-through: a failed secure-flag read is a storage failure like any other.
@@ -78,6 +85,7 @@
   $effect(() => { nativePrivacy()?.setSecure(secure); });
 
   function toggleSecure() {
+    if (busy) return;
     secure = !secure;
     // B4 follow-through: a failed secure-flag write is a storage failure like any
     // other — surface it via storageHealth instead of swallowing it here.
@@ -96,38 +104,56 @@
     if (isLoopback() || !roomsBase) return [];
     const localStore = { get: (k: string) => localStorage.getItem(k), set: (k: string, v: string) => localStorage.setItem(k, v) };
     const identity = await loadIdentity(localStore);
-    return identity.rooms.filter((r: StoredRoom) => r.token);
+    return identity.rooms;
   }
 
   async function exportAll() {
-    const data = Object.fromEntries(
-      Object.keys(localStorage)
-        .filter((key) => (key.startsWith('ember.') || key.startsWith('ember:')))
-        .map((key) => [key, localStorage.getItem(key)]),
-    );
-    const serverRooms = [];
-    for (const r of await storeRooms()) {
-      try {
-        const res = await fetch(storeUrl(roomsBase, `/room/${r.code}/export`, `seat=${r.seat}`), { headers: { 'x-room-token': r.token as string } });
-        serverRooms.push(res.ok ? (await res.json()).room : { code: r.code, error: `http ${res.status}` });
-      } catch {
-        noteFailure('net');
-        // benign-to-export: this room's server copy is unreachable; the local
-        // export below still downloads and the entry says unreachable.
-        serverRooms.push({ code: r.code, error: 'unreachable' });
+    if (busy) return;
+    busy = 'export';
+    try {
+      // #14: only keys import accepts — exporting every ember.* key made
+      // Ember's own export unimportable when a transient/test key existed.
+      const data = exportableData(Object.fromEntries(
+        Object.keys(localStorage)
+          .filter((key) => (key.startsWith('ember.') || key.startsWith('ember:')))
+          .map((key) => [key, localStorage.getItem(key)]),
+      ));
+      const serverRooms: unknown[] = [];
+      let roomsExported = 0;
+      let roomsFailed = 0;
+      for (const r of await storeRooms()) {
+        if (!r.token) {
+          roomsFailed++;
+          serverRooms.push({ code: r.code, seat: r.seat, error: 'no seat token on this phone — server copy not exported' });
+          continue;
+        }
+        try {
+          // #13: hard deadline — a hung server must not hang the export.
+          const res = await fetchWithTimeout(storeUrl(roomsBase, `/room/${r.code}/export`, `seat=${r.seat}`), { headers: { 'x-room-token': r.token as string } });
+          if (res.ok) { roomsExported++; serverRooms.push({ code: r.code, seat: r.seat, room: (await res.json()).room }); }
+          else { roomsFailed++; serverRooms.push({ code: r.code, seat: r.seat, error: `http ${res.status}` }); }
+        } catch {
+          noteFailure('net');
+          roomsFailed++;
+          serverRooms.push({ code: r.code, seat: r.seat, error: 'unreachable or timed out' });
+        }
       }
+      const payload = serverRooms.length ? { version: 1, data, serverRooms } : { version: 1, data };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ember-private-data.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      message = roomsFailed
+        ? `Export ready, but ${roomsFailed} room(s) could not be read from the server — this file does not hold their server copies. Keep the file somewhere private.`
+        : roomsExported
+          ? 'Export ready, including what the room server holds. Keep the file somewhere private.'
+          : 'Export ready. Keep the file somewhere private.';
+    } finally {
+      busy = null;
     }
-    const payload = serverRooms.length ? { version: 1, data, serverRooms } : { version: 1, data };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'ember-private-data.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    message = serverRooms.length
-      ? 'Export ready, including what the room server holds. Keep the file somewhere private.'
-      : 'Export ready. Keep the file somewhere private.';
   }
 
   /* Import safety: nothing touches localStorage until the user confirms. Staging an import
@@ -142,6 +168,8 @@
     updated: string[];
     unchanged: number;
     leftAlone: number;
+    serverRooms: number;
+    serverRoomsMissing: number;
   };
   let pendingImport = $state<StagedImport | null>(null);
   let importCancelBtn = $state<HTMLButtonElement | undefined>(undefined);
@@ -168,15 +196,21 @@
       else unchanged++;
     }
     const leftAlone = Object.keys(backup).filter((k) => !(k in incoming)).length;
-    return { fileName, incoming, backup, added, updated, unchanged, leftAlone };
+    return { fileName, incoming, backup, added, updated, unchanged, leftAlone, serverRooms: parsed.serverRooms, serverRoomsMissing: parsed.serverRoomsMissing };
   }
 
   async function importAll(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
-    const staged = stageImport(file.name, await file.text());
+    if (!file || busy) return;
+    busy = 'import';
+    let staged: StagedImport | string;
+    try {
+      staged = stageImport(file.name, await file.text());
+    } finally {
+      busy = null;
+    }
     if (typeof staged === 'string') {
       pendingImport = null;
       message = `That file could not be imported (${staged}) — nothing was changed.`;
@@ -190,6 +224,7 @@
   }
 
   async function cancelImport() {
+    if (busy) return;
     pendingImport = null;
     message = 'Import cancelled — nothing was changed.';
     await tick();
@@ -198,7 +233,7 @@
 
   function confirmImport() {
     const p = pendingImport;
-    if (!p) return;
+    if (!p || busy) return;
     let writeFailed = false;
     try {
       for (const [key, value] of Object.entries(p.incoming)) localStorage.setItem(key, value);
@@ -233,13 +268,19 @@
     }
     // Verified writes clear only their own keys' failures (#98).
     for (const key of Object.keys(p.incoming)) noteStorageWrite(true, key);
+    // #11: other tabs must reload this import, not overwrite it with the
+    // stale night they still hold in memory.
+    bumpDataEpoch(localStorage);
     secure = localStorage.getItem('ember.secure') === '1';
     themeRecord = loadThemes();
     refreshInventory();
     pendingImport = null;
-    message = p.added.length + p.updated.length
+    message = (p.added.length + p.updated.length
       ? `Imported — ${p.added.length} new key(s), ${p.updated.length} updated. Close this screen to use the restored data.`
-      : 'Import checked — this phone already had all of it, nothing needed changing.';
+      : 'Import checked — this phone already had all of it, nothing needed changing.')
+      + (p.serverRooms || p.serverRoomsMissing
+        ? ` The file's ${p.serverRooms + p.serverRoomsMissing} server-room record(s) cannot be recreated on the server; your seat tokens were restored, so rooms that still exist there can be rejoined.`
+        : '');
     onRestore();
   }
 
@@ -250,50 +291,67 @@
   let keepBtn = $state<HTMLButtonElement | undefined>(undefined);
   let deleteBtn = $state<HTMLButtonElement | undefined>(undefined);
   async function armDelete() {
+    if (busy) return;
     armed = true;
     await tick();
     keepBtn?.focus();
   }
   async function cancelDelete() {
+    if (busy) return;
     armed = false;
     await tick();
     deleteBtn?.focus();
   }
 
   async function deleteAll() {
+    if (busy) return;
+    busy = 'delete';
     // 100-bug #8: a staged import (and its pre-delete backup snapshot) must
     // not survive Delete-all — confirming it afterwards wrote everything
     // back. Drop it before the first await so it cannot be confirmed mid-delete.
     pendingImport = null;
-    let storeDeleted = 0;
-    let storeFailed = 0;
-    for (const r of await storeRooms()) {
-      try {
-        const res = await fetch(storeUrl(roomsBase, `/room/${r.code}`, `seat=${r.seat}`), { method: 'DELETE', headers: { 'x-room-token': r.token as string } });
-        if (res.ok || res.status === 404) storeDeleted++;
-        else storeFailed++;
-      } catch {
-        noteFailure('net');
-        // counted, not swallowed: the delete-all report below names the failures
-        storeFailed++;
+    try {
+      // Capture seat tokens BEFORE the local delete wipes identity; the
+      // server loop below still needs them.
+      const rooms = await storeRooms();
+      // Local delete FIRST (#13): a hung room server must never block
+      // deleting the data on this phone.
+      for (const key of Object.keys(localStorage)) {
+        if ((key.startsWith('ember.') || key.startsWith('ember:'))) {
+          localStorage.removeItem(key);
+          noteStorageWrite(true, key); // deleted keys carry no failure forward
+        }
       }
-    }
-    for (const key of Object.keys(localStorage)) {
-      if ((key.startsWith('ember.') || key.startsWith('ember:'))) {
-        localStorage.removeItem(key);
-        noteStorageWrite(true, key); // deleted keys carry no failure forward
+      // #11: tell other tabs the data is gone, so their in-memory night
+      // timer cannot recreate ember.night after this delete.
+      bumpDataEpoch(localStorage);
+      refreshInventory();
+      themeRecord = loadThemes();
+      armed = false;
+      secure = false;
+      onRestore();
+      let storeDeleted = 0;
+      let storeFailed = 0;
+      for (const r of rooms) {
+        if (!r.token) { storeFailed++; continue; }
+        try {
+          const res = await fetchWithTimeout(storeUrl(roomsBase, `/room/${r.code}`, `seat=${r.seat}`), { method: 'DELETE', headers: { 'x-room-token': r.token as string } });
+          if (res.ok || res.status === 404) storeDeleted++;
+          else storeFailed++;
+        } catch {
+          noteFailure('net');
+          // counted, not swallowed: the delete-all report below names the failures
+          storeFailed++;
+        }
       }
+      message = storeFailed
+        ? `All Ember data was deleted from this device; ${storeFailed} room(s) could not be deleted on the server and may still exist there.`
+        : storeDeleted
+          ? `All Ember data was deleted from this device and from ${storeDeleted} room(s) on the server.`
+          : 'All Ember data was deleted from this device.';
+    } finally {
+      busy = null;
     }
-    refreshInventory();
-    themeRecord = loadThemes();
-    armed = false;
-    secure = false;
-    message = storeFailed
-      ? `All Ember data was deleted from this device; ${storeFailed} room(s) could not be reached on the server and may still exist there.`
-      : storeDeleted
-        ? `All Ember data was deleted from this device and from ${storeDeleted} room(s) on the server.`
-        : 'All Ember data was deleted from this device.';
-    onRestore();
     await tick();
     deleteBtn?.focus();
   }
@@ -331,22 +389,22 @@
       <div data-testid="privacy-themes">
         <p class="dim">Tonight's themes, counted from your games — just numbers, never what you picked:</p>
         {#each themeLines(themeRecord) as line}<p class="dim">{line}</p>{/each}
-        <button class="btn btn-ghost" data-testid="privacy-themes-clear" onclick={clearThemeRecord}>Clear themes</button>
+        <button class="btn btn-ghost" data-testid="privacy-themes-clear" disabled={!!busy} onclick={clearThemeRecord}>Clear themes</button>
       </div>
     {/if}
     </section><section class="sec"><h2 class="sec-h">What leaves this phone</h2>
     <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone, except a two-phone room, where the move you make goes to your partner's phone. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
     </section><section class="sec"><h2 class="sec-h">Controls</h2>
     <label class="secure-toggle">
-      <input type="checkbox" checked={secure} onchange={toggleSecure} data-testid="privacy-secure" />
+      <input type="checkbox" checked={secure} disabled={!!busy} onchange={toggleSecure} data-testid="privacy-secure" />
       <span><strong>Block screenshots and recents previews</strong><small>Android app only. While Ember is open, screenshots and the recent-apps preview are blocked.</small></span>
     </label>
     </section><div class="actions sec">
       <h2 class="sec-h">Take it with you</h2>
-      <button class="btn btn-primary" onclick={exportAll} data-testid="privacy-export">Export everything</button>
+      <button class="btn btn-primary" onclick={exportAll} disabled={!!busy} data-testid="privacy-export">{busy === 'export' ? 'Exporting…' : 'Export everything'}</button>
       <label class="btn btn-ghost import">
         Import everything
-        <input type="file" accept="application/json" aria-label="Import everything from a JSON file" data-testid="privacy-import" onchange={importAll} />
+        <input type="file" accept="application/json" aria-label="Import everything from a JSON file" data-testid="privacy-import" disabled={!!busy} onchange={importAll} />
       </label>
     </div>
     {#if pendingImport}
@@ -356,6 +414,7 @@
           Import {pendingImport.added.length + pendingImport.updated.length} key(s) from <strong>{pendingImport.fileName}</strong>?
           {#if pendingImport.added.length}{pendingImport.added.length} new · {/if}{#if pendingImport.updated.length}{pendingImport.updated.length} updated · {/if}{pendingImport.unchanged} unchanged{#if pendingImport.leftAlone} · {pendingImport.leftAlone} other key(s) stay as they are{/if}.
           A backup is kept, so a failed import rolls back.
+          {#if pendingImport.serverRooms || pendingImport.serverRoomsMissing}This file also holds {pendingImport.serverRooms + pendingImport.serverRoomsMissing} server-room record(s) that cannot be recreated on the server — importing restores this phone's data and seat tokens, so rooms still on the server can be rejoined, but the records themselves are not restored.{/if}
         </p>
         {#if pendingImport.added.length || pendingImport.updated.length}
           <p class="dim keys" data-testid="privacy-import-keys">
@@ -363,8 +422,8 @@
           </p>
         {/if}
         <div class="row">
-          <button class="btn btn-ghost" bind:this={importCancelBtn} onclick={cancelImport} data-testid="privacy-import-cancel">Cancel</button>
-          <button class="btn btn-primary" onclick={confirmImport} data-testid="privacy-import-confirm">Import</button>
+          <button class="btn btn-ghost" bind:this={importCancelBtn} disabled={!!busy} onclick={cancelImport} data-testid="privacy-import-cancel">Cancel</button>
+          <button class="btn btn-primary" onclick={confirmImport} disabled={!!busy} data-testid="privacy-import-confirm">Import</button>
         </div>
       </div>
     {/if}
@@ -410,12 +469,12 @@
         <div role="group" aria-labelledby="privacy-delete-q">
           <p id="privacy-delete-q">Delete every Ember night, custom card, kept note, wish, name, and setting on this device? This cannot be undone — export first if you might want any of it back.</p>
           <div class="row">
-            <button class="btn btn-ghost" bind:this={keepBtn} onclick={cancelDelete} data-testid="privacy-delete-cancel">Keep it</button>
-            <button class="btn danger-btn" onclick={deleteAll} data-testid="privacy-delete-confirm">Delete everything</button>
+            <button class="btn btn-ghost" bind:this={keepBtn} disabled={!!busy} onclick={cancelDelete} data-testid="privacy-delete-cancel">Keep it</button>
+            <button class="btn danger-btn" onclick={deleteAll} disabled={!!busy} data-testid="privacy-delete-confirm">{busy === 'delete' ? 'Deleting…' : 'Delete everything'}</button>
           </div>
         </div>
       {:else}
-        <button class="btn btn-ghost" bind:this={deleteBtn} onclick={armDelete} data-testid="privacy-delete">Delete all data</button>
+        <button class="btn btn-ghost" bind:this={deleteBtn} disabled={!!busy} onclick={armDelete} data-testid="privacy-delete">Delete all data</button>
       {/if}
     </div>
   </div>

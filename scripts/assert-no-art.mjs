@@ -113,24 +113,54 @@ if (existsSync(artDir)) {
 // Whole-dist walk (the bypass this closes: nested dirs, .png, renamed files,
 // and non-art paths all passed when only top-level dist/art/*.webp and
 // pattern-matched dist/assets names were checked). Every image anywhere in
-// dist must be byte-identical to a vetted source image under public/ or src/
-// (vite copies both verbatim), and card-art-shaped names are only legal as
-// allow-listed top-level dist/art/<id>.webp. A renamed explicit frame fails
-// the hash check; a nested/renamed-path frame fails the shape check.
-if (existsSync(distDir)) {
-  const vettedHashes = new Set();
-  const hashWalk = (dir) => {
-    if (!existsSync(dir)) return;
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name);
-      if (statSync(p).isDirectory()) hashWalk(p);
-      else if (IMAGE.test(name) || /\.svg$/i.test(name)) {
-        vettedHashes.add(createHash('sha256').update(readFileSync(p)).digest('hex'));
+// dist must be byte-identical to a vetted source image (vite copies public/
+// and src/ assets verbatim), and card-art-shaped names are only legal as
+// allow-listed top-level dist/art/<id>.webp.
+//
+// Vetting is FAIL-CLOSED and never self-referential (#10): hashing whatever
+// happens to sit under public//src/ meant an explicit frame dropped at
+// public/hero-entry.webp vetted ITSELF and shipped. Non-art images are
+// vetted only by the reviewed sha256 pins in scripts/pwa-image-pins.json;
+// card art only by the allow-list above. Adding or changing any non-art
+// image fails this gate until a human reviews the pixels and updates the
+// pin — that review is the point.
+const vettedHashes = new Set();
+{
+  let pins = null;
+  try { pins = JSON.parse(readFileSync(resolve(process.cwd(), 'scripts/pwa-image-pins.json'), 'utf8')); }
+  catch { fail('scripts/pwa-image-pins.json missing or invalid — non-art images cannot be vetted'); }
+  if (pins && typeof pins === 'object' && !Array.isArray(pins)) {
+    const seen = new Set();
+    const pinWalk = (dir) => {
+      if (!existsSync(dir)) return;
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) { pinWalk(p); continue; }
+        if (!IMAGE.test(name) && !/\.svg$/i.test(name)) continue;
+        const rel = relative(process.cwd(), p).replaceAll('\\', '/');
+        if (rel.startsWith('public/art/')) {
+          // Card art: only allow-listed frames vet, by id.
+          const id = name.replace(/\.webp$/, '');
+          if (name.endsWith('.webp') && allowed.has(id)) {
+            vettedHashes.add(createHash('sha256').update(readFileSync(p)).digest('hex'));
+          }
+          continue;
+        }
+        seen.add(rel);
+        const h = createHash('sha256').update(readFileSync(p)).digest('hex');
+        if (!(rel in pins)) fail(`unpinned non-art image (review pixels, then pin in scripts/pwa-image-pins.json): ${rel}`);
+        else if (pins[rel] !== h) fail(`non-art image changed since pin review (re-review pixels before updating pin): ${rel}`);
+        else vettedHashes.add(h);
       }
+    };
+    pinWalk(resolve(process.cwd(), 'public'));
+    pinWalk(resolve(process.cwd(), 'src'));
+    for (const rel of Object.keys(pins)) {
+      if (!seen.has(rel)) fail(`stale image pin (file gone, remove pin): ${rel}`);
     }
-  };
-  hashWalk(resolve(process.cwd(), 'public'));
-  hashWalk(resolve(process.cwd(), 'src'));
+  }
+}
+if (existsSync(distDir)) {
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);

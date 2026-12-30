@@ -28,8 +28,13 @@ import { noteStorageWrite, storageHealth } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
   import { refreshWaitingRooms, resetSessionCaches } from './lib/net/session';
+  import { DATA_EPOCH_KEY, dataEpochStale, getDataEpoch } from './lib/privacy-ops';
 
   const persisted = $state(load());
+  // #11 cross-tab epoch: delete-all/import in another tab bumps this marker.
+  // This tab must then reload from storage instead of persisting its stale
+  // in-memory night/names back over the delete (or the import).
+  let dataEpoch = getDataEpoch(localStorage);
   loadMuted(); // sound preference before any sound fires
 
   // ---- Phase 3 bridge: dispatch() routes transitions through the pure reducer ----
@@ -68,7 +73,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // couple who reloaded mid-night came back anonymous — the finale said
   // "What a night." and the seed reveal said "One of you".
   $effect(() => {
-    if (names.a || names.b) save({ ...persisted, names });
+    if ((names.a || names.b) && !dataEpochStale(dataEpoch, localStorage)) save({ ...persisted, names });
+  });
+  // Another tab deleted/imported: drop this tab's stale in-memory state.
+  $effect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === DATA_EPOCH_KEY && e.newValue !== dataEpoch) restoreData();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   });
   let mode = $state<Mode>('mixup');
   // FIRST LOAD preselects the Mixup vibe's NON-ADULT decks only (spark/closer;
@@ -355,6 +368,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const cardPlayer = $derived(commanding ?? (night.turn === 'a' ? 'b' : 'a'));
 
   function persistNight() {
+    if (dataEpochStale(dataEpoch, localStorage)) { restoreData(); return; }
     night.decks = [...decks];
     night.mode = mode;
     night.heatCeiling = heatCeiling;
@@ -672,6 +686,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   });
 
   function restoreData() {
+    dataEpoch = getDataEpoch(localStorage);
     const restoredState = createInitialState();
     const restored = restoredState.persisted;
     const restoredNight = restoredState.night;

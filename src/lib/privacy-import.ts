@@ -15,7 +15,19 @@
  * length and suffix shape (#15) so a crafted file cannot stage 20,000 junk
  * keys and blow the quota mid-confirm.
  */
-export type ParsedImport = { ok: true; incoming: Record<string, string> } | { ok: false; reason: string };
+export type ParsedImport =
+  | {
+      ok: true;
+      incoming: Record<string, string>;
+      /** Server-room records riding in the file (#14). Import restores this
+       *  phone's data (including seat tokens, so live rooms can be rejoined)
+       *  but cannot recreate rooms on the server — the count is surfaced so
+       *  the UI says so instead of silently dropping them. */
+      serverRooms: number;
+      /** Entries that already failed to export (no server copy in the file). */
+      serverRoomsMissing: number;
+    }
+  | { ok: false; reason: string };
 
 export function parseImportPayload(raw: string): ParsedImport {
   let payload: unknown;
@@ -23,7 +35,20 @@ export function parseImportPayload(raw: string): ParsedImport {
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
     return { ok: false, reason: 'unsupported file' };
   }
-  const p = payload as { version?: unknown; data?: unknown; app?: unknown; localStorage?: unknown };
+  const p = payload as { version?: unknown; data?: unknown; app?: unknown; localStorage?: unknown; serverRooms?: unknown };
+  // A malformed serverRooms block must not be silently ignored (#14): the
+  // file claims to carry server data this import cannot restore.
+  let serverRooms = 0;
+  let serverRoomsMissing = 0;
+  if (p.serverRooms !== undefined) {
+    if (!Array.isArray(p.serverRooms)) return { ok: false, reason: 'the server-room section of this file is malformed' };
+    for (const entry of p.serverRooms) {
+      // Current exports wrap {code, seat, room}; older ones pushed the room
+      // object itself. Either way a record is present but unrestorable.
+      if (entry && typeof entry === 'object' && (('room' in entry && entry.room) || Array.isArray((entry as { log?: unknown }).log))) serverRooms++;
+      else serverRoomsMissing++;
+    }
+  }
   let data: unknown;
   if (p.version !== undefined || p.data !== undefined) {
     if (p.version !== 1) return { ok: false, reason: 'unsupported version' };
@@ -65,7 +90,7 @@ export function parseImportPayload(raw: string): ParsedImport {
   if (Object.keys(incoming).length === 0) {
     return { ok: false, reason: 'no Ember data inside' };
   }
-  return { ok: true, incoming };
+  return { ok: true, incoming, serverRooms, serverRoomsMissing };
 }
 
 /** The shape Ember writes under each key, checked before anything stages. */

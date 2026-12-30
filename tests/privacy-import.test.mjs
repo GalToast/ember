@@ -30,5 +30,19 @@ ok('non-JSON rejected', !parseImportPayload('{nope').ok);
 ok('empty object rejected', !parseImportPayload('{}').ok);
 ok('non-ember app rejected', !parseImportPayload(JSON.stringify({ app: 'other', localStorage: data })).ok);
 
+// #14: server-room records are surfaced, never silently dropped on import.
+const withRooms = parseImportPayload(JSON.stringify({
+  version: 1, data,
+  serverRooms: [
+    { code: 'ABCD', seat: 'a', room: { code: 'ABCD', log: [] } },
+    { code: 'WXYZ', seat: 'b', error: 'unreachable or timed out' },
+  ],
+}));
+ok('server rooms counted, missing counted', withRooms.ok && withRooms.serverRooms === 1 && withRooms.serverRoomsMissing === 1, JSON.stringify(withRooms));
+const legacyRooms = parseImportPayload(JSON.stringify({ version: 1, data, serverRooms: [{ code: 'ABCD', log: [] }, { code: 'WXYZ', error: 'http 500' }] }));
+ok('legacy raw-room entries counted', legacyRooms.ok && legacyRooms.serverRooms === 1 && legacyRooms.serverRoomsMissing === 1, JSON.stringify(legacyRooms));
+ok('malformed serverRooms rejected, not ignored', !parseImportPayload(JSON.stringify({ version: 1, data, serverRooms: 'oops' })).ok);
+ok('no serverRooms -> zero counts', privacy.ok && privacy.serverRooms === 0 && privacy.serverRoomsMissing === 0);
+
 console.log(`\nprivacy-import: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

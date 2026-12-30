@@ -35,6 +35,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/tower-pull.test.mjs'],
   [...STRIP, 'tests/gravity-tower.test.mjs'],
   [...STRIP, 'tests/privacy-import.test.mjs'],
+  [...STRIP, 'tests/privacy-ops.test.mjs'],
   [...STRIP, 'tests/sanitize-allowlist.test.mjs'],
   [...STRIP, 'tests/tower-async-core.test.mjs'],
   ['tests/session-counters.test.mjs'],
