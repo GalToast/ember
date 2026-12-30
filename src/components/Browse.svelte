@@ -6,6 +6,7 @@
   import { cardsAtOrBelow } from '../lib/heat-matrix';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
+  import DeckWatermark from './DeckWatermark.svelte';
 
   let {
     retired = [],
@@ -137,7 +138,7 @@
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
-      <div class="prog-fill" data-deck={deck} style="width: {cards.length ? ((safeIndex + 1) / cards.length) * 100 : 0}%"></div>
+      <div class="prog-fill" style="background:var(--deck-{deck}, var(--ember-soft));width: {cards.length ? ((safeIndex + 1) / cards.length) * 100 : 0}%"></div>
     </div>
     <span class="dim pos">{cards.length ? safeIndex + 1 : 0} / {cards.length}</span>
     {#if aboveEdge > 0 && !gated}
@@ -167,10 +168,16 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
+      style="--deck-tint:var(--deck-{deck}, var(--ember))"
       data-testid="browse-card"
       tabindex="-1"
       bind:this={cardEl}
     >
+      <div class="plate" aria-hidden="true">
+        <DeckWatermark deck={deck} mark />
+        <span class="plate-name">{DECK_META[deck as Exclude<DeckId, 'custom'>].name}</span>
+        <span class="plate-rule"></span>
+      </div>
       {#if shown.bomb && !isSoft}
         <div class="badge"><Icon name="bomb" size={14} /> SPICE BOMB</div>
       {/if}
@@ -252,13 +259,11 @@
   .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
   .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }
-  /* deck-colored progress: each deck's watermark color */
-  .prog-fill[data-deck="spark"] { background: rgba(255, 179, 92, 0.8); }
-  .prog-fill[data-deck="closer"] { background: rgba(74, 158, 255, 0.7); }
-  .prog-fill[data-deck="slowburn"] { background: rgba(255, 107, 53, 0.8); }
-  .prog-fill[data-deck="afterdark"] { background: rgba(160, 130, 200, 0.7); }
-  .prog-fill[data-deck="curious"] { background: rgba(212, 165, 116, 0.7); }
-  .prog-fill[data-deck="inferno"] { background: rgba(255, 61, 110, 0.8); }
+  .plate{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+  .plate-name{font-family:var(--font-display);font-weight:700;letter-spacing:.28em;text-transform:uppercase;font-size:13px;color:color-mix(in srgb,var(--deck-tint,var(--ember)) 72%,var(--ink))}
+  .plate-rule{width:120px;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--deck-tint,var(--ember)) 70%,transparent),transparent)}
+  .bcard .text{margin-block:auto}
+  .bcard .meta{flex:none}
   .icon-btn {
     display: inline-flex; align-items: center; gap: 6px;
     min-height: 44px; /* 38px measured 2026-11-26; every other control meets the 44px tap floor */
@@ -293,14 +298,14 @@
     position: relative;
     flex: 1;
     min-height: 0;
-    width: min(92vw, 68vmin);
+    width: min(92vw, 520px);
     margin: 0 auto;
     overflow: hidden;
-    padding: clamp(20px, 3.6vmin, 40px);
-    border-radius: var(--r-lg);
+    padding: clamp(18px, 3.2vmin, 36px);
+    border-radius: var(--r-surface);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
-    text-align: center; align-items: center; justify-content: center;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
+    text-align: center; align-items: center; justify-content: flex-start;
+    background: radial-gradient(120% 62% at 50% 0%, color-mix(in srgb, var(--deck-tint, var(--ember)) 16%, transparent), transparent 72%), linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
     border: 1px solid var(--edge);
     backdrop-filter: blur(28px) saturate(140%);
     -webkit-backdrop-filter: blur(28px) saturate(140%);
@@ -337,7 +342,8 @@
     font-weight: 580; letter-spacing: -0.01em; line-height: 1.16; text-wrap: pretty;
     overflow-wrap: break-word;
   }
-  .text.xl { font-size: clamp(25px, 5.8vmin, 58px); }
+  .text.xl { font-size: clamp(28px, 7vmin, 58px); }
+  .plate :global(.deck-mark) { width: 34px; height: 34px; }
   .text.lg { font-size: clamp(23px, 5vmin, 48px); }
   .text.md { font-size: clamp(20px, 4.2vmin, 40px); line-height: 1.22; }
   .text.sm { font-size: clamp(18px, 3.6vmin, 33px); line-height: 1.3; }
@@ -350,7 +356,7 @@
   .speak-label { display: flex; align-items: center; gap: 6px; font-size: clamp(12px, 1.4vmin, 13px); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember-soft); margin-bottom: 6px; }
   .speak p { font-family: var(--font-display); font-style: italic; font-size: clamp(15px, 2.3vmin, 23px); color: var(--ink); }
   .retirednote { font-size: clamp(12px, 1.5vmin, 13px); color: var(--ink-dim); }
-  .controls { display: flex; gap: clamp(8px,1.6vmin,14px); justify-content: center; flex-wrap: wrap; width:min(92vw,68vmin); margin:0 auto; } .controls .btn.primary { flex:1; justify-content:center; min-height:54px; font-size:16px; }
+  .controls { display: flex; gap: clamp(8px,1.6vmin,14px); justify-content: center; flex-wrap: wrap; width:min(92vw,520px); margin:0 auto; } .controls .btn.primary { flex:1; justify-content:center; min-height:54px; font-size:16px; }
   .btn {
     display: inline-flex; align-items: center; gap: 7px;
     padding: 11px 18px; min-height: 48px; border-radius: var(--r-pill);

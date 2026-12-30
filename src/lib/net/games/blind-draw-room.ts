@@ -37,8 +37,9 @@ export const BANDS: Band[] = ['not it', 'close', 'you read my hand'];
  * index, not dealt by one phone. (One-phone Blind Draw dealt a word from the app; the app is out of the loop here, so
  * the round index is the only shared authority both seats already have.)
  */
-export function wordFor(roundIndex: number): string {
-  return WORDS[((roundIndex % WORDS.length) + WORDS.length) % WORDS.length];
+export function wordFor(roundIndex: number, seed = 0): string {
+  const i = Math.abs(Math.floor(seed)) + Math.max(0, Math.floor(roundIndex)) * 5;
+  return WORDS[i % WORDS.length];
 }
 
 export function bandValue(band: Band): number {
@@ -221,14 +222,16 @@ export function validateBlindDrawEvent(events: RoomEvent[], candidate: RoomEvent
   return reduceBlindDraw([...events, candidate], null).accepted.has(candidate.seq);
 }
 
-export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
+export function project(events: RoomEvent[], seat: Seat, seed = 0): BlindDrawView {
+  // Same code, new run after reset: shift the word deal (see signal-room).
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 7;
   const { rounds } = reduceBlindDraw(events, seat);
 
   const build = (r: number): RoundView => {
     const a = rounds.get(r) ?? { drawer: drawerSeat(r) };
     return {
       index: r,
-      word: wordFor(r),
+      word: wordFor(r, seed),
       drawer: a.drawer,
       shape: a.secretStroke ?? null,
       copy: a.copy ?? null,

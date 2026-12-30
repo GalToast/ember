@@ -18,6 +18,7 @@
       Every card is an invitation. Skipping is always free. Ending warm is the only rule.
     </p>
     <button class="sample" class:flipped={sampleFlipped} type="button" data-testid="splash-sample" aria-pressed={sampleFlipped} onclick={() => (sampleFlipped = true)}>
+      <span class="sample-meta" aria-hidden="true"><Icon name="heart" size={13} /> Spark · heat 1 of 10</span>
       {#if sampleFlipped}
         <span class="sample-text">Hold hands for one full breath, then tell each other one good thing about today.</span>
         <span class="sample-note">That is a card. Skipping any card is always free.</span>
@@ -78,9 +79,10 @@
      inset hairline as the gate card, and the CTA joins the serif voice. */
   .sample {
     position: relative;
-    width: min(78vw, 380px); min-height: 92px; padding: 18px 22px;
+    width: min(82vw, 380px); min-height: 138px; padding: 18px 22px;
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--deck-spark) 14%, transparent), transparent 70%), #1a110a;
     display: flex; flex-direction: column; align-items:center; justify-content:space-evenly; gap: 8px;
-    border-radius: var(--r-md); background: #1a110a; border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
+    border-radius: var(--r-md); border: 1px solid rgba(255, 196, 107, 0.14); /* opaque matte cardstock, de-glassed */
     color: var(--ink); cursor: pointer; touch-action: manipulation;
     transition:transform .18s ease;
   }
@@ -108,7 +110,8 @@
     box-shadow: inset 0 2px 0 rgba(255, 235, 205, 0.28), inset 0 -3px 0 rgba(60, 20, 5, 0.4), 0 6px 18px rgba(0, 0, 0, 0.45);
   }
   .ember-cta:hover { background: var(--ember); }
-  .sample-text { font-size: clamp(15px, 2.2vmin, 19px); line-height: 1.45; }
+  .sample-meta{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--deck-spark)}
+  .sample-text { font-family:var(--font-display); font-size: clamp(16px, 2.4vmin, 20px); line-height: 1.4; }
   /* 2026-12-20: the taste-card actually turns over instead of swapping text */
   .sample.flipped .sample-text { animation: flip-in 0.5s ease; }
   @keyframes flip-in {

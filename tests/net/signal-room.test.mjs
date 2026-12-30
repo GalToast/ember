@@ -6,6 +6,7 @@
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
 import { openRound, setGuess, revealTarget, project, psychicSeat } from '../../src/lib/net/games/signal-room.ts';
+import { roomSeed } from '../../src/lib/net/room.ts';
 import { hiddenForRound } from '../../src/lib/minigames/signal.ts';
 
 let pass = 0;
@@ -214,5 +215,14 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
   check('guesser can guess after the identical retry', project(b4.events, 'b').phase === 'guess');
 }
 
+// ---- room seeding ------------------------------------------------------------
+{
+  const a = project([], 'a', roomSeed('ABCD', 'signal')).prompt;
+  const b = project([], 'a', roomSeed('EFGH', 'signal')).prompt;
+  const reset = [{ seq: 0, seat: 'a', type: 'reset', payload: {}, at: 0 }];
+  const again = project(reset, 'a', roomSeed('ABCD', 'signal')).prompt;
+  check('signal prompt varies by room code', a !== b, { a, b });
+  check('signal reset re-deals on the same code', a !== again, { a, again });
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

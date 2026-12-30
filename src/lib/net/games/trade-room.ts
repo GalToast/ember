@@ -40,10 +40,28 @@ export function pointsFor(ranking: string[], promptId: string): number {
   return Math.max(1, PROMPT_COUNT - i);
 }
 
-export function promptsFor(seed = 0): Prompt[] {
-  const out: Prompt[] = [];
-  for (let i = 0; i < PROMPT_COUNT; i++) out.push(PROMPTS[(Math.abs(Math.floor(seed)) + i) % PROMPTS.length]);
-  return out;
+export function promptsFor(seed = 0, roundIndex = 0): Prompt[] {
+  if (!seed) return PROMPTS.slice(0, PROMPT_COUNT); // unseeded = legacy deal
+  // Seeded shuffle of the full 24, eight dealt per round: every room (and
+  // every round, and every reset run via the caller's seed offset) deals a
+  // different set in a different order — no fixed p01..p08 convention to bank.
+  const pool = [...PROMPTS];
+  let s = (Math.abs(Math.floor(seed)) + Math.max(0, Math.floor(roundIndex)) * 977) >>> 0 || 1;
+  const next = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, PROMPT_COUNT);
+}
+
+/** Kendall distance of a ranking from the dealt order (inversions). */
+function echoDistance(ranking: string[], dealt: Prompt[]): number {
+  const pos = new Map(dealt.map((p, i) => [p.id, i]));
+  const seq = ranking.map((id) => pos.get(id) ?? 0);
+  let d = 0;
+  for (let i = 0; i < seq.length; i++) for (let j = i + 1; j < seq.length; j++) if (seq[i] > seq[j]) d++;
+  return d;
 }
 
 /** Who reveals first. Alternates so neither seat is permanently exposed. */
@@ -142,11 +160,12 @@ const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && type
  * when the full log is available (store validation); a redacted projection
  * enforces seat/phase/order and binds its own visible pick.
  */
-function reduceTrade(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, Acc>; accepted: Set<number> } {
+function reduceTrade(events: RoomEvent[], viewer: Seat | null, seed = 0): { rounds: Map<number, Acc>; accepted: Set<number> } {
   const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
   const rounds = new Map<number, Acc>();
   const accepted = new Set<number>();
-  const promptIds = new Set(promptsFor(0).map((p) => p.id));
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 131;
+  const promptIdsFor = (r: number) => new Set(promptsFor(seed, r).map((p) => p.id));
   let current = 0;
   const at = (r: number): Acc => {
     let a = rounds.get(r);
@@ -180,7 +199,7 @@ function reduceTrade(events: RoomEvent[], viewer: Seat | null): { rounds: Map<nu
       const ranking = payload.ranking;
       if (acc.rankingSeen[seat] || acc.ready[seat] || !Array.isArray(ranking)) continue;
       if (ranking.length !== PROMPT_COUNT || new Set(ranking).size !== PROMPT_COUNT) continue;
-      if (!ranking.every((id) => typeof id === 'string' && promptIds.has(id))) continue;
+      if (!ranking.every((id) => typeof id === 'string' && promptIdsFor(current).has(id))) continue;
       acc.rankingSeen[seat] = true;
       if (viewer === null || viewer === seat) acc.rankings[seat] = ranking as string[];
       accepted.add(e.seq);
@@ -191,13 +210,13 @@ function reduceTrade(events: RoomEvent[], viewer: Seat | null): { rounds: Map<nu
       acc.ready[seat] = true;
       accepted.add(e.seq);
     } else if (e.type === 'secret' && 'pick' in payload) {
-      if (!acc.ready[seat] || acc.pickSeen[seat] || typeof payload.pick !== 'string' || !promptIds.has(payload.pick)) continue;
+      if (!acc.ready[seat] || acc.pickSeen[seat] || typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
       acc.pickSeen[seat] = true;
       if (viewer === null || viewer === seat) acc.picks[seat] = payload.pick;
       accepted.add(e.seq);
     } else if (e.type === 'move' && payload.published === true) {
       if (payload.seat !== undefined && payload.seat !== seat) continue;
-      if (typeof payload.pick !== 'string' || !promptIds.has(payload.pick) || acc.published[seat]) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick) || acc.published[seat]) continue;
       if (!acc.ready.a || !acc.ready.b || !acc.pickSeen.a || !acc.pickSeen.b) continue;
       const first = firstRevealer(current);
       if (seat !== first && !acc.published[first]) continue;
@@ -215,17 +234,17 @@ function reduceTrade(events: RoomEvent[], viewer: Seat | null): { rounds: Map<nu
 }
 
 /** Store-side check over the full (unredacted) log. */
-export function validateTradeEvent(events: RoomEvent[], candidate: RoomEvent): boolean {
-  return reduceTrade([...events, candidate], null).accepted.has(candidate.seq);
+export function validateTradeEvent(events: RoomEvent[], candidate: RoomEvent, seed = 0): boolean {
+  return reduceTrade([...events, candidate], null, seed).accepted.has(candidate.seq);
 }
 
-export function project(events: RoomEvent[], seat: Seat): TradeView {
-  const { rounds } = reduceTrade(events, seat);
-
-  const promptSet = promptsFor(0); // the same eight are shown to both, seeded from the room
+export function project(events: RoomEvent[], seat: Seat, seed = 0): TradeView {
+  const { rounds } = reduceTrade(events, seat, seed);
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 131;
   const other: Seat = seat === 'a' ? 'b' : 'a';
 
   const build = (r: number): RoundView => {
+    const promptSet = promptsFor(seed, r); // same eight to both seats, dealt from the room seed
     const a: Acc = rounds.get(r) ?? emptyAcc();
     const myRanking = a.rankings[seat] ?? [];
     // your own pick is visible to you immediately (it is your secret); the partner's only once published
@@ -243,11 +262,11 @@ export function project(events: RoomEvent[], seat: Seat): TradeView {
       myPick,
       theirPick,
       outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : null,
-      // Anti-convention: submitting the dealt order untouched is priced down 3 —
-      // rankings are private, so each phone discounts its own echo locally.
+      // Anti-convention: the dealt order (or one cosmetic swap of it) is priced
+      // down 3 — rankings are private, so each phone discounts its own echo locally.
       myValue:
         agreed && myPick
-          ? Math.max(1, pointsFor(myRanking, myPick) - (myRanking.every((id, i) => id === promptSet[i]?.id) && myRanking.length === promptSet.length ? 3 : 0))
+          ? Math.max(1, pointsFor(myRanking, myPick) - (myRanking.length === promptSet.length && echoDistance(myRanking, promptSet) <= 1 ? 3 : 0))
           : null,
       theirValue: null, // their ranking never crossed the wire, so their value is unknowable — and nobody needs it
     };

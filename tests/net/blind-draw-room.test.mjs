@@ -5,6 +5,7 @@
  * A's stroke never has to be on B's phone.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
+import { roomSeed } from '../../src/lib/net/room.ts';
 import {
   project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, wordFor, ROUNDS,
   blindDrawOutcome, blindDrawGoalLine, blindDrawTally, validateBlindDrawEvent,
@@ -180,5 +181,15 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
     validateBlindDrawEvent(shapeIn, ev(2, 'b', 'move', { round: 0, stroke: copyB })) === true);
 }
 
+// ---- room seeding ------------------------------------------------------------
+{
+  const a = project([], 'a', roomSeed('ABCD', 'blind-draw')).round.word;
+  const b = project([], 'a', roomSeed('EFGH', 'blind-draw')).round.word;
+  const reset = [{ seq: 0, seat: 'a', type: 'reset', payload: {}, at: 0 }];
+  const again = project(reset, 'a', roomSeed('ABCD', 'blind-draw')).round.word;
+  check('blind-draw word varies by room code', a !== b, { a, b });
+  check('blind-draw reset re-deals on the same code', a !== again, { a, again });
+  check('blind-draw rounds deal distinct words', new Set([0,1,2].map((r) => wordFor(r, roomSeed('ABCD','blind-draw')))).size === 3);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

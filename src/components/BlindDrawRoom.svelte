@@ -19,13 +19,13 @@
   } from '../lib/net/games/blind-draw-room';
   import { isValidStroke, type Point, type Stroke } from '../lib/minigames/blind-draw';
   import { RoomClient } from '../lib/net/transport';
-  import type { Seat } from '../lib/net/room';
+  import { roomSeed, type Seat } from '../lib/net/room';
   import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
   import EmberThread from './EmberThread.svelte';
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
-  let view: BlindDrawView = $state(project([], seat));
+  let view: BlindDrawView = $state(project([], seat, roomSeed(code, 'blind-draw')));
   let draft: Stroke = $state([]);
   let drawing = $state(false);
   let error = $state('');
@@ -53,7 +53,7 @@
     gone = false; error = '';
     await syncPartnerLastAt(code, seat, fresh);
     partnerLastAt = Math.max(0, ...client.events.filter((e) => e.seat !== seat).map((e) => e.at));
-    view = project(client.events, seat);
+    view = project(client.events, seat, roomSeed(code, 'blind-draw'));
     void syncRoomTurn(code, view.mine, seat);
     if (opts.cue) showCue('up to date', true);
   };

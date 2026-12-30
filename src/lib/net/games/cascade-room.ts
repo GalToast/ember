@@ -32,7 +32,7 @@ import {
   type CascadeState,
 } from '../../minigames/cascade.ts';
 import type { TimedEvent } from '../beat.ts';
-import { REDACTED, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { REDACTED, roomSeed, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export interface CascadeSend {
   type: GameEventType;
@@ -60,12 +60,7 @@ export function revealSend(seat: Seat, round: number, choice: 0 | 1, tappedAt: n
 
 /** Deterministic seed for a room code, so both phones deal the same events in the same order. */
 export function codeSeed(code: string): number {
-  let h = 0x811c9dc5;
-  for (const ch of String(code).toUpperCase()) {
-    h ^= ch.charCodeAt(0);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
+  return roomSeed(code);
 }
 
 export interface CascadeBeat {

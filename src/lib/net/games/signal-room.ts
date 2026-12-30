@@ -35,7 +35,10 @@ export interface SignalSend {
   payload: unknown;
 }
 
-const promptFor = (i: number) => PROMPTS[promptIndexFor(0, i)];
+const promptFor = (seed: number, i: number) => PROMPTS[promptIndexFor(seed, i)];
+/** Reset starts a new run on the same code; offset the deal so "again" is not the same prompts. */
+const runSeed = (events: RoomEvent[], seed: number) =>
+  seed ? seed + events.filter((e) => e.type === 'reset').length * 5 : 0;
 
 /** Round i belongs to seat a when i is even — the same alternation the one-phone game uses. */
 export function psychicSeat(roundIndex: number): Seat {
@@ -209,7 +212,8 @@ export function validateSignalEvent(events: RoomEvent[], candidate: RoomEvent): 
   return reduceSignal([...events, candidate], null).accepted.has(candidate.seq);
 }
 
-export function project(events: RoomEvent[], seat: Seat): SignalView {
+export function project(events: RoomEvent[], seat: Seat, seed = 0): SignalView {
+  seed = runSeed(events, seed);
   const { rounds, revealed } = reduceSignal(events, seat);
 
   const filled: SignalRound[] = [];
@@ -224,7 +228,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
       }
     }
     filled.push({
-      promptIndex: r,
+      promptIndex: promptIndexFor(seed, r),
       psychic: psychicSeat(r),
       target: s.target ?? null,
       guess: s.guess ?? null,
@@ -288,7 +292,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
 
   return {
     roundIndex: current,
-    prompt: promptFor(current),
+    prompt: promptFor(seed, current),
     psychic,
     mine,
     phase,

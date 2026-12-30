@@ -5,7 +5,8 @@
  * seat ranks privately, and only the pick is ever published. The assertions that matter are the privacy ones.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally } from '../../src/lib/net/games/trade-room.ts';
+import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally, promptsFor } from '../../src/lib/net/games/trade-room.ts';
+import { roomSeed } from '../../src/lib/net/room.ts';
 import { ROUNDS } from '../../src/lib/minigames/trade.ts';
 
 let pass = 0; let fail = 0;
@@ -19,7 +20,7 @@ await t.join(code, 'a', 'dev-a');
 await t.join(code, 'b', 'dev-b');
 const sync = async () => { await A.catchUp(); await B.catchUp(); };
 
-const rankA = ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p08', 'p07']; // a real ranking, not the dealt order (echo-priced)
+const rankA = ['p01', 'p03', 'p05', 'p02', 'p04', 'p06', 'p08', 'p07']; // a real ranking, beyond the echo window
 const rankB = ['p08', 'p07', 'p06', 'p05', 'p04', 'p03', 'p02', 'p01'];
 
 check('the first revealer alternates', firstRevealer(0) === 'a' && firstRevealer(1) === 'b');
@@ -152,8 +153,8 @@ check('the game is three rounds', ROUNDS === 3);
 
   // outcome + totals + goal line, per seat (each scores its own private ranking)
   check('tradeOutcome derived per seat', tradeOutcome(va) === 'lost' && tradeOutcome(vb) === 'lost', { a: tradeOutcome(va), b: tradeOutcome(vb) });
-  check('your total exposed', va.mineTotal === 12 && vb.mineTotal === 6, { a: va.mineTotal, b: vb.mineTotal });
-  check('goal line names total and goal', tradeGoalLine(va).includes('12 of 16') && tradeGoalLine(vb).includes('6 of 16'), { a: tradeGoalLine(va), b: tradeGoalLine(vb) });
+  check('your total exposed', va.mineTotal === 14 && vb.mineTotal === 6, { a: va.mineTotal, b: vb.mineTotal });
+  check('goal line names total and goal', tradeGoalLine(va).includes('14 of 16') && tradeGoalLine(vb).includes('6 of 16'), { a: tradeGoalLine(va), b: tradeGoalLine(vb) });
   check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, free: 0 }), JSON.stringify(tradeTally(va)));
 }
 
@@ -184,5 +185,18 @@ check('the game is three rounds', ROUNDS === 3);
   check('tradeOutcome lost below goal', tradeOutcome(lostView) === 'lost');
 }
 
+// ---- room seeding: deal varies by code, round, and reset run ---------------
+{
+  const a = promptsFor(roomSeed('ABCD', 'trade'), 0).map((p) => p.id).join(',');
+  const b = promptsFor(roomSeed('WXYZ', 'trade'), 0).map((p) => p.id).join(',');
+  const r1 = promptsFor(roomSeed('ABCD', 'trade'), 1).map((p) => p.id).join(',');
+  check('trade deal varies by room code', a !== b, { a, b });
+  check('trade deal varies by round', a !== r1, { a, r1 });
+  check('trade deal is eight distinct prompts', new Set(a.split(',')).size === 8, a);
+  const reset = [{ seq: 0, seat: 'a', type: 'reset', payload: {}, at: 0 }];
+  const before = project([], 'a', roomSeed('ABCD', 'trade')).round.promptSet.map((p) => p.id).join(',');
+  const after = project(reset, 'a', roomSeed('ABCD', 'trade')).round.promptSet.map((p) => p.id).join(',');
+  check('trade reset re-deals on the same code', before !== after, { before, after });
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

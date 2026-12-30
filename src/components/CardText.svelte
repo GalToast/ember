@@ -36,6 +36,15 @@
     if (t !== overflowing) overflowing = t;
     const s = moreBelow(speakWrap);
     if (s !== speakOverflowing) speakOverflowing = s;
+    // The fit loop / chrome resize can grow the box after this read in the
+    // same frame; re-check next frame so the fade never stays stale-true
+    // against a fitted prompt (card-fit journey: more=true, gap=0).
+    requestAnimationFrame(() => {
+      const t2 = moreBelow(textWrap);
+      if (t2 !== overflowing) overflowing = t2;
+      const s2 = moreBelow(speakWrap);
+      if (s2 !== speakOverflowing) speakOverflowing = s2;
+    });
   }
   $effect(() => {
     // re-evaluate whenever the card content or its size class changes, and on resize/rotation

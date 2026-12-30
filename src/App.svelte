@@ -886,7 +886,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {/if}
       </span>
       {#if !coachShown && persisted.nights.length === 0}
-        <p class="econ-hint" data-testid="economy-coach">Spend a request and they pick the next move. The ✦ release picks how tonight ends. Skips pass a card, no questions. <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
+        <p class="econ-hint" data-testid="economy-coach">Spend a request, they pick next. ✦ release ends tonight. Skips are free. <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
       <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
@@ -1492,13 +1492,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      real Undo button catches the mis-tap without demanding a decision. Kept >=48dp so the
      recovery control is not itself hard to hit in the dark. */
   .undobar {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    /* device-walk 2026-12-25: at bottom:96px the undo pill sat ON the card prompt (walk shot
-       p14). Transient status belongs under the topbar, never over the words you're reading. */
-    top: calc(58px + env(safe-area-inset-top));
-    z-index: 40;
-    display: flex; align-items: center; gap: 14px;
-    padding: 12px 14px 12px 18px; border-radius: var(--r-pill);
+    /* In-flow between card and dock: fixed at top:58 it sat ON the wrapped
+       topbar + coach (sweep 2026-12-30, worst frame). In-flow costs the card
+       ~52px for a few seconds and overlaps nothing; Card refits on resize. */
+    align-self: center; z-index: 40; flex: none;
+    display: flex; align-items: center; gap: 12px;
+    padding: 4px 6px 4px 16px; border-radius: var(--r-pill);
     background: rgba(20, 16, 14, 0.94); border: 1px solid var(--edge-strong);
     backdrop-filter: blur(18px);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
@@ -1506,7 +1505,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     max-width: min(92vw, 460px);
   }
   .undobtn {
-    flex: 0 0 auto; min-height: 48px; padding: 0 18px; border-radius: var(--r-pill);
+    flex: 0 0 auto; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill);
     background: var(--glass-strong); border: 1px solid var(--edge-strong);
     color: var(--ember-soft); font-weight: 700; font-size: inherit;
   }

@@ -82,6 +82,19 @@ export function roomCode(seed = Math.random()): string {
   return s;
 }
 
+/** Deterministic content seed for a room: both phones (and the store validator)
+ * derive the same deal from the code alone, salted per game so one code reused
+ * across games does not deal the same opening. Reset-run offsets are added by
+ * each game's projection (count of reset events), so "again" re-deals. */
+export function roomSeed(code: string, salt = ''): number {
+  let h = 0x811c9dc5;
+  for (const ch of salt ? `${salt}:${String(code).toUpperCase()}` : String(code).toUpperCase()) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
 export function createRoom(code = roomCode(), game = 'unknown'): Room {
   return { code, game, seats: {}, turn: null, log: [], version: 0, revealedSeats: [], seatTokenHashes: {} };
 }

@@ -100,7 +100,11 @@
     // effect's dependencies (card copy) do not change - re-fit on resize so the card uses the
     // landscape type sizes instead of keeping its portrait --fit.
     window.addEventListener('resize', run);
-    return () => { dead = true; window.removeEventListener('resize', run); };
+    // Chrome appearing/disappearing (undo bar, coach) resizes the card zone
+    // without a window resize — refit so prompt text never clips mid-line.
+    const ro = new ResizeObserver(() => run());
+    ro.observe(el);
+    return () => { dead = true; window.removeEventListener('resize', run); ro.disconnect(); };
   });
 
   const sizeClass = $derived.by(() => {

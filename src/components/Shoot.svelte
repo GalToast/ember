@@ -419,6 +419,7 @@
   </div>
   </div>
 
+  <div class="shoot-title" aria-hidden="true"><span>Shoot</span><i></i></div>
   {#if !roundDone}
     <div class="shoot-hud">
       <div class="shot-counter" data-testid="shot-counter" role="status" aria-live="polite">
@@ -449,9 +450,12 @@
   .shoot-screen{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
   .shoot-video,.shoot-fallback{position:absolute;inset:0;z-index:0}
   .shoot-video{width:100%;height:100%;object-fit:cover}
-  .shoot-fallback{background:radial-gradient(ellipse at 20% 30%,color-mix(in srgb, var(--p1) 9%, transparent),transparent 60%),radial-gradient(ellipse at 80% 70%,color-mix(in srgb, var(--p2) 7%, transparent),transparent 60%),var(--bg)}
+  .shoot-fallback{background:repeating-radial-gradient(circle at 50% 50%,transparent 0 54px,color-mix(in srgb,var(--gold) 4%,transparent) 54px 55px),radial-gradient(ellipse at 20% 30%,color-mix(in srgb, var(--p1) 9%, transparent),transparent 60%),radial-gradient(ellipse at 80% 70%,color-mix(in srgb, var(--p2) 7%, transparent),transparent 60%),var(--bg)}
+  .shoot-title{position:absolute;top:calc(env(safe-area-inset-top,12px) + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:2;pointer-events:none}
+  .shoot-title span{font-family:var(--font-display);font-weight:700;letter-spacing:.34em;text-transform:uppercase;font-size:15px;color:var(--ink)}
+  .shoot-title i{width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(135deg,var(--ink),var(--ember-soft) 55%,var(--ember));box-shadow:0 0 10px color-mix(in srgb,var(--ember) 70%,transparent)}
   /* Square arena: gold hairline frame + inset second hairline + top diamond. */
-  .shoot-arena{position:absolute;inset-inline:0;top:50%;width:min(92vw,560px,100dvh - 220px);margin:0 auto;aspect-ratio:1;transform:translateY(-50%);z-index:1;border-radius:32px;border:1px solid color-mix(in srgb, var(--gold) 34%, transparent);background:radial-gradient(circle at 50% 45%,color-mix(in srgb, var(--p1) 6%, transparent),transparent 72%),radial-gradient(circle at 50% 45%,transparent 55%,color-mix(in srgb, var(--bg) 34%, transparent));box-shadow:inset 0 0 48px color-mix(in srgb, var(--p2) 7%, transparent),0 24px 44px -24px color-mix(in srgb, var(--bg) 87%, transparent)}
+  .shoot-arena{position:absolute;inset-inline:0;top:50%;width:min(94vw,560px,100dvh - 224px);margin:0 auto;aspect-ratio:1;transform:translateY(-50%);z-index:1;border-radius:32px;border:1px solid color-mix(in srgb, var(--gold) 34%, transparent);background:radial-gradient(circle at 50% 45%,color-mix(in srgb, var(--p1) 6%, transparent),transparent 72%),radial-gradient(circle at 50% 45%,transparent 55%,color-mix(in srgb, var(--bg) 34%, transparent));box-shadow:inset 0 0 48px color-mix(in srgb, var(--p2) 7%, transparent),0 24px 44px -24px color-mix(in srgb, var(--bg) 87%, transparent)}
   .shoot-arena::before{content:'';position:absolute;inset:9px;border:1px solid color-mix(in srgb, var(--gold) 16%, transparent);border-radius:24px;pointer-events:none}
   .shoot-arena::after{content:'';position:absolute;top:-4.5px;left:50%;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 9px color-mix(in srgb, var(--ember) 70%, transparent)}
   .shoot-overlay{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -469,7 +473,7 @@
   .shape-icon{position:relative;width:var(--r);height:var(--r);border:2px solid currentColor;border-radius:4px;transform:rotate(12deg)}
   .shape-icon::before{content:'';position:absolute;inset:15%;border:2px solid currentColor;border-radius:2px;transform:rotate(-24deg)}
   .shoot-thread{position:absolute;top:calc(env(safe-area-inset-top,12px) + 54px);left:50%;transform:translateX(-50%);width:min(58%,360px);z-index:1}
-  .shoot-hud{position:absolute;bottom:env(safe-area-inset-bottom,20px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:10}
+  .shoot-hud{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:10}
   .shot-counter{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;background:color-mix(in srgb, var(--bg) 86%, transparent);border:1px solid color-mix(in srgb, var(--gold) 42%, transparent);border-radius:999px;backdrop-filter:blur(12px);font-family:var(--font-display);font-size:clamp(18px,3vmin,28px);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:0 0 18px -6px color-mix(in srgb, var(--ember) 55%, transparent)}
   .shot-counter::before{content:'';width:7px;height:7px;transform:rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 8px color-mix(in srgb, var(--ember) 70%, transparent)}
   .shot-counter span:first-child{color:var(--ember-soft)}

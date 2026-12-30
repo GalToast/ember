@@ -21,7 +21,7 @@ import { validateHotColdEvent } from './games/hot-cold-room.ts';
 import { validatePulseEvent } from './games/pulse-room.ts';
 import { validateSignalEvent } from './games/signal-room.ts';
 import { validateTradeEvent } from './games/trade-room.ts';
-import type { EventType, Room, RoomEvent, Seat } from './room.ts';
+import { roomSeed, type EventType, type Room, type RoomEvent, type Seat } from './room.ts';
 
 /**
  * `payload` is present when the store must stamp/normalize the event before
@@ -54,7 +54,7 @@ export function validateGameEvent(
       ok = validateHotColdEvent(room.log, candidate);
       break;
     case 'trade':
-      ok = validateTradeEvent(room.log, candidate);
+      ok = validateTradeEvent(room.log, candidate, roomSeed(room.code, 'trade'));
       break;
     case 'blind-draw':
       ok = validateBlindDrawEvent(room.log, candidate);

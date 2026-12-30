@@ -124,7 +124,11 @@
     </nav>
 
     {#if cards.length === 0}
-      <div class="empty dim">No cards yet. Pick what the card is above — the editor opens with that kind. The first one is the hardest; write something you want and haven't said.</div>
+      <div class="empty">
+        <span class="empty-seal" aria-hidden="true"><Icon name="heart" size={22} /></span>
+        <p>No cards yet. Pick what the card is above — the editor opens with that kind. The first one is the hardest; write something you want and haven't said.</p>
+        <p class="empty-eg" aria-hidden="true">“Kiss me like you mean it.” · “Tell me the want you keep swallowing.”</p>
+      </div>
     {:else}
       <div class="list" data-testid="custom-list">
         {#each cards as c (c.id)}
@@ -217,7 +221,10 @@
   .hint { font-size: clamp(12px, 1.6vmin, 14px); max-width: 60ch; text-align: center; margin: 0 auto; line-height: 1.45; }
   .typewrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%,520px); margin: 0 auto; } .typewrap .dim { grid-column: 1/-1; text-align: left; }
   .type-btn { padding: 18px 12px; min-height: 64px; font-family: var(--font-display); font-size: 19px; border-radius: var(--r-pill); background: linear-gradient(135deg, rgba(255,122,61,0.16), rgba(255,82,115,0.16)); border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 700; font-size: clamp(13px, 1.8vmin, 15px); }
-  .empty { text-align: center; padding: clamp(28px,5vmin,48px); font-size: clamp(14px,1.9vmin,17px); line-height:1.55; width:min(100%,520px); margin:0 auto; border:1px dashed rgba(255,179,92,.35); border-radius:var(--r-lg); background:var(--glass); }
+  .empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:clamp(24px,5vmin,44px); font-size:clamp(14px,1.9vmin,17px); line-height:1.55; width:min(100%,520px); margin:0 auto; border:1px dashed rgba(255,179,92,.35); border-radius:var(--r-surface); background:radial-gradient(110% 80% at 50% 0%,color-mix(in srgb,var(--ember) 10%,transparent),transparent 72%),var(--glass); color:var(--ink-dim) }
+  .empty p{margin:0;max-width:38ch}
+  .empty-seal{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);color:var(--ember-soft);box-shadow:0 0 24px color-mix(in srgb,var(--ember) 28%,transparent)}
+  .empty-eg{font-family:var(--font-display);font-style:italic;color:var(--ink);opacity:.75}
   .list { display: flex; flex-direction: column; gap: 8px; max-width: 640px; width: 100%; margin: 0 auto; }
   .row { display: flex; align-items: stretch; gap: 8px; }
   .cardlink { flex: 1; text-align: left; padding: 12px 16px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--edge); color: var(--ink); display: flex; flex-direction: column; gap: 3px; }

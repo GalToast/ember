@@ -27,13 +27,13 @@
   import { PROMPTS, ROUNDS } from '../lib/minigames/trade';
   import { RoomClient } from '../lib/net/transport';
   import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
-  import type { Seat } from '../lib/net/room';
+  import { roomSeed, type Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
 
   let { code, seat, client, onclose }: { code: string; seat: Seat; client: RoomClient; onclose: () => void } = $props();
 
   // svelte-ignore state_referenced_locally -- seat is fixed per room mount
-  let view: TradeView = $state(project([], seat)); // seat is fixed per room mount
+  let view: TradeView = $state(project([], seat, roomSeed(code, 'trade'))); // seat is fixed per room mount
   let order: string[] = $state([]);
   let error = $state('');
   let busy = $state(false);
@@ -90,9 +90,12 @@
     // Update partner's last event for presence
     await syncPartnerLastAt(code, seat, fresh);
     partnerLastAt = Math.max(0, ...client.events.filter((e) => e.seat !== seat).map((e) => e.at));
-    view = project(client.events, seat);
+    view = project(client.events, seat, roomSeed(code, 'trade'));
     void syncRoomTurn(code, view.mine, seat);
-    if (!order.length) order = view.round.promptSet.map((p) => p.id);
+    // Each round (and each reset run) deals a new set: a draft order from the
+    // last deal names prompts that are not on this table — re-deal the draft.
+    const dealt = view.round.promptSet.map((p) => p.id);
+    if (order.length !== dealt.length || order.some((id) => !dealt.includes(id))) order = dealt;
     if (opts.cue) showCue('up to date', true);
   };
 
