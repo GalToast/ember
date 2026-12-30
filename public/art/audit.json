@@ -1,21 +1,22 @@
 {
   "totals": {
-    "files": 1415,
-    "allowed": 188,
-    "excluded": 1227
+    "files": 1610,
+    "allowed": 189,
+    "excluded": 1421
   },
   "countsByDeckHeat": {
-    "closer|heat 2": 83,
+    "closer|heat 2": 84,
     "closer|heat 3": 8,
     "spark|heat 1": 88,
     "spark|heat 2": 9
   },
   "excludedCounts": {
     "adult deck: extreme": 600,
-    "adult deck: afterdark": 139,
+    "adult deck: afterdark": 145,
     "adult deck: inferno": 198,
-    "adult deck: mindfuck": 199,
-    "adult deck: slowburn": 83,
-    "pixel-veto (committed list)": 8
+    "adult deck: mindfuck": 354,
+    "adult deck: slowburn": 100,
+    "pixel-veto (committed list)": 8,
+    "adult deck: curious": 16
   }
 }
