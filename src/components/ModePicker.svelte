@@ -55,7 +55,6 @@
 <section class="picker" data-testid="modes">
   <div class="phead">
     <span class="sec-label">Pick a vibe</span>
-    <span class="dim tiny">six vibes</span>
   </div>
     <!-- VIBES AS A STRIP (2026-11-28): the 2x2 tile grid cost 215px of a 746px screen — the single
          biggest reason the page scrolled. A horizontal snap-strip keeps every tile, every testid and every
@@ -102,7 +101,7 @@
      "Advanced" below them. */
   .picker { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
   .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .sec-label { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-soft); }
+  .sec-label { font-size: 13.5px; font-weight: 700; color: var(--ink); }
   .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
   /* horizontal snap strip: 215px -> ~66px, and swiping selects */
   .modes-wrap { position: relative; width: 100%; }

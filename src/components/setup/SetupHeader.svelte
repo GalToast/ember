@@ -35,7 +35,7 @@
     <!-- ITEM 1: one plain line that teaches the game. MEASURED: the app has NO session
          length and no timer (no duration anywhere in src), so this line states the four real
          steps and claims no duration. -->
-    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together — stop whenever you want.</p>
+    <p class="teach" data-testid="teach-line">Two names, pick a vibe, draw cards together, skipping is free — stop whenever you want.</p>
   {:else}
     <h1 class="display return-title">Welcome back{#if names.a?.trim()}<em class="return-names">{names.a.trim()}{names.b?.trim() ? ` & ${names.b.trim()}` : ''}</em>{:else}.{/if}</h1>
   {/if}
@@ -43,10 +43,6 @@
     <p class="dim tiny" data-testid="night-ready-badge" aria-live="polite">{prefetchBadgeLabel(prefetchState.status)}</p>
   {/if}
 </header>
-{#if !resumeLabel}
-  <p class="contract-strip" data-testid="contract-strip">Skipping is always free — ending warm is the only rule.</p>
-{/if}
-
 {#if resumeLabel}
   <!-- UX rescue 2026-12-25: on a resumed night the old surface showed a bare green pill,
        a black caption pill and an underlined raw link floating over an empty photo — all
@@ -187,7 +183,6 @@
   header p { font-size: clamp(14px, 1.9vmin, 17px); line-height: 1.55; max-width: 42ch; margin-inline: auto; }
   /* ITEM 1: the one plain teaching line. */
   .teach { font-size: clamp(13.5px, 1.8vmin, 16px); font-weight: 600; color: var(--ink); max-width: 48ch; margin-inline: auto; }
-  .contract-strip { font-size: clamp(12.5px, 1.7vmin, 15px); font-weight: 600; color: var(--ember-soft); text-align: center; margin: 0; }
 
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
      the label truncates rather than pushing the row taller (the count is repeated on the play screen). */
@@ -303,7 +298,7 @@
     .brand { display: none; }
     h1 { font-size: clamp(17px, 3.4vmin, 24px); }
     header, .teach { gap: 2px; }
-    .teach, .contract-strip { display: none; }
+    .teach { display: none; }
     .resume, .fresh { min-height: 40px; }
   }
   @media (max-height: 780px) {
@@ -311,7 +306,6 @@
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
     .names:has(input:not(:placeholder-shown)) .ember-thread { opacity: 0; }
-    .contract-strip { display: none; }
     h1 { font-size: clamp(22px, 4.6vmin, 30px); }
   }
   @media (max-height: 660px) {

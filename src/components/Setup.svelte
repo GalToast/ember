@@ -692,12 +692,13 @@
   /* UX hierarchy 2026-12-25: 'Play a game' is the primary next-step on Setup, not a
      seventh identical grey tab. Placed last so it wins the flat-nav cascade above. */
   .more > .browse-btn.primary {
-    background: linear-gradient(120deg, var(--ember-soft), var(--ember));
-    border: 1px solid var(--ember-soft);
-    color: #f6ead6;
-    :global(svg) { color: #f6ead6; }
+    /* Density 2026-12-30: filled gradient made Play a second primary competing
+       with Start. Tinted outline keeps it first among doors, Start stays the CTA. */
+    background: color-mix(in srgb, var(--ember) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+    color: var(--ember-soft);
+    :global(svg) { color: var(--ember-soft); }
     font-weight: 800;
-    box-shadow: 0 6px 20px rgba(0,0,0,.35);
   }
 
   /* MEASURED 2026-12-09 (desktop 1424x800): .more stayed a 560px horizontal scroller even with

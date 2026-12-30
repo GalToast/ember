@@ -259,7 +259,7 @@
          deliberate "Advanced" disclosure. Closed by default; open, it shows the per-deck
          ROWS for ALL decks. Opening is explicit intent for full counts, so load every chunk. -->
     <details class="mx-decks" data-testid="decks-disclosure" ontoggle={(e) => { if (e.currentTarget.open) void loadAllDecks(); }}>
-      <summary><span class="adv-t">Advanced</span><span class="adv-dim">choose decks yourself</span></summary>
+      <summary><span class="adv-t">Choose decks yourself</span></summary>
       <div role="group" aria-label="Decks in play" data-testid="advanced-deck-rows">
         <button
           type="button"
@@ -307,7 +307,7 @@
   }
   /* Visible recipe owns its own quiet line instead of colliding with the headline count. */
   .mx-line [data-testid="count-recipe"] {
-    display: block;
+    display: inline; margin-left: 6px;
     font-size: 11px;
     line-height: 1.3;
     letter-spacing: 0.01em;
@@ -559,8 +559,7 @@
   .mx-decks[open] > summary::after { content: '▴'; }
   .mx-decks > div { margin-top: 4px; }
   .mx-decks .mx-all { margin-bottom: 2px; }
-  .adv-t { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
-  .adv-dim { opacity: 0.75; }
+  .adv-t { font-weight: 650; font-size: 13px; color: var(--ink-dim); }
   .mx-all { font-weight: 800; letter-spacing: 0.04em; }
   .mx-chip {
     display: inline-flex;
