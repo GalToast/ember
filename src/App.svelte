@@ -367,7 +367,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // night never looks dead mid-handoff (resume lands on the handoff screen)
     // While gated, `card` mirrors the HELD card — persisting its id would resume
     // straight onto it. Keep the last dealt cardId until SET_SAFEWORD releases.
-    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
+    // In pass-the-phone the reducer's cardId is truth (#74): at handoff both
+    // the public card (stale) and privateCard (cleared) would regress it to
+    // an earlier card. Keep night.cardId while gated or in PTP.
+    const nextCardId = (night.gatedCard || lifecycle.state.ptp)
+      ? night.cardId
+      : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
     if (nextCardId !== null || !lifecycle.state.ptp) night.cardId = nextCardId;
     night.ptp = lifecycle.state.ptp;
     night.count = count;
@@ -635,7 +640,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     persisted.custom = restored.custom ?? [];
     names = restored.names;
     lifecycle.state.pendingSeeds = loadSeeds();
-    Object.assign(night, restoredNight);
+    // Optional night fields first (#75): Object.assign over the live night
+    // kept stale gatedCard/seeds/strikeOut/consent whenever the restored
+    // night simply lacked them (delete-all's default night has none), so
+    // deleted state survived in memory and re-persisted.
+    Object.assign(night, {
+      gatedCard: null, gatedFrom: null, seeds: [], strikeOut: [],
+      adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
+      outcomes: undefined, ptp: false, lastType: undefined, typeRun: undefined,
+      awardsDealt: 0, lastAwardCardId: undefined, timeRemaining: undefined,
+      softenNext: false,
+    }, restoredNight);
     mode = restoredNight.mode;
     decks = [...restoredNight.decks];
     safeword = restoredNight.safeword;
@@ -655,6 +670,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     commanding = null;
     lifecycle.state.ptp = false;
     lifecycle.state.privateCard = null;
+    lifecycle.state.gateWord = '';
+    lifecycle.state.gateEndArmed = false;
     releaseUsed = null;
     relOpen = false;
     resumeAvailable = restoredNight.cardId ? restoredNight : null;
@@ -695,7 +712,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function wheelPromise(): string { return wheelPromiseFor(wheelState?.landedId); }
 
-  function wheelAccept(types?: string[]) {
+  let wheelAccepting = false;
+  async function wheelAccept(types?: string[]) {
+    if (wheelAccepting) return;
     const seg = wheelSegment();
     if (!seg) {
       dispatch({ type: 'WHEEL_EXIT' });
@@ -710,6 +729,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // The moves the reducer cannot see: the softened card, the phone changing
       // hands, the night ending. The night's OWN numbers (the vibe, the decks) are
       // the reducer's - the App only mirrors them.
+      // Deck-switch / double-down rewrite tonight's decks (#23): draw() is
+      // sync over resident decks, so the target decks must load BEFORE the
+      // dispatch or the next draw sees an empty pool and ends the night.
+      // On load failure stay on the landed segment — tapping again retries,
+      // and tonight's decks are untouched.
+      if (seg.move === 'switch-decks' || seg.move === 'double-down') {
+        const nextMode: Mode = seg.move === 'double-down' ? 'heat'
+          : night.mode === 'mixup' ? 'heat' : night.mode === 'heat' ? 'chill' : 'mixup';
+        wheelAccepting = true;
+        try {
+          await loadDecks(decksForMode(nextMode));
+        } catch {
+          wheelAccepting = false;
+          return;
+        }
+        wheelAccepting = false;
+      }
       switch (seg.move) {
         case 'soften-only':
           break;

@@ -169,6 +169,12 @@ export function planWrites(
 	if (next.night !== prev.night) {
 		const n = next.night;
 		const night: Partial<NightState> = {
+			// mode/decks/ptp are night truth too (#74): omitting them left App's
+			// copies stale, and persistNight overwrote the reducer's decks
+			// (an emptied deck list resurrected from the local) and ptp flag.
+			mode: n.mode,
+			decks: n.decks ? [...n.decks] : [],
+			ptp: n.ptp ?? false,
 			count: n.count,
 			skips: n.skips,
 			seen: n.seen,
@@ -222,13 +228,13 @@ export function planWrites(
 		// REDUCER decides it and the App mirrors it - the App never writes the night
 		// itself for a game move. The chosen heat ceiling and adult opt-in travel with
 		// the night; setup is the only place either is changed.
-		if (n.mode !== current.mode) plan.mode = n.mode;
+		plan.mode = n.mode;
 		// GATE_STAY_UNDER lowers the ceiling in the reducer; mirror it to the local
 		// or persistNight would restore the old ceiling on the next write.
 		if (n.heatCeiling && n.heatCeiling !== current.heatCeiling) plan.heatCeiling = n.heatCeiling;
-		if (n.decks?.length && n.decks.join() !== current.decks.join()) {
-			plan.decks = [...n.decks];
-		}
+		// Empty is a real deck list (#74): plan.decks stayed null for [], so
+		// App kept its stale local and persistNight wrote that back.
+		plan.decks = n.decks ? [...n.decks] : [];
 		// The reducer owns the night's numbers now; these component mirrors must
 		// follow it or the dock tally and the finale drift from the real night.
 		// (Phase 6 deleted advance(), which was the only thing that wrote them.)
