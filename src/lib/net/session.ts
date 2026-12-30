@@ -22,7 +22,7 @@ export const webStore: KeyValueStore = {
     try {
       return localStorage.getItem(k);
     } catch {
-      noteStorageWrite(false);
+      noteStorageWrite(false, k);
       // benign read: private mode — rooms live for the session only
       return null;
     }
@@ -30,10 +30,10 @@ export const webStore: KeyValueStore = {
   set: (k, v) => {
     try {
       localStorage.setItem(k, v);
-      noteStorageWrite(true);
+      noteStorageWrite(true, k);
     } catch {
       /* private mode: rooms live for the session only — write failure, say so on Privacy */
-      noteStorageWrite(false);
+      noteStorageWrite(false, k);
     }
   },
 };

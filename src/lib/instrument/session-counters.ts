@@ -45,7 +45,7 @@ export function bumpComprehension(kind: ComprehensionKind): void {
 	try {
 		const next = recordComprehension(kind, parse(localStorage.getItem(COUNTERS_KEY)));
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
-	} catch { noteStorageWrite(false); /* counters are a nicety; the surface action still completes */ }
+	} catch { noteStorageWrite(false, COUNTERS_KEY); /* counters are a nicety; the surface action still completes */ }
 }
 import { noteNetFailure } from '../net-health.ts';
 
@@ -272,5 +272,5 @@ export function bumpTowerEvent(kind: 'pull' | 'collapse' | 'rebuild'): void {
 		const next =
 			kind === 'pull' ? recordTowerPull(cur) : kind === 'collapse' ? recordTowerCollapse(cur) : recordTowerRebuild(cur);
 		localStorage.setItem(COUNTERS_KEY, serialize(next));
-	} catch { noteStorageWrite(false); /* counters are a nicety; the surface action still completes */ }
+	} catch { noteStorageWrite(false, COUNTERS_KEY); /* counters are a nicety; the surface action still completes */ }
 }

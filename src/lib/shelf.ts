@@ -9,6 +9,8 @@
  * guarded for non-browser runtimes. Corrupt input -> fresh shelf, never throws.
  */
 
+import { noteStorageWrite } from './storage-health.ts';
+
 export interface FallenBlock {
   id: string;
   heat: number;
@@ -33,6 +35,10 @@ export interface Shelf {
 
 export const SHELF_CAP = 24;
 export const SHELF_KEY = 'ember.shelf.v1';
+/** Scars kept per night (100-bug #35): the pile used to concat forever, so a
+ *  long-lived shelf eventually blew the quota and saves diverged silently.
+ *  A tower holds at most a few dozen blocks; 60 scars is generous. */
+export const FALL_PILE_CAP = 60;
 
 export function emptyEntry(date: string): ShelfEntry {
   return {
@@ -48,20 +54,68 @@ export function emptyEntry(date: string): ShelfEntry {
   };
 }
 
-function isEntry(x: unknown): x is ShelfEntry {
-  if (!x || typeof x !== 'object') return false;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Finite, non-negative count or 0 — Infinity/NaN/strings never survive (#92). */
+function count(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(100000, Math.max(0, Math.floor(v))) : 0;
+}
+
+function seatCounts(v: unknown): { a: number; b: number } {
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  return { a: count(o.a), b: count(o.b) };
+}
+
+function sanitizeFallPile(v: unknown): FallenBlock[] {
+  if (!Array.isArray(v)) return [];
+  const out: FallenBlock[] = [];
+  for (const b of v) {
+    if (!b || typeof b !== 'object') continue;
+    const o = b as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !o.id) continue;
+    const heat = typeof o.heat === 'number' && Number.isFinite(o.heat)
+      ? Math.min(10, Math.max(0, o.heat)) : 0;
+    out.push({ id: o.id.slice(0, 80), heat });
+  }
+  return out.slice(-FALL_PILE_CAP);
+}
+
+/**
+ * One untrusted entry -> clean ShelfEntry or null. Deep, not shallow (#92):
+ * the old check let steady:{} / string counts / Infinity through, which
+ * turned into NaN or string-concat on the next upsert and dropped the
+ * entry on resave. Every numeric field is rebuilt finite here.
+ */
+function sanitizeEntry(x: unknown): ShelfEntry | null {
+  if (!x || typeof x !== 'object') return null;
   const e = x as Record<string, unknown>;
-  return (
-    typeof e.date === 'string' &&
-    typeof e.heightReached === 'number' &&
-    typeof e.collapses === 'number' &&
-    Array.isArray(e.fallPile) &&
-    typeof e.steady === 'object' && e.steady !== null &&
-    typeof e.cool === 'object' && e.cool !== null &&
-    typeof e.summit === 'boolean' &&
-    typeof e.rebuilds === 'number' &&
-    typeof e.played === 'boolean'
-  );
+  if (typeof e.date !== 'string' || !DATE_RE.test(e.date)) return null;
+  return {
+    date: e.date,
+    heightReached: count(e.heightReached),
+    collapses: count(e.collapses),
+    fallPile: sanitizeFallPile(e.fallPile),
+    steady: seatCounts(e.steady),
+    cool: seatCounts(e.cool),
+    summit: e.summit === true,
+    rebuilds: count(e.rebuilds),
+    played: e.played === true,
+  };
+}
+
+/** Merge two entries for the same date (duplicate dates must not double-apply on upsert). */
+function mergeEntries(a: ShelfEntry, b: ShelfEntry): ShelfEntry {
+  return {
+    date: a.date,
+    heightReached: Math.max(a.heightReached, b.heightReached),
+    collapses: a.collapses + b.collapses,
+    fallPile: [...a.fallPile, ...b.fallPile].slice(-FALL_PILE_CAP),
+    steady: { a: a.steady.a + b.steady.a, b: a.steady.b + b.steady.b },
+    cool: { a: a.cool.a + b.cool.a, b: a.cool.b + b.cool.b },
+    summit: a.summit || b.summit,
+    rebuilds: a.rebuilds + b.rebuilds,
+    played: a.played || b.played,
+  };
 }
 
 /** Parse; corrupt or wrong-version input yields a fresh empty shelf. */
@@ -70,7 +124,17 @@ export function parseShelf(raw: string | null): Shelf {
   try {
     const parsed = JSON.parse(raw) as { version?: number; entries?: unknown };
     if (parsed.version !== 1 || !Array.isArray(parsed.entries)) return { version: 1, entries: [] };
-    return { version: 1, entries: parsed.entries.filter(isEntry) };
+    const byDate = new Map<string, ShelfEntry>();
+    for (const rawEntry of parsed.entries) {
+      const entry = sanitizeEntry(rawEntry);
+      if (!entry) continue;
+      const prev = byDate.get(entry.date);
+      byDate.set(entry.date, prev ? mergeEntries(prev, entry) : entry);
+    }
+    // Date-ascending before pruning, so prune drops the OLDEST tail — an
+    // unsorted stored shelf used to lose its most recent nights (#92).
+    const entries = [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+    return { version: 1, entries: pruneShelf(entries) };
   } catch {
     return { version: 1, entries: [] };
   }
@@ -82,8 +146,11 @@ export function serializeShelf(shelf: Shelf): string {
 
 /** Drop oldest tail beyond cap; the first entry (keepsake) is never dropped. */
 export function pruneShelf(entries: ShelfEntry[]): ShelfEntry[] {
-  if (entries.length <= SHELF_CAP) return entries;
-  return [entries[0], ...entries.slice(entries.length - (SHELF_CAP - 1))];
+  // Sort first: keepsake = earliest date, tail = newest — never trust the
+  // caller's order to already be ascending (#92).
+  const sorted = [...entries].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  if (sorted.length <= SHELF_CAP) return sorted;
+  return [sorted[0], ...sorted.slice(sorted.length - (SHELF_CAP - 1))];
 }
 
 /**
@@ -100,23 +167,24 @@ export function upsertEntry(
   const base = existing ?? emptyEntry(date);
   const merged: ShelfEntry = {
     ...base,
-    heightReached: Math.max(base.heightReached, facts.heightReached ?? 0),
-    collapses: base.collapses + (facts.collapses ?? 0),
-    fallPile: [...base.fallPile, ...(facts.fallPile ?? [])],
+    heightReached: Math.max(base.heightReached, count(facts.heightReached)),
+    collapses: base.collapses + count(facts.collapses),
+    fallPile: [...base.fallPile, ...sanitizeFallPile(facts.fallPile)].slice(-FALL_PILE_CAP),
     steady: {
-      a: base.steady.a + (facts.steady?.a ?? 0),
-      b: base.steady.b + (facts.steady?.b ?? 0),
+      a: base.steady.a + count(facts.steady?.a),
+      b: base.steady.b + count(facts.steady?.b),
     },
     cool: {
-      a: base.cool.a + (facts.cool?.a ?? 0),
-      b: base.cool.b + (facts.cool?.b ?? 0),
+      a: base.cool.a + count(facts.cool?.a),
+      b: base.cool.b + count(facts.cool?.b),
     },
     summit: base.summit || (facts.summit ?? false),
-    rebuilds: base.rebuilds + (facts.rebuilds ?? 0),
+    rebuilds: base.rebuilds + count(facts.rebuilds),
     played: true,
   };
   const entries = existing
-    ? shelf.entries.map((e) => (e.date === date ? merged : e))
+    ? shelf.entries.filter((e, i, arr) => e.date !== date || arr.findIndex((x) => x.date === date) === i)
+        .map((e) => (e.date === date ? merged : e))
     : [...shelf.entries.filter((e) => e.date < date), merged, ...shelf.entries.filter((e) => e.date > date)];
   return { version: 1, entries: pruneShelf(entries) };
 }
@@ -146,8 +214,13 @@ export function saveShelfToStorage(shelf: Shelf): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
     localStorage.setItem(SHELF_KEY, serializeShelf(shelf));
+    noteStorageWrite(true, SHELF_KEY);
     return true;
   } catch {
+    // 100-bug #35: callers ignored the boolean and nothing else reported the
+    // failure, so the shelf silently diverged from storage. Report it under
+    // the shelf's own key (#98) whether or not the caller checks.
+    noteStorageWrite(false, SHELF_KEY);
     return false;
   }
 }

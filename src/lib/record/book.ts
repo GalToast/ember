@@ -32,9 +32,22 @@ export type Book = Entry[]
  */
 export const BOOK_CAP = 2000;
 
+/**
+ * Note caps (100-bug #94): amend used to REPLACE the previous note and the
+ * note itself was unbounded, so one entry could blow the quota math above
+ * (BOOK_CAP x ~300B assumed small entries). A single amend adds at most
+ * NOTE_ADD_CAP chars; an entry's accumulated notes cap at NOTE_CAP total —
+ * the new words are truncated to fit, the old ones are never erased.
+ */
+export const NOTE_ADD_CAP = 500;
+export const NOTE_CAP = 2000;
+
 /** Append an entry to a book — never mutates the input. Caps at BOOK_CAP (tail kept). */
 export function append(book: Book, entry: Entry): Book {
-  const next = [...book, entry]
+  const capped = typeof entry.note === 'string' && entry.note.length > NOTE_CAP
+    ? { ...entry, note: entry.note.slice(0, NOTE_CAP) }
+    : entry
+  const next = [...book, capped]
   return next.length > BOOK_CAP ? next.slice(next.length - BOOK_CAP) : next
 }
 
@@ -87,10 +100,15 @@ export function amend(book: Book, index: number, note: string): Book {
   }
   const copy = [...book]
   const entry = copy[index]
-  // attach a dated note; preserve original counts
+  // Append, never replace (#94): a second note used to erase the first.
+  // Each amend is dated; the accumulated note is capped (see NOTE_CAP) by
+  // truncating the NEW words, so what was already kept stays kept.
+  const addition = `${new Date(entry.at).toISOString()}: ${String(note).slice(0, NOTE_ADD_CAP)}`
+  const prior = typeof entry.note === 'string' && entry.note ? entry.note : ''
+  const joined = prior ? `${prior}\n${addition}` : addition
   copy[index] = {
     ...entry,
-    note: `${new Date(entry.at).toISOString()}: ${note}`,
+    note: joined.length > NOTE_CAP ? joined.slice(0, NOTE_CAP) : joined,
   }
   return copy
 }
@@ -117,9 +135,15 @@ export function parse(raw: string | null): Book {
     // coerce to Book (array); if not an array, return empty.
     // Oversized stored blobs (pre-cap writes) trim to the newest BOOK_CAP on
     // load so the next serialize shrinks the key back under quota.
-    return Array.isArray(result)
-      ? (result.length > BOOK_CAP ? result.slice(result.length - BOOK_CAP) : result)
-      : []
+    if (!Array.isArray(result)) return []
+    const trimmed = result.length > BOOK_CAP ? result.slice(result.length - BOOK_CAP) : result
+    // Cap stored notes on load (#94) so the next serialize shrinks an
+    // oversized imported blob back under the quota math.
+    return trimmed.map((e) =>
+      e && typeof e === 'object' && typeof e.note === 'string' && e.note.length > NOTE_CAP
+        ? { ...e, note: e.note.slice(0, NOTE_CAP) }
+        : e,
+    )
   } catch {
     return []; // JSON parse fallback: tolerant of garbage, never throws
     /* corrupt blob — read fallback, benign */

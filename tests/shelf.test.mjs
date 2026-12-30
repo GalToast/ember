@@ -9,8 +9,12 @@ import {
   migrateNights,
   pruneShelf,
   emptyEntry,
+  saveShelfToStorage,
   SHELF_CAP,
+  FALL_PILE_CAP,
 } from '../src/lib/shelf.ts';
+import { get } from 'svelte/store';
+import { storageHealth, resetStorageHealth } from '../src/lib/storage-health.ts';
 
 let pass = 0;
 const fails = [];
@@ -76,6 +80,51 @@ function ok(name, cond, detail) {
   ok('migration sorted ascending', mig.entries[0].date === '2026-12-14');
   ok('migrated entries played:false, zeroed', mig.entries.every((e) => e.played === false && e.collapses === 0 && e.heightReached === 0));
   ok('migration caps at SHELF_CAP keeping first', migrateNights(Array.from({ length: 40 }, (_, i) => ({ date: `2026-03-${String(i + 1).padStart(2, '0')}` }))).entries.length === Math.min(SHELF_CAP, 40));
+}
+
+// 100-bug #92: shallow sanitizer — Infinity/steady:{}/string counts/dupes/unsorted
+{
+  const raw = '{"version":1,"entries":['
+    + '{"date":"2026-01-02","heightReached":1e999,"collapses":"3","fallPile":[{"id":"x","heat":1e999},{"heat":5},null,{"id":"y","heat":"hot"}],"steady":{},"cool":{"a":"2","b":1},"summit":"yes","rebuilds":null,"played":true},'
+    + '{"date":"2026-01-02","heightReached":4,"collapses":1,"fallPile":[],"steady":{"a":1,"b":0},"cool":{"a":0,"b":0},"summit":true,"rebuilds":2,"played":false},'
+    + '{"date":"not-a-date","heightReached":9,"collapses":0,"fallPile":[],"steady":{"a":0,"b":0},"cool":{"a":0,"b":0},"summit":false,"rebuilds":0,"played":true}'
+    + ']}';
+  const parsed = parseShelf(raw);
+  ok('#92 duplicate dates merged into one entry', parsed.entries.length === 1, JSON.stringify(parsed.entries));
+  const e = parsed.entries[0];
+  ok('#92 Infinity height sanitized finite', Number.isFinite(e.heightReached) && e.heightReached === 4, String(e.heightReached));
+  ok('#92 string collapses not concatenated', e.collapses === 1, String(e.collapses));
+  ok('#92 steady:{} becomes zeros, no NaN', e.steady.a === 1 && e.steady.b === 0);
+  ok('#92 string seat count becomes 0', e.cool.a === 0 && e.cool.b === 1);
+  ok('#92 fallPile junk dropped, heat clamped finite', e.fallPile.length === 2 && e.fallPile.every((b) => Number.isFinite(b.heat)));
+  ok('#92 summit ORs across dupes, played ORs', e.summit === true && e.played === true);
+  const again = upsertEntry(parsed, '2026-01-02', { collapses: 1, steady: { a: 1, b: 0 } });
+  ok('#92 upsert after sanitize stays numeric', again.entries[0].collapses === 2 && again.entries[0].steady.a === 2);
+  // unsorted over-cap shelf: prune must keep newest, not drop recent
+  const many = Array.from({ length: 30 }, (_, i) => emptyEntry(`2026-02-${String(30 - i).padStart(2, '0')}`));
+  const pruned = pruneShelf(many);
+  ok('#92 unsorted prune keeps earliest + newest', pruned[0].date === '2026-02-01' && pruned[pruned.length - 1].date === '2026-02-30' && pruned.length === SHELF_CAP,
+    pruned.map((x) => x.date).join());
+  const parsedMany = parseShelf(JSON.stringify({ version: 1, entries: many }));
+  ok('#92 parse sorts + prunes oldest tail', parsedMany.entries[parsedMany.entries.length - 1].date === '2026-02-30');
+}
+
+// 100-bug #35: fallPile bounded; save failure reported via storage-health
+{
+  let s = { version: 1, entries: [] };
+  const pile = Array.from({ length: FALL_PILE_CAP + 40 }, (_, i) => ({ id: 'b' + i, heat: 5 }));
+  s = upsertEntry(s, '2026-01-01', { fallPile: pile });
+  s = upsertEntry(s, '2026-01-01', { fallPile: pile });
+  ok('#35 fallPile capped on upsert', s.entries[0].fallPile.length === FALL_PILE_CAP, String(s.entries[0].fallPile.length));
+
+  resetStorageHealth();
+  globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error('quota'); }, removeItem: () => {} };
+  ok('#35 saveShelfToStorage returns false on quota', saveShelfToStorage(s) === false);
+  ok('#35 save failure flags storage-health under shelf key',
+    get(storageHealth).failed === true && get(storageHealth).keys.includes('ember.shelf.v1'), JSON.stringify(get(storageHealth)));
+  globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  ok('#35 save success returns true and clears its key', saveShelfToStorage(s) === true && get(storageHealth).failed === false);
+  resetStorageHealth();
 }
 
 console.log(`\n${pass} passed, ${fails.length} failed`);

@@ -385,11 +385,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const entry = { at: Date.now(), kind, title, counts };
       const next = appendBook(book, entry);
       localStorage.setItem('ember.book', serializeBook(next));
-      noteStorageWrite(true);
+      noteStorageWrite(true, 'ember.book');
     } catch {
       // never throw - book failure cannot break a night; but a lost record
       // entry IS a storage failure, so Privacy's diagnostics must say so.
-      noteStorageWrite(false);
+      noteStorageWrite(false, 'ember.book');
     }
   }
 
@@ -477,16 +477,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   /** One-step undo for a swipe: the night + the card that was on screen, restored exactly. */
-  let swipeUndo = $state<{ night: never; card: never; soft: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  let swipeUndo = $state<{ night: never; card: never; soft: boolean; commanding: 'a' | 'b' | null; bannerDismissed: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   function armSwipeUndo(label: string) {
     if (swipeUndo) clearTimeout(swipeUndo.timer);
     swipeUndo = {
       night: $state.snapshot(night) as never,
       card: $state.snapshot(card) as never,
       soft,
+      commanding,
+      bannerDismissed,
       label,
       timer: setTimeout(() => (swipeUndo = null), 3000),
     };
+  }
+  // 100-bug #78: the snapshot is only valid for the swipe it armed on. Any
+  // intervening state-changing move (token spend, retire, soften, release)
+  // invalidates it — undoing across one refunded the token, jumped back two
+  // cards, and left a stale request banner.
+  function clearSwipeUndo() {
+    if (swipeUndo) clearTimeout(swipeUndo.timer);
+    swipeUndo = null;
   }
   function undoSwipe() {
     if (!swipeUndo) return;
@@ -495,6 +505,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     swipeUndo = null;
     // the bar only arms on the play surface, so rebuilding that screen is exact
     screen = 'play';
+    commanding = snap.commanding;
+    bannerDismissed = snap.bannerDismissed;
     dispatch({
       type: 'RESTORE_SWIPE',
       night: snap.night,
@@ -514,6 +526,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   function spendToken() {
+    clearSwipeUndo();
     // spend the CURRENT player's token: their next card is a request they issue —
     // the draw engine serves it, and the card plays with request framing while skip/soften stay available.
     const who = night.turn;
@@ -527,6 +540,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // ---- release token: one per night, spend or gift (transfer is implicit in gifting) ----
   function spendRelease() {
     if (!night.release || night.release.state !== 'held') return;
+    clearSwipeUndo();
     // RELEASE_SPEND is reducer truth now; App mirrors the result for the celebration read.
     // dispatch() is VOID: it mirrors the reducer's night itself, so read night.release afterwards.
     dispatch({ type: 'RELEASE_SPEND' });
@@ -535,13 +549,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   function giftRelease() {
     if (!night.release || night.release.state !== 'held') return;
+    clearSwipeUndo();
     // gifted = the OTHER player now holds it; the reducer decides who
     dispatch({ type: 'RELEASE_GIFT' });
     persistNight();
   }
 
+  function soften() {
+    clearSwipeUndo();
+    dispatch({ type: 'SOFTEN' });
+  }
+
   function retire() {
     if (!card) return;
+    clearSwipeUndo();
     const id = card.id;
     const text = card.text.length > 60 ? card.text.slice(0, 57) + '…' : card.text;
     clearRetiredUndo();
@@ -562,9 +583,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     try {
       const next = fn(parseCounters(localStorage.getItem(COUNTERS_KEY)));
       localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
-      noteStorageWrite(true);
+      noteStorageWrite(true, COUNTERS_KEY);
     } catch { /* counters are a nicety; a night still plays — but the write failure is real storage health */
-      noteStorageWrite(false); }
+      noteStorageWrite(false, COUNTERS_KEY); }
   }
 
   function lookupCard(id: string): Card | null {
@@ -964,7 +985,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             <button class="cb-close" onclick={() => (bannerDismissed = true)} aria-label="Close">✕</button>
           </div>
         {/if}
-        <button class="btn btn-ghost" onclick={() => dispatch({ type: 'SOFTEN' })} disabled={!card.soften} title="show the softer variant">
+        <button class="btn btn-ghost" onclick={soften} disabled={!card.soften} title="show the softer variant">
           <Icon name="soften" /> <span class="lbl">{soft ? 'Back up' : 'Soften'}</span>
         </button>
         <button class="btn btn-ghost" onclick={skip} disabled={skips <= 0} data-testid="skip" aria-label="Skip">

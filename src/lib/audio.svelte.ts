@@ -1,5 +1,6 @@
 import { noteFailure } from './diagnostics';
 import { noteStorageWrite } from './storage-health';
+import { setSharedMuted, loadSharedMuted } from './mute.ts';
 /**
  * Ember audio — pure Web Audio synthesis, zero assets, zero deps.
  * All sounds are short, warm, and quiet by design: ambience for a bedroom, not a stadium.
@@ -16,33 +17,57 @@ let muted = $state(false);
 export function isMuted() { return muted; }
 export function setMuted(m: boolean) {
   muted = m;
-  // B4 follow-through: persisted mute preference is a storage write — surface via storageHealth
-  try { localStorage.setItem('ember.muted', m ? '1' : '0'); } catch { noteStorageWrite(false); }
-  // B4 follow-through: context suspend/resume are state changes — surface via audioHealth + diagnostics
-  if (m && ctx) ctx.suspend().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
-  else if (!m && ctx) ctx.resume().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  // One shared switch for audio + haptics (100-bug #97): the in-memory value
+  // governs both even when persisting it fails — that failure is reported
+  // under its own storage-health key instead of splitting the two surfaces.
+  noteStorageWrite(setSharedMuted(m), 'ember.muted');
+  // B4 follow-through: context suspend/resume are state changes — surface via audioHealth + diagnostics.
+  // A closed context can do neither; drop it so the next sound rebuilds one (#96).
+  if (ctx && ctx.state === 'closed') ctx = null;
+  else if (m && ctx) ctx.suspend().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  else if (!m && ctx) resumeCtx(ctx);
 }
 export function loadMuted() {
-  // Benign: read failure on fresh install / private mode — no state change
-  try { muted = localStorage.getItem('ember.muted') === '1'; } catch { /* fresh */ }
+  muted = loadSharedMuted();
   return muted;
+}
+
+/** Resume a suspended/interrupted context; rejections are noted, never uncaught (#96). */
+function resumeCtx(c: AudioContext) {
+  // 'interrupted' is iOS Safari's state; not in TS's AudioContextState union.
+  if (c.state !== 'suspended' && (c.state as string) !== 'interrupted') return;
+  try {
+    c.resume().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  } catch { noteAudioStateChange(false); noteFailure('audio'); }
+}
+
+/**
+ * The live context, rebuilt when the old one closed (100-bug #96: a closed
+ * or iOS-interrupted context used to be kept forever — sounds dead, or
+ * scheduled into a suspended context and burst-fired on resume).
+ */
+function ensureCtx(): AudioContext | null {
+  try {
+    if (ctx && ctx.state === 'closed') ctx = null;
+    if (!ctx) {
+      const c = new AudioContext();
+      ctx = c;
+      c.onstatechange = () => { if (c.state === 'closed' && ctx === c) ctx = null; };
+    }
+    return ctx;
+  } catch { noteFailure('audio'); return null; }
 }
 
 export function unlockAudio() {
   // Benign: gesture-less AudioContext unlock — autoplay policy may block, silence is fine
-  try {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx.state === 'suspended') ctx.resume();
-  } catch { noteFailure('audio'); }
+  const c = ensureCtx();
+  if (c && !muted) resumeCtx(c);
 }
 
 function ac(): AudioContext | null {
-  // Benign: context creation/resume may fail — caller handles null
-  try {
-    if (!ctx) ctx = new AudioContext();
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-    return ctx;
-  } catch { noteFailure('audio'); return null; }
+  const c = ensureCtx();
+  if (c) resumeCtx(c);
+  return c;
 }
 
 /** short noise burst through a bandpass — the "whoosh" body */
@@ -85,7 +110,11 @@ function tone(c: AudioContext, freq: number, dur: number, gainV: number, when = 
 
 function play(fn: (c: AudioContext) => void) {
   if (muted) return;
-  const c = ac(); if (!c) return;
+  const c = ac();
+  // Still suspended/interrupted (resume kicked off in ac()): drop this sound
+  // rather than schedule it into a frozen clock, where every queued sound
+  // would burst-fire together when the context finally resumes (#96).
+  if (!c || c.state !== 'running') return;
   try { fn(c); } catch { noteFailure('audio'); }
 }
 
