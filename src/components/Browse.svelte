@@ -11,11 +11,15 @@
     onRetire,
     onUnretire,
     onClose,
+    adultConsent = $bindable(false),
+    heatCeiling = 10,
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
     onUnretire?: (id: string) => void;
     onClose?: () => void;
+    adultConsent?: boolean;
+    heatCeiling?: number;
   } = $props();
 
   let deck = $state<DeckId>('spark');
@@ -51,6 +55,9 @@
     return o;
   });
   const card = $derived(cards[index] as Card | undefined);
+  // Adult decks stay sealed until mutual consent (App passes bind:adultConsent);
+  // without this the explicit text was readable with no opt-in at all.
+  const gated = $derived(DECK_META[deck as Exclude<DeckId, 'custom'>].adult && !adultConsent);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
   const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: undefined } : card);
@@ -62,7 +69,7 @@
   }
   function announceNav(wrapped = '') {
     const c = cards[index];
-    announcement = (wrapped ? wrapped + '. ' : '') + (c ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '');
+    announcement = (wrapped ? wrapped + '. ' : '') + (c && !gated ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '');
     cardEl?.focus();
   }
   // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
@@ -113,7 +120,13 @@
     {/each}
   </nav>
 
-  {#if shown}
+  {#if gated}
+    <div class="bcard gate" data-testid="browse-consent-gate">
+      <p class="text md">This deck is adults-only.</p>
+      <p class="dim">Explicit cards stay sealed until you both opt in. Tonight's heat ceiling is {heatCeiling} of 10.</p>
+      <label class="consent"><input type="checkbox" data-testid="browse-adult-consent" bind:checked={adultConsent} /> We both consent to adult cards</label>
+    </div>
+  {:else if shown}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
@@ -143,14 +156,14 @@
   {/if}
 
   <nav class="controls" data-testid="browse-controls">
-    <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
-    <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
+    <button class="btn" onclick={prev} disabled={gated}><Icon name="back" /> Prev</button>
+    <button class="btn" onclick={() => (soft = !soft)} disabled={gated || !card?.soften}>
       <Icon name="soften" /> {isSoft ? 'Back up' : 'Soften'}
     </button>
-    <button class="btn retire" class:on={isRetired} aria-pressed={isRetired} onclick={toggleRetire}>
+    <button class="btn retire" class:on={isRetired} aria-pressed={isRetired} onclick={toggleRetire} disabled={gated}>
       <Icon name="ban" /> {isRetired ? 'Restore' : 'Never again'}
     </button>
-    <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
+    <button class="btn primary" onclick={next} disabled={gated}>Next <Icon name="pass" /></button>
   </nav>
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
@@ -250,6 +263,8 @@
     border-color: rgba(255, 140, 70, 0.4);
   }
   .bcard.retired { opacity: 0.45; }
+  .bcard.gate .consent { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); font-weight: 700; cursor: pointer; }
+  .bcard.gate .consent input { width: 20px; height: 20px; accent-color: var(--ember); }
   .badge {
     position: absolute; top: 10px; right: 14px;
     display: inline-flex; align-items: center; gap: 5px;

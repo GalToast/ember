@@ -51,7 +51,7 @@
     onprogress?: (p: number) => void;
   } = $props();
 
-  const isSoft = $derived(soft === true);
+  const isSoft = $derived(soft === true && !!card.soften);
   const raw = $derived(isSoft && card.soften ? { ...card, text: card.soften, speak: undefined, timebox: undefined } : card);
 
 
@@ -367,7 +367,7 @@
     {award}
   />
 
-  {#if safeword && shown.level >= 7 && !isSoft}
+  {#if safeword && shown.level >= 7}
     <div class="safeword">safe word <strong>{safeword}</strong></div>
   {/if}
 

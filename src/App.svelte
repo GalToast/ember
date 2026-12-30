@@ -825,6 +825,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     card={lifecycle.state.privateCard}
     holder={night.turn}
     {names}
+    {safeword}
     onDone={privateDone}
   />{:else}<div class="lazy-load" data-testid="lazy-loading"><span class="lazy-ring" aria-hidden="true"></span>Warming up…</div>{/if}
 {:else if screen === 'splash'}

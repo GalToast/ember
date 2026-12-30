@@ -114,6 +114,7 @@ export function createNightLifecycle(host: NightHost) {
         heatCeiling: host.heatCeiling,
         adultConsent: host.adultConsent,
         safeword: host.safeword,
+        strikeOut: [...host.strikeOut],
         seeds: nextSeeds,
         seen: nextSeen,
         boost: cascadeBoost.length ? cascadeBoost : undefined,

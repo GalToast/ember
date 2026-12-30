@@ -54,6 +54,7 @@ export type Event =
       heatCeiling?: NightState['heatCeiling'];
       adultConsent?: NightState['adultConsent'];
       safeword?: NightState['safeword'];
+      strikeOut?: NightState['strikeOut'];
       seeds?: NightState['seeds'];
       seen?: NightState['seen'];
       // Cascade carry: promoted-anchor love languages, read once at night

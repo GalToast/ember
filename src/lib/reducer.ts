@@ -337,6 +337,7 @@ export function reducer(state: State, event: Event): State {
             heatCeiling: event.heatCeiling ?? state.night.heatCeiling,
             adultConsent: event.adultConsent ?? state.night.adultConsent,
             safeword: event.safeword ?? state.night.safeword,
+            strikeOut: event.strikeOut ? [...event.strikeOut] : state.night.strikeOut,
             timeRemaining: undefined,
             softenNext: false,
             tokens: { a: 3, b: 3 },

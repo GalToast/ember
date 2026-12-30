@@ -35,7 +35,7 @@ function makeState() {
 }
 const freshEvent = () => ({
   type: 'START_NIGHT', mode: 'mixup', decks: ['spark', 'closer'], heatCeiling: 6,
-  adultConsent: false, safeword: 'new-word',
+  adultConsent: false, safeword: 'new-word', strikeOut: ['anal'],
   seeds: [{ who: 'a', wish: 'More together', boundary: 'No pressure' }],
   seen: ['base-1'],
 });
@@ -81,6 +81,7 @@ async function main() {
     eq('silent reset applies heat ceiling', n.night.heatCeiling, 6);
     eq('silent reset applies adult consent', n.night.adultConsent, false);
     eq('silent reset applies safeword', n.night.safeword, 'new-word');
+    eq('silent reset applies strike-outs before first deal', JSON.stringify(n.night.strikeOut), JSON.stringify(['anal']));
     eq('silent reset clears timeRemaining', n.night.timeRemaining, undefined);
     eq('silent reset clears softenNext', n.night.softenNext, false);
     eq('silent reset restores tokens', JSON.stringify(n.night.tokens), JSON.stringify({ a: 3, b: 3 }));

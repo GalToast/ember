@@ -13,11 +13,13 @@
     card,
     holder, // 'a' | 'b' — whose private card this is
     names = { a: '', b: '' },
+    safeword = '',
     onDone,
   }: {
     card: Card | null;
     holder: 'a' | 'b';
     names?: { a: string; b: string };
+    safeword?: string;
     onDone?: () => void;
   } = $props();
 
@@ -63,6 +65,7 @@
   <div class="pc-meta">
     <span class="pc-who" data-testid="pc-holder">{holderName}'s private card</span>
     <span class="dim pc-hint">{revealed ? 'yours until you pass' : 'press and hold to read — nobody else sees it'}</span>
+    {#if safeword && card && card.level >= 7}<span class="pc-safeword" data-testid="pc-safeword">safe word <strong>{safeword}</strong></span>{/if}
   </div>
 
   {#if card}
@@ -109,6 +112,8 @@
   .pc-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
   .pc-who { font-weight: 800; letter-spacing: 0.08em; font-size: clamp(15px, 2.2vmin, 20px); }
   .pc-hint { font-size: clamp(11px, 1.5vmin, 13px); }
+  .pc-safeword { font-size: clamp(11px, 1.5vmin, 13px); color: var(--ink-dim); }
+  .pc-safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
   .pcard {
     width: min(92vw, 68vmin);
     /* Landscape phones: 68vmin is height-derived and strangles the card to

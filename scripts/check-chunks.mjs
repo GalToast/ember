@@ -41,7 +41,9 @@ export const BUDGETS = {
   // while saved adult night awaits 18+ consent): measured 208,075B.
   // Ratcheted 2026-12-30 for real modal traps (inert background + focus
   // restore on every dialog/alertdialog): measured 210,672B.
-  indexBytesMax: 211_100, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  // Ratcheted 2026-12-30 for P0 consent fixes (strike-out first deal, Browse
+  // adult gate, safeword soft/private): measured 211,323B.
+  indexBytesMax: 211_600, // P1-2/3 land on local-calendar-day master: measured 210,030B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
