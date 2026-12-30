@@ -51,7 +51,9 @@ export const BUDGETS = {
   // filter and the #59 Advanced deck-rows disclosure lost in a stale-base
   // merge: measured 215,181B. Merged with finale-share/release-Close fixes:
   // measured 215,533B.
-  indexBytesMax: 216_000, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  // Ratcheted 2026-12-30 for card swipe juice (bend/tilt/spring/overshoot,
+  // lib/card-juice): measured 217,256B on a6cd6a7, +1,898B over that base.
+  indexBytesMax: 218_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

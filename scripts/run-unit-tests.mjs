@@ -127,6 +127,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/recap.test.mjs'],
   [...STRIP, 'tests/themes.test.mjs'],
   [...STRIP, 'tests/card-fit-unit.test.mjs'],
+  [...STRIP, 'tests/card-juice.test.mjs'],
   ['tests/book.test.mjs'],
   ['tests/instrument.test.mjs'],
   [...STRIP, 'tests/coverage-recovery.test.mjs'],
