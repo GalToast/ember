@@ -20,6 +20,9 @@ ok('legacy recovery export parses (round-trip)', recoveryOld.ok && recoveryOld.i
 const recoveryNew = parseImportPayload(JSON.stringify({ app: 'ember', version: 1, exportedAt: 'x', data, localStorage: data }));
 ok('new recovery export parses', recoveryNew.ok && Object.keys(recoveryNew.incoming).length === 3);
 
+const withAge = parseImportPayload(JSON.stringify({ version: 1, data: { ...data, 'ember.age.v1': '{"confirmed":true}' } }));
+ok('own export round-trips, age key dropped not imported', withAge.ok && !('ember.age.v1' in withAge.incoming) && withAge.incoming['ember.muted'] === '1', JSON.stringify(withAge));
+
 ok('wrong version rejected', !parseImportPayload(JSON.stringify({ version: 2, data })).ok);
 ok('foreign key rejected', !parseImportPayload(JSON.stringify({ version: 1, data: { 'evil.key': 'x' } })).ok);
 ok('foreign key in recovery shape rejected', !parseImportPayload(JSON.stringify({ app: 'ember', localStorage: { 'evil.key': 'x' } })).ok);

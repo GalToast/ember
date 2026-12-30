@@ -32,6 +32,10 @@ export function parseImportPayload(raw: string): ParsedImport {
   const incoming: Record<string, string> = {};
   let total = 0;
   for (const [key, value] of Object.entries(data)) {
+    // Ember's own export carries ember.age.v1; importing must never
+    // pre-confirm age, so drop it silently instead of rejecting the
+    // whole round-trip file.
+    if (key === 'ember.age.v1') continue;
     if (!isImportableKey(key)) {
       return { ok: false, reason: `a key in this file is not importable: ${key}` };
     }
