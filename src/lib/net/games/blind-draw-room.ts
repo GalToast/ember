@@ -76,6 +76,37 @@ export function sendCopy(roundIndex: number, stroke: Stroke): Send {
 }
 
 /**
+ * Cap a stroke for the wire. A legal stroke may carry 4096 points, which is
+ * 81-146KB of JSON — past the room store's 64KB body limit, so an honest
+ * detailed drawing died on send (and the socket with it). Downsample to at
+ * most MAX_WIRE_POINTS evenly spaced points (endpoints and the bounding-box
+ * extremes always kept, so the shape's extent — what isValidStroke measures
+ * — survives) and round coordinates to 4 decimals: ~512 x 21 bytes worst
+ * case, comfortably under the limit, visually identical at canvas size.
+ */
+export const MAX_WIRE_POINTS = 512;
+export function downsampleStroke(stroke: Stroke, maxPoints: number = MAX_WIRE_POINTS): Stroke {
+  const round4 = (pt: Point): Point => ({
+    x: Math.round(pt.x * 10000) / 10000,
+    y: Math.round(pt.y * 10000) / 10000,
+  });
+  if (stroke.length <= maxPoints) return stroke.map(round4);
+  const keep = new Set<number>([0, stroke.length - 1]);
+  // bounding-box extremes, so extent checks see the same span
+  let minX = 0, maxX = 0, minY = 0, maxY = 0;
+  stroke.forEach((pt, i) => {
+    if (pt.x < stroke[minX].x) minX = i;
+    if (pt.x > stroke[maxX].x) maxX = i;
+    if (pt.y < stroke[minY].y) minY = i;
+    if (pt.y > stroke[maxY].y) maxY = i;
+  });
+  for (const i of [minX, maxX, minY, maxY]) keep.add(i);
+  const step = (stroke.length - 1) / (maxPoints - 1);
+  for (let i = 0; i < maxPoints; i++) keep.add(Math.round(i * step));
+  return [...keep].sort((a, b) => a - b).map((i) => round4(stroke[i]));
+}
+
+/**
  * The drawer's verdict, which also ENDS the round.
  *
  * Two events from one action, on purpose: the verdict (public, the result) and the reveal that publishes the shape
@@ -105,6 +136,8 @@ export interface RoundView {
   copy: Stroke | null;
   band: Band | null;
   points: number;
+  /** the shape was published — the copier can compare lines */
+  revealed: boolean;
 }
 
 export interface BlindDrawView {
@@ -130,6 +163,8 @@ interface Acc {
   copy?: Stroke;
   band?: Band;
   revealed?: boolean;
+  /** identical marker/secret retries accepted so far (idempotent re-sends, capped) */
+  retries: number;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
@@ -144,6 +179,12 @@ const validStroke = (v: unknown): v is Stroke =>
   isValidStroke(v as Stroke);
 const sameStroke = (a: Stroke, b: Stroke) =>
   a.length === b.length && a.every((pt, i) => pt.x === b[i].x && pt.y === b[i].y);
+/** Exact payload shapes: junk fields are log bloat the partner must replay, so they never enter. */
+const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
+  Object.keys(payload).length === keys.length && keys.every((k) => k in payload);
+/** Identical re-sends of the marker/secret pair are accepted (a dropped ack must not brick the
+ * round), but only a bounded number — idempotency is a retry path, not a spam channel. */
+const MAX_RETRIES = 4;
 
 /**
  * First valid event per seat/phase slot wins. Drawer alone marks/draws/judges/
@@ -151,6 +192,11 @@ const sameStroke = (a: Stroke, b: Stroke) =>
  * round may reveal late (band and reveal are separate sends), but reveal is
  * first-wins and binds to the first secret shape on the full log. Future
  * rounds cannot be pre-seeded before the current round is judged.
+ *
+ * Drawing is two sends (drew marker, then secret shape). If the secret fails
+ * after the marker lands, the retry re-sends BOTH: an identical marker (and
+ * an identical secret/copy/reveal, if that landed but its ack was lost) is
+ * accepted idempotently, bounded by MAX_RETRIES. A different shape is refused.
  */
 function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, Acc>; accepted: Set<number> } {
   const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
@@ -159,7 +205,7 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
   let current = 0;
   const at = (r: number): Acc => {
     let a = rounds.get(r);
-    if (!a) { a = { drawer: drawerSeat(r) }; rounds.set(r, a); }
+    if (!a) { a = { drawer: drawerSeat(r), retries: 0 }; rounds.set(r, a); }
     return a;
   };
 
@@ -168,8 +214,18 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
     if (e.type === 'reveal' && isRecord(e.payload) && typeof e.payload.round === 'number') {
       const r = e.payload.round;
       const acc = rounds.get(r);
-      if (acc?.band && !acc.revealed && e.seat === acc.drawer && e.payload.seat === e.seat && validStroke(e.payload.stroke)) {
-        if (!acc.boundStroke || sameStroke(e.payload.stroke, acc.boundStroke)) {
+      if (
+        acc?.band && e.seat === acc.drawer && e.payload.seat === e.seat &&
+        exactKeys(e.payload, ['seat', 'round', 'stroke']) && validStroke(e.payload.stroke)
+      ) {
+        if (acc.revealed) {
+          // identical reveal re-sent after its ack was lost
+          if (acc.boundStroke && sameStroke(e.payload.stroke, acc.boundStroke) && acc.retries < MAX_RETRIES) {
+            acc.retries += 1;
+            accepted.add(e.seq);
+            continue;
+          }
+        } else if (!acc.boundStroke || sameStroke(e.payload.stroke, acc.boundStroke)) {
           acc.secretStroke = e.payload.stroke;
           acc.revealed = true;
           accepted.add(e.seq);
@@ -193,21 +249,39 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
     const payload = e.payload;
 
     if (e.type === 'move' && payload.drew === true) {
-      if (e.seat !== drawer || acc.drew) continue;
+      if (e.seat !== drawer || !exactKeys(payload, ['round', 'drew'])) continue;
+      if (acc.drew) {
+        if (acc.retries >= MAX_RETRIES) continue;
+        acc.retries += 1;
+        accepted.add(e.seq);
+        continue;
+      }
       acc.drew = true;
       accepted.add(e.seq);
     } else if (e.type === 'secret' && 'stroke' in payload) {
-      if (e.seat !== drawer || !acc.drew || acc.secretSeen || !validStroke(payload.stroke)) continue;
+      if (e.seat !== drawer || !acc.drew || !exactKeys(payload, ['round', 'stroke']) || !validStroke(payload.stroke)) continue;
+      if (acc.secretSeen) {
+        if (!acc.boundStroke || !sameStroke(payload.stroke, acc.boundStroke) || acc.retries >= MAX_RETRIES) continue;
+        acc.retries += 1;
+        accepted.add(e.seq);
+        continue;
+      }
       acc.secretSeen = true;
       acc.boundStroke = payload.stroke;
       if (viewer === null || viewer === drawer) acc.secretStroke = payload.stroke;
       accepted.add(e.seq);
     } else if (e.type === 'move' && 'stroke' in payload) {
-      if (e.seat !== copier || !acc.drew || !acc.secretSeen || acc.copy || !validStroke(payload.stroke)) continue;
+      if (e.seat !== copier || !acc.drew || !acc.secretSeen || !exactKeys(payload, ['round', 'stroke']) || !validStroke(payload.stroke)) continue;
+      if (acc.copy) {
+        if (!sameStroke(payload.stroke, acc.copy) || acc.retries >= MAX_RETRIES) continue;
+        acc.retries += 1;
+        accepted.add(e.seq);
+        continue;
+      }
       acc.copy = payload.stroke;
       accepted.add(e.seq);
     } else if (e.type === 'move' && 'band' in payload) {
-      if (e.seat !== drawer || !acc.copy || acc.band || !BANDS.includes(payload.band as Band)) continue;
+      if (e.seat !== drawer || !acc.copy || acc.band || !exactKeys(payload, ['round', 'band']) || !BANDS.includes(payload.band as Band)) continue;
       acc.band = payload.band as Band;
       accepted.add(e.seq);
       current += 1;
@@ -225,7 +299,7 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
   const { rounds } = reduceBlindDraw(events, seat);
 
   const build = (r: number): RoundView => {
-    const a = rounds.get(r) ?? { drawer: drawerSeat(r) };
+    const a = rounds.get(r) ?? { drawer: drawerSeat(r), retries: 0 };
     return {
       index: r,
       word: wordFor(r),
@@ -234,6 +308,7 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
       copy: a.copy ?? null,
       band: a.band ?? null,
       points: a.band ? bandValue(a.band) : 0,
+      revealed: Boolean(a.revealed),
     };
   };
 
@@ -257,7 +332,9 @@ export function project(events: RoomEvent[], seat: Seat): BlindDrawView {
   if (!acc?.secretStroke && iAmDrawer) {
     phase = 'draw';
     mine = true;
-  } else if (acc?.drew && !acc?.copy && !iAmDrawer) {
+  } else if (acc?.drew && acc?.secretSeen && !acc?.copy && !iAmDrawer) {
+    // secretSeen, not just drew: in the marker-only state (secret send failed)
+    // there is no shape to copy yet and a copy would bounce off the validator
     phase = 'copy';
     mine = true;
   } else if (acc?.copy && !acc?.band && iAmDrawer) {

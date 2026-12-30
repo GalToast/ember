@@ -5,7 +5,7 @@
  * reading a person, not a prompt. Everything else here (turn flow, identical scoring, the reveal) serves that.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { openRound, setGuess, revealTarget, project, psychicSeat } from '../../src/lib/net/games/signal-room.ts';
+import { openRound, setGuess, revealTarget, claimForfeit, validateSignalEvent, project, psychicSeat, PAYOFF_CLAIM_AFTER_MS } from '../../src/lib/net/games/signal-room.ts';
 import { hiddenForRound } from '../../src/lib/minigames/signal.ts';
 
 let pass = 0;
@@ -212,6 +212,78 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
   check('identical re-open retry succeeds', retry.every((r) => r.ok), retry);
   await b4.catchUp();
   check('guesser can guess after the identical retry', project(b4.events, 'b').phase === 'guess');
+}
+
+
+// ---- #55/#56/#61/#46: cap, pre-reveal score, re-give bounds, forfeit ------------------
+{
+  const ev = (seq, seat, type, payload, at = seq) => ({ seq, seat, type, payload, at });
+  const sendsToEvents = (sends, seat, startSeq, at) =>
+    sends.map((x, i) => ev(startSeq + i, seat, x.type, x.payload, at + i));
+
+  // #56: before the reveal both phones show the same (zero) score
+  const target = R(8, 2, 4);
+  let log = [
+    ...sendsToEvents(openRound(0, target), 'a', 0, 0),
+    ev(2, 'b', 'move', { round: 0, guess: target }, 10),
+  ];
+  const preA = project(log, 'a', 20);
+  const preB = project(log, 'b', 20);
+  check('#56 pre-reveal points agree on both phones', preA.points === 0 && preB.points === 0, { a: preA.points, b: preB.points });
+  check('#56 pre-reveal round score is null on both', preA.rounds[0].score === null && preB.rounds[0].score === null);
+
+  // #55: identical meaning next round caps every hidden dial at 1
+  log = [
+    ...log,
+    ev(3, 'a', 'reveal', { seat: 'a', round: 0, target }, 20),
+    ...sendsToEvents(openRound(1, target), 'b', 4, 30),
+    ev(6, 'a', 'move', { round: 1, guess: target }, 40),
+    ev(7, 'b', 'reveal', { seat: 'b', round: 1, target }, 50),
+  ];
+  const capped = project(log, 'a', 60);
+  check('#55 first exact meaning pays full', capped.rounds[0].score.closeness === 3, capped.rounds[0].score);
+  check('#55 repeated meaning caps at 1', capped.rounds[1].score.closeness === 1, capped.rounds[1].score);
+  check('#55 total reflects the cap', capped.points === 4, capped.points);
+  check('#55 both phones agree on the capped total', project(log, 'b', 60).points === 4);
+
+  // #61: junk fields never enter; re-gives are capped
+  const junk = 'x'.repeat(60000);
+  check('#61 given with junk fields is refused',
+    validateSignalEvent([], ev(0, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 }, junk })) === false);
+  check('#61 target with junk fields is refused',
+    validateSignalEvent([ev(0, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } })],
+      ev(1, 'a', 'secret', { round: 0, target: { heat: 8, pace: 2, closeness: 4 }, junk })) === false);
+  check('#61 readings with junk dials are refused',
+    validateSignalEvent([ev(0, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } })],
+      ev(1, 'a', 'secret', { round: 0, target: { heat: 8, pace: 2, closeness: 4, junk: 1 } })) === false);
+  let regiveLog = [];
+  let acceptedGives = 0;
+  for (let i = 0; i < 8; i++) {
+    const cand = ev(i, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } }, i);
+    if (validateSignalEvent(regiveLog, cand)) { regiveLog.push(cand); acceptedGives++; }
+  }
+  check('#61 re-gives are capped at 4 total', acceptedGives === 4, acceptedGives);
+
+  // #46: withheld reveal claimed at full marks
+  const withheld = [
+    ...sendsToEvents(openRound(0, target), 'a', 0, 0),
+    ev(2, 'b', 'move', { round: 0, guess: R(8, 2, 1) }, 1000),
+  ];
+  check('#46 claim before the window is refused',
+    validateSignalEvent(withheld, ev(3, 'b', 'move', { round: 0, forfeit: true }, 1000 + PAYOFF_CLAIM_AFTER_MS - 1)) === false);
+  check('#46 psychic cannot claim their own withheld reveal',
+    validateSignalEvent(withheld, ev(3, 'a', 'move', { round: 0, forfeit: true }, 1000 + PAYOFF_CLAIM_AFTER_MS)) === false);
+  const claim = ev(3, 'b', 'move', claimForfeit(0).payload, 1000 + PAYOFF_CLAIM_AFTER_MS);
+  check('#46 claim after the window is accepted', validateSignalEvent(withheld, claim) === true);
+  const settledA = project([...withheld, claim], 'a', claim.at);
+  const settledB = project([...withheld, claim], 'b', claim.at);
+  check('#46 forfeit settles at full marks on both phones',
+    settledA.points === 3 && settledB.points === 3, { a: settledA.points, b: settledB.points });
+  check('#46 forfeit advances the run', settledB.roundIndex === 1 && settledB.phase === 'psychic', settledB.phase);
+  check('#46 canClaimForfeit surfaces for the guesser only after the window',
+    project(withheld, 'b', 1000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === true &&
+    project(withheld, 'a', 1000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === false &&
+    project(withheld, 'b', 2000).canClaimForfeit === false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

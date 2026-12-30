@@ -149,5 +149,26 @@ check('never-revealed taps count as silence after grace', vExpired.lastBeat?.rea
 
 check('goal chain is 8', GOAL_CHAIN === 8);
 check('thread start is 3', t0 === 3);
+
+// ---- #45: tap-never-reveal counts as absence, not presence ---------------------------
+{
+  // A taps and reveals every round; B commits a secret tap but never reveals.
+  const withhold = [
+    open(1, 'a', 0, 1000), secretTap(2, 'a', 0, 0, 1100, 1110), secretTap(3, 'b', 0, 0, 1150, 1160),
+    reveal(4, 'a', 0, 0, 1100, 1200),
+    open(5, 'a', 1, 8000), secretTap(6, 'a', 1, 0, 8100, 8110), secretTap(7, 'b', 1, 1, 8150, 8160),
+    reveal(8, 'a', 1, 0, 8100, 8200),
+  ];
+  const vW = projectCascade(withhold, 'a', 40000, seed);
+  check('#45 withholding the reveal twice abandons', vW.abandoned === true && vW.phase === 'result', { a: vW.abandoned, p: vW.phase });
+  check('#45 the withholder is the absent seat', vW.absent === 'b', vW.absent);
+  check('#45 both phones agree', projectCascade(withhold, 'b', 40000, seed).absent === 'b');
+  // one withheld round alone does not abandon yet
+  const once = withhold.slice(0, 4);
+  const vOnce = projectCascade(once, 'a', 1000 + windowMs(0) + 2600 + 900, seed);
+  check('#45 one withheld reveal is silence, not yet abandon',
+    vOnce.abandoned === false && vOnce.lastBeat?.reason === 'silence', { a: vOnce.abandoned, b: vOnce.lastBeat });
+}
+
 console.log(`\n${pass} passed, ${fail} failed (cascade)`);
 process.exit(fail ? 1 : 0);

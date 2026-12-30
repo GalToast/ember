@@ -5,7 +5,7 @@
  * seat ranks privately, and only the pick is ever published. The assertions that matter are the privacy ones.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { sendRanking, sendPick, publishPickAs, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally } from '../../src/lib/net/games/trade-room.ts';
+import { sendRanking, sendPick, publishPickAs, claimForfeit, validateTradeEvent, turnPage, project, firstRevealer, pointsFor, waitingLine, tradeOutcome, tradeGoalLine, tradeTally, PAYOFF_CLAIM_AFTER_MS } from '../../src/lib/net/games/trade-room.ts';
 import { ROUNDS } from '../../src/lib/minigames/trade.ts';
 
 let pass = 0; let fail = 0;
@@ -182,6 +182,72 @@ check('the game is three rounds', ROUNDS === 3);
   const lostView = { mineTotal: 10, rounds: [] };
   check('tradeOutcome won at/above goal', tradeOutcome(wonView) === 'won');
   check('tradeOutcome lost below goal', tradeOutcome(lostView) === 'lost');
+}
+
+
+// ---- #17: marker-only pick retries idempotently --------------------------------------
+{
+  const t2 = loopbackTransport();
+  const c2 = await t2.create('trade');
+  const A2 = new RoomClient(t2, c2, 'a', 'dev-a');
+  const B2 = new RoomClient(t2, c2, 'b', 'dev-b');
+  await t2.join(c2, 'a', 'dev-a');
+  await t2.join(c2, 'b', 'dev-b');
+  await A2.send(...Object.values(sendRanking(0, rankA)));
+  await B2.send(...Object.values(sendRanking(0, rankB)));
+  const pair = sendPick(0, 'p01');
+  check('#17 pickReady marker lands alone', (await A2.send(pair[0].type, pair[0].payload)).ok);
+  const retry = [];
+  for (const x of sendPick(0, 'p01')) retry.push(await A2.send(x.type, x.payload));
+  check('#17 retry re-sending marker+secret succeeds', retry.every((r) => r.ok), retry);
+  const dup = [];
+  for (const x of sendPick(0, 'p01')) dup.push(await A2.send(x.type, x.payload));
+  check('#17 identical pair re-sent again (lost ack) still succeeds', dup.every((r) => r.ok), dup);
+  check('#17 a different pick cannot replace the secret',
+    !(await A2.send('secret', { round: 0, pick: 'p02' })).ok);
+  await A2.catchUp();
+  check('#17 the pick is in after the retry', project(A2.events, 'a').round.myPick === 'p01');
+}
+
+// ---- #46: withheld publish can be claimed as a forfeit --------------------------------
+{
+  const ev = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  const base = [
+    ev(0, 'a', 'secret', { round: 0, ranking: rankA }, 0),
+    ev(1, 'b', 'secret', { round: 0, ranking: rankB }, 0),
+    ev(2, 'a', 'move', { round: 0, pickReady: true }, 10),
+    ev(3, 'a', 'secret', { round: 0, pick: 'p01' }, 11),
+    ev(4, 'b', 'move', { round: 0, pickReady: true }, 12),
+    ev(5, 'b', 'secret', { round: 0, pick: 'p08' }, 13),
+  ];
+  // first revealer (a) withholds: b claims after the window, settles agreed on b's pick
+  check('#46 claim before the window is refused',
+    validateTradeEvent(base, ev(6, 'b', 'move', { round: 0, forfeit: true, pick: 'p08' }, 13 + PAYOFF_CLAIM_AFTER_MS - 1)) === false);
+  check('#46 the owing seat cannot claim against itself',
+    validateTradeEvent(base, ev(6, 'a', 'move', { round: 0, forfeit: true, pick: 'p01' }, 13 + PAYOFF_CLAIM_AFTER_MS)) === false);
+  check('#46 claim pick must bind to the claimer secret',
+    validateTradeEvent(base, ev(6, 'b', 'move', { round: 0, forfeit: true, pick: 'p01' }, 13 + PAYOFF_CLAIM_AFTER_MS)) === false);
+  const claim = ev(6, 'b', 'move', { round: 0, forfeit: true, pick: 'p08' }, 13 + PAYOFF_CLAIM_AFTER_MS);
+  check('#46 withheld first publish: claim accepted', validateTradeEvent(base, claim) === true);
+  const vb2 = project([...base, claim], 'b', claim.at);
+  const va2 = project([...base, claim], 'a', claim.at);
+  check('#46 forfeit settles agreed on the claimer pick', vb2.round.outcome === 'agreed' && va2.round.outcome === 'agreed');
+  check('#46 each phone values the forfeit prompt from its own ranking',
+    vb2.round.myValue === pointsFor(rankB, 'p08') && va2.round.myValue === pointsFor(rankA, 'p08'),
+    { a: va2.round.myValue, b: vb2.round.myValue });
+  check('#46 the result can be turned past', validateTradeEvent([...base, claim], ev(7, 'a', 'move', { round: 0, turned: true }, claim.at + 1)) === true);
+  check('#46 canClaimForfeit surfaces for the waiting seat only',
+    project(base, 'b', 13 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === true &&
+    project(base, 'a', 13 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === false &&
+    project(base, 'b', 1000).canClaimForfeit === false);
+
+  // second revealer (b) withholds after seeing a's pick: a claims
+  const published = [...base, ev(6, 'a', 'move', { round: 0, pick: 'p01', published: true, seat: 'a' }, 100)];
+  const claim2 = ev(7, 'a', 'move', { round: 0, forfeit: true, pick: 'p01' }, 100 + PAYOFF_CLAIM_AFTER_MS);
+  check('#46 withheld second publish: claim accepted', validateTradeEvent(published, claim2) === true);
+  const va3 = project([...published, claim2], 'a', claim2.at);
+  check('#46 second-withhold settles agreed on the published pick',
+    va3.round.outcome === 'agreed' && va3.round.myValue === pointsFor(rankA, 'p01'), va3.round);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

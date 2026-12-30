@@ -134,6 +134,10 @@ function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number,
  * without it (and not retroactively against the faster deadline a landed push creates).
  */
 function pushFor(events: RoomEvent[], beat: number, windowOpen: boolean, unpushedDeadline: number, startSeq = -1): boolean {
+  // windowOpen = the window was open when the push could have been armed:
+  // streak >= 3 entering the PREVIOUS beat (when the surface sends it) or
+  // entering this beat. Judging only the entering streak voided an accepted
+  // push whenever the pending beat slipped and reset the streak to 0.
   if (beat === 0) return false; // beat 0 is never pushed
   if (!windowOpen) return false;
   for (const e of events) {
@@ -213,6 +217,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   let livePushed = false; // the pending beat is a pushed one
 
   let prevClick = origin; // beat n's unpushed click sits on prevClick + full beat; a landed push moves it in
+  let prevEnteringStreak = 0; // streak entering beat n-1 — when a push on beat n is armed
 
   for (let n = 0; n < MAX_BEATS; n++) {
     const baseInterval = beatMs(actForBeat(n).bpm);
@@ -220,7 +225,10 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     // it is the yardstick for whether a push on beat n lands in time to make it fast.
     const unpushedClick = prevClick + baseInterval;
     const unpushedDeadline = unpushedClick + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
-    const pushed = pushFor(ordered, n, streak >= 3 && !pushUsed, unpushedDeadline, startSeq);
+    const enteringStreak = streak;
+    const pushed = pushFor(
+      ordered, n, (enteringStreak >= 3 || prevEnteringStreak >= 3) && !pushUsed, unpushedDeadline, startSeq,
+    );
     if (pushed) pushUsed = true;
     // Beat n's click = previous click + beatMs * (n was pushed ? PUSH_INTERVAL_MULT : 1).
     const click = pushed ? prevClick + baseInterval * PUSH_INTERVAL_MULT : unpushedClick;
@@ -296,6 +304,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
       break;
     }
     prevClick = click;
+    prevEnteringStreak = enteringStreak;
   }
 
   const act = actForBeat(beat);
@@ -309,7 +318,18 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     a: phase === 'run' && liveA !== null,
     b: phase === 'run' && liveB !== null,
   };
-  const pushWindow = phase === 'run' && streak >= 3 && !pushUsed;
+  // A push armed on the NEXT beat (sent during this one) already spends the
+  // run's one push: surface it as used so neither phone offers a second.
+  const armedPush =
+    phase === 'run' &&
+    !pushUsed &&
+    ordered.some((e) => {
+      if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b') || e.seq <= startSeq) return false;
+      const p = objectPayload(e.payload);
+      return Boolean(p && p.kind === 'push' && p.beat === beat + 1);
+    });
+  const pushUsedView = pushUsed || armedPush;
+  const pushWindow = phase === 'run' && streak >= 3 && !pushUsedView;
 
   return {
     phase,
@@ -334,7 +354,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     ended,
     line: closingLine({ won, best, beatIndex: beat } as PulseState),
     pushWindow,
-    pushUsed,
+    pushUsed: pushUsedView,
     pushed: livePushed,
   };
 }
@@ -357,7 +377,20 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
     return tapFor(ordered, view.beat, candidate.seat, deadline, start.seq) === p.tappedAt;
   }
   if (p.kind === 'push') {
-    return p.beat === view.beat + 1 && view.pushWindow && !view.pushUsed;
+    if (p.beat !== view.beat + 1 || !view.pushWindow || view.pushUsed) return false;
+    // One push per run, enforced at the store: a second push for the same
+    // target beat (either seat, all window long) is refused, not logged.
+    // view.pushUsed already reflects an armed push; this is belt and braces
+    // against a push event the projection has not applied yet.
+    const ordered = orderedEvents(events);
+    const start = ordered.find((e) => e.type === 'move' && objectPayload(e.payload)?.kind === 'start');
+    const dup = ordered.some((e) => {
+      if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) return false;
+      if (start && e.seq <= start.seq) return false;
+      const q = objectPayload(e.payload);
+      return Boolean(q && q.kind === 'push' && q.beat === p.beat);
+    });
+    return !dup;
   }
   return false;
 }

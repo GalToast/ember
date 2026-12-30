@@ -11,6 +11,7 @@
     setShape,
     sendCopy,
     judgeCopy,
+    downsampleStroke,
     waitingLine,
     ROUNDS,
     BANDS,
@@ -155,10 +156,14 @@
   const finish = () =>
     act(async () => {
       if (!isValidStroke(draft)) return;
+      // Cap the wire size: a detailed 4096-point stroke is 81-146KB of JSON,
+      // past the store's 64KB body limit — it died on send. Downsample first.
+      const wire = downsampleStroke(draft);
+      if (!isValidStroke(wire)) return;
       if (view.phase === 'draw') {
-        for (const send of setShape(view.roundIndex, draft)) await sendOrThrow(send);
+        for (const send of setShape(view.roundIndex, wire)) await sendOrThrow(send);
       } else if (view.phase === 'copy') {
-        await sendOrThrow(sendCopy(view.roundIndex, draft));
+        await sendOrThrow(sendCopy(view.roundIndex, wire));
       }
       draft = [];
     });
@@ -169,6 +174,25 @@
       if (!shape) return;
       for (const send of judgeCopy(view.roundIndex, band, shape)) await sendOrThrow(send);
     });
+
+  /** the most recent judged round — shape against copy is the payoff */
+  const lastJudged = $derived([...view.rounds].reverse().find((r) => r.band && r.copy) ?? null);
+
+  // Judging is two sends (band, then reveal). If the reveal failed after the
+  // band landed, the round advanced and the copier never sees the shape —
+  // re-send the reveal for any judged-but-unrevealed round I drew. Identical
+  // reveals are accepted idempotently, so a lost ack is harmless.
+  let revealRetried = $state<Record<number, boolean>>({});
+  $effect(() => {
+    const owed = view.rounds.find((r) => r.band && !r.revealed && r.drawer === seat && r.shape);
+    if (!owed?.shape || revealRetried[owed.index] || busy) return;
+    revealRetried = { ...revealRetried, [owed.index]: true };
+    const shape = owed.shape;
+    const round = owed.index;
+    void act(async () => {
+      await sendOrThrow(judgeCopy(round, owed.band as Band, shape)[1]);
+    });
+  });
 </script>
 
 <div class="bdroom mg-room-shell" data-testid="blind-draw-room" data-phase={view.phase} data-round={view.roundIndex}>
@@ -238,6 +262,18 @@
     <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="blind-draw-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
+  {#if lastJudged?.shape && lastJudged.copy}
+    <div class="payoff" data-testid="blind-draw-room-payoff">
+      <p class="sub mg-hint-center">round {lastJudged.index + 1} — {lastJudged.word}: their line against the copy · {lastJudged.band}</p>
+      <div class="canvas show payoff-canvas" aria-label="the revealed shape against the copy">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline class="ink theirs" points={toPath(lastJudged.shape)} />
+          <polyline class="ink yours" points={toPath(lastJudged.copy)} />
+        </svg>
+      </div>
+    </div>
+  {/if}
+
   {#if view.rounds.length}
     <ol class="history" data-testid="blind-draw-room-history">
       {#each view.rounds as r}
@@ -274,4 +310,6 @@
   .gone-line { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 38ch; }
   .resync-cue { margin: 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
   .presence { margin: 2px 0 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
+  .payoff { display: flex; flex-direction: column; gap: 6px; }
+  .payoff-canvas { height: clamp(140px, 28vh, 220px); }
 </style>

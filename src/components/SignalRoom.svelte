@@ -14,6 +14,7 @@
     openRound,
     setGuess,
     revealTarget,
+    claimForfeit,
     waitingLine,
     type SignalView,
   } from '../lib/net/games/signal-room';
@@ -44,7 +45,7 @@
     error = client.lastError ?? '';
     // Update partner's last event for presence
     await syncPartnerLastAt(code, seat, fresh);
-    view = project(client.events, seat);
+    view = project(client.events, seat, Date.now());
     /**
      * ONE WRITE for cursor and turn.
      *
@@ -127,6 +128,13 @@
       await sendOrThrow(send);
     });
 
+  // The reveal has been withheld past the claim window: settle at full marks
+  // instead of waiting forever on the seat who knows the score.
+  const claim = () =>
+    act(async () => {
+      await sendOrThrow(claimForfeit(view.roundIndex));
+    });
+
   const isPsychic = $derived(view.psychic === seat);
   const who = $derived(isPsychic ? 'you' : 'they');
   const mineToSet = $derived(view.phase === 'psychic' && view.mine);
@@ -205,6 +213,10 @@
     </button>
   {:else}
     <p class="waiting" data-testid="signal-room-waiting">{waitingLine(view) ?? 'waiting'}</p>
+    {#if view.canClaimForfeit}
+      <p class="hint mg-hint-center">They have not opened their meaning in over a day. Claim the round at full marks?</p>
+      <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-claim" onclick={claim}>Claim the round</button>
+    {/if}
     {#if view.done}
       <p class="big" data-testid="signal-room-points">{view.points}</p>
       <p class="of">points of hidden readings landed</p>
