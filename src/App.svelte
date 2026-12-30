@@ -443,7 +443,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     type CapApp = { addListener?: (e: string, cb: () => void) => void; removeAllListeners?: (e: string) => void; exitApp?: () => void };
     const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: CapApp } } }).Capacitor?.Plugins?.App;
     const onBack = () => {
-      if (screen === 'play' && nightLive()) paused = true;
+      if (paused) { paused = false; return; }
+      if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { onBackGuardPop(); return; }
+      if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
     };
     capApp?.addListener?.('backButton', onBack);
@@ -1420,7 +1422,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     position: absolute;
     inset: 0;
     margin: auto;
-    width: min(92vw, 68vmin);
+    width: min(92vw, 520px);
     height: 100%;
     max-height: 100%;
     border-radius: var(--r-lg);

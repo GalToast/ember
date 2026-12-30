@@ -226,7 +226,7 @@
     color: var(--ink-dim);
   }
   .speak p {
-    font-size: clamp(18px, 3.2vmin, 30px);
+    font-size: calc(clamp(18px, 3.2vmin, 30px) * var(--fit, 1));
     font-weight: 450;
     color: var(--ink);
   }

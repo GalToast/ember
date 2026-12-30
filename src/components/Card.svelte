@@ -628,7 +628,7 @@
     color: #f7e5c8;
     text-shadow: 0 1px 3px rgba(0,0,0,.85);
   }
-  .timer-lbl { margin-right: 7px; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+  .timer-lbl { margin-right: 7px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.72; } }
@@ -700,23 +700,18 @@
 
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
-  .card[data-type="truth"] { border-left: 3px solid rgba(74, 158, 255, 0.35); }
   .card[data-type="truth"] :global(.type) { color: rgba(74, 158, 255, 0.7); }
 
   /* DARE: bold, energetic — ember gradient left border */
-  .card[data-type="dare"] { border-left: 3px solid rgba(255, 107, 53, 0.4); }
   .card[data-type="dare"] :global(.type) { color: var(--ember-soft); }
 
   /* CHALLENGE: balanced, two-sided — split p1→p2 gradient */
-  .card[data-type="challenge"] { border-left: 3px solid transparent; border-image: linear-gradient(to bottom, var(--p1), var(--p2)) 1; }
   .card[data-type="challenge"] :global(.type) { color: var(--ink); }
 
   /* ICE: light, airy — gold tint */
-  .card[data-type="ice"] { border-left: 3px solid rgba(212, 165, 116, 0.3); }
   .card[data-type="ice"] :global(.type) { color: var(--gold); }
 
   /* TOPIC: conversational, flowing — warm violet */
-  .card[data-type="topic"] { border-left: 3px solid rgba(160, 130, 200, 0.3); }
   .card[data-type="topic"] :global(.type) { color: rgba(180, 150, 220, 0.7); }
 
   /* ---- soften cooling sweep: blue tint when switching to the softer variant ---- */
