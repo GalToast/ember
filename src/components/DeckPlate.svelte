@@ -64,25 +64,29 @@
     overflow: hidden;
     pointer-events: none;
     -webkit-mask-image: none; mask-image: none;
-    background:
-      radial-gradient(100% 64% at 50% 30%, color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 28%), transparent 55%), transparent 100%),
-      var(--paper, transparent);
+    /* Same paper as the panel so the strip between panel and sheet (sheet
+       height varies with prompt length) reads as cardstock, not a dead band. */
+    background: var(--paper, transparent);
   }
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    opacity: calc(.55 + var(--heat) * .35); filter: sepia(.9) saturate(1.6) brightness(.45) contrast(1.4);
+    opacity: calc(.38 + var(--heat) * .3); filter: sepia(.9) saturate(1.6) brightness(.45) contrast(1.4);
     mix-blend-mode: multiply; pointer-events: none; }
   .plate-panel {
     position: absolute;
+    /* The sheet is content-height over the lower card (~45%); a panel running
+       to bottom:18% put the pips/rule behind the sheet and stretched the
+       seal→name→foot spacing across a dead field. Confine the composition
+       to the visible upper field and distribute it evenly there. */
     top: 0; left: 0; right: 0;
-    bottom: 18%;
+    height: 57%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    padding: clamp(14px, 3.4vmin, 26px) clamp(14px, 4vmin, 28px) clamp(10px, 2.4vmin, 20px);
-    gap: clamp(8px, 2vmin, 16px);
+    justify-content: space-evenly;
+    padding: clamp(12px, 3vmin, 22px) clamp(14px, 4vmin, 28px) clamp(8px, 2vmin, 16px);
+    gap: clamp(6px, 1.6vmin, 12px);
     /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
     background:
       radial-gradient(84% 90% at 50% 8%,
@@ -98,8 +102,9 @@
   .plate-seal {
     display: grid;
     place-items: center;
-    width: clamp(84px, 22vmin, 116px);
-    height: clamp(84px, 22vmin, 116px);
+    flex: none;
+    width: clamp(92px, 24vmin, 128px);
+    height: clamp(92px, 24vmin, 128px);
     border-radius: 50%;
     border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(52% + var(--heat) * 38%), transparent);
     background: radial-gradient(circle at 50% 40%,
@@ -134,11 +139,16 @@
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
   .plate-pips { display: flex; gap: clamp(4px, 1.1vmin, 7px); }
   .pip {
-    width: calc(6px + var(--heat) * 3px);
-    height: calc(6px + var(--heat) * 3px);
+    width: calc(7px + var(--heat) * 3px);
+    height: calc(7px + var(--heat) * 3px);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    /* Bone paper: unlit pips must read as etched rings, not white-on-cream. */
+    background: rgba(90, 50, 30, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(90, 50, 30, 0.38);
+  }
+  .deck-plate.dark .pip {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
   }
   .pip.on {
     background: color-mix(in srgb, var(--tint, var(--ember)) 96%, #ffd9a0);
@@ -153,7 +163,7 @@
       color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent), transparent);
   }
 
-  .deck-plate.compact .plate-panel { bottom: 46%; padding: 8px 10px; gap: 4px; }
+  .deck-plate.compact .plate-panel { height: 54%; padding: 8px 10px; gap: 4px; }
   .deck-plate.compact .plate-seal { width: 40px; height: 40px; }
   .deck-plate.compact .plate-name { font-size: 11px; letter-spacing: 0.26em; }
   .deck-plate.compact .plate-foot { gap: 4px; }
