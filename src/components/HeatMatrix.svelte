@@ -499,7 +499,10 @@
     padding-left: 0;
   }
   .mx.compact .mx-gridwrap {
-    padding: 8px 10px 6px;
+    /* 2026-12-30 slider-air fix: panel was 58px (8+44+6) around a 44px rail —
+       dead air above the track and under the end labels. Rail keeps its full
+       44px tap target; only the panel padding goes. */
+    padding: 2px 10px 0;
   }
   .mx.compact .mx-rail {
     height: 44px;
