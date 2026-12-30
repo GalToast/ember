@@ -2,6 +2,8 @@
   import Icon from './Icon.svelte';
   import { onMount } from 'svelte';
   import type { Seed } from '../lib/seeds';
+  import { buildFinaleLines, shareRecapPng } from '../lib/record/recap';
+  import { bumpComprehension } from '../lib/instrument/session-counters';
 
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
     cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
@@ -110,6 +112,33 @@
     const weeks = Math.max(1, (Date.now() - t0) / (7 * 864e5));
     return ((nights) / weeks).toFixed(1);
   });
+
+  // Finale share (plan 05 §5, task #419): tonight's counted slice through the
+  // same recap template as the record screen. Counts/dates only — the slice
+  // builder never sees names or card text. Disabled while a share is in
+  // flight so a double tap cannot double-count or stack sheets.
+  let sharing = $state(false);
+  let shareMsg = $state('');
+  async function shareFinale() {
+    if (sharing) return;
+    sharing = true;
+    shareMsg = '';
+    try {
+      const outcome = await shareRecapPng(buildFinaleLines({
+        cards: recap?.cards ?? cards,
+        skips: recap?.skips ?? 0,
+        tokens: recap ? recap.tokens.a + recap.tokens.b : tokens.a + tokens.b,
+        nights,
+        nightDate: history[history.length - 1]?.date,
+      }), { filename: 'ember-tonight.png', shareTitle: 'Ember — tonight' });
+      if (outcome === 'shared' || outcome === 'downloaded') bumpComprehension('recapShares');
+      shareMsg = outcome === 'shared' ? 'Shared.' : outcome === 'downloaded' ? 'Downloaded the card.' : '';
+    } catch {
+      shareMsg = 'Could not make the card here — tonight is safe on this phone.';
+    } finally {
+      sharing = false;
+    }
+  }
 
   function exportHistory() {
     // plain-text keepsake — the story, not a database dump
@@ -223,6 +252,10 @@
       <button class="btn btn-ghost" onclick={onHome}>Change the mode</button>
       <button class="btn btn-primary" onclick={onAgain}>Keep going</button>
     </div>
+    <button type="button" class="btn btn-ghost export" data-testid="finale-share" disabled={sharing} onclick={shareFinale}>
+      Share tonight's card
+    </button>
+    {#if shareMsg}<p class="dim" role="status" data-testid="finale-share-msg">{shareMsg}</p>{/if}
     {#if nights >= 1}
       <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
         Write our story down

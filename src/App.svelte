@@ -970,6 +970,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             {#if night.release.holder === night.turn}
               <button class="btn btn-ghost" onclick={giftRelease} data-testid="release-gift">Gift it — they decide</button>
               <button class="btn btn-ghost" onclick={spendRelease} data-testid="release-spend">Choose our last move</button>
+              <!-- Modal trap (e6cc924) inerts the star, so tap-star-to-close no longer
+                   exists: the holder branch needs its own visible dismiss, like the
+                   non-holder branch below, or touch users must gift/spend to escape. -->
+              <button class="btn btn-ghost" onclick={() => { relOpen = false; relStar?.focus(); }} data-testid="release-close">Close</button>
             {:else}
               <button class="btn btn-ghost" onclick={() => { relOpen = false; relStar?.focus(); }} data-testid="release-close">Close</button>
             {/if}

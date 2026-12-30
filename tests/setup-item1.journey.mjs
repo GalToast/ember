@@ -132,10 +132,33 @@ async function threadGeometry(page) {
   check('player two label stays the role word', labelB === 'Them', labelB);
   check('player one keeps its blue dot', (await page.locator('label[for="name-a"] .dot.p1').count()) === 1);
   check('player two keeps its pink dot', (await page.locator('label[for="name-b"] .dot.p2').count()) === 1);
-  const p1 = await page.locator('label[for="name-a"]').evaluate((el) => getComputedStyle(el).color);
-  const p2 = await page.locator('label[for="name-b"]').evaluate((el) => getComputedStyle(el).color);
-  check('player one label uses the blue token', p1 === 'rgb(74, 158, 255)', p1);
-  check('player two label uses the pink token', p2 === 'rgb(255, 61, 110)', p2);
+  // Direction B (f152997): labels sit on a paper plate in a muted identity
+  // colour — color-mix(55% player token, ink) — while the dots keep the raw
+  // token. Pin the label to the mix (probe element, theme-proof) and the dot
+  // to the raw token, so neither can drift to a generic colour.
+  const labelColors = await page.evaluate(() => {
+    const probe = (css) => {
+      const el = document.createElement('span');
+      el.style.color = css;
+      // Probe INSIDE the label: --ink is redefined by the setup sheet scope,
+      // so a body-level probe mixes against the wrong ink.
+      document.querySelector('label[for="name-a"]').appendChild(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    };
+    return {
+      p1: getComputedStyle(document.querySelector('label[for="name-a"]')).color,
+      p2: getComputedStyle(document.querySelector('label[for="name-b"]')).color,
+      mix1: probe('color-mix(in srgb, var(--p1) 55%, var(--ink))'),
+      mix2: probe('color-mix(in srgb, var(--p2) 55%, var(--ink))'),
+      dot1: getComputedStyle(document.querySelector('label[for="name-a"] .dot.p1')).backgroundColor,
+      dot2: getComputedStyle(document.querySelector('label[for="name-b"] .dot.p2')).backgroundColor,
+    };
+  });
+  check('player one label uses the muted blue identity colour', labelColors.p1 === labelColors.mix1 && labelColors.p1 !== labelColors.p2, `${labelColors.p1} vs ${labelColors.mix1}`);
+  check('player two label uses the muted pink identity colour', labelColors.p2 === labelColors.mix2, `${labelColors.p2} vs ${labelColors.mix2}`);
+  check('player dots keep the raw blue/pink tokens', labelColors.dot1 === 'rgb(74, 158, 255)' && labelColors.dot2 === 'rgb(255, 61, 110)', `${labelColors.dot1} / ${labelColors.dot2}`);
   const nameA = await page.getByTestId('name-a').evaluate((el) => el.getAttribute('aria-label') || '');
   const nameB = await page.getByTestId('name-b').evaluate((el) => el.getAttribute('aria-label') || '');
   check('player one input keeps a stable accessible name', /player one/i.test(nameA), nameA);
@@ -431,9 +454,11 @@ async function threadGeometry(page) {
   check('rail has no fade mask (nothing is faded/clipped)', !!rail && (rail.mask === '' || rail.mask === 'none'), rail ? rail.mask.slice(0, 60) : 'no rail');
   check('rail has no horizontal scroll', !!rail && rail.scrollW <= rail.clientW + 1, rail ? `${rail.scrollW} vs ${rail.clientW}` : 'no rail');
   check('all 5 dock destinations are fully visible at 360px', !!rail && rail.count === 5 && rail.items.every((i) => i.left >= -1 && i.right <= rail.vw + 1), rail ? rail.items.map((i) => `${Math.round(i.left)}-${Math.round(i.right)}`).join(' ') : 'no rail');
-  // S23 audit 2026-12-22: the sticky gradient band behind the row spans the full viewport (it used
-  // to be bounded by the 92vw row and painted hard vertical edges on the warm page).
-  check('rail backdrop spans the full viewport', !!rail && /gradient/.test(rail.bg) && rail.bandL <= 1 && rail.bandR >= rail.vw - 1, rail ? `band=${rail.bandL}-${rail.bandR} of ${rail.vw} bg=${rail.bg.slice(0, 40)}` : 'no rail');
+  // S23 audit 2026-12-22: no hard vertical edges behind the row (the gradient
+  // band used to be bounded by the 92vw row). Direction C (cc0831a) removed
+  // the backdrop entirely — the dock joins the sheet — so pin BOTH: the row
+  // still spans the full viewport and paints no backdrop of its own.
+  check('rail row spans the full viewport with no hard-edged backdrop', !!rail && rail.bg === 'none' && rail.bandL <= 1 && rail.bandR >= rail.vw - 1, rail ? `band=${rail.bandL}-${rail.bandR} of ${rail.vw} bg=${rail.bg.slice(0, 40)}` : 'no rail');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.innerWidth === 390, { timeout: 10000 }).catch(() => {});
 

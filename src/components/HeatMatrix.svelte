@@ -28,8 +28,8 @@
     onToggle,
     locked = false,
     compact = false,
-    rowsOnly = false,
     decksCollapsed = false,
+    rowsOnly = false,
     libraryTotal,
   }: {
     heatCeiling: HeatLevel;

@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -33,7 +34,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
-  await page.getByTestId('ptp-open').click();
+  await (await dockOpen(page, 'ptp-open')).click(); // ptp-open lives in the dock-new panel (Dock B IA)
   // 2026-12-18: a fixed 600ms wait flaked once under system load before the lazy-loaded
   // private screen attached. Wait for the element (bounded), then assert the count.
   await page.getByTestId('private-card').waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
@@ -43,14 +44,15 @@ function check(name, cond, detail = '') {
   const holder = await page.getByTestId('pc-holder').textContent() || '';
   check('holder name shown', /Fred/.test(holder), holder);
   check('card starts sealed', await page.locator('.pcard.sealed').count() === 1);
-  const cardText = await page.locator('.pc-text').count();
+  // CardFace refactor (565bd53): private face renders CardText's p.text, .pc-text is gone.
+  const cardText = await page.locator('.pcard .text').count();
   check('text hidden while sealed', cardText === 0);
 
   // 2. press-and-hold reveals while held
   const pcard = page.locator('.pcard');
   await pcard.dispatchEvent('pointerdown');
   await page.waitForTimeout(200);
-  check('holding reveals text', await page.locator('.pc-text').count() === 1 && await page.locator('.pcard.open').count() === 1);
+  check('holding reveals text', await page.locator('.pcard .text').count() === 1 && ((await page.locator('.pcard .text').textContent()) || '').trim().length > 0 && await page.locator('.pcard.open').count() === 1);
   await pcard.dispatchEvent('pointerup');
   await page.waitForTimeout(200);
   check('release re-hides', await page.locator('.pcard.sealed').count() === 1);
@@ -63,14 +65,14 @@ function check(name, cond, detail = '') {
   await pcard.focus();
   await page.keyboard.down('Space');
   await page.waitForTimeout(200);
-  check('Space hold reveals text', await page.locator('.pc-text').count() === 1 && await page.locator('.pcard.open').count() === 1);
+  check('Space hold reveals text', await page.locator('.pcard .text').count() === 1 && await page.locator('.pcard.open').count() === 1);
   check('pad announces revealed state', /revealed/i.test(await pcard.getAttribute('aria-label') || ''));
   await page.keyboard.up('Space');
   await page.waitForTimeout(200);
   check('Space release re-hides', await page.locator('.pcard.sealed').count() === 1);
   await page.keyboard.down('Enter');
   await page.waitForTimeout(200);
-  check('Enter hold reveals text', await page.locator('.pc-text').count() === 1);
+  check('Enter hold reveals text', await page.locator('.pcard .text').count() === 1);
   await page.keyboard.up('Enter');
   await page.waitForTimeout(150);
 
@@ -127,7 +129,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
-  await page.getByTestId('ptp-open').click();
+  await (await dockOpen(page, 'ptp-open')).click(); // ptp-open lives in the dock-new panel (Dock B IA)
   await page.waitForTimeout(600);
   const pc = page.locator('.pcard');
   for (let i = 0; i < 3; i++) { await pc.dispatchEvent('pointerdown'); await pc.dispatchEvent('pointerup'); await page.waitForTimeout(60); }
