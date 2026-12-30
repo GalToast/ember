@@ -20,6 +20,7 @@
 import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
+import { finishToCelebration } from './lib/closing.mjs';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
 let fail = 0;
@@ -103,6 +104,7 @@ check('Keep going does not inherit the landing flag or keeper', n2?.landing !== 
 console.log('\n--- 4. More sheet layout + request banner ---');
 await page.getByTestId('dock-more').click();
 await page.getByTestId('token').click();
+await page.getByTestId('token-use').click(); // #473: Request arms a confirm; Use request spends it
 await page.getByTestId('command-banner').waitFor({ state: 'visible', timeout: 5000 });
 check('request banner shows after Request', await page.getByTestId('command-banner').count() === 1);
 check('banner is dismissible', await page.locator('.commandbanner .cb-close').count() === 1);
@@ -142,14 +144,8 @@ await page.getByTestId('end-confirm-yes').waitFor({ state: 'visible', timeout: 5
 check('END in the sheet arms the confirm pill', await page.getByTestId('end-confirm').count() === 1);
 check('sheet closed when END was tapped', await page.getByTestId('dock-sheet').count() === 0);
 await page.getByTestId('end-confirm-yes').click();
-await page.waitForFunction(
-  () => !!document.querySelector('[data-testid="finish"], [data-testid="celebration"]'),
-  null,
-  { timeout: 15000, polling: 50 },
-);
-const finish2 = page.getByTestId('finish');
-if (await finish2.count()) await finish2.first().click({ timeout: 10000 });
-await page.getByTestId('celebration').waitFor({ state: 'visible', timeout: 15000 });
+// Landing -> (optional closing ritual) -> Celebration, via the shared helper.
+await finishToCelebration(page);
 check('END through the sheet reaches Celebration', (await page.getByTestId('celebration').count()) === 1);
 check('second night logged once (2 total)', (await readNights()).length === 2, String((await readNights()).length));
 check('saved night cleared after the sheet END', (await readNight()) === null);

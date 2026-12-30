@@ -2,7 +2,8 @@
   import type { Card, DeckId } from '../lib/schema';
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
+  import { cardsAtOrBelow } from '../lib/heat-matrix';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
 
@@ -12,13 +13,15 @@
     onUnretire,
     onClose,
     adultConsent = $bindable(false),
-    heatCeiling = 10,
+    heatCeiling = 6,
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
     onUnretire?: (id: string) => void;
     onClose?: () => void;
+    /** The couple's mutual 18+ opt-in, shared with Setup - browsing an adult deck must not bypass it. */
     adultConsent?: boolean;
+    /** The night's heat edge: Browse shows what tonight could deal, and labels the rest. */
     heatCeiling?: number;
   } = $props();
 
@@ -44,17 +47,31 @@
     if (i < 0) return;
     initialized = true;
     deck = d;
+    // Reviewing a retire is deliberate, and `i` is an index in the FULL deck list while the
+    // edge filter shortens `cards` - so reveal beyond-edge here or the jump lands on the wrong
+    // card and the Restore control never renders (browse journey: retirement survives reload).
+    showBeyond = true;
     index = i;
   });
 
-  const cards = $derived.by(() => $decksStore[deck]?.cards ?? []);
+  let showBeyond = $state(false);
+  const allCards = $derived.by(() => $decksStore[deck]?.cards ?? []);
+  /* Fred ruling 2026-12-23 (board 1854): Browse respects the night's heat edge - filter by
+     default, LABEL what is hidden, and one deliberate tap shows the rest. (Restored: a stale-base
+     merge dropped this and the adult gate below, leaving explicit decks unfiltered by edge.) */
+  // Counts honesty: the hidden count comes from the ONE primitive used by poolRecipe + buildMatrix.
+  const aboveEdge = $derived(allCards.length - cardsAtOrBelow(allCards, heatCeiling));
+  const cards = $derived(showBeyond ? allCards : allCards.filter((c) => (c.level ?? 0) <= heatCeiling));
   const counts = $derived.by(() => {
     const loaded = $decksStore;
     const o: Record<string, number | string> = {};
     for (const id of ALL_DECKS) o[id] = loaded[id]?.cards.length ?? '…';
     return o;
   });
-  const card = $derived(cards[index] as Card | undefined);
+  // The visible set changes with deck/edge/override: clamp for DISPLAY instead of
+  // writing index in an effect (that effect raced the retire-review jump).
+  const safeIndex = $derived(Math.min(index, Math.max(0, cards.length - 1)));
+  const card = $derived(cards[safeIndex] as Card | undefined);
   // Adult decks stay sealed until mutual consent (App passes bind:adultConsent);
   // without this the explicit text was readable with no opt-in at all.
   const gated = $derived(DECK_META[deck as Exclude<DeckId, 'custom'>].adult && !adultConsent);
@@ -66,6 +83,19 @@
     deck = id;
     index = 0;
     soft = false;
+    // The beyond-edge override is one deliberate tap per deck: switching decks
+    // re-applies the ceiling instead of carrying the reveal into a hotter deck.
+    showBeyond = false;
+  }
+  // One deliberate tap reveals/hides beyond-edge cards without losing your place:
+  // keep the current card if it survives the filter, else clamp to the last visible.
+  function toggleBeyond() {
+    const currentId = card?.id;
+    const nextCards = showBeyond ? allCards.filter((c) => (c.level ?? 0) <= heatCeiling) : allCards;
+    showBeyond = !showBeyond;
+    const kept = currentId ? nextCards.findIndex((c) => c.id === currentId) : -1;
+    index = kept >= 0 ? kept : Math.min(safeIndex, Math.max(0, nextCards.length - 1));
+    if (kept < 0) soft = false;
   }
   function announceNav(wrapped = '') {
     const c = cards[index];
@@ -73,9 +103,10 @@
     cardEl?.focus();
   }
   // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
-  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
-  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
+  function next() { if (!cards.length) return; const wrap = safeIndex >= cards.length - 1; index = wrap ? 0 : safeIndex + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
+  function prev() { if (!cards.length) return; const wrap = safeIndex <= 0; index = wrap ? cards.length - 1 : safeIndex - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
+  onDestroy(clearUndo); // never fire into an unmounted Browse
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
     if (!card) return;
@@ -106,9 +137,13 @@
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
-      <div class="prog-fill" data-deck={deck} style="width: {((index + 1) / cards.length) * 100}%"></div>
+      <div class="prog-fill" data-deck={deck} style="width: {cards.length ? ((safeIndex + 1) / cards.length) * 100 : 0}%"></div>
     </div>
-    <span class="dim pos">{index + 1} / {cards.length}</span>
+    <span class="dim pos">{cards.length ? safeIndex + 1 : 0} / {cards.length}</span>
+    {#if aboveEdge > 0 && !gated}
+      <button class="edge-note" data-testid="browse-above-edge" onclick={toggleBeyond}
+        title="cards above tonight's heat edge">{showBeyond ? 'hiding nothing' : `${aboveEdge} above your heat edge`} · {showBeyond ? 'respect the edge' : 'show them'}</button>
+    {/if}
   </header>
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="browse-announce">{announcement}</p>
 
@@ -121,10 +156,12 @@
   </nav>
 
   {#if gated}
-    <div class="bcard gate" data-testid="browse-consent-gate">
-      <p class="text md">This deck is adults-only.</p>
-      <p class="dim">Explicit cards stay sealed until you both opt in. Tonight's heat ceiling is {heatCeiling} of 10.</p>
-      <label class="consent"><input type="checkbox" data-testid="browse-adult-consent" bind:checked={adultConsent} /> We both consent to adult cards</label>
+    <!-- Trust defect (a): Browse used to show 18+ card text with no mutual consent. Same gate as Setup. -->
+    <div class="adult-gate glass" data-testid="browse-adult-gate" role="group" aria-labelledby="browse-adult-q">
+      <h2 id="browse-adult-q">These decks are 18+</h2>
+      <p class="dim">Confirm you are both 18 or older to look at them. Nothing is shown until you do.</p>
+      <button class="btn primary" onclick={() => (adultConsent = true)} data-testid="browse-adult-confirm">We're both 18+ - show these</button>
+      <button class="btn" onclick={() => pickDeck('spark')} data-testid="browse-adult-back">Back to gentle decks</button>
     </div>
   {:else if shown}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -140,6 +177,7 @@
       <header class="meta">
         <span class="type"><Icon name={typeIcon} size={15} /> {shown.type.toUpperCase()}</span>
         <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+        {#if shown.level > heatCeiling}<span class="overceiling" data-testid="browse-over-ceiling">above your ceiling</span>{/if}
         <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
       </header>
       <p class="text {sizeClass}">{shown.text}</p>
@@ -153,6 +191,16 @@
         <div class="retirednote">retired — this card will never draw during nights</div>
       {/if}
     </div>
+  {:else if $decksStore[deck] === undefined}
+    <p class="empty" role="status" data-testid="browse-loading">Loading cards…</p>
+  {:else if aboveEdge > 0 && !showBeyond}
+    <p class="empty" role="status" data-testid="browse-all-above-edge">
+      All {aboveEdge} cards here are above your heat ceiling {heatCeiling} — hidden until you show them.
+    </p>
+  {:else}
+    <p class="empty" role="status" data-testid="browse-empty">
+      No cards here yet. Pick another deck above — or, in Custom, write your first one.
+    </p>
   {/if}
 
   <nav class="controls" data-testid="browse-controls">
@@ -233,6 +281,12 @@
     border-color: var(--ember); box-shadow: 0 0 20px rgba(255, 122, 61, 0.18);
   }
   .dchip.adult:not(.on) { border-color: rgba(255, 82, 115, 0.35); }
+  .edge-note { margin-left: auto; min-height: 44px; border: 1px solid var(--edge); background: none; color: var(--ink-dim); border-radius: 999px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .adult-gate { display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 18px; border-radius: var(--r-lg); }
+  .adult-gate h2 { margin: 0; font-size: 18px; }
+  .adult-gate p { margin: 0; font-size: 13px; line-height: 1.45; }
+  .empty { text-align: center; padding: clamp(20px, 4vmin, 40px); font-size: clamp(13px, 1.8vmin, 16px); color: var(--ink-dim); }
+  .overceiling { font-size: 12px; font-weight: 700; color: var(--ember-soft, #ffb35c); }
 
   .bcard {
     position: relative;
@@ -263,8 +317,6 @@
     border-color: rgba(255, 140, 70, 0.4);
   }
   .bcard.retired { opacity: 0.45; }
-  .bcard.gate .consent { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); font-weight: 700; cursor: pointer; }
-  .bcard.gate .consent input { width: 20px; height: 20px; accent-color: var(--ember); }
   .badge {
     position: absolute; top: 10px; right: 14px;
     display: inline-flex; align-items: center; gap: 5px;

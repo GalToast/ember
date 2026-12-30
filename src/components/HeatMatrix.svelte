@@ -14,8 +14,8 @@
    *    chosen). Conflating the last two is how "nothing is hidden" becomes a lie.
    *  - prefers-reduced-motion stops the breathing on sleeping cells.
    */
-  import { decksStore, DECK_META, ALL_DECKS } from '../lib/game.svelte';
-  import { buildMatrix, stepCeiling } from '../lib/heat-matrix';
+  import { decksStore, DECK_META, ALL_DECKS, loadAllDecks } from '../lib/game.svelte';
+  import { buildMatrix, stepCeiling, poolRecipe } from '../lib/heat-matrix';
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
   import type { DeckId, HeatLevel } from '../lib/schema';
@@ -23,10 +23,13 @@
   let {
     heatCeiling = $bindable<HeatLevel>(6),
     decks = [],
+    modeName = null,
+    vibeDecks = null,
     onToggle,
     locked = false,
     compact = false,
     rowsOnly = false,
+    decksCollapsed = false,
     libraryTotal,
   }: {
     heatCeiling: HeatLevel;
@@ -49,9 +52,9 @@
      *  the loaded-decks sum so the counter stays true before every deck is fetched;
      *  the eligible (awake) number still comes from the loaded model. */
     libraryTotal?: number;
-    /** Optional display/collapse hints from older Setup variants; harmless in this matrix. */
+    /** Active vibe name + deck set, supplied by Setup to show the count's derivation. */
     modeName?: string | null;
-    vibeDecks?: DeckId[] | null;
+    vibeDecks?: string[] | null;
     decksCollapsed?: boolean;
   } = $props();
 
@@ -66,6 +69,18 @@
     return buildMatrix(all as never[], decks as string[], heatCeiling, 10, libraryTotal);
   });
 
+  // Counts honesty (W1 #473, restored after a stale-base merge dropped it while Setup
+  // kept passing modeName/vibeDecks): ONE function derives both the eligible count
+  // and its printed recipe, so the headline can never disagree with its derivation.
+  const pool = $derived(poolRecipe({
+    selected: decks as string[],
+    vibeName: modeName,
+    vibeDecks: vibeDecks ? (vibeDecks as string[]) : null,
+    ceiling: heatCeiling,
+    loaded: $decksStore as Record<string, { cards: { level?: number }[] } | undefined>,
+    deckNames: Object.fromEntries(ALL_DECKS.map((id) => [id, DECK_META[id as Exclude<DeckId, 'custom'>].name])),
+  }));
+
   /** Layout order: gentlest first, so the grid reads as a descent. */
   // The roster is the registry, never a hand list: the hardcoded 7-deck ORDER silently
   // dropped mindfuck (8 decks on disk) from the matrix and from the Advanced chooser.
@@ -73,10 +88,13 @@
   const rows = $derived(
     ORDER.map((id) => model.rows.find((r) => r.id === id)).filter(Boolean) as typeof model.rows,
   );
+  const allOn = $derived(rows.length > 0 && rows.every((r) => r.on));
+  function selectAllDecks() {
+    for (const r of rows) if (!r.on) onToggle(r.id as DeckId);
+  }
 
   let track = $state<HTMLDivElement | null>(null);
   let innerTrack = $state<HTMLDivElement | null>(null);
-  let dragging = $state(false);
 
   /**
    * Pointer -> level. MEASURED BUG (caught by a parallel lane, 2026-11-28): this used the OUTER rail rect,
@@ -96,18 +114,40 @@
     return Math.min(10, Math.max(1, Math.ceil(ratio * 10 - 0.0001)));
   }
 
+  // Pointer intent (restored): never change the ceiling on pointerdown. A touch
+  // scroll starting on the rail used to set the edge immediately and swallow the
+  // scroll (touch-action:none). Wait for a horizontal drag past a small
+  // threshold, or a release tap; vertical intent belongs to the page scroller.
+  let pointerId = -1;
+  let pointerX = 0;
+  let pointerY = 0;
+  let pointerDrag = false;
   function onPointerDown(e: PointerEvent) {
-    dragging = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    heatCeiling = levelAt(e.clientX) as HeatLevel;
+    pointerId = e.pointerId;
+    pointerX = e.clientX;
+    pointerY = e.clientY;
+    pointerDrag = false;
   }
   function onPointerMove(e: PointerEvent) {
-    if (!dragging) return;
+    if (pointerId !== e.pointerId) return;
+    const dx = e.clientX - pointerX;
+    const dy = e.clientY - pointerY;
+    if (!pointerDrag) {
+      if (dx * dx + dy * dy < 36) return;
+      if (dy * dy >= dx * dx) { pointerId = -1; return; }
+      pointerDrag = true;
+    }
     heatCeiling = levelAt(e.clientX) as HeatLevel;
   }
   function onPointerUp(e: PointerEvent) {
-    dragging = false;
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    if (pointerId !== e.pointerId) return;
+    const tap = !pointerDrag;
+    pointerId = -1;
+    if (tap) heatCeiling = levelAt(e.clientX) as HeatLevel;
+  }
+  function onPointerCancel() {
+    pointerId = -1;
+    pointerDrag = false;
   }
   function onKey(e: KeyboardEvent) {
     const next = stepCeiling(heatCeiling, e.key);
@@ -161,8 +201,8 @@
 {:else}
 <div class="mx" class:compact data-testid="heat-matrix">
   <p class="mx-line" data-testid="eligible-count">
-    <b>{model.awake}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
-    <span class="dim">at ceiling {model.ceiling}</span>
+    <b>{pool.count}</b> cards in tonight's decks · {libraryTotal ?? model.total} total
+    <span class="dim" data-testid="count-recipe">{pool.recipe}</span>
   </p>
 
   <div class="mx-gridwrap">
@@ -197,7 +237,7 @@
       onpointerdown={onPointerDown}
       onpointermove={onPointerMove}
       onpointerup={onPointerUp}
-      onpointercancel={onPointerUp}
+      onpointercancel={onPointerCancel}
       onkeydown={onKey}
     >
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
@@ -212,10 +252,25 @@
          remove, moved one tap deeper. So there is no control here at all: the deck line above already says
          which deck the vibe picked. -->
     <p class="mx-locked" data-testid="decks-locked">deck fixed by this vibe</p>
+  {:else if compact && decksCollapsed}
+    <!-- #59 option C (owner-approved 2026-12-23, restored after a stale-base merge dropped
+         it, leaving compact setup with NO deck-toggle surface): fine deck control is ONE
+         deliberate "Advanced" disclosure. Closed by default; open, it shows the per-deck
+         ROWS for ALL decks. Opening is explicit intent for full counts, so load every chunk. -->
+    <details class="mx-decks" data-testid="decks-disclosure" ontoggle={(e) => { if (e.currentTarget.open) void loadAllDecks(); }}>
+      <summary><span class="adv-t">Advanced</span><span class="adv-dim">choose decks yourself</span></summary>
+      <div role="group" aria-label="Decks in play" data-testid="advanced-deck-rows">
+        <button
+          type="button"
+          class="mx-chip mx-all"
+          data-testid="decks-all"
+          aria-pressed={allOn}
+          onclick={selectAllDecks}
+        >All decks</button>
+        {@render deckRows()}
+      </div>
+    </details>
   {/if}
-  <!-- 2026-12-18 (pi-main): the compact deck chips (and their disclosure) were removed - the matrix rows
-       are the single override surface. No fallback message here: when no vibe is fixed the decks are
-       freely editable above, so 'deck fixed by this vibe' would be a lie. -->
 
   <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
@@ -248,6 +303,14 @@
     font: 600 15px/1 var(--serif, Georgia, serif);
     color: var(--ink, #f2efff);
     margin-right: 3px;
+  }
+  /* Visible recipe owns its own quiet line instead of colliding with the headline count. */
+  .mx-line [data-testid="count-recipe"] {
+    display: block;
+    font-size: 11px;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    opacity: 0.85;
   }
 
   .mx-gridwrap {
@@ -283,7 +346,7 @@
     padding-left: 82px;
     box-sizing: border-box;
     cursor: ew-resize;
-    touch-action: none;
+    touch-action: pan-y;
     z-index: 3;
     outline: none;
   }
@@ -479,6 +542,39 @@
   }
 
   
+
+  .mx-decks > summary {
+    list-style: none;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-dim, #a49bb8);
+    cursor: pointer;
+  }
+  .mx-decks > summary::-webkit-details-marker { display: none; }
+  .mx-decks > summary::after { content: '▾'; font-size: 11px; opacity: 0.7; margin-left: auto; }
+  .mx-decks[open] > summary::after { content: '▴'; }
+  .mx-decks > div { margin-top: 4px; }
+  .mx-decks .mx-all { margin-bottom: 2px; }
+  .adv-t { font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
+  .adv-dim { opacity: 0.75; }
+  .mx-all { font-weight: 800; letter-spacing: 0.04em; }
+  .mx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    font: 600 12px/1 inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
 
   .mx-legend {
     margin: 0;

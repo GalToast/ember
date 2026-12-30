@@ -206,14 +206,14 @@
       </div>
     {/if}
     <ol>
-      {#each lines as line (line)}
+      {#each lines as line, i (i + line)}
         <li>{line}</li>
       {/each}
     </ol>
     {#if recent.length > 0}
       <div class="history">
         <div class="h-label dim">your nights</div>
-        {#each recent as n (n.date + n.mode)}
+        {#each recent as n, i (n.date + n.mode + i)}
           <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
         {/each}
       </div>

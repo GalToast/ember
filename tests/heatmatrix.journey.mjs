@@ -142,10 +142,13 @@ async function main() {
 
   // ---- 3. Pointer drag also moves heatCeiling --------------------------------
   {
-    const inner = await page.evaluate(() => {
+    // Re-measure before each tap: changing the edge rewrites the count/recipe
+    // line above the rail, which can shift the rail's y between taps.
+    const measureInner = () => page.evaluate(() => {
       const r = document.querySelector('.mx-rail-inner').getBoundingClientRect();
       return { left: r.left, right: r.right, y: r.top + r.height / 2 };
     });
+    let inner = await measureInner();
     const edgeOf = async () => Number(await track.getAttribute('aria-valuenow'));
 
     // Tap visible start -> edge 1
@@ -154,11 +157,13 @@ async function main() {
     check('pointer tap at visible start selects edge 1', (await edgeOf()) === 1, String(await edgeOf()));
 
     // Tap visible end -> edge 10
+    inner = await measureInner();
     await page.mouse.click(inner.right - 2, inner.y);
     await waitEdge(10);
     check('pointer tap at visible end selects edge 10', (await edgeOf()) === 10, String(await edgeOf()));
 
     // Tap middle -> mid-scale
+    inner = await measureInner();
     await page.mouse.click(inner.left + (inner.right - inner.left) * 0.5, inner.y);
     await waitEdgeMid();
     const mid = await edgeOf();

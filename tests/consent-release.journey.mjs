@@ -222,6 +222,7 @@ const timedCard = [{
   await start(page, { mode: 'inferno' });
   await page.getByTestId('dock-more').click();
   await page.getByTestId('token').click();
+  await page.getByTestId('token-use').click(); // #473: Request arms a confirm; Use request spends it
   const banner = await page.getByTestId('command-banner').textContent() || '';
   check('request banner preserves skip/soften', /skip|soften/i.test(banner), banner);
   check('skip remains available during request', await page.getByTestId('skip').count() === 1);
@@ -265,7 +266,11 @@ const timedCard = [{
   await page.getByTestId('next').click();
   await page.getByTestId('release').click();
   check('release copy is mutual', /Choose our last move/i.test(await page.getByTestId('release-pop').textContent() || ''));
-  await page.getByTestId('release').click();
+  // Modal trap (e6cc924): the pop is a real dialog and the background (incl. the
+  // release star) is inert while it is open, so the toggle-close is Escape now.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('release-pop').waitFor({ state: 'detached', timeout: 5000 });
+  check('release pop closes on Escape', (await page.getByTestId('release-pop').count()) === 0);
   await endNight(page);
   check('finale uses request language', /request token/i.test(await page.getByTestId('token-finale').textContent() || ''));
 
@@ -282,9 +287,10 @@ const timedCard = [{
   }, timedCard);
   await (await dockOpen(page, 'privacy-open')).click();
   await page.getByTestId('privacy-lead').waitFor({ state: 'visible', timeout: 8000 });
-  // W1 #473: diagnostics are hidden from the human screen; the actionable storage
-  // warning (absent on a healthy store) is the only saving-health surface.
-  check('privacy diagnostics block hidden', (await page.getByTestId('privacy-diagnostics').count()) === 0);
+  // Diagnostics sit behind a collapsed disclosure (audit #8 / d56cdda, pinned by
+  // privacy-center): present for the curious, never open on the human screen.
+  check('privacy diagnostics collapsed by default',
+    await page.getByTestId('privacy-diagnostics').evaluate((d) => d.open === false).catch(() => false));
   check('no storage warning on a healthy store', (await page.getByTestId('privacy-storage-warning').count()) === 0);
   const leaves = await page.evaluate(() => {
     const h = [...document.querySelectorAll('[data-testid="privacy-screen"] h2')].find((e) => /What leaves this phone/i.test(e.textContent));
@@ -330,7 +336,14 @@ const timedCard = [{
     const ctZero = !ct || (ct.nightsStarted === 0 && ct.lastCardReached === 0); // coachSeen may legitimately re-bump to 1 on remount
     return v1Empty && idEmpty && ctZero;
   }));
-  await page.getByTestId('privacy-close').click();
+  // Delete-all also clears the 18+ confirmation (da52fd5 restoreData re-reads
+  // ageOk), so the age gate reappears over Privacy. Re-confirm it, then close
+  // Privacy (and step through the splash if setup is splash-first again).
+  await stepThroughSplash(page);
+  if (await page.getByTestId('privacy-close').isVisible().catch(() => false)) {
+    await page.getByTestId('privacy-close').click();
+  }
+  await stepThroughSplash(page);
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   await page.getByTestId('mode-chill').click();

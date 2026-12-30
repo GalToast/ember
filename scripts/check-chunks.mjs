@@ -47,7 +47,10 @@ export const BUDGETS = {
   // zero-card gate, APK Back routing): measured 213,069B.
   // Ratcheted 2026-12-30 for privacy/games P0 fixes (recovery import,
   // delete resurrection, Gravity Tower, Tower Pull farm): measured 213,561B.
-  indexBytesMax: 213_700, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  // Ratcheted 2026-12-30 restoring the W1 #473 count recipe, Browse heat-edge
+  // filter and the #59 Advanced deck-rows disclosure lost in a stale-base
+  // merge: measured 215,181B.
+  indexBytesMax: 215_500, // P1-2/3 land on local-calendar-day master: measured 210,030B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
