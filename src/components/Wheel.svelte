@@ -252,9 +252,11 @@
     width: min(88vw, 350px);
   }
   .wheel {
-    width: min(88vw, 350px);
+    /* Cap by height too: max-height alone squashed the disc in landscape
+       (350x195) instead of shrinking it square. */
+    width: min(88vw, 350px, 50vh);
+    aspect-ratio: 1;
     height: auto;
-    max-height: 50vh;
     overflow: visible;
   }
   .wheel-disc {
@@ -289,8 +291,15 @@
   .wheel-legend li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wheel-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
     justify-content: center;
+    width: min(94vw, 430px);
+  }
+  .wheel-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 6px;
+    white-space: nowrap;
   }
 </style>

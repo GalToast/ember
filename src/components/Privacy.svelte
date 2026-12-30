@@ -382,7 +382,7 @@
         <li><strong>Android (Chrome):</strong> menu ⋮ → “Install app”.</li>
         <li><strong>iPhone / iPad (Safari):</strong> Share → “Add to Home Screen”.</li>
         <li><strong>Computer:</strong> the install icon in the address bar.</li>
-        <li><strong>Android APK:</strong> installed directly by the makers, not from a store — it carries the full explicit art set. The web install above plays the same nights with the artwork published on the web, and draws a deck poster for cards without a picture or when you're offline.</li>
+        <li><strong>Android APK:</strong> sideloaded — installed directly by the makers, not from a store — it carries the full explicit art set. The web install above plays the same nights with the artwork published on the web, and draws a deck poster for cards without a picture or when you're offline.</li>
       </ul>
     </div>
     <!-- Audit #8 / design #9: the technical detail stays available, but behind a disclosure so the

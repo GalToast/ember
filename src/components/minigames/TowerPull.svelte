@@ -138,6 +138,7 @@
   <div
     class="tower-wrap"
     class:struggling={struggling !== null}
+    class:summit={tower.phase === 'summit'}
     style="--lean:{lean}deg; --shake:{shakePx}px"
   >
     <div class="tower" role="group" aria-label="Shared tower">
@@ -263,6 +264,23 @@
   .tower-wrap.struggling .tower {
     animation: struggle 90ms linear infinite alternate;
   }
+  .tower-wrap.summit .tower {
+    animation: summit-pulse var(--motion-summit) ease-out;
+  }
+  @keyframes summit-pulse {
+    0% {
+      transform: scale(1);
+      filter: brightness(1);
+    }
+    40% {
+      transform: scale(1.03);
+      filter: brightness(1.35);
+    }
+    100% {
+      transform: scale(1);
+      filter: brightness(1);
+    }
+  }
   @keyframes struggle {
     from {
       transform: translateX(calc(var(--shake, 3px) * -1));
@@ -386,6 +404,9 @@
     .tower-wrap.struggling .tower {
       animation: none;
       opacity: 0.75;
+    }
+    .tower-wrap.summit .tower {
+      animation: none;
     }
     .block {
       transition: none;

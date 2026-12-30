@@ -114,7 +114,11 @@ if (only && files.length === 0) {
 // if git status --porcelain is non-empty, print the count and EXIT 2 unless --allow-dirty is passed
 const dirty = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' });
 const dirtyCount = dirty.status === 0 ? (dirty.stdout || '').split('\n').filter(Boolean).length : 0;
-if (dirtyCount > 0 && !args.includes('--allow-dirty')) {
+// --list grades nothing, and --allow-stale is the explicit escape hatch for
+// testing a bundle that is not this tree — neither may be blocked by a dirty
+// tree (the unit chain runs journey-runner-filter during development, when
+// the tree is dirty by definition).
+if (dirtyCount > 0 && !listOnly && !args.includes('--allow-dirty') && !args.includes('--allow-stale')) {
   console.error(`JOURNEY REFUSED: ${dirtyCount} dirty file(s) — commit or pass --allow-dirty to run anyway.`);
   process.exit(2);
 }

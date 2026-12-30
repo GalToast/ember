@@ -2,11 +2,15 @@
  * CardArt art-image loading contract (PERF0 #25, 2026-12-18).
  *
  * Static source contract — no browser, no slow CI journey:
- *   - grid art  (art-img):    loading="lazy" + decoding="async", decorative (alt="" aria-hidden)
+ *   - hero art  (art-img):    loading="eager" + fetchpriority="high" + decoding="async",
+ *     decorative (alt="" aria-hidden) — re-decided 2026-12-29: art-img is the
+ *     CURRENT card's art (the LCP element, preloaded/decoded via preloadCardArt),
+ *     not an offscreen grid thumbnail; lazy here caused the art-flash bug.
  *   - stage art  (art-stage-img): decoding="async" (off-main-thread decode) and
  *     loading="lazy" (the image sits in a closed dialog, offscreen, until the
  *     user opens the stage — it must not be fetched eagerly)
- *   - no  in CardArt may load eagerly: every  carries loading="lazy"
+ *   - exactly one  in CardArt may load eagerly (the hero art-img); every
+ *     other  carries loading="lazy"
  *
  * Fails loudly — including the vacuous case (expected tag missing) — so a
  * markup change forces a human to re-decide the contract instead of silently
@@ -38,9 +42,9 @@ const stage = tagFor('art-stage-img');
 ok('grid art  exists (art-img)', !!grid);
 ok('stage art  exists (art-stage-img)', !!stage);
 
-const checkTag = (tag, which) => {
+const checkTag = (tag, which, loading = 'lazy') => {
   if (!tag) return;
-  ok(`${which} loading="lazy" (offscreen images are not fetched eagerly)`, /\bloading="lazy"/.test(tag), tag);
+  ok(`${which} loading="${loading}"`, new RegExp(`\\bloading="${loading}"`).test(tag), tag);
   ok(`${which} decoding="async" (decodes off the main thread)`, /\bdecoding="async"/.test(tag), tag);
   ok(`${which} decorative: alt=""`, /\balt=""/.test(tag), tag);
   ok(`${which} decorative: aria-hidden="true"`, /\baria-hidden="true"/.test(tag), tag);
@@ -48,14 +52,17 @@ const checkTag = (tag, which) => {
   ok(`${which} has no dynamic alt (no filename reaches AT)`, !/\balt=\{/.test(tag), tag);
 };
 
-checkTag(grid, 'grid art-img');
+checkTag(grid, 'hero art-img', 'eager');
+ok('hero art-img fetchpriority=high', !!grid && /\bfetchpriority="high"/.test(grid), grid || '');
 checkTag(stage, 'stage art-stage-img');
 
-// No regressive eager loading: every  in CardArt carries loading="lazy".
+// No regressive eager loading: only the hero art-img is eager; the rest lazy.
 const imgs = src.match(/<img\b[^>]*>/g) || [];
 ok(
-  `every  in CardArt is loading=lazy (none eager)`,
-  imgs.length >= 1 && imgs.every((t) => /\bloading="lazy"/.test(t)),
+  `exactly one eager  in CardArt (hero), rest loading=lazy`,
+  imgs.length >= 1
+    && imgs.filter((t) => /\bloading="eager"/.test(t)).length === 1
+    && imgs.filter((t) => !/\bloading="eager"/.test(t)).every((t) => /\bloading="lazy"/.test(t)),
   `found ${imgs.length} img(s): ${imgs.join(' | ').slice(0, 200)}`,
 );
 
