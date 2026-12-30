@@ -17,7 +17,7 @@
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS = path.join(ROOT, 'dist/assets');
@@ -61,10 +61,9 @@ export const BUDGETS = {
   // light tracking, Fred): measured 223,295B.
   // Ratcheted 2026-12-30 for 5 polish passes + sound design combined:
   // measured 224,215B index.
-  // Ratcheted 2026-12-30 for room content seeding (code-salted Signal/Trade/
-  // BlindDraw deals + reset re-deal, store validator shares the seed):
-  // measured 225,110B index.
-  indexBytesMax: 225_600,
+  // Ratcheted 2026-12-30 for the merged 100-bug fix (all 8 lanes: engine,
+  // room games, UI/a11y, storage, local games): measured 232,137B index.
+  indexBytesMax: 233_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -113,7 +112,10 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for empty-slab polish (Browse deck plate/full-width
   // card, Splash sample face, Custom empty seal, Shoot title/rings) + in-flow
   // undo bar: measured 244,808B CSS.
-  totalCssBytesMax: 245_300,
+  // Ratcheted 2026-12-30 for the fix/ember-10to10 + fix100/integration merge
+  // (100-bug UI/a11y CSS on top of the polish tree; index measured 232,463B
+  // against the 233,000 cap): measured 246,181B CSS.
+  totalCssBytesMax: 246_700,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
@@ -170,9 +172,7 @@ export function checkBudgets(measured, budgets = BUDGETS) {
   return fails;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const apk = process.argv.includes('--apk');

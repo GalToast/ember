@@ -64,6 +64,7 @@ export function createNightLifecycle(host: NightHost) {
     gateWord: '',
     gateEndArmed: false,
     pendingSeeds: loadSeeds(),
+    ending: false,
     starting: false,
     startError: '',
   });
@@ -137,8 +138,11 @@ export function createNightLifecycle(host: NightHost) {
           nextSeen = ALL_DECKS.flatMap((deck) => DECKS_MAP[deck]?.cards.map((card: { id: string }) => card.id) ?? []);
         }
       } catch { /* benign: focus-custom flag read failure — night starts normally below */ }
-      clearSeeds();
-      st.pendingSeeds = [];
+      // Seeds are erased only AFTER the night carrying them is persisted
+      // (#34): clearing ember.seeds first meant a quota failure or app death
+      // between here and START_NIGHT's persist lost the wishes from both
+      // stores. The clear happens below, once the stored night proves it
+      // holds them.
       seedSeen([]);
       if (nextSeen.length) seedSeen(nextSeen);
       // Cascade carry: read the record ONCE at night start; promoted anchors
@@ -168,6 +172,26 @@ export function createNightLifecycle(host: NightHost) {
         seen: nextSeen,
         boost: cascadeBoost.length ? cascadeBoost : undefined,
       });
+      if (nextSeeds.length) {
+        // dispatch persisted the night (planWrites); verify the stored copy
+        // really carries the seeds before erasing their pre-night home. On
+        // any doubt keep them planted — a replanted wish next night beats a
+        // wish lost from both stores.
+        let stored = false;
+        try {
+          const raw = localStorage.getItem('ember.night');
+          const parsed = raw ? JSON.parse(raw) as { seeds?: { who?: string; wish?: string }[] } : null;
+          stored = Array.isArray(parsed?.seeds)
+            && parsed.seeds.length === nextSeeds.length
+            && nextSeeds.every((seed) => parsed.seeds!.some((x) => x.who === seed.who && x.wish === seed.wish));
+        } catch { stored = false; }
+        if (stored) {
+          clearSeeds();
+          st.pendingSeeds = [];
+        }
+      } else {
+        st.pendingSeeds = [];
+      }
     }
 
     // ---- pass-the-phone flow ----
@@ -228,6 +252,10 @@ export function createNightLifecycle(host: NightHost) {
 
     function handoffDone() {
       if (!st.ptp) { host.screen = 'setup'; return; }
+      // Double-tap race (#80): the first tap deals the private card and
+      // leaves the handoff screen; a second tap landing after it must not
+      // deal (and burn) another private card over the first.
+      if (host.screen !== 'handoff') return;
       nextPrivate();
     }
 
@@ -279,6 +307,7 @@ export function createNightLifecycle(host: NightHost) {
       night.safeword = n.safeword || '';
       night.gatedCard = n.gatedCard ?? null;
       night.gatedFrom = n.gatedFrom ?? null;
+      night.seeds = n.seeds ?? [];
       night.softenNext = n.softenNext;
       host.skips = n.skips;
       host.count = n.count;
@@ -310,6 +339,23 @@ export function createNightLifecycle(host: NightHost) {
         persistNight();
         return;
       }
+      // Resumed safeword gate (#24): a gated FIRST card has no cardId yet, so
+      // the lookup below found nothing, host.next() no-opped behind the gate,
+      // and the prompt sat over setup with a dead "End the night instead".
+      // Land on the play screen holding the gated card exactly as the live
+      // hold does — the prompt renders instead of its text, and END /
+      // stay-under / set-safeword all work from there.
+      if (n.gatedCard && n.gatedFrom !== 'ptp') {
+        night.seen = n.seen || [];
+        night.loveCounts = n.loveCounts || {};
+        night.drawIndex = n.drawIndex || 0;
+        night.lastBombIndex = n.lastBombIndex ?? -99;
+        seedSeen(night.seen); // the held card is not seen until released (#70)
+        host.card = n.gatedCard;
+        host.screen = 'play';
+        persistNight();
+        return;
+      }
       const deckId = n.cardId?.split('-')[0] as DeckId;
       // A dealt seed is not in any deck — rebuild it from the night's own seeds,
       // or a resumed night would silently step over the card the couple was on.
@@ -336,6 +382,13 @@ export function createNightLifecycle(host: NightHost) {
     }
 
     async function end() {
+      // Double-tap race (#80): end() awaits a deck load before dispatching,
+      // so two taps both dispatched END — the second skipped the warm
+      // landing the first had just dealt. One in-flight end at a time; a
+      // later, separate tap from the landing still finishes the night.
+      if (st.ending) return;
+      st.ending = true;
+      try {
       // Warm landing draws ONLY from spark+closer (game.svelte drawWarmLanding base).
       // Those host.decks used to be resident via Setup's mount loadAllDecks; since the
       // offline-prefetch slice they load on selection intent only, so an inferno/
@@ -361,6 +414,9 @@ export function createNightLifecycle(host: NightHost) {
       }
       void unlockScreen();
       swell();
+      } finally {
+        st.ending = false;
+      }
     }
 
   return {

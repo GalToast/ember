@@ -11,8 +11,8 @@
 //
 // Exit 0 = in sync. Exit 1 = stale, with the exact rebuild/sync/install order.
 
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +21,7 @@ import { apkPathIn } from './apk-path-lib.mjs';
 // Anchor everything to this script's repo root. Measured 2026-11-10: run from
 // another checkout, the gate reported "no APK in android/app/build/..." for a
 // green release, because both the APK path and dist/ were cwd-relative.
-const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const repoRoot = process.env.EMBER_REPO_ROOT || dirname(dirname(fileURLToPath(import.meta.url)));
 
 const staging = process.argv.includes('--staging');
 const apk = apkPathIn(repoRoot);
@@ -77,13 +77,25 @@ function crcParse(buf) {
     const localOff = buf.readUInt32LE(p + 42);
     const localNameLen = buf.readUInt16LE(localOff + 26);
     const localExtraLen = buf.readUInt16LE(localOff + 28);
-    entries.set(name, { method, compressedSize, dataOff: localOff + 30 + localNameLen + localExtraLen });
+    const size = buf.readUInt32LE(p + 24);
+    entries.set(name, { method, compressedSize, size, dataOff: localOff + 30 + localNameLen + localExtraLen });
     p += 46 + nameLen + extraLen + commentLen;
   }
   return entries;
 }
 
 const distAssets = new Set(readdirSync(join(distDir, 'assets')));
+// Completeness: EVERY dist file (chunks, fonts, art, manifest) must be in the
+// staging tree / APK at the same size. Checking only index-*.js/css let a
+// staging tree with nothing but the entry bundle pass as "in sync".
+const distFiles = [];
+(function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p);
+    else distFiles.push({ rel: relative(distDir, p).replaceAll('\\', '/'), size: statSync(p).size });
+  }
+})(distDir);
 const problems = [];
 const lines = [];
 
@@ -101,6 +113,26 @@ if (staging) {
     if (refs.includes(ref)) continue;
     problems.push(`staging has stale bundle ${ref} not referenced by dist/index.html`);
   }
+  for (const { rel, size } of distFiles) {
+    const p = join(root, rel);
+    if (!existsSync(p)) problems.push(`staging missing dist file ${rel}`);
+    else if (statSync(p).size !== size) problems.push(`staging size mismatch ${rel}: staging ${statSync(p).size}B vs dist ${size}B (stale sync)`);
+  }
+  // Stale files cap sync left behind (cordova shims are generated, exempt).
+  const distRel = new Set(distFiles.map((d) => d.rel));
+  (function walkStaging(dir) {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walkStaging(p);
+      else {
+        const rel = relative(root, p).replaceAll('\\', '/');
+        if (!distRel.has(rel) && !/^cordova(_plugins)?\.js$/.test(rel)) {
+          problems.push(`staging has stale file not in dist: ${rel}`);
+        }
+      }
+    }
+  })(root);
 } else if (existsSync(apk)) {
   const buf = readFileSync(apk);
   if (buf.toString('utf8', 0, 2) !== 'PK') {
@@ -128,6 +160,20 @@ if (staging) {
     if (refs.includes(name.replace('assets/public/assets/', ''))) continue;
     lines.push(`note: APK also carries unreferenced ${name}`);
   }
+  for (const { rel, size } of distFiles) {
+    const e = entries.get(`assets/public/${rel}`);
+    if (!e) problems.push(`APK missing dist file assets/public/${rel}`);
+    else if (e.size !== size) problems.push(`APK size mismatch ${rel}: APK ${e.size}B vs dist ${size}B (stale sync)`);
+  }
+  // Explicit-art corpus: if art-local exists at the repo root, the APK must
+  // carry every frame under assets/art-local (gradle copyLocalArt).
+  const artLocal = join(repoRoot, 'art-local');
+  if (existsSync(artLocal)) {
+    const frames = readdirSync(artLocal).filter((f) => f.endsWith('.webp'));
+    const missing = frames.filter((f) => !entries.has(`assets/art-local/${f}`));
+    if (missing.length) problems.push(`APK missing ${missing.length}/${frames.length} art-local frames (e.g. ${missing[0]}) — gradle copyLocalArt root wrong or stale`);
+    else if (frames.length) lines.push(`APK art-local: ${frames.length} frames present`);
+  }
 } else {
   // Unreachable: an absent APK exits 1 earlier. Keep one clear failure message
   // instead of a green "skipping" line, which is how a missing artifact hides.
@@ -145,4 +191,4 @@ if (problems.length) {
   console.error('  # rebuild the APK from the synced app now in android/');
   process.exit(1);
 }
-console.log(`verify-apk: OK — ${refs.length} assets present in sync (${staging ? 'staging only' : 'APK'}).`);
+console.log(`verify-apk: OK — ${refs.length} entry assets + ${distFiles.length} dist files present in sync (${staging ? 'staging only' : 'APK'}).`);

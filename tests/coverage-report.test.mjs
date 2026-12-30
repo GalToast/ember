@@ -63,6 +63,15 @@ try {
   ok('at floor passes', checkFloor(62.5, { floorPct: 62.5 }).length === 0);
   ok('below floor fails with guidance', checkFloor(62.4, { floorPct: 62.5 }).some((f) => /regressed/.test(f)));
   ok('above floor passes', checkFloor(90, { floorPct: 62.5 }).length === 0);
+
+  // empty coverage must never read as 100% / floor pass
+  const empty = summarize(new Map());
+  ok('empty map summarizes to 0%, not 100%', empty.blockPct === 0 && empty.totalPct === 0 && empty.rows.length === 0);
+  ok('empty blocks fail the floor', checkFloor(100, { floorPct: 50 }, { blocksSeen: 0 }).length > 0);
+  ok('dark-file growth fails when baseline records darkCount',
+    checkFloor(90, { floorPct: 50, darkCount: 3 }, { blocksSeen: 10, darkCount: 4 }).some((x) => /dark/.test(x)));
+  ok('dark count at cap passes',
+    checkFloor(90, { floorPct: 50, darkCount: 3 }, { blocksSeen: 10, darkCount: 3 }).length === 0);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

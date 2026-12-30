@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/disk-guard.mjs",
     "build": "vite build",
+    "prebuild:apk": "node scripts/disk-guard.mjs",
     "build:apk": "vite build --mode apk",
+    "postbuild:apk": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs --apk && node scripts/write-build-info.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "lint:decks": "node scripts/lint-decks.mjs",
     "lint:games": "node scripts/lint-games.mjs",
@@ -35,9 +38,10 @@
     "postbuild": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs && node scripts/write-build-info.mjs",
     "qa:tap:device": "node scripts/measure-tap-targets-device.mjs",
     "rooms": "node --experimental-strip-types --no-warnings server/rooms.mjs",
-    "test:rooms": "node --experimental-strip-types --no-warnings tests/net/projection-validation.test.mjs && node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs && node --experimental-strip-types --no-warnings tests/net/hot-cold-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/trade-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/blind-draw-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/beat.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-recovery.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-auth.test.mjs && node --experimental-strip-types --no-warnings tests/net/rooms-persist-rollback.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport-health.test.mjs",
+    "test:rooms": "node --experimental-strip-types --no-warnings tests/net/projection-validation.test.mjs && node --experimental-strip-types --no-warnings tests/net/room.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport.test.mjs && node --experimental-strip-types --no-warnings tests/net/identity.test.mjs && node --experimental-strip-types --no-warnings tests/net/signal-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/deeplink.test.mjs && node --experimental-strip-types --no-warnings tests/net/hot-cold-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/trade-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/blind-draw-room.test.mjs && node --experimental-strip-types --no-warnings tests/net/beat.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-recovery.test.mjs && node --experimental-strip-types --no-warnings tests/net/seat-auth.test.mjs && node --experimental-strip-types --no-warnings tests/net/rooms-persist-rollback.test.mjs && node --experimental-strip-types --no-warnings tests/net/transport-health.test.mjs && node --experimental-strip-types --no-warnings tests/net/rooms-server-hardening.test.mjs",
     "qa:rooms": "node scripts/rooms-qa.mjs",
     "counts": "node scripts/count-registry.mjs --write",
+    "counts:check": "node scripts/count-registry.mjs --check",
     "coverage": "node scripts/coverage-report.mjs --run"
   },
   "devDependencies": {

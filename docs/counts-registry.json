@@ -80,8 +80,8 @@
   },
   "tests": {
     "journey": 75,
-    "unit": 125,
-    "net": 18,
+    "unit": 135,
+    "net": 21,
     "netJourney": 10
   }
 }

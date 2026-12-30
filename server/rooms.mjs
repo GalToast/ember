@@ -173,6 +173,39 @@ async function loadAll() {
   for (const f of files) {
     try {
       const room = JSON.parse(await readFile(join(STORE, f), 'utf8'));
+      // A room file is only a room if it is named for its own code and has the
+      // core shape. A backup copy (`ABCD-copy.json`, or a second file whose
+      // JSON says ABCD) used to resurrect a tombstoned room on boot, and a
+      // malformed `{"code":"WXYZ"}` loaded, occupied the code, then 400'd on
+      // join and 401'd on delete forever — undeletable. Tombstoned or
+      // malformed files are removed so the code is honestly free/dead.
+      const fileCode = f.slice(0, -'.json'.length);
+      const shapeOk =
+        room && typeof room === 'object' && !Array.isArray(room) &&
+        room.code === fileCode &&
+        typeof room.game === 'string' &&
+        room.seats && typeof room.seats === 'object' && !Array.isArray(room.seats) &&
+        Array.isArray(room.log);
+      if (!shapeOk || tombstones.has(room.code)) {
+        await unlink(join(STORE, f)).catch(() => {});
+        continue;
+      }
+      // Normalize optional fields a hand-edited/older file may lack, and drop
+      // seat values that are not sender ids.
+      room.version = Number.isFinite(room.version) ? room.version : room.log.length;
+      room.revealedSeats = Array.isArray(room.revealedSeats) ? room.revealedSeats.filter((s) => s === 'a' || s === 'b') : [];
+      room.turn = room.turn === 'a' || room.turn === 'b' ? room.turn : null;
+      for (const s of ['a', 'b']) {
+        if (room.seats[s] !== undefined && !validSenderId(room.seats[s])) delete room.seats[s];
+      }
+      if (room.subscriptions && typeof room.subscriptions === 'object') {
+        for (const s of ['a', 'b']) {
+          const list = Array.isArray(room.subscriptions[s]) ? room.subscriptions[s] : [];
+          room.subscriptions[s] = list.filter((sub) => validSubscription(sub)).slice(-4);
+        }
+      } else {
+        delete room.subscriptions;
+      }
       const last = room.log?.length ? room.log[room.log.length - 1].at : 0;
       // Empty-log rooms (created, never played) expire by file mtime instead.
       const staleSince = last || (await stat(join(STORE, f)).catch(() => null))?.mtimeMs || 0;
@@ -300,11 +333,19 @@ const readBody = (req, limit = 64 * 1024) =>
   new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
+    let settled = false;
     req.on('data', (c) => {
+      if (settled) return; // drain-and-discard the rest; the handler is answering 413
       size += c.length;
       if (size > limit) {
-        reject(new Error('body too large'));
-        req.destroy();
+        // Reject with a status the handler turns into a graceful 413. The old
+        // code destroyed the socket here, so a legal-but-large move (a long
+        // Blind Draw stroke) died as a connection reset with no answer at all.
+        settled = true;
+        chunks.length = 0;
+        const e = new Error('body too large');
+        e.statusCode = 413;
+        reject(e);
         return;
       }
       chunks.push(c);
@@ -320,6 +361,26 @@ const readBody = (req, limit = 64 * 1024) =>
   });
 
 const tokenHash = (t) => createHash('sha256').update(String(t)).digest('hex');
+
+/**
+ * Bounds on client-asserted strings that get PERSISTED and echoed in views.
+ * senderId rides in every pull's `seats`; push endpoints/keys are stored per
+ * seat. Unbounded, one join could park a 60k-char senderId in every view and
+ * ~60KB of junk subscription per slot. Real values are tiny (16-hex device
+ * ids, ~200-char endpoints, 87-char p256dh, 22-char auth), so these caps are
+ * generous. Function declarations: loadAll (above) uses them at boot.
+ */
+function validSenderId(v) {
+  return typeof v === 'string' && v.length >= 1 && v.length <= 64;
+}
+function validSubscription(sub) {
+  return Boolean(
+    sub && typeof sub === 'object' &&
+    typeof sub.endpoint === 'string' && sub.endpoint.length >= 1 && sub.endpoint.length <= 1024 &&
+    typeof sub.keys?.p256dh === 'string' && sub.keys.p256dh.length >= 1 && sub.keys.p256dh.length <= 256 &&
+    typeof sub.keys?.auth === 'string' && sub.keys.auth.length >= 1 && sub.keys.auth.length <= 128,
+  );
+}
 
 /** Issue a fresh seat token; only its sha256 hash is kept (persisted with the room, never sent in any view). */
 function issueSeatToken(room, seat) {
@@ -415,7 +476,7 @@ const server = createServer(async (req, res) => {
     }
     // POST /room -> { code }
     if (req.method === 'POST' && parts.length === 1 && parts[0] === 'room') {
-      const body = await readBody(req).catch(() => ({}));
+      const body = await readBody(req).catch((e) => { if (e?.statusCode) throw e; return {}; });
       const game = typeof body?.game === 'string' ? body.game.slice(0, 40) : 'unknown';
       let code;
       do code = randomCode(); while (rooms.has(code) || tombstones.has(code) || pendingCodes.has(code));
@@ -454,8 +515,20 @@ const server = createServer(async (req, res) => {
       rooms.delete(code);
       await persistChains.get(code)?.catch(() => {});
       await mkdir(STORE, { recursive: true }).catch(() => {});
-      await writeFile(markerFor(code), String(Date.now()), 'utf8').catch(() => {});
-      await unlink(fileFor(code)).catch(() => {});
+      // Either durability mechanism suffices — the marker makes loadAll drop
+      // the room file on boot, the unlink removes it outright — but if BOTH
+      // fail the room resurrects on restart, so answering 200 would be a lie.
+      // Roll the in-memory delete back and say so; the couple can retry.
+      const markerOk = await writeFile(markerFor(code), String(Date.now()), 'utf8').then(() => true, () => false);
+      const unlinkOk = await unlink(fileFor(code)).then(
+        () => true,
+        (e) => e?.code === 'ENOENT', // already gone is deleted
+      );
+      if (!markerOk && !unlinkOk) {
+        tombstones.delete(code);
+        rooms.set(code, room);
+        return json(res, 500, { error: 'delete could not be made durable — room not deleted, try again' });
+      }
       closeStreams(code);
       return json(res, 200, { deleted: true, code });
     }
@@ -480,7 +553,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && parts[2] === 'join') {
       const { seat, senderId, token } = await readBody(req);
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
-      if (!senderId) return json(res, 400, { error: 'senderId required' });
+      if (!validSenderId(senderId)) return json(res, 400, { error: 'senderId required (max 64 chars)' });
       const heldBy = room.seats[seat];
       if (heldBy && heldBy !== senderId) return json(res, 409, { error: `seat ${seat} is taken` });
       if (heldBy === senderId) {
@@ -508,7 +581,7 @@ const server = createServer(async (req, res) => {
      *  stored as a sha256 hash under room.reSeatTokens. Receipt is { token } only.
      */
     if (req.method === 'POST' && parts[2] === 'reseat-mint') {
-      const body = await readBody(req).catch(() => ({}));
+      const body = await readBody(req).catch((e) => { if (e?.statusCode) throw e; return {}; });
       const seat = body?.seat;
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       const presented = req.headers['x-room-token'] ?? body?.token ?? null;
@@ -530,7 +603,7 @@ const server = createServer(async (req, res) => {
      */
     if (req.method === 'POST' && parts[2] === 'reseat-claim') {
       const { token, senderId } = await readBody(req);
-      if (!token || !senderId) return json(res, 400, { error: 'token and senderId required' });
+      if (!token || !validSenderId(senderId)) return json(res, 400, { error: 'token and senderId (max 64 chars) required' });
       // Claim on a clone: a persist failure must not consume the single-use
       // token or rotate the seat — the claimer retries with the same token.
       const next = structuredClone(room);
@@ -544,7 +617,7 @@ const server = createServer(async (req, res) => {
     // POST /room/:code/events { senderId, event }
     if (req.method === 'POST' && parts[2] === 'events') {
       const { senderId, event } = await readBody(req);
-      if (!senderId || !event) return json(res, 400, { error: 'senderId and event required' });
+      if (!validSenderId(senderId) || !event) return json(res, 400, { error: 'senderId (max 64 chars) and event required' });
       if (!seatTokenOk(room, event.seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       // the store assigns both the position AND the clock stamp: a phone's `at` is its own clock and cannot be trusted
       // as the shared beat. Every event carries the store's receipt time so both phones compute the same origin.
@@ -568,9 +641,9 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && parts[2] === 'subscribe') {
       const { seat, senderId, subscription } = await readBody(req);
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
-      if (!senderId) return json(res, 400, { error: 'senderId required' });
-      if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
-        return json(res, 400, { error: 'subscription endpoint+keys required' });
+      if (!validSenderId(senderId)) return json(res, 400, { error: 'senderId required (max 64 chars)' });
+      if (!validSubscription(subscription)) {
+        return json(res, 400, { error: 'subscription endpoint+keys required (within size bounds)' });
       }
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       const next = structuredClone(room);
@@ -586,7 +659,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && parts[2] === 'unsubscribe') {
       const { seat, senderId, endpoint } = await readBody(req);
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
-      if (!senderId || !endpoint) return json(res, 400, { error: 'senderId and endpoint required' });
+      if (!validSenderId(senderId) || typeof endpoint !== 'string' || endpoint.length > 1024) return json(res, 400, { error: 'senderId and endpoint (within size bounds) required' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       if (room.subscriptions?.[seat]) {
         const next = structuredClone(room);
@@ -657,7 +730,7 @@ const server = createServer(async (req, res) => {
 
     return json(res, 404, { error: 'not found' });
   } catch (e) {
-    return json(res, 400, { error: String(e.message ?? e) });
+    return json(res, e?.statusCode ?? 400, { error: String(e.message ?? e) });
   } finally {
     releaseRoomLock?.();
   }

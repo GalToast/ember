@@ -84,7 +84,7 @@
 
   // amend() stores "ISO: note" so the record keeps when it was said. Show the words, keep the date
   // in the data — a wall of timestamps is noise on a screen about two people.
-  const noteText = (raw: string) => raw.replace(/^\d{4}-\d{2}-\d{2}T[0-9:.]+Z:\s*/, '');
+  const noteText = (raw: string) => raw.replace(/^\d{4}-\d{2}-\d{2}T[0-9:.]+Z:\s*/gm, '');
 
   const stats = $derived(summarizeCounters(counters));
   const bookStats = $derived(summarizeBook(book));
@@ -109,8 +109,18 @@
     if (book.length === 0) { saved = 'Nothing kept yet to note.'; return; }
     const index = book.length - 1; // amend() takes a POSITION, not a timestamp
     const next = amendBook(book, index, text);
+    // 100-bug #33: "Noted." used to print even when the write was swallowed
+    // by quota and the note was gone on reload. Only a landed write earns
+    // the acknowledgement; on failure the words stay in the input.
+    try {
+      localStorage.setItem(BOOK_KEY, serializeBook(next));
+      noteStorageWrite(true, BOOK_KEY);
+    } catch {
+      noteStorageWrite(false, BOOK_KEY);
+      saved = 'That note could not be saved on this phone (storage full?) — it is still in the box.';
+      return;
+    }
     book = next;
-    try { localStorage.setItem(BOOK_KEY, serializeBook(next)); noteStorageWrite(true); } catch { noteStorageWrite(false); }
     note = '';
     saved = 'Noted.';
   }
@@ -216,7 +226,7 @@
   {#if book.length > 0}
     <div class="note-row glass">
       <label for="record-note">Add a dated note to the last thing kept</label>
-      <input type="text" autocomplete="off" id="record-note" data-testid="record-note" bind:value={note} placeholder="we have changed on this" />
+      <input type="text" autocomplete="off" maxlength="500" id="record-note" data-testid="record-note" bind:value={note} placeholder="we have changed on this" />
       <button class="btn btn-primary" type="button" onclick={addNote} data-testid="record-note-save">Save note</button>
       {#if saved}<span class="saved" role="status">{saved}</span>{/if}
     </div>

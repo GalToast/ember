@@ -70,10 +70,10 @@ const missing = (() => {
   try {
     return { code: 0, out: execFileSync('node', [LINTER, '--dir', path.join(dir, 'does-not-exist')], { encoding: 'utf8' }) };
   } catch (e) {
-    return { code: e.status ?? 1, out: String(e.stdout || '') };
+    return { code: e.status ?? 1, out: String(e.stdout || '') + String(e.stderr || '') };
   }
 })();
-ok('absent art dir is a loud no-op, not a red gate', missing.code === 0 && /does not exist yet/.test(missing.out), missing.out.trim());
+ok('absent art dir FAILS (no green-by-vacancy)', missing.code === 1 && /does not exist/.test(missing.out), missing.out.trim());
 
 console.log(failed === 0 ? '\nLINT-ART SELF-TEST PASS' : `\n${failed} lint-art check(s) FAILED`);
 process.exit(failed === 0 ? 0 : 1);

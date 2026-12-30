@@ -141,8 +141,9 @@
     const dt = Math.min(0.05, (t - lastT) / 1000 || 1 / 60);
     lastT = t;
     if (performance.now() < gustUntil) {
-      // Resting blocks ignore vx in the engine; a gust must un-rest them.
-      for (const b of phys.blocks) { b.vx += 140 * dt; if (b.vx > 25) b.resting = false; }
+      // The engine slides resting blocks under horizontal velocity (friction
+      // bleeds it), so the gust just feeds vx and the tower actually moves.
+      for (const b of phys.blocks) { b.vx += 140 * dt; }
     }
     stepPhysics(phys, Math.min(dt, 1 / 60));
     if (!gameOver && hasToppled(phys)) gameOver = true;

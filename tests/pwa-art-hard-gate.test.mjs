@@ -85,5 +85,27 @@ if (existsSync('dist/art/manifest.json')) {
   console.log('skip dist gate checks — run npm run build first for full PWA dist proof');
 }
 
+
+// Bypass fixtures (audit #13): nested / renamed / non-webp explicit frames
+// must fail even when top-level dist/art is clean. Built from public/art so
+// this runs without a dist build.
+{
+  const tmp = mkdtempSync(resolve(tmpdir(), 'ember-pwa-bypass-'));
+  try {
+    cpSync('public/art', resolve(tmp, 'art'), { recursive: true });
+    ok('assert-no-art PASS on clean fixture dist', gate(tmp) === 0);
+    mkdirSync(resolve(tmp, 'art', 'sub'), { recursive: true });
+    writeFileSync(resolve(tmp, 'art', 'sub', 'EXA-001.webp'), Buffer.alloc(64, 7));
+    ok('assert-no-art FAILS on nested dist/art/sub frame', gate(tmp) === 1);
+    rmSync(resolve(tmp, 'art', 'sub'), { recursive: true, force: true });
+    mkdirSync(resolve(tmp, 'assets'), { recursive: true });
+    writeFileSync(resolve(tmp, 'assets', 'innocent.png'), Buffer.alloc(64, 9));
+    ok('assert-no-art FAILS on renamed unvetted image in dist/assets', gate(tmp) === 1);
+    rmSync(resolve(tmp, 'assets'), { recursive: true, force: true });
+    writeFileSync(resolve(tmp, 'art', 'closer-001.png'), Buffer.alloc(64, 3));
+    ok('assert-no-art FAILS on non-webp frame in dist/art', gate(tmp) === 1);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 console.log(`\nPWA ART HARD GATE ${failed ? 'FAIL' : 'PASS'} (${checks - failed}/${checks})`);
 process.exit(failed ? 1 : 0);

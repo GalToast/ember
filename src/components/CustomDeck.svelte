@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Card, CardType, DeckId } from '../lib/schema';
   import Icon from './Icon.svelte';
-  import { loadCustom, saveCustom, validateCustom, newCustomCard, type CustomValidation } from '../lib/game.svelte';
+  import { loadCustom, saveCustom, sanitizeCard, validateCustom, newCustomCard, type CustomValidation } from '../lib/game.svelte';
 
   let {
     names = { a: '', b: '' },
@@ -16,6 +16,7 @@
   let author = $state<'a' | 'b'>('a');
   let validation = $state<CustomValidation>({ ok: false, errors: [] });
   let importMsg = $state('');
+  let saveMsg = $state('');
   let fileInput = $state<HTMLInputElement | undefined>(undefined);
 
   // Why the primary actions are disabled, said right there.
@@ -29,12 +30,40 @@
     { id: 'topic', label: 'Topic' },
   ];
 
+  // Snapshot of the draft as opened, so Back can tell a dirty draft from a
+  // merely-open one and arm instead of silently discarding (audit #89).
+  let draftSnapshot = $state('');
+  let backArmed = $state(false);
   function start(type: CardType) {
-    author = author === 'a' ? 'a' : 'b'; // keep current selector
     draft = newCustomCard(type, author);
+    draftSnapshot = JSON.stringify(draft);
+    backArmed = false;
     validation = { ok: false, errors: ['write the card'] };
   }
-  function edit(c: Card) { draft = { ...c }; revalidate(); }
+  function edit(c: Card) {
+    draft = { ...c };
+    // The selector must tell the truth about whose card is open: editing B's
+    // card while the selector still showed A headed it "A's card" and saved as B.
+    author = c.author === 'b' ? 'b' : 'a';
+    draftSnapshot = JSON.stringify(draft);
+    backArmed = false;
+    revalidate();
+  }
+  function pickAuthor(who: 'a' | 'b') {
+    author = who;
+    // Reassigning mid-draft reassigns the draft too — selector, heading and
+    // the saved author can never disagree.
+    if (draft) draft.author = who;
+  }
+  const draftDirty = $derived(!!draft && JSON.stringify(draft) !== draftSnapshot);
+  function back() {
+    if (draftDirty && !backArmed) {
+      backArmed = true;
+      setTimeout(() => (backArmed = false), 4000);
+      return;
+    }
+    onClose?.();
+  }
 
   function revalidate() {
     if (!draft) return;
@@ -51,11 +80,20 @@
 
   function save() {
     if (!draft || !validation.ok) return;
+    const prev = cards;
     const i = cards.findIndex((c) => c.id === draft!.id);
-    if (i >= 0) cards[i] = { ...draft };
-    else cards = [...cards, { ...draft }];
-    saveCustom(cards);
+    const next = i >= 0 ? cards.map((c, j) => (j === i ? { ...draft! } : c)) : [...cards, { ...draft }];
+    // 100-bug #33: a quota-swallowed save used to discard the draft as if it
+    // had landed. Only a landed write clears the editor.
+    if (!saveCustom(next)) {
+      cards = prev;
+      saveMsg = 'That card could not be saved on this phone (storage full?) — your draft is still here.';
+      return;
+    }
+    cards = next;
+    saveMsg = '';
     draft = null;
+    backArmed = false;
   }
   // Two-tap delete arm (sig20 #11 a11y pass): the delete control was a 40px icon-only
   // button whose only name was a title-tooltip — invisible to touch and to screen
@@ -66,8 +104,15 @@
   let discardArmed = $state(false);
   function remove(id: string) {
     if (armedDelete === id) armedDelete = null;
-    cards = cards.filter((c) => c.id !== id);
-    saveCustom(cards);
+    const prev = cards;
+    const next = cards.filter((c) => c.id !== id);
+    if (!saveCustom(next)) {
+      cards = prev;
+      saveMsg = 'That delete could not be saved on this phone (storage full?) — the card is still here.';
+      return;
+    }
+    cards = next;
+    saveMsg = '';
   }
   function exportDeck() {
     const blob = new Blob([JSON.stringify({ id: 'custom', name: 'Our Deck', adult: true, cards }, null, 2)], { type: 'application/json' });
@@ -82,15 +127,47 @@
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      const incoming: Card[] = Array.isArray(data) ? data : data.cards ?? [];
-      const existing = new Set(cards.map((c) => c.text.toLowerCase().replace(/\s+/g, ' ').trim()));
-      const fresh = incoming.filter((c) => c.text && !existing.has(c.text.toLowerCase().replace(/\s+/g, ' ').trim()));
-      // Typed as Card so deck:'custom' narrows to DeckId at the literal — the untyped
-      // spread widened it to string and tripped TS2322 (deploy gate 49635486601; baseline
-      // chore 61e5a20 masked it, this fixes it at source).
-      cards = [...cards, ...fresh.map((c): Card => ({ ...c, id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`, deck: 'custom' as DeckId }))];
-      saveCustom(cards);
-      importMsg = `imported ${fresh.length} (${incoming.length - fresh.length} skipped as duplicates)`;
+      const incoming: unknown[] = Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : [];
+      if (!incoming.length) throw new Error('no cards in that file');
+      // 100-bug #95: filter per entry — one malformed entry used to kill the
+      // whole file with a raw JS error, and duplicates WITHIN the file were
+      // all kept. Accepted texts join the seen set as we go; each entry is
+      // rebuilt through sanitizeCard so junk fields/levels never land.
+      const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim();
+      const seen = new Set(cards.map((c) => norm(c.text)));
+      const fresh: Card[] = [];
+      let dupes = 0;
+      let malformed = 0;
+      for (const raw of incoming) {
+        if (!raw || typeof raw !== 'object' || typeof (raw as { text?: unknown }).text !== 'string'
+          || !(raw as { text: string }).text.trim()) { malformed++; continue; }
+        const text = (raw as { text: string }).text;
+        if (seen.has(norm(text))) { dupes++; continue; }
+        // Same 500 cap loadCustom's sanitizer enforces — importing past it
+        // would silently vanish on reload.
+        if (cards.length + fresh.length >= 500) { malformed++; continue; }
+        const card = sanitizeCard(
+          { ...(raw as object), id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}-${fresh.length}`, deck: 'custom', type: (raw as { type?: unknown }).type ?? 'truth' },
+          { custom: true },
+        );
+        if (!card) { malformed++; continue; }
+        seen.add(norm(card.text));
+        fresh.push(card);
+      }
+      const prev = cards;
+      const next = [...cards, ...fresh];
+      // #33: never claim "imported N" for a write that did not land.
+      if (fresh.length && !saveCustom(next)) {
+        cards = prev;
+        importMsg = 'those cards could not be saved on this phone (storage full?) — nothing was imported';
+      } else {
+        cards = next;
+        const skipped = [
+          dupes ? `${dupes} skipped as duplicates` : '',
+          malformed ? `${malformed} skipped as unreadable` : '',
+        ].filter(Boolean).join(', ');
+        importMsg = `imported ${fresh.length}${skipped ? ` (${skipped})` : ''}`;
+      }
     } catch (e) {
       // UX50 #30: name the first failure instead of a flat 'did not parse' —
       // a couple importing their own export needs to know whether the file
@@ -106,11 +183,11 @@
 
 <div class="wrap enter" data-testid="custom-deck">
   <header class="head">
-    <button class="back" onclick={onClose} data-testid="custom-close"><Icon name="skip" /> Back</button>
+    <button class="back" class:armed={backArmed} onclick={back} data-testid="custom-close"><Icon name="skip" /> {backArmed ? 'Tap again — lose the draft' : 'Back'}</button>
     <div class="brand"><Icon name="heart" size={18} /> Our deck <span class="dim">({cards.length})</span></div>
     <div class="who">
-      <button class="who-btn" class:on={author === 'a'} aria-pressed={author === 'a'} onclick={() => { author = 'a'; }} data-testid="who-a">{names.a || 'P1'}</button>
-      <button class="who-btn" class:on={author === 'b'} aria-pressed={author === 'b'} onclick={() => { author = 'b'; }} data-testid="who-b">{names.b || 'P2'}</button>
+      <button class="who-btn" class:on={author === 'a'} aria-pressed={author === 'a'} onclick={() => pickAuthor('a')} data-testid="who-a">{names.a || 'P1'}</button>
+      <button class="who-btn" class:on={author === 'b'} aria-pressed={author === 'b'} onclick={() => pickAuthor('b')} data-testid="who-b">{names.b || 'P2'}</button>
     </div>
   </header>
   <p class="dim hint">Cards you write get dealt into nights like any other deck — and each card remembers who wrote it. Write wants you haven't said out loud yet; the draw does the saying for you.</p>
@@ -150,6 +227,7 @@
       <button class="mini" onclick={() => fileInput?.click()}>Import deck</button>
       <input type="file" accept="application/json" bind:this={fileInput} onchange={importDeck} style="display:none" />
       {#if importMsg}<span class="dim" role="status">{importMsg}</span>{/if}
+      {#if saveMsg}<span class="err" role="alert">{saveMsg}</span>{/if}
     </div>
   {:else}
     <div class="editor" data-testid="custom-editor">
@@ -197,12 +275,13 @@
           data-testid="custom-speak"
         />
       </label>
+      {#if saveMsg}<p class="err" role="alert">{saveMsg}</p>{/if}
       {#each validation.errors as e, i (e)}
         <p class="err" id={`custom-err-${i}`} role="alert" aria-live="polite">{e}</p>
       {/each}
       {#if validation.ok}<div class="okline" role="status">ready — dealt into every mode from tonight</div>{/if}
       <div class="erow">
-        <button class="mini" class:armed={discardArmed} onclick={() => { if (!discardArmed) { discardArmed = true; setTimeout(() => (discardArmed = false), 4000); return; } discardArmed = false; draft = null; }}>{discardArmed ? 'Sure? Discard' : 'Discard'}</button>
+        <button class="mini" class:armed={discardArmed} onclick={() => { if (!discardArmed) { discardArmed = true; setTimeout(() => (discardArmed = false), 4000); return; } discardArmed = false; backArmed = false; draft = null; }}>{discardArmed ? 'Sure? Discard' : 'Discard'}</button>
         <button class="mini save" onclick={save} disabled={!validation.ok} data-testid="custom-save">Add to Our Deck</button>
         {#if saveReason}<p class="mini-reason" role="status" data-testid="custom-save-reason">{saveReason}</p>{/if}
       </div>
@@ -214,6 +293,7 @@
   .wrap { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: clamp(10px, 1.8vmin, 18px); z-index: 1; padding: clamp(12px, 2.4vmin, 28px); padding-top: calc(var(--safe-top) + clamp(12px, 2.4vmin, 28px)); min-height: 0; overflow-y: auto; }
   .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .brand { font-weight: 800; font-size: clamp(14px, 2vmin, 18px); display: inline-flex; align-items: center; gap: 8px; }
+  .back.armed { color: var(--p2); border-color: var(--p2); }
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-size: 13px; font-weight: 700; }
   .who { display: flex; flex-wrap: wrap; gap: 6px; }
   .who-btn { min-height: 44px; min-width: 44px; padding: 7px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-weight: 700; font-size: 13px; }

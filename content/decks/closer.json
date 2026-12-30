@@ -449,7 +449,7 @@
       "type": "truth",
       "level": 2,
       "text": "Is there a light apology you feel you still owe them from anytime in the past year?",
-      "soften": "Offer one light apology you still owe from this past year — small, sincere, done. Repair counts more than scale.",
+      "soften": "Offer one light apology you still owe from this past year — small, sincere, done. Saying it counts more than scale.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette head tilted down (rotate(8deg) at neck pivot 100,45), male hand group rises to cup her jaw (transform-origin wrist 110,55); @keyframes light-apology: 0%/100% translateY(0), 25% translateY(-18 units) fingertips reaching, 48% thumb rests on chin (rotate(-4deg) at thumb pivot), 70% jaw tilt eases (rotate(3deg) back), 90% hand lingers; 3.6s, ease-in-out, seamless loop."
     },
@@ -862,7 +862,7 @@
       "type": "truth",
       "level": 2,
       "text": "After a hard moment, what helps you feel like we are good again?",
-      "soften": "Describe what helps you feel like 'we're good again' after a hard moment. Name your repair ritual.",
+      "soften": "Describe what helps you feel like 'we're good again' after a hard moment. Name the ritual that gets you there.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, knees nearly touching, charcoal base (#140c06) with warm rim light #ff6b2044; @keyframes repair-bridge: 0%/100% gap 18 units between torsos, 25% one hand extends translateX(14 units) fingers brushing other's forearm, 45% other hand meets it (translateX(-10 units)) fingers interlocking, 70% both torsos lean inward translateX(±6 units) closing gap to 4 units, a thin mended-line path (stroke #ff9933, stroke-dashoffset animates 0→100%) draws between chests; 3.8s, ease-in-out, loop resets as line fades and gap reopens slowly."
     },

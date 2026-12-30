@@ -230,7 +230,13 @@ async function main() {
       writeFileSync(join(dir, 'dist', 'index.html'),
         '<link rel="stylesheet" href="/assets/index-BwBI-kAv.css" />' +
         '<script type="module" src="/assets/index-BAhKqkTU.js"></script>\n');
-      // Staging mirrors what `cap sync` copies; only the bundle assets matter.
+      // Staging mirrors what `cap sync` copies: the whole dist tree,
+      // index.html included (completeness gate, bug #52).
+      writeFileSync(join(dir, 'dist', 'assets', 'index-BAhKqkTU.js'), 'x');
+      writeFileSync(join(dir, 'dist', 'assets', 'index-BwBI-kAv.css'), 'x');
+      writeFileSync(join(dir, 'android', 'app', 'src', 'main', 'assets', 'public', 'index.html'),
+        '<link rel="stylesheet" href="/assets/index-BwBI-kAv.css" />' +
+        '<script type="module" src="/assets/index-BAhKqkTU.js"></script>\n');
       writeFileSync(join(dir, 'android', 'app', 'src', 'main', 'assets', 'public', 'assets', 'index-BAhKqkTU.js'), 'x');
       writeFileSync(join(dir, 'android', 'app', 'src', 'main', 'assets', 'public', 'assets', 'index-BwBI-kAv.css'), 'x');
       const st = runIn(decoy, join(dir, 'scripts', 'verify-apk.mjs'), ['--staging']);
@@ -265,6 +271,9 @@ async function main() {
       // The index assets come FIRST in the archive, so their central-directory
       // entries sit far outside the last 66,000 bytes once the art set follows.
       const entries = [
+        { name: 'assets/public/index.html', data: Buffer.from(
+          '<link rel="stylesheet" href="/assets/index-BigCd001.css" />' +
+          '<script type="module" src="/assets/index-BigCd002.js"></script>\n') },
         { name: 'assets/public/assets/index-BigCd001.css', data: Buffer.from('x') },
         { name: 'assets/public/assets/index-BigCd002.js', data: Buffer.from('x') },
       ];

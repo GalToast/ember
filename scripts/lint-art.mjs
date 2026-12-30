@@ -134,17 +134,17 @@ const inputs = [];
 if (args.includes('--dir')) {
   const dir = args[args.indexOf('--dir') + 1];
   if (!existsSync(dir)) {
-    // Not an error: art is generated later than the gate. Say so out loud rather than passing
-    // silently, so a typo'd path is visible in the log even though CI stays green.
-    console.log(`lint-art: ${dir} does not exist yet — nothing to check (art not generated)`);
-    process.exit(0);
+    // Green-by-vacancy is how this gate lied: a nonexistent dir checked
+    // nothing and exited 0. Fail loud until the art pipeline produces it.
+    console.error(`lint-art: ${dir} does not exist — nothing was checked; refusing to pass`);
+    process.exit(1);
   }
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.svg'))) {
     inputs.push({ label: path.join(dir, f), source: readFileSync(path.join(dir, f), 'utf8') });
   }
   if (inputs.length === 0) {
-    console.log(`lint-art: ${dir} has no .svg files — nothing to check`);
-    process.exit(0);
+    console.error(`lint-art: ${dir} has no .svg files — nothing was checked; refusing to pass`);
+    process.exit(1);
   }
 } else if (args.includes('--html')) {
   const file = args[args.indexOf('--html') + 1];
@@ -154,8 +154,8 @@ if (args.includes('--dir')) {
   }
   inputs.push(...svgsFromHtml(readFileSync(file, 'utf8')));
   if (inputs.length === 0) {
-    console.log('lint-art: no <svg> blocks found in that HTML');
-    process.exit(0);
+    console.error('lint-art: no <svg> blocks found in that HTML — nothing was checked; refusing to pass');
+    process.exit(1);
   }
 } else {
   const files = args.filter((a) => !a.startsWith('--'));

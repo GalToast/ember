@@ -23,6 +23,7 @@ import {
   mergeCarry,
   carriedCategories,
   carryLine,
+  mortalityRoll,
 } from '../src/lib/minigames/life.ts';
 
 let pass = 0;
@@ -364,6 +365,25 @@ function TENSE_COUNT() {
   for (let seed = 0; seed < 300; seed++) endings[playOut(seed, 'varied').ending]++;
   check('honest content-reading life still ends together on most seeds', endings.together > 150, endings);
   check('honest content-reading life rarely ends apart', endings.apart < 30, endings);
+}
+
+// ---- regression: mortality hazards are independent, not nested (#44) ----
+{
+  const ages = [66, 72, 78, 84];
+  let survived = 0;
+  let alive78 = 0;
+  let die84 = 0;
+  const N = 20000;
+  for (let seed = 0; seed < N; seed++) {
+    let dead = false;
+    for (const age of ages) if (mortalityRoll(seed, age) < (age - 60) / 100) { dead = true; break; }
+    if (!dead) survived++;
+    const alive = ages.slice(0, 3).every((age) => mortalityRoll(seed, age) >= (age - 60) / 100);
+    if (alive) { alive78++; if (mortalityRoll(seed, 84) < 0.24) die84++; }
+  }
+  const cumulative = 1 - survived / N;
+  check('cumulative mortality is the independent ~48%, not the nested 24%', cumulative > 0.44 && cumulative < 0.52, cumulative);
+  check('P(die at 84 | alive at 78) is the stated 24%', Math.abs(die84 / alive78 - 0.24) < 0.03, die84 / alive78);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

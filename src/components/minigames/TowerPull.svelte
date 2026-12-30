@@ -29,6 +29,7 @@
     resumeBuild,
     legalPulls,
     mulberry32,
+    heatSpread,
     blockValue,
     chargeFor,
     MIN_HOLD_MS,
@@ -60,16 +61,19 @@
   const FACE_OF = new Map(SPARK_CARDS.map((c) => [c.id, c.text]));
   const TYPE_WEIGHT: Record<string, number> = { dare: 3, challenge: 3, truth: 2, topic: 2, ice: 1 };
 
-  function freshDeck(seed = 20261216): TowerBlock[] {
+  function freshDeck(seed = Math.floor(Math.random() * 1e6)): TowerBlock[] {
     const rng = mulberry32(seed);
     const shuffled = [...SPARK_CARDS];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
+    // Heat is shuffled by seed, never sorted by layer: position used to mean
+    // cool-at-the-bottom, so always pulling the bottom was the safe summit.
+    const heats = heatSpread(seed ^ 0x9e3779b9, 54);
     return shuffled.slice(0, 54).map((c, i) => ({
       id: c.id,
-      heat: 1 + Math.floor((i / 53) * 9.99),
+      heat: heats[i],
       weight: TYPE_WEIGHT[c.type ?? ''] ?? 2,
     }));
   }

@@ -95,13 +95,21 @@ export interface RiskTuning {
   summitAt: number;
   trembleBase: number;
   trembleScale: number;
+  /** v4+: load risk — pulling low in the tower is the dangerous pull (it
+   * carries everything above it). Absent in v1-v3, which priced height. */
+  bottomLoad?: number;
 }
-export const TUNING_CURRENT_VERSION = 3;
+export const TUNING_CURRENT_VERSION = 4;
 export const TUNING_VERSIONS: Record<number, RiskTuning> = {
   1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24, trembleBase: 0.4, trembleScale: 1.2 },
   2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20, trembleBase: 0.4, trembleScale: 1.2 },
   /** v3 (2026-12-23): points goal + hold-as-wager (hold tremble is priced 0.1x..6.1x; 8-point collapse bite) */
   3: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.1, trembleScale: 6 },
+  /** v4 (2026-12-30): bottom-load risk. Always pulling the bottom layer used
+   * to summit ~always: lowest depth risk, a value bonus, and wobble pinned
+   * near zero. The bottom now carries the load — riskiest pull, most wobble —
+   * and its value bonus is the compensation, not a freebie. */
+  4: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.1, trembleScale: 6, bottomLoad: 3.5 },
 };
 export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
   return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
@@ -150,6 +158,22 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
+/**
+ * The heat spread for a fresh deck: heats 1..10 across n blocks, SHUFFLED by
+ * seed. The local surface used to assign heat by deck position, so heat was
+ * sorted by layer — cool blocks at the bottom, hot at the top — and the
+ * bottom layer was simultaneously the safest, coolest and bonus-valued pull.
+ */
+export function heatSpread(seed: number, n = 54): number[] {
+  const rng = mulberry32(seed);
+  const heats = Array.from({ length: n }, (_, i) => 1 + Math.floor((i / Math.max(1, n - 1)) * 9.99));
+  for (let i = heats.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [heats[i], heats[j]] = [heats[j], heats[i]];
+  }
+  return heats;
+}
+
 export function initialTower(blocks: TowerBlock[], summitAt?: number, constsV: number = TUNING_CURRENT_VERSION, maxMoves: number = MAX_MOVES): TowerState {
   const tp = TUNING_VERSIONS[constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
   const layers: TowerBlock[][] = [];
@@ -186,7 +210,9 @@ export function pullRisk(state: TowerState, block: TowerBlock, layerIdx: number)
   const heatFactor = 0.6 + tp.heatFactor * (block.heat / 10);
   const inherit = 1 + tp.wobbleInheritance * state.wobble;
   const hollow = 1 + tp.hollowFactor * hollowFraction(state);
-  const depth = 1 + 0.5 * (layerIdx / Math.max(1, state.layers.length));
+  const depth = tp.bottomLoad
+    ? 1 + tp.bottomLoad * (1 - layerIdx / Math.max(1, state.layers.length - 1))
+    : 1 + 0.5 * (layerIdx / Math.max(1, state.layers.length));
   return Math.min(0.95, tp.baseRisk * heightFactor * heatFactor * inherit * hollow * depth);
 }
 
@@ -259,7 +285,10 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   const value = blockValue(f.block, f.layer, layerCount);
   const gain = Math.max(1, Math.round(value * ch));
   const placements = Math.min(state.summitAt, state.placements + gain);
-  const wobble = Math.max(0, state.wobble - TUNING.settle + TUNING.pullWobble * (f.layer + 1) * (f.block.heat / 10));
+  // v4+: wobble scales with the load above the pull (bottom = most), not
+  // with height — a bottom pull used to leave wobble pinned at zero.
+  const loadLayers = state.constsV >= 4 ? Math.max(1, layerCount - f.layer) / 3 : f.layer + 1;
+  const wobble = Math.max(0, state.wobble - TUNING.settle + TUNING.pullWobble * loadLayers * (f.block.heat / 10));
   return {
     ok: true,
     state: {

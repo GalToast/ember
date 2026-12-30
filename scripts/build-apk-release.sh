@@ -102,6 +102,8 @@ if [ "$DRY" = 0 ]; then
   [ -f "$APK" ] || { echo "FAIL: $APK not produced" >&2; exit 1; }
   step "verify-apk (in-APK assets vs dist)"
   node scripts/verify-apk.mjs || exit 1
+  step "signing-verify (release cert identity)"
+  node scripts/signing-verify.mjs || { echo "FAIL: signing-verify — APK cert does not match the declared release key" >&2; exit 1; }
   BYTES=$(stat -c%s "$APK" 2>/dev/null || stat -f%z "$APK")
   SHA=$(sha256sum "$APK" 2>/dev/null | cut -c1-16)
   DEST="$OUT/ember-apk-release-${HEAD}.apk"

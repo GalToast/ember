@@ -12,7 +12,9 @@
     sendGuess,
     adjudicate,
     endRound,
+    claimForfeit,
     bandLine,
+    hotColdOutcomeLine,
     type HotColdView,
   } from '../lib/net/games/hot-cold-room';
   import { DIFFICULTIES, MAX_TAPS, ROUNDS, radiusFor, rewardFor, type Difficulty, type Point } from '../lib/minigames/hot-cold';
@@ -38,7 +40,7 @@
     }
     // B4 slice 2: catchUp records transport failures instead of throwing; surface honestly.
     error = client.lastError ?? '';
-    view = project(client.events, seat);
+    view = project(client.events, seat, Date.now());
     void syncRoomTurn(code, view.mine, seat);
   };
 
@@ -103,8 +105,19 @@
   const hideIt = () =>
     act(async () => {
       if (!draft) return;
-      for (const send of setSpot(view.roundIndex, rung, draft)) await sendOrThrow(send);
+      // Marker-only retry: the difficulty already landed, so re-send THAT rung
+      // (an identical marker is accepted idempotently) — a fresh rung choice
+      // would bounce off the landed marker and the spot would never send.
+      const landedRung = view.round.difficulty ?? rung;
+      for (const send of setSpot(view.roundIndex, landedRung, draft)) await sendOrThrow(send);
       draft = null;
+    });
+
+  // The band/reveal has been withheld past the claim window: settle the round
+  // instead of waiting forever on the seat who knows where the spot is.
+  const claim = () =>
+    act(async () => {
+      await sendOrThrow(claimForfeit(view.roundIndex));
     });
 
   const answer = () =>
@@ -126,6 +139,8 @@
 
   const iAmHider = $derived(view.round.hider === seat);
   const lastBand = $derived(view.round.guesses[view.round.guesses.length - 1]?.band);
+  /** the most recent revealed round — its spot vs the guesses is the payoff */
+  const lastRevealed = $derived([...view.rounds].reverse().find((r) => r.revealed && r.point) ?? null);
 </script>
 
 <div class="hroom mg-room-shell" data-testid="hot-cold-room" data-phase={view.phase} data-round={view.roundIndex}>
@@ -146,7 +161,7 @@
     <p class="line">Pick how tight a spot you are giving them, then tap where it is.</p>
     <div class="rungs" data-testid="hot-cold-room-rungs">
       {#each DIFFICULTIES as d}
-        <button class="rungbtn" class:on={rung === d.id} type="button" data-testid="hot-cold-room-rung-{d.id}" onclick={() => (rung = d.id as Difficulty)}>
+        <button class="rungbtn" class:on={(view.round.difficulty ?? rung) === d.id} type="button" disabled={Boolean(view.round.difficulty)} data-testid="hot-cold-room-rung-{d.id}" onclick={() => (rung = d.id as Difficulty)}>
           <b>{d.id}</b><span>{Math.round(radiusFor(d.id) * 100)}% · worth {rewardFor(d.id)}</span>
         </button>
       {/each}
@@ -163,18 +178,42 @@
         <span class="mark guess" data-testid="hot-cold-room-guess-{i}" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
       {/each}
     </div>
+    {#if view.canClaimForfeit}
+      <p class="line">They have not answered in over a day. Claim the round as found?</p>
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-claim" onclick={claim}>Claim the round</button>
+    {/if}
     <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check for their answer</button>
   {:else if view.phase === 'adjudicate' && view.mine}
     <p class="line">They tapped. Tell them how close it was — the band is computed from your spot, and their phone never sees it.</p>
     <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-answer" onclick={answer}>Answer the tap</button>
   {:else}
-    <p class="line" data-testid="hot-cold-room-waiting">
-      {view.round.found ? 'found it' : view.round.tapsLeft === 0 ? 'they ran out of taps' : 'waiting on them'}
-    </p>
-    {#if (view.round.found || view.round.tapsLeft === 0) && iAmHider}
+    {#if view.done}
+      <p class="line" data-testid="hot-cold-room-outcome">{hotColdOutcomeLine(view, seat)}</p>
+    {:else}
+      <p class="line" data-testid="hot-cold-room-waiting">
+        {view.round.found ? 'found it' : view.round.tapsLeft === 0 ? 'they ran out of taps' : 'waiting on them'}
+      </p>
+    {/if}
+    {#if (view.round.found || view.round.tapsLeft === 0) && iAmHider && !view.done}
       <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-close" onclick={closeRound}>End the round</button>
     {/if}
+    {#if view.canClaimForfeit}
+      <p class="line">They have not opened the spot in over a day. Claim the round as it stands?</p>
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-claim" onclick={claim}>Claim the round</button>
+    {/if}
     <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check again</button>
+  {/if}
+
+  {#if lastRevealed?.point}
+    <div class="payoff" data-testid="hot-cold-room-payoff">
+      <p class="line">round {lastRevealed.index + 1}: the spot, against every tap</p>
+      <div class="field payoff-field" aria-label="the revealed spot and the guesses">
+        {#each lastRevealed.guesses as g, i (i)}
+          <span class="mark guess" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
+        {/each}
+        <span class="mark spot" data-testid="hot-cold-room-spot" style="left:{lastRevealed.point.x * 100}%; top:{lastRevealed.point.y * 100}%"></span>
+      </div>
+    </div>
   {/if}
 
   {#if view.rounds.length}
@@ -187,7 +226,7 @@
         </li>
       {/each}
     </ol>
-    <p class="score mg-score" data-testid="hot-cold-room-score">hider {view.score.hider} · seeker {view.score.seeker}</p>
+    <p class="score mg-score" data-testid="hot-cold-room-score">you {view.score[seat]} · them {view.score[seat === 'a' ? 'b' : 'a']}</p>
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="hot-cold-room-error">{error}</p>{/if}
@@ -211,6 +250,9 @@
   .mark.guess[data-band='found'] { background: #7ee2a8; border-color: #7ee2a8; }
   .mark.guess[data-band='hot'] { background: #ffb37a; border-color: #ffb37a; }
   .mark.guess[data-band='warm'] { background: #ffd79a; border-color: #ffd79a; }
+  .mark.spot { background: var(--ember); box-shadow: 0 0 0 3px rgba(255, 140, 80, 0.35); }
+  .payoff { display: flex; flex-direction: column; gap: 6px; }
+  .payoff-field { height: clamp(140px, 28vh, 220px); cursor: default; }
   .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }

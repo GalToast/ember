@@ -140,12 +140,17 @@ const stopOnPort = () => {
 
 if (RECORD) {
   const assets = distAssets();
+  // Merge, never clobber: write-build-info.mjs records the same file in the
+  // same postbuild; overwriting destroyed its fields (and vice versa).
+  const existing = readBuildInfo() ?? {};
   const info = {
+    ...existing,
     head: headSha(),
     dirty: dirtyCount(),
     builtAt: new Date().toISOString(),
     js: assets?.js ?? null,
     css: assets?.css ?? null,
+    entry: existing.entry ?? assets?.js ?? null,
   };
   writeFileSync(BUILD_INFO, `${JSON.stringify(info, null, 2)}${NEWLINE}`);
   console.log(

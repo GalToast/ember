@@ -119,7 +119,7 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
 // ---- silence is a miss too ---------------------------------------------------------------
 {
   let s = step(begin(initRun(), 9), null, null);
-  check('nobody answering costs a thread', s.thread === START_THREAD - 1, s.thread);
+  check('nobody answering costs two threads (silence is not the discount)', s.thread === START_THREAD - 2, s.thread);
   check('silence records no divergence fragment', s.divergences.length === 0, s.divergences);
 }
 
@@ -235,6 +235,35 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
     if (s.won) honestWins++;
   }
   check('honest bold reads win on most seeds', honestWins > 200, honestWins);
+}
+
+// ---- regression: a single anchor category must not collapse the deck (#2) --------
+// Stride-7 over a 21-pool visited 3 indices: 3 distinct events, 0/50 honest wins.
+{
+  for (const anchors of [['money'], ['time'], ['play'], ['work']]) {
+    let wins = 0;
+    let distinctTotal = 0;
+    for (let seed = 0; seed < 50; seed++) {
+      let s = begin(initRun(), seed, anchors);
+      const seen = new Set();
+      let guard = 0;
+      while (s.phase !== 'result' && guard++ < 40) {
+        seen.add(s.current.id);
+        const side = s.current.stakes.indexOf('bold');
+        s = tap(tap(s, 'a', side), 'b', side);
+        s = endBeat(advance(s, windowMs(s.chain) + 10, seed, anchors), seed, anchors);
+      }
+      distinctTotal += seen.size;
+      if (s.won) wins++;
+    }
+    check(`anchor ${anchors[0]}: deck stays varied (avg distinct > 8)`, distinctTotal / 50 > 8, distinctTotal / 50);
+    check(`anchor ${anchors[0]}: honest bold-matching wins most seeds`, wins > 35, wins);
+  }
+  // silence costs at least as much as disagreeing, one tap or none (#81)
+  const s0 = begin(initRun(), 9);
+  const oneTap = advance(tap(s0, 'a', 0), windowMs(s0.chain) + 10, 9);
+  check('one-sided silence costs two threads', oneTap.thread === START_THREAD - 2, oneTap.thread);
+  check('the beat records the missing pick as null, not invented', oneTap.lastBeat?.b === null, oneTap.lastBeat);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

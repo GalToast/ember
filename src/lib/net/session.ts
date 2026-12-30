@@ -22,7 +22,7 @@ export const webStore: KeyValueStore = {
     try {
       return localStorage.getItem(k);
     } catch {
-      noteStorageWrite(false);
+      noteStorageWrite(false, k);
       // benign read: private mode — rooms live for the session only
       return null;
     }
@@ -30,10 +30,10 @@ export const webStore: KeyValueStore = {
   set: (k, v) => {
     try {
       localStorage.setItem(k, v);
-      noteStorageWrite(true);
+      noteStorageWrite(true, k);
     } catch {
       /* private mode: rooms live for the session only — write failure, say so on Privacy */
-      noteStorageWrite(false);
+      noteStorageWrite(false, k);
     }
   },
 };
@@ -44,11 +44,14 @@ let identityPromise: Promise<Identity> | null = null;
 /** Seat tokens keyed `${code}:${seat}` — the http transport's credential jar, mirrored into the identity store via rememberRoomToken. */
 const seatTokens = new Map<string, string>();
 const seatTokenKey = (code: string, seat: 'a' | 'b') => `${code}:${seat}`;
+/** Rooms whose seat token the store rejected (401): not pulled again this session — see isSeatAuthError. */
+const seatLostRooms = new Set<string>();
 
 /** Privacy delete/import: drop every in-memory room cache so deleted rooms/tokens cannot resurrect on next write. */
 export function resetSessionCaches(): void {
   identityPromise = null;
   seatTokens.clear();
+  seatLostRooms.clear();
   transport = null;
 }
 
@@ -56,6 +59,7 @@ export function setStore(next: KeyValueStore): void {
   store = next;
   identityPromise = null;
   seatTokens.clear();
+  seatLostRooms.clear();
 }
 
 /** Resolve the transport once. Injected transports win, so tests and the loopback demo stay deterministic. */
@@ -72,6 +76,7 @@ export function getTransport(): Transport {
       tokenFor: (code, seat) => seatTokens.get(seatTokenKey(code, seat)),
       onToken: (code, seat, token) => {
         seatTokens.set(seatTokenKey(code, seat), token);
+        seatLostRooms.delete(seatTokenKey(code, seat));
         void rememberRoomToken(code, seat, token);
       },
       ...(hasEventSource
@@ -106,7 +111,15 @@ export function isLoopback(): boolean {
 }
 
 export function getIdentity(): Promise<Identity> {
-  if (!identityPromise) identityPromise = loadIdentity(store);
+  if (!identityPromise) {
+    // A transient store failure must not be cached forever: the rejected
+    // promise used to brick every identity op until reload. Clear the cache
+    // on rejection so the next caller retries the load.
+    identityPromise = loadIdentity(store).catch((e) => {
+      identityPromise = null;
+      throw e;
+    });
+  }
   return identityPromise;
 }
 
@@ -127,6 +140,7 @@ const mutateIdentity = createIdentityWriteQueue({
  * current when it runs, so a caller holding a stale snapshot cannot resurrect the fields someone else just changed.
  */
 export function rememberRoom(_identity: Identity, patch: Parameters<typeof upsertRoom>[1]): Promise<Identity> {
+  if (patch.token) seatLostRooms.delete(seatTokenKey(patch.code, patch.seat));
   return mutateIdentity((current) => {
     // The hub often remembers the room AFTER transport.join captured its token
     // (rememberRoomToken no-ops until the room is stored) — carry the jar's token
@@ -207,6 +221,22 @@ export function isRoomGoneError(e: unknown): boolean {
 /** The one friendly line for a room that ended, used everywhere the room can no longer be reached. */
 export const ROOM_GONE_LINE = 'This room ended — it may have been deleted, expired, or never existed. Start a new room from the hub.';
 
+/**
+ * True when the store rejected this phone's seat token (401): the seat was
+ * rotated/reset or this phone lost its credential. Distinct from gone (404)
+ * and from unreachable — the room exists, this phone just cannot prove its
+ * seat. Unclassified, it looped as "store unreachable" forever.
+ */
+export function isSeatAuthError(e: unknown): boolean {
+  const status = (e as { status?: unknown })?.status;
+  if (status === 401) return true;
+  const msg = String((e as { message?: unknown })?.message ?? e);
+  return /seat token required|HTTP 401|\b401\b/.test(msg);
+}
+
+/** The one honest line for a dead seat token: name the recovery, don't blame the store. */
+export const SEAT_LOST_LINE = 'This phone lost its seat in this room (its seat token was rejected). Ask your partner to re-seat you from their phone, or start a new room from the hub.';
+
 /** One room's outcome from a resync pass. */
 export interface ResyncOutcome {
   code: string;
@@ -215,6 +245,8 @@ export interface ResyncOutcome {
   ok: boolean;
   /** the store says the room is gone (404) */
   gone: boolean;
+  /** the store rejected this phone's seat token (401) — needs a re-seat, not a retry */
+  seatLost: boolean;
   /** the store did not answer (unreachable / offline) */
   error?: string;
   turn: 'a' | 'b' | null;
@@ -227,7 +259,7 @@ let resyncInflight: Promise<ResyncOutcome[]> | null = null;
  *
  * Concurrent calls share one run. This is the single engine behind both `refreshWaitingRooms` (the badge/home
  * screen) and `resyncRooms` (the surfaces that need to know WHICH rooms failed). One dead room never blocks the
- * rest, and a null-turn room is never corrupted by a boolean.
+ * rest, and an empty room's null turn is never corrupted by a boolean.
  */
 async function runResync(): Promise<ResyncOutcome[]> {
   if (resyncInflight) return resyncInflight;
@@ -237,23 +269,83 @@ async function runResync(): Promise<ResyncOutcome[]> {
       const transport = getTransport();
       const outcomes: ResyncOutcome[] = [];
       for (const room of identity.rooms) {
-        let outcome: ResyncOutcome = { code: room.code, seat: room.seat, ok: false, gone: false, turn: null };
+        let outcome: ResyncOutcome = { code: room.code, seat: room.seat, ok: false, gone: false, seatLost: false, turn: room.turn };
         try {
+          // A seat the store already rejected is not retried every foreground
+          // check: it needs a re-seat, and hammering it only re-401s.
+          if (seatLostRooms.has(seatTokenKey(room.code, room.seat))) {
+            outcome = { ...outcome, seatLost: true, error: SEAT_LOST_LINE };
+            continue;
+          }
           // Seat tokens survive a reload only in the identity store; the transport's token
           // jar is in-memory. Hydrate it before pulling (clientFor does the same) or the
           // pull goes out unauthenticated -> 401 -> console error on every foreground check.
           if (room.token) seatTokens.set(seatTokenKey(room.code, room.seat), room.token);
-          const pull = await transport.pull(room.code, room.seat, room.cursor);
-          outcome = { ...outcome, ok: true, turn: pull.turn };
-          // Update partner's last event timestamp for presence
-          await syncPartnerLastAt(room.code, room.seat, pull.events);
-          if (pull.turn === null) continue; // either-of-you is not corrupted by a boolean
-          const mine = pull.turn === room.seat;
-          await syncRoomTurn(room.code, mine, room.seat);
+          let pull = await transport.pull(room.code, room.seat, room.cursor);
+          // The log shrank under our cursor (store reset/recreated): events
+          // below the stale cursor would be skipped forever. Re-pull whole.
+          if (pull.head < room.cursor) pull = await transport.pull(room.code, room.seat, 0);
+          // room.turn is never assigned by any game (turn-based gating would
+          // reject simultaneous moves), so pull.turn is always null and the
+          // waiting badge was always 0. Derive the effective turn instead:
+          // an explicit turn if a game ever sets one, else whoever did NOT
+          // make the last move owes the next one. No news: keep the stored
+          // turn (the in-room surfaces maintain it via syncRoomTurn).
+          let events = pull.events;
+          if (pull.turn === null && events.length === 0 && room.turn === null && pull.head > 0) {
+            // Cursor already at head but turn never derived (e.g. a surface
+            // persisted the cursor alone): one tail event names the last mover.
+            events = (await transport.pull(room.code, room.seat, pull.head - 1)).events;
+          }
+          const lastSeat = events.length ? events[events.length - 1].seat : null;
+          const turn: 'a' | 'b' | null =
+            pull.turn ?? (lastSeat ? (lastSeat === 'a' ? 'b' : 'a') : room.turn);
+          const other: 'a' | 'b' = room.seat === 'a' ? 'b' : 'a';
+          let partnerLastAt = 0;
+          for (const e of events) {
+            if (e.seat === other && Number.isFinite(e.at) && e.at > partnerLastAt) partnerLastAt = e.at;
+          }
+          // One identity write: advance the cursor to head (resync used to
+          // pull the full log on EVERY focus because the cursor never moved),
+          // store the derived turn, and refresh partner presence.
+          await mutateIdentity((current) => {
+            const stored = current.rooms.find((r) => r.code === room.code);
+            if (!stored) return current;
+            const next = {
+              ...stored,
+              cursor: pull.head,
+              turn,
+              partnerLastAt: Math.max(stored.partnerLastAt ?? 0, partnerLastAt) || undefined,
+              lastAt: stored.turn !== turn ? Date.now() : stored.lastAt,
+            };
+            if (
+              next.cursor === stored.cursor && next.turn === stored.turn &&
+              next.partnerLastAt === stored.partnerLastAt && next.lastAt === stored.lastAt
+            ) return current;
+            return { ...current, rooms: current.rooms.map((r) => (r.code === room.code ? next : r)) };
+          });
+          outcome = { ...outcome, ok: true, turn };
         } catch (e) {
-          /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
-          noteNetFailure(false);
-          outcome = { ...outcome, gone: isRoomGoneError(e), error: String((e as Error).message ?? e) };
+          if (isSeatAuthError(e)) {
+            // Dead token: evict it everywhere (jar + persisted copy) and mark
+            // the room seat-lost so surfaces can prompt a re-seat instead of
+            // reporting "store unreachable" forever.
+            seatLostRooms.add(seatTokenKey(room.code, room.seat));
+            seatTokens.delete(seatTokenKey(room.code, room.seat));
+            await mutateIdentity((current) => ({
+              ...current,
+              rooms: current.rooms.map((r) => {
+                if (r.code !== room.code || !r.token) return r;
+                const { token: _dead, ...rest } = r;
+                return rest;
+              }),
+            })).catch(() => { /* eviction is best-effort; seatLostRooms still stops the loop */ });
+            outcome = { ...outcome, seatLost: true, error: SEAT_LOST_LINE };
+          } else {
+            /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
+            noteNetFailure(false);
+            outcome = { ...outcome, gone: isRoomGoneError(e), error: String((e as Error).message ?? e) };
+          }
         } finally {
           outcomes.push(outcome); // one unreachable room must not block the rest
         }
@@ -269,8 +361,8 @@ async function runResync(): Promise<ResyncOutcome[]> {
 /**
  * Foreground recheck (top50-v2 #5): pull every room this device knows once and
  * bring the stored turns current, returning how many are waiting on this seat.
- * Null-turn rooms are left untouched: `turn: null`
- * means "either of you may move", and syncRoomTurn's boolean would corrupt it.
+ * The effective turn is derived from the last mover when the room carries no
+ * explicit turn (see runResync); an empty room's turn stays null.
  * One dead room never blocks the rest. Concurrent calls share one run.
  */
 export function refreshWaitingRooms(): Promise<number> {
@@ -330,6 +422,7 @@ export async function joinRoomFromLink(code: string): Promise<{ client: RoomClie
       // merely unreachable gets an honest "couldn't reach" line, not the network error itself.
       // A full room is the one exception: it falls through to the seats-taken path.
       if (isRoomGoneError(e)) throw new Error(ROOM_GONE_LINE);
+      if (isSeatAuthError(e)) throw new Error(SEAT_LOST_LINE);
       if (!/taken/.test(String((e as Error).message ?? e))) {
         throw new Error('Couldn’t reach the room store — check that it is running and try again.');
       }

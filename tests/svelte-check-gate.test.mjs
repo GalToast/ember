@@ -44,6 +44,27 @@ const strict = spawnSync(process.execPath, [checker, '--strict', '--baseline', e
 const strictOut = `${strict.stdout || ''}${strict.stderr || ''}`;
 check('strict gate BITES on empty baseline (nonzero current diagnostics)', strict.status !== 0, strictOut.slice(-500));
 check('strict bite names the NEW diagnostics', strictOut.includes('NEW component diagnostics'), strictOut.slice(-500));
+
+// Crash + clean-tree handling via a fake checker (EMBER_SVELTE_CHECK_BIN).
+{
+  const fake = (body) => {
+    const p = path.join(dir, `fake-${Math.random().toString(36).slice(2)}.mjs`);
+    writeFileSync(p, body);
+    return p;
+  };
+  const runFake = (bin, extra = []) => spawnSync(process.execPath, [checker, '--strict', ...extra], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, EMBER_SVELTE_CHECK_BIN: bin },
+  });
+  const crashBin = fake("console.log('src/App.svelte:1:1'); console.log('Warn: something'); process.exit(2);");
+  const crash = runFake(crashBin);
+  check('checker crash fails --strict', crash.status === 1 && /CRASHED/.test(`${crash.stdout}${crash.stderr}`), `${crash.status}`);
+  const truncBin = fake("console.log('partial'); process.exit(0);");
+  check('missing summary fails', runFake(truncBin).status === 1);
+  const cleanBin = fake("console.log('svelte-check found 0 errors and 0 warnings'); process.exit(0);");
+  const clean = runFake(cleanBin);
+  check('clean tree passes --strict', clean.status === 0, `${clean.stdout}${clean.stderr}`.slice(-300));
+}
+
 rmSync(dir, { recursive: true, force: true });
 
 const after = spawnSync(process.execPath, [checker], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });

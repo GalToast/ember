@@ -127,7 +127,8 @@
     if (len <= 80) return 'xl';
     if (len <= 145) return 'lg';
     if (len <= 210) return 'md';
-    return 'sm';
+    if (len <= 260) return 'sm';
+    return 'xs';
   });
 </script>
 
@@ -300,11 +301,16 @@
     min-height: 0;
     width: min(92vw, 520px);
     margin: 0 auto;
-    overflow: hidden;
+    /* Long cards at font-scale 1.3 overflowed a centred, overflow:hidden
+       box — clipped at BOTH ends with no way to read the rest (audit #85).
+       Scroll instead, and safe-center so the top stays reachable. The
+       deck-plate tint/radius (HEAD polish) rides on top of that fix. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: clamp(18px, 3.2vmin, 36px);
     border-radius: var(--r-surface);
     display: flex; flex-direction: column; gap: clamp(12px, 2.2vmin, 22px);
-    text-align: center; align-items: center; justify-content: flex-start;
+    text-align: center; align-items: center; justify-content: safe center;
     background: radial-gradient(120% 62% at 50% 0%, color-mix(in srgb, var(--deck-tint, var(--ember)) 16%, transparent), transparent 72%), linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
     border: 1px solid var(--edge);
     backdrop-filter: blur(28px) saturate(140%);
@@ -347,6 +353,8 @@
   .text.lg { font-size: clamp(23px, 5vmin, 48px); }
   .text.md { font-size: clamp(20px, 4.2vmin, 40px); line-height: 1.22; }
   .text.sm { font-size: clamp(18px, 3.6vmin, 33px); line-height: 1.3; }
+  .text.xs { font-size: clamp(16px, 3.1vmin, 28px); line-height: 1.34; }
+  .bcard .meta, .bcard .text, .bcard .speak, .bcard .retirednote { flex: none; max-width: 100%; }
   .speak {
     width: 100%; padding: clamp(10px, 1.8vmin, 16px);
     border-radius: var(--r-sm);

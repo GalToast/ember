@@ -87,7 +87,18 @@
   // their original testids and handlers, so no test id was hidden, renamed, or duplicated.
   type DockId = 'play' | 'browse' | 'wishes' | 'new' | 'settings';
   let dockOpen = $state<null | DockId>(null);
-  const toggleDock = (id: DockId) => { dockOpen = dockOpen === id ? null : id; };
+  const toggleDock = (id: DockId) => {
+    if (dockOpen === id) closeDock(id);
+    else dockOpen = id;
+  };
+  // Closing the panel while focus sits inside it (toggle, outside click)
+  // dropped focus to <body>; return it to the owning door like Escape does.
+  function closeDock(id: DockId) {
+    const panel = document.getElementById(`dock-panel-${id}`);
+    const focusInside = !!panel && panel.contains(document.activeElement);
+    dockOpen = null;
+    if (focusInside) tick().then(() => (document.querySelector(`[data-testid="dock-${id}"]`) as HTMLElement | null)?.focus());
+  }
   $effect(() => {
     if (!dockOpen) return;
     const id = dockOpen;
@@ -103,7 +114,7 @@
     if (!dockOpen) return;
     const t = e.target;
     if (t instanceof Element && t.closest('.more')) return;
-    dockOpen = null;
+    closeDock(dockOpen);
   }
   function closeDockEscape(e: KeyboardEvent) {
     if (e.key !== 'Escape' || !dockOpen) return;
@@ -310,17 +321,14 @@
        ptp-open, custom-open, record-open, privacy-open, seeds-open) — the doors are the new layer. -->
   <div class="more" data-testid="more">
     <button class="browse-btn door primary" class:open={dockOpen === 'play'} data-testid="dock-play"
-      aria-haspopup="true" aria-expanded={dockOpen === 'play'} aria-controls="dock-panel-play"
       onclick={onGames} title="spin the wheel, shoot, and play the closeness games">
       <Icon name="challenge" size={15} /><span class="blbl">Play a game</span><span class="bsm">Play</span>
     </button>
     <button class="browse-btn door" class:open={dockOpen === 'browse'} data-testid="dock-browse"
-      aria-haspopup="true" aria-expanded={dockOpen === 'browse'} aria-controls="dock-panel-browse"
       onclick={onBrowse} title="flip through any deck without starting a night">
       <Icon name="truth" size={15} /><span class="blbl">Browse decks</span><span class="bsm">Browse</span>
     </button>
     <button class="browse-btn door" class:planted={seedsPlanted > 0} class:open={dockOpen === 'wishes'} data-testid="dock-wishes"
-      aria-haspopup="true" aria-expanded={dockOpen === 'wishes'} aria-controls="dock-panel-wishes"
       aria-label={seedsPlanted > 0 ? `Wishes — ${seedsPlanted} sealed` : 'Wishes'}
       onclick={onSeeds} title="each of you writes one wish the other won't see — it arrives tonight as a card, and they find out it was you at the end">
       {#if seedsPlanted > 0}<span class="wish-badge" aria-hidden="true">{seedsPlanted}</span>{/if}
@@ -332,7 +340,6 @@
       <Icon name="heart" size={15} /><span class="blbl">New</span><span class="bsm">New</span>
     </button>
     <button class="browse-btn door" class:open={dockOpen === 'settings'} data-testid="dock-settings"
-      aria-haspopup="true" aria-expanded={dockOpen === 'settings'} aria-controls="dock-panel-settings"
       onclick={onPrivacy} title="export, import, or delete everything Ember stores">
       <Icon name="expand" size={15} /><span class="blbl">Privacy &amp; data</span><span class="bsm">Privacy</span>
     </button>

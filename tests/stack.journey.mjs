@@ -36,13 +36,16 @@ check('production page has no test clock hook', await page.evaluate(() => !('__e
 check('first-time coach line shown in Stack intro', (await page.getByTestId('coach-line-stack').count()) === 1 && /tap every beat together/i.test((await page.getByTestId('coach-line-stack').textContent()) || ''));
 await page.getByTestId('stack-begin').click();
 check('begin moves to the act-1 stake pick', (await page.getByTestId('stack').getAttribute('data-phase')) === 'stake', await page.getByTestId('stack').getAttribute('data-phase'));
-check('stake screen offers the two typed picks', (await page.getByTestId('stack-stake-steady').count()) === 1 && (await page.getByTestId('stack-stake-bold').count()) === 1);
-check('stake rule line states all three outcomes', /Both steady = ×1 · both bold = ×2 and the tower can bank to 16 · a mismatch costs the tower 1/.test((await page.getByTestId('stack-stake').textContent()) || ''));
+check('stake pick is veiled until the seat confirms the phone', (await page.getByTestId('stack-stake-steady').count()) === 0 && (await page.getByTestId('stack-stake-veil').count()) === 1);
+check('stake rule line states all three outcomes', /Both steady = ×1 · both bold = ×2 and the tower can bank to 18 · a mismatch costs the tower 1/.test((await page.getByTestId('stack-stake').textContent()) || ''));
+await page.getByTestId('stack-stake-veil').click();
+check('stake screen offers the two typed picks behind the veil', (await page.getByTestId('stack-stake-steady').count()) === 1 && (await page.getByTestId('stack-stake-bold').count()) === 1);
 // A picks steady; the veil must not show A's value to B.
 await page.getByTestId('stack-stake-steady').click();
 const turnText = (await page.getByTestId('stack-stake-turn').textContent()) || '';
 check('veil after A\'s pick: pass to B, value hidden', /Pass to Player B/i.test(turnText) && !/steady|bold/i.test(turnText), turnText);
 // B picks bold -> mismatch, the tower costs 1, run opens on act 1.
+await page.getByTestId('stack-stake-veil').click();
 await page.getByTestId('stack-stake-bold').click();
 check('mismatch reopens the run phase', (await page.getByTestId('stack').getAttribute('data-phase')) === 'run');
 check('mismatch reveal shows both picks and the cost', /A: steady · B: bold — mismatch, −1/.test((await page.getByTestId('stack-stake-result').textContent()) || ''));
@@ -75,7 +78,9 @@ check('best streak shown', (await page.getByTestId('stack-best').count()) === 1)
 
 await page.getByTestId('stack-again').click();
 check('again returns to the act-1 stake pick', (await page.getByTestId('stack').getAttribute('data-phase')) === 'stake', await page.getByTestId('stack').getAttribute('data-phase'));
+await page.getByTestId('stack-stake-veil').click();
 await page.getByTestId('stack-stake-steady').click();
+await page.getByTestId('stack-stake-veil').click();
 await page.getByTestId('stack-stake-steady').click(); // B picks steady too
 check('steady/steady reopens the run with the tower reset to 8', (await page.getByTestId('stack').getAttribute('data-phase')) === 'run' && (await page.getByTestId('stack-tower-level').textContent()) === '8 / 12');
 check('both-steady reveal reads ×1', /both steady, ×1/.test((await page.getByTestId('stack-stake-result').textContent()) || ''), await page.getByTestId('stack-stake-result').textContent());
@@ -114,8 +119,13 @@ const winState = await page2.evaluate(async () => {
     const st = api.state();
     if (st.phase === 'end' || st.outcome !== 'running') break;
     if (st.phase === 'stake') {
-      // Both seats pick steady (the shared button serves the pending seat):
-      // x1 multiplier keeps the all-perfect winning path intact.
+      // Pass-and-pick veil first, then both seats pick steady (the shared
+      // button serves the pending seat): x1 keeps the winning path intact.
+      if (document.querySelector('[data-testid="stack-stake-veil"]')) {
+        click('[data-testid="stack-stake-veil"]');
+        await Promise.resolve();
+        continue;
+      }
       click('[data-testid="stack-stake-steady"]');
       stakePicks++;
       await Promise.resolve();

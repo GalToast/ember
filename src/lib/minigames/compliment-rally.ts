@@ -172,14 +172,33 @@ function bestOf(compliments: Compliment[]): Compliment | null {
  * Lines under RALLY_MIN_WORDS words are refused — a compliment needs a detail.
  * The phone then goes behind the pass veil; the line is not rateable yet.
  */
+const STOPWORDS = new Set(['a', 'an', 'the', 'you', 'your', 'yours', 'me', 'my', 'mine', 'i', 'am', 'are', 'is', 'so', 'very', 'really', 'just', 'that', 'this', 'it', 'in', 'on', 'of', 'to', 'and', 'when', 'with', 'for']);
+
+/** Distinct content words in a line — the words that carry the compliment. */
+export function complimentContentWords(text: string): string[] {
+  const words = text.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+  return [...new Set(words.filter((w) => !STOPWORDS.has(w)))];
+}
+
+/** Why a line would be refused, or null when it can be sent. The surface
+ * shows this instead of silently erasing a refused line. */
+export function complimentRefusal(text: string): string | null {
+  const words = text.trim().toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+  if (new Set(words).size < RALLY_MIN_WORDS) return 'Three different words at least — a compliment needs a detail.';
+  if (complimentContentWords(text).length < 2) return 'That is all filler — name two real things about them.';
+  return null;
+}
+
 export function addCompliment(state: RallyState, text: string, call: Heat): RallyState {
   if (state.phase !== 'run' || state.outcome !== 'running' || state.mode !== 'write') return state;
   if (call !== 1 && call !== 2 && call !== 3) return state;
   const trimmed = text.trim();
-  const words = trimmed.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
   // A compliment needs a detail: at least RALLY_MIN_WORDS DISTINCT words —
-  // "good good good" is one word wearing a trench coat.
-  if (new Set(words).size < RALLY_MIN_WORDS) return state;
+  // "good good good" is one word wearing a trench coat — and at least two
+  // CONTENT words. Stopword-only lines ("you are so", "you are very", ...)
+  // used to farm full points with zero compliments: the echo check compares
+  // content sets, and empty sets never echo.
+  if (complimentRefusal(trimmed) !== null) return state;
   return {
     ...state,
     mode: 'pass',
@@ -217,9 +236,8 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
   // least half the smaller line's content — honest lines that merely share
   // 'you' or a stray word still pay full. Wholly fresh wording every line is
   // indistinguishable from honest variety; the partner's rating gates that.
-  const STOP = new Set(['a', 'an', 'the', 'you', 'your', 'yours', 'me', 'my', 'mine', 'i', 'am', 'are', 'is', 'so', 'very', 'really', 'just', 'that', 'this', 'it', 'in', 'on', 'of', 'to', 'and', 'when']);
   const wordsOf = (t: string) => new Set(t.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean));
-  const contentOf = (t: string) => new Set([...wordsOf(t)].filter((w) => !STOP.has(w)));
+  const contentOf = (t: string) => new Set(complimentContentWords(t));
   const pendingWords = wordsOf(pending.text);
   const pendingContent = contentOf(pending.text);
   const echo = state.compliments.some((c) => {

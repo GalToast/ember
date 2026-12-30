@@ -79,5 +79,15 @@ ok(
   'bounded by the 279-frame allow-list, not by MAX_ASSETS',
 );
 
+
+ok('prune exempts BUILD_ASSETS entry JS/CSS (oldest-first eviction must not blank offline reload)',
+  /BUILD_ASSETS\.map/.test(sw) && /path\.endsWith\(b\)/.test(sw));
+ok('activate deletes only ember-* caches (shared origin)',
+  /k\.startsWith\('ember-'\)/.test(sw));
+ok('art manifest is precached and cacheable (offline art)',
+  sw.includes("fetch('./art/manifest.json'") && sw.includes('manifest\\.json'));
+
+ok('cache.put is wrapped in waitUntil (nav + asset branches)', /e\.waitUntil\(caches\.open\(CACHE\)/.test(sw) && /e\.waitUntil\(\s*caches/.test(sw));
+
 console.log(failed === 0 ? '\nSW CACHE CONTRACT PASS' : `\n${failed} SW cache check(s) FAILED`);
 process.exit(failed === 0 ? 0 : 1);

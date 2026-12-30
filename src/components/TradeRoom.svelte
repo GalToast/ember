@@ -14,6 +14,7 @@
     sendRanking,
     sendPick,
     publishPickAs,
+    claimForfeit,
     turnPage,
     waitingLine,
     pointsFor,
@@ -35,6 +36,9 @@
   // svelte-ignore state_referenced_locally -- seat is fixed per room mount
   let view: TradeView = $state(project([], seat, roomSeed(code, 'trade'))); // seat is fixed per room mount
   let order: string[] = $state([]);
+  /** which round the draft order belongs to; a new round (or a reset) starts from the dealt order */
+  let orderRound = $state(-1);
+  let orderResetSeq = $state(-1);
   let error = $state('');
   let busy = $state(false);
   /** the store says this room is gone — the honest ended-room panel instead of a stale board */
@@ -90,12 +94,21 @@
     // Update partner's last event for presence
     await syncPartnerLastAt(code, seat, fresh);
     partnerLastAt = Math.max(0, ...client.events.filter((e) => e.seat !== seat).map((e) => e.at));
-    view = project(client.events, seat, roomSeed(code, 'trade'));
+    view = project(client.events, seat, roomSeed(code, 'trade'), Date.now());
     void syncRoomTurn(code, view.mine, seat);
-    // Each round (and each reset run) deals a new set: a draft order from the
-    // last deal names prompts that are not on this table — re-deal the draft.
+    // The ranking draft is per-round AND per-deal: carrying round 1's order
+    // into round 2 opened it pre-filled (and the untouched-order discount
+    // then priced a draft nobody dealt), a reset restarts it the same way,
+    // and each round/reset run deals a new set — a draft naming prompts that
+    // are not on this table is re-dealt.
     const dealt = view.round.promptSet.map((p) => p.id);
-    if (order.length !== dealt.length || order.some((id) => !dealt.includes(id))) order = dealt;
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    if (!order.length || orderRound !== view.roundIndex || orderResetSeq !== resetSeq
+        || order.length !== dealt.length || order.some((id) => !dealt.includes(id))) {
+      order = dealt;
+      orderRound = view.roundIndex;
+      orderResetSeq = resetSeq;
+    }
     if (opts.cue) showCue('up to date', true);
   };
 
@@ -159,6 +172,13 @@
   const publish = () => act(async () => {
     if (!view.round.myPick) return;
     await sendOrThrow(publishPickAs(seat, view.roundIndex, view.round.myPick));
+  });
+
+  // The publish has been withheld past the claim window: settle the round as
+  // agreed on my pick instead of waiting forever.
+  const claim = () => act(async () => {
+    if (!view.round.myPick) return;
+    await sendOrThrow(claimForfeit(view.roundIndex, view.round.myPick));
   });
 
   /**
@@ -264,6 +284,10 @@
     </div>
   {:else}
     <p class="sub" data-testid="trade-room-waiting">waiting on them</p>
+    {#if view.canClaimForfeit}
+      <p class="sub">They have not opened their pick in over a day. Claim the round as agreed on yours?</p>
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-claim" onclick={claim}>Claim the round</button>
+    {/if}
     <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="trade-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 

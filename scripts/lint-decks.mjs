@@ -1,6 +1,9 @@
 // Ember lint — structural integrity for every deck JSON.
 // Checks: parse, schema fields, id pattern/unique, type/level enums, deck match,
-// text length caps, soften presence on dares/challenges, banned clinical words.
+// text length caps, soften presence on dares/challenges, banned clinical words
+// (text AND soften/speak), sentence-case card text, duplicate soften text,
+// tag coherence (hands-mouth-only vs penetration/anal/toys), soften escalation
+// (penetration in soften that parent text/tags do not carry), love present.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripQuotedSpeech } from './lib/strip-quoted-speech.mjs';
@@ -82,7 +85,19 @@ if (files.length === 0) {
   process.exit(1);
 }
 
+// Tag coherence (100-bug #100): 'hands-mouth-only' is a claim about what the
+// card does NOT involve; paired with penetration/anal/toys it is false, and
+// strike-out semantics for the pair are undefined. The act tags win.
+const HMO_CONTRADICTS = ['penetration', 'anal', 'toys'];
+// Soften escalation (100-bug #6): a soften variant must not introduce
+// penetration the parent neither states nor tags (afterdark-095 shipped a
+// gentle tap escalating to no-choice penetration). Keyword scan, same shape
+// as the audit's: parent text carrying the act in other words is caught by
+// the tag check once tags are honest (#4).
+const SOFTEN_PENETRATION = /\b(fuck\w*|thrust\w*|inside (you|her|him|them)|ride (him|her|them)|riding (him|her|them)|deep inside|buried in)\b/i;
+
 let errors = 0;
+const seenSoftens = new Map();
 const fail = (f, id, msg) => { console.error(`FAIL ${f}${id ? ':' + id : ''}: ${msg}`); errors++; };
 const seenIds = new Set();
 
@@ -127,12 +142,34 @@ for (const f of files) {
         if (SENSE_MY.test(unquoted) || SENSE_I.test(unquoted) || SENSE_SLASH.test(unquoted)) fail(f, c.id, 'sense bug: first-person outside quotes or slash construction');
         else if (STILTED.test(c.text)) console.log(`warn ${f}:${c.id}: stilted prefix (rewrite: direct command)`);
       }
-      if (c.speak !== undefined && (typeof c.speak !== 'string' || c.speak.length > 120)) fail(f, c.id, 'speak must be string <= 220');
+      if (c.speak !== undefined && (typeof c.speak !== 'string' || c.speak.length > 120)) fail(f, c.id, 'speak must be string <= 120');
       if (c.soften !== undefined && typeof c.soften !== 'string') fail(f, c.id, 'soften must be string');
+      // Sentence-case card text: the EXK/EXL tail batch shipped 15 lowercase starts.
+      if (typeof c.text === 'string' && /^[a-z]/.test(c.text)) fail(f, c.id, 'text starts lowercase');
+      // Banned clinical words apply to soften/speak too (closer-042/-082 hid "repair" there).
+      for (const field of ['soften', 'speak']) {
+        if (typeof c[field] === 'string' && BANNED.some((r) => r.test(c[field]))) fail(f, c.id, `banned clinical word in ${field}`);
+      }
+      // Duplicate soften text across the corpus (5 groups shipped): a soften
+      // is written for its card, not shared boilerplate.
+      if (typeof c.soften === 'string') {
+        const sKey = c.soften.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (seenSoftens.has(sKey)) fail(f, c.id, `duplicate soften text (also ${seenSoftens.get(sKey)})`);
+        else seenSoftens.set(sKey, c.id);
+      }
+      if (Array.isArray(c.tags) && c.tags.includes('hands-mouth-only') && c.tags.some((t) => HMO_CONTRADICTS.includes(t))) {
+        fail(f, c.id, 'contradictory tags: hands-mouth-only with penetration/anal/toys');
+      }
+      if (typeof c.soften === 'string' && SOFTEN_PENETRATION.test(c.soften)
+        && !(c.tags || []).includes('penetration') && !SOFTEN_PENETRATION.test(c.text || '')) {
+        fail(f, c.id, 'soften introduces penetration absent from parent text/tags');
+      }
       if (c.timebox !== undefined && (!Number.isFinite(c.timebox) || c.timebox < 10 || c.timebox > 1500)) fail(f, c.id, 'timebox must be 10-1500s');
       if (c.bomb !== undefined && typeof c.bomb !== 'boolean') fail(f, c.id, 'bomb must be boolean');
       const LOVES = ['words', 'time', 'touch', 'service', 'gifts'];
-      if (c.love !== undefined && !LOVES.includes(c.love)) fail(f, c.id, `love must be one of ${LOVES.join('|')}`);
+      // love is required: extreme+mindfuck shipped 0/1020 and love-balancing
+      // silently never fired there (100-bug #32).
+      if (!LOVES.includes(c.love)) fail(f, c.id, `love must be one of ${LOVES.join('|')}`);
       if ((c.type === 'dare' || c.type === 'challenge') && !c.soften) fail(f, c.id, `${c.type} missing soften variant`);
       if ((deckId === 'inferno' || deckId === 'extreme') && !c.soften) fail(f, c.id, 'hardcore deck card missing soften variant (CONTENT-GUIDE: every hardcore card keeps soften)');
       const key = c.text.toLowerCase().replace(/\s+/g, ' ').trim();

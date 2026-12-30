@@ -105,12 +105,17 @@ async function main() {
     ok('PTP_NEXT: returns a new night object', next.night !== state.night);
   }
 
-  // 1b. PTP_NEXT honors seeded authorship: on its card number a seed replaces the draw
+  // 1b. PTP_NEXT honors seeded authorship (#7): a seed arrives as the
+  // PARTNER's private card, never its author's — a's seed due at card 3
+  // (a's turn) defers, then deals to b after the handoff.
   {
     const state = baseState({ night: { drawIndex: 2, seeds: [{ who: 'a', wish: 'say it once', boundary: 'no cameras' }] } });
     const next = reducer(state, { type: 'PTP_NEXT' });
-    eq('PTP_NEXT: due seed dealt instead of a normal card', next.screen.card?.id, 'seed-a-3');
-    eq('PTP_NEXT: seed marked with its card number', next.night.seeds?.[0]?.at, 3);
+    ok('PTP_NEXT: seed does not land on its author', next.screen.card?.id !== 'seed-a-3', next.screen.card?.id);
+    const handed = reducer(next, { type: 'PTP_DONE' });
+    const partners = reducer(handed, { type: 'PTP_NEXT' });
+    eq('PTP_NEXT: deferred seed dealt to the partner', partners.screen.card?.id, 'seed-a-4');
+    eq('PTP_NEXT: seed marked with its card number', partners.night.seeds?.[0]?.at, 4);
   }
 
   // 1c. PTP_NEXT honors the safeword gate (the extreme deck is levels 7-10, so any draw is gated)

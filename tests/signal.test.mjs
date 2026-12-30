@@ -21,6 +21,7 @@ import {
   won,
   closingLine,
   gapLine,
+  readLabel,
   neutralReadings,
   DIALS,
   DIAL_ORDER,
@@ -95,7 +96,7 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   s = commitPsychic(s);
   s = passVeil(s);
   // the told dials are already exact in the draft; the guesser misses the hidden one by one
-  s = setDial(s, 'closeness', s.rounds[0].target.closeness - 1);
+  s = setDial(s, 'closeness', s.rounds[0].target.closeness + 1);
   s = commitGuess(s);
   check('the recorded guess is honest on the told dials too', hintsForRound(0).every((d) => s.rounds[0].guess[d] === s.rounds[0].target[d]), s.rounds[0].guess);
   check('committing the guess wipes the draft again', JSON.stringify(s.draft) === JSON.stringify(neutralReadings()), s.draft);
@@ -252,6 +253,28 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
     { heat: 7, pace: 5, closeness: 2 },
   ][r]);
   check('honest varied meanings read exactly still win', goalPoints(honest) === 18 && won(honest), goalPoints(honest));
+}
+
+// ---- regression: pace-dial evasion + untouched guesser (#36), exact label (#83) ----
+{
+  const runPair = (targets, guesses) => {
+    let s = beginSignal(initSignal(0), 0);
+    for (let r = 0; r < ROUNDS; r++) {
+      for (const d of DIAL_ORDER) s = setDial(s, d, targets[r][d]);
+      s = passVeil(commitPsychic(s));
+      for (const d of DIAL_ORDER) s = setDial(s, d, guesses[r][d]);
+      s = commitGuess(s);
+      if (r < ROUNDS - 1) s = nextRound(s, 0);
+    }
+    return s;
+  };
+  const altPace = [2, 4, 2, 4].map((pace) => ({ heat: 7, pace, closeness: 4 }));
+  const evaded = runPair(altPace, altPace);
+  check('constant hidden dials + alternating pace scores under GOAL', goalPoints(evaded) < GOAL && !won(evaded), goalPoints(evaded));
+  const nearNeutral = Array(ROUNDS).fill({ heat: 7, pace: 3, closeness: 4 });
+  const untouched = runPair(nearNeutral, Array(ROUNDS).fill(neutralReadings()));
+  check('untouched guesser scores under GOAL', goalPoints(untouched) < GOAL && !won(untouched), goalPoints(untouched));
+  check('an exact read is labelled exact even when priced as a convention', readLabel(6, 6) === 'exact' && readLabel(3, 4) === 'one step' && readLabel(3, 5) === 'far');
 }
 
 console.log(`

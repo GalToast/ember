@@ -93,7 +93,9 @@ check('no raw accent colour was introduced in the slice (tokens only)', () => {
   // family, and --bad (room/game error text, audit 2026-12-14) are tokens too.
   const addedHex = (appCss.match(/#[0-9a-fA-F]{3,8}\b/g) || []).filter((h) => !['#4a9eff', '#1b4d99', '#ff3d6e', '#8f1d3a', '#ff6b35', '#ffc46b', '#7ec98a', '#d4a574', '#0a0609', '#120c18', '#f3f0fa', '#a49bb8', '#fff', '#000', '#8ad7c7', '#9db8ff', '#c9a0ff', '#ffb26b', '#7b6cff', '#ff5273', '#ff7a3d', '#ff8a7a',
     // --cta-bg/--cta-ink/--cta-border token definitions (cohesion unify 2026-12-30)
-    '#ffc478', '#f08a3c', '#dd6a24', '#2a1206', '#ffd9a0'].includes(h.toLowerCase()));
+    '#ffc478', '#f08a3c', '#dd6a24', '#2a1206', '#ffd9a0',
+    // --deck-mindfuck token definition (100-bug overflow: motif was missing)
+    '#e04fd8'].includes(h.toLowerCase()));
   assert.deepEqual(addedHex, [], `app.css adds ${addedHex.join(', ')}`);
 });
 

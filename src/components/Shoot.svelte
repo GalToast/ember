@@ -9,6 +9,7 @@
   // (there is none: shoot.ts does not import this component), so the layout logic
   // that actually shipped was the copy no test ever ran.
   import { hitTest, shotsToRoundEnd, makeTargets } from '../lib/shoot';
+  import { createWakeLockController } from '../lib/app-wakelock';
 
   // ---- Props (exact names per integration contract) ----
   let {
@@ -34,7 +35,9 @@
   let targets = $state<Target[]>([]);
   let videoEl = $state<HTMLVideoElement | null>(null);
   let stream = $state<MediaStream | null>(null);
-  let wakeLock: WakeLockSentinel | null = null;
+  // Shared controller: double-requests dedupe and a hide/show cycle re-acquires
+  // instead of leaking the first sentinel (audit #29).
+  const wakeLock = createWakeLockController();
   // The ARENA is the play field. Targets' x/y live in ITS coordinate space and hit
   // testing measures from its origin. The screen root is only the backdrop (camera /
   // fallback wash, thread, HUD, exit): targeting the whole overlay let the field bleed
@@ -93,21 +96,8 @@
     }
   }
 
-  async function requestWakeLock() {
-    try {
-      if ('wakeLock' in navigator) {
-        wakeLock = await (navigator as any).wakeLock.request('screen');
-        wakeLock?.addEventListener('release', () => { wakeLock = null; });
-      }
-    } catch {
-      // Wake lock not supported or denied — not critical
-    }
-  }
-
-  function releaseWakeLock() {
-    try { wakeLock?.release(); } catch { /* ignore */ }
-    wakeLock = null;
-  }
+  function requestWakeLock() { void wakeLock.lock(); }
+  function releaseWakeLock() { void wakeLock.unlock(); }
 
   // ---- Target management ----
   // Arena geometry, in arena pixels. PAD keeps a circle fully inside the field; GAP is

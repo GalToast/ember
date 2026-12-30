@@ -70,7 +70,7 @@ async function main() {
     eq('silent reset keeps screen', n.screen.type, 'setup');
     eq('silent reset resets count to 0', n.night.count, 0);
     eq('silent reset refills skips to 6', n.night.skips, 6);
-    eq('silent reset keeps cardId', n.night.cardId, 'old-card');
+    eq('silent reset clears stale cardId (#73)', n.night.cardId, null);
     eq('silent reset clears landing flag', n.night.landing, false);
     eq('silent reset clears seen to payload', JSON.stringify(n.night.seen), JSON.stringify(['base-1']));
     eq('silent reset clears love counts', JSON.stringify(n.night.loveCounts), '{}');

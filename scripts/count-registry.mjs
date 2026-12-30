@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // art-local lives at the repo root; in a linked worktree it stays in the main
@@ -143,9 +143,7 @@ export function artConsistencyIssues(registry) {
   return issues;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const registry = buildRegistry();
@@ -190,13 +188,22 @@ if (isMain) {
       process.exit(1);
     }
   } else if (process.argv.includes('--write')) {
+    // A checkout without gitignored art-local (CI, linked worktree) must not
+    // erase the committed artStaged section recorded on the dev box — that
+    // erasure is why the registry drifted instead of being regenerated.
+    if (!registry.artStaged.present) {
+      try {
+        const committed = JSON.parse(readFileSync(path.join(ROOT, 'docs/counts-registry.json'), 'utf8'));
+        if (committed.artStaged?.present) registry.artStaged = committed.artStaged;
+      } catch { /* no committed registry yet */ }
+    }
     const writeArtIssues = artConsistencyIssues(registry);
     if (writeArtIssues.length) {
       console.error(`counts-check: ART CONSISTENCY DRIFT (${writeArtIssues.length} issues)`);
       for (const issue of writeArtIssues) console.error(`  ${issue}`);
       process.exit(1);
     }
-    writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), json);
+    writeFileSync(path.join(ROOT, 'docs/counts-registry.json'), `${JSON.stringify(registry, null, 2)}\n`);
     console.log(`wrote docs/counts-registry.json — decks ${registry.decks.total} cards · art ${registry.artStaged.present ? registry.artStaged.webp : 'absent (gitignored)'} · journeys ${registry.tests.journey} (+net ${registry.tests.netJourney}) · unit ${registry.tests.unit} (+net ${registry.tests.net})`);
   } else {
     process.stdout.write(json);

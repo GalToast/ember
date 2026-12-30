@@ -81,7 +81,7 @@
 
   /* Explicit-adult art set (extreme-ingest-wiring gate 11/11): adult decks must never fall
      back to the gentle `spark` motif. Pure (deck), no explicit art assets in this PWA build. */
-  const ADULT_DECKS = new Set<DeckId>(['extreme', 'inferno']);
+  const ADULT_DECKS = new Set<DeckId>(['extreme', 'inferno', 'mindfuck']);
   const isAdultDeck = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
@@ -125,6 +125,8 @@
 
   $effect(() => {
     if (stageOpen && stageEl && !stageEl.open) stageEl.showModal();
+    stagePeek.artStageOpen = stageOpen;
+    return () => { if (stageOpen) stagePeek.artStageOpen = false; };
   });
   function openStage() {
     stageOpen = true;

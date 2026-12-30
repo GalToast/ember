@@ -8,7 +8,7 @@ import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
 import { roomSeed } from '../../src/lib/net/room.ts';
 import {
   project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, wordFor, ROUNDS,
-  blindDrawOutcome, blindDrawGoalLine, blindDrawTally, validateBlindDrawEvent,
+  blindDrawOutcome, blindDrawGoalLine, blindDrawTally, validateBlindDrawEvent, downsampleStroke, MAX_WIRE_POINTS,
 } from '../../src/lib/net/games/blind-draw-room.ts';
 
 let pass = 0, fail = 0;
@@ -191,5 +191,53 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
   check('blind-draw reset re-deals on the same code', a !== again, { a, again });
   check('blind-draw rounds deal distinct words', new Set([0,1,2].map((r) => wordFor(r, roomSeed('ABCD','blind-draw')))).size === 3);
 }
+
+// ---- #18: marker-only shape retries idempotently --------------------------------------
+{
+  const t2 = loopbackTransport();
+  const c2 = await t2.create('blind-draw');
+  const A2 = new RoomClient(t2, c2, 'a', 'dev-a');
+  const B2 = new RoomClient(t2, c2, 'b', 'dev-b');
+  await t2.join(c2, 'a', 'dev-a');
+  await t2.join(c2, 'b', 'dev-b');
+  const pair = setShape(0, heartA);
+  check('#18 drew marker lands alone', (await A2.send(pair[0].type, pair[0].payload)).ok);
+  await B2.catchUp();
+  check('#18 marker-only: copier waits, is not told to copy into a rejection',
+    project(B2.events, 'b').phase === 'waiting', project(B2.events, 'b').phase);
+  const retry = [];
+  for (const x of setShape(0, heartA)) retry.push(await A2.send(x.type, x.payload));
+  check('#18 retry re-sending marker+secret succeeds', retry.every((r) => r.ok), retry);
+  const dup = [];
+  for (const x of setShape(0, heartA)) dup.push(await A2.send(x.type, x.payload));
+  check('#18 identical pair re-sent again (lost ack) still succeeds', dup.every((r) => r.ok), dup);
+  check('#18 a different shape cannot replace the secret',
+    !(await A2.send('secret', { round: 0, stroke: copyB })).ok);
+  await B2.catchUp();
+  check('#18 copier can copy after the retry', project(B2.events, 'b').phase === 'copy');
+}
+
+// ---- #20: downsampled strokes fit the wire ---------------------------------------------
+{
+  const dense = [];
+  for (let i = 0; i < 4096; i++) {
+    const t = i / 4095;
+    dense.push({ x: 0.1 + 0.8 * t, y: 0.5 + 0.35 * Math.sin(t * Math.PI * 6) });
+  }
+  const wire = downsampleStroke(dense);
+  check('#20 downsample caps the point count', wire.length <= MAX_WIRE_POINTS + 4, wire.length);
+  const bytes = JSON.stringify({ round: 0, stroke: wire }).length;
+  check('#20 downsampled payload is far under the 64KB body limit', bytes < 20000, bytes);
+  check('#20 endpoints survive downsampling',
+    wire[0].x === 0.1 && Math.abs(wire[wire.length - 1].x - 0.9) < 1e-9, [wire[0], wire[wire.length - 1]]);
+  const xs = wire.map((pt) => pt.x);
+  const ys = wire.map((pt) => pt.y);
+  check('#20 extent survives downsampling',
+    Math.max(...xs) - Math.min(...xs) > 0.79 && Math.max(...ys) - Math.min(...ys) > 0.69,
+    [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]);
+  const small = downsampleStroke(heartA);
+  check('#20 a small stroke passes through (rounded)', small.length === 3 && small[0].x === 0.5, small);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

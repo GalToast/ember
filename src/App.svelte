@@ -367,7 +367,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // night never looks dead mid-handoff (resume lands on the handoff screen)
     // While gated, `card` mirrors the HELD card — persisting its id would resume
     // straight onto it. Keep the last dealt cardId until SET_SAFEWORD releases.
-    const nextCardId = night.gatedCard ? night.cardId : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
+    // In pass-the-phone the reducer's cardId is truth (#74): at handoff both
+    // the public card (stale) and privateCard (cleared) would regress it to
+    // an earlier card. Keep night.cardId while gated or in PTP.
+    const nextCardId = (night.gatedCard || lifecycle.state.ptp)
+      ? night.cardId
+      : (card?.id ?? lifecycle.state.privateCard?.id ?? null);
     if (nextCardId !== null || !lifecycle.state.ptp) night.cardId = nextCardId;
     night.ptp = lifecycle.state.ptp;
     night.count = count;
@@ -385,11 +390,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const entry = { at: Date.now(), kind, title, counts };
       const next = appendBook(book, entry);
       localStorage.setItem('ember.book', serializeBook(next));
-      noteStorageWrite(true);
+      noteStorageWrite(true, 'ember.book');
     } catch {
       // never throw - book failure cannot break a night; but a lost record
       // entry IS a storage failure, so Privacy's diagnostics must say so.
-      noteStorageWrite(false);
+      noteStorageWrite(false, 'ember.book');
     }
   }
 
@@ -446,13 +451,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       const now = Date.now();
       if (now - lastBackAt < 250) return;
       lastBackAt = now;
-      if (gateCardNow) { stayUnderGate(); return; }
-      if (endArmed) { cancelEndArm(); return; }
-      if (wheelEndArmed) { wheelEndArmed = false; return; }
-      if (wheelPick) { wheelPick = null; return; }
-      if (dockMoreOpen) { dockMoreOpen = false; return; }
-      if (relOpen) { relOpen = false; return; }
-      if (paused) { paused = false; return; }
+      if (closeTopModal(true)) return;
       if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { handleGuardedBack(); return; }
       if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
@@ -477,16 +476,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   /** One-step undo for a swipe: the night + the card that was on screen, restored exactly. */
-  let swipeUndo = $state<{ night: never; card: never; soft: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  let swipeUndo = $state<{ night: never; card: never; soft: boolean; commanding: 'a' | 'b' | null; bannerDismissed: boolean; label: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   function armSwipeUndo(label: string) {
     if (swipeUndo) clearTimeout(swipeUndo.timer);
     swipeUndo = {
       night: $state.snapshot(night) as never,
       card: $state.snapshot(card) as never,
       soft,
+      commanding,
+      bannerDismissed,
       label,
       timer: setTimeout(() => (swipeUndo = null), 3000),
     };
+  }
+  // 100-bug #78: the snapshot is only valid for the swipe it armed on. Any
+  // intervening state-changing move (token spend, retire, soften, release)
+  // invalidates it — undoing across one refunded the token, jumped back two
+  // cards, and left a stale request banner.
+  function clearSwipeUndo() {
+    if (swipeUndo) clearTimeout(swipeUndo.timer);
+    swipeUndo = null;
   }
   function undoSwipe() {
     if (!swipeUndo) return;
@@ -495,6 +504,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     swipeUndo = null;
     // the bar only arms on the play surface, so rebuilding that screen is exact
     screen = 'play';
+    commanding = snap.commanding;
+    bannerDismissed = snap.bannerDismissed;
     dispatch({
       type: 'RESTORE_SWIPE',
       night: snap.night,
@@ -505,7 +516,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   /** Keyboard path for the card (there was none): arrows swipe like a thumb would. */
   function onKey(e: KeyboardEvent) {
-    if (screen !== 'play' || !card || night.gatedCard || paused || dockMoreOpen || relOpen || endArmed || e.repeat) return;
+    if (screen !== 'play' || !card || night.gatedCard || paused || dockMoreOpen || relOpen || endArmed || stagePeek.artStageOpen || e.repeat) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -514,6 +525,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
 
   function spendToken() {
+    clearSwipeUndo();
     // spend the CURRENT player's token: their next card is a request they issue —
     // the draw engine serves it, and the card plays with request framing while skip/soften stay available.
     const who = night.turn;
@@ -527,6 +539,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // ---- release token: one per night, spend or gift (transfer is implicit in gifting) ----
   function spendRelease() {
     if (!night.release || night.release.state !== 'held') return;
+    clearSwipeUndo();
     // RELEASE_SPEND is reducer truth now; App mirrors the result for the celebration read.
     // dispatch() is VOID: it mirrors the reducer's night itself, so read night.release afterwards.
     dispatch({ type: 'RELEASE_SPEND' });
@@ -535,13 +548,20 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   function giftRelease() {
     if (!night.release || night.release.state !== 'held') return;
+    clearSwipeUndo();
     // gifted = the OTHER player now holds it; the reducer decides who
     dispatch({ type: 'RELEASE_GIFT' });
     persistNight();
   }
 
+  function soften() {
+    clearSwipeUndo();
+    dispatch({ type: 'SOFTEN' });
+  }
+
   function retire() {
     if (!card) return;
+    clearSwipeUndo();
     const id = card.id;
     const text = card.text.length > 60 ? card.text.slice(0, 57) + '…' : card.text;
     clearRetiredUndo();
@@ -562,9 +582,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     try {
       const next = fn(parseCounters(localStorage.getItem(COUNTERS_KEY)));
       localStorage.setItem(COUNTERS_KEY, serializeCounters(next));
-      noteStorageWrite(true);
+      noteStorageWrite(true, COUNTERS_KEY);
     } catch { /* counters are a nicety; a night still plays — but the write failure is real storage health */
-      noteStorageWrite(false); }
+      noteStorageWrite(false, COUNTERS_KEY); }
   }
 
   function lookupCard(id: string): Card | null {
@@ -602,6 +622,28 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function closeGamesHub() { screen = gamesFrom === 'play' ? 'play' : 'setup'; }
   function leavePtp() { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }
   let gamesBack: (() => boolean) | null = null;
+  /**
+   * One Back route for every modal layer, topmost first (audit #26): the
+   * native Back handler closed sheet/confirm/gate, but browser popstate
+   * skipped straight to pause/exit, leaving two dialog traps live at once.
+   * Both paths now come through here. `fromNative` only gates the pause
+   * overlay: popstate-Back while paused stays paused (night-end journey),
+   * native Back resumes.
+   */
+  function closeTopModal(fromNative: boolean): boolean {
+    if (gateCardNow) { stayUnderGate(); return true; }
+    if (stagePeek.artStageOpen) {
+      document.querySelector<HTMLDialogElement>('[data-testid="card-art-stage"][open]')?.close();
+      return true;
+    }
+    if (endArmed) { cancelEndArm(); return true; }
+    if (wheelEndArmed) { wheelEndArmed = false; return true; }
+    if (wheelPick) { wheelPick = null; return true; }
+    if (dockMoreOpen) { dockMoreOpen = false; return true; }
+    if (relOpen) { relOpen = false; return true; }
+    if (paused && fromNative) { paused = false; return true; }
+    return false;
+  }
   function handleGuardedBack() {
     const s = screen;
     if (!BACK_GUARDED.has(s)) return;
@@ -616,11 +658,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // Only a real popstate consumes the sentinel. Capacitor backButton calls
     // handleGuardedBack directly, leaving the sentinel armed (no double-count).
     backGuardOn = false;
-    handleGuardedBack();
-    if (BACK_GUARDED.has(screen)) armBackGuard();
+    // Modal layers first (sheet/confirm/gate/art dialog), screen route second.
+    if (!closeTopModal(false)) handleGuardedBack();
+    if (BACK_GUARDED.has(screen) || gateCardNow) armBackGuard();
   }
   $effect(() => {
-    if (BACK_GUARDED.has(screen)) armBackGuard();
+    // The safeword gate can sit over setup/handoff too — arm for it wherever
+    // it appears, or browser Back exits instead of staying under the gate.
+    if (BACK_GUARDED.has(screen) || gateCardNow) armBackGuard();
     window.addEventListener('popstate', onBackGuardPop);
     return () => window.removeEventListener('popstate', onBackGuardPop);
   });
@@ -635,7 +680,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     persisted.custom = restored.custom ?? [];
     names = restored.names;
     lifecycle.state.pendingSeeds = loadSeeds();
-    Object.assign(night, restoredNight);
+    // Optional night fields first (#75): Object.assign over the live night
+    // kept stale gatedCard/seeds/strikeOut/consent whenever the restored
+    // night simply lacked them (delete-all's default night has none), so
+    // deleted state survived in memory and re-persisted.
+    Object.assign(night, {
+      gatedCard: null, gatedFrom: null, seeds: [], strikeOut: [],
+      adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
+      outcomes: undefined, ptp: false, lastType: undefined, typeRun: undefined,
+      awardsDealt: 0, lastAwardCardId: undefined, timeRemaining: undefined,
+      softenNext: false,
+    }, restoredNight);
     mode = restoredNight.mode;
     decks = [...restoredNight.decks];
     safeword = restoredNight.safeword;
@@ -655,6 +710,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     commanding = null;
     lifecycle.state.ptp = false;
     lifecycle.state.privateCard = null;
+    lifecycle.state.gateWord = '';
+    lifecycle.state.gateEndArmed = false;
     releaseUsed = null;
     relOpen = false;
     resumeAvailable = restoredNight.cardId ? restoredNight : null;
@@ -695,7 +752,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   function wheelPromise(): string { return wheelPromiseFor(wheelState?.landedId); }
 
-  function wheelAccept(types?: string[]) {
+  let wheelAccepting = false;
+  async function wheelAccept(types?: string[]) {
+    if (wheelAccepting) return;
     const seg = wheelSegment();
     if (!seg) {
       dispatch({ type: 'WHEEL_EXIT' });
@@ -710,6 +769,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // The moves the reducer cannot see: the softened card, the phone changing
       // hands, the night ending. The night's OWN numbers (the vibe, the decks) are
       // the reducer's - the App only mirrors them.
+      // Deck-switch / double-down rewrite tonight's decks (#23): draw() is
+      // sync over resident decks, so the target decks must load BEFORE the
+      // dispatch or the next draw sees an empty pool and ends the night.
+      // On load failure stay on the landed segment — tapping again retries,
+      // and tonight's decks are untouched.
+      if (seg.move === 'switch-decks' || seg.move === 'double-down') {
+        const nextMode: Mode = seg.move === 'double-down' ? 'heat'
+          : night.mode === 'mixup' ? 'heat' : night.mode === 'heat' ? 'chill' : 'mixup';
+        wheelAccepting = true;
+        try {
+          await loadDecks(decksForMode(nextMode));
+        } catch {
+          wheelAccepting = false;
+          return;
+        }
+        wheelAccepting = false;
+      }
       switch (seg.move) {
         case 'soften-only':
           break;
@@ -964,7 +1040,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
             <button class="cb-close" onclick={() => (bannerDismissed = true)} aria-label="Close">✕</button>
           </div>
         {/if}
-        <button class="btn btn-ghost" onclick={() => dispatch({ type: 'SOFTEN' })} disabled={!card.soften} title="show the softer variant">
+        <button class="btn btn-ghost" onclick={soften} disabled={!card.soften} title="show the softer variant">
           <Icon name="soften" /> <span class="lbl">{soft ? 'Back up' : 'Soften'}</span>
         </button>
         <button class="btn btn-ghost" onclick={skip} disabled={skips <= 0} data-testid="skip" aria-label="Skip">
@@ -1143,12 +1219,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
   />{:else}{@render lazyFallback('wheel')}{/if}
   {#if wheelPick}
-    <div class="wheel-pick" data-testid="wheel-pick">
-      <p>{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
+    <div class="wheel-pick" data-testid="wheel-pick" role="dialog" aria-modal="true" aria-labelledby="wheel-pick-title" use:dialogFocus={{ close: () => (wheelPick = null), initial: '[data-testid="wheel-pick-truth"]', restore: () => { void tick().then(() => document.querySelector<HTMLElement>('[data-testid="wheel-accept"]')?.focus()); } }}>
+      <p id="wheel-pick-title">{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
       <div class="wheel-pick-row">
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['truth']); }} data-testid="wheel-pick-truth">Truth</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['dare']); }} data-testid="wheel-pick-dare">Dare</button>
         <button class="btn" onclick={() => { wheelPick = null; wheelAccept(['challenge']); }} data-testid="wheel-pick-challenge">Challenge</button>
+        <button class="btn btn-ghost" onclick={() => (wheelPick = null)} data-testid="wheel-pick-cancel">Not now</button>
       </div>
     </div>
   {/if}

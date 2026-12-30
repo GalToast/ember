@@ -20,9 +20,10 @@
       const k = 'ember.diag.probe';
       localStorage.setItem(k, '1');
       localStorage.removeItem(k);
+      noteStorageWrite(true, k);
     } catch {
       // Storage-health warning below is the actionable surface; keep counting the failure.
-      noteStorageWrite(false);
+      noteStorageWrite(false, 'ember.diag.probe');
     }
     refreshInventory();
     const onStorage = () => refreshInventory();
@@ -70,7 +71,7 @@
     navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
   }
   // B4 follow-through: a failed secure-flag read is a storage failure like any other.
-  let secure = $state((() => { try { return localStorage.getItem('ember.secure') === '1'; } catch { noteStorageWrite(false); return false; } })());
+  let secure = $state((() => { try { return localStorage.getItem('ember.secure') === '1'; } catch { noteStorageWrite(false, 'ember.secure'); return false; } })());
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
   const nativePrivacy = () => (window as unknown as { EmberPrivacy?: NativePrivacy }).EmberPrivacy;
@@ -80,7 +81,7 @@
     secure = !secure;
     // B4 follow-through: a failed secure-flag write is a storage failure like any
     // other — surface it via storageHealth instead of swallowing it here.
-    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+    try { localStorage.setItem('ember.secure', secure ? '1' : '0'); noteStorageWrite(true, 'ember.secure'); } catch { noteStorageWrite(false, 'ember.secure'); }
   }
 
   /* The privacy promise covers the room store too, not just this phone. When a store is
@@ -230,7 +231,8 @@
         : 'The import failed and your previous data was restored — free up storage, or try a smaller export.';
       return;
     }
-    noteStorageWrite(true);
+    // Verified writes clear only their own keys' failures (#98).
+    for (const key of Object.keys(p.incoming)) noteStorageWrite(true, key);
     secure = localStorage.getItem('ember.secure') === '1';
     themeRecord = loadThemes();
     refreshInventory();
@@ -259,6 +261,10 @@
   }
 
   async function deleteAll() {
+    // 100-bug #8: a staged import (and its pre-delete backup snapshot) must
+    // not survive Delete-all — confirming it afterwards wrote everything
+    // back. Drop it before the first await so it cannot be confirmed mid-delete.
+    pendingImport = null;
     let storeDeleted = 0;
     let storeFailed = 0;
     for (const r of await storeRooms()) {
@@ -273,7 +279,10 @@
       }
     }
     for (const key of Object.keys(localStorage)) {
-      if ((key.startsWith('ember.') || key.startsWith('ember:'))) localStorage.removeItem(key);
+      if ((key.startsWith('ember.') || key.startsWith('ember:'))) {
+        localStorage.removeItem(key);
+        noteStorageWrite(true, key); // deleted keys carry no failure forward
+      }
     }
     refreshInventory();
     themeRecord = loadThemes();

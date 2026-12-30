@@ -96,9 +96,18 @@ Two rules that matter more than the list:
 - `docs/content-tags-draft-merged-20261215.json` is the review draft only — **not** authoritative for
   extreme (gate's extreme deck holds the filled + unioned set; the draft's extreme section is stale).
 
+**Update (2026-12-30, 100-bug audit #4/#5/#6/#100):** penetration tagging completed
+for every verified vaginal/anal-entry card (68 added, incl. the 14 audit-listed);
+`hands-mouth-only` no longer co-occurs with penetration/anal/toys (51 removed — the
+act tags win, strike-out excludes on them); `photos-video` corrected both ways and
+spark is now covered (3 photos-video + 97 explicit `tags: []` reviewed-none, which
+lint-deck-tags counts as covered, distinct from a missing field). Lint guards:
+tag coherence + soften-escalation (penetration in soften absent from parent
+text/tags) in lint-decks, coherence in lint-deck-tags. Ordinary oral stays
+`oral`-only; the two listed face-fuck cards carry `penetration`.
+
 **Still owed:**
-- `soften` rule extension (a soften variant must not carry a tag its parent does not).
-- Optional: a `gentle` / `non-sexual` token for the non-adult decks (vocabulary release, team call).
+- Optional: a `gentle` / `non-sexual` token for the non-adult decks (vocabulary release, team call). Closer remains untagged (advisory).
 
 **Lint:** per-card validation as above. Decks with zero tagged cards are advisory only; partial
 coverage (some cards tagged, some not) fails. Deck-level `tags` behaviour unchanged.

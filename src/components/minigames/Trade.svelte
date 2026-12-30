@@ -12,8 +12,6 @@
     completeDraft,
     commitRank,
     passVeil,
-    sameTop,
-    openNegotiation,
     tick,
     settle,
     playRound,
@@ -48,7 +46,7 @@
   const round = $derived(g.rounds[g.roundIndex] ?? null);
   const picked = $derived(round?.pick ? PROMPTS_BY_ID[round.pick] : null);
 
-  // The negotiation clock. Only runs once talking starts; 250ms is plenty for a 60s countdown.
+  // The negotiation clock runs from the reveal; 250ms is plenty for a 60s countdown.
   $effect(() => {
     if (g.phase !== 'negotiate' || !round?.talking) return;
     const id = setInterval(() => (g = tick(g, 250)), 250);
@@ -143,7 +141,7 @@
     </div>
   {:else if g.phase === 'negotiate' && round}
     <p class="clock" data-testid="trade-clock">{seconds}s</p>
-    <p class="mg-sub">{round.talking ? 'Agree on one before the clock runs out. One of you proposes, the other confirms.' : 'You have both ranked. The clock starts when you start talking.'}</p>
+    <p class="mg-sub">The clock started at the reveal. Agree on one before it runs out — one of you proposes, the other confirms.</p>
 
     <div class="orders">
       <div class="side" data-testid="trade-side-a">
@@ -160,12 +158,6 @@
       </div>
     </div>
 
-    {#if !round.talking}
-      <button class="primary mg-primary" type="button" data-testid="trade-open" onclick={() => (g = openNegotiation(g))}>
-        {sameTop(g) ? 'You picked the same — play it' : `Start talking (${Math.ceil(act.clockMs / 1000)}s)`}
-      </button>
-      {#if sameTop(g)}<p class="mg-hint">Both of you put the same prompt first. Nothing to negotiate.</p>{/if}
-    {:else}
       <p class="mg-hint" data-testid="trade-proposer">{proposer === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} proposes — tap to switch
         <button type="button" class="mv" data-testid="trade-switch" onclick={() => (proposer = proposer === 0 ? 1 : 0)} aria-label="switch proposer">⇄</button></p>
       {#if round.proposal}
@@ -178,7 +170,6 @@
           </button>
         {/each}
       </div>
-    {/if}
   {:else if g.phase === 'play' && picked}
     <div class="panel mg-panel">
       <p class="who mg-who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>

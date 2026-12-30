@@ -124,16 +124,20 @@ const waitCardChange = async (prev, ms = 10000) => {
   check('card 2 does not leak a seed', !(await body(page)).includes(WISH_A));
   { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
 
-  // ---- card 3: A's seed arrives, anonymously ----
+  // ---- card 3 is A's own turn, so A's seed defers (#7: it arrives as the
+  // partner's card, never its author's) and lands on card 4 instead ----
   const card3 = await body(page);
-  check("A's wish arrives as card 3", card3.includes(WISH_A), card3.slice(0, 90));
+  check("A's wish does not land on its author at card 3", !card3.includes(WISH_A), card3.slice(0, 90));
+  { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
+  const card4 = await body(page);
+  check("A's wish arrives as card 4 (partner's card)", card4.includes(WISH_A), card4.slice(0, 90));
   // Anonymity is about the CARD, not the whole screen: the topbar legitimately
   // names both players (request-token counters, whose-turn) and the economy
   // coach sits under it. Scope to the dealt card element — if the card itself
   // ever credits its author, this still fails.
   const dealtCard = await cardText();
   check('the dealt seed does not name its author', dealtCard.includes(WISH_A) && !/Fred|Christen/.test(dealtCard), dealtCard.slice(0, 90));
-  check("B's wish has not leaked by card 3", !card3.includes(WISH_B));
+  check("B's wish has not leaked by card 4", !card4.includes(WISH_B));
 
   // ---- resume: the seed card must survive a reload, not be skipped ----
   await page.reload({ waitUntil: 'networkidle' });
@@ -146,8 +150,8 @@ const waitCardChange = async (prev, ms = 10000) => {
   check('resumed night restores the seed card', afterReload.includes(WISH_A));
   check("B's wish still hidden after resume", !afterReload.includes(WISH_B));
 
-  // ---- card 7: B's seed arrives ----
-  for (let i = 0; i < 4; i++) { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
+  // ---- card 7: B's seed arrives (A's turn) ----
+  for (let i = 0; i < 3; i++) { const prev = await cardText(); await page.getByTestId('next').click(); await waitCardChange(prev); }
   const card7 = await body(page);
   check("B's wish arrives as card 7", card7.includes(WISH_B), card7.slice(0, 90));
 

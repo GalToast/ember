@@ -99,26 +99,74 @@ export function saveSeeds(seeds: Seed[]) {
   try {
     if (seeds.length === 0) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify(seeds));
-    noteStorageWrite(true);
+    noteStorageWrite(true, KEY);
   } catch {
     // private mode — seeds are a nicety, never a blocker, but the failure
     // still belongs on the storage-health surface (top50-v2 #13 slice)
-    noteStorageWrite(false);
+    noteStorageWrite(false, KEY);
   }
 }
 
 export function clearSeeds() {
-  try { localStorage.removeItem(KEY); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+  try { localStorage.removeItem(KEY); noteStorageWrite(true, KEY); } catch { noteStorageWrite(false, KEY); }
 }
 
 /** Card numbers where a seed arrives: early enough to shape the night, late enough
  *  that the couple has warmed up first. Two seeds, two moments, never adjacent. */
 export const SEED_AT = [3, 7];
 
-/** The seed that is due for the card about to be dealt, if any. */
+/**
+ * Seeds due (or overdue) for the card about to be dealt, in planting order.
+ * A seed whose slot was skipped — because dealing it then would have broken
+ * a draw constraint or landed it on its own author (reducer's dealability
+ * check, #7) — stays due on later cards instead of being lost: the slot is
+ * the earliest it may arrive, not the only card it may arrive on. The second
+ * seed's slot is SEED_AT[1] even if the first arrived late.
+ */
+export function dueSeeds(seeds: Seed[] | undefined, nextCardNumber: number): Seed[] {
+  if (!seeds) return [];
+  const planted = seeds.filter((s) => s.at).length;
+  const out: Seed[] = [];
+  let unplanted = 0;
+  for (const s of seeds) {
+    if (s.at) continue;
+    const due = SEED_AT[Math.min(planted + unplanted, SEED_AT.length - 1)];
+    unplanted++;
+    if (nextCardNumber >= due) out.push(s);
+  }
+  return out;
+}
+
+/** The first seed due for the card about to be dealt, if any. */
 export function dueSeed(seeds: Seed[] | undefined, nextCardNumber: number): Seed | undefined {
-  if (!seeds || !SEED_AT.includes(nextCardNumber)) return undefined;
-  return seeds.find((s) => !s.at);
+  return dueSeeds(seeds, nextCardNumber)[0];
+}
+
+/**
+ * Conservative keyword read of a wish against tonight's strike-out tags (#7):
+ * a seed card carries no tags of its own, so without this a wish naming a
+ * struck act dealt straight past the boundary the couple set. Only clear
+ * mentions match — this defers the seed, it never edits the wish.
+ */
+const STRIKE_KEYWORDS: Record<string, RegExp> = {
+  toys: /\b(toys?|vibrators?|dildos?|wands?)\b/i,
+  penetration: /\b(penetrat\w*|inside (you|me))\b/i,
+  oral: /\b(oral|blow ?job|lick\w*|suck\w*)\b/i,
+  anal: /\b(anal|butt|ass)\b/i,
+  'power-play': /\b(power[- ]play|dominant|submissive|obey|commands?)\b/i,
+  watched: /\b(watched|watch me)\b/i,
+  watching: /\b(watching|watch you)\b/i,
+  blindfold: /\bblindfold\w*\b/i,
+  restraint: /\b(restrain\w*|tied? (up|down)|cuffs?|rope)\b/i,
+  'photos-video': /\b(photos?|videos?|camera|film\w*)\b/i,
+  'outside-bedroom': /\b(outside|public|kitchen|shower)\b/i,
+  'dirty-talk': /\b(dirty talk|talk dirty)\b/i,
+  'role-play': /\b(role[- ]?play\w*|pretend)\b/i,
+  'teasing-denial': /\b(teas\w*|denial|edg\w*)\b/i,
+};
+export function seedStruck(seed: Seed, strikeOut: string[] | undefined): boolean {
+  if (!strikeOut?.length) return false;
+  return strikeOut.some((tag) => STRIKE_KEYWORDS[tag]?.test(seed.wish));
 }
 
 /**

@@ -10,12 +10,14 @@ check('other params do not interfere', roomFromUrl('?nodemo&room=WXYZ&staticDev=
 check('no code means null', roomFromUrl('?nodemo=1') === null);
 check('empty means null', roomFromUrl('') === null);
 check('a short code is refused rather than half-opened', roomFromUrl('?room=AB') === null);
-check('a long code is truncated to four, not refused', roomFromUrl('?room=ABCDEF') === 'ABCD');
-check('punctuation is stripped', roomFromUrl('?room=AB-CD') === 'ABCD');
-// Any four letters/digits is a valid SHAPE; whether the room exists is the store's question, not the parser's.
-// What must never survive is markup or punctuation.
-const hostile = roomFromUrl('?room=<script>');
-check('a hostile value is reduced to harmless alphanumerics', /^[A-Z0-9]{4}$/.test(hostile || ''), hostile);
+// Reject, never truncate/strip (audit #67): ABCDE used to open ABCD and
+// xxABCD opened XXAB — a different couple's room, silently.
+check('a long code is refused, not truncated into another room', roomFromUrl('?room=ABCDE') === null);
+check('a prefixed code is refused, not stripped into another room', roomFromUrl('?room=xxABCD') === null);
+check('punctuation is refused, not stripped', roomFromUrl('?room=AB-CD') === null);
+check('confusable letters outside the alphabet are refused', roomFromUrl('?room=IO01') === null);
+check('a hostile value is refused outright', roomFromUrl('?room=<script>') === null);
+check('digits from the alphabet are accepted', roomFromUrl('?room=AB23') === 'AB23');
 check('a leading ? is optional', roomFromUrl('room=ABCD') === 'ABCD');
 check('the url builder round-trips', roomFromUrl(new URL(roomUrl('abcd', 'https://x.test/app')).search) === 'ABCD');
 check('the url builder keeps the base', roomUrl('ABCD', 'https://x.test/app').startsWith('https://x.test/app?'));

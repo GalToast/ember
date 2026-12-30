@@ -1224,6 +1224,22 @@ export function tapLife(state: LifeState, player: LifePlayer, option: 0 | 1): Li
  * consequences at half weight and adds friction; silence costs more than disagreeing, because a life
  * where nobody decides is a life that happens to you.
  */
+/**
+ * The mortality roll for one age: a strong hash of (seed, age), so each
+ * age's hazard is INDEPENDENT. The old roll — (seed*C + age*40503) % 1000 —
+ * moved by a near-constant step per age, so the four hazards were perfectly
+ * nested: cumulative death was 24% (just the final risk) instead of the
+ * independent 1-(0.94*0.88*0.82*0.76) = 48%, and surviving to 78 made death
+ * at 84 a near-certainty for whole seed classes. Splitmix32 finaliser.
+ */
+export function mortalityRoll(seed: number, age: number): number {
+  let h = (Math.floor(seed) * 2654435761 + Math.floor(age) * 40503) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
+
 export function resolveChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'decide' || !state.current) return state;
   const ev = state.current;
@@ -1334,7 +1350,7 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
   // J-curve: no risk before 66, then rising. The seed makes it repeatable, never random per render.
   if (nextAge >= 66) {
     const risk = (nextAge - 60) / 100; // 0.06 at 66 -> 0.24 at 84
-    const roll = ((seed * 2654435761 + nextAge * 40503) >>> 0) % 1000 / 1000;
+    const roll = mortalityRoll(seed, nextAge);
     if (roll < risk) {
       return {
         ...state,

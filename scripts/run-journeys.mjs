@@ -5,6 +5,7 @@
  *   node scripts/run-journeys.mjs --only=matrix      suites whose filename contains "matrix"
  *   node scripts/run-journeys.mjs --list             print the selection and exit (no browser)
  *   node scripts/run-journeys.mjs --list --only=a11y
+ *   node scripts/run-journeys.mjs --shard=1/4        deterministic 1-of-4 slice (CI matrix)
  *   node scripts/run-journeys.mjs --check            orphan guard: journey suites on disk == docs/counts-registry.json tests.journey (no browser)
  *
  * `--only` exists because a full pass is ~4 minutes and debugging one suite meant paying for all 19.
@@ -34,6 +35,23 @@ const laneArg = args.find((a) => a.startsWith('--lane='));
 const laneSpacedIdx = args.indexOf('--lane');
 // 2026-12-18 (pi-main): also accept the spaced form `--lane fast` - it silently did nothing before.
 const lane = laneArg ? laneArg.slice('--lane='.length) : (laneSpacedIdx >= 0 && args[laneSpacedIdx + 1] ? args[laneSpacedIdx + 1] : 'all');
+
+// --shard=N/M (CI matrix): deterministic index slice over the sorted suite
+// list; the M shards partition the selection (union == all, no overlap).
+// Before this, the flag was silently ignored and every shard ran everything.
+const shardArg = args.find((a) => a.startsWith('--shard='));
+const shardSpacedIdx = args.indexOf('--shard');
+const shardRaw = shardArg ? shardArg.slice('--shard='.length)
+  : (shardSpacedIdx >= 0 ? args[shardSpacedIdx + 1] : null);
+let shard = null;
+if (shardRaw !== null && shardRaw !== undefined) {
+  const m = /^(\d+)\/(\d+)$/.exec(shardRaw);
+  if (!m || Number(m[2]) < 1 || Number(m[1]) < 1 || Number(m[1]) > Number(m[2])) {
+    console.error(`invalid --shard=${shardRaw} (expected N/M with 1 <= N <= M)`);
+    process.exit(2);
+  }
+  shard = { n: Number(m[1]), m: Number(m[2]) };
+}
 
 const all = readdirSync('tests')
   .filter((f) => f.endsWith('.journey.mjs'))
@@ -165,6 +183,15 @@ if (only && !laneFilteredFiles.some((f) => f.includes(only))) {
 // Replace files with lane-filtered version
 files = laneFilteredFiles;
 
+// Shard slice last, over the final selection order.
+if (shard) {
+  files = files.filter((_, i) => i % shard.m === shard.n - 1);
+  if (files.length === 0) {
+    console.error(`--shard=${shard.n}/${shard.m} selects no suites`);
+    process.exit(2);
+  }
+}
+
 // A green suite is a claim about a commit. Print the anchor with the result, so the next lane does not have to
 // work out which tree "ALL ... PASS" referred to — three times on 2026-11-30 a claim was read against a head it
 // had already left behind.
@@ -244,7 +271,7 @@ if (!listOnly && !args.includes('--allow-stale')) {
 if (listOnly) {
   console.log(anchor);
   for (const f of files) console.log(f);
-  console.log(`${files.length} of ${all.length} suite(s) selected${only ? ` (--only=${only})` : ''}`);
+  console.log(`${files.length} of ${all.length} suite(s) selected${only ? ` (--only=${only})` : ''}${shard ? ` (--shard=${shard.n}/${shard.m})` : ''}`);
   process.exit(0);
 }
 

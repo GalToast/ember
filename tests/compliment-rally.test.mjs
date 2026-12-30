@@ -10,6 +10,7 @@ import {
   initRally,
   beginRally,
   addCompliment,
+  complimentRefusal,
   confirmPass,
   rateCompliment,
   tick,
@@ -290,6 +291,20 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
     h = rateCompliment(confirmPass(h), heat);
   }
   check('honest varied lines still reach the goal', h.score === RALLY_GOAL && h.outcome === 'won', h.score);
+}
+
+// ---- regression: stopword-only lines farm nothing (#41) ----
+{
+  let s = beginRally(initRally());
+  for (const line of ['you are so', 'you are very', 'you are really', 'you are just', 'you are so very']) {
+    const next = addCompliment(s, line, 2);
+    check(`stopword-only line refused: "${line}"`, next === s && complimentRefusal(line) !== null);
+    s = next;
+  }
+  check('stopword farming scores zero', s.score === 0 && s.compliments.length === 0, s.score);
+  check('a refused line names its reason (#84)', /filler|detail/.test(complimentRefusal('good good good') ?? ''));
+  const honest = addCompliment(s, 'your laugh undoes my worst days', 2);
+  check('an honest line with real content is accepted', honest !== s && honest.mode === 'pass');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -203,7 +203,25 @@ async function main() {
   ok('failed write flags storageHealth', get(g.storageHealth).failed === true);
   globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   g.save({ names, nights, retired: [] });
-  ok('successful write clears storageHealth', get(g.storageHealth).failed === false);
+  // 100-bug #98: ember.v1 recovering must not clear ember.night's failure.
+  ok('#98 unrelated success does not clear night failure', get(g.storageHealth).failed === true
+    && get(g.storageHealth).keys.includes('ember.night'), JSON.stringify(get(g.storageHealth)));
+  g.saveNight(live);
+  // ember.seen.v1 failed earlier (no storage at first draw) and has not
+  // succeeded since — keyed health correctly keeps flagging it (#98).
+  ok('#98 only the still-failing key remains', JSON.stringify(get(g.storageHealth).keys) === '["ember.seen.v1"]',
+    JSON.stringify(get(g.storageHealth)));
+  g.noteStorageWrite(true, 'ember.seen.v1');
+  ok('successful write clears storageHealth', get(g.storageHealth).failed === false, JSON.stringify(get(g.storageHealth)));
+  // 100-bug #33: saveCustom reports whether the write landed.
+  ok('#33 saveCustom returns true on landed write', g.saveCustom([]) === true);
+  globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error('quota'); }, removeItem: () => {} };
+  ok('#33 saveCustom returns false on quota', g.saveCustom([]) === false);
+  globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  g.saveCustom([]);
+  // 100-bug #93: Infinity theme counts must not NaN the draw weight.
+  const w = g.themeWeight({ category: 'money' }, { money: { split: Infinity, agreed: Infinity } });
+  ok('#93 themeWeight finite for Infinity counts', Number.isFinite(w) && w === 1, String(w));
   g.noteStorageWrite(false);
   ok('noteStorageWrite(false) flags failed', get(g.storageHealth).failed === true);
   g.noteStorageWrite(true);

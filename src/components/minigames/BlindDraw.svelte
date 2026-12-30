@@ -45,6 +45,7 @@
   let round: Round = $state(initRound(rollSeed()));
   let draft: Stroke = $state([]);
   let drawing = $state(false);
+  let activePointer: number | null = null;
   // STROKE LOCK (redesign 2026-12-30): one stroke per hand, and lifting locks it. Without this every
   // pointer-down reset the draft, so B could scout the warmth field with throwaway probe strokes and
   // then draw the real copy already knowing where A's line sat. Now the probe IS the copy. A bare tap
@@ -93,13 +94,14 @@
     if (locked || drawing) return;
     const el = ev.currentTarget as SVGSVGElement;
     el.setPointerCapture(ev.pointerId);
+    activePointer = ev.pointerId;
     drawing = true;
     draft = [];
     draft = addPoint(draft, pointFrom(el, ev));
   };
 
   const move = (ev: PointerEvent) => {
-    if (!drawing) return;
+    if (!drawing || ev.pointerId !== activePointer) return;
     const el = ev.currentTarget as SVGSVGElement;
     const p = pointFrom(el, ev);
     draft = addPoint(draft, p);
@@ -112,7 +114,10 @@
   // shape does not lock and may be redrawn bigger (submitDraw rejects it).
   const liftLocks = () => draft.length >= 2 && (round.phase === 'copy' || isValidStroke(draft));
 
-  const up = () => {
+  const up = (ev?: PointerEvent) => {
+    // A second finger lifting must not lock the first finger's stroke.
+    if (ev && ev.pointerId !== activePointer) return;
+    activePointer = null;
     drawing = false;
     warmth = 0;
     if (liftLocks()) locked = true;
@@ -151,11 +156,15 @@
     round = submitDraw(round, draft);
     draft = [];
     locked = false;
+    penDown = false;
+    keyboardActive = false;
   };
   const doneCopy = () => {
     round = submitCopy(round, draft);
     draft = [];
     locked = false;
+    penDown = false;
+    keyboardActive = false;
   };
 
   // the glimpse clock lives in the reducer; this only feeds it, so a flash can be tested without a browser
@@ -201,11 +210,12 @@
     <p class="mg-hint">One stroke, big enough to copy. Lift your finger and it locks.</p>
     <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -- keyboard pen: focus + arrows are the point (#31) -->
     <svg
       class="canvas"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      data-testid="blind-draw-canvas" data-locked={locked} role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
+      data-testid="blind-draw-canvas" data-locked={locked} role="application" tabindex="0" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
       onpointerdown={down}
       onpointermove={move}
       onpointerup={up}
@@ -242,11 +252,12 @@
     <div class="canvas-wrap">
       <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -- keyboard pen: focus + arrows are the point (#31) -->
       <svg
         class="canvas copy"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        data-testid="blind-draw-canvas" data-locked={locked} role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
+        data-testid="blind-draw-canvas" data-locked={locked} role="application" tabindex="0" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
         onpointerdown={down}
         onpointermove={move}
         onpointerup={up}
@@ -333,6 +344,7 @@
 
   .kpen { fill: none; stroke: var(--ember-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .canvas { flex: 1; min-height: 240px; width: 100%; border-radius: 16px; border: 1px solid var(--hairline); background: var(--panel-tint); touch-action: none; }
+  .canvas:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 3px; }
   .canvas.copy { border-color: var(--glow-warm); }
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .ink.theirs { stroke: var(--ink-theirs); stroke-dasharray: 3 2; }

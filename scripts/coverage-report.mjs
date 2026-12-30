@@ -20,7 +20,7 @@
 import { readdirSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DIR = path.join(ROOT, 'coverage/unit');
@@ -102,8 +102,8 @@ export function summarize(merged) {
     const rel = urlToRel(url);
     if (!rel || !rel.startsWith('src/')) continue;
     const { covered, seen } = v;
-    const pct = seen.size ? Math.round((1000 * covered.size) / seen.size) / 10 : 100;
-    const blockPct = v.blocksSeen ? Math.round((1000 * v.blocksCovered) / v.blocksSeen) / 10 : 100;
+    const pct = seen.size ? Math.round((1000 * covered.size) / seen.size) / 10 : 0;
+    const blockPct = v.blocksSeen ? Math.round((1000 * v.blocksCovered) / v.blocksSeen) / 10 : 0;
     rows.push({ file: rel, covered: covered.size, seen: seen.size, pct, blocksCovered: v.blocksCovered ?? 0, blocksSeen: v.blocksSeen ?? 0, blockPct });
     totCovered += covered.size;
     totSeen += seen.size;
@@ -113,8 +113,8 @@ export function summarize(merged) {
   rows.sort((a, b) => a.blockPct - b.blockPct || b.blocksSeen - a.blocksSeen);
   return {
     rows,
-    totalPct: totSeen ? Math.round((1000 * totCovered) / totSeen) / 10 : 100,
-    blockPct: totBlocksSeen ? Math.round((1000 * totBlocksCovered) / totBlocksSeen) / 10 : 100,
+    totalPct: totSeen ? Math.round((1000 * totCovered) / totSeen) / 10 : 0,
+    blockPct: totBlocksSeen ? Math.round((1000 * totBlocksCovered) / totBlocksSeen) / 10 : 0,
     totCovered, totSeen, totBlocksCovered, totBlocksSeen,
   };
 }
@@ -125,11 +125,21 @@ export function loadBaseline(p = BASELINE_PATH) {
 }
 
 /** Floor check on BLOCK coverage (the honest metric): returns failure strings. */
-export function checkFloor(blockPct, baseline) {
-  if (!baseline || typeof baseline.floorPct !== 'number') return [];
-  return blockPct < baseline.floorPct
-    ? [`block coverage regressed: ${blockPct}% < baseline floor ${baseline.floorPct}% (raise the floor in scripts/coverage-baseline.json only by landing MORE coverage, never by lowering it)`]
-    : [];
+export function checkFloor(blockPct, baseline, { blocksSeen = null, darkCount = null } = {}) {
+  const fails = [];
+  if (blocksSeen === 0) {
+    fails.push('no src/** coverage data at all (empty coverage map) — refusing to report a floor pass on zero evidence');
+  }
+  if (baseline && typeof baseline.floorPct === 'number' && blocksSeen !== 0 && blockPct < baseline.floorPct) {
+    fails.push(`block coverage regressed: ${blockPct}% < baseline floor ${baseline.floorPct}% (raise the floor in scripts/coverage-baseline.json only by landing MORE coverage, never by lowering it)`);
+  }
+  // Dark files (never loaded by any unit suite) are excluded from the block
+  // denominator, so the % can rise while whole files go dark. Ratchet their
+  // count when the baseline records one (--write-baseline records it).
+  if (baseline && typeof baseline.darkCount === 'number' && darkCount !== null && darkCount > baseline.darkCount) {
+    fails.push(`dark src files increased: ${darkCount} > baseline ${baseline.darkCount} (files no unit suite loads are outside the coverage denominator)`);
+  }
+  return fails;
 }
 
 export function srcFilesOnDisk(root = ROOT) {
@@ -146,12 +156,11 @@ export function srcFilesOnDisk(root = ROOT) {
   return out.sort();
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const args = process.argv.slice(2);
+  let unitRunFailed = false;
   const dirArg = args.indexOf('--dir');
   const dir = dirArg >= 0 ? path.resolve(ROOT, args[dirArg + 1]) : DEFAULT_DIR;
 
@@ -164,7 +173,8 @@ if (isMain) {
       env: { ...process.env, NODE_V8_COVERAGE: dir },
     });
     if (run.status !== 0) {
-      console.error(`unit run failed (exit ${run.status}) — reporting partial coverage anyway`);
+      console.error(`unit run failed (exit ${run.status}) — coverage from a failing suite cannot pass the floor`);
+      unitRunFailed = true;
     }
   }
 
@@ -190,15 +200,25 @@ if (isMain) {
     for (const f of dark) console.log(`  ${f}`);
   }
 
+  if (rows.length === 0 || totBlocksSeen === 0) {
+    console.error('FAIL no src/** coverage data (empty coverage map) — a floor pass on zero evidence is a lie; run with --run');
+    process.exit(1);
+  }
   const baseline = loadBaseline();
   if (args.includes('--write-baseline')) {
+    if (unitRunFailed) {
+      console.error('refusing to write a coverage baseline from a failing unit run');
+      process.exit(1);
+    }
     const prev = baseline?.floorPct ?? 0;
     const floor = Math.max(prev, blockPct);
-    writeFileSync(BASELINE_PATH, `${JSON.stringify({ floorPct: floor, note: 'Raise only, never lower. BLOCK coverage of src/** seen blocks, measured by scripts/coverage-report.mjs --run (unit suites). Line % is context only (V8 function ranges inflate it).' }, null, 2)}\n`);
-    console.log(`\nbaseline written: floorPct=${floor}% (was ${prev}%)`);
+    const darkCap = Math.min(baseline?.darkCount ?? dark.length, dark.length);
+    writeFileSync(BASELINE_PATH, `${JSON.stringify({ floorPct: floor, darkCount: darkCap, note: 'Raise floorPct only, never lower; darkCount only down. BLOCK coverage of src/** seen blocks, measured by scripts/coverage-report.mjs --run (unit suites). Line % is context only (V8 function ranges inflate it).' }, null, 2)}\n`);
+    console.log(`\nbaseline written: floorPct=${floor}% (was ${prev}%), darkCount=${darkCap}`);
     process.exit(0);
   }
-  const fails = checkFloor(blockPct, baseline);
+  const fails = checkFloor(blockPct, baseline, { blocksSeen: totBlocksSeen, darkCount: dark.length });
+  if (unitRunFailed) fails.push('unit suite failed during --run; partial coverage cannot pass');
   for (const f of fails) console.error(`FAIL ${f}`);
   process.exit(fails.length ? 1 : 0);
 }

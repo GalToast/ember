@@ -260,8 +260,12 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     }
 
     for (const s of ['a', 'b'] as Seat[]) {
-      const tapped = s === 'a' ? tapA !== null : tapB !== null;
-      const otherTapped = s === 'a' ? tapB !== null : tapA !== null;
+      // Presence means a REVEALED tap. A commitment whose reveal is withheld
+      // past the grace scores as silence — counting it as present let a seat
+      // tap-never-reveal forever, evading abandon while burning the partner's
+      // threads one silence at a time. Withholding is absence.
+      const tapped = s === 'a' ? Boolean(tapA?.revealed) : Boolean(tapB?.revealed);
+      const otherTapped = s === 'a' ? Boolean(tapB?.revealed) : Boolean(tapA?.revealed);
       if (tapped) {
         missStreak[s] = 0;
         otherTappedDuring[s] = false;

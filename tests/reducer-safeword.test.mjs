@@ -116,9 +116,12 @@ async function main() {
   // START_NIGHT pre-increments count (1->2 with this fixture's count=1); the hold keeps it, release does not re-count.
   eq('START_NIGHT hold keeps caller count', started.night.count, 2);
 
-  // END from the gate un-counts the never-dealt card.
+  // END from the gate un-counts the never-dealt card; the warm landing that
+  // replaces it counts itself (#71), so the tally is the held slot again —
+  // one shown landing card, zero phantom held cards.
   const ended = reducer(held, { type: 'END' });
-  eq('END from gate un-counts the held card', ended.night.count, 1);
+  eq('END from gate: landing inherits the held count slot', ended.night.count, 2);
+  ok('END from gate lands warm', ended.screen.type === 'play' && ended.screen.landing === true);
   eq('END from gate clears the hold', ended.night.gatedCard, null);
 
   // Stay-under escape: from a held card, ceiling drops to 6 and the next deal is <=6.
@@ -157,7 +160,7 @@ async function main() {
     }
   }
   // Extreme-only stay-under: pool empty at ceiling 6, so the warm landing card
-  // deals instead (drawWarmLanding ignores the ceiling) and inherits the held
+  // deals instead (landing pool is level<=2, under the lowered ceiling) and inherits the held
   // card's count slot — no phantom count, no celebration needed.
   {
     const s = makeState();
@@ -223,9 +226,10 @@ async function main() {
     ok('PTP gate release deals privately', releasedPtp.screen.type === 'private', releasedPtp.screen.type);
     eq('PTP gate release counts the first deal', releasedPtp.night.count, 1);
     eq('PTP gate release card becomes cardId', releasedPtp.night.cardId, gated.night.gatedCard.id);
-    // Ending from a PTP hold un-counts nothing: the hold was never counted.
+    // Ending from a PTP hold un-counts nothing (the hold was never counted);
+    // the warm landing counts itself (#71).
     const endedPtp = reducer(gated, { type: 'END' });
-    eq('END from PTP gate does not un-count', endedPtp.night.count, 0);
+    eq('END from PTP gate counts only the landing', endedPtp.night.count, 1);
   }
 
   // Source-level: the gate is wired where the UI can reach it.

@@ -135,7 +135,7 @@ export interface Round {
   outcome: Outcome | null;
   /** ms left on the negotiation clock, once it starts */
   msLeft: number;
-  /** the clock only runs once the pair tap Start talking */
+  /** the clock runs from the reveal (second lock); talking is set then */
   talking: boolean;
   /** a proposed settlement awaiting the OTHER seat's confirmation */
   proposal: { id: PromptId; by: 0 | 1 } | null;
@@ -246,7 +246,18 @@ export function commitRank(state: TradeState): TradeState {
     rounds[complete.roundIndex] = { ...round, a: complete.draft };
     return { ...complete, phase: 'veil', rounds, draft: [] };
   }
-  rounds[complete.roundIndex] = { ...round, b: complete.draft };
+  const committed = { ...round, b: complete.draft };
+  // The clock starts AT THE REVEAL. Rankings used to be shown with the clock
+  // stopped until someone pressed "Start talking", so the pair negotiated
+  // untimed and settled in a second — expiry never bit. Now the second lock
+  // opens the negotiation already talking; a shared top settles free on the
+  // spot, before any order is shown.
+  if (committed.a?.length && committed.a[0] === committed.b[0]) {
+    const pick = committed.a[0];
+    rounds[complete.roundIndex] = { ...committed, pick, outcome: 'free', scored: settledPoints(committed, pick) };
+    return { ...complete, phase: 'play', rounds, draft: [] };
+  }
+  rounds[complete.roundIndex] = { ...committed, talking: true };
   return { ...complete, phase: 'negotiate', rounds, draft: [] };
 }
 
@@ -261,6 +272,8 @@ export function sameTop(state: TradeState): boolean {
   return !!r?.a?.length && !!r?.b?.length && r.a[0] === r.b[0];
 }
 
+/** Legacy entry: negotiation now opens (clock running, or free-settled) inside
+ * commitRank. Kept idempotent for callers that still tap through. */
 export function openNegotiation(state: TradeState): TradeState {
   if (state.phase !== 'negotiate') return state;
   if (sameTop(state)) {
@@ -275,7 +288,7 @@ export function openNegotiation(state: TradeState): TradeState {
   return { ...state, rounds };
 }
 
-/** Advance the negotiation clock. It does not run until the pair start talking. At zero the round expires and the fallback prompt plays. */
+/** Advance the negotiation clock, which starts at the reveal. At zero the round expires and the fallback prompt plays. */
 export function tick(state: TradeState, dtMs: number): TradeState {
   if (state.phase !== 'negotiate') return state;
   const round = state.rounds[state.roundIndex];

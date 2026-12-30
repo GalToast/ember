@@ -13,10 +13,10 @@
 import type { Card, DeckId } from './schema';
 import { NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
 export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
-import { dueSeed, seedToCard } from './seeds';
+import { dueSeeds, seedToCard, seedStruck, type Seed } from './seeds';
 import { makeRound, ANCHOR_ID } from './closer';
 import { firstNightDrawOpts, isFirstNight } from './first-night';
 import { WHEEL_SEGMENTS, eligibleSegments, pickSegment } from './wheel';
@@ -56,14 +56,44 @@ function wheelDrawOpts(
   };
 }
 
+/**
+ * May this seed deal as the next card? (#7) A seed is a dealt card, so every
+ * constraint a draw obeys binds it: the ceiling (seed cards are level 2),
+ * strike-outs named in the wish, retirement/seen, and the wheel/first-night
+ * opts asking for a specific kind/deck/level. And it arrives as the
+ * PARTNER's card — never its author's. A seed that cannot deal now stays
+ * due (dueSeeds) and a normal card deals instead; it is deferred, not lost,
+ * and never dealt past a boundary to keep its slot.
+ */
+function seedDealable(
+  seed: Seed,
+  state: State,
+  nextCardNumber: number,
+  recipient: 'a' | 'b',
+  opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] },
+): boolean {
+  const seeded = seedToCard(seed, nextCardNumber);
+  if (seed.who === recipient) return false;
+  if (seeded.level > (state.night.heatCeiling ?? DEFAULT_HEAT_CEILING)) return false;
+  if (seedStruck(seed, state.night.strikeOut)) return false;
+  if (state.persisted.retired.includes(seeded.id)) return false;
+  if (state.night.seen.includes(seeded.id)) return false;
+  if (opts?.types?.length && !opts.types.includes(seeded.type)) return false;
+  if (opts?.minLevel !== undefined && seeded.level < opts.minLevel) return false;
+  if (opts?.decks && !opts.decks.includes(seeded.deck)) return false;
+  return true;
+}
+
 function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[] }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
-  // On its card number a seed REPLACES the normal draw. It is dealt in the same
-  // shape as any other card and carries no author badge — the finale names the
-  // author, which is the whole point. Placed before draw() so a seed can never be
-  // starved by deck exhaustion or the heat ceiling.
+  // On/after its card number a seed REPLACES the normal draw — when it may
+  // deal (seedDealable). It is dealt in the same shape as any other card and
+  // carries no author badge — the finale names the author, which is the
+  // whole point. The recipient of this deal is the current turn holder
+  // (the flip below hands the NEXT card to the other player).
   const nextCardNumber = state.night.drawIndex + 1;
-  const seed = dueSeed(state.night.seeds, nextCardNumber);
+  const seed = dueSeeds(state.night.seeds, nextCardNumber)
+    .find((s) => seedDealable(s, state, nextCardNumber, state.night.turn, opts));
   if (seed) {
     const seeded = seedToCard(seed, nextCardNumber);
     const seeds = (state.night.seeds ?? []).map((s) =>
@@ -76,11 +106,12 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       seen: [...state.night.seen, seeded.id],
       cardId: seeded.id,
       turn: state.night.turn === 'a' ? 'b' : 'a',
-      lastType: seeded.type,
-      typeRun: state.night.lastType === seeded.type ? (state.night.typeRun ?? 0) + 1 : 1,
       softenNext: false,
       timeRemaining: (state.night.softenNext ?? false) ? undefined : seeded.timebox,
+      loveCounts: { ...state.night.loveCounts },
     };
+    trackLove(night, seeded); // owns lastType/typeRun (#76)
+    markSeen(seeded.id);
     return { ...state, screen: playScreen(seeded, state.night.softenNext ?? false, false), night };
   }
 
@@ -107,7 +138,12 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       { minLevel: opts.minLevel, boost: opts.boost },
     );
   }
-  if (!c) return endNight(state);
+  if (!c) {
+    // Exhaustion (#72): the caller pre-counted a card that was never dealt.
+    // Un-count it before the landing/celebration so the finale never logs a
+    // phantom card (the landing, if one deals, counts itself in endNight).
+    return endNight({ ...state, night: { ...state.night, count: Math.max(0, state.night.count - 1) } });
+  }
 
   // SAFEWORD GATE (P0): a level>=7 card cannot deal until the couple has set a
   // safeword. The drawn card is HELD in night.gatedCard — seen/drawIndex/turn/
@@ -129,11 +165,11 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     seen: [...state.night.seen, c.id],
     cardId: c.id,
     turn: state.night.turn === 'a' ? 'b' : 'a',
-    lastType: c.type,
-    typeRun: state.night.lastType === c.type ? (state.night.typeRun ?? 0) + 1 : 1,
     softenNext: false,
     timeRemaining: (state.night.softenNext ?? false) ? undefined : c.timebox,
-    // trackLove mutates the night it is given — copy the nested map so the input state stays pure
+    // trackLove mutates the night it is given — copy the nested map so the input state stays pure.
+    // It also owns lastType/typeRun: setting them here too double-counted the
+    // run (#76), so the pacing cap banned 2-in-a-row instead of 3.
     loveCounts: { ...state.night.loveCounts },
   };
   trackLove(night, c);
@@ -152,7 +188,9 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
  */
 function dealPrivateCard(state: State): State {
   const nextCardNumber = state.night.drawIndex + 1;
-  const seed = dueSeed(state.night.seeds, nextCardNumber);
+  // Same dealability as the public path (#7): recipient is the turn holder.
+  const seed = dueSeeds(state.night.seeds, nextCardNumber)
+    .find((sd) => seedDealable(sd, state, nextCardNumber, state.night.turn));
   const seeded = seed ? seedToCard(seed, nextCardNumber) : null;
   const seeds = seeded
     ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
@@ -174,6 +212,7 @@ function dealPrivateCard(state: State): State {
   const night: NightState = {
     ...state.night,
     seeds,
+    ptp: true,
     count: state.night.count + 1,
     drawIndex: nextCardNumber,
     seen: [...state.night.seen, c.id],
@@ -182,6 +221,7 @@ function dealPrivateCard(state: State): State {
     loveCounts: { ...state.night.loveCounts },
   };
   trackLove(night, c);
+  if (seeded) markSeen(c.id);
   return { ...state, night, screen: { type: 'private', card: c, turn: state.night.turn } };
 }
 
@@ -212,8 +252,8 @@ function finishNight(state: State): State {
     mode: state.night.mode,
     loves: finalLoves,
     tokensSpent: {
-      a: 3 - (finalTokens.a ?? 0),
-      b: 3 - (finalTokens.b ?? 0),
+      a: Math.max(0, 3 - (finalTokens.a ?? 0)),
+      b: Math.max(0, 3 - (finalTokens.b ?? 0)),
     },
     outcomesTop,
     keeper: state.night.keeper ?? null,
@@ -240,7 +280,7 @@ function endNight(state: State): State {
   if (state.screen.type === 'closer' && state.screen.closing) return finishNight(state);
   // Warm landing: one final gentle card before the celebration (peak-end rule)
   if (!state.night.landing) {
-    const w = drawWarmLanding(state.night.decks, state.persisted.retired);
+    const w = drawWarmLanding(state.night.decks, state.persisted.retired, state.night);
     if (w) {
       // UI audit 2026-12-10 #4: the landing state's dock offered ONLY "End the night warm", while
       // swipe/NEXT silently kept the night going — an escape the UI hid and a dock that understated
@@ -256,7 +296,25 @@ function endNight(state: State): State {
         w,
         state.persisted.custom ?? [],
       );
-      return { ...state, screen: playScreen(w, false, true, Boolean(probe)), night: { ...state.night, landing: true } };
+      // The landing is a dealt card and gets a dealt card's bookkeeping
+      // (#71): seen (keeper pick can name it), count, drawIndex, cardId
+      // (resume lands on it), turn, love/type tracking. Without it the
+      // finale under-counted and the keeper pick silently no-opped.
+      const night: NightState = {
+        ...state.night,
+        landing: true,
+        ptp: false,
+        count: state.night.count + 1,
+        drawIndex: state.night.drawIndex + 1,
+        seen: state.night.seen.includes(w.id) ? state.night.seen : [...state.night.seen, w.id],
+        cardId: w.id,
+        turn: state.night.turn === 'a' ? 'b' : 'a',
+        softenNext: false,
+        timeRemaining: w.timebox,
+        loveCounts: { ...state.night.loveCounts },
+      };
+      trackLove(night, w);
+      return { ...state, screen: playScreen(w, false, true, Boolean(probe)), night };
     }
   }
 
@@ -310,7 +368,9 @@ export function reducer(state: State, event: Event): State {
       // callers keep the legacy count+1/advance behavior; silent resets without
       // dealing. Reset and the first deal are one atomic transition.
       const hasFreshPayload = event.mode !== undefined || event.decks !== undefined ||
-        event.seeds !== undefined || event.seen !== undefined;
+        event.seeds !== undefined || event.seen !== undefined ||
+        event.heatCeiling !== undefined || event.adultConsent !== undefined ||
+        event.safeword !== undefined || event.strikeOut !== undefined;
       let next = state;
       if (event.silent || hasFreshPayload) {
         next = {
@@ -335,19 +395,25 @@ export function reducer(state: State, event: Event): State {
             lastType: undefined,
             typeRun: undefined,
             gatedFrom: null,
-            mode: event.mode ?? state.night.mode,
-            decks: event.decks ? [...event.decks] : state.night.decks,
-            heatCeiling: event.heatCeiling ?? state.night.heatCeiling,
-            adultConsent: event.adultConsent ?? state.night.adultConsent,
-            safeword: event.safeword ?? state.night.safeword,
-            strikeOut: event.strikeOut ? [...event.strikeOut] : state.night.strikeOut,
+            // A fresh night inherits NOTHING consent-shaped from the last one
+            // (#73): a partial payload used to keep the previous extreme
+            // night's decks/ceiling-10/consent/safeword/strike-outs and its
+            // stale cardId, then deal from them. Omitted fields take the
+            // safe defaults, never the previous night's values.
+            cardId: null,
+            mode: event.mode ?? 'mixup',
+            decks: event.decks ? [...event.decks] : decksForMode(event.mode ?? 'mixup'),
+            heatCeiling: event.heatCeiling ?? DEFAULT_HEAT_CEILING,
+            adultConsent: event.adultConsent ?? false,
+            safeword: event.safeword ?? '',
+            strikeOut: event.strikeOut ? [...event.strikeOut] : [],
             timeRemaining: undefined,
             softenNext: false,
             tokens: { a: 3, b: 3 },
             turn: 'a',
             release: { holder: 'b', state: 'held' },
             gatedCard: null,
-            seeds: event.seeds ? event.seeds.map((seed) => ({ ...seed })) : state.night.seeds,
+            seeds: event.seeds ? event.seeds.map((seed) => ({ ...seed })) : [],
             ptp: false,
           },
         };
@@ -483,7 +549,7 @@ export function reducer(state: State, event: Event): State {
       // counts the public card it deals.
       return advanceNight({
         ...state,
-        night: { ...state.night, count: state.night.count + 1 },
+        night: { ...state.night, count: state.night.count + 1, ptp: false },
       });
 
     case 'GATE_STAY_UNDER': {
@@ -505,18 +571,13 @@ export function reducer(state: State, event: Event): State {
       }
       const lowered: State = {
         ...state,
-        night: { ...state.night, gatedCard: null, heatCeiling: 6 },
+        night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: 6 },
       };
       const except = state.screen.type === 'play' ? state.screen.card : undefined;
-      const next = advanceNight(lowered, except);
-      if (next.screen.type === 'celebrate') {
-        return {
-          ...next,
-          screen: { ...next.screen, cards: Math.max(0, next.screen.cards - 1) },
-          night: { ...next.night, count: Math.max(0, next.night.count - 1) },
-        };
-      }
-      return next;
+      // The held card's count slot is inherited by the replacement; on
+      // exhaustion advanceNight un-counts it (#72) and the landing counts
+      // itself, so no celebrate-only correction is needed here any more.
+      return advanceNight(lowered, except);
     }
 
     /* recap slice 2: the keeper is tonight's ONE picked card, and it is the art-staging
@@ -554,7 +615,7 @@ export function reducer(state: State, event: Event): State {
       return {
         ...state,
         screen: { type: 'setup' },
-        night: { ...state.night, gatedCard: null, gatedFrom: null },
+        night: { ...state.night, gatedCard: null, gatedFrom: null, ptp: false },
       };
     }
 
@@ -583,14 +644,13 @@ export function reducer(state: State, event: Event): State {
         seen: [...state.night.seen, gated.id],
         cardId: gated.id,
         turn: fromPtp ? state.night.turn : (state.night.turn === 'a' ? 'b' : 'a'),
-        lastType: gated.type,
-        typeRun: state.night.lastType === gated.type ? (state.night.typeRun ?? 0) + 1 : 1,
         softenNext: false,
         timeRemaining: wasSoft ? undefined : gated.timebox,
         // trackLove mutates the night it is given — copy the nested map so the input state stays pure
         loveCounts: { ...state.night.loveCounts },
       };
-      trackLove(night, gated);
+      trackLove(night, gated); // owns lastType/typeRun (#76)
+      markSeen(gated.id); // dealt now, so seen now — not at draw time (#70)
       return { ...state, screen: fromPtp ? { type: 'private', card: gated, turn: state.night.turn } : playScreen(gated, wasSoft, false), night };
     }
 
@@ -610,7 +670,10 @@ export function reducer(state: State, event: Event): State {
         state.screen.type === 'private' ||
         state.screen.type === 'closer' ||
         state.screen.type === 'shoot' ||
-        state.screen.type === 'wheel'
+        state.screen.type === 'wheel' ||
+        // A resumed first-card gate can sit over setup (#24): ending from
+        // the gate must work wherever the prompt is rendered.
+        state.night.gatedCard
       ) {
         // Ending from the gate: the held card was counted by the caller that
         // drew it but never dealt/shown — un-count it so the finale is honest.
@@ -793,8 +856,13 @@ export function reducer(state: State, event: Event): State {
         : state;
       if (seg.category === 'card') {
         // The payoff is a REAL card through the same path NEXT uses, so the night's
-        // count, seen list, turn and warm landing stay honest.
-        return advanceNight(softened, undefined, wheelDrawOpts(seg, softened, event.types));
+        // count, seen list, turn and warm landing stay honest. Counted here
+        // like every other advanceNight caller (#72).
+        return advanceNight(
+          { ...softened, night: { ...softened.night, count: softened.night.count + 1 } },
+          undefined,
+          wheelDrawOpts(seg, softened, event.types),
+        );
       }
       // Move segments never consume a card.
       switch (seg.move) {
@@ -810,20 +878,29 @@ export function reducer(state: State, event: Event): State {
           // mirrors the result - it does not write the night itself.
           const nextMode: Mode =
             state.night.mode === 'mixup' ? 'heat' : state.night.mode === 'heat' ? 'chill' : 'mixup';
+          const nextDecks = decksForMode(nextMode);
+          // draw() is sync over RESIDENT decks (#23): switching onto decks
+          // nobody loaded emptied the pool and ended the night on the next
+          // draw. App preloads before dispatch; if any target deck is still
+          // absent, keep tonight's decks rather than deal from nothing.
+          if (!nextDecks.every((d) => DECKS[d])) return { ...state, screen: state.screen.returnTo };
           return {
             ...state,
-            night: { ...state.night, mode: nextMode, decks: decksForMode(nextMode) },
+            night: { ...state.night, mode: nextMode, decks: nextDecks },
             screen: state.screen.returnTo,
           };
         }
-        case 'double-down':
+        case 'double-down': {
           // Double Down keeps the couple's chosen ceiling and moves onto the hot
           // DECKS. The wheel only offers this move after adult opt-in.
+          const hotDecks = decksForMode('heat');
+          if (!hotDecks.every((d) => DECKS[d])) return { ...state, screen: state.screen.returnTo };
           return {
             ...state,
-            night: { ...state.night, decks: decksForMode('heat') },
+            night: { ...state.night, decks: hotDecks },
             screen: state.screen.returnTo,
           };
+        }
         case 'soften-only':
           return {
             ...state,
@@ -833,7 +910,7 @@ export function reducer(state: State, event: Event): State {
         case 'wildcard':
         case 'your-call':
           // The player (or the other player) picks the kind; the pick IS the draw.
-          if (event.types?.length) return advanceNight(state, undefined, { types: event.types });
+          if (event.types?.length) return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } }, undefined, { types: event.types });
           return { ...state, screen: state.screen.returnTo };
         default:
           return { ...state, screen: state.screen.returnTo };

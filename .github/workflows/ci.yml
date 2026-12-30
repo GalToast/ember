@@ -39,7 +39,9 @@ jobs:
           npm run check
           npm run check:svelte -- --strict
           npm run lint
+          npm run counts:check
           npm test
+          npm run test:rooms
       - name: coverage floor (unit-suite block coverage must not regress)
         run: npm run coverage
 
@@ -124,9 +126,11 @@ jobs:
           ADULT_RC=0
           ADULT_BASE_ALLOW_OVERRIDE=1 node tests/adult-art.journey.mjs || ADULT_RC=$?
           echo "card-art rc=$CARD_RC adult-art rc=$ADULT_RC"
-          # exit 3 = precondition skip (no staged art / wrong preview port).
-          # It is a build property, not a regression, so it passes the gate.
-          if { [ "$CARD_RC" -ne 0 ] && [ "$CARD_RC" -ne 3 ]; } || { [ "$ADULT_RC" -ne 0 ] && [ "$ADULT_RC" -ne 3 ]; }; then
+          # exit 3 = precondition skip. This job STAGES the fixture and builds
+          # APK mode itself, so a skip here means the staging/build broke —
+          # it must fail, not pass green having tested nothing.
+          if [ "$CARD_RC" -ne 0 ] || [ "$ADULT_RC" -ne 0 ]; then
+            echo "::error::art journey failed or skipped (card=$CARD_RC adult=$ADULT_RC); skip is not a pass in this job"
             exit 1
           fi
 

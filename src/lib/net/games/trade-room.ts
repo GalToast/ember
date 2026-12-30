@@ -21,6 +21,9 @@
  */
 import { PROMPTS, ROUNDS, type Prompt } from '../../minigames/trade.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
+import { PAYOFF_CLAIM_AFTER_MS, claimDue, claimForfeitSend } from './payoff-claim.ts';
+
+export { PAYOFF_CLAIM_AFTER_MS };
 
 export interface Send {
   type: GameEventType;
@@ -109,6 +112,17 @@ export function publishPickAs(seat: Seat, roundIndex: number, pick: string): Sen
   return { type: 'move', payload: { round: roundIndex, pick, published: true, seat } };
 }
 
+/**
+ * Claim the forfeit when the seat who owes the publish withholds it past the
+ * claim window. The claim publishes the CLAIMER's pick and the round settles
+ * as agreed on it — withholding can never beat publishing (publishing an
+ * agreed pick pays the same; publishing a different one would have expired
+ * the round, so the forfeit is strictly worse for the withholder).
+ */
+export function claimForfeit(roundIndex: number, pick: string): Send {
+  return claimForfeitSend(roundIndex, { pick });
+}
+
 export type Phase = 'rank' | 'pick' | 'waiting' | 'reveal' | 'resolved' | 'end';
 
 export interface RoundView {
@@ -133,6 +147,8 @@ export interface TradeView {
   rounds: RoundView[];
   mineTotal: number;
   done: boolean;
+  /** the publish is withheld past the claim window and this seat may claim the forfeit */
+  canClaimForfeit: boolean;
 }
 
 interface Acc {
@@ -145,10 +161,27 @@ interface Acc {
   ready: Partial<Record<Seat, boolean>>;
   /** someone has turned the page on this round's RESULT — see turnPage */
   turned: Partial<Record<Seat, boolean>>;
+  /** store stamps: when each pick landed and when the first publish landed (claim timing) */
+  pickAt: Partial<Record<Seat, number>>;
+  publishedAt: Partial<Record<Seat, number>>;
+  /** forfeit claim: who claimed, and the pick it settled as agreed on */
+  forfeitedBy?: Seat;
+  forfeitPick?: string;
+  /** identical marker/secret retries accepted so far (idempotent re-sends, capped) */
+  retries: Partial<Record<Seat, number>>;
 }
 
-const emptyAcc = (): Acc => ({ rankings: {}, rankingSeen: {}, picks: {}, pickSeen: {}, published: {}, ready: {}, turned: {} });
+const emptyAcc = (): Acc => ({
+  rankings: {}, rankingSeen: {}, picks: {}, pickSeen: {}, published: {}, ready: {}, turned: {},
+  pickAt: {}, publishedAt: {}, retries: {},
+});
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+/** Exact payload shapes: junk fields are log bloat the partner must replay, so they never enter. */
+const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
+  Object.keys(payload).length === keys.length && keys.every((k) => k in payload);
+/** Identical re-sends of the marker/secret pair are accepted (a dropped ack must not brick the
+ * round), but only a bounded number — idempotency is a retry path, not a spam channel. */
+const MAX_RETRIES = 4;
 
 /**
  * First valid event per seat/phase slot wins, in log order.
@@ -159,6 +192,16 @@ const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && type
  * first-revealer order -> turn page. Publish binds to the first secret pick
  * when the full log is available (store validation); a redacted projection
  * enforces seat/phase/order and binds its own visible pick.
+ *
+ * Picking is two sends (pickReady marker, then secret pick). If the secret
+ * fails after the marker lands, the retry re-sends BOTH: an identical marker
+ * (and an identical secret/ranking, if that landed but its ack was lost) is
+ * accepted idempotently, bounded by MAX_RETRIES. A different pick is refused.
+ *
+ * The publish is a payoff step the owing seat controls — the second revealer
+ * even knows the outcome before deciding. Withheld past
+ * PAYOFF_CLAIM_AFTER_MS, the waiting seat claims the forfeit and the round
+ * settles as agreed on the claimer's pick (see claimForfeit).
  */
 function reduceTrade(events: RoomEvent[], viewer: Seat | null, seed = 0): { rounds: Map<number, Acc>; accepted: Set<number> } {
   const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
@@ -188,6 +231,7 @@ function reduceTrade(events: RoomEvent[], viewer: Seat | null, seed = 0): { roun
         accepted.add(e.seq);
       } else if (acc.ready[seat] && !acc.pickSeen[seat]) {
         acc.pickSeen[seat] = true;
+        acc.pickAt[seat] = e.at;
         accepted.add(e.seq);
       }
       continue;
@@ -197,34 +241,82 @@ function reduceTrade(events: RoomEvent[], viewer: Seat | null, seed = 0): { roun
 
     if (e.type === 'secret' && 'ranking' in payload) {
       const ranking = payload.ranking;
-      if (acc.rankingSeen[seat] || acc.ready[seat] || !Array.isArray(ranking)) continue;
+      if (!exactKeys(payload, ['round', 'ranking']) || !Array.isArray(ranking)) continue;
       if (ranking.length !== PROMPT_COUNT || new Set(ranking).size !== PROMPT_COUNT) continue;
       if (!ranking.every((id) => typeof id === 'string' && promptIdsFor(current).has(id))) continue;
+      if (acc.rankingSeen[seat]) {
+        const prev = acc.rankings[seat];
+        if (!prev || prev.some((id, i) => id !== ranking[i]) || (acc.retries[seat] ?? 0) >= MAX_RETRIES) continue;
+        acc.retries[seat] = (acc.retries[seat] ?? 0) + 1;
+        accepted.add(e.seq);
+        continue;
+      }
+      if (acc.ready[seat]) continue;
       acc.rankingSeen[seat] = true;
       if (viewer === null || viewer === seat) acc.rankings[seat] = ranking as string[];
       accepted.add(e.seq);
     } else if (e.type === 'move' && payload.pickReady === true) {
       // Own ranking is visible locally; partner ranking is a tombstone that
       // already marked rankingSeen. Either way ready cannot precede ranking.
-      if (!acc.rankingSeen[seat] || acc.ready[seat]) continue;
+      if (!exactKeys(payload, ['round', 'pickReady']) || !acc.rankingSeen[seat]) continue;
+      if (acc.ready[seat]) {
+        if ((acc.retries[seat] ?? 0) >= MAX_RETRIES) continue;
+        acc.retries[seat] = (acc.retries[seat] ?? 0) + 1;
+        accepted.add(e.seq);
+        continue;
+      }
       acc.ready[seat] = true;
       accepted.add(e.seq);
     } else if (e.type === 'secret' && 'pick' in payload) {
-      if (!acc.ready[seat] || acc.pickSeen[seat] || typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if (!exactKeys(payload, ['round', 'pick']) || !acc.ready[seat]) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if (acc.pickSeen[seat]) {
+        if (acc.picks[seat] !== payload.pick || (acc.retries[seat] ?? 0) >= MAX_RETRIES) continue;
+        acc.retries[seat] = (acc.retries[seat] ?? 0) + 1;
+        accepted.add(e.seq);
+        continue;
+      }
       acc.pickSeen[seat] = true;
+      acc.pickAt[seat] = e.at;
       if (viewer === null || viewer === seat) acc.picks[seat] = payload.pick;
       accepted.add(e.seq);
     } else if (e.type === 'move' && payload.published === true) {
-      if (payload.seat !== undefined && payload.seat !== seat) continue;
-      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick) || acc.published[seat]) continue;
+      if (!exactKeys(payload, ['round', 'pick', 'published', 'seat']) || payload.seat !== seat) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if (acc.published[seat]) {
+        if (acc.published[seat] !== payload.pick || (acc.retries[seat] ?? 0) >= MAX_RETRIES) continue;
+        acc.retries[seat] = (acc.retries[seat] ?? 0) + 1;
+        accepted.add(e.seq);
+        continue;
+      }
+      if (acc.forfeitedBy) continue;
       if (!acc.ready.a || !acc.ready.b || !acc.pickSeen.a || !acc.pickSeen.b) continue;
       const first = firstRevealer(current);
       if (seat !== first && !acc.published[first]) continue;
       if (acc.picks[seat] && acc.picks[seat] !== payload.pick) continue;
       acc.published[seat] = payload.pick;
+      acc.publishedAt[seat] = e.at;
+      accepted.add(e.seq);
+    } else if (e.type === 'move' && payload.forfeit === true) {
+      if (!exactKeys(payload, ['round', 'forfeit', 'pick']) || acc.forfeitedBy) continue;
+      if (typeof payload.pick !== 'string' || !promptIdsFor(current).has(payload.pick)) continue;
+      if (!acc.pickSeen.a || !acc.pickSeen.b || (acc.published.a && acc.published.b)) continue;
+      // The claimer is the seat NOT owing the publish; the claim publishes
+      // their own pick, bound to their secret when the full log is visible.
+      const first = firstRevealer(current);
+      const owing: Seat = !acc.published[first] ? first : first === 'a' ? 'b' : 'a';
+      if (seat === owing) continue;
+      if (acc.picks[seat] && acc.picks[seat] !== payload.pick) continue;
+      const dueAt = !acc.published[first]
+        ? Math.max(acc.pickAt.a ?? Infinity, acc.pickAt.b ?? Infinity)
+        : acc.publishedAt[first];
+      if (!claimDue(dueAt, e.at)) continue;
+      acc.forfeitedBy = seat;
+      acc.forfeitPick = payload.pick;
       accepted.add(e.seq);
     } else if (e.type === 'move' && payload.turned === true) {
-      if (!acc.published.a || !acc.published.b || acc.turned[seat]) continue;
+      if (!exactKeys(payload, ['round', 'turned'])) continue;
+      if (!((acc.published.a && acc.published.b) || acc.forfeitedBy) || acc.turned[seat]) continue;
       acc.turned[seat] = true;
       accepted.add(e.seq);
       current += 1;
@@ -238,7 +330,7 @@ export function validateTradeEvent(events: RoomEvent[], candidate: RoomEvent, se
   return reduceTrade([...events, candidate], null, seed).accepted.has(candidate.seq);
 }
 
-export function project(events: RoomEvent[], seat: Seat, seed = 0): TradeView {
+export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number = Date.now()): TradeView {
   const { rounds } = reduceTrade(events, seat, seed);
   if (seed) seed += events.filter((e) => e.type === 'reset').length * 131;
   const other: Seat = seat === 'a' ? 'b' : 'a';
@@ -249,11 +341,14 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0): TradeView {
     const myRanking = a.rankings[seat] ?? [];
     // your own pick is visible to you immediately (it is your secret); the partner's only once published
     let myPick: string | null = a.published[seat] ?? a.picks[seat] ?? null;
-    const theirPick = a.published[other] ?? null;
+    const theirPick = a.published[other] ?? (a.forfeitedBy === other ? (a.forfeitPick ?? null) : null);
     const pubA = a.published.a ?? null;
     const pubB = a.published.b ?? null;
     const bothPublished = Boolean(pubA && pubB);
-    const agreed = bothPublished && pubA === pubB;
+    // A forfeit settles as agreed on the claimer's pick, whoever is viewing:
+    // each phone values that prompt from its own private ranking.
+    const agreedPick = bothPublished && pubA === pubB ? pubA : a.forfeitedBy ? (a.forfeitPick ?? null) : null;
+    const agreed = agreedPick !== null;
     if (bothPublished) myPick = a.published[seat] ?? null; // after the reveal, show the public one
     return {
       index: r,
@@ -261,12 +356,13 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0): TradeView {
       myRanking,
       myPick,
       theirPick,
-      outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : null,
+      outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : a.forfeitedBy ? 'agreed' : null,
       // Anti-convention: the dealt order (or one cosmetic swap of it) is priced
-      // down 3 — rankings are private, so each phone discounts its own echo locally.
+      // down 3 against the dealt set — rankings are private, so each phone
+      // discounts its own echo locally. A forfeit settles on agreedPick.
       myValue:
-        agreed && myPick
-          ? Math.max(1, pointsFor(myRanking, myPick) - (myRanking.length === promptSet.length && echoDistance(myRanking, promptSet) <= 1 ? 3 : 0))
+        agreed && agreedPick
+          ? Math.max(1, pointsFor(myRanking, agreedPick) - (myRanking.length === promptSet.length && echoDistance(myRanking, promptSet) <= 1 ? 3 : 0))
           : null,
       theirValue: null, // their ranking never crossed the wire, so their value is unknowable — and nobody needs it
     };
@@ -329,7 +425,16 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0): TradeView {
   const done = all.every((rv) => rv.outcome !== null) && lastTurned;
   const mineTotal = all.reduce((n, rv) => n + (rv.myValue ?? 0), 0);
 
-  return { roundIndex: current, phase: done ? 'end' : phase, mine, first, round, rounds: all, mineTotal, done };
+  const owing: Seat = acc && !acc.published[first] ? first : first === 'a' ? 'b' : 'a';
+  const claimDueAt =
+    acc && acc.pickSeen.a && acc.pickSeen.b && !acc.forfeitedBy && !(acc.published.a && acc.published.b)
+      ? !acc.published[first]
+        ? Math.max(acc.pickAt.a ?? Infinity, acc.pickAt.b ?? Infinity)
+        : acc.publishedAt[first]
+      : null;
+  const canClaimForfeit = Boolean(seat !== owing && claimDue(claimDueAt, now));
+
+  return { roundIndex: current, phase: done ? 'end' : phase, mine, first, round, rounds: all, mineTotal, done, canClaimForfeit };
 }
 
 /**

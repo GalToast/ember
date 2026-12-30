@@ -402,12 +402,24 @@ export function scoreParts(a: Stroke, b: Stroke): ScoreParts {
   const precision = near(bSamples, a);
   const coverage = near(aSamples, b);
   const f1 = precision + coverage === 0 ? 0 : (2 * precision * coverage) / (precision + coverage);
+  // EXCESS-LINE penalty: a serpentine grid scribbled over the whole canvas
+  // covers any shape (coverage 1) with enough of its line near the shape to
+  // clear the honesty gate (0.65 vs a spiral, 0.42 vs a star) without reading
+  // anything. What gives it away is how much MORE line it draws than the
+  // shape has. A copy longer than the original is scaled by the squared
+  // length ratio — twice the line, a quarter of the score — while honest
+  // copies (same length, or shorter/partial) are unscaled. Simulated: grid
+  // vs spiral 0.74 -> 0.19, vs star 0.52 -> 0.06; a jittered honest copy
+  // (1.3x the line) still scores ~0.6, an exact copy still 1.
+  const lenA = strokeLength(a);
+  const lenB = strokeLength(b);
+  const excessScale = lenB > lenA && lenB > 0 ? (lenA / lenB) ** 2 : 1;
   // Degenerate-stroke scaling: precision/coverage stay raw (they describe
   // where the lines sat), but the SCORE either stroke can earn shrinks with
   // the smaller stroke's span — a dash copied by a dash is 1.0 raw and ~0
   // earned. Strokes at/above the minimum span are unscaled, so honest play
   // (including a quarter trace) scores exactly as before.
-  const score = f1 * Math.min(meaningfulScale(a), meaningfulScale(b));
+  const score = f1 * excessScale * Math.min(meaningfulScale(a), meaningfulScale(b));
   return { precision, coverage, score };
 }
 
