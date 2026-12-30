@@ -104,7 +104,6 @@
   .picker { width: min(92vw, 480px); display: flex; flex-direction: column; gap: 8px; }
   .phead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .sec-label { font-size: 13.5px; font-weight: 700; color: var(--ink); }
-  .tiny { font-size: 12.5px; line-height: 1.35; } /* was 11.5px: below the 12px mobile floor */
   /* horizontal snap strip: 215px -> ~66px, and swiping selects */
   .modes-wrap { position: relative; width: 100%; }
   .vibe-more { display: none; }
@@ -144,11 +143,7 @@
   .mode.on .m-name { text-shadow: 0 0 16px rgba(255, 179, 92, 0.45); }
   .mode.on .m-top::after { box-shadow: 0 0 10px -1px rgba(255, 122, 61, 0.9); }
   .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .mode.on {
-    background: transparent;
-    border-bottom-color: transparent;
-    box-shadow: none;
-  }
+  /* (.mode.on box reset lives in the [data-mode].on rule below) */
   .mode.on .m-name { color: var(--ink); }
   .mode.on .m-blurb { color: var(--ink-dim); }
   /* Direction B (2026-12-28): ONE accent - the per-mode temperatures are gone. */
@@ -326,5 +321,18 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .mode.on .m-top::after { animation: none; }
+  }
+  /* Density pass 2026-12-30: the vibe row read sparse — bare names floating
+     in wide columns, blurbs hidden. Each tab now carries its one-line blurb
+     under the name (selected warms to ember-soft), filling the column and
+     matching the two-line 'More vibes' cue height. Short screens keep the
+     blurb hidden (height budget there is exact). */
+  @media (height>660px) {
+    .mode .m-blurb {
+      display: block; margin-top: 5px; max-width: 100%;
+      font-size: 11px; line-height: 1.25; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; color: var(--ink-dim);
+    }
+    .on .m-blurb { color: var(--ember-soft); }
   }
 </style>

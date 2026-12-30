@@ -37,35 +37,35 @@
     z-index: 0;
     /* vibe grade defaults = Mixup, the house light */
     --hero-hue: 0deg;
-    --hero-sat: 0.9;
-    --hero-bright: 0.9;
+    --hero-sat: 1.12;
+    --hero-bright: 1.02;
     --hero-zoom: 1.07;
     --hero-pos: 50% 18%;
     --hero-glow: var(--ember);
     --hero-glow-a: 0.16;
   }
   .hero-bg[data-vibe='chill'] {
-    --hero-hue: -14deg; --hero-sat: 0.62; --hero-bright: 0.96;
+    --hero-hue: -14deg; --hero-sat: 0.8; --hero-bright: 1.0;
     --hero-zoom: 1.03; --hero-pos: 50% 12%;
     --hero-glow: var(--p1); --hero-glow-a: 0.10;
   }
   .hero-bg[data-vibe='heat'] {
-    --hero-hue: 6deg; --hero-sat: 1.08; --hero-bright: 0.92;
+    --hero-hue: 6deg; --hero-sat: 1.18; --hero-bright: 0.98;
     --hero-zoom: 1.11; --hero-pos: 50% 22%;
     --hero-glow: var(--ember); --hero-glow-a: 0.24;
   }
   .hero-bg[data-vibe='inferno'] {
-    --hero-hue: 14deg; --hero-sat: 1.22; --hero-bright: 0.86;
+    --hero-hue: 14deg; --hero-sat: 1.28; --hero-bright: 0.92;
     --hero-zoom: 1.16; --hero-pos: 50% 26%;
     --hero-glow: #ff3d2e; --hero-glow-a: 0.34;
   }
   .hero-bg[data-vibe='extreme'] {
-    --hero-hue: -22deg; --hero-sat: 1.05; --hero-bright: 0.82;
+    --hero-hue: -22deg; --hero-sat: 1.12; --hero-bright: 0.88;
     --hero-zoom: 1.19; --hero-pos: 50% 28%;
     --hero-glow: #b04dff; --hero-glow-a: 0.30;
   }
   .hero-bg[data-vibe='mindfuck'] {
-    --hero-hue: 32deg; --hero-sat: 1.3; --hero-bright: 0.84;
+    --hero-hue: 32deg; --hero-sat: 1.34; --hero-bright: 0.9;
     --hero-zoom: 1.22; --hero-pos: 50% 30%;
     --hero-glow: #ff2e88; --hero-glow-a: 0.36;
   }
@@ -94,15 +94,19 @@
       radial-gradient(58% 52% at 50% 50%, #0a0609e0, #0a06094c 88%),
       linear-gradient(#0a060973, #0a06091a 45%, #0a06098c);
   }
+  /* Clarity pass 2026-12-30: the crown read muddy — 0.65 opacity under a
+     b8 scrim at sat 0.9 buried the couple. Strength 0.82 (Setup), scrim
+     halved, saturation/contrast up, mask holds to 68% before dissolving.
+     Headline/teach keep legibility from weight + halo, verified by shot. */
   /* Calm (setup): crown band only — the art ends where the form begins, so
      figures never loom behind name fields or read as a stain behind the vibe
      row (the two failures that got the full-bleed version calmed away). */
   .hero-bg.calm img {
     height: clamp(180px, 34vh, 280px);
     object-position: var(--hero-pos);
-    filter: hue-rotate(var(--hero-hue)) saturate(var(--hero-sat)) brightness(var(--hero-bright));
-    -webkit-mask-image: linear-gradient(#000 45%, transparent 100%);
-    mask-image: linear-gradient(#000 45%, transparent 100%);
+    filter: hue-rotate(var(--hero-hue)) saturate(var(--hero-sat)) brightness(var(--hero-bright)) contrast(1.07);
+    -webkit-mask-image: linear-gradient(#000 68%, transparent 100%);
+    mask-image: linear-gradient(#000 68%, transparent 100%);
     transform-origin: 50% 20%;
     animation: hero-drift 26s ease-in-out infinite alternate;
     transition: filter 0.9s ease, object-position 0.9s ease;
@@ -113,8 +117,8 @@
   }
   .hero-bg.calm::after {
     background:
-      radial-gradient(85% 60% at 50% 30%, #0a0609b8, #0a060966 75%, transparent),
-      linear-gradient(#0a060959, transparent 35%, transparent 75%, #0a0609a6);
+      radial-gradient(85% 60% at 50% 30%, #0a06097a, #0a060938 75%, transparent),
+      linear-gradient(#0a060938, transparent 35%, transparent 75%, #0a06098c);
   }
   /* rising sparks over the crown; density/brightness follow the heat ceiling */
   .sparks { position: absolute; inset: 0 0 auto; height: clamp(180px, 34vh, 280px); overflow: hidden; }
