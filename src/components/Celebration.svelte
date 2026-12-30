@@ -163,6 +163,8 @@
   <div class="glass panel" data-testid="celebration">
     <div class="crown"><Icon name="heart" size={30} /></div>
     <h1 class="display">What a night{names.a && names.b ? `, ${names.a} & ${names.b}` : ''}.</h1>
+    <!-- jeweller's hairline, setup language: p1 light through ember to p2, cut diamond where they meet -->
+    <div class="thread" aria-hidden="true"><span></span></div>
     <p class="stat dim">{cards} card{cards === 1 ? '' : 's'} tonight · night #{nights} of yours</p>
     {#if recap}
       <!-- recap slice 2: the same counted sentences as pause, reconciled with the reducer.
@@ -252,98 +254,79 @@
       <button class="btn btn-ghost" onclick={onHome}>Change the mode</button>
       <button class="btn btn-primary" onclick={onAgain}>Keep going</button>
     </div>
-    <button type="button" class="btn btn-ghost export" data-testid="finale-share" disabled={sharing} onclick={shareFinale}>
-      Share tonight's card
-    </button>
-    {#if shareMsg}<p class="dim" role="status" data-testid="finale-share-msg">{shareMsg}</p>{/if}
-    {#if nights >= 1}
-      <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
-        Write our story down
+    <div class="quiet">
+      <button type="button" class="btn btn-ghost export" data-testid="finale-share" disabled={sharing} onclick={shareFinale}>
+        Share tonight's card
       </button>
-    {/if}
+      {#if nights >= 1}
+        <button class="btn btn-ghost export" data-testid="export-history" onclick={exportHistory} title="write your night history to a text file — stays on your device until you share it">
+          Write our story down
+        </button>
+      {/if}
+    </div>
+    {#if shareMsg}<p class="dim" role="status" data-testid="finale-share-msg">{shareMsg}</p>{/if}
   </div>
 </div>
 
 <style>
-  .wrap { flex: 1; display: grid; place-items: center; padding: clamp(20px, 4vmin, 48px); z-index: 1; overflow-y: auto; position: relative; }
-  .ember-canvas {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .panel { position: relative; z-index: 1; }
-  .panel {
-    width: min(92vw, 640px);
-    padding: clamp(26px, 4.6vmin, 52px);
-    display: flex; flex-direction: column; align-items: center;
-    gap: clamp(12px, 2.2vmin, 22px); text-align: center;
-    box-shadow: var(--shadow-card), 0 0 40px rgba(255, 122, 61, 0.10);
-  }
-  .crown { color: var(--ember); filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.5)); }
-  h1 { font-size: clamp(28px, 5.6vmin, 52px); }
-  .stat {
-    font-size: clamp(13px, 1.7vmin, 16px);
-    letter-spacing: 0.08em;
-    animation: countup 0.8s var(--spring) both;
-  }
-  @keyframes countup { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .streak { font-size: clamp(12px, 1.6vmin, 15px); color: var(--ember-soft); font-weight: 700; letter-spacing: 0.06em; }
-  .rel-line { font-size: clamp(13px, 1.8vmin, 16px); color: var(--ember-soft); font-style: italic; }
-  .insights {
-    width: 100%; display: flex; flex-direction: column; gap: 8px;
-    padding: 14px 18px; border-radius: 16px;
-    background: var(--glass); border: 1px solid var(--edge);
-  }
+  /* Finale in setup's language: shell-stock panel, jeweller's hairline,
+     section cards with a diamond on the top rule, living ember glow.
+     Compact at phone height so a first night fits 390x844; richer nights
+     scroll inside .wrap with the top always reachable (safe center). */
+  .wrap { flex: 1; display: grid; place-items: safe center; padding: 12px; z-index: 1; overflow-y: auto; }
+  .ember-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .panel { position: relative; z-index: 1; width: min(92vw,620px);
+    padding: 20px 22px; display: flex; flex-direction: column; align-items: center;
+    gap: 11px; text-align: center;
+    border-color: rgba(255,122,61,.32);
+    box-shadow: var(--shadow-card),0 0 44px var(--glow-warm-mid); }
+  .crown { color: var(--ember-soft); filter: drop-shadow(0 0 16px var(--glow-warm)); }
+  h1 { font-size: min(9vw,46px); }
+  /* hairline + cut diamond + travelling light (SetupHeader's thread) */
+  .thread { position: relative; width: 72%; height: 1px;
+    background: linear-gradient(90deg,transparent,var(--p1),var(--ember-soft),var(--p2),transparent);
+}
+  .thread span, .seeds::before { content: ''; position: absolute; top: -3px; left: 50%; width: 7px; height: 7px;
+    translate: -50%; rotate: 45deg; background: var(--ember-soft); box-shadow: 0 0 12px var(--glow-warm); }
+  .stat { font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
+  .stat + .stat { color: var(--ink-dim); }
+  .streak { font-size: 13px; color: var(--ember-soft); font-weight: 700; }
+  .rel-line, .keeper { font-size: 14px; color: var(--ember-soft); font-style: italic; }
+  /* section cards: one shared stock, diamond centred on the top rule */
+  .insights, .seeds, .finale, li { position: relative; width: 100%; padding: 13px 16px;
+    border-radius: var(--r-md); background: var(--panel-tint); border: 1px solid var(--edge); text-align: left; }
+  .insights, .seeds { display: flex; flex-direction: column; gap: 8px; }
   .i-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .i-label { color: var(--ink-dim); font-size: clamp(12px, 1.6vmin, 14px); letter-spacing: 0.08em; text-transform: uppercase; }
-  .i-val { color: var(--ink); font-weight: 700; font-size: clamp(14px, 2vmin, 18px); font-variant-numeric: tabular-nums; }
-  .finale {
-    display: flex; align-items: flex-start; gap: 10px;
-    width: 100%;
-    padding: 13px 16px; border-radius: 16px;
-    background: linear-gradient(135deg, rgba(179, 69, 31, 0.35), rgba(143, 29, 58, 0.3));
-    border: 1px solid var(--ember);
-    color: #ffd9a0; font-size: clamp(13px, 1.9vmin, 17px); font-weight: 600;
-    text-align: left;
-    line-height: 1.45;
-  }
-  ol { list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: n; width: 100%; }
-  li {
-    counter-increment: n; padding: 14px 18px; border-radius: 16px;
-    background: var(--glass); border: 1px solid var(--edge);
-    font-size: clamp(15px, 2.2vmin, 20px);
-  }
-  li::before {
-    content: counter(n);
-    display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px;
-    border-radius: 50%; background: linear-gradient(135deg, var(--ember), var(--p2));
-    font-size: 13px; font-weight: 800;
-  }
-  .history { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }  .h-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; width: 100%; }
-  .h-chip {
-    padding: 6px 14px; border-radius: 999px; background: var(--glass);
-    border: 1px solid var(--edge); font-size: clamp(11px, 1.5vmin, 13px);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--spring);
-  }
-  .h-chip:hover { border-color: var(--ember); color: var(--ink); box-shadow: 0 0 12px rgba(255, 122, 61, 0.25); transform: scale(1.05); }
-  .close { font-size: clamp(13px, 1.8vmin, 16px); font-style: italic; }
+  .i-label { color: var(--ink-dim); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .i-val { font-weight: 700; font-size: 16px; }
+  .finale { display: flex; align-items: flex-start; gap: 10px;
+    background: rgba(255,107,53,.15);
+    border-color: rgba(255,122,61,.55); color: #ffd9a0; font-size: 15px; line-height: 1.45; }
+  ol { list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: n; width: 100%; }
+  li { counter-increment: n; padding: 10px 16px 10px 46px; font-size: 17px; line-height: 1.35; }
+  /* editorial serif numeral, not a plastic badge */
+  li::before { content: counter(n); position: absolute; left: 16px; top: 50%; transform: translateY(-54%);
+    font-family: var(--font-display); font-style: italic; font-size: 22px; color: var(--ember-soft); }
+  .history { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .h-label, .s-label { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  .h-label { width: 100%; }
+  .h-chip { padding: 6px 14px; border-radius: var(--r-pill); background: var(--panel-tint);
+    border: 1px solid var(--edge); font-size: 12px; }
+  .close, .s-text { font-family: var(--font-display); font-style: italic; }
+  .close { font-size: 17px; }
   /* ---- seed reveal ---- */
-  .seeds {
-    width: 100%; display: flex; flex-direction: column; gap: 8px;
-    padding: 14px 18px; border-radius: 16px;
-    background: linear-gradient(135deg, rgba(255, 122, 61, 0.14), rgba(143, 29, 58, 0.12));
-    border: 1px solid rgba(255, 122, 61, 0.45);
-    text-align: left;
-  }
-  .s-label { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .seeds { background: rgba(255,122,61,.1); border-color: rgba(255,122,61,.42); }
   .s-row { display: flex; flex-direction: column; gap: 2px; }
-  .s-who { color: var(--ember-soft); font-weight: 700; font-size: clamp(12px, 1.7vmin, 15px); letter-spacing: 0.04em; }
-  .s-text { color: var(--ink); font-size: clamp(14px, 2vmin, 18px); line-height: 1.4; font-style: italic; }
-  .s-when { font-size: 11.5px; letter-spacing: 0.06em; }
-  .s-boundary { font-size: clamp(12px, 1.6vmin, 14px); font-style: italic; margin-top: 2px; }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-  .export { margin-top: 10px; font-size: clamp(13px, 1.7vmin, 15px); opacity: 0.85; }
+  .s-who { color: var(--ember-soft); font-weight: 700; font-size: 14px; }
+  .s-text { font-size: 17px; line-height: 1.4; }
+  .s-when { font-size: 11.5px; }
+  .s-boundary { font-style: italic; }
+  /* actions: one decisive row, then the keepsakes as a quiet divided pair */
+  .row { display: flex; gap: 10px; width: 100%; }
+  .row .btn { flex: 1; padding-inline: 12px; }
+  .quiet { display: flex; width: 100%; border-top: 1px solid var(--hairline); }
+  .quiet .export { flex: 1; min-height: 48px; padding: 8px; border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--ink-dim); }
+  .quiet .export + .export { border-left: 1px solid var(--hairline); border-radius: 0; }
 </style>
+
+
