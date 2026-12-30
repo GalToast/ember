@@ -158,11 +158,11 @@
   const abandonText = $derived(view.absent === seat ? 'you missed two beats — the round ended.' : 'they missed two beats — the round ended.');
 </script>
 
-<div class="croom" data-testid="cascade-room" data-phase={view.phase} data-round={view.round} data-abandoned={view.abandoned ? 'true' : 'false'}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="cascade-room-exit" onclick={exitRoom}>Back</button>
+<div class="croom mg-room-shell" data-testid="cascade-room" data-phase={view.phase} data-round={view.round} data-abandoned={view.abandoned ? 'true' : 'false'}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="cascade-room-exit" onclick={exitRoom}>Back</button>
     <span class="code" data-testid="cascade-room-code">{code}</span>
-    <span class="meta" data-testid="cascade-room-meta">{view.phase === 'result' ? 'the run' : `round ${view.round + 1}`}</span>
+    <span class="meta mg-meta" data-testid="cascade-room-meta">{view.phase === 'result' ? 'the run' : `round ${view.round + 1}`}</span>
   </header>
 
   <div class="tally">
@@ -173,7 +173,7 @@
   {#if view.phase === 'open'}
     <p class="waiting" data-testid="cascade-room-waiting">{partnerHere ? 'opening the round…' : 'waiting for them to join — share the code above. The clock starts when they arrive.'}</p>
   {:else if view.phase === 'run'}
-    <p class="prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
+    <p class="prompt mg-prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
     {#if view.event}
       <div class="opts">
         <button class="opt" type="button" disabled={!canTap || view.myTap !== null} data-testid="cascade-room-opt-0" onclick={() => choose(0)}>
@@ -189,7 +189,7 @@
       <p class="waiting" data-testid="cascade-room-waiting">you tapped — waiting for them</p>
     {/if}
   {:else if view.phase === 'beat'}
-    <p class="prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
+    <p class="prompt mg-prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
     <p class="beat" data-testid="cascade-room-beat">{beatText}</p>
   {:else if view.phase === 'result'}
     {#if view.abandoned}
@@ -198,7 +198,7 @@
       <p class="beat" data-testid="cascade-room-beat">{beatText}</p>
     {/if}
     <p class="result" data-testid="cascade-room-result">{view.line}</p>
-    <button class="primary" type="button" data-testid="cascade-room-again" onclick={exitRoom}>Again</button>
+    <button class="primary mg-primary-ink" type="button" data-testid="cascade-room-again" onclick={exitRoom}>Again</button>
   {/if}
 
   {#if error}
@@ -207,14 +207,9 @@
 </div>
 
 <style>
-  .croom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .tally { display: flex; justify-content: space-between; gap: 8px; }
   .stat { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
   .opts { display: flex; flex-direction: column; gap: 10px; }
   .opt { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
   .opt:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -223,7 +218,6 @@
   .beat { margin: 0; text-align: center; font-size: clamp(20px, 5vmin, 28px); font-weight: 700; }
   .abandoned { margin: 8px 0; text-align: center; font-size: 16px; color: var(--gold); }
   .result { margin: 0; text-align: center; font-size: 16px; }
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

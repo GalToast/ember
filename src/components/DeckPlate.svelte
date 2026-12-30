@@ -211,8 +211,5 @@
     .plate-name, .deck-plate.compact .plate-name { font-size: 19px; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .pip.on { animation: none; }
-  }
 .deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.3);mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4;text-shadow:0 2px 14px rgba(0,0,0,.6)}.deck-plate.dark .pip.on{background:color-mix(in srgb,var(--tint,var(--ember)) 88%,#ffd9a0)}</style>
 

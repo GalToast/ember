@@ -120,7 +120,7 @@
 
 <div class="cascade" data-testid="cascade" data-phase={run.phase}>
   <header class="top">
-    <button class="exit" type="button" data-testid="cascade-exit" onclick={onclose}>Back</button>
+    <button class="exit mg-exit" type="button" data-testid="cascade-exit" onclick={onclose}>Back</button>
     <div class="meters">
       <span class="act" data-testid="cascade-act">{actFor(run.chain).label}</span>
       <span class="chain" data-testid="cascade-chain">chain <b>{run.chain}</b> / {GOAL_CHAIN}</span>
@@ -186,7 +186,7 @@
     </div>
   {:else if run.phase === 'result' && finish}
     <div class="stage mg-panel result">
-      <p class="outcome" data-testid="cascade-outcome">{run.won ? 'You did it' : 'It broke'}</p>
+      <p class="outcome mg-outcome" data-testid="cascade-outcome">{run.won ? 'You did it' : 'It broke'}</p>
       <p class="big" data-testid="cascade-best">{run.best}</p>
       <p class="sub">longest chain</p>
       <p class="line" data-testid="cascade-result">{finish.line}</p>
@@ -214,17 +214,6 @@
     box-sizing: border-box;
   }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .exit {
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink-dim);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
   .exit:hover { color: var(--ink); }
   .meters { display: flex; align-items: center; gap: 14px; }
   .act { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
@@ -236,7 +225,6 @@
   .mark { font-size: 24px; color: var(--p2, #ff3d6e); }
   .mark.same { color: var(--good, #7ec98a); }
   .beat-verdict { margin: 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .chain b { color: var(--ink); font-size: 16px; }
   .thread { display: inline-flex; gap: 6px; }
   .bead { width: 10px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
@@ -264,7 +252,6 @@
   .event { margin: 4px 0 0; text-align: center; font-size: clamp(17px, 3.4vmin, 22px); line-height: 1.3; }
   .window { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
   .window-fill { height: 100%; background: var(--ember); transition: width 40ms linear; }
-  @media (prefers-reduced-motion: reduce) { .window-fill { transition: none; } }
 
   .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
   .hand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }

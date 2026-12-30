@@ -264,5 +264,4 @@
     .text.lg { font-size: calc(clamp(14px, 3.6vmin, 20px) * var(--fit, 1)); line-height: 1.32; }
     .text.xl { font-size: calc(clamp(15px, 3.9vmin, 23px) * var(--fit, 1)); line-height: 1.28; }
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>

@@ -173,10 +173,6 @@ export function warmLine(game: GameId): string {
 /** The anchor game id — the designated closing ritual. */
 export const ANCHOR_ID: GameId = 'anchor';
 
-/** True if the game is marked as a closing ritual. */
-export function isClosingRitual(game: GameId): boolean {
-  return GAMES[game].closingRitual === true;
-}
 
 /** Pick up to `count` games that fit the phone count. If twoDevice is false,
  *  only return games with players === 1. */

@@ -128,16 +128,16 @@
   const lastBand = $derived(view.round.guesses[view.round.guesses.length - 1]?.band);
 </script>
 
-<div class="hroom" data-testid="hot-cold-room" data-phase={view.phase} data-round={view.roundIndex}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="hot-cold-room-exit" onclick={onclose}>Back</button>
+<div class="hroom mg-room-shell" data-testid="hot-cold-room" data-phase={view.phase} data-round={view.roundIndex}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="hot-cold-room-exit" onclick={onclose}>Back</button>
     <span class="code" data-testid="hot-cold-room-code">{code}</span>
-    <span class="meta">{view.done ? 'the hunt' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
+    <span class="meta mg-meta-sm">{view.done ? 'the hunt' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="hot-cold-room" energy={view.phase === 'seek' ? 0.8 : 0.45} />
 
-  <p class="who" data-testid="hot-cold-room-who">
+  <p class="who mg-who" data-testid="hot-cold-room-who">
     {iAmHider ? 'you are hiding' : 'you are hunting'}
     {#if view.round.difficulty}<span class="rung">· {view.round.difficulty}</span>{/if}
   </p>
@@ -154,7 +154,7 @@
     <div class="field" data-testid="hot-cold-room-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot">
       {#if draft}<span class="mark draft" style="left:{draft.x * 100}%; top:{draft.y * 100}%"></span>{/if}
     </div>
-    <button class="primary" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
+    <button class="primary mg-primary-flush" type="button" disabled={!draft || busy} data-testid="hot-cold-room-hide" onclick={hideIt}>Hidden</button>
   {:else if view.phase === 'seek'}
     <p class="line" data-testid="hot-cold-room-band">{lastBand ? bandLine(lastBand) : 'tap the board to start'}</p>
     <p class="taps">{view.round.tapsLeft} of {MAX_TAPS} taps left</p>
@@ -163,43 +163,38 @@
         <span class="mark guess" data-testid="hot-cold-room-guess-{i}" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
       {/each}
     </div>
-    <button class="ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check for their answer</button>
+    <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check for their answer</button>
   {:else if view.phase === 'adjudicate' && view.mine}
     <p class="line">They tapped. Tell them how close it was — the band is computed from your spot, and their phone never sees it.</p>
-    <button class="primary" type="button" disabled={busy} data-testid="hot-cold-room-answer" onclick={answer}>Answer the tap</button>
+    <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-answer" onclick={answer}>Answer the tap</button>
   {:else}
     <p class="line" data-testid="hot-cold-room-waiting">
       {view.round.found ? 'found it' : view.round.tapsLeft === 0 ? 'they ran out of taps' : 'waiting on them'}
     </p>
     {#if (view.round.found || view.round.tapsLeft === 0) && iAmHider}
-      <button class="primary" type="button" disabled={busy} data-testid="hot-cold-room-close" onclick={closeRound}>End the round</button>
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="hot-cold-room-close" onclick={closeRound}>End the round</button>
     {/if}
-    <button class="ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check again</button>
+    <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="hot-cold-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
   {#if view.rounds.length}
     <ol class="history" data-testid="hot-cold-room-history">
       {#each view.rounds as r}
-        <li class="hrow">
+        <li class="hrow mg-hrow">
           <span>r{r.index + 1}</span>
           <span>{r.difficulty ?? '—'}</span>
           <span>{r.found ? 'found' : r.tapsLeft === 0 ? 'survived' : `${r.guesses.length} taps`}</span>
         </li>
       {/each}
     </ol>
-    <p class="score" data-testid="hot-cold-room-score">hider {view.score.hider} · seeker {view.score.seeker}</p>
+    <p class="score mg-score" data-testid="hot-cold-room-score">hider {view.score.hider} · seeker {view.score.seeker}</p>
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="hot-cold-room-error">{error}</p>{/if}
 </div>
 
 <style>
-  .hroom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .rung { color: var(--ink); }
   .line { margin: 0; text-align: center; font-size: 15px; }
   .taps { margin: 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
@@ -217,10 +212,6 @@
   .mark.guess[data-band='hot'] { background: #ffb37a; border-color: #ffb37a; }
   .mark.guess[data-band='warm'] { background: #ffd79a; border-color: #ffd79a; }
   .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-  .hrow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: 12px; color: var(--ink-dim); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); }
-  .score { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
-  .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

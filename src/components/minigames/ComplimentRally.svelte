@@ -97,7 +97,7 @@
 <div class="cr mg-shell" data-testid="compliment-rally" data-phase={g.phase} data-mode={g.mode}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="cr-exit" onclick={onclose}>Back</button>
-    <span class="meta" data-testid="cr-meta">
+    <span class="meta mg-meta" data-testid="cr-meta">
       {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the best line' : `${act.label} · ${secondsLeft}s`}
     </span>
   </header>
@@ -108,7 +108,7 @@
     <div class="panel mg-panel">
       <h1>Compliment Rally</h1>
       <CoachLine gameId="compliment-rally" />
-      <p class="rule">Write a compliment with a real detail, call how they'll rate it — then pass the phone and let them rate it. Read them right for a bonus point.</p>
+      <p class="rule mg-rule-wide">Write a compliment with a real detail, call how they'll rate it — then pass the phone and let them rate it. Read them right for a bonus point.</p>
       <p class="hint">You both want {RALLY_GOAL} points in 90 seconds. Each of you holds one scorching to spend — or save.</p>
       <button class="primary mg-primary" type="button" data-testid="cr-begin" onclick={start}>Begin</button>
     </div>
@@ -116,7 +116,7 @@
   {:else if g.phase === 'run'}
     <div class="cr-run">
       <div class="cr-scorebar">
-        <span class="meta" data-testid="cr-act">{act.label}</span>
+        <span class="meta mg-meta" data-testid="cr-act">{act.label}</span>
         <span data-testid="cr-goal">
           <span class="cr-score" data-testid="cr-score">{g.score}</span> / {RALLY_GOAL}
         </span>
@@ -170,7 +170,7 @@
             maxlength={280}
           ></textarea>
           <div class="heat-picker" data-testid="cr-call" role="group" aria-label="Call the rating you expect">
-            <span class="meta">They'll say:</span>
+            <span class="meta mg-meta">They'll say:</span>
             {#each [1, 2, 3] as h (h)}
               <button
                 class="heat-btn"
@@ -210,7 +210,7 @@
 
   {:else if g.phase === 'end'}
     <div class="panel mg-panel">
-      <p class="outcome" data-testid="cr-outcome">{g.outcome === 'won' ? 'You got there' : 'Time.'}</p>
+      <p class="outcome mg-outcome" data-testid="cr-outcome">{g.outcome === 'won' ? 'You got there' : 'Time.'}</p>
       <p data-testid="cr-goal">
         <span class="cr-score" data-testid="cr-score">{g.score}</span> / {RALLY_GOAL}
       </p>
@@ -229,10 +229,8 @@
 </div>
 
 <style>
-  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .rule { margin: 0; max-width: 40ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 38ch; font-size: 12.5px; color: var(--ink-dim); }
   .who { margin: 2px 0 8px; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
 
@@ -361,7 +359,6 @@
   }
   .cr-timer span{position:absolute;right:16px;top:-28px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ember-soft)}
 
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .big { margin: 8px 0 0; font-size: clamp(20px, 4vmin, 28px); line-height: 1.3; font-style: italic; }
   .of { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 8px 0 0; font-size: 16px; max-width: 34ch; color: var(--ember-soft); }

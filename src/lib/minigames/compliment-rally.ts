@@ -252,10 +252,6 @@ export function closingLine(state: RallyState): string {
   return `You got ${state.score} of ${RALLY_GOAL}. "${clean}" stays.`;
 }
 
-export function bestCompliment(state: RallyState): Compliment | null {
-  return bestOf(state.compliments);
-}
-
 export function bestLine(state: RallyState): string | null {
   return bestOf(state.compliments)?.text ?? null;
 }

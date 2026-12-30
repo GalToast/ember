@@ -117,5 +117,4 @@
   .recovery-btn:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .status { margin: 0; font-size: 13px; color: var(--good); }
   .fine { margin: 0; color: var(--ink-dim); font-size: 12px; line-height: 1.45; }
-  @media (prefers-reduced-motion: reduce) { .recovery-btn { transition: none; } }
 </style>

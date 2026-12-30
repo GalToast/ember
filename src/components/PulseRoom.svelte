@@ -113,11 +113,11 @@
   const abandonText = $derived(view.absent === seat ? 'you missed two beats — the round ended.' : 'they missed two beats — the round ended.');
 </script>
 
-<div class="proom" data-testid="pulse-room" data-phase={view.phase} data-beat={view.beat} data-abandoned={view.abandoned ? 'true' : 'false'}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="pulse-room-exit" onclick={exitRoom}>Back</button>
+<div class="proom mg-room-shell" data-testid="pulse-room" data-phase={view.phase} data-beat={view.beat} data-abandoned={view.abandoned ? 'true' : 'false'}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="pulse-room-exit" onclick={exitRoom}>Back</button>
     <span class="code" data-testid="pulse-room-code">{code}</span>
-    <span class="meta">{view.act.label} · {view.act.bpm} bpm</span>
+    <span class="meta mg-meta">{view.act.label} · {view.act.bpm} bpm</span>
   </header>
 
   <div class="tally">
@@ -129,10 +129,10 @@
   </div>
 
   {#if view.phase === 'intro'}
-    <p class="hint">Tap together on each click. {GOAL_STREAK} togethers in a row wins; {MAX_SLIPS} slips ends it.</p>
-    <button class="primary" type="button" disabled={busy} data-testid="pulse-room-start" onclick={start}>Start the pulse</button>
+    <p class="hint mg-hint-center">Tap together on each click. {GOAL_STREAK} togethers in a row wins; {MAX_SLIPS} slips ends it.</p>
+    <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="pulse-room-start" onclick={start}>Start the pulse</button>
   {:else if view.phase === 'run'}
-    <p class="beatnum" data-testid="pulse-room-beat">beat {view.beat + 1}</p>
+    <p class="beatnum mg-prompt" data-testid="pulse-room-beat">beat {view.beat + 1}</p>
     <button class="tap" type="button" disabled={!canTap} data-testid="pulse-room-tap" onclick={tap}>Tap</button>
     <p class="partner" data-testid="pulse-room-partner">{view.partnerTapped ? 'they tapped' : 'waiting for them'}</p>
     {#if view.myTap}
@@ -148,7 +148,7 @@
       <p class="abandoned" role="status" data-testid="pulse-room-abandoned">{abandonText}</p>
     {/if}
     <p class="result" data-testid="pulse-room-result">{view.line}</p>
-    <button class="primary" type="button" data-testid="pulse-room-again" onclick={exitRoom}>Again</button>
+    <button class="primary mg-primary-ink" type="button" data-testid="pulse-room-again" onclick={exitRoom}>Again</button>
   {/if}
 
   {#if error}
@@ -157,15 +157,9 @@
 </div>
 
 <style>
-  .proom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .tally { display: flex; justify-content: space-between; gap: 8px; }
   .stat { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .hint { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
-  .beatnum { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
   .tap { min-height: 76px; border-radius: 20px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: var(--ink); font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
   .tap:disabled { opacity: 0.45; cursor: not-allowed; }
   .push { min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--gold); background: transparent; color: var(--gold); font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; }
@@ -175,7 +169,6 @@
   .waiting { margin: 8px 0; text-align: center; font-size: 15px; }
   .abandoned { margin: 8px 0; text-align: center; font-size: 16px; color: var(--gold); }
   .result { margin: 0; text-align: center; font-size: 16px; }
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

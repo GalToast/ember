@@ -119,7 +119,7 @@
 <div class="sig mg-shell" data-testid="signal" data-phase={g.phase} bind:this={root}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="signal-exit" onclick={onclose}>Back</button>
-    <span class="meta" data-testid="signal-meta">
+    <span class="meta mg-meta" data-testid="signal-meta">
       {g.phase === 'intro' ? 'before you start' : g.phase === 'end' ? 'the reading' : `${actForRound(g.roundIndex).label} · round ${Math.min(g.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}
     </span>
   </header>
@@ -140,13 +140,13 @@
     <div class="panel mg-panel">
       <h1>Signal</h1>
       <CoachLine gameId="signal" />
-      <p class="rule">One prompt. One of you decides what it MEANS, and sets three dials. The other gets some of those dials and has to read the rest.</p>
+      <p class="rule mg-rule-wide">One prompt. One of you decides what it MEANS, and sets three dials. The other gets some of those dials and has to read the rest.</p>
       <p class="hint">You take turns being the one who is read. Only the dials they were not shown are scored.</p>
       <button class="primary mg-primary" type="button" data-testid="signal-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'psychic'}
-    <p class="who" data-testid="signal-who">{nameOf(psychic)} means</p>
-    <p class="prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
+    <p class="who mg-who" data-testid="signal-who">{nameOf(psychic)} means</p>
+    <p class="prompt mg-prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
     <p class="hint">Set what this means to YOU. Only the shown dials are handed over — the rest stay hidden until the reveal.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
@@ -163,13 +163,13 @@
     <button class="primary mg-primary" type="button" data-testid="signal-commit-psychic" onclick={() => (g = commitPsychic(g))}>That is what it means</button>
   {:else if g.phase === 'veil'}
     <div class="panel mg-panel">
-      <p class="who">Pass the phone</p>
-      <p class="rule">{nameOf(guesser)} reads {nameOf(psychic)} now. Your dials are hidden.</p>
+      <p class="who mg-who">Pass the phone</p>
+      <p class="rule mg-rule-wide">{nameOf(guesser)} reads {nameOf(psychic)} now. Your dials are hidden.</p>
       <button class="primary mg-primary" type="button" data-testid="signal-pass" onclick={() => (g = passVeil(g))}>It is hidden, hand it over</button>
     </div>
   {:else if g.phase === 'guess'}
-    <p class="who" data-testid="signal-who">{nameOf(guesser)} reads {nameOf(psychic)}</p>
-    <p class="prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
+    <p class="who mg-who" data-testid="signal-who">{nameOf(guesser)} reads {nameOf(psychic)}</p>
+    <p class="prompt mg-prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
     <p class="evidence" data-testid="signal-evidence">
       they showed you {hints.map((d) => `${d} ${currentRound(g).target?.[d]}`).join(' · ')}
       <span class="infer">read {hidden.join(' and ')}</span>
@@ -195,7 +195,7 @@
     </div>
     <button class="primary mg-primary" type="button" data-testid="signal-commit-guess" onclick={() => (g = commitGuess(g))}>That is what I read</button>
   {:else if g.phase === 'reveal'}
-    <p class="prompt small" data-testid="signal-reveal-prompt">{currentPrompt(g)}</p>
+    <p class="prompt small mg-prompt" data-testid="signal-reveal-prompt">{currentPrompt(g)}</p>
     <div class="reveal" data-testid="signal-reveal">
       <div class="row head" aria-hidden="true">
         <span class="rn"></span><span class="vals">meant · read</span><span class="pts">reading</span>
@@ -217,7 +217,7 @@
     </button>
   {:else if g.phase === 'end'}
     <div class="panel mg-panel">
-      <p class="outcome" data-testid="signal-outcome">{won(g) ? 'You read each other' : 'Not enough landed'}</p>
+      <p class="outcome mg-outcome" data-testid="signal-outcome">{won(g) ? 'You read each other' : 'Not enough landed'}</p>
       <p class="big" data-testid="signal-headline">{goalPoints(g)}</p>
       <p class="of">of a goal of {GOAL}</p>
       <p class="line" data-testid="signal-closing">{closingLine(g)}</p>
@@ -230,13 +230,9 @@
 </div>
 
 <style>
-  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .rule { margin: 0; max-width: 40ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 38ch; font-size: 12.5px; color: var(--ink-dim); }
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-  .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
   .prompt.small { font-size: 14px; color: var(--ink-dim); }
   .evidence { margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--gold); }
   .evidence .infer { display: block; margin-top: 2px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
@@ -261,7 +257,6 @@
   .row.head .vals, .row.head .pts { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 400; }
   .gap { margin: 6px 0 0; font-size: 15px; text-align: center; }
 
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .big { margin: 0; font-size: clamp(52px, 14vmin, 88px); font-weight: 800; line-height: 1; }
   .of { margin: -6px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 6px 0 0; font-size: 16px; max-width: 34ch; }

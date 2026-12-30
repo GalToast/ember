@@ -164,7 +164,7 @@
       <p class="goal">
         Keep the tower standing for ninety seconds. Both of you, every beat — a beat only one of you lands drops it.
       </p>
-      <button class="primary" type="button" data-testid="stack-begin" onclick={start}>Begin</button>
+      <button class="primary mg-primary-ink" type="button" data-testid="stack-begin" onclick={start}>Begin</button>
     </main>
   {:else if stack.phase === 'stake'}
     <main class="panel mg-panel" data-testid="stack-stake">
@@ -225,7 +225,7 @@
       <p class="goal" data-testid="stack-goal-line">{closingLine(stack)}</p>
       <p class="best" data-testid="stack-best">Best together streak: {stack.bestTogether}</p>
       <div class="actions mg-actions">
-        <button class="primary" type="button" data-testid="stack-back-night" onclick={onclose}>Back to the night</button>
+        <button class="primary mg-primary-ink" type="button" data-testid="stack-back-night" onclick={onclose}>Back to the night</button>
         <button class="ghost" type="button" data-testid="stack-again" onclick={start}>Again</button>
       </div>
     </main>
@@ -276,7 +276,6 @@
   opacity: calc(0.25 + 0.75 * var(--beat-p));
   transform: scale(calc(0.8 + 0.55 * var(--beat-p)));
 }
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .ghost { min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
     .tower-fill, .tap-btn { transition: none; }

@@ -3,8 +3,8 @@
 @import './components/minigames/minigame-shared.css';
 
 :root {
-  /* Type scale (UI audit 2026-12-22). Floor: nothing readable below --fs-micro. */
-  --fs-micro: 11px; --fs-fine: 12px; --fs-body: 14px; --fs-lead: 15px; --fs-title: 20px;
+  /* Type scale (UI audit 2026-12-22). Floor: nothing readable below 11px. */
+  --fs-fine: 12px;
   /* Device cutout (measured 2026-11-25 on the S23 via `dumpsys window displays`):
      displayCutout insets = Rect(0, 98 - 0, 0) at density 3.0, i.e. 32.7dp, bounding box
      x 510..570 / y 0..98 -- a centred punch-hole. env(safe-area-inset-top) resolves to 0 in this
@@ -14,7 +14,6 @@
   --safe-top: 34px;
   /* two players, two colors — they meet in ember light */
   --p1: #4a9eff;
-  --p1-deep: #1b4d99;
   --p2: #ff3d6e;
   --p2-deep: #8f1d3a;
   --pink: #ff5273;
@@ -41,7 +40,6 @@
      Named --shell-stock (not --paper) because Card.svelte sets --paper inline to
      light bone cardstock; a shared name would make shell fades turn white. */
   --shell-stock: color-mix(in srgb, var(--bg) 92%, var(--gold));
-  --stock-deep: color-mix(in srgb, var(--bg) 95%, var(--gold));
   --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
   --glass: var(--shell-stock);
   --scrim: rgba(8, 6, 5, 0.55);
@@ -54,9 +52,6 @@
   /* type */
   --font-display: 'Fraunces Variable', Georgia, serif;
   --font-ui: 'Outfit Variable', system-ui, sans-serif;
-
-  /* spacing scale (4px grid) */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
 
   /* radii */
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
@@ -89,7 +84,6 @@
   --motion-glow: 60ms;
   --motion-flash: 400ms;
   --motion-summit: 650ms;
-  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Ink stroke semantic tokens — tokenized from Blind Draw raw rgba values (2026-12-17) */
   --ink-theirs: rgba(255, 255, 255, 0.42);

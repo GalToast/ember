@@ -86,7 +86,7 @@
 <div class="hc mg-shell" data-testid="hot-cold" data-phase={g.phase}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="hot-cold-exit" onclick={onclose}>Back</button>
-    <span class="meta" data-testid="hot-cold-meta">
+    <span class="meta mg-meta" data-testid="hot-cold-meta">
       {g.phase === 'intro'
         ? 'before you start'
         : g.phase === 'end'
@@ -101,12 +101,12 @@
     <div class="panel mg-panel">
       <h1>Hot &amp; Cold</h1>
       <CoachLine gameId="hotcold" />
-      <p class="rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
+      <p class="rule mg-rule">One of you hides a spot. The other taps to find it, and all they get is how warm it is.</p>
       <p class="hint">{ROUNDS} rounds, taking turns hiding. You share {TAP_POOL} taps across all {ROUNDS} rounds — a round ends after {MAX_TAPS}, so the goal is to find every spot before the pocket runs out.</p>
       <button class="primary mg-primary" type="button" data-testid="hot-cold-begin" onclick={restart}>Begin</button>
     </div>
   {:else if g.phase === 'hide'}
-    <p class="who">{hiderName} hides</p>
+    <p class="who mg-who">{hiderName} hides</p>
     <p class="prompt">Pick how tight a spot you are giving them, then tap where it is.</p>
     <div class="rungs" data-testid="hot-cold-rungs">
       {#each DIFFICULTIES as d}
@@ -137,12 +137,12 @@
     >Hidden, pass it on</button>
   {:else if g.phase === 'veil'}
     <div class="panel mg-panel">
-      <p class="who">Pass the phone</p>
-      <p class="rule">{seekerName} searches now. The spot is hidden.</p>
+      <p class="who mg-who">Pass the phone</p>
+      <p class="rule mg-rule">{seekerName} searches now. The spot is hidden.</p>
       <button class="primary mg-primary" type="button" data-testid="hot-cold-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
     </div>
   {:else if g.phase === 'seek'}
-    <p class="who">{seekerName} searches</p>
+    <p class="who mg-who">{seekerName} searches</p>
     <p class="band" data-testid="hot-cold-band" data-heat={last ? heatFor(last.distance) : 0}>
       {last ? last.band : 'tap anywhere to start'}
       {#if g.lastDelta && g.lastDelta !== 'first'}
@@ -191,7 +191,7 @@
 
   {:else if g.phase === 'end'}
     <div class="panel mg-panel">
-      <p class="outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
+      <p class="outcome mg-outcome" data-testid="hot-cold-outcome">{g.won ? 'You found them all' : 'The pocket ran out'}</p>
       <p class="big" data-testid="hot-cold-taps">{score(g).found} / {ROUNDS}</p>
       <p class="of">found · {g.tapsLeft} taps left</p>
       <p class="payout" data-testid="hc-totals">{names.a || 'player one'} {totals.a} · {names.b || 'player two'} {totals.b}</p>
@@ -205,18 +205,14 @@
 </div>
 
 <style>
-  .meta { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; max-width: 34ch; font-size: 12.5px; color: var(--ink-dim); }
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .prompt { margin: 0; text-align: center; font-size: 15px; color: var(--ink-dim); }
 
   .band { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 26px); display: flex; align-items: baseline; justify-content: center; gap: 12px; }
   .delta { font-size: 12px; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p2, #ff3d6e); }
   .delta.good { color: var(--good, #7ec98a); }
-  .outcome { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
   .band .taps { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }
 
   .rungs { display: flex; gap: 8px; width: 100%; }

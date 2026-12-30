@@ -77,11 +77,6 @@ export function sendPick(roundIndex: number, promptId: string): Send[] {
  * game is built on. So the publication is an explicit public move carrying the pick, and the private ranking can
  * never be un-redacted because nothing ever asks the room to reveal this seat.
  */
-export function publishPick(roundIndex: number, pick: string, seat: Seat = firstRevealer(roundIndex)): Send {
-  return { type: 'move', payload: { round: roundIndex, pick, published: true, seat } };
-}
-
-/** Named variant for callers that already know which seat is publishing. */
 /**
  * Turn the page on a resolved round.
  *

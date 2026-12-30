@@ -184,7 +184,7 @@
     <div class="panel mg-panel">
       <h1>Blind Draw</h1>
       <CoachLine gameId="minddraw" />
-      <p class="rule">One of you draws the shape. The other copies it without ever seeing it — only warmth.</p>
+      <p class="rule mg-rule">One of you draws the shape. The other copies it without ever seeing it — only warmth.</p>
       <p class="word" data-testid="blind-draw-word">{round.word}</p>
       <p class="hint">Three shapes, three acts: 3 glimpses, then 2, then 1. After each copy the drawer says how close it landed — bank {GOAL_READS} reads together to win the run. Hand the phone to whoever draws first.</p>
       <button class="primary mg-primary" type="button" data-testid="blind-draw-begin" onclick={begin}>Start</button>
@@ -213,7 +213,7 @@
   {:else if round.phase === 'veil'}
     <div class="panel mg-panel">
       <p class="who">Pass the phone</p>
-      <p class="rule">The shape is hidden. Whoever copies picks it up now.</p>
+      <p class="rule mg-rule">The shape is hidden. Whoever copies picks it up now.</p>
       <button class="primary" type="button" data-testid="blind-draw-veil" onclick={() => (round = { ...round, phase: 'copy' })}>It is hidden, pass it on</button>
     </div>
   {:else if round.phase === 'copy'}
@@ -323,7 +323,6 @@
 <style>
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .who { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .word { margin: 0; text-align: center; font-size: clamp(20px, 4.6vmin, 27px); }
   .hint { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); }
@@ -349,7 +348,6 @@
     opacity: calc(0.25 + var(--w) * 0.6);
     transition: transform var(--motion-glow) linear, opacity var(--motion-glow) linear;
   }
-  @media (prefers-reduced-motion: reduce) { .warmth { transition: none; } }
   .glimpse-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
   .glimpse { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px dashed var(--edge-strong);
     background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }

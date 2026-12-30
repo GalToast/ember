@@ -306,11 +306,5 @@ export function bandLine(band: string | undefined): string {
   }
 }
 
-/** A human line for the hider's turn to adjudicate. */
-export function adjudicateLine(view: HotColdView): string {
-  const last = view.round.guesses[view.round.guesses.length - 1];
-  if (!last) return 'they have not tapped yet';
-  return last.band ? `said: ${bandLine(last.band)}` : 'they tapped — tell them how close it was';
-}
 
 export { DIFFICULTIES, ROUNDS, MAX_TAPS, heatFor };

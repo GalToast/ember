@@ -134,20 +134,20 @@
   const mineToReveal = $derived(view.phase === 'reveal' && view.mine);
 </script>
 
-<div class="sroom" data-testid="signal-room" data-phase={view.phase} data-round={view.roundIndex}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="signal-room-exit" onclick={onclose}>Back</button>
+<div class="sroom mg-room-shell" data-testid="signal-room" data-phase={view.phase} data-round={view.roundIndex}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="signal-room-exit" onclick={onclose}>Back</button>
     <span class="code" data-testid="signal-room-code">{code}</span>
-    <span class="meta">{view.done ? 'the reading' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
+    <span class="meta mg-meta-sm">{view.done ? 'the reading' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="signal-room" energy={view.phase === 'reveal' || view.done ? 0.5 : 0.75} />
 
-  <p class="who" data-testid="signal-room-who" aria-live="polite">{isPsychic ? 'you mean' : 'they mean'}</p>
-  <p class="prompt" data-testid="signal-room-prompt">{view.prompt}</p>
+  <p class="who mg-who" data-testid="signal-room-who" aria-live="polite">{isPsychic ? 'you mean' : 'they mean'}</p>
+  <p class="prompt mg-prompt" data-testid="signal-room-prompt">{view.prompt}</p>
 
   {#if mineToSet}
-    <p class="hint">Set what this means to you. Their phone will never be sent these numbers — only the dials you hand over.</p>
+    <p class="hint mg-hint-center">Set what this means to you. Their phone will never be sent these numbers — only the dials you hand over.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         <label class="dial" data-testid="signal-room-dial-{dial}">
@@ -166,11 +166,11 @@
       {/each}
     </div>
     <p class="note" data-testid="signal-room-giving">they will be told: {view.hints.join(' and ')}</p>
-    <button class="primary" type="button" disabled={busy} data-testid="signal-room-set" onclick={sendTarget}>
+    <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-set" onclick={sendTarget}>
       That is what it means
     </button>
   {:else if mineToGuess}
-    <p class="hint">They gave you {view.hints.join(' and ')}. Read {view.hidden.join(' and ')}.</p>
+    <p class="hint mg-hint-center">They gave you {view.hints.join(' and ')}. Read {view.hidden.join(' and ')}.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         {#if view.hints.includes(dial)}
@@ -195,12 +195,12 @@
         {/if}
       {/each}
     </div>
-    <button class="primary" type="button" disabled={busy} data-testid="signal-room-guess" onclick={sendGuess}>
+    <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-guess" onclick={sendGuess}>
       That is what I read
     </button>
   {:else if mineToReveal}
-    <p class="hint">They have read you. Open your meaning so you both see the same thing.</p>
-    <button class="primary" type="button" disabled={busy} data-testid="signal-room-reveal" onclick={doReveal}>
+    <p class="hint mg-hint-center">They have read you. Open your meaning so you both see the same thing.</p>
+    <button class="primary mg-primary" type="button" disabled={busy} data-testid="signal-room-reveal" onclick={doReveal}>
       Show them what I meant
     </button>
   {:else}
@@ -209,7 +209,7 @@
       <p class="big" data-testid="signal-room-points">{view.points}</p>
       <p class="of">points of hidden readings landed</p>
     {/if}
-    <button class="ghost" type="button" data-testid="signal-room-refresh" onclick={() => void refresh()}>Check again</button>
+    <button class="ghost mg-room-ghost" type="button" data-testid="signal-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
   {#if view.rounds.length}
@@ -230,15 +230,8 @@
 </div>
 
 <style>
-  .sroom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
 
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-  .prompt { margin: 0; text-align: center; font-size: clamp(18px, 4vmin, 24px); line-height: 1.3; }
-  .hint { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
   .note { margin: 0; text-align: center; font-size: 12px; color: var(--gold); }
 
   .dials { display: flex; flex-direction: column; gap: 12px; }
@@ -260,8 +253,6 @@
   .hrow.scored { color: var(--ink); }
   .hs { font-weight: 700; }
 
-  .primary { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
 </style>

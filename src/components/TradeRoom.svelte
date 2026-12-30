@@ -187,21 +187,21 @@
   const iAmFirst = $derived(view.first === seat);
 </script>
 
-<div class="troom" data-testid="trade-room" data-phase={view.phase} data-round={view.roundIndex}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="trade-room-exit" onclick={exitRoom}>Back</button>
+<div class="troom mg-room-shell" data-testid="trade-room" data-phase={view.phase} data-round={view.roundIndex}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="trade-room-exit" onclick={exitRoom}>Back</button>
     <h1>Trade</h1>
     <span class="code" data-testid="trade-room-code">{code}</span>
-    <span class="meta">{view.done ? 'the tally' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
+    <span class="meta mg-meta-sm">{view.done ? 'the tally' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="trade-room" energy={view.phase === 'resolved' ? 0.5 : 0.72} />
 
   {#if gone}
-    <div class="gone-panel" data-testid="trade-room-gone" role="alert">
+    <div class="gone-panel mg-gone" data-testid="trade-room-gone" role="alert">
       <p class="gone-title">This room ended</p>
       <p class="gone-line">It may have been deleted, expired, or never existed on the store. Both phones are locked out of it now.</p>
-      <button class="primary" type="button" data-testid="trade-room-gone-back" onclick={exitRoom}>Back to my rooms</button>
+      <button class="primary mg-primary-flush" type="button" data-testid="trade-room-gone-back" onclick={exitRoom}>Back to my rooms</button>
     </div>
   {:else}
     {#if partnerLastAt > 0}
@@ -229,7 +229,7 @@
         </li>
       {/each}
     </ol>
-    <button class="primary" type="button" disabled={busy} data-testid="trade-room-rank-done" onclick={commitRanking}>That is my order</button>
+    <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-rank-done" onclick={commitRanking}>That is my order</button>
   {:else if view.phase === 'pick'}
     <p class="sub">Pick the one you want to end up with. They will not see it until you both have chosen.</p>
     <ul class="pick" data-testid="trade-room-pick">
@@ -239,13 +239,13 @@
     </ul>
   {:else if view.phase === 'reveal'}
     <p class="sub">Both picks are in. {iAmFirst ? 'You are the one who opens it this round.' : 'They open theirs first this round.'}</p>
-    <button class="primary" type="button" disabled={busy} data-testid="trade-room-publish" onclick={publish}>Show my pick</button>
+    <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-publish" onclick={publish}>Show my pick</button>
   {:else if view.phase === 'resolved'}
     <p class="outcome" data-testid="trade-room-outcome">{view.round.outcome === 'agreed' ? `you both chose ${textFor(view.round.myPick ?? '')}` : 'you chose different things — nothing scored'}</p>
     {#if view.round.outcome === 'agreed' && view.round.myValue}
       <p class="worth" data-testid="trade-room-worth">that was worth {view.round.myValue} to you</p>
     {/if}
-    <button class="primary" type="button" disabled={busy} data-testid="trade-room-next" onclick={next}>
+    <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-next" onclick={next}>
       {view.roundIndex + 1 < ROUNDS ? 'Next round' : 'Finish the run'}
     </button>
   {:else if view.phase === 'end'}
@@ -253,28 +253,28 @@
       <p class="outcome" data-testid="trade-room-end-outcome">{tradeOutcome(view) === 'won' ? 'You did it' : 'Not this time'}</p>
       <p class="line" data-testid="trade-room-end-goal-line">{tradeGoalLine(view)}</p>
       <p class="tally" data-testid="trade-room-end-tally">{tradeTally(view).agreed} agreed · {tradeTally(view).expired} ran out · {tradeTally(view).free} not yet played</p>
-      <p class="score" data-testid="trade-room-end-score">your total {view.mineTotal}</p>
+      <p class="score mg-score" data-testid="trade-room-end-score">your total {view.mineTotal}</p>
       <p class="sub" data-testid="trade-room-end-their-total">their total is their own secret — it never crossed the wire</p>
       <div class="actions">
-        <button class="primary" type="button" disabled={busy} data-testid="trade-room-again" onclick={reset}>Again</button>
+        <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-again" onclick={reset}>Again</button>
       </div>
     </div>
   {:else}
     <p class="sub" data-testid="trade-room-waiting">waiting on them</p>
-    <button class="ghost" type="button" disabled={busy} data-testid="trade-room-refresh" onclick={() => void refresh()}>Check again</button>
+    <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="trade-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
   {#if view.rounds.length}
     <ol class="history" data-testid="trade-room-history">
       {#each view.rounds as r}
-        <li class="hrow">
+        <li class="hrow mg-hrow">
           <span>r{r.index + 1}</span>
           <span>{r.outcome ?? 'open'}</span>
           <span>{r.myValue !== null ? `+${r.myValue}` : '—'}</span>
         </li>
       {/each}
     </ol>
-    <p class="score" data-testid="trade-room-score">your total {view.mineTotal}</p>
+    <p class="score mg-score" data-testid="trade-room-score">your total {view.mineTotal}</p>
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="trade-room-error">{error}</p>{/if}
@@ -282,11 +282,7 @@
 </div>
 
 <style>
-  .troom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .line { margin: 0; text-align: center; font-size: 16px; }
   .sub { margin: 0; text-align: center; font-size: 12.5px; color: var(--ink-dim); max-width: 42ch; align-self: center; }
   .rank, .pick, .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -299,14 +295,9 @@
   .pickbtn { width: 100%; min-height: 52px; text-align: left; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
   .outcome { margin: 4px 0 0; text-align: center; font-size: 17px; }
   .worth { margin: 0; text-align: center; font-size: 13px; color: var(--gold); }
-  .hrow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: 12px; color: var(--ink-dim); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); }
-  .score { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
-  .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .actions { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
-  .gone-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; text-align: center; border: 1px dashed var(--edge-strong); border-radius: 16px; }
   .gone-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
   .gone-line { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 38ch; }
   .resync-cue { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-dim); }

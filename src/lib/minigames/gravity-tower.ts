@@ -123,13 +123,6 @@ export function spawnBlock(state: GravityState, kind: BlockKind): Block {
   };
 }
 
-/** Apply an impulse with drag to a block (pointer-release simulation). */
-export function applyImpulseDrag(block: Block, impulsePx: number, angleRad: number, drag: number): void {
-  block.vx = Math.cos(angleRad) * impulsePx;
-  block.vy = Math.sin(angleRad) * impulsePx;
-  block.omega = (drag < 0 ? 1 : drag > 0 ? -1 : 0) * 2;
-  block.resting = false;
-}
 
 /**
  * The block directly supporting `b`: another block whose top is at b's

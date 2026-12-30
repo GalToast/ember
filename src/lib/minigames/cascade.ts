@@ -102,10 +102,6 @@ export function actFor(chain: number): Act {
   return ACTS[0];
 }
 
-/** The J-curve: slow while the chain is young, quick once it is long. */
-export function eventIntervalMs(chain: number): number {
-  return Math.max(900, 2400 - chain * 140);
-}
 
 /** How long an event stays answerable. Always leaves the last 250 ms quiet so a late tap is a miss. */
 /** The window is the act's, not a smooth curve: an act boundary is something a player can feel. */

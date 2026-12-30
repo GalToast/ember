@@ -93,12 +93,12 @@
     <div class="panel mg-panel">
       <h1>Trade</h1>
       <CoachLine gameId="trade" />
-      <p class="rule">Three prompts each, ranked alone in the order you would actually want them. Then a shrinking clock to agree on one: 60s, 45s, 30s.</p>
+      <p class="rule mg-rule">Three prompts each, ranked alone in the order you would actually want them. Then a shrinking clock to agree on one: 60s, 45s, 30s.</p>
       <p class="hint">Your ranking is what it is worth to you: first is 3, second 2, third 1. You BOTH have to bank {EACH_GOAL} over three rounds — giving your partner nothing cannot win it. If the clock runs out, the round plays the prompt you both ranked highest and nobody scores it.</p>
       <button class="primary mg-primary" type="button" data-testid="trade-begin" onclick={start}>Begin</button>
     </div>
   {:else if g.phase === 'rank'}
-    <p class="who" data-testid="trade-who">{g.ranker === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} ranks</p>
+    <p class="who mg-who" data-testid="trade-who">{g.ranker === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} ranks</p>
     <p class="hint">Most wanted first. Reorder until it is honest.</p>
 
     <ol class="order" data-testid="trade-order">
@@ -137,8 +137,8 @@
     >Lock my order</button>
   {:else if g.phase === 'veil'}
     <div class="panel mg-panel">
-      <p class="who">Pass the phone</p>
-      <p class="rule">Player one's order is hidden. Player two ranks now.</p>
+      <p class="who mg-who">Pass the phone</p>
+      <p class="rule mg-rule">Player one's order is hidden. Player two ranks now.</p>
       <button class="primary" type="button" data-testid="trade-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
     </div>
   {:else if g.phase === 'negotiate' && round}
@@ -181,7 +181,7 @@
     {/if}
   {:else if g.phase === 'play' && picked}
     <div class="panel mg-panel">
-      <p class="who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>
+      <p class="who mg-who">{round?.outcome === 'expired' ? 'time ran out' : round?.outcome === 'free' ? 'you wanted the same' : 'you agreed'}</p>
       <p class="played" role="status" data-testid="trade-played">{picked.text}</p>
         {#if round?.scored}
           <p class="worth-line" role="status" data-testid="trade-took">it was worth {round.scored.a} to you and {round.scored.b} to them</p>
@@ -212,9 +212,7 @@
 <style>
 
   h1 { margin: 0; font-size: clamp(24px, 5.6vmin, 34px); }
-  .rule { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.45; }
   .hint { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
 
   .order { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .row { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }

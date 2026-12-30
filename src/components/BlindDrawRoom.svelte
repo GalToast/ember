@@ -171,26 +171,26 @@
     });
 </script>
 
-<div class="bdroom" data-testid="blind-draw-room" data-phase={view.phase} data-round={view.roundIndex}>
-  <header class="top">
-    <button class="exit" type="button" data-testid="blind-draw-room-exit" onclick={exitRoom}>Back</button>
+<div class="bdroom mg-room-shell" data-testid="blind-draw-room" data-phase={view.phase} data-round={view.roundIndex}>
+  <header class="top mg-room-top">
+    <button class="exit mg-exit" type="button" data-testid="blind-draw-room-exit" onclick={exitRoom}>Back</button>
     <span class="code" data-testid="blind-draw-room-code">{code}</span>
-    <span class="meta">{view.done ? 'the run' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
+    <span class="meta mg-meta-sm">{view.done ? 'the run' : `round ${Math.min(view.roundIndex + 1, ROUNDS)} of ${ROUNDS}`}</span>
   </header>
 
   <EmberThread id="blind-draw-room" energy={view.phase === 'judge' ? 0.5 : 0.75} />
 
   {#if gone}
-    <div class="gone-panel" data-testid="blind-draw-room-gone" role="alert">
+    <div class="gone-panel mg-gone" data-testid="blind-draw-room-gone" role="alert">
       <p class="gone-title">This room ended</p>
       <p class="gone-line">It may have been deleted, expired, or never existed on the store. Both phones are locked out of it now.</p>
-      <button class="primary" type="button" data-testid="blind-draw-room-gone-back" onclick={exitRoom}>Back to my rooms</button>
+      <button class="primary mg-primary-flush" type="button" data-testid="blind-draw-room-gone-back" onclick={exitRoom}>Back to my rooms</button>
     </div>
   {:else}
     {#if partnerLastAt > 0}<p class="presence" data-testid="blind-draw-room-presence">partner last active {relTime(partnerLastAt)}</p>{/if}
     {#if resyncCue}<p class="resync-cue" role="status" aria-live="polite" data-testid="blind-draw-room-resync">{resyncCue}</p>{/if}
 
-  <p class="who" data-testid="blind-draw-room-who">
+  <p class="who mg-who" data-testid="blind-draw-room-who">
     {roleLine(view)}
     <span class="word" data-testid="blind-draw-room-word">· {view.round.word}</span>
   </p>
@@ -214,7 +214,7 @@
       </svg>
     </div>
     <div id="bdrd-kpos" role="status" aria-live="polite" class="kpos-live" data-testid="blind-draw-room-kpos">—</div>
-    <button class="primary" type="button" disabled={draft.length < 2 || busy} data-testid="blind-draw-room-done" onclick={finish}>
+    <button class="primary mg-primary-flush" type="button" disabled={draft.length < 2 || busy} data-testid="blind-draw-room-done" onclick={finish}>
       {view.phase === 'draw' ? 'That is my shape' : 'That is my copy'}
     </button>
   {:else if view.phase === 'judge'}
@@ -224,7 +224,7 @@
         {#if view.round.copy}<polyline class="ink yours" points={toPath(view.round.copy)} />{/if}
       </svg>
     </div>
-    <p class="sub">Only you can see both lines. Say how close they came.</p>
+    <p class="sub mg-hint-center">Only you can see both lines. Say how close they came.</p>
     <div class="bands" data-testid="blind-draw-room-bands">
       {#each BANDS as band}
         <button class="band" type="button" disabled={busy} data-testid="blind-draw-room-band-{band.replaceAll(' ', '-')}" onclick={() => judge(band)}>
@@ -233,21 +233,21 @@
       {/each}
     </div>
   {:else}
-    <p class="sub" data-testid="blind-draw-room-waiting">nothing to do on this phone yet</p>
-    <button class="ghost" type="button" disabled={busy} data-testid="blind-draw-room-refresh" onclick={() => void refresh()}>Check again</button>
+    <p class="sub mg-hint-center" data-testid="blind-draw-room-waiting">nothing to do on this phone yet</p>
+    <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="blind-draw-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
   {#if view.rounds.length}
     <ol class="history" data-testid="blind-draw-room-history">
       {#each view.rounds as r}
-        <li class="hrow">
+        <li class="hrow mg-hrow">
           <span>r{r.index + 1}</span>
           <span>{r.word}</span>
           <span>{r.band ?? '—'}</span>
         </li>
       {/each}
     </ol>
-    <p class="score" data-testid="blind-draw-room-score">your band total {view.total}</p>
+    <p class="score mg-score" data-testid="blind-draw-room-score">your band total {view.total}</p>
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="blind-draw-room-error">{error}</p>{/if}
@@ -255,15 +255,9 @@
 </div>
 
 <style>
-  .bdroom { display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px); margin: 0 auto; padding: clamp(10px, 2.5vmin, 22px); box-sizing: border-box; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exit { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
   .code { font-size: 15px; font-weight: 800; letter-spacing: 0.18em; }
-  .meta { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
-  .who { margin: 2px 0 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .word { color: var(--ink); text-transform: none; letter-spacing: 0.02em; font-size: 15px; }
   .line { margin: 0; text-align: center; font-size: 14px; }
-  .sub { margin: 0; text-align: center; font-size: 13px; color: var(--ink-dim); }
   .canvas { position: relative; height: clamp(220px, 44vh, 360px); border-radius: 16px; border: 1px solid var(--edge-strong); background: rgba(255,255,255,0.03); touch-action: none; cursor: crosshair; }
   .canvas.show { cursor: default; }
   .canvas svg { width: 100%; height: 100%; display: block; }
@@ -273,13 +267,8 @@
   .bands { display: flex; flex-direction: column; gap: 8px; }
   .band { min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
   .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-  .hrow { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; font-size: 12px; color: var(--ink-dim); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); }
-  .score { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
-  .primary { min-height: 52px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
   .err { margin: 0; font-size: 13px; color: var(--bad); }
-  .gone-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; text-align: center; border: 1px dashed var(--edge-strong); border-radius: 16px; }
   .gone-title { margin: 0; font-size: 18px; font-weight: 800; }
   .gone-line { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 38ch; }
   .resync-cue { margin: 0; text-align: center; font-size: 12px; color: var(--ink-dim); }
