@@ -509,16 +509,6 @@
     flex-direction: column;
     gap: 16px;
   }
-  .hub-fade {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 44px;
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--bg) 78%);
-    z-index: 2;
-  }
   h3 {
     margin: 0 0 6px;
     font-size: 11px;
@@ -586,6 +576,14 @@
       repeating-linear-gradient(112deg, color-mix(in srgb, var(--ink) 2%, transparent) 0 1px, transparent 1px 5px),
       var(--shell-stock);
     color: var(--ink);
+  }
+  .game-art::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(30px 30px at 50% 50%, color-mix(in srgb, var(--accent, var(--ember)) 36%, transparent), transparent 72%),
+      linear-gradient(to right, transparent 6%, color-mix(in srgb, var(--accent, var(--ember)) 55%, transparent) 36% 64%, transparent 94%) center / 100% 1px no-repeat;
   }
   .game-art::after {
     content: '';
@@ -727,16 +725,16 @@
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     color: var(--ember-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
   .chip-meta { font-size: 12px; font-weight: 650; letter-spacing: 0.02em;
-    color: color-mix(in srgb, var(--ink) 80%, var(--ink-dim)); }
+    color: var(--ember-soft); }
   /* Descriptions fit whole (hub-grammar contract: intros unclamped) — the
      2-line clamp truncated A Life / Blind Draw mid-sentence. The art band
      gives back the height the third line costs. */
-  .chip-intro { font-size: 12px; line-height: 1.3; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); min-height: 31.2px; }
-  .game-art { height: 58px; }
-  .game-art :global(.game-motif) { width: 46px; height: 46px; }
-  .game-copy { padding: 6px 11px 8px; }
-  .game.two-phone .chip-meta { color: var(--ember-soft); }
+  .chip-intro { font-size: 12px; line-height: 1.3; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); min-height: 31.2px; margin-top: auto; padding-top: 3px; }
+  .game-art { height: 46px; }
+  .game-art :global(.game-motif) { width: 44px; height: 44px; }
+  .game-copy { flex: 1; padding: 6px 11px 8px; }
   .game.two-phone .chip-meta::before { content: '◉ '; }
   @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }
-  @media (max-height: 480px) { .chip-intro { display: none; min-height: 0; } }
+  @media (max-height: 480px) { .chip-intro { display: none; min-height: 0; }
+    .game-art { height: 38px; } .game-art :global(.game-motif) { width: 36px; height: 36px; } }
 </style>
