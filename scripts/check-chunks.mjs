@@ -90,7 +90,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for cohesion/chrome-calm/setup-order + juice
   // (press spring/glow on buttons, setup, games): measured 227,050B combined.
   // Ratcheted 2026-12-30 for seed boundary tag chips: measured 228,312B isolated.
-  totalCssBytesMax: 228_500,
+  // Ratcheted 2026-12-30 for setup 11/10 (living vibe-reactive hero, premium
+  // flourish on thread/slider/deck selector, Fred): measured 230,079B combined.
+  totalCssBytesMax: 230_500,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

@@ -81,23 +81,11 @@
 
 {#if !resumeLabel || showFreshForm}
 <section class="names" data-testid="names">
-  <!-- ONE signature: a continuous thread from p1 blue through ember to p2 pink, anchored to
-       the two player dots. Numeric viewBox + preserveAspectRatio=none keeps the endpoints on
-       both dots at every viewport width; CSS/variables do the colour and the reduced-motion stop. -->
-  <svg class="ember-thread" data-ember-thread viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="name-thread-gradient" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="var(--p1)" />
-        <stop offset="50%" stop-color="var(--ember)" />
-        <stop offset="100%" stop-color="var(--p2)" />
-      </linearGradient>
-    </defs>
-    <path class="ember-path" data-ember-thread d="M0 13 Q50 2 100 13" fill="none" stroke="url(#name-thread-gradient)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-  </svg>
-  <!-- ITEM 1: the two dots were unexplained. Each field is now labelled as a PLAYER, and
-       the label becomes that player's name in their colour once it is typed. The input's
-       accessible name stays stable (aria-label wins over <label for>) so a screen reader
-       does not lose the role when the visible label changes to a name. -->
+  <!-- Premium flourish (Fred 2026-12-30: the wavy SVG thread read cheap).
+       A jeweller's hairline instead: p1 light fading through ember to p2,
+       a cut diamond at the centre where the two meet, and a slow light
+       sweep travelling the line like light across a ring band. -->
+  <div class="thread" aria-hidden="true"><span class="thread-diamond"></span></div>
   <div class="nfield">
     <label class="plabel p1" for="name-a">
       <span class="dot p1"></span><span class="pname">You</span>
@@ -248,19 +236,8 @@
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
   .names { position: relative; display: flex; align-items: flex-end; gap: clamp(8px, 1.6vmin, 16px); width: min(88vw, 520px); max-width: 100%; box-sizing: border-box; padding-inline: 6px; } /* re-audit: You/Them dots clipped at sheet edges */
-  .ember-thread {
-    position: absolute; left: 0; top: 0; width: 100%; height: 24px;
-    overflow: visible; pointer-events: none; z-index: 0; }
-  .ember-path {
-    opacity: 0.82; filter: drop-shadow(0 0 5px var(--ember));
-    animation: threadGlow 4s ease-in-out infinite; }
-  @keyframes threadGlow {
-    0%, 100% { opacity: 0.65; }
-    50% { opacity: 1; }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .ember-path { animation: none !important; opacity: 0.82; }
-  }
+    }
   .nfield { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   /* Direction B (2026-12-28): ruled lines, not boxes - scoped to the name fields. */
   .nfield input[type='text'] {
@@ -305,7 +282,7 @@
     .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
-    .names:has(input:not(:placeholder-shown)) .ember-thread { opacity: 0; }
+    .names:has(input:not(:placeholder-shown)) .thread { opacity: 0; }
     h1 { font-size: clamp(22px, 4.6vmin, 30px); }
   }
   @media (max-height: 660px) {
@@ -357,8 +334,51 @@
      at 92vw), thread ends under the dots instead of streaking past the labels,
      teach line steps below the headline, labels lose the black pill. */
   .names { width: min(92vw, 480px); padding-inline: 0; }
-  .ember-thread { left: 10px; top: 6px; width: calc(100% - 20px); }
   .teach { font-weight: 550; color: color-mix(in srgb, var(--ink) 84%, transparent); }
   .plabel { background: none; padding-inline: 0; text-shadow: 0 0 9px var(--bg), 0 0 5px var(--bg); }
   .nfield input[type='text'] { border-radius: var(--r-sm); }
+
+  /* --- premium flourish: hairline + diamond + light sweep --- */
+  .thread {
+    position: absolute; left: 10px; right: 10px; top: 13px; height: 1px;
+    pointer-events: none; z-index: 0;
+    background: linear-gradient(90deg,
+      transparent,
+      color-mix(in srgb, var(--p1) 75%, transparent) 18%,
+      color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%,
+      color-mix(in srgb, var(--p2) 75%, transparent) 82%,
+      transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent);
+    transition: opacity 0.4s ease;
+  }
+  /* travelling light: a bright segment sweeps the band every 6s */
+  .thread::before {
+    content: ''; position: absolute; inset: -1px 0;
+    background: linear-gradient(90deg, transparent, #fff6e8 50%, transparent);
+    background-size: 22% 100%; background-repeat: no-repeat;
+    animation: thread-sweep 6s ease-in-out infinite;
+    opacity: 0.85;
+  }
+  @keyframes thread-sweep {
+    0% { background-position: -30% 0; }
+    55%, 100% { background-position: 130% 0; }
+  }
+  /* the cut diamond where You and Them meet */
+  .thread-diamond {
+    position: absolute; left: 50%; top: 50%;
+    width: 7px; height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent),
+                inset 0 0 2px rgba(255, 255, 255, 0.9);
+    animation: diamond-breathe 4s ease-in-out infinite;
+  }
+  @keyframes diamond-breathe {
+    0%, 100% { box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 55%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
+    50% { box-shadow: 0 0 18px color-mix(in srgb, var(--ember) 95%, transparent), inset 0 0 3px rgba(255,255,255,1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thread::before { animation: none; opacity: 0; }
+    .thread-diamond { animation: none; }
+  }
 </style>

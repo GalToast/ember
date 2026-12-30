@@ -10,6 +10,7 @@
   import { tick } from 'svelte';
   import SetupHeader from './setup/SetupHeader.svelte';
   import EmberBackdrop from './EmberBackdrop.svelte';
+  import { haptics } from '../lib/haptics';
   // counts/matrix read $decksStore (reactive registry #24): loadDeck publishes
   // there, so deriveds re-run natively — no hand-bumped counter proxy. Decks
   // still load lazily after first paint (bundle slice B).
@@ -257,9 +258,9 @@
   });
 </script>
 
-<div class="wrap enter" use:landAtTop>
+<div class="wrap enter" data-vibe={mode} use:landAtTop>
   <!-- same entry atmosphere as the age gate and splash; lighter here because setup is text-dense -->
-  <EmberBackdrop strength={0.65} calm />
+  <EmberBackdrop strength={0.65} calm vibe={mode} heat={heatCeiling} />
   <SetupHeader bind:names {resumeLabel} {resumeConsentPending} bind:showFreshForm {onResume} {onRestart} />
 
   {#if !resumeLabel || showFreshForm}
@@ -285,7 +286,7 @@
        consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
        tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
   <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
-  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} onStart={() => { haptics.start(); onStart(); }} />
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
        the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
@@ -383,10 +384,13 @@
        glow under Start, so the eye falls brand -> names -> vibe -> fire. */
     margin: 0;
     color: var(--ink);
+    --room-glow: var(--ember);
+    --room-glow-2: var(--pink);
     background:
-      radial-gradient(95% 52% at 50% -6%, color-mix(in srgb, var(--ember) 12%, transparent), transparent 66%),
-      radial-gradient(75% 42% at 50% 106%, color-mix(in srgb, var(--pink) 10%, transparent), transparent 70%),
+      radial-gradient(95% 52% at 50% -6%, color-mix(in srgb, var(--room-glow) 12%, transparent), transparent 66%),
+      radial-gradient(75% 42% at 50% 106%, color-mix(in srgb, var(--room-glow-2) 10%, transparent), transparent 70%),
       linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--bg) 42%, transparent));
+
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
        panel, and the measurement showed the Start button pushed to y=809..863 in an
@@ -416,6 +420,12 @@
      the right column and washed "Start the night" (enabled=true) to grey-on-orange (S21
      capture 2026-12-22). No extra specificity, so the sticky .more rule still wins. */
   .wrap > :global(*:not(.hero-bg)) { position: relative; z-index: 1; }
+  /* vibe-reactive room light (11/10): the whole table re-lights with the pick */
+  .wrap[data-vibe='chill'] { --room-glow: var(--p1); --room-glow-2: var(--ember-soft); }
+  .wrap[data-vibe='heat'] { --room-glow: var(--ember); --room-glow-2: #ff3d2e; }
+  .wrap[data-vibe='inferno'] { --room-glow: #ff3d2e; --room-glow-2: var(--ember); }
+  .wrap[data-vibe='extreme'] { --room-glow: #b04dff; --room-glow-2: #ff2e88; }
+  .wrap[data-vibe='mindfuck'] { --room-glow: #ff2e88; --room-glow-2: #b04dff; }
   /* ITEM 1: the one plain teaching line. */
 
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and

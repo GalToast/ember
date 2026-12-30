@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MODES, type Mode } from '../lib/game.svelte';
   import type { HeatLevel } from '../lib/schema';
+  import { haptics } from '../lib/haptics';
 
   // Remember the ceiling the user had before a vibe check auto-lifted it, so switching
   // to a vibe that does not need the lift restores that value instead of ratcheting.
@@ -9,6 +10,7 @@
   // Fred GO 2026-12-15 (#8499): lift to 8, not deck-min 7 — staged art is levels 8-10 only.
   let boostedFrom = 0;
   function selectVibe(m: { id: Mode }) {
+    if (m.id !== mode || customDecks) haptics.vibe(m.id);
     setMode(m.id);
     const lift = m.id === 'extreme' || m.id === 'mindfuck';
     warn = lift || m.id === 'inferno';
@@ -297,5 +299,32 @@
   @media (max-width: 480px) {
     .modes > .mode { padding-inline: 2px; }
     .vibe-more { padding-inline: 2px; align-items: flex-end; text-align: right; }
+  }
+
+  /* premium flourish (Fred 2026-12-30): the selected vibe wears the same
+     jeweller's hairline as the name thread — gradient rule, cut diamond,
+     travelling light — instead of a flat ember bar */
+  .mode.on .m-top::after {
+    left: 0; bottom: -4px; width: 100%; height: 2px; border-radius: 2px;
+    background:
+      linear-gradient(90deg, transparent, rgba(255,246,232,0.95) 50%, transparent) -40% 0 / 30% 100% no-repeat,
+      linear-gradient(90deg, var(--p1), var(--ember-soft) 45%, var(--ember) 70%, var(--p2));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 60%, transparent);
+    animation: vibe-sweep 5s ease-in-out infinite;
+  }
+  @keyframes vibe-sweep {
+    0% { background-position: -40% 0, 0 0; }
+    55%, 100% { background-position: 140% 0, 0 0; }
+  }
+  .mode.on .m-top::before {
+    content: ''; position: absolute; left: 50%; bottom: -7px;
+    width: 6px; height: 6px; z-index: 1;
+    transform: translateX(-50%) rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 85%, transparent),
+                inset 0 0 2px rgba(255,255,255,0.9);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mode.on .m-top::after { animation: none; }
   }
 </style>

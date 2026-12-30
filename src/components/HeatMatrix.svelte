@@ -19,6 +19,7 @@
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
   import type { DeckId, HeatLevel } from '../lib/schema';
+  import { haptics } from '../lib/haptics';
 
   let {
     heatCeiling = $bindable<HeatLevel>(6),
@@ -128,6 +129,13 @@
     pointerY = e.clientY;
     pointerDrag = false;
   }
+  // Detent feel: each level the edge crosses ticks under the thumb,
+  // like a well-made dial — never a buzz per pixel.
+  function setHeat(level: number) {
+    if (level === heatCeiling) return;
+    heatCeiling = level as HeatLevel;
+    haptics.tap();
+  }
   function onPointerMove(e: PointerEvent) {
     if (pointerId !== e.pointerId) return;
     const dx = e.clientX - pointerX;
@@ -137,13 +145,13 @@
       if (dy * dy >= dx * dx) { pointerId = -1; return; }
       pointerDrag = true;
     }
-    heatCeiling = levelAt(e.clientX) as HeatLevel;
+    setHeat(levelAt(e.clientX));
   }
   function onPointerUp(e: PointerEvent) {
     if (pointerId !== e.pointerId) return;
     const tap = !pointerDrag;
     pointerId = -1;
-    if (tap) heatCeiling = levelAt(e.clientX) as HeatLevel;
+    if (tap) setHeat(levelAt(e.clientX));
   }
   function onPointerCancel() {
     pointerId = -1;
@@ -153,7 +161,7 @@
     const next = stepCeiling(heatCeiling, e.key);
     if (next !== heatCeiling) {
       e.preventDefault();
-      heatCeiling = next as HeatLevel;
+      setHeat(next);
     }
   }
 
@@ -171,7 +179,7 @@
         data-testid="matrix-row-{row.id}"
         aria-pressed={row.on}
         disabled={locked}
-        onclick={() => onToggle(row.id as DeckId)}
+        onclick={() => { haptics.tap(); onToggle(row.id as DeckId); }}
       >
         <span class="mx-name">
           <i style="background:var(--deck-{row.id})"></i>{row.name}
@@ -240,7 +248,7 @@
       onpointercancel={onPointerCancel}
       onkeydown={onKey}
     >
-      <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}">
+      <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}; --edge-num:{heatCeiling}">
             <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
             <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
       </div>
@@ -649,5 +657,64 @@
   .adv-t { color: var(--ink); }
   @media (max-height: 660px) {
     .mx-line [data-testid="count-recipe"] { display: inline; margin: 0 0 0 6px; }
+  }
+
+  /* --- premium flourish (Fred 2026-12-30): slider + deck selector wear the
+     same jeweller's language as the name thread — gradient hairlines, cut
+     diamonds, travelling light. No flat bars, no cheap svg. --- */
+  .mx-rail-inner::before {
+    height: 3px; top: 14px;
+    background: linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
+    opacity: 0.28;
+  }
+  .mx-rail-inner::after {
+    height: 3px; top: 14px; opacity: 1;
+    background:
+      linear-gradient(90deg, transparent, rgba(255,246,232,0.95) 50%, transparent) -30% 0 / 22% 100% no-repeat,
+      linear-gradient(90deg, #8ad7c7, #ffc46b 38%, var(--ember) 68%, #ff2e88);
+    background-size: 22% 100%, calc(1000% / max(var(--edge-num, 6), 1)) 100%;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 55%, transparent);
+    animation: rail-sweep 6s ease-in-out infinite;
+    transition: width 0.18s ease;
+  }
+  @keyframes rail-sweep {
+    0% { background-position: -30% 0, 0 0; }
+    55%, 100% { background-position: 130% 0, 0 0; }
+  }
+  .mx-handle {
+    width: 28px; height: 28px;
+    background: radial-gradient(circle at 32% 26%, #fff6e8, #ffd9a8 34%, var(--ember) 68%, #9c3408);
+    border: 1px solid color-mix(in srgb, #ffe9c4 85%, transparent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--ember) 18%, transparent),
+      0 0 18px color-mix(in srgb, var(--ember) 65%, transparent),
+      inset 0 1px 2px rgba(255,255,255,0.85), inset 0 -3px 5px rgba(90,25,0,0.45);
+    transition: left 0.18s ease, scale 0.15s var(--spring-pop, ease);
+  }
+  .mx-rail:active .mx-handle { scale: 1.14; }
+  .mx-end::before {
+    content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px;
+    transform: rotate(45deg) translateY(-1px);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft));
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ember) 70%, transparent);
+  }
+  .mx-decks > summary {
+    border-top: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ember-soft) 55%, transparent), transparent) top / 100% 1px no-repeat;
+  }
+  .mx-decks > summary::after {
+    content: ''; width: 7px; height: 7px; flex: none;
+    transform: rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 60%, var(--ember));
+    box-shadow: 0 0 9px color-mix(in srgb, var(--ember) 75%, transparent);
+    transition: transform 0.35s var(--spring-pop, ease);
+  }
+  .mx-decks[open] > summary::after { transform: rotate(225deg); }
+  .mx-row { border-radius: var(--r-sm); transition: background 0.2s ease, transform 0.15s ease; }
+  .mx-row:active { transform: scale(0.99); }
+  @media (hover: hover) { .mx-row:hover { background: color-mix(in srgb, var(--ember) 7%, transparent); } }
+  .mx-row:not(.off) .mx-name { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .mx-rail-inner::after { animation: none; }
   }
 </style>

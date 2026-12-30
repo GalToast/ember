@@ -2,16 +2,30 @@
   // Shared entry atmosphere: the generated hero frame (Anima Noct, non-explicit)
   // with a scrim that stays tight behind the content so the figures breathe at
   // the edges. Used by the age gate and the splash so the entry reads as one system.
-  // `calm` is for form-dense screens (setup): the same frame defocused so the
-  // couple reads as a warm presence behind the form, never a second subject
-  // fighting the controls. Tuned 2026-12-30: blur 26 + strength 0.13 erased
-  // the art entirely (setup graded "no hero"); blur 6 at 0.6 keeps faces
-  // soft and peripheral while the central scrim holds text contrast.
-  let { strength = 0.46, calm = false }: { strength?: number; calm?: boolean } = $props();
+  // `calm` is for form-dense screens (setup): crown band only, art ends where
+  // the form begins.
+  //
+  // 11/10 (2026-12-30): the hero is ALIVE and VIBE-REACTIVE on setup. A slow
+  // Ken Burns drift (scale + pan, 26s alternate) keeps the couple breathing
+  // instead of frozen; rising sparks thicken with the heat ceiling; and each
+  // vibe re-grades the frame — Chill cools/desaturates and pulls back, Heat
+  // warms and leans in, Inferno/Extreme/Mindfuck go deep red-violet and
+  // close. Transitions are ~900ms so tapping a vibe feels like the room's
+  // light changing, not a filter snapping. All motion stops under
+  // prefers-reduced-motion (the grade still applies — colour is not motion).
+  let {
+    strength = 0.46,
+    calm = false,
+    vibe = 'mixup',
+    heat = 6,
+  }: { strength?: number; calm?: boolean; vibe?: string; heat?: number } = $props();
 </script>
 
-<div class="hero-bg" class:calm aria-hidden="true">
+<div class="hero-bg" class:calm data-vibe={vibe} style="--hero-heat: {heat}" aria-hidden="true">
   <img src={`${import.meta.env.BASE_URL}hero-entry.webp`} alt="" style="opacity: {strength}" />
+  {#if calm}
+    <span class="sparks"><i></i><i></i><i></i><i></i></span>
+  {/if}
 </div>
 
 <style>
@@ -20,15 +34,56 @@
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    /* explicit base layer: hosts lift their content above it (Setup did not, so the
-       hero glow painted over static text in landscape, S21 capture 2026-12-22) */
     z-index: 0;
+    /* vibe grade defaults = Mixup, the house light */
+    --hero-hue: 0deg;
+    --hero-sat: 0.9;
+    --hero-bright: 0.9;
+    --hero-zoom: 1.07;
+    --hero-pos: 50% 18%;
+    --hero-glow: var(--ember);
+    --hero-glow-a: 0.16;
+  }
+  .hero-bg[data-vibe='chill'] {
+    --hero-hue: -14deg; --hero-sat: 0.62; --hero-bright: 0.96;
+    --hero-zoom: 1.03; --hero-pos: 50% 12%;
+    --hero-glow: var(--p1); --hero-glow-a: 0.10;
+  }
+  .hero-bg[data-vibe='heat'] {
+    --hero-hue: 6deg; --hero-sat: 1.08; --hero-bright: 0.92;
+    --hero-zoom: 1.11; --hero-pos: 50% 22%;
+    --hero-glow: var(--ember); --hero-glow-a: 0.24;
+  }
+  .hero-bg[data-vibe='inferno'] {
+    --hero-hue: 14deg; --hero-sat: 1.22; --hero-bright: 0.86;
+    --hero-zoom: 1.16; --hero-pos: 50% 26%;
+    --hero-glow: #ff3d2e; --hero-glow-a: 0.34;
+  }
+  .hero-bg[data-vibe='extreme'] {
+    --hero-hue: -22deg; --hero-sat: 1.05; --hero-bright: 0.82;
+    --hero-zoom: 1.19; --hero-pos: 50% 28%;
+    --hero-glow: #b04dff; --hero-glow-a: 0.30;
+  }
+  .hero-bg[data-vibe='mindfuck'] {
+    --hero-hue: 32deg; --hero-sat: 1.3; --hero-bright: 0.84;
+    --hero-zoom: 1.22; --hero-pos: 50% 30%;
+    --hero-glow: #ff2e88; --hero-glow-a: 0.36;
   }
   .hero-bg img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     filter: saturate(1.08);
+  }
+  /* living glow behind the crown — breathes, recolours with the vibe,
+     and deepens as the heat ceiling rises */
+  .hero-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(72% 42% at 50% 8%,
+      color-mix(in srgb, var(--hero-glow) calc((var(--hero-glow-a) + var(--hero-heat) * 0.012) * 100%), transparent),
+      transparent 70%);
   }
   /* local scrim: heavy only where the card sits, light at the edges */
   .hero-bg::after {
@@ -44,14 +99,44 @@
      row (the two failures that got the full-bleed version calmed away). */
   .hero-bg.calm img {
     height: clamp(180px, 34vh, 280px);
-    object-position: 50% 18%;
-    filter: saturate(.9) brightness(.9);
+    object-position: var(--hero-pos);
+    filter: hue-rotate(var(--hero-hue)) saturate(var(--hero-sat)) brightness(var(--hero-bright));
     -webkit-mask-image: linear-gradient(#000 45%, transparent 100%);
     mask-image: linear-gradient(#000 45%, transparent 100%);
+    transform-origin: 50% 20%;
+    animation: hero-drift 26s ease-in-out infinite alternate;
+    transition: filter 0.9s ease, object-position 0.9s ease;
+  }
+  @keyframes hero-drift {
+    from { transform: scale(var(--hero-zoom)) translateY(0); }
+    to { transform: scale(calc(var(--hero-zoom) + 0.05)) translateY(-1.6%); }
   }
   .hero-bg.calm::after {
     background:
       radial-gradient(85% 60% at 50% 30%, #0a0609b8, #0a060966 75%, transparent),
       linear-gradient(#0a060959, transparent 35%, transparent 75%, #0a0609a6);
+  }
+  /* rising sparks over the crown; density/brightness follow the heat ceiling */
+  .sparks { position: absolute; inset: 0 0 auto; height: clamp(180px, 34vh, 280px); overflow: hidden; }
+  .sparks i {
+    position: absolute; bottom: 6%; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--ember-soft);
+    box-shadow: 0 0 7px 2px color-mix(in srgb, var(--hero-glow) 60%, transparent);
+    opacity: 0;
+    animation: spark-rise 8s linear infinite;
+  }
+  .sparks i:nth-child(1) { left: 12%; animation-delay: 0s; }
+  .sparks i:nth-child(2) { left: 26%; animation-delay: 2.8s; animation-duration: 9.5s; }
+  .sparks i:nth-child(3) { left: 41%; animation-delay: 1.4s; animation-duration: 7.5s; }
+  .sparks i:nth-child(4) { left: 58%; animation-delay: 4.2s; animation-duration: 10s; }
+  @keyframes spark-rise {
+    0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+    14% { opacity: calc(0.25 + var(--hero-heat) * 0.07); }
+    100% { transform: translate(14px, -190px) scale(1.15); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-bg.calm img { animation: none; }
+    .hero-bg.calm img { transform: scale(var(--hero-zoom)); }
+    .sparks { display: none; }
   }
 </style>

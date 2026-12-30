@@ -25,16 +25,8 @@
         <span class="sample-text">A taste — tap to turn this card over</span>
       {/if}
     </button>
-    <!-- ember thread: echo of the connecting line, visible in splash -->
-    <svg class="ember-thread" data-ember-thread aria-hidden="true" focusable="false" width="32" height="32" style="position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 28px; pointer-events: none;" viewBox="0 0 100 20" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="emberConn" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="var(--p1)" />
-          <stop offset="100%" stop-color="var(--p2)" />
-        </linearGradient>
-      </defs>
-      <path class="ember-path" d="M5 12 Q50 2 95 12" fill="none" stroke="var(--ember)" stroke-width="2" />
-    </svg>
+    <!-- premium flourish: jeweller hairline + diamond (was a wavy SVG) -->
+    <div class="thread" aria-hidden="true"><span class="thread-diamond"></span></div>
     <button class="btn btn-primary ember-cta" onclick={onBegin} data-testid="begin">We're ready</button>
   </div>
 </div>
@@ -122,12 +114,18 @@
   }
   .sample-note { font-size: clamp(12px, 1.7vmin, 14px); color: var(--ember-soft); }
   .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
-  /* ember thread: echo in splash, static reduced-motion fallback */
-  @media (prefers-reduced-motion: reduce) {
-    .ember-path {
-      stroke-opacity: 0.2;
-    }
-  }
+  .thread { position: relative; width: min(72%, 340px); height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 18%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 82%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent); }
+  .thread::before { content: ''; position: absolute; inset: -1px 0;
+    background: linear-gradient(90deg, transparent, #fff6e8 50%, transparent) -30% 0 / 22% 100% no-repeat;
+    animation: thread-sweep 6s ease-in-out infinite; opacity: 0.85; }
+  @keyframes thread-sweep { 0% { background-position: -30% 0; } 55%, 100% { background-position: 130% 0; } }
+  .thread-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: linear-gradient(135deg, #fff3d6, var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent), inset 0 0 2px rgba(255,255,255,0.9); }
+  @media (prefers-reduced-motion: reduce) { .thread::before { animation: none; opacity: 0; } }
 
   .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 44px rgba(255, 82, 115, 0.45); }
   .btn-primary:active { transform: scale(0.96); }
