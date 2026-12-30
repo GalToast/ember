@@ -1,5 +1,7 @@
 // Ember lint — structural integrity for every deck JSON.
-// Checks: parse, schema fields, id pattern/unique, type/level enums, deck match,
+// Checks: parse, schema fields (unknown deck/card fields fail — a bogus field
+// used to sail through), id pattern/unique, type/level enums, deck match,
+// cross-deck duplicate text (the text set used to reset per deck),
 // text length caps, soften presence on dares/challenges, banned clinical words
 // (text AND soften/speak), sentence-case card text, duplicate soften text,
 // tag coherence (hands-mouth-only vs penetration/anal/toys), soften escalation
@@ -100,6 +102,21 @@ let errors = 0;
 const seenSoftens = new Map();
 const fail = (f, id, msg) => { console.error(`FAIL ${f}${id ? ':' + id : ''}: ${msg}`); errors++; };
 const seenIds = new Set();
+// Cross-deck duplicate text: one map for the WHOLE corpus. This used to be a
+// per-deck Set, so the same card text in two decks passed lint clean.
+const seenTexts = new Map();
+// Schema allow-lists (src/lib/schema.ts Deck/Card + art_spec/blurb data
+// fields). Anything else is a typo or a field no consumer reads — fail loud
+// instead of shipping dead data the app silently ignores.
+const DECK_FIELDS = new Set(['id', 'name', 'blurb', 'adult', 'cards', 'tags']);
+const CARD_FIELDS = new Set(['id', 'deck', 'type', 'level', 'text', 'speak', 'timebox', 'soften', 'together', 'bomb', 'love', 'author', 'tags', 'art_spec']);
+// 16-tag vocabulary (docs/content-tags.md; lint-deck-tags owns coverage,
+// this owns that a tag token is real wherever it appears).
+const TAG_VOCAB = new Set([
+  'anal', 'blindfold', 'dirty-talk', 'hands-mouth-only', 'oral', 'outside-bedroom',
+  'penetration', 'photos-video', 'power-play', 'restraint', 'role-play',
+  'teasing-denial', 'toys', 'underwear-on', 'watched', 'watching',
+]);
 
 for (const f of files) {
   let deck;
@@ -108,13 +125,33 @@ for (const f of files) {
 
   const deckId = f.replace('.json', '');
   const textCap = TEXT_CAP_BY_DECK[deckId] ?? 160;
+  if (!deck || typeof deck !== 'object' || Array.isArray(deck)) { fail(f, null, 'deck must be a JSON object'); continue; }
+  for (const k of Object.keys(deck)) if (!DECK_FIELDS.has(k)) fail(f, null, `unknown deck field "${k}"`);
   if (deck.id !== deckId) fail(f, null, `deck.id "${deck.id}" != filename "${deckId}"`);
   if (!deck.name || typeof deck.name !== 'string') fail(f, null, 'missing deck.name');
+  if (deck.blurb !== undefined && (typeof deck.blurb !== 'string' || deck.blurb.length === 0)) fail(f, null, 'deck.blurb must be a non-empty string');
+  if (deck.tags !== undefined && !Array.isArray(deck.tags)) fail(f, null, 'deck.tags must be an array');
   if (typeof deck.adult !== 'boolean') fail(f, null, 'missing deck.adult boolean');
   if (!Array.isArray(deck.cards) || deck.cards.length === 0) fail(f, null, 'deck.cards empty');
   else {
-    const texts = new Set();
     for (const c of deck.cards) {
+      if (!c || typeof c !== 'object' || Array.isArray(c)) { fail(f, null, 'card must be a JSON object'); continue; }
+      for (const k of Object.keys(c)) if (!CARD_FIELDS.has(k)) fail(f, c.id, `unknown card field "${k}"`);
+      if (c.deck !== deckId) fail(f, c.id, `card.deck "${c.deck}" != deck "${deckId}"`);
+      if (c.together !== undefined && typeof c.together !== 'boolean') fail(f, c.id, 'together must be boolean');
+      if (c.art_spec !== undefined && c.art_spec !== null && typeof c.art_spec !== 'string') fail(f, c.id, 'art_spec must be a string or null');
+      if (c.author !== undefined && typeof c.author !== 'string') fail(f, c.id, 'author must be a string');
+      if (c.tags !== undefined) {
+        if (!Array.isArray(c.tags)) fail(f, c.id, 'tags must be an array');
+        else {
+          const seenTags = new Set();
+          for (const t of c.tags) {
+            if (typeof t !== 'string' || !TAG_VOCAB.has(t)) fail(f, c.id, `tag "${t}" is not in the 16-tag vocabulary`);
+            else if (seenTags.has(t)) fail(f, c.id, `duplicate tag "${t}"`);
+            seenTags.add(t);
+          }
+        }
+      }
       const label = `${deckId}:${c.id ?? '?'}`;
       if (!c.id || typeof c.id !== 'string') fail(f, null, 'card missing id');
       if (seenIds.has(c.id)) fail(f, c.id, 'duplicate card id');
@@ -142,8 +179,8 @@ for (const f of files) {
         if (SENSE_MY.test(unquoted) || SENSE_I.test(unquoted) || SENSE_SLASH.test(unquoted)) fail(f, c.id, 'sense bug: first-person outside quotes or slash construction');
         else if (STILTED.test(c.text)) console.log(`warn ${f}:${c.id}: stilted prefix (rewrite: direct command)`);
       }
-      if (c.speak !== undefined && (typeof c.speak !== 'string' || c.speak.length > 120)) fail(f, c.id, 'speak must be string <= 120');
-      if (c.soften !== undefined && typeof c.soften !== 'string') fail(f, c.id, 'soften must be string');
+      if (c.speak !== undefined && (typeof c.speak !== 'string' || c.speak.length === 0 || c.speak.length > 120)) fail(f, c.id, 'speak must be non-empty string <= 120');
+      if (c.soften !== undefined && (typeof c.soften !== 'string' || c.soften.length === 0)) fail(f, c.id, 'soften must be non-empty string');
       // Sentence-case card text: the EXK/EXL tail batch shipped 15 lowercase starts.
       if (typeof c.text === 'string' && /^[a-z]/.test(c.text)) fail(f, c.id, 'text starts lowercase');
       // Banned clinical words apply to soften/speak too (closer-042/-082 hid "repair" there).
@@ -172,9 +209,11 @@ for (const f of files) {
       if (!LOVES.includes(c.love)) fail(f, c.id, `love must be one of ${LOVES.join('|')}`);
       if ((c.type === 'dare' || c.type === 'challenge') && !c.soften) fail(f, c.id, `${c.type} missing soften variant`);
       if ((deckId === 'inferno' || deckId === 'extreme') && !c.soften) fail(f, c.id, 'hardcore deck card missing soften variant (CONTENT-GUIDE: every hardcore card keeps soften)');
-      const key = c.text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (texts.has(key)) fail(f, c.id, 'duplicate text');
-      texts.add(key);
+      if (typeof c.text === 'string' && c.text.length > 0) {
+        const key = c.text.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (seenTexts.has(key)) fail(f, c.id, `duplicate text (also ${seenTexts.get(key)})`);
+        else seenTexts.set(key, c.id);
+      }
     }
   }
   console.log(`ok ${f}: ${deck.cards?.length ?? 0} cards, adult=${deck.adult}${deck.cards ? ', love=' + [...new Set(deck.cards.map((c) => c.love).filter(Boolean))].join('/') : ''}`);

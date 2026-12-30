@@ -44,7 +44,7 @@ for (const [deck, level] of Object.entries(DECKS)) {
       id: deck,
       name: deck,
       adult: true,
-      cards: [{ id: `${deck}-anat-001`, type: 'dare', level, text: ANATOMY_TEXT, soften: 'tap out any time', love: 'touch' }],
+      cards: [{ id: `${deck}-anat-001`, deck, type: 'dare', level, text: ANATOMY_TEXT, soften: 'tap out any time', love: 'touch' }],
     });
     writeFileSync(path.join(dir, `${deck}.json`), deckJson);
     try {

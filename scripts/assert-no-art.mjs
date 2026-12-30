@@ -70,6 +70,19 @@ if (trackedPublic) {
     if (!allowedSet.has(id)) fail(`BANNED id tracked in git public/art: ${id}.webp`);
   }
 }
+// public/art on disk (not just git-tracked): an untracked banned frame there
+// is copied into dist by vite exactly like a tracked one.
+if (existsSync(publicArtDir)) {
+  for (const f of readdirSync(publicArtDir)) {
+    if (f === 'manifest.json' || f === 'audit.json') continue;
+    if (!f.endsWith('.webp')) { fail(`non-frame file in public/art: ${f}`); continue; }
+    const id = f.replace(/\.webp$/, '');
+    if (!allowedSet.has(id)) fail(`BANNED id in public/art: ${f} (${bannedByReason.get(id) || 'not allow-listed'})`);
+  }
+  const publicIds = readdirSync(publicArtDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, ''));
+  const missingPublic = list.allowed.filter((id) => !publicIds.includes(id));
+  if (missingPublic.length) fail(`public/art missing ${missingPublic.length} allow-listed frames: ${missingPublic.slice(0, 10).join(', ')}`);
+}
 if (!existsSync(artDir) || readdirSync(artDir).filter((f) => f.endsWith('.webp')).length === 0) {
   fail('dist/art is empty or missing (PWA art must ship allow-listed frames)');
 }
@@ -88,6 +101,7 @@ if (existsSync(artDir)) {
     try { ids = JSON.parse(readFileSync(manifestPath, 'utf8')); }
     catch { fail('dist/art/manifest.json invalid JSON'); }
     if (Array.isArray(ids)) {
+      if (new Set(ids).size !== ids.length) fail('dist/art/manifest.json contains duplicate ids');
       for (const id of ids) {
         if (!allowed.has(id)) fail(`BANNED id in dist/art/manifest.json: ${id} (${bannedByReason.get(id) || 'not allow-listed'})`);
       }
@@ -102,9 +116,23 @@ if (existsSync(artDir)) {
     try { audit = JSON.parse(readFileSync(auditPath, 'utf8')); }
     catch { fail('dist/art/audit.json invalid JSON'); }
     if (audit) {
-      if (audit.totals?.allowed !== list.totals.allowed) fail(`audit.json allowed count ${audit.totals?.allowed} != ${list.totals.allowed}`);
+      // FULL audit consistency, not just allowed: files/excluded totals and
+      // per-reason excluded counts must match the computed universe, or a
+      // stale audit (1609/189/1420 vs a 189-file tree) passes unnoticed.
+      for (const k of ['files', 'allowed', 'excluded']) {
+        if (audit.totals?.[k] !== list.totals[k]) fail(`audit.json totals.${k} ${audit.totals?.[k]} != ${list.totals[k]} (stale audit?)`);
+      }
       if (JSON.stringify(audit.countsByDeckHeat) !== JSON.stringify(list.countsByDeckHeat)) {
         fail('audit.json countsByDeckHeat mismatch (stale build?)');
+      }
+      const excludedCounts = Object.fromEntries(
+        Object.entries(list.excluded).map(([k, v]) => [k, v.length]).sort(([a], [b]) => a.localeCompare(b)),
+      );
+      const auditExcluded = audit.excludedCounts && typeof audit.excludedCounts === 'object'
+        ? Object.fromEntries(Object.entries(audit.excludedCounts).sort(([a], [b]) => a.localeCompare(b)))
+        : null;
+      if (JSON.stringify(auditExcluded) !== JSON.stringify(excludedCounts)) {
+        fail(`audit.json excludedCounts mismatch: ${JSON.stringify(audit.excludedCounts)} != ${JSON.stringify(excludedCounts)} (stale audit?)`);
       }
     }
   }

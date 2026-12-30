@@ -5,7 +5,15 @@
  *
  * FAIL-CLOSED allow-list, never a denylist: an id is public-PWA safe ONLY if
  * ALL of these hold, checked item-by-item:
- *   1. it is a .webp file in public/art/ (committed PWA frames) or art-local/ (local/APK staging)
+ *   1. it is in the candidate universe: docs/art-registry.json `staged`
+ *      (vetted corpus) UNION .webp files in public/art/ UNION art-local/.
+ *      The registry anchors the universe so totals are checkout-independent:
+ *      CI (public/art only, 189 files) and a dev box (art-local, 1609)
+ *      compute the SAME allowed/excluded split. Files-only universes made
+ *      audit.json's files/excluded totals unverifiable in CI (189/0 there
+ *      vs 1609/1420 in the committed audit) and the gate stopped checking
+ *      them. An allowed id with no frame on disk is caught downstream by
+ *      assert-no-art's missing-frame check — fail-closed either way.
  *   2. it is listed in docs/art-registry.json `staged` (vetted corpus)
  *   3. it resolves to a real card in content/decks/*.json
  *   4. its deck is non-adult (adult === false) AND in PUBLIC_PWA_DECKS
@@ -68,13 +76,15 @@ export function computePwaArtAllowlist(root = process.cwd()) {
   const publicDir = resolve(root, 'public/art');
   const registryPath = resolve(root, 'docs/art-registry.json');
   const decksDir = resolve(root, 'content/decks');
-  // Candidate universe = committed public/art frames UNION gitignored art-local frames.
-  // CI has only public/art/; local builds have both. The same fail-closed rules vet both.
+  const staged = new Set(JSON.parse(readFileSync(registryPath, 'utf8')).staged);
+  // Candidate universe = staged registry UNION committed public/art frames
+  // UNION gitignored art-local frames (see header: checkout-independent
+  // totals, and any unregistered frame on disk is excluded with a reason).
   const files = [...new Set([
+    ...staged,
     ...(existsSync(publicDir) ? readdirSync(publicDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')) : []),
     ...(existsSync(localDir) ? readdirSync(localDir).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')) : []),
   ])].sort();
-  const staged = new Set(JSON.parse(readFileSync(registryPath, 'utf8')).staged);
 
   const cardById = new Map();
   for (const f of readdirSync(decksDir).filter((f) => f.endsWith('.json'))) {

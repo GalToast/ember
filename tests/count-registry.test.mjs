@@ -6,7 +6,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { buildRegistry, artConsistencyIssues } from '../scripts/count-registry.mjs';
+import { buildRegistry, artConsistencyIssues, countsArtRegistryIssues } from '../scripts/count-registry.mjs';
 
 let pass = 0;
 const fails = [];
@@ -67,6 +67,37 @@ try {
 } finally {
   rmSync(root, { recursive: true, force: true });
   rmSync(main, { recursive: true, force: true });
+}
+
+// Overflow: committed counts absorbed art must match docs/art-registry.json.
+// The 1415-vs-1609 stale section was internally consistent and passed.
+{
+  const artRegistry = {
+    generatedFrom: { commit: 'abc1234', corpusSrc: 'C:/tmp/x' },
+    totals: { cards: 1820, staged: 1609, resolvable: 1609, corpus: 1610 },
+    staged: Array.from({ length: 1609 }, (_, i) => `spark-${i}`),
+  };
+  const stale = {
+    decks: { total: 1820 },
+    artStaged: { present: true, webp: 1415, byPrefix: { spark: 1415 }, registry: {
+      source: 'docs/art-registry.json (scripts/build-art-registry.mjs)',
+      generatedFrom: { commit: '76e7ea5', corpusSrc: 'C:/tmp/x' },
+      totals: { cards: 1820, staged: 1415, resolvable: 1415, corpus: 1415 },
+      stagedCards: 1415,
+    } },
+  };
+  ok('stale absorbed art section flagged vs art-registry', countsArtRegistryIssues(stale, artRegistry).length >= 3,
+    countsArtRegistryIssues(stale, artRegistry).join('; '));
+  const fresh = structuredClone(stale);
+  fresh.artStaged.registry = {
+    source: 'docs/art-registry.json (scripts/build-art-registry.mjs)',
+    generatedFrom: artRegistry.generatedFrom, totals: artRegistry.totals, stagedCards: 1609,
+  };
+  ok('fresh absorbed art section passes cross-check', countsArtRegistryIssues(fresh, artRegistry).length === 0,
+    countsArtRegistryIssues(fresh, artRegistry).join('; '));
+  const deckDrift = structuredClone(fresh);
+  deckDrift.decks.total = 1821;
+  ok('art-registry cards vs decks.total drift flagged', countsArtRegistryIssues(deckDrift, artRegistry).length === 1);
 }
 
 console.log(fails.length === 0 ? `\nCOUNT REGISTRY PASS (${pass} checks)` : `\nCOUNT REGISTRY FAIL (${fails.length})`);

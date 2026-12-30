@@ -1,7 +1,7 @@
 /**
  * gen-art-prompts tests (tenfold P1). Run: node tests/gen-art-prompts.test.mjs
  */
-import { sceneFromArtSpec, keywords, buildPrompt, NEGATIVE } from '../scripts/gen-art-prompts.mjs';
+import { sceneFromArtSpec, keywords, buildPrompt, NEGATIVE, artIdForCard, unstagedCards } from '../scripts/gen-art-prompts.mjs';
 
 let pass = 0;
 const fails = [];
@@ -42,6 +42,22 @@ ok('fallback seeds advance', fb.seeds[0] === 9200);
 // negative prompt: heat9 guarded set incl. pseudo-text suppressions, verbatim bits
 ok('NEGATIVE carries text suppressions', /speech bubble/.test(NEGATIVE) && /comic lettering/.test(NEGATIVE) && /watermark/.test(NEGATIVE));
 ok('NEGATIVE carries quality guards', /worst quality/.test(NEGATIVE) && /blurry/.test(NEGATIVE));
+
+// #95: art id is the FULL card id except extreme's dropped deck prefix.
+// Slicing at the first dash made spark-001/closer-001 collide as bare 001.
+ok('artId spark keeps full id', artIdForCard({ id: 'spark-001' }) === 'spark-001');
+ok('artId inferno keeps full id', artIdForCard({ id: 'inferno-001' }) === 'inferno-001');
+ok('artId extreme drops deck prefix', artIdForCard({ id: 'extreme-EXA-001' }) === 'EXA-001');
+const sparkFn = buildPrompt({ id: 'spark-001', deck: 'spark', type: 'ice', level: 1, text: 'Warm up.', art_spec: null, adult: false }, { wave: 1, seed: 9100 }).filename;
+const closerFn = buildPrompt({ id: 'closer-001', deck: 'closer', type: 'ice', level: 2, text: 'Warm up.', art_spec: null, adult: false }, { wave: 1, seed: 9100 }).filename;
+ok('same-number cards in different decks get distinct filenames', sparkFn !== closerFn, `${sparkFn} vs ${closerFn}`);
+ok('spark filename carries full id', sparkFn === 'batch1_spark-001_s9100_00001_.png', sparkFn);
+// Staged filter compares full art ids: staged spark-001/extreme-EXA-001 drop out.
+const unstaged = unstagedCards(
+  [{ id: 'spark-001' }, { id: 'spark-002' }, { id: 'extreme-EXA-001' }, { id: 'extreme-EXA-002' }, { id: 'closer-001' }],
+  new Set(['spark-001', 'EXA-001']),
+).map((c) => c.id);
+ok('unstaged filter drops staged base + extreme cards', JSON.stringify(unstaged) === JSON.stringify(['spark-002', 'extreme-EXA-002', 'closer-001']), unstaged.join(','));
 
 console.log(`\n${pass} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);

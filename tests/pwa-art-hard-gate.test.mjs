@@ -107,5 +107,26 @@ if (existsSync('dist/art/manifest.json')) {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+// Overflow: audit.json FULL totals are gated. A stale audit whose allowed
+// count still matches but files/excluded drifted must fail (the committed
+// 1609/189/1420 audit vs a 189-file CI tree shape).
+{
+  const tmp = mkdtempSync(resolve(tmpdir(), 'ember-pwa-audit-'));
+  try {
+    cpSync('public/art', resolve(tmp, 'art'), { recursive: true });
+    const auditPath = resolve(tmp, 'art', 'audit.json');
+    const audit = JSON.parse(readFileSync(auditPath, 'utf8'));
+    audit.totals.files = 189;
+    audit.totals.excluded = 0;
+    audit.excludedCounts = {};
+    writeFileSync(auditPath, JSON.stringify(audit));
+    let out = '';
+    let exit = 0;
+    try { execFileSync(process.execPath, ['scripts/assert-no-art.mjs', tmp], { encoding: 'utf8', stdio: 'pipe' }); }
+    catch (e) { exit = e.status; out = `${e.stdout || ''}${e.stderr || ''}`; }
+    ok('assert-no-art FAILS on stale audit files/excluded totals', exit === 1 && out.includes('audit.json totals.files'), out.slice(0, 200));
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 console.log(`\nPWA ART HARD GATE ${failed ? 'FAIL' : 'PASS'} (${checks - failed}/${checks})`);
 process.exit(failed ? 1 : 0);
