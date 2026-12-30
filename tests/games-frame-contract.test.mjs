@@ -64,6 +64,15 @@ check('the roster keeps every curated game, in the content file\'s order', () =>
 check("the thread's gradient is the shared token gradient, not per-surface colours", () => {
   const stops = ['var(--thread-a)', 'var(--thread-mid-a)', 'var(--thread-mid-b)', 'var(--thread-b)'];
   for (const [name, src] of Object.entries(files)) {
+    // GamesHub 2026-12-30: Fred called the wavy SVG thread cheap; the hub
+    // uses setup's jeweller's hairline instead (p1 -> ember-soft -> p2
+    // tokens + cut diamond). Other surfaces still carry the SVG thread.
+    if (name === 'GamesHub') {
+      for (const t of ['var(--p1)', 'var(--ember-soft)', 'var(--p2)', 'hub-diamond'])
+        assert.ok(src.includes(t), `GamesHub hairline missing ${t}`);
+      assert.ok(!src.includes('ethread-svg'), 'GamesHub still renders the cheap wavy SVG thread');
+      continue;
+    }
     for (const s of stops) assert.ok(src.includes(`stop-color="${s}"`), `${name} missing ${s}`);
   }
   assert.ok(appCss.includes('--thread-a: var(--p1);'), 'app.css maps thread-a to p1');

@@ -197,23 +197,11 @@
     <button class="x" onclick={onclose} data-testid="games-close" aria-label="Back">✕</button>
   </header>
 
-  <!-- the ember thread: p1 blue on the left, p2 pink on the right, ember between.
-       It is the rule under the header and the one bold line on this screen. -->
-  <div class="ethread hub-thread" data-testid="ember-thread" style="--thread-energy:{energy}">
-    <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="ethread-grad-hub" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="var(--thread-a)" />
-          <stop offset="0.44" stop-color="var(--thread-mid-a)" />
-          <stop offset="0.56" stop-color="var(--thread-mid-b)" />
-          <stop offset="1" stop-color="var(--thread-b)" />
-        </linearGradient>
-      </defs>
-      <path class="ethread-line" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" stroke="url(#ethread-grad-hub)" />
-      <path class="ethread-spark" d="M0 15 C 22 8, 38 8, 50 13 S 78 18, 100 15" pathLength="100" />
-    </svg>
-    <span class="ethread-cap from" aria-hidden="true"></span>
-    <span class="ethread-cap to" aria-hidden="true"></span>
+  <!-- Premium flourish, same language as setup: a jeweller's hairline
+       (p1 -> ember -> p2) with a cut diamond where the two meet and a slow
+       light sweep. The old wavy SVG thread read cheap (Fred, 2026-12-30). -->
+  <div class="hub-thread" data-testid="ember-thread" style="--thread-energy:{energy}" aria-hidden="true">
+    <span class="hub-diamond"></span>
   </div>
 
   <div class="hub-body">
@@ -474,14 +462,6 @@
     font-size: 15px;
     cursor: pointer;
   }
-  /* the thread is the header's rule: it costs the roster no height */
-  .hub-thread {
-    flex: none;
-    width: 100%;
-    max-width: 760px;
-    margin: 2px auto 0;
-    height: 24px;
-  }
   /* The roster's scrolling body: the fade is anchored to the scrollport's bottom edge and
      cues the remaining roster below. It used to be absolute to .hub and sit behind the
      old tower pills at the very bottom of the screen (S23 audit 2026-12-22 V3). */
@@ -507,22 +487,7 @@
     margin-inline: auto;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-  }
-  h3 {
-    margin: 0 0 6px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-  /* the roster reads as a rack, not a wall: two comfortable columns on a phone,
-     more only when the width is really there */
-  .rack {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 10px;
+    gap: 22px;
   }
   .start-here {
     display: flex;
@@ -545,77 +510,14 @@
   .sh-mark { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--ember); }
   .sh-mark :global(.sh-motif) { width: 24px; height: 24px; }
   .sh-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
-  .sh-name { flex: 1; font-weight: 650; font-size: 14px; }
+  .sh-name { flex: 1; font-family: var(--font-display); font-weight: 650; font-size: 17px; }
   .sh-go { color: var(--ember); font-size: 16px; }
-  .game {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-height: 52px;
-    padding: 0;
-    border-radius: var(--r-surface);
-    border: 1px solid color-mix(in srgb, var(--ember-soft) 38%, var(--edge));
-    background: var(--shell-stock);
-    color: var(--ink);
-    cursor: pointer;
-    text-align: left;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
-    transition: border-color 0.25s var(--spring), transform 0.38s var(--spring-pop), box-shadow 0.3s ease;
-  }
-  .game-art {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 72px;
-    flex: none;
-    overflow: hidden;
-    border-bottom: 1px solid color-mix(in srgb, var(--ember-soft) 52%, transparent);
-    background:
-      radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent, var(--ember)) 22%, var(--bg)), transparent 72%),
-      repeating-linear-gradient(112deg, color-mix(in srgb, var(--ink) 2%, transparent) 0 1px, transparent 1px 5px),
-      var(--shell-stock);
-    color: var(--ink);
-  }
-  .game-art::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(30px 30px at 50% 50%, color-mix(in srgb, var(--accent, var(--ember)) 36%, transparent), transparent 72%),
-      linear-gradient(to right, transparent 6%, color-mix(in srgb, var(--accent, var(--ember)) 55%, transparent) 36% 64%, transparent 94%) center / 100% 1px no-repeat;
-  }
-  .game-art::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-    background-size: 200px 200px;
-    mix-blend-mode: overlay;
-    opacity: 0.14;
-    pointer-events: none;
-  }
-  .game-art :global(.game-motif) { position: relative; z-index: 1; width: 54px; height: 54px; }
-  .tower-game .game-art { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--ember) 28%, var(--bg)), var(--bg)); color: var(--ink); }
-  .game-copy { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 9px; }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--accent, var(--ember)) 75%, transparent); }
   .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--accent, var(--ember)) 65%, var(--edge-strong)); }
-  @media (hover: hover) {
-    .game:hover { transform: translateY(-3px) scale(1.015); box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--accent, var(--ember)) 70%, transparent); }
-    .game:hover .game-art :global(.game-motif) { transform: scale(1.14) rotate(-3deg); }
-  }
-  .game-art :global(.game-motif) { transition: transform 0.38s var(--spring-pop); }
+  .game-art :global(.game-motif) { transition: transform .38s var(--spring-pop); }
+  @media (hover: hover) { .game:hover { transform: translateY(-2px); } .game:hover .game-art :global(.game-motif) { transform: scale(1.12) rotate(-3deg); } }
   .game:active .game-art :global(.game-motif) { transform: scale(0.92); transition-duration: 0.08s; }
-  .start-here { transition: transform 0.38s var(--spring-pop), border-color 0.25s ease, box-shadow 0.3s ease; }
-  @media (hover: hover) { .start-here:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--ember) 65%, transparent); } }
-  .start-here:active { transform: scale(0.97, 0.94); transition-duration: 0.08s; }
-  .tower-modes button { transition: transform 0.38s var(--spring-pop), border-color 0.25s ease, box-shadow 0.3s ease; }
-  @media (hover: hover) { .tower-modes button:hover { transform: translateY(-2px); box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--ember) 60%, transparent); } }
-  .tower-modes button:active { transform: scale(0.96, 0.94); transition-duration: 0.08s; }
-  .chip-name { font-family: var(--font-display); font-weight: 600; font-size: clamp(15px, 2vmin, 17px); line-height: 1.15; }
-  .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
-  .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }
 
   .tower-chooser-veil { display: flex; }
   .tower-chooser {
@@ -683,17 +585,8 @@
     .hub { padding: 8px 14px 6px; }
     .hub-head h1 { font-size: clamp(18px, 4.2vmin, 26px); }
     .hub-head p { margin-top: 0; font-size: 12px; }
-    .hub-thread { height: 14px; margin-top: 0; }
     .hub-scroll { padding-top: 6px; padding-bottom: 6px; }
     .hub-list { gap: 8px; }
-    h3 { margin-bottom: 4px; font-size: 11px; }
-    .rack { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-    .game { min-height: 44px; gap: 0; }
-    .game-art { height: 42px; }
-    .game-art :global(.game-motif) { width: 32px; height: 32px; }
-    .game-copy { padding: 4px 9px 5px; }
-    .chip-name { font-size: 13.5px; }
-    .chip-meta { font-size: 11px; }
     .chip-intro { display: none; }
     .hub-fade { height: 22px; }
     .start-here { margin-bottom: 6px; padding: 6px 10px; }
@@ -724,17 +617,70 @@
     border: 1px solid color-mix(in srgb, var(--ember-soft) 55%, transparent);
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     color: var(--ember-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
-  .chip-meta { font-size: 12px; font-weight: 650; letter-spacing: 0.02em;
-    color: var(--ember-soft); }
-  /* Descriptions fit whole (hub-grammar contract: intros unclamped) — the
-     2-line clamp truncated A Life / Blind Draw mid-sentence. The art band
-     gives back the height the third line costs. */
-  .chip-intro { font-size: 12px; line-height: 1.3; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); min-height: 31.2px; margin-top: auto; padding-top: 3px; }
-  .game-art { height: 46px; }
-  .game-art :global(.game-motif) { width: 44px; height: 44px; }
-  .game-copy { flex: 1; padding: 6px 11px 8px; }
   .game.two-phone .chip-meta::before { content: '◉ '; }
   @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }
-  @media (max-height: 480px) { .chip-intro { display: none; min-height: 0; }
-    .game-art { height: 38px; } .game-art :global(.game-motif) { width: 36px; height: 36px; } }
+
+  /* 2026-12-30 hub redesign: editorial rows, equal polish with setup.
+     2-col tiles were tall text walls (thin icons in art bands, shouting
+     meta, intros crammed at 150px). One calm row per game: jewel
+     medallion, name + meta pill, intro at reading width, chevron. */
+  .hub-thread { flex: none; width: 100%; max-width: 760px; margin: 10px auto 0; position: relative; height: 18px; opacity: calc(.55 + var(--thread-energy)*.45); }
+  .hub-thread::before, .hub-thread::after { content: ''; position: absolute; left: 2px; right: 2px; }
+  .hub-thread::before { top: 50%; height: 1px; box-shadow: 0 0 10px color-mix(in srgb, var(--ember) 45%, transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p1) 75%, transparent) 16%, color-mix(in srgb, var(--ember-soft) 90%, transparent) 50%, color-mix(in srgb, var(--p2) 75%, transparent) 84%, transparent); }
+  .hub-thread::after { top: calc(50% - 1px); height: 3px; opacity: .8;
+    background: linear-gradient(90deg, transparent, var(--ink) 50%, transparent) -30% 0/22% 100% no-repeat;
+    animation: hub-sweep 6s ease-in-out infinite; }
+  @keyframes hub-sweep { 55%, 100% { background-position: 130% 0; } }
+  .hub-diamond { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; z-index: 1;
+    transform: translate(-50%,-50%) rotate(45deg);
+    background: linear-gradient(135deg, var(--ink), var(--ember-soft) 55%, var(--ember));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ember) 80%, transparent); }
+  h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 12px;
+    font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
+  h3::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg);
+    background: linear-gradient(135deg, var(--ink), var(--ember)); box-shadow: 0 0 8px color-mix(in srgb, var(--ember) 70%, transparent); }
+  h3::after { content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ember-soft) 45%, transparent), transparent); }
+  .rack { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 720px) { .rack { grid-template-columns: 1fr 1fr; } }
+  .game { --a: var(--accent, var(--ember));
+    position: relative; overflow: hidden; display: flex; flex-direction: row; align-items: center;
+    gap: 14px; min-height: 80px; padding: 12px 34px 12px 12px; font: inherit; text-align: left;
+    border-radius: var(--r-surface); cursor: pointer; color: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--a) 26%, var(--edge));
+    background: radial-gradient(90% 160% at 0 50%, color-mix(in srgb, var(--a) 13%, transparent), transparent 55%),
+      linear-gradient(160deg, color-mix(in srgb, var(--ink) 4%, var(--shell-stock)), var(--shell-stock) 60%);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), 0 10px 24px -18px var(--bg);
+    transition: border-color .25s var(--spring), transform .38s var(--spring-pop), box-shadow .3s; }
+  .game::after { content: '›'; position: absolute; right: 14px; top: 50%; font-size: 22px; line-height: 1;
+    transform: translateY(-50%); color: color-mix(in srgb, var(--a) 75%, var(--ink-dim));
+}
+  .game-art { position: relative; display: grid; place-items: center; overflow: hidden; flex: none;
+    width: 56px; height: 56px; border-radius: 18px;
+    border: 1px solid color-mix(in srgb, var(--a) 42%, var(--edge));
+    background: radial-gradient(80% 80% at 50% 38%, color-mix(in srgb, var(--a) 34%, transparent), transparent 72%),
+      color-mix(in srgb, var(--bg) 72%, var(--shell-stock));
+    color: color-mix(in srgb, var(--a) 55%, var(--ink));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent), 0 0 18px -6px color-mix(in srgb, var(--a) 65%, transparent); }
+  .game-art :global(.game-motif) { width: 36px; height: 36px; }
+  .game-copy { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto;
+    align-items: baseline; column-gap: 10px; row-gap: 3px; }
+  .chip-name { font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.15; }
+  .chip-meta { grid-column: 2; grid-row: 1; white-space: nowrap; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--a) 45%, var(--ember-soft));
+    border: 1px solid color-mix(in srgb, var(--a) 38%, transparent);
+    background: color-mix(in srgb, var(--a) 10%, transparent); }
+  .chip-intro { grid-column: 1/-1; font-size: 13px; line-height: 1.45;
+    color: color-mix(in srgb, var(--ink) 68%, var(--ink-dim)); }
+  @media (max-height: 480px) {
+    .hub-thread { height: 10px; margin-top: 4px; }
+    .rack { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .game { min-height: 56px; padding: 7px 26px 7px 9px; gap: 10px; }
+    .game-art { width: 40px; height: 40px; border-radius: 13px; }
+    .game-art :global(.game-motif) { width: 27px; height: 27px; }
+    .chip-name { font-size: 14.5px; }
+    .game::after { right: 9px; font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hub-thread::after { animation: none; opacity: 0; } }
 </style>
