@@ -41,6 +41,8 @@
     onwheel,
     onclose,
     initialRoom,
+    oninitialroomconsumed,
+    registerback,
     firstNight = false,
   }: {
     onplay: (g: GameDef) => void;
@@ -51,6 +53,8 @@
     onshoot: () => void;
     onwheel: () => void;
     onclose: () => void;
+    oninitialroomconsumed?: () => void;
+    registerback?: (handler: (() => boolean) | null) => void;
   } = $props();
 
   const rows: GameDef[] = GAME_LIST;
@@ -118,7 +122,23 @@
   /** The deep link opens once, and only if this phone is actually in that room. */
   $effect(() => {
     if (!initialRoom) return;
-    void openRoom(initialRoom);
+    const code = initialRoom;
+    oninitialroomconsumed?.();
+    void openRoom(code);
+  });
+
+  // Back closes the topmost hub overlay first; only an unhandled back leaves the hub.
+  $effect(() => {
+    registerback?.(() => {
+      if (room) { room = null; return true; }
+      if (towerChooserOpen) { towerChooserOpen = false; return true; }
+      if (towerOpen) { towerOpen = false; return true; }
+      if (soloOpen) { soloOpen = false; return true; }
+      if (asyncOpen) { asyncOpen = false; return true; }
+      if (gravOpen) { gravOpen = false; return true; }
+      return false;
+    });
+    return () => registerback?.(null);
   });
 
   /**

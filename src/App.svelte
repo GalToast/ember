@@ -105,7 +105,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      * A room link (?room=ABCD) has to land on the hub with that room open — read once, before the first render, so
      * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
      */
-    const bootRoom = roomFromUrl(typeof location !== 'undefined' ? location.search : '');
+    let bootRoom = $state<string | null>(roomFromUrl(typeof location !== 'undefined' ? location.search : ''));
     // Splash only when there is NOTHING in progress: a resumable night, or
     // first-night setup already begun (names persisted on edit, line ~193),
     // boots straight to setup — reloading mid-first-night-setup must not
@@ -448,7 +448,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (dockMoreOpen) { dockMoreOpen = false; return; }
       if (relOpen) { relOpen = false; return; }
       if (paused) { paused = false; return; }
-      if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { onBackGuardPop(); return; }
+      if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { handleGuardedBack(); return; }
       if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
     };
@@ -593,16 +593,22 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   }
   function closeGamesHub() { screen = gamesFrom === 'play' ? 'play' : 'setup'; }
   function leavePtp() { lifecycle.state.ptp = false; lifecycle.state.privateCard = null; dispatch({ type: 'PTP_EXIT' }); }
-  function onBackGuardPop() {
-    backGuardOn = false;
+  let gamesBack: (() => boolean) | null = null;
+  function handleGuardedBack() {
     const s = screen;
     if (!BACK_GUARDED.has(s)) return;
     if (s === 'play') paused = true;
     else if (s === 'closer') dispatch({ type: 'CLOSER_LEAVE' });
     else if (s === 'wheel') dispatch({ type: 'WHEEL_EXIT' });
     else if (s === 'shoot') dispatch({ type: 'SHOOT_EXIT' });
-    else if (s === 'games') closeGamesHub();
+    else if (s === 'games') { if (!gamesBack?.()) closeGamesHub(); }
     else leavePtp();
+  }
+  function onBackGuardPop() {
+    // Only a real popstate consumes the sentinel. Capacitor backButton calls
+    // handleGuardedBack directly, leaving the sentinel armed (no double-count).
+    backGuardOn = false;
+    handleGuardedBack();
     if (BACK_GUARDED.has(screen)) armBackGuard();
   }
   $effect(() => {
@@ -1007,6 +1013,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'games'}
   {#if lazyComp.games}{@const GamesHubLazy = lazyComp.games}  <GamesHubLazy
     initialRoom={bootRoom}
+    oninitialroomconsumed={() => (bootRoom = null)}
+    registerback={(h: (() => boolean) | null) => (gamesBack = h)}
     firstNight={persisted.nights.length === 0}
     onplay={(g: { id: string; seconds: number; needsReveal: boolean; players: 1 | 2 }) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={async () => {
