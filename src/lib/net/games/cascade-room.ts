@@ -39,6 +39,14 @@ export interface CascadeSend {
   payload: unknown;
 }
 
+/** Backoff before re-sending an auto-open (or reveal) that failed: 1s, 2s, 4s… capped.
+ * Both phones auto-open the same round; the loser is refused by the validator, and with
+ * realtime down its board stays stale (needOpen) — clearing the in-flight mark and
+ * retrying immediately hammered the store in a tight loop. */
+export function retryDelayMs(attempt: number): number {
+  return Math.min(15000, 1000 * 2 ** Math.max(0, Math.floor(attempt)));
+}
+
 export function openSend(round: number): CascadeSend {
   return { type: 'move', payload: { round, kind: 'open' } };
 }

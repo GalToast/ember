@@ -6,7 +6,7 @@
    * abandon moment from the store's stamps, so no phone has to tell the other it gave up. The partner's choice
    * stays hidden until the beat.
    */
-  import { codeSeed, openSend, tapSend, revealDue, projectCascade, type CascadeRoomView } from '../lib/net/games/cascade-room';
+  import { codeSeed, openSend, tapSend, revealDue, projectCascade, retryDelayMs, type CascadeRoomView } from '../lib/net/games/cascade-room';
   import { GOAL_CHAIN, START_THREAD } from '../lib/minigames/cascade';
   import { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
@@ -21,6 +21,12 @@
   let nowMs = $state(Date.now());
   let openInFlight = $state<number | null>(null);
   let revealInFlight = $state<number | null>(null);
+  // Failed auto-open/reveal retries back off (retryDelayMs) instead of
+  // re-firing on the next recompute tick against a stale board.
+  let openAttempts = $state<Record<number, number>>({});
+  let openRetryAt = $state(0);
+  let revealAttempts = $state<Record<number, number>>({});
+  let revealRetryAt = $state(0);
   // A round's clock starts at its `open`, so opening is starting the game. Never auto-open before
   // the first sync+pull (the initial empty projection always "needs" round 0, even mid-game) and
   // never while the partner seat is empty: creating a room used to burn the whole run — three
@@ -28,8 +34,20 @@
   let ready = $state(false);
   let partnerHere = $state(false);
 
+  let seenResetSeq = -1;
   const recompute = () => {
     nowMs = client.storeNow();
+    // A partner's Again (reset) must not inherit this run's retry backoff.
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    if (resetSeq !== seenResetSeq) {
+      seenResetSeq = resetSeq;
+      openAttempts = {};
+      revealAttempts = {};
+      openRetryAt = 0;
+      revealRetryAt = 0;
+      openInFlight = null;
+      revealInFlight = null;
+    }
     partnerHere = client.bothSeated;
     view = projectCascade(client.events, seat, nowMs, codeSeed(code));
     if (openInFlight !== null && (!view.needOpen || view.round > openInFlight)) {
@@ -66,7 +84,7 @@
     }
   };
 
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -136,18 +154,30 @@
   // Auto-open once per projected round. Keep the round marked after a successful
   // send until the projection advances; clear it on failure so a later refresh retries.
   $effect(() => {
-    if (!ready || !partnerHere || !view.needOpen || busy || openInFlight === view.round) return;
+    // nowMs is read so the backoff gate re-evaluates on the recompute tick.
+    if (!ready || !partnerHere || !view.needOpen || busy || openInFlight === view.round || nowMs < openRetryAt) return;
     const round = view.round;
     openInFlight = round;
-    void openRound(round).then((ok) => {
-      if (!ok && openInFlight === round) openInFlight = null;
+    void openRound(round).then(async (ok) => {
+      if (ok) {
+        if (openAttempts[round]) openAttempts = { ...openAttempts, [round]: 0 };
+        return;
+      }
+      if (openInFlight === round) openInFlight = null;
+      // The usual failure is losing the auto-open race: the partner's open
+      // landed first. Pull before retrying so needOpen can clear; if the
+      // board is still stale (realtime down), back off instead of looping.
+      await refresh();
+      const attempt = (openAttempts[round] ?? 0) + 1;
+      openAttempts = { ...openAttempts, [round]: attempt };
+      openRetryAt = client.storeNow() + retryDelayMs(attempt - 1);
     });
   });
 
   // Taps are secret commitments; publish mine once both seats committed or
   // the deadline passes (revealDue decides), exactly once per round.
   $effect(() => {
-    if (!ready || busy) return;
+    if (!ready || busy || nowMs < revealRetryAt) return;
     const due = revealDue(client.events, seat, nowMs, codeSeed(code));
     if (!due) return;
     const round = (due.payload as { round: number }).round;
@@ -155,10 +185,28 @@
     revealInFlight = round;
     void act(async () => {
       await sendOrThrow(due);
-    }).then((ok) => {
-      if (!ok && revealInFlight === round) revealInFlight = null;
+    }).then(async (ok) => {
+      if (ok) return;
+      if (revealInFlight === round) revealInFlight = null;
+      await refresh();
+      const attempt = (revealAttempts[round] ?? 0) + 1;
+      revealAttempts = { ...revealAttempts, [round]: attempt };
+      revealRetryAt = client.storeNow() + retryDelayMs(attempt - 1);
     });
   });
+
+  // Again is a fresh run on the SAME room code (reset marker), not an exit:
+  // exiting left a finished room neither phone could restart.
+  const again = () =>
+    act(async () => {
+      await sendOrThrow({ type: 'reset', payload: {} });
+      openInFlight = null;
+      revealInFlight = null;
+      openAttempts = {};
+      revealAttempts = {};
+      openRetryAt = 0;
+      revealRetryAt = 0;
+    });
 
   const exitRoom = () => {
     window.dispatchEvent(new Event('ember:room-closed'));
@@ -215,7 +263,7 @@
       <p class="beat" data-testid="cascade-room-beat">{beatText}</p>
     {/if}
     <p class="result" data-testid="cascade-room-result">{view.line}</p>
-    <button class="primary mg-primary-ink" type="button" data-testid="cascade-room-again" onclick={exitRoom}>Again</button>
+    <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="cascade-room-again" onclick={again}>Again</button>
   {/if}
 
   {#if error}

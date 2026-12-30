@@ -458,6 +458,55 @@ async function makeClient() {
   check('#57 the slip still cost its slip', done.slips === 1, done.slips);
 }
 
+
+// ---- fix200 #34/#33: pushed act-3 click lands before the previous beat resolves --------
+{
+  const origin = 1000;
+  const ev = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
+  let seq = 2;
+  const skip = new Set([2, 5, 8, 11]);
+  for (let n = 0; n <= 15; n++) {
+    if (skip.has(n)) continue;
+    const c = clickAtFor(origin, n);
+    ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: n, kind: 'tap', tappedAt: c }, at: c + 40 });
+    if (n !== 15) ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: n, kind: 'tap', tappedAt: c + 3 }, at: c + 50 });
+  }
+  const c15 = clickAtFor(origin, 15);
+  ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { kind: 'push', beat: 16 }, at: c15 - 100 });
+  const pushedClick16 = c15 + beatMs(128) * PUSH_INTERVAL_MULT;
+  check('#34 pushed act-3 interval is shorter than the resolve delay',
+    beatMs(128) * PUSH_INTERVAL_MULT < BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS);
+  const early = projectPulse(ev, 'a', c15 + 100);
+  check('#34 input has advanced to the pushed beat before it clicks',
+    early.beat === 16 && early.clickAt === pushedClick16 && early.pushed === true, early);
+  check('#34 the previous beat is closing, not lost', early.closingBeat === 15 && early.closingClickAt === c15, early);
+  check('#34 a tap for the pushed beat is accepted before its click',
+    validatePulseEvent(ev, { seq: 900, seat: 'a', type: 'move', payload: { beat: 16, kind: 'tap', tappedAt: pushedClick16 }, at: c15 + 150 }) === true);
+  check('#34 a late-arriving on-beat tap for the closing beat still lands',
+    validatePulseEvent(ev, { seq: 901, seat: 'b', type: 'move', payload: { beat: 15, kind: 'tap', tappedAt: c15 + 3 }, at: c15 + 200 }) === true);
+  check('#34 a duplicate tap for the closing beat is refused',
+    validatePulseEvent(ev, { seq: 902, seat: 'a', type: 'move', payload: { beat: 15, kind: 'tap', tappedAt: c15 }, at: c15 + 200 }) === false);
+  const withLate = [...ev, { seq: seq++, seat: 'b', type: 'move', payload: { beat: 15, kind: 'tap', tappedAt: c15 + 3 }, at: c15 + 200 }];
+  const settled = projectPulse(withLate, 'a', c15 + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS + 1);
+  check('#34 the closing beat scores together once its grace runs out',
+    settled.history[15]?.verdict === 'together' && settled.beat === 16, settled.history[15]);
+  const approaching = projectPulse(ev, 'a', pushedClick16 - 100);
+  check('#33 phaseOf is mid-contraction just before the click',
+    approaching.phaseOf > 0.5 && approaching.phaseOf < 1, approaching.phaseOf);
+  const ev3 = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
+  let s3 = 2;
+  for (let n = 0; n <= 2; n++) {
+    const c = clickAtFor(origin, n);
+    ev3.push({ seq: s3++, seat: 'a', type: 'move', payload: { beat: n, kind: 'tap', tappedAt: c }, at: c + 40 });
+    ev3.push({ seq: s3++, seat: 'b', type: 'move', payload: { beat: n, kind: 'tap', tappedAt: c + 3 }, at: c + 50 });
+  }
+  const c2 = clickAtFor(origin, 2);
+  check('#34 push window is shut while beat 2 is closing',
+    projectPulse(ev3, 'a', c2 + 100).pushWindow === false);
+  check('#34 push window opens once beat 2 resolves, still on beat 3',
+    projectPulse(ev3, 'a', c2 + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS + 1).pushWindow === true);
+}
+
   console.log(`\n${pass} passed, ${fail} failed (pulse)`);
   process.exit(fail ? 1 : 0);
 }

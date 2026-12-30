@@ -9,6 +9,7 @@ import { roomSeed } from '../../src/lib/net/room.ts';
 import {
   project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, wordFor, ROUNDS,
   blindDrawOutcome, blindDrawGoalLine, blindDrawTally, validateBlindDrawEvent, downsampleStroke, MAX_WIRE_POINTS,
+  claimForfeit, isSendableStroke, PAYOFF_CLAIM_AFTER_MS,
 } from '../../src/lib/net/games/blind-draw-room.ts';
 
 let pass = 0, fail = 0;
@@ -237,6 +238,37 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
     [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]);
   const small = downsampleStroke(heartA);
   check('#20 a small stroke passes through (rounded)', small.length === 3 && small[0].x === 0.5, small);
+}
+
+
+// ---- fix200 #36/#39/#43: judge forfeit, reset, sendable-stroke gate --------------------
+{
+  const evAt = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  const log = [
+    evAt(1, 'a', 'move', { round: 0, drew: true }, 1000),
+    evAt(2, 'a', 'secret', { round: 0, stroke: heartA }, 1100),
+    evAt(3, 'b', 'move', { round: 0, stroke: copyB }, 2000),
+  ];
+  check('#36 claim before the window is refused',
+    validateBlindDrawEvent(log, evAt(4, 'b', 'move', { round: 0, forfeit: true }, 2000 + PAYOFF_CLAIM_AFTER_MS - 1)) === false);
+  check('#36 the drawer cannot claim their own withheld judgement',
+    validateBlindDrawEvent(log, evAt(4, 'a', 'move', { round: 0, forfeit: true }, 2000 + PAYOFF_CLAIM_AFTER_MS)) === false);
+  check('#36 canClaimForfeit surfaces for the copier only after the window',
+    project(log, 'b', 0, 2000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === true &&
+    project(log, 'a', 0, 2000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === false &&
+    project(log, 'b', 0, 3000).canClaimForfeit === false);
+  const claim = evAt(4, 'b', 'move', claimForfeit(0).payload, 2000 + PAYOFF_CLAIM_AFTER_MS);
+  check('#36 claim after the window is accepted', validateBlindDrawEvent(log, claim) === true);
+  const settled = project([...log, claim], 'b', 0, claim.at);
+  check('#36 forfeit settles at the top band and advances',
+    settled.rounds[0].band === 'you read my hand' && settled.rounds[0].forfeited === true &&
+    settled.total === 2 && settled.roundIndex === 1, settled.rounds[0]);
+  check('#43 an off-canvas stroke is not sendable',
+    isSendableStroke([{ x: -0.2, y: 0.2 }, { x: 0.8, y: 0.8 }]) === false &&
+    isSendableStroke(heartA) === true);
+  const resetLog = [...log, claim, evAt(5, 'a', 'reset', {}, claim.at + 10)];
+  const fresh = project(resetLog, 'a', 0, claim.at + 20);
+  check('#39 reset projects a fresh run', fresh.roundIndex === 0 && fresh.phase === 'draw' && fresh.total === 0, fresh);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

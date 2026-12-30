@@ -11,6 +11,8 @@
     setShape,
     sendCopy,
     judgeCopy,
+    claimForfeit,
+    isSendableStroke,
     downsampleStroke,
     waitingLine,
     ROUNDS,
@@ -31,12 +33,13 @@
   let drawing = $state(false);
   let error = $state('');
   let busy = $state(false);
-  let kdrawing = $state(false);
+  let kpen = $state(false);
   let kcrosshair: Point = $state({ x: 0.5, y: 0.5 });
   let gone = $state(false);
   let resyncCue = $state('');
   let cueTimer: ReturnType<typeof setTimeout> | null = null;
   let partnerLastAt = $state(0);
+  let seenResetSeq = -1;
   const clearCueTimer = () => { if (cueTimer) { clearTimeout(cueTimer); cueTimer = null; } };
   const showCue = (text: string, fade: boolean) => { clearCueTimer(); resyncCue = text; if (fade) cueTimer = setTimeout(() => (resyncCue = ''), 2600); };
   const relTime = (at: number): string => { const sec = Math.floor((Date.now() - at) / 1000); if (sec < 45) return 'just now'; const m = Math.floor(sec / 60); if (m < 60) return `${m}m ago`; const h = Math.floor(m / 60); return h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`; };
@@ -54,7 +57,9 @@
     gone = false; error = '';
     await syncPartnerLastAt(code, seat, fresh);
     partnerLastAt = Math.max(0, ...client.events.filter((e) => e.seat !== seat).map((e) => e.at));
-    view = project(client.events, seat, roomSeed(code, 'blind-draw'));
+    view = project(client.events, seat, roomSeed(code, 'blind-draw'), Date.now());
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    if (resetSeq !== seenResetSeq) { seenResetSeq = resetSeq; revealRetried = {}; draft = []; kpen = false; }
     void syncRoomTurn(code, view.mine, seat);
     if (opts.cue) showCue('up to date', true);
   };
@@ -74,7 +79,7 @@
     };
   });
 
-  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join'; payload: unknown }) => {
+  const sendOrThrow = async (send: { type: 'move' | 'secret' | 'reveal' | 'state' | 'seat-join' | 'reset'; payload: unknown }) => {
     const res = await client.send(send.type, send.payload);
     if (!res.ok) throw new Error(res.reason);
   };
@@ -93,47 +98,55 @@
     }
   };
 
+  // Clamped to the canvas: with pointer capture a drag outside produced
+  // points outside [0,1] — Done enabled on extent alone, then the store
+  // refused the stroke and the drawing was unsendable.
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
   const pointFrom = (ev: PointerEvent): Point => {
     const el = ev.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
-    return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+    return { x: clamp01((ev.clientX - r.left) / r.width), y: clamp01((ev.clientY - r.top) / r.height) };
   };
 
+  // One pointer owns the stroke: a second finger landing used to reset the
+  // draft mid-draw. Other pointers are ignored until the owner lifts.
+  let activePointer = $state<number | null>(null);
   const onDown = (ev: PointerEvent) => {
-    if (!canDraw) return;
+    if (!canDraw || activePointer !== null) return;
+    activePointer = ev.pointerId;
     drawing = true;
     draft = [pointFrom(ev)];
     (ev.currentTarget as HTMLElement).setPointerCapture?.(ev.pointerId);
   };
   const onMove = (ev: PointerEvent) => {
-    if (!drawing || !canDraw) return;
+    if (!drawing || !canDraw || ev.pointerId !== activePointer) return;
     draft = [...draft, pointFrom(ev)];
   };
-  const onUp = () => (drawing = false);
+  const onUp = (ev: PointerEvent) => {
+    if (ev.pointerId !== activePointer) return;
+    activePointer = null;
+    drawing = false;
+  };
 
-  // Keyboard path: arrow keys move a crosshair, Space/Enter stamps a stroke at the crosshair position
+  // Keyboard path: arrows move a VISIBLE crosshair; Space/Enter toggles the
+  // pen down/up, and arrows draw while the pen is down — a real line, not
+  // isolated stamps at an invisible point.
   const onKeyDown = (ev: KeyboardEvent) => {
-    if (ev.key === 'ArrowUp') {
-      kcrosshair = { x: kcrosshair.x, y: Math.max(0, kcrosshair.y - 0.05) };
+    const step = ev.shiftKey ? 0.01 : 0.05;
+    const move = (dx: number, dy: number) => {
+      kcrosshair = { x: clamp01(kcrosshair.x + dx), y: clamp01(kcrosshair.y + dy) };
+      if (kpen && canDraw) draft = [...draft, { ...kcrosshair }];
       ev.preventDefault();
-    } else if (ev.key === 'ArrowDown') {
-      kcrosshair = { x: kcrosshair.x, y: Math.min(1, kcrosshair.y + 0.05) };
+    };
+    if (ev.key === 'ArrowUp') move(0, -step);
+    else if (ev.key === 'ArrowDown') move(0, step);
+    else if (ev.key === 'ArrowLeft') move(-step, 0);
+    else if (ev.key === 'ArrowRight') move(step, 0);
+    else if (ev.key === ' ' || ev.key === 'Enter') {
       ev.preventDefault();
-    } else if (ev.key === 'ArrowLeft') {
-      kcrosshair = { x: Math.max(0, kcrosshair.x - 0.05), y: kcrosshair.y };
-      ev.preventDefault();
-    } else if (ev.key === 'ArrowRight') {
-      kcrosshair = { x: Math.min(1, kcrosshair.x + 0.05), y: kcrosshair.y };
-      ev.preventDefault();
-    } else if (ev.key === ' ' || ev.key === 'Enter') {
-      ev.preventDefault();
-      if (!canDraw || kdrawing) return;
-      kdrawing = true;
-      draft = [...draft, kcrosshair];
-      // Announce position for screen readers
-      const posEl = document.getElementById('bdrd-kpos') as HTMLElement;
-      if (posEl) posEl.textContent = `stroke at (${(kcrosshair.x * 100).toFixed(1)}%, ${(kcrosshair.y * 100).toFixed(1)}%)`;
-      setTimeout(() => { kdrawing = false; }, 100);
+      if (!canDraw) return;
+      kpen = !kpen;
+      if (kpen) draft = [...draft, { ...kcrosshair }];
     }
   };
 
@@ -159,13 +172,30 @@
       // Cap the wire size: a detailed 4096-point stroke is 81-146KB of JSON,
       // past the store's 64KB body limit — it died on send. Downsample first.
       const wire = downsampleStroke(draft);
-      if (!isValidStroke(wire)) return;
+      if (!isSendableStroke(wire)) return;
       if (view.phase === 'draw') {
         for (const send of setShape(view.roundIndex, wire)) await sendOrThrow(send);
       } else if (view.phase === 'copy') {
         await sendOrThrow(sendCopy(view.roundIndex, wire));
       }
       draft = [];
+      kpen = false;
+    });
+
+  // The judgement has been withheld past the claim window: settle at the
+  // top band instead of waiting forever on the seat who saw the copy.
+  const claim = () =>
+    act(async () => {
+      await sendOrThrow(claimForfeit(view.roundIndex));
+    });
+
+  // Again is a fresh run on the SAME room code (reset marker), not an exit.
+  const again = () =>
+    act(async () => {
+      await sendOrThrow({ type: 'reset', payload: {} });
+      draft = [];
+      kpen = false;
+      revealRetried = {};
     });
 
   const judge = (band: Band) =>
@@ -230,16 +260,21 @@
       onpointerdown={onDown}
       onpointermove={onMove}
       onpointerup={onUp}
-      onpointerleave={onUp}
+      onpointercancel={onUp}
       onkeydown={onKeyDown}
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {#if draft.length > 1}<polyline class="ink" points={toPath(draft)} />{/if}
+        {#if draft.length === 1}<circle class="inkdot" cx={draft[0].x * 100} cy={draft[0].y * 100} r="1.6" />{/if}
       </svg>
+      <span class="kcross" class:on={kpen} data-testid="blind-draw-room-kcrosshair"
+        style="left:{kcrosshair.x * 100}%; top:{kcrosshair.y * 100}%"></span>
     </div>
-    <div id="bdrd-kpos" role="status" aria-live="polite" class="kpos-live" data-testid="blind-draw-room-kpos">—</div>
+    <div role="status" aria-live="polite" class="kpos-live" data-testid="blind-draw-room-kpos">
+      crosshair {(kcrosshair.x * 100).toFixed(0)}%, {(kcrosshair.y * 100).toFixed(0)}% — pen {kpen ? 'down' : 'up'} (arrows move, Space toggles the pen)
+    </div>
     {#if draft.length >= 2 && !isValidStroke(draft)}<p class="sub mg-hint-center" data-testid="blind-draw-room-too-small">That is too small to copy — draw it bigger.</p>{/if}
-    <button class="primary mg-primary-flush" type="button" disabled={!isValidStroke(draft) || busy} data-testid="blind-draw-room-done" onclick={finish}>
+    <button class="primary mg-primary-flush" type="button" disabled={!isSendableStroke(downsampleStroke(draft)) || busy} data-testid="blind-draw-room-done" onclick={finish}>
       {view.phase === 'draw' ? 'That is my shape' : 'That is my copy'}
     </button>
   {:else if view.phase === 'judge'}
@@ -257,8 +292,15 @@
         </button>
       {/each}
     </div>
+  {:else if view.done}
+    <p class="sub mg-hint-center" data-testid="blind-draw-room-waiting">that is the run</p>
+    <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="blind-draw-room-again" onclick={again}>Again</button>
   {:else}
     <p class="sub mg-hint-center" data-testid="blind-draw-room-waiting">nothing to do on this phone yet</p>
+    {#if view.canClaimForfeit}
+      <p class="sub mg-hint-center">They have not judged your copy in over a day. Claim the round at the top band?</p>
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="blind-draw-room-claim" onclick={claim}>Claim the round</button>
+    {/if}
     <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="blind-draw-room-refresh" onclick={() => void refresh()}>Check again</button>
   {/if}
 
@@ -299,6 +341,10 @@
   .canvas.show { cursor: default; }
   .canvas svg { width: 100%; height: 100%; display: block; }
   .ink { fill: none; stroke: var(--ember); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .inkdot { fill: var(--ember); }
+  .kcross { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.55); pointer-events: none; }
+  .kcross.on { border-style: solid; border-color: var(--ember); background: rgba(255,140,80,0.25); }
+  .kpos-live { font-size: 11px; color: var(--ink-dim); text-align: center; }
   .ink.theirs { stroke: rgba(255,255,255,0.45); }
   .ink.yours { stroke: var(--ember); }
   .bands { display: flex; flex-direction: column; gap: 8px; }

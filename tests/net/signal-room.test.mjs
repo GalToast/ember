@@ -5,7 +5,7 @@
  * reading a person, not a prompt. Everything else here (turn flow, identical scoring, the reveal) serves that.
  */
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
-import { openRound, setGuess, revealTarget, claimForfeit, validateSignalEvent, project, psychicSeat, PAYOFF_CLAIM_AFTER_MS } from '../../src/lib/net/games/signal-room.ts';
+import { openRound, setGuess, revealTarget, claimForfeit, validateSignalEvent, project, psychicSeat, PAYOFF_CLAIM_AFTER_MS, IDENTICAL_RETRY_MIN_MS } from '../../src/lib/net/games/signal-room.ts';
 import { roomSeed } from '../../src/lib/net/room.ts';
 import { hiddenForRound } from '../../src/lib/minigames/signal.ts';
 
@@ -210,7 +210,9 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
   await a4.send(sends[0].type, sends[0].payload); // given lands, secret "fails"
   const retry = [];
   for (const send of openRound(0, R(8, 2, 4))) retry.push(await a4.send(send.type, send.payload));
-  check('identical re-open retry succeeds', retry.every((r) => r.ok), retry);
+  // fix200 #38: the identical given may be spaced out, but the SECRET — the
+  // send that actually recovers the round — must land on the retry.
+  check('identical re-open retry: the secret lands', retry[1].ok, retry);
   await b4.catchUp();
   check('guesser can guess after the identical retry', project(b4.events, 'b').phase === 'guess');
 }
@@ -272,7 +274,9 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
     const cand = ev(i, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } }, i);
     if (validateSignalEvent(regiveLog, cand)) { regiveLog.push(cand); acceptedGives++; }
   }
-  check('#61 re-gives are capped at 4 total', acceptedGives === 4, acceptedGives);
+  // fix200 #38: identical re-gives are spaced, not count-capped — 8 gives
+  // 1ms apart accept only the first; superseding gives keep the cap (below).
+  check('#61 identical re-gives are spaced, not capped', acceptedGives === 1, acceptedGives);
 
   // #46: withheld reveal claimed at full marks
   const withheld = [
@@ -294,6 +298,39 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
     project(withheld, 'b', 0, 1000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === true &&
     project(withheld, 'a', 0, 1000 + PAYOFF_CLAIM_AFTER_MS).canClaimForfeit === false &&
     project(withheld, 'b', 0, 2000).canClaimForfeit === false);
+}
+
+
+// ---- fix200 #38/#39: identical retries never brick; reset projection -------------------
+{
+  const evAt = (seq, seat, type, payload, at) => ({ seq, seat, type, payload, at });
+  let log = [evAt(0, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } }, 0)];
+  let accepted = 0;
+  for (let i = 1; i <= 8; i++) {
+    const cand = evAt(i, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } }, i * IDENTICAL_RETRY_MIN_MS);
+    if (validateSignalEvent(log, cand)) { log.push(cand); accepted++; }
+  }
+  check('#38 spaced identical re-gives keep being accepted past the old cap', accepted === 8, accepted);
+  check('#38 an unspaced identical re-give is refused (log-growth bound)',
+    validateSignalEvent(log, evAt(20, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } }, 8 * IDENTICAL_RETRY_MIN_MS + 1)) === false);
+  check('#38 the secret is still attemptable after many retries',
+    validateSignalEvent(log, evAt(21, 'a', 'secret', { round: 0, target: R(8, 2, 4) }, 9000)) === true);
+  let sup = [];
+  let supAccepted = 0;
+  for (let i = 0; i < 6; i++) {
+    const cand = evAt(i, 'a', 'move', { round: 0, given: { heat: i + 1, pace: 2 } }, i * 2000);
+    if (validateSignalEvent(sup, cand)) { sup.push(cand); supAccepted++; }
+  }
+  check('#38 superseding re-gives are still capped at 4', supAccepted === 4, supAccepted);
+  const resetLog = [
+    evAt(0, 'a', 'move', { round: 0, given: { heat: 8, pace: 2 } }, 0),
+    evAt(1, 'a', 'secret', { round: 0, target: R(8, 2, 4) }, 10),
+    evAt(2, 'b', 'move', { round: 0, guess: R(8, 2, 4) }, 20),
+    evAt(3, 'a', 'reveal', { seat: 'a', round: 0, target: R(8, 2, 4) }, 30),
+    evAt(4, 'b', 'reset', {}, 40),
+  ];
+  const fresh = project(resetLog, 'a', 0, 50);
+  check('#39 reset projects a fresh run', fresh.roundIndex === 0 && fresh.phase === 'psychic' && fresh.points === 0, fresh);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

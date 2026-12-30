@@ -132,6 +132,8 @@ export interface RoundView {
   myRanking: string[];
   myPick: string | null;
   theirPick: string | null;
+  /** the pick the round settled as agreed on (the claimer's, on a forfeit) — the outcome names THIS */
+  agreedPick: string | null;
   outcome: 'agreed' | 'expired' | null;
   /** what the agreed prompt was worth to YOU, from YOUR ranking */
   myValue: number | null;
@@ -356,6 +358,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
       myRanking,
       myPick,
       theirPick,
+      agreedPick,
       outcome: bothPublished ? (agreed ? 'agreed' : 'expired') : a.forfeitedBy ? 'agreed' : null,
       // Anti-convention: the dealt order (or one cosmetic swap of it) is priced
       // down 3 against the dealt set — rankings are private, so each phone
