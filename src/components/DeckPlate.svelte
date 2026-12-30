@@ -44,7 +44,7 @@
       decoding="async"
     />
     <div class="plate-seal">
-      <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d={motif} />
       </svg>
     </div>
@@ -71,22 +71,31 @@
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    opacity: calc(.78 + var(--heat) * .22); filter: sepia(.9) saturate(1.9) brightness(.38) contrast(1.55); transform: scale(1.16) translateY(3%);
+    /* Refined, not scratchy: lower opacity/contrast, near-natural scale, and a radial
+       mask that clears the engraving's own big centre outline from behind the seal
+       medallion (two competing glyphs read as a mess) and fades the leaf motifs at
+       the card edges instead of cropping them hard. */
+    opacity: calc(.40 + var(--heat) * .20); filter: sepia(.55) saturate(1.15) brightness(.62) contrast(1.22); transform: scale(1.03);
+    -webkit-mask-image: radial-gradient(ellipse 92% 84% at 50% 34%, transparent 0 25%, black 44%, black 74%, transparent 102%);
+    mask-image: radial-gradient(ellipse 92% 84% at 50% 34%, transparent 0 25%, black 44%, black 74%, transparent 102%);
     mix-blend-mode: multiply; pointer-events: none; }
   .plate-panel {
     position: absolute;
-    /* The sheet is content-height over the lower card (~45%); a panel running
-       to bottom:18% put the pips/rule behind the sheet and stretched the
-       seal→name→foot spacing across a dead field. Confine the composition
-       to the visible upper field and distribute it evenly there. */
+    /* The sheet is content-height over the lower card; on speak cards its top
+       edge sits ~57% down the card. A 70% panel + space-evenly stranded the
+       pips pill BEHIND the sheet (only its top edge showed), while a 54%
+       panel left a dead lavender band above short sheets. So: panel fills
+       72% (background/engraving run down behind the sheet, no dead band),
+       but the composition is top-anchored with fixed gaps — seal→name→pips
+       always end in the safe upper field, whatever the sheet height. */
     top: 0; left: 0; right: 0;
-    height: 70%;
+    height: 72%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-evenly;
-    padding: clamp(12px, 3vmin, 22px) clamp(14px, 4vmin, 28px) clamp(8px, 2vmin, 16px);
-    gap: clamp(6px, 1.6vmin, 12px);
+    justify-content: flex-start;
+    padding: clamp(30px, 7vmin, 48px) clamp(14px, 4vmin, 28px) clamp(8px, 2vmin, 16px);
+    gap: clamp(12px, 3vmin, 22px);
     /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
     background:
       radial-gradient(84% 90% at 50% 8%,
@@ -103,6 +112,7 @@
   }
   /* Signature seal: the deck motif as an engraved medallion, not a generic small icon. */
   .plate-seal {
+    position: relative;
     display: grid;
     place-items: center;
     flex: none;
@@ -119,9 +129,20 @@
       inset 0 0 0 5px rgba(255, 233, 196, 0.16),
       inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f);
   }
+  /* Engraved dashed inner ring: makes the medallion read as a struck seal. */
+  .plate-seal::after {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 217, 160, 0.45);
+    pointer-events: none;
+  }
   .plate-mark {
-    width: 62%;
-    height: 70%;
+    /* Smaller + finer stroke: at 62%/1.9 the flame motif filled the medallion
+       and its inner curl read as a letterform, not a flame. */
+    width: 50%;
+    height: 58%;
     color: #ffe9c4;
     filter: drop-shadow(0 0 calc(2px + var(--heat) * 6px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
   }
@@ -138,6 +159,7 @@
     padding-left: 0.3em;
   }
   .plate-foot {
+    margin-top: clamp(8px, 2.4vmin, 18px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -146,8 +168,8 @@
   }
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
   .plate-pips { display: flex; gap: clamp(6px, 1.6vmin, 10px); padding: 9px 16px; border-radius: 999px;
-    background: color-mix(in srgb, var(--tint, var(--ember)) 16%, rgba(46,22,8,.10));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 38%, rgba(46,22,8,.35)); }
+    background: color-mix(in srgb, var(--tint, var(--ember)) 22%, rgba(255,248,234,.72));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 45%, rgba(46,22,8,.4)), 0 4px 14px -6px rgba(46,22,8,.45); }
   .pip {
     width: calc(10px + var(--heat) * 3px);
     height: calc(10px + var(--heat) * 3px);
@@ -173,11 +195,19 @@
       color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent), transparent);
   }
 
-  .deck-plate.compact .plate-panel { height: 70%; padding: 40px 10px 10px; gap: 6px; }
+  .deck-plate.compact .plate-panel { padding: 42px 10px 8px; gap: 16px; }
   .deck-plate.compact .plate-seal { width: 132px; height: 132px; }
   .deck-plate.compact .plate-name { font-size: 23px; letter-spacing: 0.24em; }
   .deck-plate.compact .plate-foot { gap: 4px; }
   .deck-plate.compact .pip { width: 10px; height: 10px; }
+
+  /* Landscape: sheet moves to the right half, plate owns the full left height —
+     the 54% portrait confinement would squash the composition there. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .plate-panel, .deck-plate.compact .plate-panel { height: 100%; padding-top: 12px; }
+    .plate-seal, .deck-plate.compact .plate-seal { width: 96px; height: 96px; }
+    .plate-name, .deck-plate.compact .plate-name { font-size: 19px; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .pip.on { animation: none; }
