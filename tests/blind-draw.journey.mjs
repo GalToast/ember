@@ -55,6 +55,11 @@ check("A's stroke is absent from the DOM during copy", (await page.locator('[dat
 check('the legend is absent while the other player is drawing', (await page.getByTestId('blind-draw-legend').count()) === 0);
 // draw the copy stroke first (Done stays disabled until a stroke exists)
 await draw('[data-testid="blind-draw-canvas"]');
+// STROKE LOCK: lifting locked that stroke — a second attempt cannot scout warmth or redraw
+check('lifting locks the copy stroke', (await page.getByTestId('blind-draw-canvas').getAttribute('data-locked')) === 'true' && (await page.getByTestId('blind-draw-locked').count()) === 1);
+const lockedPoints = await page.locator('[data-testid="blind-draw-canvas"] .ink').first().getAttribute('points');
+await draw('[data-testid="blind-draw-canvas"]', 0.25);
+check('a second stroke cannot replace the locked one', (await page.locator('[data-testid="blind-draw-canvas"] .ink').first().getAttribute('points')) === lockedPoints);
 // the glimpse resource: A's line appears ONLY while a glimpse is running
 check('the copy stage offers three glimpses', /3 left/.test((await page.getByTestId('blind-draw-glimpse').textContent()) || ''), await page.getByTestId('blind-draw-glimpse').textContent());
 await page.getByTestId('blind-draw-glimpse').click();

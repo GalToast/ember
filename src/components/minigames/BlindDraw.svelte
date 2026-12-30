@@ -44,6 +44,11 @@
   let round: Round = $state(initRound(rollSeed()));
   let draft: Stroke = $state([]);
   let drawing = $state(false);
+  // STROKE LOCK (redesign 2026-12-30): one stroke per hand, and lifting locks it. Without this every
+  // pointer-down reset the draft, so B could scout the warmth field with throwaway probe strokes and
+  // then draw the real copy already knowing where A's line sat. Now the probe IS the copy. A bare tap
+  // (fewer than two points, no warmth ever shown) does not lock — an accidental touch is not a stroke.
+  let locked = $state(false);
   let warmth = $state(0);
   let awardedRun = -1;
 
@@ -59,6 +64,7 @@
   const newRound = () => {
     round = beginRun(rollSeed());
     draft = [];
+    locked = false;
     warmth = 0;
     awardedRun = -1;
   };
@@ -66,11 +72,13 @@
   const begin = () => {
     round = beginRun(round.seed);
     draft = [];
+    locked = false;
   };
 
   const advanceRun = () => {
     round = nextRound(round);
     draft = [];
+    locked = false;
     warmth = 0;
   };
 
@@ -81,6 +89,7 @@
 
   const down = (ev: PointerEvent) => {
     if (round.phase !== 'draw' && round.phase !== 'copy') return;
+    if (locked || drawing) return;
     const el = ev.currentTarget as SVGSVGElement;
     el.setPointerCapture(ev.pointerId);
     drawing = true;
@@ -99,6 +108,7 @@
   const up = () => {
     drawing = false;
     warmth = 0;
+    if (draft.length >= 2) locked = true;
   };
 
   // Keyboard pen (audit 2026-12-17 #26): the canvas is role=application, so a screen
@@ -108,6 +118,7 @@
   const keyPoint = () => ({ x: kx, y: ky });
   const onCanvasKey = (ev: KeyboardEvent) => {
     if (round.phase !== 'draw' && round.phase !== 'copy') return;
+    if (locked) return;
     const step = ev.shiftKey ? 0.02 : 0.06;
     let moved = false;
     if (ev.key === 'ArrowLeft') { kx = Math.max(0, kx - step); moved = true; }
@@ -117,9 +128,9 @@
     else if (ev.key === ' ' || ev.key === 'Enter') {
       keyboardActive = true;
       if (!penDown) { penDown = true; draft = [keyPoint()]; }
-      else penDown = false;
+      else { penDown = false; if (draft.length >= 2) locked = true; }
       ev.preventDefault(); return;
-    } else if (ev.key === 'Escape') { penDown = false; ev.preventDefault(); return; }
+    } else if (ev.key === 'Escape') { penDown = false; if (draft.length >= 2) locked = true; ev.preventDefault(); return; }
     else return;
     ev.preventDefault();
     keyboardActive = true;
@@ -132,10 +143,12 @@
   const doneDraw = () => {
     round = submitDraw(round, draft);
     draft = [];
+    locked = false;
   };
   const doneCopy = () => {
     round = submitCopy(round, draft);
     draft = [];
+    locked = false;
   };
 
   // the glimpse clock lives in the reducer; this only feeds it, so a flash can be tested without a browser
@@ -178,14 +191,14 @@
     </div>
   {:else if round.phase === 'draw'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
-    <p class="hint">One stroke. Lift your finger and it is done.</p>
+    <p class="hint">One stroke. Lift your finger and it locks.</p>
     <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <svg
       class="canvas"
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
+      data-testid="blind-draw-canvas" data-locked={locked} role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
       onpointerdown={down}
       onpointermove={move}
       onpointerup={up}
@@ -195,6 +208,7 @@
       {#if keyboardActive}<circle class="kpen" cx={kx * 100} cy={ky * 100} r="2.4" />{/if}
       <polyline class="ink" points={path} />
     </svg>
+    {#if locked}<p class="hint" data-testid="blind-draw-locked">Locked — that is your line.</p>{/if}
     <button class="primary mg-primary" type="button" data-testid="blind-draw-done-draw" disabled={draft.length < 2} onclick={doneDraw}>Done</button>
   {:else if round.phase === 'veil'}
     <div class="panel mg-panel">
@@ -204,7 +218,7 @@
     </div>
   {:else if round.phase === 'copy'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
-    <p class="hint">Warm is close. Cold is far. You get one stroke.</p>
+    <p class="hint">Warm is close. Cold is far. One stroke — lifting locks it.</p>
     <div class="glimpse-row">
       <button
         class="glimpse"
@@ -224,7 +238,7 @@
         class="canvas copy"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        data-testid="blind-draw-canvas" role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
+        data-testid="blind-draw-canvas" data-locked={locked} role="application" aria-label="Drawing canvas - arrow keys move the pen, space starts and lifts a stroke"
         onpointerdown={down}
         onpointermove={move}
         onpointerup={up}
@@ -250,6 +264,7 @@
         ></div>
       {/if}
     </div>
+    {#if locked}<p class="hint" data-testid="blind-draw-locked">Locked — that is your line.</p>{/if}
     <button class="primary mg-primary" type="button" data-testid="blind-draw-done-copy" disabled={draft.length < 2} onclick={doneCopy}>Done</button>
   {:else if round.phase === 'judge'}
     <p class="score" data-testid="blind-draw-score" role="status" aria-live="polite">{round.band || '—'}</p>
@@ -264,7 +279,7 @@
         <button class="primary mg-primary" type="button" data-testid="blind-draw-band-youreadmyhand" onclick={() => (round = judgeCopy(round, 'you read my hand'))}>You read my hand</button>
         <p class="best" data-testid="blind-draw-best">the drawer decides — you drew it, so you are the judge</p>
       {#if round.attempt < 1}
-        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; locked = false; }}>Once more</button>
       {/if}
       <button class="ghost mg-ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New shape</button>
     </div>
@@ -287,7 +302,7 @@
     {/if}
     <div class="actions">
       {#if round.attempt < 1}
-        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; }}>Once more</button>
+        <button class="primary mg-primary" type="button" data-testid="blind-draw-retry" onclick={() => { round = retry(round); draft = []; locked = false; }}>Once more</button>
       {/if}
       <button class="primary mg-primary" type="button" data-testid="blind-draw-next" onclick={advanceRun}>{round.roundIndex + 1 < RUN_ROUNDS ? `Next shape (${round.roundIndex + 2} of ${RUN_ROUNDS})` : 'See the result'}</button>
       <button class="ghost" type="button" data-testid="blind-draw-again" onclick={newRound}>New run</button>

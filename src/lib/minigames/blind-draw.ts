@@ -2,8 +2,10 @@
  * Blind Draw — the arithmetic, not the screen.
  *
  * Two people, one phone, one shape. A draws it privately; B has to reproduce it seeing only warmth —
- * proximity rendered as intensity, never as the stroke itself. The score is how much of B's line landed
- * near A's, framed as reading each other's hand rather than as a grade.
+ * proximity rendered as intensity, never as the stroke itself. The score weighs how much of B's line
+ * landed near A's against how much of A's line B found at all (see scoreParts), framed as reading each
+ * other's hand rather than as a grade. One stroke each, and lifting locks it — warmth cannot be scouted
+ * with throwaway probe strokes, because the probe would be the copy.
  *
  * Coordinates are normalised 0..1 so the drawing survives any viewport. Pure: no DOM, no storage, no clock.
  */
@@ -271,12 +273,68 @@ export function distanceToStroke(p: Point, stroke: Stroke): number {
   return best;
 }
 
-/** Fraction of B's points within HIT_RADIUS of A's line. 0..1. */
+/**
+ * COVERAGE SCORING (redesign 2026-12-30). The old score was precision only — the fraction of B's points
+ * near A's line — so a three-point dot sitting on the line scored 1.0 and the honesty gate waved it
+ * through. A copy now has to do both halves of the job:
+ *
+ *   precision — how much of B's line landed near A's (wandering costs)
+ *   coverage  — how much of A's line B actually found (a dot finds almost none of it)
+ *
+ * Both are measured over arc-length samples, not raw points, so drawing slowly (dense points) or fast
+ * (sparse points) cannot weight the score, and retracing one spot cannot inflate coverage. The score is
+ * their harmonic mean (F1): either half near zero drags the whole thing down, an exact copy is still 1,
+ * and tracing half the shape perfectly lands near two-thirds, not a free pass.
+ */
+export const SCORE_SAMPLE_STEP = 0.01;
+
+/** Points spaced SCORE_SAMPLE_STEP apart along the stroke's arc length, endpoints kept. */
+export function arcSamples(stroke: Stroke, step = SCORE_SAMPLE_STEP): Stroke {
+  if (stroke.length <= 1) return stroke.slice();
+  const out: Stroke = [stroke[0]];
+  let carry = 0;
+  for (let i = 1; i < stroke.length; i++) {
+    const from = stroke[i - 1];
+    const to = stroke[i];
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    let walked = step - carry;
+    while (walked <= len) {
+      const t = len === 0 ? 0 : walked / len;
+      out.push({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t });
+      walked += step;
+    }
+    carry = len - (walked - step);
+  }
+  const last = stroke[stroke.length - 1];
+  const tail = out[out.length - 1];
+  if (Math.hypot(last.x - tail.x, last.y - tail.y) > 1e-9) out.push(last);
+  return out;
+}
+
+export interface ScoreParts {
+  /** fraction of B's arc length within HIT_RADIUS of A's line */
+  precision: number;
+  /** fraction of A's arc length within HIT_RADIUS of B's line */
+  coverage: number;
+  /** harmonic mean of the two — the score the honesty gate reads */
+  score: number;
+}
+
+export function scoreParts(a: Stroke, b: Stroke): ScoreParts {
+  if (!a.length || !b.length) return { precision: 0, coverage: 0, score: 0 };
+  const aSamples = arcSamples(a);
+  const bSamples = arcSamples(b);
+  const near = (samples: Stroke, target: Stroke) =>
+    samples.filter((p) => distanceToStroke(p, target) <= HIT_RADIUS).length / samples.length;
+  const precision = near(bSamples, a);
+  const coverage = near(aSamples, b);
+  const score = precision + coverage === 0 ? 0 : (2 * precision * coverage) / (precision + coverage);
+  return { precision, coverage, score };
+}
+
+/** Coverage-and-precision score of B's copy against A's line. 0..1. */
 export function scoreStroke(a: Stroke, b: Stroke): number {
-  if (!a.length || !b.length) return 0;
-  let hits = 0;
-  for (const p of b) if (distanceToStroke(p, a) <= HIT_RADIUS) hits++;
-  return hits / b.length;
+  return scoreParts(a, b).score;
 }
 
 /**
@@ -366,12 +424,12 @@ export function toSvgPoints(stroke: Stroke): string {
     .join(' ');
 }
 
-/** The line the reveal shows. Counts, never a grade. */
+/** The line the reveal shows. Counts, never a grade. The % is the coverage score: found, without wandering. */
 export function revealLine(score: number): string {
   const pct = Math.round(score * 100);
-  if (pct >= 90) return `${pct}% of your line landed on theirs. You read that hand.`;
-  if (pct >= 70) return `${pct}% landed. Close enough that the shape survived.`;
-  if (score >= TOP_BAND_MIN_SCORE) return `${pct}% landed. You found the edges, not the middle.`;
-  if (pct > 0) return `${pct}% landed. You were drawing two different things.`;
-  return `${pct}% landed. Nothing of yours touched theirs.`;
+  if (pct >= 90) return `${pct}% match. You found their whole line. You read that hand.`;
+  if (pct >= 70) return `${pct}% match. Close enough that the shape survived.`;
+  if (score >= TOP_BAND_MIN_SCORE) return `${pct}% match. You found the edges, not the middle.`;
+  if (pct > 0) return `${pct}% match. You were drawing two different things.`;
+  return `${pct}% match. Nothing of yours touched theirs.`;
 }

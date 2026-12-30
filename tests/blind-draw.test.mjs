@@ -9,6 +9,8 @@ import {
   submitCopy,
   retry,
   scoreStroke,
+  scoreParts,
+  arcSamples,
   warmthAt,
   distanceToStroke,
   resample,
@@ -64,7 +66,33 @@ check('a copy beyond the radius scores 0', scoreStroke(line(), line().map((p) =>
   check('a half-right copy scores about a half', s > 0.4 && s < 0.6, s);
 }
 check('an empty copy does not divide by zero', scoreStroke(line(), []) === 0);
-check('a single-point copy is judged on that point', scoreStroke(line(), [{ x: 0.5, y: 0.5 }]) === 1);
+{
+  // COVERAGE (redesign 2026-12-30): precision alone let a dot on the line score 1.0
+  const dot = scoreParts(line(), [{ x: 0.48, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.52, y: 0.5 }]);
+  check('a three-point dot on the line no longer scores 1', dot.score < 0.3, dot);
+  check('the dot is precise but covers almost nothing', dot.precision === 1 && dot.coverage < 0.2, dot);
+  const single = scoreStroke(line(), [{ x: 0.5, y: 0.5 }]);
+  check('a single-point copy scores low, not 1', single > 0 && single < 0.3, single);
+  // tracing part of the shape perfectly: coverage is the ceiling, precision stays 1
+  const quarter = scoreParts(line(), [{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }]);
+  check('a perfect quarter-trace is capped by its coverage', quarter.precision === 1 && quarter.coverage > 0.25 && quarter.coverage < 0.4 && quarter.score > 0.4 && quarter.score < 0.6, quarter);
+  // scribbling everywhere finds the line but wanders: precision is the ceiling
+  const scribble = [];
+  for (let row = 0; row < 10; row++) {
+    const y = 0.05 + row * 0.1;
+    if (row % 2 === 0) scribble.push({ x: 0, y }, { x: 1, y });
+    else scribble.push({ x: 1, y }, { x: 0, y });
+  }
+  const all = scoreParts(line(), scribble);
+  check('a full-canvas scribble covers everything and still scores low', all.coverage === 1 && all.precision < 0.3 && all.score < TOP_BAND_MIN_SCORE, all);
+  // retracing one spot cannot inflate coverage, and point density cannot weight the score
+  const retraced = scoreStroke(line(), [...line(200).slice(0, 60), ...line(200).slice(0, 60).reverse()]);
+  const sparse = scoreStroke(line(), line(3));
+  check('retracing a third of the line stays a third-ish score', retraced < 0.6, retraced);
+  check('a sparse exact copy still scores 1 (arc length, not point count)', sparse === 1, sparse);
+  const samples = arcSamples([{ x: 0, y: 0 }, { x: 1, y: 0 }]);
+  check('arc samples are evenly spaced with endpoints kept', samples.length === 101 && samples[0].x === 0 && samples[100].x === 1, samples.length);
+}
 
 // ---- band ordering -------------------------------------------------------------------
 check('bandValue not it < close', bandValue('not it') < bandValue('close'));
@@ -210,7 +238,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
 // ---- the copy is a sentence, not a grade -------------------------------------------------
 {
   check('a perfect score is framed as reading the hand', /read that hand/.test(revealLine(1)));
-  check('a zero score says zero and blames nobody', /^0% landed/.test(revealLine(0)) && !/fail|wrong|bad/i.test(revealLine(0)), revealLine(0));
+  check('a zero score says zero and blames nobody', /^0% match/.test(revealLine(0)) && !/fail|wrong|bad/i.test(revealLine(0)), revealLine(0));
   check('every band produces a sentence with its number', [0, 0.3, 0.5, 0.75, 1].every((s) => /\d/.test(revealLine(s))));
 }
 
@@ -307,10 +335,13 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('the reveal line does not claim the edges tier', !/found the edges/.test(revealLine(low.score)), revealLine(low.score));
   const hi = judgeCopy(toJudge(strokeAt(0.05)), 'you read my hand');
   check('a top band at full score banks two, uncapped', hi.band === 'you read my hand' && hi.bandValue === 1 && hi.bandCapped === false && hi.scores[0] === 2, { band: hi.band, s: hi.scores[0] });
-  // 8 of 20 points on the line: the boundary copy scores exactly the tier and is NOT capped
-  const boundary = line().map((p, i) => (i < 8 ? p : { x: p.x, y: p.y + 0.3 }));
-  const bt = judgeCopy(toJudge(boundary), 'you read my hand');
-  check('a top band at exactly the tier is not capped', bt.score === TOP_BAND_MIN_SCORE && bt.band === 'you read my hand' && bt.bandCapped === false && bt.scores[0] === 2, { score: bt.score, band: bt.band, s: bt.scores[0] });
+  // coverage boundary: tracing the first quarter perfectly clears the tier (score ~0.47) and is NOT capped;
+  // a dot on the line — the old precision-only 1.0 — is now capped like any other unbacked claim
+  const quarterTrace = [{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }];
+  const bt = judgeCopy(toJudge(quarterTrace), 'you read my hand');
+  check('a top band the coverage backs is not capped', bt.score >= TOP_BAND_MIN_SCORE && bt.band === 'you read my hand' && bt.bandCapped === false && bt.scores[0] === 2, { score: bt.score, band: bt.band, s: bt.scores[0] });
+  const dot = judgeCopy(toJudge([{ x: 0.48, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.52, y: 0.5 }]), 'you read my hand');
+  check('a dot on the line cannot bank the top band', dot.score < TOP_BAND_MIN_SCORE && dot.band === 'close' && dot.bandCapped === true && dot.scores[0] === 1, { score: dot.score, band: dot.band, s: dot.scores[0] });
   const c = judgeCopy(toJudge(strokeAt(0.2)), 'close');
   check('close is the drawer\'s call, unaffected', c.band === 'close' && c.bandValue === bandValue('close') && c.bandCapped === false && c.scores[0] === 1);
   const n = judgeCopy(toJudge(strokeAt(0.2)), 'not it');
