@@ -571,7 +571,7 @@
     cursor: pointer;
     text-align: left;
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
-    transition: border-color 0.25s var(--spring), transform 0.2s var(--spring);
+    transition: border-color 0.25s var(--spring), transform 0.38s var(--spring-pop), box-shadow 0.3s ease;
   }
   .game-art {
     position: relative;
@@ -601,8 +601,20 @@
   .tower-game .game-art { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--ember) 28%, var(--bg)), var(--bg)); color: var(--ink); }
   .game-copy { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px 9px; }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
-  .game:active { transform: scale(0.97); }
-  .game:hover, .game:focus-visible { border-color: var(--edge-strong); }
+  .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--accent, var(--ember)) 75%, transparent); }
+  .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--accent, var(--ember)) 65%, var(--edge-strong)); }
+  @media (hover: hover) {
+    .game:hover { transform: translateY(-3px) scale(1.015); box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--accent, var(--ember)) 70%, transparent); }
+    .game:hover .game-art :global(.game-motif) { transform: scale(1.14) rotate(-3deg); }
+  }
+  .game-art :global(.game-motif) { transition: transform 0.38s var(--spring-pop); }
+  .game:active .game-art :global(.game-motif) { transform: scale(0.92); transition-duration: 0.08s; }
+  .start-here { transition: transform 0.38s var(--spring-pop), border-color 0.25s ease, box-shadow 0.3s ease; }
+  @media (hover: hover) { .start-here:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -8px rgba(255, 122, 61, 0.65); } }
+  .start-here:active { transform: scale(0.97, 0.94); transition-duration: 0.08s; }
+  .tower-modes button { transition: transform 0.38s var(--spring-pop), border-color 0.25s ease, box-shadow 0.3s ease; }
+  @media (hover: hover) { .tower-modes button:hover { transform: translateY(-2px); box-shadow: 0 10px 26px -10px rgba(255, 122, 61, 0.6); } }
+  .tower-modes button:active { transform: scale(0.96, 0.94); transition-duration: 0.08s; }
   .chip-name { font-family: var(--font-display); font-weight: 600; font-size: clamp(15px, 2vmin, 17px); line-height: 1.15; }
   .chip-meta { font-size: 11px; color: var(--ink-dim); letter-spacing: 0.04em; }
   .chip-intro { font-size: 11.5px; line-height: 1.35; color: var(--ink-dim); }

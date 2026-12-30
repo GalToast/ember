@@ -81,7 +81,9 @@ export const BUDGETS = {
   // Start CTA, named vibe cue, games scroll fade + meta contrast): measured 220,622B.
   // Ratcheted 2026-12-30 for labeled chrome + art band/pips + no-art plate
   // redesign (7bb0551): measured 223,276B combined.
-  totalCssBytesMax: 224_000,
+  // Ratcheted 2026-12-30 for cohesion/chrome-calm/setup-order + juice
+  // (press spring/glow on buttons, setup, games): measured 227,050B combined.
+  totalCssBytesMax: 228_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

@@ -77,6 +77,10 @@
     0 34px 64px -22px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.4);
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Juice (2026-12-30): press squash + spring overshoot on release, ember glow bloom.
+     --spring-pop overshoots past 1 so controls bounce back, not just return. */
+  --spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --glow-cta: inset 0 1px 0 rgba(255, 248, 232, 0.85), 0 6px 26px -4px rgba(255, 122, 61, 0.85), 0 0 18px -2px rgba(255, 179, 92, 0.55);
 
   /* motion tokens — minigame transitions run on these so every moving
      thing shares one speed and stops under prefers-reduced-motion */
@@ -145,11 +149,12 @@ body::after {
   padding-top: 0;
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
 }
-#app:has(.hub) {
-  /* games sits on the same espresso felt tabletop as play, not a navy void */
+#app:has(.hub), #app:has([data-testid="dock-play"]) {
+  /* games + setup sit on the same espresso felt tabletop as play, not a navy
+     void or a cream sheet (Fred 2026-12-30: setup must look like the play field) */
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
 }
-#app:has(.stage)::before, #app:has(.hub)::before {
+#app:has(.stage)::before, #app:has(.hub)::before, #app:has([data-testid="dock-play"])::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
 }
@@ -193,7 +198,7 @@ button {
   font: inherit; color: inherit; background: none; border: none;
   cursor: pointer; touch-action: manipulation;
 }
-button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
+button:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(255, 179, 92, 0.22), 0 0 18px -2px rgba(255, 179, 92, 0.5); }
 /* Programmatic focus for screen readers (App.svelte:198 moves focus to the screen h1)
    must not paint the UA focus ring around the heading - it read as a stray box around the
    title (device + 390 screenshots, UI audit 2026-12-22). */
@@ -206,9 +211,17 @@ h1[tabindex='-1']:focus { outline: none; }
   font-weight: 600;
   font-size: clamp(15px, 2vmin, 18px);
   letter-spacing: 0.01em;
-  transition: transform 0.25s var(--spring), box-shadow 0.25s ease, opacity 0.2s ease;
+  transition: transform 0.38s var(--spring-pop), box-shadow 0.25s ease, filter 0.2s ease, opacity 0.2s ease;
+  will-change: transform;
 }
-.btn:active { transform: scale(0.96); }
+@media (hover: hover) {
+  .btn:not(:disabled):hover { transform: translateY(-1px) scale(1.015); filter: brightness(1.05); }
+  .btn-primary:not(:disabled):hover { box-shadow: var(--glow-cta); }
+  .btn-ghost:not(:disabled):hover { box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), 0 6px 20px -6px rgba(255, 122, 61, 0.5); }
+}
+/* Squash fast on press, spring back with overshoot on release (transition above). */
+.btn:not(:disabled):active { transform: scale(0.94, 0.9); transition-duration: 0.08s; filter: brightness(1.08); }
+.btn-primary:not(:disabled):active { box-shadow: var(--glow-cta); }
 /* Disabled must read disabled (makeover audit 2026-12-23): a 60%-opacity primary gradient still
    looked like the live CTA next to the enabled state (Setup empty: bright Start + reason line).
    Keep full opacity, drop the gradient and glow, and use a flat muted fill + dim label instead. */
@@ -247,14 +260,16 @@ h1[tabindex='-1']:focus { outline: none; }
   border: 1px solid var(--edge);
   font-size: clamp(13px, 1.7vmin, 16px);
   color: var(--ink-dim);
-  transition: transform 0.25s var(--spring), opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.38s var(--spring-pop), opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
   min-height: 46px;
 }
+@media (hover: hover) { .chip:hover { transform: translateY(-1px); border-color: var(--ember-soft); } }
+.chip:active { transform: scale(0.93, 0.9); transition-duration: 0.08s; }
 .chip.on {
   background: var(--stock-ink);
   border-color: var(--ember);
   color: var(--ink);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ember) 55%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ember) 55%, transparent), 0 4px 18px -6px rgba(255, 122, 61, 0.65);
 }
 
 input[type='text'] {

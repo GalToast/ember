@@ -399,6 +399,19 @@
     border: 1px solid var(--cta-border); color: var(--cta-ink);
     box-shadow: var(--cta-shadow); }
   .start-btn:not(:disabled):hover { filter: brightness(1.06); }
+  /* Juice: enabled Start breathes ember light so the eye lands on it; press squash
+     comes from the global .btn rules. Reduced-motion kills the animation globally. */
+  .start-btn:not(:disabled) { animation: start-breathe 2.6s ease-in-out infinite alternate; }
+  @keyframes start-breathe {
+    from { box-shadow: var(--cta-shadow); }
+    to { box-shadow: var(--glow-cta); }
+  }
+  .consent-chip { transition: transform 0.38s var(--spring-pop), border-color 0.2s ease, background-color 0.2s ease; }
+  .consent-chip:active { transform: scale(0.94, 0.92); transition-duration: 0.08s; }
+  .consent-chip.on .tick { box-shadow: 0 0 10px -1px rgba(126, 201, 138, 0.8); }
+  .tag-chip { transition: transform 0.38s var(--spring-pop), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease; }
+  .tag-chip:active { transform: scale(0.92, 0.9); transition-duration: 0.08s; }
+  .tag-chip.on { box-shadow: 0 4px 16px -6px rgba(255, 122, 61, 0.7); }
   .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
     border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
 </style>

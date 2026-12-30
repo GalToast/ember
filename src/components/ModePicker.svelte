@@ -136,9 +136,12 @@
     /* Direction B: text tabs, not cards. Sizes stay (44px tap floor); only the box goes. */
     background: transparent; border: 0; border-bottom: 1px solid transparent;
     text-align: left; min-height: 48px;
-    transition: all 0.25s var(--spring);
+    transition: transform 0.38s var(--spring-pop), color 0.2s ease;
   }
-  .mode:active { transform: scale(0.97); }
+  @media (hover: hover) { .mode:hover { transform: translateY(-1px); } .mode:hover .m-name { color: var(--ember-soft); } }
+  .mode:active { transform: scale(0.93, 0.92); transition-duration: 0.08s; }
+  .mode.on .m-name { text-shadow: 0 0 16px rgba(255, 179, 92, 0.45); }
+  .mode.on .m-top::after { box-shadow: 0 0 10px -1px rgba(255, 122, 61, 0.9); }
   .mode:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .mode.on {
     background: transparent;
