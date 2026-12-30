@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { acceptAdultConsent } from './lib/consent.mjs';
 import { stepThroughSplash } from './lib/splash.mjs';
+import { dockOpen } from './lib/dock.mjs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
@@ -33,7 +34,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
-  await page.getByTestId('ptp-open').click();
+  await (await dockOpen(page, 'ptp-open')).click(); // 2026-12-30 (#481): ptp-open lives in the inert 'new' dock panel
   // 2026-12-18: a fixed 600ms wait flaked once under system load before the lazy-loaded
   // private screen attached. Wait for the element (bounded), then assert the count.
   await page.getByTestId('private-card').waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
@@ -127,7 +128,7 @@ function check(name, cond, detail = '') {
   await page.locator('input').nth(0).fill('Fred');
   await page.locator('input').nth(1).fill('Christen');
   await acceptAdultConsent(page);
-  await page.getByTestId('ptp-open').click();
+  await (await dockOpen(page, 'ptp-open')).click(); // 2026-12-30 (#481): ptp-open lives in the inert 'new' dock panel
   await page.waitForTimeout(600);
   const pc = page.locator('.pcard');
   for (let i = 0; i < 3; i++) { await pc.dispatchEvent('pointerdown'); await pc.dispatchEvent('pointerup'); await page.waitForTimeout(60); }
