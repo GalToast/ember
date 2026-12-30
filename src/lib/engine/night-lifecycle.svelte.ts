@@ -267,7 +267,12 @@ export function createNightLifecycle(host: NightHost) {
       host.decks = savedDecks;
       host.safeword = n.safeword || '';
       host.heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
-      host.adultConsent = n.adultConsent ?? host.adultConsent;
+      // loadNight sanitizes a missing consent field to false (never undefined), so
+      // `n.adultConsent ?? host.adultConsent` clobbered a just-renewed consent back
+      // to false and persistNight() wrote that false — the couple was re-asked on
+      // every reload. Renewed consent (pending + checked) wins over the stored false.
+      host.adultConsent = n.adultConsent === true || (host.resumeConsentPending === true && host.adultConsent);
+      host.resumeConsentPending = false;
       night.heatCeiling = host.heatCeiling;
       night.adultConsent = host.adultConsent;
       night.timeRemaining = n.timeRemaining;
