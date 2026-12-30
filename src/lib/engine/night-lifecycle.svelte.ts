@@ -13,9 +13,9 @@
  * App-local safeword BEFORE dispatch/persist; begin() silent path skips
  * START_NIGHT; resume() never renders a stored card publicly.
  */
-import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying, cascadeBoostLoves } from '../game.svelte';
+import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying, cascadeBoostLoves, loadCustom } from '../game.svelte';
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
-import { NEGOTIATION_GATE, type Card } from '../schema';
+import { NEGOTIATION_GATE, clampLevel, type Card } from '../schema';
 import { swell } from '../audio.svelte';
 import { recordCardSeen, recordNightEnd, recordNightStart, recordSessionStart } from '../instrument/session-counters';
 import type { Event } from '../machine';
@@ -64,19 +64,68 @@ export function createNightLifecycle(host: NightHost) {
     gateWord: '',
     gateEndArmed: false,
     pendingSeeds: loadSeeds(),
+    starting: false,
+    startError: '',
   });
 
-    async function onStartNight() {
-      // Deck preload (bundle slice B): draw() is sync over LOADED host.decks only.
-      await loadDecksForMode(host.mode);
-      await loadDecks(host.decks);
-      try { if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks(); } catch { /* blocked storage: night starts normally */ }
-      countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
-      clearNight();
-      begin();
+    type StartSnapshot = { mode: Mode; decks: DeckId[]; heatCeiling: HeatLevel; adultConsent: boolean; safeword: string; strikeOut: string[] };
+    const snapshotStart = (): StartSnapshot => ({
+      mode: host.mode, decks: [...host.decks], heatCeiling: host.heatCeiling,
+      adultConsent: host.adultConsent, safeword: host.safeword, strikeOut: [...host.strikeOut],
+    });
+    const startUnchanged = (snap: StartSnapshot) =>
+      host.mode === snap.mode && host.heatCeiling === snap.heatCeiling
+      && host.adultConsent === snap.adultConsent && host.safeword === snap.safeword
+      && host.decks.length === snap.decks.length && host.decks.every((d, i) => d === snap.decks[i])
+      && host.strikeOut.length === snap.strikeOut.length && host.strikeOut.every((t, i) => t === snap.strikeOut[i]);
+    /** Real drawable pool for a snapshot, checked AFTER decks load. */
+    function startPoolHasCard(snap: StartSnapshot): boolean {
+      const retired = new Set(persisted.retired);
+      const struck = new Set(snap.strikeOut);
+      const eligible = (c: Card) => clampLevel(c.level) <= snap.heatCeiling && !retired.has(c.id)
+        && !c.tags?.some((t) => struck.has(t));
+      let focusCustom = false;
+      try { focusCustom = localStorage.getItem('ember.focusCustom') === '1'; } catch { /* normal pool */ }
+      if (loadCustom().some(eligible)) return true;
+      if (focusCustom) return false;
+      return snap.decks.some((id) => DECKS_MAP[id]?.cards.some(eligible));
     }
 
-    function begin(silent = false) {
+    async function onStartNight(validate?: () => boolean) {
+      // Start race (P0): a double-tap spawned two loads/begins (seeds spent
+      // twice), and edits during the deck load (consent unchecked, name
+      // cleared, vibe switched) were silently carried into the night.
+      // Snapshot at tap, revalidate after load, and clear NOTHING until
+      // the start is proven good - a failed/changed start leaves any
+      // resumable night exactly as it was.
+      if (st.starting) return;
+      const snap = snapshotStart();
+      st.starting = true;
+      st.startError = '';
+      try {
+        // Deck preload (bundle slice B): draw() is sync over LOADED decks only.
+        await loadDecksForMode(snap.mode);
+        await loadDecks(snap.decks);
+        try { if (localStorage.getItem('ember.focusCustom') === '1') await loadAllDecks(); } catch { /* blocked storage: night starts normally */ }
+        if (!startUnchanged(snap) || (validate && !validate())) {
+          st.startError = 'Setup changed while loading — check it and tap Start again.';
+          return;
+        }
+        if (!startPoolHasCard(snap)) {
+          st.startError = 'No cards at this heat — raise the ceiling or pick another deck.';
+          return;
+        }
+        countNow((s) => recordSessionStart(Date.now(), recordNightStart(Date.now(), s)));
+        clearNight();
+        begin(false, snap);
+      } catch {
+        st.startError = 'Could not load the decks — your saved night is untouched. Try again.';
+      } finally {
+        st.starting = false;
+      }
+    }
+
+    function begin(silent = false, snap?: StartSnapshot) {
       unlockAudio();
       void lockScreen();
       const nextSeeds = st.pendingSeeds.map((seed) => ({ ...seed }));
@@ -109,12 +158,12 @@ export function createNightLifecycle(host: NightHost) {
       dispatch({
         type: 'START_NIGHT',
         silent,
-        mode: host.mode,
-        decks: [...host.decks],
-        heatCeiling: host.heatCeiling,
-        adultConsent: host.adultConsent,
-        safeword: host.safeword,
-        strikeOut: [...host.strikeOut],
+        mode: snap?.mode ?? host.mode,
+        decks: snap ? [...snap.decks] : [...host.decks],
+        heatCeiling: snap?.heatCeiling ?? host.heatCeiling,
+        adultConsent: snap?.adultConsent ?? host.adultConsent,
+        safeword: snap?.safeword ?? host.safeword,
+        strikeOut: snap ? [...snap.strikeOut] : [...host.strikeOut],
         seeds: nextSeeds,
         seen: nextSeen,
         boost: cascadeBoost.length ? cascadeBoost : undefined,

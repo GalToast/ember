@@ -4,7 +4,7 @@
   import HeatMatrix from './HeatMatrix.svelte';
   import GoRow from './GoRow.svelte';
   import WarnBlock from './WarnBlock.svelte';
-  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, noteStorageWrite, type DeckId } from '../lib/game.svelte';
+  import { MODES, type Mode, ALL_DECKS, DECKS, decksStore, DECK_META, decksFor, defaultDecksForMode, hasAdultDeck, loadDeck, loadCustom, load, noteStorageWrite, type DeckId } from '../lib/game.svelte';
   import { loadThemes, themeLines } from '../lib/themes';
   import { schedulePrefetchDecksIdle, prefetchGuardsAllow } from '../lib/pwa/prefetch.svelte';
   import { tick } from 'svelte';
@@ -43,6 +43,8 @@
     onRecord,
     seedsPlanted = 0,
     onSeeds,
+    starting = false,
+    startError = '',
   }: {
     names: { a: string; b: string };
     mode: Mode;
@@ -66,6 +68,8 @@
     onRecord?: () => void;
     seedsPlanted?: number;
     onSeeds?: () => void;
+    starting?: boolean;
+    startError?: string;
   } = $props();
 
   let warn = $state(false);
@@ -116,8 +120,23 @@
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
   }
   const adultSelected = $derived(hasAdultDeck(decks));
+  // Zero-card Start (P0): Extreme at ceiling <=6 / Mindfuck at <=7 showed
+  // "0 cards" yet Start stayed enabled and the night instantly ended.
+  // Only block when zero is KNOWN: every selected deck is loaded (an
+  // unloaded deck is unknown, not empty - saveData may skip the mount
+  // load) and no eligible custom card rescues the pool. The lifecycle
+  // re-checks the real pool after loading, before anything is cleared.
+  const zeroCards = $derived.by(() => {
+    if (decks.length === 0 || decks.includes('custom')) return false;
+    const loaded = $decksStore;
+    if (!decks.every((id) => loaded[id])) return false;
+    const retired = new Set(load().retired);
+    const struck = new Set(strikeOut);
+    const eligible = (c: Card) => c.level <= heatCeiling && !retired.has(c.id) && !c.tags?.some((t) => struck.has(t));
+    return !decks.some((id) => loaded[id]?.cards.some(eligible)) && !loadCustom().some(eligible);
+  });
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
-    && decks.length > 0 && (!adultSelected || adultConsent));
+    && decks.length > 0 && (!adultSelected || adultConsent) && !zeroCards && !starting);
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
@@ -183,7 +202,11 @@
         ? 'Pick at least one deck to start.'
         : adultSelected && !adultConsent
           ? 'Confirm you’re both 18+ and opting in.'
-          : ''
+          : zeroCards
+            ? 'No cards at this heat — raise the ceiling or pick another deck.'
+            : starting
+              ? 'Starting…'
+              : startError
       : names.a.trim() || names.b.trim()
         ? 'Add the other name to start.'
         : 'Add both names to start.',

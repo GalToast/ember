@@ -43,7 +43,9 @@ export const BUDGETS = {
   // restore on every dialog/alertdialog): measured 210,672B.
   // Ratcheted 2026-12-30 for P0 consent fixes (strike-out first deal, Browse
   // adult gate, safeword soft/private): measured 211,323B.
-  indexBytesMax: 211_600, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  // Ratcheted 2026-12-30 for P0 start/back fixes (start snapshot+revalidate,
+  // zero-card gate, APK Back routing): measured 213,069B.
+  indexBytesMax: 213_200, // P1-2/3 land on local-calendar-day master: measured 210,030B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

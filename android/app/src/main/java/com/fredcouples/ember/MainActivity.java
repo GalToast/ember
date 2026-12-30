@@ -11,6 +11,7 @@ import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends BridgeActivity {
   private static volatile boolean nightLive = false;
+  private static volatile boolean backReady = false;
 
   @Override
   public void onCreate(Bundle savedInstanceState) {
@@ -37,12 +38,21 @@ public class MainActivity extends BridgeActivity {
         Log.d("EmberBack", "setNightLive -> " + live);
         nightLive = live;
       }
+      @JavascriptInterface
+      public void setReady(final boolean ready) {
+        Log.d("EmberBack", "setReady -> " + ready);
+        backReady = ready;
+      }
     }, "EmberBack");
   }
 
   private boolean handleBack() {
-    Log.d("EmberBack", "handleBack fired; nightLive=" + nightLive);
-    if (nightLive) {
+    Log.d("EmberBack", "handleBack fired; nightLive=" + nightLive + " backReady=" + backReady);
+    // Back is routed in-app on EVERY screen (setup/browse/games/closer/...),
+    // not only while a night is live: the SPA decides step-back vs exit.
+    // Before the SPA registers its handler, fall through to the platform
+    // default so Back is never dead on a failed/slow WebView load.
+    if (backReady) {
       getBridge().getWebView().evaluateJavascript(
           "window.dispatchEvent(new CustomEvent('ember:hardware-back'))", null);
       return true;

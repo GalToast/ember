@@ -139,7 +139,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // live and dispatches 'ember:hardware-back', so the night pauses IN-APP instead of
   // backgrounding the app (task #480 — device walk: BACK exited to the previous task; the
   // visibilitychange auto-pause below kept the night safe but left the app).
-  const nativeBack = () => (window as unknown as { EmberBack?: { setNightLive: (live: boolean) => void } }).EmberBack;
+  const nativeBack = () => (window as unknown as { EmberBack?: { setNightLive: (live: boolean) => void; setReady?: (ready: boolean) => void } }).EmberBack;
   $effect(() => { nativeBack()?.setNightLive(nightLive()); });
   const canBeginNight = () => names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0
@@ -424,8 +424,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (document.hidden && screen === 'play' && nightLive()) paused = true;
       if (!document.hidden) recheckRooms();
     };
-    const onHardwareBack = () => { if (screen === 'play' && nightLive()) paused = true; };
-    window.addEventListener('ember:hardware-back', onHardwareBack);
+    // APK Back (P0): MainActivity used to dispatch only while a night was
+    // live and this handler only acted on 'play', so Back was dead on
+    // games/closer/wheel/shoot/private/handoff/celebrate (and setup/browse
+    // after END left nightLive stale). Native now always dispatches once
+    // setReady(true) lands below; ONE handler routes every screen, and
+    // the timestamp dedupes the native event + Capacitor backButton
+    // double-fire for a single press.
+    let lastBackAt = 0;
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', recheckRooms);
     recheckRooms();
@@ -434,8 +440,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     type CapApp = { addListener?: (e: string, cb: () => void) => void; removeAllListeners?: (e: string) => void; exitApp?: () => void };
     const capApp = (window as unknown as { Capacitor?: { Plugins?: { App?: CapApp } } }).Capacitor?.Plugins?.App;
     const onBack = () => {
+      const now = Date.now();
+      if (now - lastBackAt < 250) return;
+      lastBackAt = now;
       if (gateCardNow) { stayUnderGate(); return; }
       if (endArmed) { cancelEndArm(); return; }
+      if (wheelEndArmed) { wheelEndArmed = false; return; }
+      if (wheelPick) { wheelPick = null; return; }
       if (dockMoreOpen) { dockMoreOpen = false; return; }
       if (relOpen) { relOpen = false; return; }
       if (paused) { paused = false; return; }
@@ -443,9 +454,12 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
     };
+    window.addEventListener('ember:hardware-back', onBack);
     capApp?.addListener?.('backButton', onBack);
+    nativeBack()?.setReady?.(true);
     return () => {
-      window.removeEventListener('ember:hardware-back', onHardwareBack);
+      nativeBack()?.setReady?.(false);
+      window.removeEventListener('ember:hardware-back', onBack);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', recheckRooms);
       capApp?.removeAllListeners?.('backButton');
@@ -770,7 +784,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     resumeConsentPending={resumeConsentPending}
     onResume={resume}
     onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
-    onStart={() => { if (!canBeginNight()) return; clearNight(); onStartNight(); }}
+    onStart={() => { if (!canBeginNight() || lifecycle.state.starting) return; void onStartNight(canBeginNight); }}
+    starting={lifecycle.state.starting}
+    startError={lifecycle.state.startError}
     onBrowse={() => { dispatch({ type: 'BROWSE' }); }}
     onCustom={() => { dispatch({ type: 'CUSTOM' }); }}
     onGames={() => { gamesFrom = 'setup'; screen = 'games'; }}
@@ -779,9 +795,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     seedsPlanted={lifecycle.state.pendingSeeds.length}
     onSeeds={() => { screen = 'seed'; }}
     onPtp={async () => {
-      if (!canBeginNight()) return;
-      await loadDecksForMode(mode); await loadDecks(decks);
-      clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); startPtp();
+      if (!canBeginNight() || lifecycle.state.starting) return;
+      lifecycle.state.starting = true;
+      try {
+        await loadDecksForMode(mode); await loadDecks(decks);
+        if (!canBeginNight()) return;
+        clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); startPtp();
+      } finally { lifecycle.state.starting = false; }
     }}
   />
   {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
@@ -1018,7 +1038,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       // With no night running, the shoot round OPENS one: it begins silently (no card
       // yet) and the round's payoff card becomes the night's first card. That keeps the
       // night tally honest - the card is dealt by the reducer's own draw path.
-      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
+      if (!nightLive()) {
+        if (lifecycle.state.starting) return;
+        lifecycle.state.starting = true;
+        try {
+          await loadDecksForMode(mode); await loadDecks(decks);
+          if (!canBeginNight()) { screen = 'setup'; return; }
+          clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight();
+        } finally { lifecycle.state.starting = false; }
+      }
       dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
     }}
     onclose={closeGamesHub}
@@ -1027,7 +1055,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the wheel OPENS one: it begins silently (no card yet)
       // so a card segment has a night to land in. Same rule as the shoot round.
-      if (!nightLive()) { await loadDecksForMode(mode); await loadDecks(decks); clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight(); }
+      if (!nightLive()) {
+        if (lifecycle.state.starting) return;
+        lifecycle.state.starting = true;
+        try {
+          await loadDecksForMode(mode); await loadDecks(decks);
+          if (!canBeginNight()) { screen = 'setup'; return; }
+          clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight();
+        } finally { lifecycle.state.starting = false; }
+      }
       wheelPick = null;
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
