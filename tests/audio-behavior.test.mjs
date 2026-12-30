@@ -115,7 +115,7 @@ async function main() {
   class MockBiquadFilter {
     constructor() {
       this.type = 'bandpass';
-      this.frequency = { value: 0 };
+      this.frequency = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} };
       this.Q = { value: 0 };
       this._connected = null;
     }
@@ -216,7 +216,7 @@ async function main() {
   // ===== AUDIO: synth functions no-op when muted =====
   oscillatorStarts = 0;
   a.setMuted(true);
-  a.deal(); a.bomb(); a.chime(); a.tick(); a.swell();
+  a.deal(); a.bomb(); a.chime(); a.tick(); a.swell(); a.whoosh('right', 1.4); a.whoosh('left', 0.3); a.heartbeat(0.9);
   eq('muted: all synths no-op (0 oscillators)', oscillatorStarts, 0);
 
   // ===== AUDIO: synth functions produce oscillators when unmuted =====
@@ -242,6 +242,14 @@ async function main() {
   ok('tick() produces oscillators', tickOsc > 0);
 
   oscillatorStarts = 0;
+  a.whoosh('right', 1.8);
+  ok('whoosh() produces oscillators', oscillatorStarts > 0);
+
+  oscillatorStarts = 0;
+  a.heartbeat(1);
+  ok('heartbeat() produces oscillators', oscillatorStarts > 0);
+
+  oscillatorStarts = 0;
   a.swell();
   const swellOsc = oscillatorStarts;
   ok('swell() produces oscillators', swellOsc > 0);
@@ -258,7 +266,7 @@ async function main() {
   // Verify synths don't throw when ac() returns null (simulated by muting + no ctx).
   a.setMuted(false);
   let threw = false;
-  try { a.deal(); a.bomb(); a.chime(); a.tick(); a.swell(); } catch { threw = true; }
+  try { a.deal(); a.bomb(); a.chime(); a.tick(); a.swell(); a.whoosh(); a.heartbeat(); } catch { threw = true; }
   ok('synths do not throw with valid ctx', !threw);
 
   // ===== HAPTICS: vocabulary + mute guard + missing navigator =====

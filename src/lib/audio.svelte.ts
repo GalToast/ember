@@ -46,7 +46,7 @@ function ac(): AudioContext | null {
 }
 
 /** short noise burst through a bandpass — the "whoosh" body */
-function noiseBurst(c: AudioContext, dur: number, freq: number, q: number, gainV: number, when = 0) {
+function noiseBurst(c: AudioContext, dur: number, freq: number, q: number, gainV: number, when = 0, sweepTo?: number) {
   const rate = c.sampleRate;
   const buf = c.createBuffer(1, Math.ceil(rate * dur), rate);
   const data = buf.getChannelData(0);
@@ -56,6 +56,7 @@ function noiseBurst(c: AudioContext, dur: number, freq: number, q: number, gainV
   const bp = c.createBiquadFilter();
   bp.type = 'bandpass';
   bp.frequency.value = freq;
+  if (sweepTo) { bp.frequency.setValueAtTime(freq, c.currentTime + when); bp.frequency.exponentialRampToValueAtTime(sweepTo, c.currentTime + when + dur); }
   bp.Q.value = q;
   const g = c.createGain();
   const t = c.currentTime + when;
@@ -82,60 +83,68 @@ function tone(c: AudioContext, freq: number, dur: number, gainV: number, when = 
   o.stop(t + dur + 0.05);
 }
 
-/** card deal: a soft whoosh + warm landing tone. Quiet — it happens many times a night. */
-export function deal() {
+function play(fn: (c: AudioContext) => void) {
   if (muted) return;
   const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
-    noiseBurst(c, 0.28, 900, 0.8, 0.05);
-    tone(c, 320, 0.22, 0.05, 0.10, 'sine', 420);
-  } catch { noteFailure('audio'); }
+  try { fn(c); } catch { noteFailure('audio'); }
+}
+
+/** card deal: a soft whoosh + warm landing tone. Quiet — it happens many times a night. */
+export function deal() { play((c) => {
+    noiseBurst(c, 0.30, 520, 0.7, 0.045, 0, 1500);
+    noiseBurst(c, 0.18, 1800, 1.1, 0.016, 0.05, 900);
+    tone(c, 320, 0.24, 0.045, 0.12, 'sine', 430);
+  });
 }
 
 /** spice bomb: a low thrum + rising heat. Noticeable, not alarming. */
-export function bomb() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
+export function bomb() { play((c) => {
     tone(c, 110, 0.5, 0.10, 0, 'triangle', 82);
     noiseBurst(c, 0.4, 300, 0.6, 0.04);
     tone(c, 520, 0.35, 0.05, 0.18, 'sine', 780);
-  } catch { noteFailure('audio'); }
+  });
 }
 
 /** timer chime: two soft glasses. The old single-sine version, warmed up. */
-export function chime() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
-    tone(c, 880, 0.5, 0.09, 0, 'sine');
-    tone(c, 1320, 0.7, 0.07, 0.12, 'sine');
-    tone(c, 1760, 0.9, 0.03, 0.24, 'sine');
-  } catch { noteFailure('audio'); }
+export function chime() { play((c) => {
+    // Glass partials (slightly inharmonic) + a warm fundamental underneath.
+    for (const [f, d, g, w] of [[660, 0.9, 0.035, 0], [880, 0.7, 0.075, 0], [1318, 0.8, 0.045, 0.02], [1174.7, 0.9, 0.055, 0.16], [1760, 0.7, 0.028, 0.18],  [2637, 0.4, 0.010, 0.18]] as const)
+      tone(c, f, d, g, w, 'sine');
+  });
 }
 
 /** timer urgent tick (last 10s): tiny wooden tick per second — wired from the Card timer */
-export function tick() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
+export function tick() { play((c) => {
     tone(c, 660, 0.06, 0.035, 0, 'square');
-  } catch { noteFailure('audio'); }
+  });
 }
 
 /** celebration swell: a warm major chord blooming. The night's last sound. */
-export function swell() {
-  if (muted) return;
-  const c = ac(); if (!c) return;
-  // Benign: Web Audio synthesis failure — silence is the graceful fallback
-  try {
+export function swell() { play((c) => {
     // F major-ish bloom: F3 A3 C4 F4 A4
     const notes: [number, number][] = [[174.6, 0], [220, 0.1], [261.6, 0.2], [349.2, 0.3], [440, 0.45]];
     for (const [f, w] of notes) tone(c, f, 1.6, 0.055, w, 'sine');
     noiseBurst(c, 1.2, 1400, 0.4, 0.012, 0.2); // shimmer
-  } catch { noteFailure('audio'); }
+  });
+}
+
+/** card whoosh: air swept by the fling. Direction flips the sweep; velocity
+ * (px/ms, clamped) sets brightness + level so a hard throw sounds thrown. */
+export function whoosh(dir: 'right' | 'left' = 'right', velocity = 0.6) { play((c) => {
+    const v = Math.min(2.2, Math.max(0.25, Math.abs(velocity)));
+    const dur = 0.34 - Math.min(0.14, v * 0.05);
+    const [from, to] = dir === 'right' ? [420, 2100] : [2100, 420];
+    noiseBurst(c, dur, from, 0.65, 0.035 + v * 0.022, 0, to);
+    noiseBurst(c, dur * 0.7, from * 1.8, 1.3, 0.012 + v * 0.007, 0.02, to * 1.4);
+  });
+}
+
+/** heartbeat: lub-dub, felt more than heard. intensity 0..1 (heat / urgency). */
+export function heartbeat(intensity = 0.6) { play((c) => {
+    const i = Math.min(1, Math.max(0, intensity));
+    const g = 0.05 + i * 0.09;
+    tone(c, 62, 0.16, g, 0, 'sine', 40);
+    tone(c, 54, 0.13, g * 0.72, 0.19, 'sine', 38);
+    noiseBurst(c, 0.10, 160, 0.8, g * 0.18, 0, 90);
+  });
 }

@@ -287,6 +287,7 @@
   function flyCard(dir: 'right' | 'left') {
     cancelSpring();
     fly = dir;
+    whooshSound(dir, Math.abs(vxSmooth) || 0.6);
     // No haptic here (B4/haptics census 2026-12-15): App's next()/skip() already
     // buzzes once via haptic() on the onSwipe dispatch, with the mute guard.
     // Firing here too double-buzzed every swipe (12/8ms + 10/14ms) and bypassed mute.
@@ -312,7 +313,7 @@
   let running = $state(false);
   let interval: ReturnType<typeof setInterval> | undefined;
 
-  import { chime, tick as tickSound, deal as dealSound, bomb as bombSound } from '../lib/audio.svelte';
+  import { chime, tick as tickSound, deal as dealSound, bomb as bombSound, whoosh as whooshSound, heartbeat as heartbeatSound } from '../lib/audio.svelte';
   let lastTick = $state(-1);
   let lastTimebox: number | undefined;
   let timerDeadline = 0;
@@ -354,6 +355,7 @@
           if (remaining <= 10 && remaining > 0 && lastTick !== remaining) {
             lastTick = remaining;
             tickSound();
+            if (remaining <= 3) heartbeatSound(0.45 + (3 - remaining) * 0.2);
           }
           if (remaining === 0) {
             running = false;
@@ -372,7 +374,7 @@
     if (soundedFor === id) return;
     soundedFor = id;
     haptics.deal();
-    if (shown.bomb && !isSoft) bombSound();
+    if (shown.bomb && !isSoft) { bombSound(); heartbeatSound(0.85); }
     else dealSound();
   });
 
