@@ -133,7 +133,7 @@ const check = (name, ok, detail) => {
   g = passVeil(g);
   g = rank(g, d[1], 0);
   g = commitRank(g);
-  check('the clock does not run before talking starts', tick(g, NEGOTIATE_MS + 1000).phase === 'negotiate');
+  check('the clock starts at the reveal, no start button', g.rounds[0].talking === true && tick(g, 1000).rounds[0].msLeft === NEGOTIATE_MS - 1000);
   g = openNegotiation(g);
   g = tick(g, NEGOTIATE_MS + 1000);
   check('the clock expiring ends the negotiation', g.phase === 'play');
@@ -359,6 +359,21 @@ const check = (name, ok, detail) => {
   }
   const p = goalProgress(g);
   check('honest compromise banks 7 each and wins', p.a === 7 && p.b === 7 && p.hit && g.won === true, p);
+}
+
+// ---- regression: clock starts at reveal; shared top settles unseen (#37) ----
+{
+  let g = beginTrade(initTrade(), 21);
+  const d = g.rounds[0].deal;
+  g = rank(g, d[0], 0); g = commitRank(g); g = passVeil(g);
+  g = rank(g, d[1], 0); g = commitRank(g);
+  check('negotiation opens already talking (clock running)', g.phase === 'negotiate' && g.rounds[0].talking === true);
+  check('untimed negotiation is impossible: ticking expires it', tick(g, NEGOTIATE_MS + 1).phase === 'play');
+  let h = beginTrade(initTrade(), 21);
+  const hd = h.rounds[0].deal;
+  h = rank(h, hd[0], 0); h = commitRank(h); h = passVeil(h);
+  h = rank(h, hd[0], 0); h = commitRank(h);
+  check('a shared top settles free at the second lock, orders never shown', h.phase === 'play' && h.rounds[0].outcome === 'free', h.phase);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -184,16 +184,26 @@ export function commitGuess(state: SignalState): SignalState {
   const i = state.roundIndex;
   const round = state.rounds[i];
   if (!round.target) return state;
-  // ANTI-CONVENTION window: repeating the previous round's ENTIRE meaning on a
-  // different prompt is a convention, not a meaning — every hidden dial is
-  // capped at 1. (Re-meaning the same prompt two rounds later is the game's
-  // compounding and is not priced; consecutive rounds are different prompts.)
+  // ANTI-CONVENTION window, per hidden dial: a hidden dial set to the SAME
+  // value as the previous round is a convention, not a meaning — capped at 1.
+  // The old check compared the ENTIRE meaning, so alternating the unscored
+  // pace hint (2,4,2,4) while holding the scored dials constant evaded the
+  // cap and farmed 18/18. Pace is shown, not scored; varying it must not
+  // launder a fixed hidden meaning. (Re-meaning the same prompt two rounds
+  // later is the game's compounding and is not priced — only the immediately
+  // previous round, a different prompt, counts.)
+  // An UNTOUCHED guess is priced the same way: a hidden dial left at the
+  // neutral starting value caps at 1, so sitting on the draft against a
+  // near-neutral meaning (one step away on every dial, 2 points each) no
+  // longer banks the goal untouched.
   const prevTarget = i > 0 ? state.rounds[i - 1]?.target : null;
-  const repeatedMeaning = !!prevTarget && DIAL_ORDER.every((d) => prevTarget[d] === round.target![d]);
+  const neutral = neutralReadings();
   const scored: Partial<Record<Dial, number>> = {};
   for (const d of hiddenForRound(i)) {
     const points = scoreDialFor(d, round.target[d], state.draft[d]);
-    scored[d] = repeatedMeaning ? Math.min(points, 1) : points;
+    const repeatedDial = !!prevTarget && prevTarget[d] === round.target[d];
+    const untouchedGuess = state.draft[d] === neutral[d];
+    scored[d] = repeatedDial || untouchedGuess ? Math.min(points, 1) : points;
   }
   const rounds = state.rounds.slice();
   rounds[i] = { ...round, guess: state.draft, score: scored };
@@ -231,6 +241,17 @@ export function scoreDial(target: number, guess: number): number {
 export function scoreDialFor(dial: Dial, target: number, guess: number): number {
   if (target === guess && (target === mid(dial) || target === DIALS[dial].min || target === DIALS[dial].max)) return 1;
   return scoreDial(target, guess);
+}
+
+/**
+ * How a read is LABELLED at the reveal: by the GAP, never by the points.
+ * A priced exact read (neutral/rail/repeat, 1 point) used to render "far"
+ * because the label keyed off the score — "6 · 6 — far". The label says how
+ * close the read was; the points say what it banked.
+ */
+export function readLabel(target: number, guess: number): 'exact' | 'one step' | 'far' {
+  const gap = Math.abs(target - guess);
+  return gap === 0 ? 'exact' : gap === 1 ? 'one step' : 'far';
 }
 
 export interface Run {

@@ -178,11 +178,11 @@
     <div class="beat" class:matched={run.lastBeat.matched} data-testid="cascade-beat">
       <p class="beat-line">{run.lastBeat.event.text}</p>
       <div class="beat-choices">
-        <span class="pick" data-testid="cascade-beat-a">{run.lastBeat.event.options[run.lastBeat.a ?? 0]}</span>
-        <span class="mark" class:same={run.lastBeat.matched}>{run.lastBeat.matched ? '✓' : '✗'}<span class="sr-only">{run.lastBeat.matched ? 'you matched' : 'you split'}</span></span>
-        <span class="pick" data-testid="cascade-beat-b">{run.lastBeat.event.options[run.lastBeat.b ?? 1]}</span>
+        <span class="pick" data-testid="cascade-beat-a">{run.lastBeat.a === null ? 'no pick' : run.lastBeat.event.options[run.lastBeat.a]}</span>
+        <span class="mark" class:same={run.lastBeat.matched}>{run.lastBeat.matched ? '✓' : '✗'}<span class="sr-only">{run.lastBeat.matched ? 'you matched' : run.lastBeat.a === null || run.lastBeat.b === null ? 'silence' : 'you split'}</span></span>
+        <span class="pick" data-testid="cascade-beat-b">{run.lastBeat.b === null ? 'no pick' : run.lastBeat.event.options[run.lastBeat.b]}</span>
       </div>
-      <p class="beat-verdict">{run.lastBeat.matched ? 'the same' : 'not the same'}</p>
+      <p class="beat-verdict">{run.lastBeat.matched ? 'the same' : run.lastBeat.a === null || run.lastBeat.b === null ? 'silence — two threads' : 'not the same'}</p>
     </div>
   {:else if run.phase === 'result' && finish}
     <div class="stage mg-panel result">

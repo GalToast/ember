@@ -3,7 +3,7 @@
  * repair beats (safeword pause / steady ask / rebuild log) pinned.
  * Run: node --experimental-strip-types --no-warnings tests/tower-pull.test.mjs
  */
-import { initialTower, pull, scrapeAbort, admit, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, riskTuning, mulberry32, blockValue, chargeFor, TUNING, TUNING_VERSIONS, TUNING_CURRENT_VERSION, COLLAPSE_LOSS, MAX_MOVES } from '../src/lib/minigames/tower-pull.ts';
+import { initialTower, pull, scrapeAbort, admit, steady, coolBlock, safewordPause, resumeBuild, legalPulls, pullRisk, effectiveRisk, heatSpread, riskTuning, mulberry32, blockValue, chargeFor, TUNING, TUNING_VERSIONS, TUNING_CURRENT_VERSION, COLLAPSE_LOSS, MAX_MOVES } from '../src/lib/minigames/tower-pull.ts';
 
 let pass = 0;
 const fails = [];
@@ -37,7 +37,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   const low = { id: 'x', heat: 1, weight: 1 };
   const high = { id: 'y', heat: 10, weight: 1 };
   ok('heat raises risk', pullRisk(s0, high, 0) > pullRisk(s0, low, 0));
-  ok('layer height raises risk', pullRisk(s0, low, 10) > pullRisk(s0, low, 0));
+  ok('bottom load raises risk (low pull carries the tower)', pullRisk(s0, low, 0) > pullRisk(s0, low, 10));
   const wobbly = { ...s0, wobble: 0.8 };
   ok('wobble inheritance raises risk', pullRisk(wobbly, low, 0) > pullRisk(s0, low, 0));
 }
@@ -151,7 +151,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   const cur = { ...initialTower(deck()), placements: 12 };
   const v1 = { ...initialTower(deck(), undefined, 1), placements: 12 };
   const v2 = { ...initialTower(deck(), undefined, 2), placements: 12 };
-  ok('current TUNING version is 3', TUNING_CURRENT_VERSION === 3 && cur.constsV === 3);
+  ok('current TUNING version is 4', TUNING_CURRENT_VERSION === 4 && cur.constsV === 4);
   ok('v1/v2 keep their old summitAt (24 / 20)', v1.summitAt === 24 && v2.summitAt === 20, `${v1.summitAt}/${v2.summitAt}`);
   ok('current summitAt defaults to 60 points', cur.summitAt === 60 && cur.maxMoves === MAX_MOVES, `${cur.summitAt}/${cur.maxMoves}`);
   ok('v1 keeps the old risk heightGrowth (v2 higher)', pullRisk(v2, b, 3) > pullRisk(v1, b, 3));
@@ -320,6 +320,60 @@ ok('rollover: sum of current version goal, pull budget and v3 tremble constants'
     if (st.phase !== 'summit' && st.phase !== 'exhausted') { allTerminate = false; worst = `seed ${seed} ended ${st.phase} after ${guard}`; }
   }
   ok('60 collapse-heavy seeds all terminate with blocks conserved', allTerminate, worst);
+}
+
+// ---- regression: heat shuffled by seed, bottom pull is not the summit (#3) ----
+{
+  const heats = heatSpread(42, 54);
+  ok('heatSpread is deterministic per seed', JSON.stringify(heats) === JSON.stringify(heatSpread(42, 54)));
+  ok('heatSpread differs across seeds', JSON.stringify(heats) !== JSON.stringify(heatSpread(43, 54)));
+  ok('heat is not sorted by layer', heats.some((h, i) => i > 0 && h < heats[i - 1]));
+  // bottom layer is not systematically the coolest across seeds
+  let bottomCoolest = 0;
+  for (let seed = 0; seed < 50; seed++) {
+    const h = heatSpread(seed, 54);
+    const layers = Array.from({ length: 18 }, (_, l) => h.slice(l * 3, l * 3 + 3).reduce((a, b) => a + b, 0) / 3);
+    if (layers[0] === Math.min(...layers)) bottomCoolest++;
+  }
+  ok('bottom layer is rarely the coolest', bottomCoolest < 15, String(bottomCoolest));
+  // policy sim: always-bottom vs value-aware (heat-aware hold, as the tuning sim)
+  const playPolicy = (policy, seed) => {
+    const rng = mulberry32(seed * 7919 + 13);
+    let s = initialTower(heatSpread(seed + 777, 54).map((heat, i) => ({ id: `b${i}`, heat, weight: 2 })));
+    let guard = 0;
+    while (s.phase !== 'summit' && s.phase !== 'exhausted' && guard++ < 80) {
+      const legal = legalPulls(s);
+      if (!legal.length) break;
+      const blocks = new Map(s.layers.flat().map((b) => [b.id, b]));
+      const pick = policy === 'bottom'
+        ? (legal.find((l) => l.layer === 0) ?? legal[0])
+        : legal.reduce((a, b) => {
+            const vb = blockValue(blocks.get(b.blockId), b.layer, s.layers.length);
+            const va = blockValue(blocks.get(a.blockId), a.layer, s.layers.length);
+            if (vb !== va) return vb > va ? b : a;
+            return blocks.get(b.blockId).heat < blocks.get(a.blockId).heat ? b : a;
+          });
+      const b = blocks.get(pick.blockId);
+      const held = b.heat >= 7 ? 300 : b.heat >= 4 ? 700 : 1500;
+      let tr = 0;
+      const rate = (0.1 + b.heat * 0.055) * (1 + s.wobble);
+      for (let i = 0; i < held / 50; i++) tr = Math.min(1, Math.max(0, tr + rate * 0.05 + (rng() - 0.42) * 0.05));
+      if (s.wobble > 0.55 && (s.tokens.a > 0 || s.tokens.b > 0)) s = steady(s, s.tokens[s.turn] > 0 ? s.turn : s.turn === 'a' ? 'b' : 'a');
+      const r = pull(s, pick.blockId, rng, tr, chargeFor(held));
+      if (r.ok === false) break;
+      s = r.ok === 'collapsed' ? resumeBuild(r.state) : r.state;
+    }
+    return s.phase === 'summit';
+  };
+  const N = 400;
+  let bottomSummits = 0;
+  let valueSummits = 0;
+  for (let seed = 0; seed < N; seed++) {
+    if (playPolicy('bottom', seed)) bottomSummits++;
+    if (playPolicy('value', seed)) valueSummits++;
+  }
+  ok('always-pull-bottom no longer summits ~always', bottomSummits < N * 0.65, `${bottomSummits}/${N}`);
+  ok('value-aware play summits far more than bottom-only', valueSummits > bottomSummits + N * 0.25, `${valueSummits} vs ${bottomSummits}`);
 }
 
 console.log(`\n${pass} passed, ${fails.length} failed`);

@@ -7,7 +7,7 @@
  *
  * 2026-12-30 both-player redesign: a beat only ONE partner lands costs -1
  * (x multiplier) instead of +1, so one thumb alone falls in act 1; both-bold
- * raises the tower cap to 16 so bold banks buffer height (the stake decision);
+ * raises the tower cap to 18 so bold banks buffer height (the stake decision);
  * tolerances widened to 150/115/85 ms for two thumbs on one phone.
  */
 import {
@@ -332,11 +332,11 @@ let fullPerfect;
   let g = resolveStake(beginStack(initStack()), 'bold', 'bold');
   check('both bold -> multiplier 2, no immediate cost', g.phase === 'run' && g.multiplier === 2 && g.tower === STACK_START_TOWER && g.lastStakeResult?.word === 'both-bold', g.lastStakeResult);
   g = oneInBeat(g);
-  check('bold one-in beat: -1 x2 = -2 (both required, doubled)', g.beats[0].delta === -2 && g.tower === 6, g.beats[0]);
+  check('bold one-in beat: -1, never doubled (one thumb showed up)', g.beats[0].delta === -1 && g.tower === 7, g.beats[0]);
   g = missBeat(g);
-  check('bold miss beat: -penalty(1) x2 = -2', g.beats.at(-1).delta === -2 && g.tower === 4, g.beats.at(-1));
+  check('bold miss beat: -penalty(1) x2 = -2', g.beats.at(-1).delta === -2 && g.tower === 5, g.beats.at(-1));
   g = perfectBeat(g);
-  check('bold together beat: +3 x2 = +6 (4 -> 10)', g.beats.at(-1).delta === 6 && g.tower === 10, g.beats.at(-1));
+  check('bold together beat: +3 x2 = +6 (5 -> 11)', g.beats.at(-1).delta === 6 && g.tower === 11, g.beats.at(-1));
 }
 {
   // bold act 3 miss: -3 x2 = -6
@@ -418,7 +418,7 @@ let fullPerfect;
 
 // ---- 21. both-player redesign: solo falls, bold banks buffer -------------------
 {
-  check('one-in cost and bold cap are the exported constants', STACK_ONE_IN_COST === 1 && STACK_BOLD_MAX_TOWER === 16);
+  check('one-in cost and bold cap are the exported constants', STACK_ONE_IN_COST === 1 && STACK_BOLD_MAX_TOWER === 18);
   // A solo tapper landing every beat alone: -1 per beat, falls on beat 8 of act 1.
   let g = steadyRun(beginStack(initStack()));
   for (let i = 0; i < 20 && g.phase === 'run'; i++) g = oneInBeat(g);
@@ -427,18 +427,47 @@ let fullPerfect;
   let b = resolveStake(beginStack(initStack()), 'bold', 'bold');
   b = perfectBeat(b); // 8 + 6 = 14
   check('both-bold together banks past the steady cap (8 -> 14)', b.tower === 14 && b.maxTower === 14, b.tower);
-  b = perfectBeat(b); // 14 + 6 clamped to 16
-  check('bold cap is 16', b.tower === STACK_BOLD_MAX_TOWER, b.tower);
+  b = perfectBeat(b); // 14 + 6 clamped to 18
+  check('bold cap is 18', b.tower === STACK_BOLD_MAX_TOWER, b.tower);
   // Banked height survives into a steady act (no clamp-down at the boundary).
   let c = resolveStake(beginStack(initStack()), 'bold', 'bold');
   for (let i = 0; i < 39; i++) c = perfectBeat(c);
   c = tick(c, 30_000 - c.t);
-  check('bold act 1 ends banked at 16 into the stake', c.phase === 'stake' && c.tower === 16, { phase: c.phase, tower: c.tower });
+  check('bold act 1 ends banked at 18 into the stake', c.phase === 'stake' && c.tower === 18, { phase: c.phase, tower: c.tower });
   c = steadyRun(c);
   c = missBeat(c);
-  check('steady act spends the bank, not clamped away (16 -> 14, act-2 penalty)', c.tower === 14, c.tower);
+  check('steady act spends the bank, not clamped away (18 -> 16, act-2 penalty)', c.tower === 16, c.tower);
   c = perfectBeat(c);
-  check('steady gains do not re-bank above the carried height', c.tower === 14 && c.beats.at(-1).delta === 0, { tower: c.tower, delta: c.beats.at(-1).delta });
+  check('steady gains do not re-bank above the carried height', c.tower === 16 && c.beats.at(-1).delta === 0, { tower: c.tower, delta: c.beats.at(-1).delta });
+}
+
+// ---- regression: bold is not strictly dominated (#39) ----
+// Sim: per-thumb hit rate p. Bold is the catch-up stake (wins at p=0.65),
+// steady protects a pair already landing beats (wins at p=0.80).
+{
+  const mulberry32 = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const play = (stake, p, seed) => {
+    const rng = mulberry32(seed * 31 + 7);
+    let s = beginStack(initStack());
+    let guard = 0;
+    while (s.phase !== 'end' && guard++ < 500) {
+      if (s.phase === 'stake') { s = resolveStake(s, stake, stake); continue; }
+      const target = stackBeatTarget(s.actIndex, s.beatIndex);
+      const tol = STACK_ACTS[s.actIndex].toleranceMs;
+      const off = () => (rng() < p ? (rng() * 2 - 1) * tol * 0.8 : tol + 100 + rng() * 200);
+      s = tap(s, 'a', target + off());
+      if (s.phase === 'run') s = tap(s, 'b', target + off());
+      if (s.phase === 'run' && s.t < target + tol + 1) s = tick(s, target + tol + 1 - s.t);
+    }
+    return s.outcome === 'won';
+  };
+  const wins = (stake, p, n = 600) => { let w = 0; for (let seed = 0; seed < n; seed++) if (play(stake, p, seed)) w++; return w; };
+  const bold65 = wins('bold', 0.65);
+  const steady65 = wins('steady', 0.65);
+  const bold80 = wins('bold', 0.8);
+  const steady80 = wins('steady', 0.8);
+  check('bold beats steady for a struggling pair (p=0.65)', bold65 > steady65, { bold65, steady65 });
+  check('steady beats bold for a pair landing beats (p=0.80)', steady80 > bold80, { steady80, bold80 });
 }
 
 console.log(`\n${fail === 0 ? 'STACK TESTS PASS' : 'STACK TESTS FAIL'} (${pass} ok, ${fail} fail)`);

@@ -8,6 +8,7 @@
     initRally,
     beginRally,
     addCompliment,
+    complimentRefusal,
     confirmPass,
     rateCompliment,
     tick,
@@ -37,6 +38,7 @@
 
   // Input state
   let draft = $state('');
+  let refusal = $state('');
   let call = $state<Heat>(2);
   let lastSubmittedAt = $state(0);
 
@@ -45,6 +47,7 @@
     seed = Math.floor(Math.random() * 1e6);
     g = beginRally(initRally(seed));
     draft = '';
+    refusal = '';
     call = 2;
     lastSubmittedAt = 0;
   };
@@ -78,7 +81,15 @@
     // Debounce: prevent accidental double-submit
     if (now - lastSubmittedAt < 300) return;
     lastSubmittedAt = now;
-    g = addCompliment(g, draft, call);
+    const next = addCompliment(g, draft, call);
+    if (next === g) {
+      // Refused lines used to vanish silently with the clock running. Keep
+      // the draft and say why, so the writer can fix the line they wrote.
+      refusal = complimentRefusal(draft) ?? 'That line cannot be sent yet.';
+      return;
+    }
+    refusal = '';
+    g = next;
     draft = '';
   };
 
@@ -163,6 +174,7 @@
         <div class="cr-input" data-testid="cr-input">
           <textarea
             bind:value={draft}
+            oninput={() => (refusal = '')}
             placeholder="Add a specific detail — three words or more…"
             onkeydown={handleKeydown}
             aria-label="Your compliment"
@@ -184,6 +196,9 @@
               </button>
             {/each}
           </div>
+          {#if refusal}
+            <p class="cr-refusal" role="alert" data-testid="cr-refusal">{refusal}</p>
+          {/if}
           <button class="primary mg-primary" type="button" data-testid="cr-submit" onclick={submit} disabled={draft.trim().split(/\s+/).filter(Boolean).length < 3}>
             Pass it over to rate
           </button>
@@ -293,6 +308,7 @@
     line-height: 1.4;
     box-sizing: border-box;
   }
+  .cr-refusal { margin: 0; font-size: 13px; color: var(--p2, #ff3d6e); }
   .cr-input textarea:focus-visible {
     outline: 2px solid var(--ember-soft);
     outline-offset: 2px;

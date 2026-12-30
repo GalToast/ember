@@ -12,7 +12,8 @@
  *
  * Stake resolution for the act:
  *   - both steady  -> multiplier 1 on that act's gains and penalties.
- *   - both bold    -> multiplier 2 on that act's gains and penalties.
+ *   - both bold    -> multiplier 2 on together gains and full-miss penalties
+ *                     (a one-in beat still costs 1: one thumb showed up).
  *   - mismatch     -> multiplier 1 AND the tower takes -1 immediately (the
  *                     overreach costs). If that brings the tower to 0 the
  *                     run is lost at the boundary.
@@ -20,12 +21,20 @@
  * total run clock is 90 s of run time, excluding stake pauses. Tower,
  * together streak and beat records carry across acts.
  *
+ * Bold used to be strictly dominated: doubling every delta with the cap at
+ * 16 truncated the gains while the losses landed in full (sim, 4,000 runs
+ * per skill: steady beat bold at every per-thumb hit rate). The rebalance —
+ * cap 18 and the one-in cost exempt from the multiplier — makes bold the
+ * catch-up stake: it wins for struggling pairs (hit rate <= ~0.70) and
+ * steady wins for pairs already landing beats (>= ~0.75). Neither stake is
+ * the convention; the right pick depends on how the pair is actually doing.
+ *
  * Each beat: target time inside the act; taps within +/- tolerance count.
  * BOTH players are required on every beat (2026-12-30 redesign): both in ->
- * +3 (x multiplier); exactly one in -> -1 (x multiplier) — one thumb alone
- * drops the tower, so a solo tapper falls inside act 1; neither -> -penalty
- * for the act (x multiplier). Tower clamps to [0, 12] steady, but a both-bold
- * act raises the cap to 16: bold early banks height above 12 as a buffer for
+ * +3 (x multiplier); exactly one in -> -1 (never multiplied) — one thumb
+ * alone drops the tower, so a solo tapper falls inside act 1; neither ->
+ * -penalty for the act (x multiplier). Tower clamps to [0, 12] steady, but
+ * a both-bold act raises the cap to 18: bold early banks height above 12 as a buffer for
  * later acts, bold at the cap just doubles the losses — that is the stake
  * decision. Reaching 0 loses immediately. Surviving to 90 s with tower > 0 wins.
  */
@@ -71,7 +80,7 @@ export const STACK_GOAL_MS = 90_000;
 export const STACK_START_TOWER = 8;
 export const STACK_MAX_TOWER = 12;
 /** Cap during a both-bold act: bold banks buffer height above the steady cap. */
-export const STACK_BOLD_MAX_TOWER = 16;
+export const STACK_BOLD_MAX_TOWER = 18;
 /** Cost of a beat only one partner lands (before multiplier). */
 export const STACK_ONE_IN_COST = 1;
 /** Immediate tower cost when the partners' stakes mismatch. */
@@ -176,7 +185,7 @@ function resolveCurrentBeat(state: StackState): StackState {
   const aIn = state.taps.a !== null && Math.abs(state.taps.a) <= tol;
   const bIn = state.taps.b !== null && Math.abs(state.taps.b) <= tol;
   const together = aIn && bIn;
-  const rawDelta = (together ? 3 : aIn || bIn ? -STACK_ONE_IN_COST : -act.penalty) * m;
+  const rawDelta = together ? 3 * m : aIn || bIn ? -STACK_ONE_IN_COST : -act.penalty * m;
   const cap = Math.max(m > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER, state.tower);
   const tower = Math.max(0, Math.min(cap, state.tower + rawDelta));
   const togetherStreak = together ? state.togetherStreak + 1 : 0;
@@ -244,7 +253,7 @@ export function tick(state: StackState, dtMs: number): StackState {
       const aIn = taps.a !== null && Math.abs(taps.a) <= tol;
       const bIn = taps.b !== null && Math.abs(taps.b) <= tol;
       const together = aIn && bIn;
-      const rawDelta = (together ? 3 : aIn || bIn ? -STACK_ONE_IN_COST : -act.penalty) * multiplier;
+      const rawDelta = together ? 3 * multiplier : aIn || bIn ? -STACK_ONE_IN_COST : -act.penalty * multiplier;
       const cap = Math.max(multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER, tower);
       const nextTower = Math.max(0, Math.min(cap, tower + rawDelta));
       beats.push({ index: beatIndex, aIn, bIn, together, delta: nextTower - tower });

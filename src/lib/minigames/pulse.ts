@@ -2,7 +2,9 @@
  * Pulse — a real-time synchrony game with one real decision.
  *
  * A beat runs. Both of you tap your own half ON the beat. A beat where you land within 90 ms of the click AND
- * within 70 ms of each other is a TOGETHER; one of you and not the other is a SLIP; nobody is skipped. Three
+ * within 70 ms of each other is a TOGETHER; one of you and not the other is a SLIP; nobody tapping is a
+ * SKIPPED beat and slips too — abstaining used to be free forever, so withholding both thumbs never ended
+ * the run and dodged every slip. Three
  * slips and the run is over. Twelve togethers in a row is the goal — and the tempo climbs in three acts, so the
  * later beats are physically harder to hold.
  *
@@ -153,6 +155,10 @@ export function push(state: PulseState, player: 'a' | 'b'): PulseState {
   if (state.phase !== 'run') return state;
   if (!state.pushWindow) return state;
   if (state.pushUsedThisRound) return state;
+  // The bet must be placed BEFORE the pending beat is played. Once either
+  // thumb has tapped, the outcome is partly known — both on the click and
+  // the push was a guaranteed together. Refused once any tap is in.
+  if (state.taps.a !== null || state.taps.b !== null) return state;
   return {
     ...state,
     pushUsedThisRound: true,
@@ -203,8 +209,9 @@ export function tick(state: PulseState, dtMs: number): PulseState {
       baseStreak = next.streak + (pushed ? next.nextTogetherMult : 1);
     } else {
       baseStreak = 0;
-      if (pushed) slips += PUSH_SLIP_COST;
-      else if (verdict === 'slip') slips += 1;
+      // A skipped (nobody tapped) beat slips like any other miss: abstaining
+      // is a way to lose, not a way to wait the run out.
+      slips += pushed ? PUSH_SLIP_COST : 1;
     }
     const history = [...next.history, record];
     const won = baseStreak >= GOAL_STREAK;
