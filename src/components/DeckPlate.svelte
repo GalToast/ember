@@ -33,7 +33,9 @@
   const plateTier = $derived(lit <= 4 ? 2 : lit <= 7 ? 6 : 9);
 </script>
 
-<div class="deck-plate" class:compact class:dark={!['spark','closer','slowburn'].includes(deck)} data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
+<!-- Dark world for every deck: the plate sits on the same espresso felt as
+     setup/play/games; deck identity rides --tint + motif, not a pale paper island. -->
+<div class="deck-plate dark" class:compact data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
     <img
       class="heat-engraving"
@@ -64,9 +66,9 @@
     overflow: hidden;
     pointer-events: none;
     -webkit-mask-image: none; mask-image: none;
-    /* Same paper as the panel so the strip between panel and sheet (sheet
-       height varies with prompt length) reads as cardstock, not a dead band. */
-    background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 26%, var(--paper, transparent)), color-mix(in srgb, var(--tint, var(--ember)) 14%, var(--paper, transparent)));
+    /* Deep plum felt, deck-tinted, so the strip between panel and sheet (sheet
+       height varies with prompt length) reads as the dark table, not a dead band. */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 22%, #1d0f1c), color-mix(in srgb, var(--tint, var(--ember)) 10%, #140914));
   }
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
@@ -99,14 +101,14 @@
     /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
     background:
       radial-gradient(84% 90% at 50% 8%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(34% + var(--heat) * 44%), transparent), transparent 78%),
+        color-mix(in srgb, var(--tint, var(--ember)) calc(20% + var(--heat) * 34%), transparent), transparent 78%),
       linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(20% + var(--heat) * 30%), transparent)),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.024) 0 2px, transparent 2px 7px),
-      var(--paper, transparent);
+      linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 16%, #221129), #150a18);
     box-shadow:
       0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 42%, #2e1608),
-      inset 0 0 0 7px color-mix(in srgb, var(--paper, #fff) 55%, transparent),
+      inset 0 0 0 7px rgba(255, 217, 160, 0.07),
       inset 0 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 30%, transparent),
       inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 36%), transparent);
   }
@@ -168,8 +170,8 @@
   }
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
   .plate-pips { display: flex; gap: clamp(6px, 1.6vmin, 10px); padding: 9px 16px; border-radius: 999px;
-    background: color-mix(in srgb, var(--tint, var(--ember)) 22%, rgba(255,248,234,.72));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 45%, rgba(46,22,8,.4)), 0 4px 14px -6px rgba(46,22,8,.45); }
+    background: color-mix(in srgb, var(--tint, var(--ember)) 16%, rgba(18,8,20,.62));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 45%, rgba(255,217,160,.28)), 0 4px 14px -6px rgba(0,0,0,.6); }
   .pip {
     width: calc(10px + var(--heat) * 3px);
     height: calc(10px + var(--heat) * 3px);
