@@ -71,7 +71,7 @@
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    opacity: calc(.38 + var(--heat) * .3); filter: sepia(.9) saturate(1.6) brightness(.45) contrast(1.4);
+    opacity: calc(.55 + var(--heat) * .3); filter: sepia(.9) saturate(1.6) brightness(.45) contrast(1.4);
     mix-blend-mode: multiply; pointer-events: none; }
   .plate-panel {
     position: absolute;
@@ -80,7 +80,7 @@
        seal→name→foot spacing across a dead field. Confine the composition
        to the visible upper field and distribute it evenly there. */
     top: 0; left: 0; right: 0;
-    height: 57%;
+    height: 62%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -93,7 +93,6 @@
         color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 42%), transparent), transparent 76%),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.024) 0 2px, transparent 2px 7px),
       var(--paper, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(38% + var(--heat) * 36%), transparent);
     box-shadow:
       0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
       inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 32%), transparent);
@@ -103,8 +102,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: clamp(92px, 24vmin, 128px);
-    height: clamp(92px, 24vmin, 128px);
+    width: clamp(120px, 32vmin, 168px);
+    height: clamp(120px, 32vmin, 168px);
     border-radius: 50%;
     border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(52% + var(--heat) * 38%), transparent);
     background: radial-gradient(circle at 50% 40%,
@@ -123,7 +122,7 @@
     font-family: var(--font-display);
     font-style: italic;
     font-variation-settings: 'SOFT' 55, 'opsz' 72;
-    font-size: clamp(15px, 4.6vmin, 24px);
+    font-size: clamp(18px, 5.6vmin, 30px);
     letter-spacing: 0.3em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--tint, var(--ember-soft)) 72%, #2e1608);
@@ -163,11 +162,11 @@
       color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent), transparent);
   }
 
-  .deck-plate.compact .plate-panel { height: 54%; padding: 8px 10px; gap: 4px; }
-  .deck-plate.compact .plate-seal { width: 40px; height: 40px; }
-  .deck-plate.compact .plate-name { font-size: 11px; letter-spacing: 0.26em; }
+  .deck-plate.compact .plate-panel { height: 62%; padding: 34px 10px 8px; gap: 4px; }
+  .deck-plate.compact .plate-seal { width: 88px; height: 88px; }
+  .deck-plate.compact .plate-name { font-size: 16px; letter-spacing: 0.26em; }
   .deck-plate.compact .plate-foot { gap: 4px; }
-  .deck-plate.compact .pip { width: 4px; height: 4px; }
+  .deck-plate.compact .pip { width: 6px; height: 6px; }
 
   @media (prefers-reduced-motion: reduce) {
     .pip.on { animation: none; }

@@ -232,33 +232,36 @@
     /* @1.3 S23 fix: .bleed is absolute over the whole card, so without a cap the
        treatment's bottom paints into .sheet's HEAT/meta row. Scale the cap with
        --fit so it always stays above the lower printed sheet. */
-    max-height: 32%;
+    height: 56%;
+    max-height: 56%;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
   .art-treatment:not(:has(.art-flip)) { height: 62%; }
-  .hero-engraving { z-index: 0; opacity: calc(.34 + var(--level, .3) * .56);
+  .hero-engraving { z-index: 0; opacity: calc(.16 + var(--level, .3) * .22);
     filter: invert(1) sepia(.85) saturate(1.4); }
   /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).
      Etch it as dark sepia ink in multiply instead; dark decks keep luminous foil in screen. */
   .art-treatment[data-paper="bone"] .hero-engraving {
     filter: sepia(.9) saturate(1.6) brightness(.38) contrast(1.35);
-    mix-blend-mode: multiply; opacity: calc(.62 + var(--level, .3) * .30); }
+    mix-blend-mode: multiply; opacity: calc(.26 + var(--level, .3) * .18); }
   .art-flip {
     width: 100%;
     min-height: 0;
     position: relative;
     z-index: 1;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    flex: 1 1 auto;
+    container-type: size;
     /* M6 option A (2026-12-28): the authored engraving is the card face's hero; the staged
        keeper frame is a keepsake medallion tucked into the lower corner, not a window.
        All journey-pinned affordances stay: data-testid, 2px border + offset outline,
        real aspect, tilt, click -> fullscreen stage. */
-    justify-content: flex-end;
-    padding: 0 4px 6px 0;
+    justify-content: center;
+    padding: 2px 12px 8px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -274,9 +277,9 @@
        the mount is now a flush letterpress inlay (contact line only, no floating throw). */
     height: auto;
     max-height: 100%;
-    aspect-ratio: 1.15;
+    aspect-ratio: auto;
     width: auto;
-    max-width: 26%;
+    max-width: 100%;
     margin-top: 0;
     margin: 0;
     padding: 0;
@@ -307,8 +310,8 @@
        FAIL 2026-12-15). Frame height is definite via the cap chain above. */
     width: auto;
     height: auto;
-    max-width: 100%;
-    max-height: 100%;
+    max-width: 100cqw;
+    max-height: 100cqh;
     margin-inline: auto;
     display: block;
     object-fit: contain;
@@ -355,7 +358,7 @@
   .art-fold {
     position: absolute;
     right: 0; bottom: 0;
-    width: 44px; height: 44px;
+    width: 26px; height: 26px;
     background: linear-gradient(135deg, transparent 50%,
       color-mix(in srgb, var(--tint, var(--ember)) 62%, #ffd9a0) 50%);
     border-bottom-right-radius: 14px;

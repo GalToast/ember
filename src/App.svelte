@@ -1608,6 +1608,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      disabled for no reason; the sheet renders it as an ordinary quiet row. */
   .more-sheet .retire { opacity: 0.9; }
   .dock .btn { white-space: nowrap; font-size: clamp(12.5px, 1.7vmin, 16px); padding: 11px 14px; min-height: 48px; }
+  /* Next is THE action: filled ember, taller, takes the dock's spare width
+     (the old row left a dead gap before the overflow button). */
+  .dock > .btn-primary { flex: 1 1 auto; min-height: 56px; font-size: clamp(15px, 2vmin, 18px); font-weight: 700; letter-spacing: .02em; color: #2a1206; background: linear-gradient(180deg, #ffc478, #f08a3c 55%, #dd6a24); border: 1px solid #ffd9a0; box-shadow: inset 0 1px 0 rgba(255,248,232,.7), 0 4px 14px -4px rgba(221,106,36,.65); }
   /* small screens: ghost buttons drop their labels (icons carry the meaning) so the dock never overflows the viewport */
   @media (max-width: 560px) {
     /* Six controls on a 360px screen. Measured before: 369px of content in a 334px pill, with
