@@ -872,7 +872,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     <div class="topbar" class:landing-econ={landing}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
-        <span class="tokens-lbl">requests left</span>
+        <span class="tokens-lbl">Requests</span>
         {#each (['a', 'b'] as const) as who (who)}
           <span class="tk {who}" class:cur={night.turn === who} aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).slice(0, 1).toUpperCase()}</span>{night.tokens[who]}</span>
         {/each}
@@ -885,7 +885,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {/if}
       <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
       <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
-        <span class="skips-lbl">skips left</span><span class="skips-n" aria-hidden="true">{skips}</span>
+        <span class="skips-lbl">Skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
         {#each Array(skips) as _}<i></i>{/each}
         {#if skips === 0}<span class="skips-none">none</span>{/if}
       </span>
@@ -1294,27 +1294,26 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .topbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; row-gap: 6px; min-width: 0;
     padding-top: max(var(--safe-top), env(safe-area-inset-top)); }
   .modetag {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 600;
     color: var(--ink-dim);
   }
   .skips { display: inline-flex; gap: 3px; align-items: center; }
   /* the pips alone were ambiguous (how many skips left?) - the count makes it readable */
-  .skips-n { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .turn-ind { font-family: var(--font-display); font-variant: small-caps; text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
+  .skips-n { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .turn-ind { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 7px; }
   .turn-ind::before { content: ''; width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg); flex: none; border: 1px solid currentColor; background: none; }
   /* F2 (wiring audit 2026-12-28): letterpress ink first — seat colour demoted to the diamond stamp + rule (was: full seat-blue text + blue underline reading "web notification"). */
-  .turn-ind.a { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p1) 45%, transparent); } .turn-ind.a::before { background: var(--p1); }
-  .turn-ind.b { color: var(--ink); border-bottom-color: color-mix(in srgb, var(--p2) 45%, transparent); } .turn-ind.b::before { background: var(--p2); }
+  .turn-ind.a::before { background: var(--p1); }
+  .turn-ind.b::before { background: var(--p2); }
   /* Device 2026-12-22: at S23 metrics the release pill painted OVER the turn label while the
      row still measured as fitting (font metrics differ from Chromium on Windows). Owning a
      full row at phone widths is deterministic - no width assumption can collide. */
   @media (max-width: 420px) {
-    /* Labeled chrome (audit 2026-12-30): row 1 turn + labeled icons, row 2
-       economy in words (requests/release/skips; tally bars redundant). */
-    .topbar { gap: 8px; row-gap: 2px; }
+    /* Calm chrome: row 1 turn + labeled icons, row 2 one quiet economy line
+       (Requests F 3 C 3, release, Skips 6) — sentence case, no rules or boxes,
+       every label and 44px target kept. */
+    .topbar { gap: 14px; row-gap: 0; }
     .topbar .modetag { display: none; }
     .topbar.landing-econ .modetag { display: inline; }
     .turn-ind { flex: 1 1 auto; order: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1322,22 +1321,18 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     .topbar .tokens { order: 3; }
     .topbar .skips { order: 4; }
     .topbar .skips i { display: none; }
-    .topbar .icon-btn { min-width: 44px; width: 44px; height: 48px; padding: 0 0 12px; }
+    .topbar .icon-btn { min-width: 44px; width: 44px; height: 44px; padding: 0 0 11px; border-bottom: 0; }
     .econ-hint { order: 5; flex: 1 1 100%; justify-content: center; }
     .icon-cluster { gap: 4px; }
   }
-  .rel-lbl { font-size: 11px; letter-spacing: 0.04em; }
+  .rel-lbl { font-size: 12.5px; }
   .tokens-lbl {
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 12.5px;
     color: var(--ink-dim);
     margin-right: 2px;
   }
   .skips-lbl {
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 12.5px;
     color: var(--ink-dim);
     margin-right: 4px;
   }
@@ -1353,20 +1348,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .tokens { display: inline-flex; gap: 6px; align-items: center; flex: 0 0 auto; }
   /* Stamped ink score counters, not glowing UI pills. */
   .tk {
-    min-width: 30px; height: 22px; padding: 0 5px;
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 2px;
-    font-family: var(--font-display); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
-    border: 1px solid var(--edge); border-bottom: 2px solid color-mix(in srgb, var(--gold) 35%, transparent);
+    display: inline-flex; align-items: baseline;
+    font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
     color: var(--ink-dim);
-    background: var(--shell-stock);
   }
-  .tk.a { border-bottom-color: color-mix(in srgb, var(--p1) 55%, transparent); }
-  .tk.b { border-bottom-color: color-mix(in srgb, var(--p2) 55%, transparent); }
+  .tk.a .tk-who { color: var(--p1); }
+  .tk.b .tk-who { color: var(--p2); }
   .tk.cur { color: var(--ink); }
-  .tk-who { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; opacity: 0.72; margin-right: 3px; }
-  .tk.a.cur { background: color-mix(in srgb, var(--p1) 18%, var(--shell-stock)); }
-  .tk.b.cur { background: color-mix(in srgb, var(--p2) 18%, var(--shell-stock)); }
+  .tk-who { font-size: 11px; font-weight: 700; margin-right: 3px; }
   /* W1 #473 request-banner economy: one slim informational line. The action lives on
      Next ("Done"), so the banner never intercepts a control (pointer-events: none on the
      slab; only the dismiss button opts back in). */
@@ -1399,7 +1388,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     color: var(--ember-soft);
     font-size: 14px;
     background: none; border: none; padding: 0; cursor: pointer;
-    border-bottom: 1px solid color-mix(in srgb, var(--ember-soft) 45%, transparent);
   }
   /* MEASURED 2026-11-25: the release star was a 22x22 hit target -- the control that decides who
      finishes, and the smallest target in the app. The glyph stays 22px (a 44px disc would crowd
@@ -1442,13 +1430,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      instant. Width grows to hold the label; still round. */
   .ib-lbl {
     position: absolute;
-    bottom: 3px;
+    bottom: 2px;
     font-size: 11px;
     line-height: 1;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: currentColor;
-    opacity: 0.85;
+    opacity: 0.65;
   }
   .icon-btn { position: relative; width: auto; min-width: 48px; padding: 0 12px; gap: 0; display: inline-flex; flex-direction: column; justify-content: center; }
   .icon-btn:active { transform: scale(0.92); }
@@ -1529,7 +1515,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      screens they split the free space three ways and scattered across the top edge like a broken
      toolbar. One right-anchored cluster owns the auto margin now; the buttons inside sit at gap. */
   .icon-cluster { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
-  .topbar .icon-btn { margin-left: 0; }
+  .topbar .icon-btn { margin-left: 0; border-bottom: 0; }
   /* #9 shipped as a pause-screen legend, since retired: the dock sheet labels each action and the
      caption in the topbar bought a wrap row at 390px and cost the card its speak budget. */
   /* #16: at the landing card the peak-end moment kept the whole scored chrome (tokens, skips).
