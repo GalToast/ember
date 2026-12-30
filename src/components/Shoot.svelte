@@ -446,22 +446,22 @@
 </div>
 
 <style>
-  .shoot-screen{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;background:#0b070b;overflow:hidden}
+  .shoot-screen{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
   .shoot-video,.shoot-fallback{position:absolute;inset:0;z-index:0}
   .shoot-video{width:100%;height:100%;object-fit:cover}
-  .shoot-fallback{background:radial-gradient(ellipse at 20% 30%,#4a9eff17,transparent 60%),radial-gradient(ellipse at 80% 70%,#ff3d6e12,transparent 60%),#0b070b}
+  .shoot-fallback{background:radial-gradient(ellipse at 20% 30%,color-mix(in srgb, var(--p1) 9%, transparent),transparent 60%),radial-gradient(ellipse at 80% 70%,color-mix(in srgb, var(--p2) 7%, transparent),transparent 60%),var(--bg)}
   /* Square arena: gold hairline frame + inset second hairline + top diamond. */
-  .shoot-arena{position:absolute;inset-inline:0;top:50%;width:min(92vw,560px,100dvh - 220px);margin:0 auto;aspect-ratio:1;transform:translateY(-50%);z-index:1;border-radius:32px;border:1px solid #d4a57457;background:radial-gradient(circle at 50% 45%,#4a9eff0f,transparent 72%),radial-gradient(circle at 50% 45%,transparent 55%,#0a060957);box-shadow:inset 0 0 48px #ff3d6e12,0 24px 44px -24px #000d}
-  .shoot-arena::before{content:'';position:absolute;inset:9px;border:1px solid #d4a57429;border-radius:24px;pointer-events:none}
-  .shoot-arena::after{content:'';position:absolute;top:-4.5px;left:50%;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 9px #ff6b35b3}
+  .shoot-arena{position:absolute;inset-inline:0;top:50%;width:min(92vw,560px,100dvh - 220px);margin:0 auto;aspect-ratio:1;transform:translateY(-50%);z-index:1;border-radius:32px;border:1px solid color-mix(in srgb, var(--gold) 34%, transparent);background:radial-gradient(circle at 50% 45%,color-mix(in srgb, var(--p1) 6%, transparent),transparent 72%),radial-gradient(circle at 50% 45%,transparent 55%,color-mix(in srgb, var(--bg) 34%, transparent));box-shadow:inset 0 0 48px color-mix(in srgb, var(--p2) 7%, transparent),0 24px 44px -24px color-mix(in srgb, var(--bg) 87%, transparent)}
+  .shoot-arena::before{content:'';position:absolute;inset:9px;border:1px solid color-mix(in srgb, var(--gold) 16%, transparent);border-radius:24px;pointer-events:none}
+  .shoot-arena::after{content:'';position:absolute;top:-4.5px;left:50%;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 9px color-mix(in srgb, var(--ember) 70%, transparent)}
   .shoot-overlay{position:absolute;inset:0;z-index:1;pointer-events:none}
-  /* Gem targets: --c (rgb triplet per kind) drives facet, rim, hairline, glow. */
-  .shoot-target{--c:255,196,107;position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;z-index:2;color:rgb(var(--c));background:radial-gradient(circle at 32% 26%,#ffffff4d,transparent 42%),radial-gradient(circle at 50% 55%,rgba(var(--c),.3),rgba(var(--c),.07) 72%);border:1.5px solid rgba(var(--c),.62);box-shadow:0 0 22px rgba(var(--c),.26),inset 0 1px 1px #ffffff59,inset 0 -10px 18px #0a06096b;transition:transform .15s,filter .15s;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both,breathe 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--i,0)*70ms),calc(var(--i,0)*70ms)}
-  .shoot-target.heart{--c:255,61,110}
-  .shoot-target.shape{--c:74,158,255}
-  .shoot-target::before{content:'';position:absolute;inset:7px;border:1px solid rgba(var(--c),.42);border-radius:50%;pointer-events:none}
-  .shoot-target::after{content:'';position:absolute;top:17%;left:21%;width:7px;height:7px;transform:rotate(45deg);background:#fffafee6;box-shadow:0 0 8px #fff6e6d9;pointer-events:none}
-  .shoot-target :global(svg),.shape-icon{filter:drop-shadow(0 0 6px rgba(var(--c),.65))}
+  /* Gem targets: --c token per kind drives facet, rim, hairline, glow. */
+  .shoot-target{--c:var(--ember-soft);position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;z-index:2;color:var(--c);background:radial-gradient(circle at 32% 26%,color-mix(in srgb, var(--ink) 30%, transparent),transparent 42%),radial-gradient(circle at 50% 55%,color-mix(in srgb, var(--c) 30%, transparent),color-mix(in srgb, var(--c) 07%, transparent) 72%);border:1.5px solid color-mix(in srgb, var(--c) 62%, transparent);box-shadow:0 0 22px color-mix(in srgb, var(--c) 26%, transparent),inset 0 1px 1px color-mix(in srgb, var(--ink) 35%, transparent),inset 0 -10px 18px color-mix(in srgb, var(--bg) 42%, transparent);transition:transform .15s,filter .15s;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both,breathe 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--i,0)*70ms),calc(var(--i,0)*70ms)}
+  .shoot-target.heart{--c:var(--p2)}
+  .shoot-target.shape{--c:var(--p1)}
+  .shoot-target::before{content:'';position:absolute;inset:7px;border:1px solid color-mix(in srgb, var(--c) 42%, transparent);border-radius:50%;pointer-events:none}
+  .shoot-target::after{content:'';position:absolute;top:17%;left:21%;width:7px;height:7px;transform:rotate(45deg);background:color-mix(in srgb, var(--ink) 90%, transparent);box-shadow:0 0 8px color-mix(in srgb, var(--ink) 85%, transparent);pointer-events:none}
+  .shoot-target :global(svg),.shape-icon{filter:drop-shadow(0 0 6px color-mix(in srgb, var(--c) 65%, transparent))}
   @keyframes pop{from{opacity:0;transform:scale(1.3)}}
   @keyframes breathe{from{filter:brightness(1)}to{filter:brightness(1.14)}}
   @media (hover:hover){.shoot-target:hover{transform:scale(1.06)}}
@@ -470,17 +470,17 @@
   .shape-icon::before{content:'';position:absolute;inset:15%;border:2px solid currentColor;border-radius:2px;transform:rotate(-24deg)}
   .shoot-thread{position:absolute;top:calc(env(safe-area-inset-top,12px) + 54px);left:50%;transform:translateX(-50%);width:min(58%,360px);z-index:1}
   .shoot-hud{position:absolute;bottom:env(safe-area-inset-bottom,20px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:10}
-  .shot-counter{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;background:#0a0609db;border:1px solid #d4a5746b;border-radius:999px;backdrop-filter:blur(12px);font-family:var(--font-display);font-size:clamp(18px,3vmin,28px);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:0 0 18px -6px #ff6b358c}
-  .shot-counter::before{content:'';width:7px;height:7px;transform:rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 8px #ff6b35b3}
+  .shot-counter{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;background:color-mix(in srgb, var(--bg) 86%, transparent);border:1px solid color-mix(in srgb, var(--gold) 42%, transparent);border-radius:999px;backdrop-filter:blur(12px);font-family:var(--font-display);font-size:clamp(18px,3vmin,28px);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:0 0 18px -6px color-mix(in srgb, var(--ember) 55%, transparent)}
+  .shot-counter::before{content:'';width:7px;height:7px;transform:rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 8px color-mix(in srgb, var(--ember) 70%, transparent)}
   .shot-counter span:first-child{color:var(--ember-soft)}
   .hud-hint{margin:0;font-size:clamp(12px,1.8vmin,14px);color:var(--ink-dim);letter-spacing:.14em;text-transform:uppercase}
-  .shoot-round-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#0a0609f2;z-index:20;padding:20px}
+  .shoot-round-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:color-mix(in srgb, var(--bg) 95%, transparent);z-index:20;padding:20px}
   .shoot-round-end p{margin:0;font-family:var(--font-display);font-size:clamp(22px,4vmin,36px);color:var(--ink);animation:rise .5s cubic-bezier(.2,1.4,.4,1) both}
   .shoot-round-end .btn{min-height:48px}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-  .shoot-exit{position:absolute;top:env(safe-area-inset-top,12px);right:env(safe-area-inset-right,12px);z-index:30;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0a0609d1;border:1px solid #d4a57461;backdrop-filter:blur(12px);color:var(--ink-dim);transition:background .2s,color .2s,transform .1s}
+  .shoot-exit{position:absolute;top:env(safe-area-inset-top,12px);right:env(safe-area-inset-right,12px);z-index:30;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb, var(--bg) 82%, transparent);border:1px solid color-mix(in srgb, var(--gold) 38%, transparent);backdrop-filter:blur(12px);color:var(--ink-dim);transition:background .2s,color .2s,transform .1s}
   .shoot-exit:active{transform:scale(.92)}
-  .shoot-exit:hover,.shoot-exit:focus-visible{background:#ff3d6e2e;border-color:#ff3d6e6b;color:var(--p2)}
+  .shoot-exit:hover,.shoot-exit:focus-visible{background:color-mix(in srgb, var(--p2) 18%, transparent);border-color:color-mix(in srgb, var(--p2) 42%, transparent);color:var(--p2)}
   .shoot-exit:focus-visible{color:var(--ink)}
   .shoot-exit :global(svg){width:20px;height:20px}
   @media (prefers-reduced-motion:reduce){.shoot-target,.shoot-round-end p{animation:none}.shoot-target,.shoot-exit{transition:none}}

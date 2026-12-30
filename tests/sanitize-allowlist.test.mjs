@@ -28,7 +28,8 @@ ok('bare-string tags rejected', sanitizeBoundaryTags('anal').length === 0);
 // privacy import allowlist
 const imp = (data) => parseImportPayload(JSON.stringify({ version: 1, data }));
 ok('known keys import', imp({ 'ember.muted': '1', 'ember.night': '{"cardId":"x"}' }).ok);
-ok('age pre-confirm rejected', !imp({ 'ember.age.v1': '{"confirmed":true}' }).ok);
+const ageImp = imp({ 'ember.age.v1': '{"confirmed":true}', 'ember.muted': '1' });
+ok('age pre-confirm dropped, never imported', ageImp.ok && !('ember.age.v1' in ageImp.incoming) && ageImp.incoming['ember.muted'] === '1');
 ok('test hook rejected', !imp({ 'ember.focusCustom': '1' }).ok);
 ok('unknown ember key rejected', !imp({ 'ember.evil': 'x' }).ok);
 ok('coach prefix allowed', imp({ 'ember.coach.economy.v1': '1' }).ok && isImportableKey('ember.towerasync.room1'));
