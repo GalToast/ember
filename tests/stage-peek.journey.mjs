@@ -80,10 +80,14 @@ async function tapStage(page, expects = 'shown') {
   // enter stage mode via the topbar toggle
   await page.getByRole('button', { name: 'Fullscreen' }).click();
   await page.waitForFunction(() => document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
-  await page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o < 0.5; }, null, { timeout: 5000 }).catch(() => {});
+  // 2026-12-30 (pi-main, #481): stage mode now fades chrome fully OUT (App.svelte
+  // .stage-mode .dock { opacity: 0 }); the old 0.4-0.6 band was the retired "dim, not hide"
+  // design. Wait for the fade to SETTLE so we never sample the 0.3s transition mid-way.
+  const settledDock = () => page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o >= 0 && o < 0.05; }, null, { timeout: 5000 }).catch(() => {});
+  await settledDock();
   let s = await stageState(page);
   check('stage mode entered', s.stageMode, JSON.stringify(s));
-  check('chrome faded in stage mode', s.dockOpacity >= 0.4 && s.dockOpacity <= 0.6, `opacity=${s.dockOpacity}`);
+  check('chrome faded in stage mode', s.dockOpacity <= 0.1, `opacity=${s.dockOpacity}`);
   check('first-entry hint shows', !!s.hintText, s.hintText || 'absent');
   check('hint says TAP (not press-and-hold)', !!s.hintText && /tap/i.test(s.hintText) && !/press and hold/i.test(s.hintText), s.hintText || '');
   check('peek starts off', !s.peek);
@@ -98,8 +102,9 @@ async function tapStage(page, expects = 'shown') {
 
   // tap again -> fade back
   check('second stage tap lands', await tapStage(page, 'faded'));
+  await settledDock();
   s = await stageState(page);
-  check('second tap fades chrome again', !s.peek && s.dockOpacity >= 0.4 && s.dockOpacity <= 0.6, `peek=${s.peek} opacity=${s.dockOpacity}`);
+  check('second tap fades chrome again', !s.peek && s.dockOpacity <= 0.1, `peek=${s.peek} opacity=${s.dockOpacity}`);
 
   // v3 #9: dock/topbar taps must NOT toggle peek (they bubble through
   // main.stage; peek is for the stage background only). Dispatch real
