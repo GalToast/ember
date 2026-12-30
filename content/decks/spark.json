@@ -403,7 +403,9 @@
       "deck": "spark",
       "type": "challenge",
       "level": 1,
-      "tags": [],
+      "tags": [
+        "watching"
+      ],
       "text": "Mirror each other's posture and expression for twenty seconds, then break into whatever laugh comes.",
       "soften": "Copy one silly face the other makes.",
       "together": true,

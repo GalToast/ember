@@ -12,6 +12,13 @@
  *   art-local/.seed-report.json     staged keeper webps from the last seed-art run
  *   $ART_CORPUS_SRC (default C:/tmp/ember-art-full-recovery)  corpus filenames
  * Output: docs/art-registry.json (deterministic, sorted keys).
+ *
+ * SHRINK GUARD: art-local/ and the corpus are gitignored dev-box inputs. In a
+ * checkout without them (CI, review worktree) the staged/corpus sets compute
+ * as empty, and this script used to overwrite the committed registry's 1609
+ * staged ids with [] and exit 0. A regeneration that would SHRINK staged or
+ * corpus versus the existing registry now refuses (exit 1, file untouched)
+ * unless --allow-shrink is passed for a deliberate, reviewed removal.
  */
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join, basename, extname } from 'node:path';
@@ -101,6 +108,23 @@ const registry = {
   staged,
   corpus: [...corpusCards].sort(),
 };
+
+// Shrink guard (see header): never let absent gitignored inputs clobber the
+// committed staged/corpus sets down. Compare against the registry on disk,
+// not against totals the caller remembers.
+if (!process.argv.includes('--allow-shrink') && existsSync(OUT)) {
+  let prior = null;
+  try { prior = JSON.parse(readFileSync(OUT, 'utf8')); } catch { /* unreadable prior: write fresh */ }
+  const priorStaged = Array.isArray(prior?.staged) ? prior.staged.length : (prior?.totals?.staged ?? 0);
+  const priorCorpus = Array.isArray(prior?.corpus) ? prior.corpus.length : (prior?.totals?.corpus ?? 0);
+  const shrinks = [];
+  if (staged.length < priorStaged) shrinks.push(`staged ${priorStaged} -> ${staged.length}`);
+  if (corpusCards.size < priorCorpus) shrinks.push(`corpus ${priorCorpus} -> ${corpusCards.size}`);
+  if (shrinks.length) {
+    console.error(`art-registry: REFUSING to shrink (${shrinks.join(', ')}) — art-local/corpus inputs are probably absent in this checkout. Registry left untouched. Pass --allow-shrink only for a deliberate reviewed removal.`);
+    process.exit(1);
+  }
+}
 
 writeFileSync(OUT, JSON.stringify(registry, null, 1) + '\n');
 console.log(`art-registry: ${registry.totals.cards} cards, ${staged.length} staged, ${resolvable} resolvable, ${corpusCards.size} corpus → ${OUT}`);
