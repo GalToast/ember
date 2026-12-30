@@ -184,9 +184,16 @@ export function commitGuess(state: SignalState): SignalState {
   const i = state.roundIndex;
   const round = state.rounds[i];
   if (!round.target) return state;
+  // ANTI-CONVENTION window: repeating the previous round's ENTIRE meaning on a
+  // different prompt is a convention, not a meaning — every hidden dial is
+  // capped at 1. (Re-meaning the same prompt two rounds later is the game's
+  // compounding and is not priced; consecutive rounds are different prompts.)
+  const prevTarget = i > 0 ? state.rounds[i - 1]?.target : null;
+  const repeatedMeaning = !!prevTarget && DIAL_ORDER.every((d) => prevTarget[d] === round.target![d]);
   const scored: Partial<Record<Dial, number>> = {};
   for (const d of hiddenForRound(i)) {
-    scored[d] = scoreDialFor(d, round.target[d], state.draft[d]);
+    const points = scoreDialFor(d, round.target[d], state.draft[d]);
+    scored[d] = repeatedMeaning ? Math.min(points, 1) : points;
   }
   const rounds = state.rounds.slice();
   rounds[i] = { ...round, guess: state.draft, score: scored };
@@ -214,15 +221,15 @@ export function scoreDial(target: number, guess: number): number {
 }
 
 /**
- * ANTI-CONVENTION pricing: landing exactly on NEUTRAL is worth 1, not 3. Neutral is
- * where both drafts start, so a pair that touches nothing — psychic commits the
- * untouched dials, guesser commits the untouched dials — used to score a perfect
- * 18/18 without either person meaning or reading anything. A neutral exact is a
- * convention, priced like one: six hidden dials x 1 = 6, under GOAL. Meaning
- * something off-centre and being read there still pays full.
+ * ANTI-CONVENTION pricing: landing exactly on NEUTRAL or on a RAIL (either end
+ * of the dial) is worth 1, not 3. Neutral is where both drafts start, so a
+ * pair that touches nothing used to score a perfect 18/18; slamming every
+ * dial to max (or min) on both sides did the same. Both are conventions,
+ * priced like ones: six hidden dials x 1 = 6, under GOAL. Meaning something
+ * specific — off-centre and off the rails — and being read there pays full.
  */
 export function scoreDialFor(dial: Dial, target: number, guess: number): number {
-  if (target === guess && target === mid(dial)) return 1;
+  if (target === guess && (target === mid(dial) || target === DIALS[dial].min || target === DIALS[dial].max)) return 1;
   return scoreDial(target, guess);
 }
 

@@ -14,6 +14,7 @@
     addPoint,
     submitDraw,
     submitCopy,
+    isValidStroke,
     retry,
     warmthAt,
     toSvgPoints,
@@ -105,10 +106,16 @@
     if (round.phase === 'copy' && round.a) warmth = warmthAt(round.a, p);
   };
 
+  // Lifting locks the copy always (a too-small copy may not be redrawn —
+  // that would reopen warmth scouting with probe dashes; it just scores ~0).
+  // The drawer's own shape is different: they can see it, so a too-small
+  // shape does not lock and may be redrawn bigger (submitDraw rejects it).
+  const liftLocks = () => draft.length >= 2 && (round.phase === 'copy' || isValidStroke(draft));
+
   const up = () => {
     drawing = false;
     warmth = 0;
-    if (draft.length >= 2) locked = true;
+    if (liftLocks()) locked = true;
   };
 
   // Keyboard pen (audit 2026-12-17 #26): the canvas is role=application, so a screen
@@ -128,9 +135,9 @@
     else if (ev.key === ' ' || ev.key === 'Enter') {
       keyboardActive = true;
       if (!penDown) { penDown = true; draft = [keyPoint()]; }
-      else { penDown = false; if (draft.length >= 2) locked = true; }
+      else { penDown = false; if (liftLocks()) locked = true; }
       ev.preventDefault(); return;
-    } else if (ev.key === 'Escape') { penDown = false; if (draft.length >= 2) locked = true; ev.preventDefault(); return; }
+    } else if (ev.key === 'Escape') { penDown = false; if (liftLocks()) locked = true; ev.preventDefault(); return; }
     else return;
     ev.preventDefault();
     keyboardActive = true;
@@ -191,7 +198,7 @@
     </div>
   {:else if round.phase === 'draw'}
     <p class="word" data-testid="blind-draw-word">{round.word}</p>
-    <p class="mg-hint">One stroke. Lift your finger and it locks.</p>
+    <p class="mg-hint">One stroke, big enough to copy. Lift your finger and it locks.</p>
     <!-- role="application" + aria-label: an interactive pen surface, not a static image -->
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <svg
@@ -208,8 +215,9 @@
       {#if keyboardActive}<circle class="kpen" cx={kx * 100} cy={ky * 100} r="2.4" />{/if}
       <polyline class="ink" points={path} />
     </svg>
-    {#if locked}<p class="mg-hint" data-testid="blind-draw-locked">Locked — that is your line.</p>{/if}
-    <button class="primary mg-primary" type="button" data-testid="blind-draw-done-draw" disabled={draft.length < 2} onclick={doneDraw}>Done</button>
+    {#if locked}<p class="mg-hint" data-testid="blind-draw-locked">Locked — that is your line.</p>
+    {:else if draft.length >= 2}<p class="mg-hint" data-testid="blind-draw-too-small">That is too small to copy — draw it bigger.</p>{/if}
+    <button class="primary mg-primary" type="button" data-testid="blind-draw-done-draw" disabled={!isValidStroke(draft)} onclick={doneDraw}>Done</button>
   {:else if round.phase === 'veil'}
     <div class="panel mg-panel">
       <p class="mg-who">Pass the phone</p>

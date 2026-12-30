@@ -117,7 +117,8 @@ const validGiven = (round: number, v: unknown): v is Partial<Record<Dial, number
 const sameReadings = (a: Readings, b: Readings) => DIAL_ORDER.every((d) => a[d] === b[d]);
 
 /**
- * Accept events in log order, first valid event per phase slot wins.
+ * Accept events in log order, first valid event per phase slot wins — with one
+ * recovery exception, below.
  *
  * The envelope seat is authority; payload seat claims never are. A round cannot
  * be pre-seeded: only the earliest unfinished round accepts events. Reveal is
@@ -126,6 +127,17 @@ const sameReadings = (a: Readings, b: Readings) => DIAL_ORDER.every((d) => a[d] 
  * is a tombstone), so the store validator runs this same reducer over the
  * full log before append; projection still enforces seat/phase/first-wins and
  * given-binding on whatever log it is handed.
+ *
+ * Recovery: opening a round is two sends (given, then secret) and the second
+ * can fail after the first lands. A given-only round used to brick: the guess
+ * is rejected (no secret to bind a reveal to), and re-opening was rejected
+ * too (given slot taken) — even with the identical target. So while NO secret
+ * and NO guess exist, the psychic may re-give: the newest given supersedes.
+ * This cannot be gamed — no guess can have landed (guesses require the
+ * secret), so the psychic has seen nothing to adapt to; the guesser simply
+ * reads the latest told dials. Once the secret lands, given is frozen again
+ * and first-wins resumes. The store validator runs this same reducer, so
+ * loopback and the HTTP store accept/reject identically.
  */
 function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<number, RoundState>; revealed: Set<number>; accepted: Set<number> } {
   const ordered = liveEvents([...events].sort((a, b) => a.seq - b.seq));
@@ -158,7 +170,9 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
     if (payload.round !== current) continue;
 
     if (e.type === 'move' && 'given' in payload) {
-      if (e.seat !== psychic || state.given || !validGiven(current, payload.given)) continue;
+      // Re-give supersedes only in the given-only recovery window (see above):
+      // once a secret (or a guess, which implies one) exists, given is frozen.
+      if (e.seat !== psychic || state.secretSeen || state.guess || !validGiven(current, payload.given)) continue;
       state.given = payload.given;
       accepted.add(e.seq);
     } else if (e.type === 'secret' && 'target' in payload) {
@@ -259,7 +273,7 @@ export function project(events: RoomEvent[], seat: Seat): SignalView {
       phase = 'waiting-on-them';
     }
   } else {
-    if (state.given && !state.guess) {
+    if (state.given && state.secretSeen && !state.guess) {
       phase = 'guess';
       mine = true;
     } else if (state.guess && !state.target) {

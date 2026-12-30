@@ -223,7 +223,8 @@ const check = (name, ok, detail) => {
   g = rank(g, d[2], 1); // same top, genuinely different underneath
   g = commitRank(g);
   g = openNegotiation(g);
-  check('a shared top pick scores 3 and 3', g.rounds[0].scored?.a === 3 && g.rounds[0].scored?.b === 3, g.rounds[0].scored);
+  // same top = at most one swap apart = echo-priced (see anti-convention below)
+  check('a shared top pick is echo-priced 2 and 2', g.rounds[0].scored?.a === 2 && g.rounds[0].scored?.b === 2, g.rounds[0].scored);
 }
 
 // ---- determinism ------------------------------------------------------------------------------
@@ -316,6 +317,48 @@ const check = (name, ok, detail) => {
   }
   const p = goalProgress(g);
   check('deal-order rankings bank 6 each, under the goal', p.a === 6 && p.b === 6 && !p.hit, p);
+}
+
+// ---- anti-convention: manufactured disagreement (deal order vs swap 2nd/3rd) cannot win --
+// One side ranks deal order, the other swaps 2nd/3rd: same top, auto-settles
+// with zero negotiation. That used to bank 3+3 x3 = 9/9; near-identical
+// rankings (one adjacent swap apart) are echo-priced like identical ones.
+{
+  let g = beginTrade(initTrade(), 7);
+  for (let r = 0; r < ROUNDS; r++) {
+    const d = g.rounds[g.roundIndex].deal;
+    g = commitRank(g); // A: deal order, untouched
+    g = passVeil(g);
+    g = rank(g, d[0], 0);
+    g = rank(g, d[2], 1); // B: [d0, d2, d1] — manufactured disagreement
+    g = commitRank(g);
+    g = openNegotiation(g);
+    check(`manufactured round ${r + 1} auto-settles echo-priced`, g.rounds[g.roundIndex].scored?.a === 2 && g.rounds[g.roundIndex].scored?.b === 2, g.rounds[g.roundIndex].scored);
+    g = playRound(g);
+  }
+  const p = goalProgress(g);
+  check('manufactured disagreement banks 6 each, under the goal', p.a === 6 && p.b === 6 && !p.hit && g.won === false, p);
+}
+
+// ---- honest differing tops + compromise still clears the goal -----------------------------
+{
+  let g = beginTrade(initTrade(), 7);
+  const picks = [1, 0, 1]; // settle B's top, then A's top, then B's top: 2+3 / 3+2 / 2+3
+  for (let r = 0; r < ROUNDS; r++) {
+    const d = g.rounds[g.roundIndex].deal;
+    g = commitRank(g); // A: [d0, d1, d2]
+    g = passVeil(g);
+    g = rank(g, d[1], 0);
+    g = rank(g, d[2], 1); // B: [d1, d2, d0] — genuinely different order (distance 2)
+    g = commitRank(g);
+    g = openNegotiation(g);
+    check(`honest round ${r + 1} needs negotiation`, g.phase === 'negotiate', g.phase);
+    g = settle(g, d[picks[r]], 0);
+    g = settle(g, d[picks[r]], 1);
+    g = playRound(g);
+  }
+  const p = goalProgress(g);
+  check('honest compromise banks 7 each and wins', p.a === 7 && p.b === 7 && p.hit && g.won === true, p);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

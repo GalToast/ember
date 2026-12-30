@@ -97,8 +97,25 @@ async function notifyOtherSeat(room, fromSeat) {
       await wp.sendNotification(sub, payload);
     } catch (e) {
       if (e?.statusCode === 410 || e?.statusCode === 404) {
-        room.subscriptions[other] = subs.filter((s) => s !== sub);
-        await persist(room).catch(() => {});
+        // Prune under the room lock on a clone, persist-then-commit like every
+        // other mutation: this runs outside the handler that sent the ping, so
+        // mutating the captured room here could persist a stale snapshot over a
+        // newer committed move, and a failed persist would still prune in memory.
+        const release = await acquireRoomLock(room.code);
+        try {
+          const current = rooms.get(room.code);
+          const list = current?.subscriptions?.[other] ?? [];
+          const kept = list.filter((s) => s.endpoint !== sub.endpoint);
+          if (current && kept.length !== list.length) {
+            const next = structuredClone(current);
+            next.subscriptions[other] = kept;
+            await commitRoom(room.code, next);
+          }
+        } catch {
+          /* a dead subscription that cannot be pruned now is pruned on the next ping */
+        } finally {
+          release();
+        }
       }
     }
   }
@@ -199,8 +216,13 @@ async function persist(room) {
     if (tombstones.has(code)) return; // deleted: a late persist must not resurrect the file
     await mkdir(STORE, { recursive: true });
     const tmp = `${fileFor(code)}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
-    await writeFile(tmp, data, 'utf8');
-    await rename(tmp, fileFor(code)); // atomic: a crash mid-write cannot truncate a live game
+    try {
+      await writeFile(tmp, data, 'utf8');
+      await rename(tmp, fileFor(code)); // atomic: a crash mid-write cannot truncate a live game
+    } catch (e) {
+      await unlink(tmp).catch(() => {}); // a failed persist must not litter the store with .tmp files
+      throw e;
+    }
   });
   persistChains.set(code, next);
   next.finally(() => {
@@ -208,6 +230,30 @@ async function persist(room) {
   }).catch(() => {});
   return next;
 }
+
+/**
+ * Persist-then-commit: the ONLY way a handler mutation becomes visible.
+ *
+ * Handlers build the next room state on a clone (structuredClone — rooms are
+ * JSON-safe by construction, they persist as JSON), persist the clone, and
+ * only then swap it into `rooms`. If persist throws (disk full, IO error),
+ * the handler answers 400 and NOTHING applied: no seat held by a join that
+ * "failed", no event in the log the sender was told was refused, no token
+ * rotation locking out the holder who never received the fresh token, no
+ * re-seat token consumed by a claim that errored. Mutating the live room
+ * before `await persist` did all four. Callers hold the per-room lock, so
+ * the clone cannot go stale between capture and commit; GETs meanwhile keep
+ * reading the last committed state, which is the truth until commit lands.
+ */
+async function commitRoom(code, next) {
+  await persist(next);
+  rooms.set(code, next);
+  return next;
+}
+
+// Codes reserved by an in-flight create (persisted, not yet committed): a
+// second create must not mint the same code while the first is still writing.
+const pendingCodes = new Set();
 
 /** Tell every stream the room is deleted, then close them: a deleted room
  *  must not keep SSE connections (or their ping timers) alive. */
@@ -372,10 +418,13 @@ const server = createServer(async (req, res) => {
       const body = await readBody(req).catch(() => ({}));
       const game = typeof body?.game === 'string' ? body.game.slice(0, 40) : 'unknown';
       let code;
-      do code = randomCode(); while (rooms.has(code) || tombstones.has(code));
-      const room = createRoom(code, game);
-      rooms.set(code, room);
-      await persist(room);
+      do code = randomCode(); while (rooms.has(code) || tombstones.has(code) || pendingCodes.has(code));
+      pendingCodes.add(code);
+      try {
+        await commitRoom(code, createRoom(code, game));
+      } finally {
+        pendingCodes.delete(code);
+      }
       return json(res, 201, { code });
     }
 
@@ -436,19 +485,21 @@ const server = createServer(async (req, res) => {
       if (heldBy && heldBy !== senderId) return json(res, 409, { error: `seat ${seat} is taken` });
       if (heldBy === senderId) {
         if (!seatTokenOk(room, seat, token)) return json(res, 401, { error: 'seat token required' });
-        const fresh = issueSeatToken(room, seat);
-        rooms.set(code, room);
-        await persist(room);
+        // Rotate on a clone: if persist fails the holder keeps the token they
+        // presented instead of being locked out by a rotation they never received.
+        const next = structuredClone(room);
+        const fresh = issueSeatToken(next, seat);
+        await commitRoom(code, next);
         broadcast(code);
-        return json(res, 200, { seat, token: fresh, room: redactFor(room, seat) });
+        return json(res, 200, { seat, token: fresh, room: redactFor(next, seat) });
       }
       const out = joinSeat(room, seat, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason });
-      const fresh = issueSeatToken(out.room, seat);
-      rooms.set(code, out.room);
-      await persist(out.room);
+      const next = structuredClone(out.room);
+      const fresh = issueSeatToken(next, seat);
+      await commitRoom(code, next);
       broadcast(code);
-      return json(res, 200, { seat, token: fresh, room: redactFor(out.room, seat) });
+      return json(res, 200, { seat, token: fresh, room: redactFor(next, seat) });
     }
 
     /** Host-approved re-seat token mint.
@@ -462,8 +513,9 @@ const server = createServer(async (req, res) => {
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       const presented = req.headers['x-room-token'] ?? body?.token ?? null;
       try {
-        const token = mintReSeatToken(room, seat, presented);
-        await persist(room);
+        const next = structuredClone(room);
+        const token = mintReSeatToken(next, seat, presented);
+        await commitRoom(code, next);
         broadcast(code);
         return json(res, 200, { token });
       } catch (e) {
@@ -479,9 +531,12 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && parts[2] === 'reseat-claim') {
       const { token, senderId } = await readBody(req);
       if (!token || !senderId) return json(res, 400, { error: 'token and senderId required' });
-      const result = claimReSeatToken(room, String(token), senderId);
+      // Claim on a clone: a persist failure must not consume the single-use
+      // token or rotate the seat — the claimer retries with the same token.
+      const next = structuredClone(room);
+      const result = claimReSeatToken(next, String(token), senderId);
       if (!result.ok) return json(res, 400, { error: result.reason });
-      await persist(room);
+      await commitRoom(code, next);
       broadcast(code);
       return json(res, 200, { seat: result.seat, token: result.token });
     }
@@ -499,12 +554,13 @@ const server = createServer(async (req, res) => {
       // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
       const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
       if (!out.ok) return json(res, 409, { error: out.reason, expectedSeq: room.log.length });
-      rooms.set(code, out.room);
-      await persist(out.room);
+      // appendAt returns a fresh room object; commit it only once persisted,
+      // so a refused (400) send never lands in the log behind the sender's back.
+      const committed = await commitRoom(code, structuredClone(out.room));
       broadcast(code);
-      void notifyOtherSeat(out.room, event.seat);
-      const stamped = out.room.log[out.room.log.length - 1]?.at ?? at;
-      return json(res, 200, { version: out.room.version, seq: out.room.log.length - 1, head: out.room.log.length, at: stamped });
+      void notifyOtherSeat(committed, event.seat);
+      const stamped = committed.log[committed.log.length - 1]?.at ?? at;
+      return json(res, 200, { version: committed.version, seq: committed.log.length - 1, head: committed.log.length, at: stamped });
     }
 
     // POST /room/:code/subscribe {seat, senderId, subscription} — register a Web Push
@@ -517,12 +573,12 @@ const server = createServer(async (req, res) => {
         return json(res, 400, { error: 'subscription endpoint+keys required' });
       }
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
-      room.subscriptions ??= { a: [], b: [] };
-      const list = room.subscriptions[seat].filter((s) => s.endpoint !== subscription.endpoint);
+      const next = structuredClone(room);
+      next.subscriptions ??= { a: [], b: [] };
+      const list = next.subscriptions[seat].filter((s) => s.endpoint !== subscription.endpoint);
       list.push({ endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } });
-      room.subscriptions[seat] = list.slice(-4);
-      rooms.set(code, room);
-      await persist(room);
+      next.subscriptions[seat] = list.slice(-4);
+      await commitRoom(code, next);
       return json(res, 200, { subscribed: true, seat });
     }
 
@@ -533,9 +589,9 @@ const server = createServer(async (req, res) => {
       if (!senderId || !endpoint) return json(res, 400, { error: 'senderId and endpoint required' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       if (room.subscriptions?.[seat]) {
-        room.subscriptions[seat] = room.subscriptions[seat].filter((s) => s.endpoint !== endpoint);
-        rooms.set(code, room);
-        await persist(room);
+        const next = structuredClone(room);
+        next.subscriptions[seat] = next.subscriptions[seat].filter((s) => s.endpoint !== endpoint);
+        await commitRoom(code, next);
       }
       return json(res, 200, { unsubscribed: true, seat });
     }

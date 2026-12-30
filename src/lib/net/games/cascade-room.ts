@@ -24,6 +24,7 @@ import {
   actFor,
   initRun,
   nextEvent,
+  patternedSide,
   resultLine,
   windowMs,
   type Category,
@@ -203,6 +204,7 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
   let split = emptyCats();
   let divergences: string[] = [];
   let won = false;
+  let matchedSides: Array<0 | 1> = [];
   let lastBeat: CascadeBeat | null = null;
   let abandoned = false;
   let absent: Seat | null = null;
@@ -291,13 +293,15 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     if (a !== null && b !== null && a === b) {
       agreed = { ...agreed, [ev.category]: agreed[ev.category] + 1 };
       const bold = ev.stakes[a] === 'bold';
-      // Anti-convention (mirrors cascade.ts): same-side repeat match holds the chain.
-      const repeatSide = lastBeat?.matched === true && lastBeat.a === a;
-      if (!repeatSide) {
+      // Anti-convention (mirrors cascade.ts): a match continuing a repeated
+      // short cycle of sides (always-left, alternating, ...) holds the chain.
+      if (!patternedSide(matchedSides, a)) {
         chain += bold ? 2 : 1;
         if (bold) thread = Math.min(START_THREAD, thread + 1);
       }
+      matchedSides = [...matchedSides, a].slice(-12);
     } else {
+      matchedSides = [];
       chain = 0;
       thread -= 1;
       if (a !== null && b !== null) {

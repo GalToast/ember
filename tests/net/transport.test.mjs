@@ -160,6 +160,40 @@ check('storeUrl merges base query with path query', storeUrl('https://store.exam
   check('history plus news, no duplicates', reopened.events.length === 5, reopened.events.map((e) => e.seq));
 }
 
+// ---- concurrent loopback sends are serialized per room, none lost ------------------
+// Regression: send captured the room, awaited the lazy validation import, then
+// appended from the stale capture. Two concurrent sends both landed at seq 0
+// and the second rooms.set overwrote the first move.
+{
+  const tc = loopbackTransport();
+  const cc = await tc.create();
+  await tc.join(cc, 'a', A);
+  await tc.join(cc, 'b', B);
+  const ev = (seat, n) => ({ seq: -1, seat, type: 'move', payload: { n }, at: 0 });
+  const results = await Promise.all([
+    tc.send(cc, A, ev('a', 1)),
+    tc.send(cc, B, ev('b', 2)),
+    tc.send(cc, A, ev('a', 3)),
+    tc.send(cc, B, ev('b', 4)),
+  ]);
+  check('concurrent sends get distinct seqs in call order',
+    results.map((r) => r.seq).join(',') === '0,1,2,3', results);
+  const log = tc.get(cc).log;
+  check('no concurrent move is lost', log.length === 4 && log.map((e) => e.payload.n).join(',') === '1,2,3,4', log);
+  // a rejected send does not poison the queue for the next one
+  const bad = tc.send(cc, 'phone-c', ev('a', 99)).then(() => 'ok', (e) => String(e.message));
+  const after = tc.send(cc, A, ev('a', 5));
+  check('a rejected send rejects only itself', /does not hold/.test(await bad));
+  check('the queue still serves the next send', (await after).seq === 4, tc.get(cc).log.length);
+  // join and send racing: queued in call order, the send sees the joined seat
+  const tj = loopbackTransport();
+  const cj = await tj.create();
+  const pJoin = tj.join(cj, 'a', A);
+  const pSend = tj.send(cj, A, ev('a', 1));
+  await pJoin;
+  check('a send queued behind its join succeeds', (await pSend).seq === 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
 

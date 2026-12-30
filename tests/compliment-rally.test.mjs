@@ -123,26 +123,26 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
 {
   let s = beginRally(initRally(3));
   s = tick(s, 1000);
-  s = addCompliment(s, 'first hot line', 1);
+  s = addCompliment(s, 'first warm glow', 1);
   s = rateCompliment(confirmPass(s), 2);
   s = tick(s, 2000);
   s = addCompliment(s, 'scorching line here', 2);
   s = rateCompliment(confirmPass(s), 3);
   s = tick(s, 2000);
-  s = addCompliment(s, 'second hot line', 1);
+  s = addCompliment(s, 'second bright laugh', 1);
   s = rateCompliment(confirmPass(s), 2);
   check('the best line is the highest rated', bestLine(s) === 'scorching line here', bestLine(s));
   check('the best heat is 3', bestHeat(s) === 3);
   s = tick(s, 2000);
-  s = addCompliment(s, 'another warm line', 2);
+  s = addCompliment(s, 'another gentle touch', 2);
   s = rateCompliment(confirmPass(s), 1);
   s = tick(s, 2000);
-  s = addCompliment(s, 'scorching later line', 2);
+  s = addCompliment(s, 'blazing final words', 2);
   s = rateCompliment(confirmPass(s), 3); // other rater's token
-  check('a tie goes to the most recent line', bestLine(s) === 'scorching later line', bestLine(s));
+  check('a tie goes to the most recent line', bestLine(s) === 'blazing final words', bestLine(s));
   check('a pending line is never the best line', (() => {
     const p = addCompliment(s, 'never rated yet', 2);
-    return bestLine(p) === 'scorching later line';
+    return bestLine(p) === 'blazing final words';
   })());
   check('score sums the partner heats', s.score === 2 + 3 + 2 + 1 + 3, s.score);
 }
@@ -270,6 +270,26 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
   }
   check('repeated gibberish line farms only echo points', s.score === 3 + 1 + 1 + 1 + 1 && s.outcome !== 'won', s.score);
   check('one word repeated is not a compliment', addCompliment(beginRally(initRally()), 'good good good', 2).pending === null);
+}
+
+// ---- anti-convention: varying one token per line is still an echo -------------------------
+// 'aaa bbb c1', 'aaa bbb c2', ... used to farm 3 a line past the exact-match
+// check and reach 15 >= RALLY_GOAL. Near-duplicate content is echo-priced.
+{
+  let s = beginRally(initRally());
+  for (let i = 0; i < 6; i++) {
+    s = addCompliment(s, `aaa bbb c${i}`, 2);
+    s = rateCompliment(confirmPass(s), 2);
+  }
+  check('vary-one-token lines farm only echo points', s.score === 3 + 1 + 1 + 1 + 1 + 1 && s.outcome !== 'won', s.score);
+  // honest varied lines sharing only stopwords still pay full and win
+  let h = beginRally(initRally());
+  const lines = ['your laugh undoes me', 'hands always finding mine', 'that look across rooms', 'you remember every small thing'];
+  for (const [i, heat] of [3, 3, 2, 2].entries()) {
+    h = addCompliment(h, lines[i], heat);
+    h = rateCompliment(confirmPass(h), heat);
+  }
+  check('honest varied lines still reach the goal', h.score === RALLY_GOAL && h.outcome === 'won', h.score);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

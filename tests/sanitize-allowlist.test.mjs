@@ -57,6 +57,20 @@ ok('tokens/turn/safeword coerced', night.tokens.a === 0 && night.turn === 'a' &&
 ok('gated card tags sanitized', night.gatedCard.tags === undefined);
 ok('corrupt night absent', sanitizeNight({ cardId: 5, count: 3 }) === null && sanitizeNight(null) === null);
 
+// Fresh pass-the-phone night held at the safeword gate: count 0, no cardId
+// yet, but seeds/strike-outs/held card are a real night - reload must keep it.
+const gatedFresh = sanitizeNight({
+  mode: 'extreme', decks: ['extreme'], cardId: null, count: 0, skips: 6, seen: [],
+  drawIndex: 0, safeword: '', ptp: true, gatedFrom: 'ptp', strikeOut: ['anal'],
+  seeds: [{ who: 'a', wish: 'hi there', boundaryTags: ['anal'] }],
+  gatedCard: { id: 'extreme-1', deck: 'extreme', type: 'dare', text: 'held', level: 8 },
+});
+ok('fresh gated PTP night (count 0) survives sanitize', !!gatedFresh && gatedFresh.count === 0 && gatedFresh.gatedCard?.id === 'extreme-1');
+ok('gated PTP night keeps seeds + strike-outs + gatedFrom',
+  !!gatedFresh && gatedFresh.seeds.length === 1 && gatedFresh.strikeOut.join() === 'anal' && gatedFresh.gatedFrom === 'ptp' && gatedFresh.ptp === true);
+ok('count-0 night without a held card is still a ghost',
+  sanitizeNight({ cardId: 'spark-001', count: 0 }) === null && sanitizeNight({ count: 0 }) === null);
+
 const custom = sanitizeCustomCards([
   { id: 'c1', type: 'dare', text: 'kiss', level: 10, tags: 'anal' },
   { id: 'c2', text: 'missing type' },

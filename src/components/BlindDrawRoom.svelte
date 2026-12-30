@@ -17,7 +17,7 @@
     type BlindDrawView,
     type Band,
   } from '../lib/net/games/blind-draw-room';
-  import type { Point, Stroke } from '../lib/minigames/blind-draw';
+  import { isValidStroke, type Point, type Stroke } from '../lib/minigames/blind-draw';
   import { RoomClient } from '../lib/net/transport';
   import type { Seat } from '../lib/net/room';
   import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
@@ -154,7 +154,7 @@
 
   const finish = () =>
     act(async () => {
-      if (draft.length < 2) return;
+      if (!isValidStroke(draft)) return;
       if (view.phase === 'draw') {
         for (const send of setShape(view.roundIndex, draft)) await sendOrThrow(send);
       } else if (view.phase === 'copy') {
@@ -214,7 +214,8 @@
       </svg>
     </div>
     <div id="bdrd-kpos" role="status" aria-live="polite" class="kpos-live" data-testid="blind-draw-room-kpos">—</div>
-    <button class="primary mg-primary-flush" type="button" disabled={draft.length < 2 || busy} data-testid="blind-draw-room-done" onclick={finish}>
+    {#if draft.length >= 2 && !isValidStroke(draft)}<p class="sub mg-hint-center" data-testid="blind-draw-room-too-small">That is too small to copy — draw it bigger.</p>{/if}
+    <button class="primary mg-primary-flush" type="button" disabled={!isValidStroke(draft) || busy} data-testid="blind-draw-room-done" onclick={finish}>
       {view.phase === 'draw' ? 'That is my shape' : 'That is my copy'}
     </button>
   {:else if view.phase === 'judge'}

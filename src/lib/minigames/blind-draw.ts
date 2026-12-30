@@ -90,6 +90,58 @@ export const GOAL_READS = 4;
 export const HIT_RADIUS = 0.06;
 
 /**
+ * MINIMUM MEANINGFUL STROKE. Two points used to be a whole "shape": a
+ * two-point dash at the centre, copied by the same dash, scored a perfect
+ * 1.0 — precision and coverage both trivially full, honesty gate waved
+ * through. A valid stroke must span real canvas: bounding-box diagonal at
+ * least MIN_STROKE_EXTENT (a tight scribble with long arc but no span is
+ * still a dot the hit radius swallows whole) AND arc length at least
+ * MIN_STROKE_LENGTH (span alone can be faked by the bounding box of a
+ * near-empty stroke; the line itself must also travel). 0.2 is a fifth of the
+ * canvas — small for a heart/star/house, far beyond a dash, and a quarter
+ * trace (0.25) still clears it unscaled.
+ */
+export const MIN_STROKE_EXTENT = 0.2;
+export const MIN_STROKE_LENGTH = 0.2;
+
+/** Bounding-box diagonal of a stroke, 0..~1.41 in normalised canvas units. */
+export function strokeExtent(stroke: Stroke): number {
+  if (!stroke.length) return 0;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of stroke) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return Math.hypot(maxX - minX, maxY - minY);
+}
+
+/** Total arc length of a stroke in normalised canvas units. */
+export function strokeLength(stroke: Stroke): number {
+  let total = 0;
+  for (let i = 1; i < stroke.length; i++) {
+    total += Math.hypot(stroke[i].x - stroke[i - 1].x, stroke[i].y - stroke[i - 1].y);
+  }
+  return total;
+}
+
+/** A stroke big enough to be a shape (or a copy that can earn a score). */
+export function isValidStroke(stroke: Stroke): boolean {
+  return stroke.length >= 2 && strokeExtent(stroke) >= MIN_STROKE_EXTENT && strokeLength(stroke) >= MIN_STROKE_LENGTH;
+}
+
+/**
+ * How much of a score a stroke is allowed to earn: 1 once it spans the
+ * minimum, shrinking toward 0 as it degenerates to a dash/dot. Applied to
+ * BOTH strokes in scoreParts so neither a degenerate shape nor a degenerate
+ * copy can manufacture a perfect score; honest strokes are unscaled.
+ */
+function meaningfulScale(stroke: Stroke): number {
+  return Math.min(1, strokeExtent(stroke) / MIN_STROKE_EXTENT, strokeLength(stroke) / MIN_STROKE_LENGTH);
+}
+
+/**
  * THE HONESTY GATE on the top band. The drawer judges the band, but a 'you read my hand' claim only banks
  * when the lines back it: the machine's score must reach this tier — the same 40% cut revealLine uses for
  * "you found the edges". Below it, the top claim is capped to 'close'; 'close' and 'not it' remain the
@@ -191,11 +243,18 @@ export function glimpsing(round: Round): boolean {
 }
 
 export function submitDraw(round: Round, stroke: Stroke): Round {
-  if (round.phase !== 'draw' || stroke.length < 2) return round;
+  // The shape must span meaningful extent (isValidStroke): a centre dash is
+  // not a shape, and copying it was a free perfect score. The drawer sees
+  // their own line, so rejecting here costs nothing — they just draw bigger.
+  if (round.phase !== 'draw' || !isValidStroke(stroke)) return round;
   return { ...round, phase: 'veil', a: stroke };
 }
 
 export function submitCopy(round: Round, stroke: Stroke): Round {
+  // A copy is NOT extent-gated at submission: lifting already locked it, and
+  // letting a too-small copy be redrawn would reopen warmth scouting with
+  // throwaway probe dashes. Instead scoreParts scales a degenerate copy's
+  // score toward 0 — the probe is still the copy, it just earns nothing.
   if (round.phase !== 'copy' || !round.a || stroke.length < 2) return round;
   const score = scoreStroke(round.a, stroke);
   return {
@@ -342,7 +401,13 @@ export function scoreParts(a: Stroke, b: Stroke): ScoreParts {
     samples.filter((p) => distanceToStroke(p, target) <= HIT_RADIUS).length / samples.length;
   const precision = near(bSamples, a);
   const coverage = near(aSamples, b);
-  const score = precision + coverage === 0 ? 0 : (2 * precision * coverage) / (precision + coverage);
+  const f1 = precision + coverage === 0 ? 0 : (2 * precision * coverage) / (precision + coverage);
+  // Degenerate-stroke scaling: precision/coverage stay raw (they describe
+  // where the lines sat), but the SCORE either stroke can earn shrinks with
+  // the smaller stroke's span — a dash copied by a dash is 1.0 raw and ~0
+  // earned. Strokes at/above the minimum span are unscaled, so honest play
+  // (including a quarter trace) scores exactly as before.
+  const score = f1 * Math.min(meaningfulScale(a), meaningfulScale(b));
   return { precision, coverage, score };
 }
 

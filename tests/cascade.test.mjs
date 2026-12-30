@@ -57,13 +57,13 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   let s = begin(initRun(), 3);
   const boldLeft = EVENTS.find((e) => e.stakes[0] === 'bold');
   const boldRight = EVENTS.find((e) => e.stakes[1] === 'bold');
-  let guard = 0;
-  while (s.chain < GOAL_CHAIN && guard++ < 12) {
-    // honest bold reads alternate sides as the events do; same-side repeats hold (below)
-    const side = guard % 2 === 1 ? 0 : 1;
+  // honest bold reads follow the events — varied sides, not a metronome
+  // (alternating sides is a priced convention now; see below)
+  for (const side of [0, 1, 0, 0, 0, 0, 1]) {
+    if (s.chain >= GOAL_CHAIN) break;
     s = step({ ...s, current: side === 0 ? boldLeft : boldRight }, side, side, 3);
   }
-  check('matching bold options reaches the goal in four beats', s.chain >= GOAL_CHAIN, s.chain);
+  check('matching bold options on varied sides reaches the goal', s.chain >= GOAL_CHAIN, s.chain);
   check('and the run is won, not merely tallying', s.won === true, { won: s.won, chain: s.chain });
 }
 
@@ -201,6 +201,40 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   let guard = 0;
   while (s.phase !== 'result' && guard++ < 40) s = step(s, 0, 0, 3);
   check('always option 0 never reaches the goal', s.won !== true && s.best < GOAL_CHAIN, { best: s.best, won: s.won });
+}
+
+// ---- anti-convention: blind short cycles stall below the goal, honest varied wins -------
+// Alternating 0,1,0,1 blind used to win 300/300 seeds (only the immediate
+// repeat was priced). Confirmed short cycles (period <= 4) now hold the chain.
+{
+  for (const [name, pattern] of [['alternating', [0, 1]], ['0,0,1,1', [0, 0, 1, 1]], ['0,0,1', [0, 0, 1]], ['0,1,0,0', [0, 1, 0, 0]]]) {
+    let wins = 0;
+    let maxBest = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      let s = begin(initRun(), seed);
+      let guard = 0;
+      while (s.phase !== 'result' && guard++ < 40) {
+        const side = pattern[guard % pattern.length];
+        s = step(s, side, side, seed);
+      }
+      if (s.won) wins++;
+      maxBest = Math.max(maxBest, s.best);
+    }
+    check(`blind ${name} never wins in 300 seeds`, wins === 0 && maxBest < GOAL_CHAIN, { wins, maxBest });
+  }
+  // honest varied play: both read the event and take its bold side — sides
+  // follow the deal, not a cycle, and the goal is reached on most seeds
+  let honestWins = 0;
+  for (let seed = 0; seed < 300; seed++) {
+    let s = begin(initRun(), seed);
+    let guard = 0;
+    while (s.phase !== 'result' && guard++ < 40) {
+      const side = s.current.stakes.indexOf('bold');
+      s = step(s, side, side, seed);
+    }
+    if (s.won) honestWins++;
+  }
+  check('honest bold reads win on most seeds', honestWins > 200, honestWins);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

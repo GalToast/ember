@@ -341,7 +341,11 @@ export function sanitizeNight(n: unknown): NightState | null {
   const cardId = typeof o.cardId === 'string' && o.cardId ? o.cardId.slice(0, 80) : null;
   const gatedCard = sanitizeCard(o.gatedCard);
   const count = num(o.count, 0);
-  if ((!cardId && !gatedCard) || count <= 0) return null;
+  // A fresh pass-the-phone night held at the safeword gate has count 0 and no
+  // cardId yet, but it is a real night (seeds, strike-outs, the held card):
+  // dropping it here lost the whole night on reload. Count 0 without a held
+  // card is still a ghost (e.g. a silent reset that never dealt) and drops.
+  if ((!cardId && !gatedCard) || (count <= 0 && !gatedCard)) return null;
   const modes: Mode[] = ['chill', 'heat', 'mixup', 'inferno', 'extreme', 'mindfuck'];
   const loveCounts: Record<string, number> = {};
   if (o.loveCounts && typeof o.loveCounts === 'object' && !Array.isArray(o.loveCounts)) {

@@ -22,7 +22,7 @@
  *
  * Pure: no DOM, no transport, no clock.
  */
-import { WORDS, GOAL_READS, type Point, type Stroke } from '../../minigames/blind-draw.ts';
+import { WORDS, GOAL_READS, isValidStroke, type Point, type Stroke } from '../../minigames/blind-draw.ts';
 import { REDACTED, liveEvents, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
 
 export type Band = 'not it' | 'close' | 'you read my hand';
@@ -133,10 +133,15 @@ interface Acc {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+// Shape AND copy must span meaningful extent (isValidStroke): a two-point
+// centre dash is not a shape, and a dash copy of it must not reach the judge
+// as a perfect read. No warmth field here, so a too-small draft can simply
+// be redrawn bigger — the component gates Done on the same predicate.
 const validStroke = (v: unknown): v is Stroke =>
   Array.isArray(v) && v.length >= 2 && v.length <= 4096 &&
   v.every((pt) => isRecord(pt) && typeof pt.x === 'number' && typeof pt.y === 'number' &&
-    Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.x >= 0 && pt.x <= 1 && pt.y >= 0 && pt.y <= 1);
+    Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.x >= 0 && pt.x <= 1 && pt.y >= 0 && pt.y <= 1) &&
+  isValidStroke(v as Stroke);
 const sameStroke = (a: Stroke, b: Stroke) =>
   a.length === b.length && a.every((pt, i) => pt.x === b[i].x && pt.y === b[i].y);
 

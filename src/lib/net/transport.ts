@@ -69,6 +69,28 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
   const rooms = new Map<string, Room>();
   const listeners = new Map<string, Set<() => void>>();
 
+  /**
+   * Per-room mutation queue: join/send run one at a time, in call order.
+   *
+   * `send` captures the room, then awaits the lazy validation import; two
+   * concurrent sends both captured the same stale room, both appended at the
+   * same seq, and the second `rooms.set` silently overwrote the first move —
+   * both callers were told seq 0 and one move was gone. (The HTTP store has
+   * the same queue server-side; loopback is a store too and needs its own.)
+   * A rejected mutation must not poison the queue: the tail swallows the
+   * rejection, the caller still receives it.
+   */
+  const tails = new Map<string, Promise<unknown>>();
+  const enqueue = <T>(code: string, fn: () => Promise<T>): Promise<T> => {
+    const prev = tails.get(code) ?? Promise.resolve();
+    const run = prev.catch(() => {}).then(fn);
+    tails.set(code, run);
+    run.finally(() => {
+      if (tails.get(code) === run) tails.delete(code);
+    }).catch(() => {});
+    return run;
+  };
+
   const save = () => {
     if (!opts.persistKey) return;
     try {
@@ -105,35 +127,41 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       save();
       return code;
     },
-    async join(code, seat, senderId) {
-      const room = rooms.get(code);
-      if (!room) throw new Error('no such room');
-      const out = joinSeat(room, seat, senderId);
-      if (!out.ok) throw new Error(out.reason);
-      rooms.set(code, out.room);
-      save();
-      notify(code);
-      return out.room;
+    join(code, seat, senderId) {
+      return enqueue(code, async () => {
+        const room = rooms.get(code);
+        if (!room) throw new Error('no such room');
+        const out = joinSeat(room, seat, senderId);
+        if (!out.ok) throw new Error(out.reason);
+        rooms.set(code, out.room);
+        save();
+        notify(code);
+        return out.room;
+      });
     },
-    async send(code, senderId, event) {
-      const room = rooms.get(code);
-      if (!room) throw new Error('no such room');
-      // the store owns the position and the clock stamp: a phone out of the loop for two days must not have to
-      // guess either. The event's `at` is ignored so loopback and the real store behave the same way.
-      const at = Date.now();
-      // Lazy: validation pulls every game projection; first paint must not.
-      // Loopback is the pass-the-phone/dev store, so the chunk loads on send.
-      const { validateGameEvent } = await import('./validate.ts');
-      const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
-      if (!valid.ok) throw new Error(valid.reason);
-      // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
-      const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
-      if (!out.ok) throw new Error(out.reason);
-      rooms.set(code, out.room);
-      save();
-      notify(code);
-      const stamped = out.room.log[out.room.log.length - 1]?.at ?? at;
-      return { seq: out.room.log.length - 1, head: out.room.log.length, at: stamped };
+    send(code, senderId, event) {
+      // Capture the room INSIDE the queue slot, after any earlier mutation
+      // committed — capturing before the await is the lost-move bug.
+      return enqueue(code, async () => {
+        const room = rooms.get(code);
+        if (!room) throw new Error('no such room');
+        // the store owns the position and the clock stamp: a phone out of the loop for two days must not have to
+        // guess either. The event's `at` is ignored so loopback and the real store behave the same way.
+        const at = Date.now();
+        // Lazy: validation pulls every game projection; first paint must not.
+        // Loopback is the pass-the-phone/dev store, so the chunk loads on send.
+        const { validateGameEvent } = await import('./validate.ts');
+        const valid = validateGameEvent(room, event.seat, event.type, event.payload, at);
+        if (!valid.ok) throw new Error(valid.reason);
+        // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
+        const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
+        if (!out.ok) throw new Error(out.reason);
+        rooms.set(code, out.room);
+        save();
+        notify(code);
+        const stamped = out.room.log[out.room.log.length - 1]?.at ?? at;
+        return { seq: out.room.log.length - 1, head: out.room.log.length, at: stamped };
+      });
     },
     async probe(_code, _seat, clientAt) {
       return { clientAt, storeAt: Date.now() };

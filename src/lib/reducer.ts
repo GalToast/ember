@@ -276,7 +276,10 @@ export function reducer(state: State, event: Event): State {
   if (
     state.night.gatedCard &&
     (event.type === 'NEXT' || event.type === 'SKIP' || event.type === 'KEEP_PLAYING' ||
-      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN')
+      event.type === 'COMMAND' || event.type === 'RETIRE' || event.type === 'SOFTEN' ||
+      // PTP_NEXT while held would re-roll the private draw until a sub-gate
+      // card dealt - the hold must be answered, not evaded.
+      event.type === 'PTP_NEXT')
   ) {
     return state;
   }
@@ -561,8 +564,11 @@ export function reducer(state: State, event: Event): State {
       const gated = state.night.gatedCard;
       if (!gated) return { ...state, night: { ...state.night, safeword: word } };
       // Release the held card with the same bookkeeping advanceNight would have
-      // done. Count is NOT incremented again: the caller that drew it (NEXT /
-      // START_NIGHT / …) already counted it at hold time.
+      // done. Count is NOT incremented again for a play hold: the caller that
+      // drew it (NEXT / START_NIGHT / …) already counted it at hold time. A
+      // pass-the-phone hold was never counted (dealPrivateCard counts on deal),
+      // so its release counts the deal here - otherwise a fresh PTP night
+      // persists count:0 and is dropped as corrupt on reload.
       // A hold from the private path releases back to the PRIVATE screen (PTP_DONE flips
       // the turn, not this release); a play hold keeps the play route.
       const fromPtp = state.night.gatedFrom === 'ptp';
@@ -572,6 +578,7 @@ export function reducer(state: State, event: Event): State {
         safeword: word,
         gatedCard: null,
         gatedFrom: null,
+        count: fromPtp ? state.night.count + 1 : state.night.count,
         drawIndex: state.night.drawIndex + 1,
         seen: [...state.night.seen, gated.id],
         cardId: gated.id,
@@ -608,7 +615,7 @@ export function reducer(state: State, event: Event): State {
         // Ending from the gate: the held card was counted by the caller that
         // drew it but never dealt/shown — un-count it so the finale is honest.
         const s = state.night.gatedCard
-          ? { ...state, night: { ...state.night, gatedCard: null, count: Math.max(0, state.night.count - 1) } }
+          ? { ...state, night: { ...state.night, gatedCard: null, count: state.night.gatedFrom === 'ptp' ? state.night.count : Math.max(0, state.night.count - 1) } }
           : state;
         return endNight(s);
       }

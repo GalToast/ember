@@ -357,7 +357,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.decks = [...decks];
     night.mode = mode;
     night.heatCeiling = heatCeiling;
-    night.strikeOut = [...strikeOut];
+    // Union, never replace: night.strikeOut carries seed boundary tags merged
+    // in at START_NIGHT that the setup chips (strikeOut) never contained.
+    // Copying the chips alone erased those boundaries on the first persist.
+    night.strikeOut = [...new Set([...(night.strikeOut ?? []), ...strikeOut])];
     night.adultConsent = adultConsent;
     // in pass-the-phone the dealt card lives in privateCard (public `card` stays null);
     // while a handoff is pending BOTH are null — keep the last persisted cardId so the
@@ -837,6 +840,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'custom'}
   {#if lazyComp.custom}{@const CustomLazy = lazyComp.custom}<CustomLazy names={names} onClose={() => { dispatch({ type: 'CUSTOM_CLOSE' }); persisted.custom = loadCustom(); }} />{:else}{@render lazyFallback('custom')}{/if}
 {:else if screen === 'handoff'}
+  {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
       <div class="crown-sm"><Icon name="heart" size={26} /></div>
@@ -1124,6 +1128,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     backlabel={closerState.closing ? 'Finish the night' : nightLive() ? 'Back to the night' : 'Back to the games'}
   />{:else}{@render lazyFallback('closer')}{/if}
 {:else if screen === 'wheel' && wheelState}
+  {#if gateCardNow}<div class="safeword-gate-fixed">{@render gatePrompt()}</div>{/if}
   {#if lazyComp.wheel}{@const WheelLazy = lazyComp.wheel}  <WheelLazy
     segments={wheelPool()}
     targetId={wheelState.targetId}

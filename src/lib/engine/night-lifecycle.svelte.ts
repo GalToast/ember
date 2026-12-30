@@ -278,6 +278,7 @@ export function createNightLifecycle(host: NightHost) {
       night.timeRemaining = n.timeRemaining;
       night.safeword = n.safeword || '';
       night.gatedCard = n.gatedCard ?? null;
+      night.gatedFrom = n.gatedFrom ?? null;
       night.softenNext = n.softenNext;
       host.skips = n.skips;
       host.count = n.count;

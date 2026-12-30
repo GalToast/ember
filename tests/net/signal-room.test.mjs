@@ -88,7 +88,7 @@ check('both phones agree on the points', afterA.points === afterB.points, { a: a
 check('the next round belongs to player two', project(pb.events, 'b').psychic === 'b');
 
 // ---- round 1: the other seat is the psychic ------------------------------------------------
-const target1 = R(3, 4, 5);
+const target1 = R(3, 4, 4); // interior hidden dial: exact read pays max (rail/neutral exact is convention-priced)
 for (const send of openRound(1, target1)) await pb.send(send.type, send.payload);
 await sync();
 const v1a = project(pa.events, 'a');
@@ -96,7 +96,7 @@ check('the roles swap: player one is the reader now', v1a.phase === 'guess' && v
 check('and player one is given two dials, not the meaning', Object.keys(v1a.given).length === 2 && v1a.target === null, { given: v1a.given, target: v1a.target });
 check('round 1 still hides one dial (the hints tighten at round 3)', v1a.hidden.join() === 'closeness', v1a.hidden);
 
-await pa.send(...Object.values(setGuess(1, R(3, 4, 5))));
+await pa.send(...Object.values(setGuess(1, R(3, 4, 4))));
 await sync();
 await pb.send(...Object.values(revealTarget('b', 1, target1)));
 await sync();
@@ -139,6 +139,79 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
   const v = project(solo.events, 'a');
   check('a solo room sits in waiting, not in an impossible state', v.phase === 'waiting-on-them', v.phase);
   check('and still shows the psychic their own meaning', v.target.heat === 5, v.target);
+}
+
+// ---- given-only round recovers instead of bricking ---------------------------------
+// Regression: openRound is two sends; if the secret send fails after the given
+// lands, the guess was rejected (no secret) AND re-opening was rejected (given
+// slot taken), bricking the round. Now the psychic may re-give (superseding)
+// while no secret/guess exists, and the guesser waits instead of guessing into
+// a rejection. The store validator shares this reducer, so HTTP matches.
+{
+  const t3 = loopbackTransport();
+  const c3 = await t3.create('signal');
+  const a3 = new RoomClient(t3, c3, 'a', A);
+  const b3 = new RoomClient(t3, c3, 'b', B);
+  await t3.join(c3, 'a', A);
+  await t3.join(c3, 'b', B);
+  const sync3 = async () => { await a3.catchUp(); await b3.catchUp(); };
+
+  // only the given lands; the secret send "fails" (never sent)
+  const first = openRound(0, R(8, 2, 4));
+  check('given lands alone', (await a3.send(first[0].type, first[0].payload)).ok);
+  await sync3();
+  const gv = project(b3.events, 'b');
+  check('guesser waits on a given-only round, not told to guess',
+    gv.phase === 'waiting-on-them' && gv.mine === false, gv.phase);
+  const pv = project(a3.events, 'a');
+  check('psychic is offered the round again', pv.phase === 'psychic' && pv.mine === true, pv.phase);
+  const earlyGuess = await b3.send(...Object.values(setGuess(0, R(8, 2, 4))));
+  check('a guess before the secret is still rejected', !earlyGuess.ok, earlyGuess);
+
+  // re-open with a DIFFERENT target: both sends accepted, newest given wins
+  const reopened = openRound(0, R(5, 4, 4));
+  const reResults = [];
+  for (const send of reopened) reResults.push(await a3.send(send.type, send.payload));
+  check('re-opening a given-only round succeeds', reResults.every((r) => r.ok), reResults);
+  await sync3();
+  const gv2 = project(b3.events, 'b');
+  check('guesser sees the superseding given dials',
+    gv2.given.heat === 5 && gv2.given.pace === 4 && gv2.phase === 'guess' && gv2.mine === true, gv2.given);
+  check('guesser still never sees the target', gv2.target === null);
+
+  // once the secret exists, given is frozen again (first-wins resumes)
+  const lateGiven = await a3.send('move', { round: 0, given: { heat: 1, pace: 1 } });
+  check('re-give after the secret is rejected', !lateGiven.ok, lateGiven);
+
+  // the round now completes against the NEW target
+  check('guess against the new given is accepted',
+    (await b3.send(...Object.values(setGuess(0, R(5, 4, 4))))).ok);
+  await sync3();
+  check('reveal of the new target is accepted',
+    (await a3.send(...Object.values(revealTarget('a', 0, R(5, 4, 4))))).ok);
+  await sync3();
+  const doneA = project(a3.events, 'a');
+  const doneB = project(b3.events, 'b');
+  check('recovered round scores identically on both phones',
+    doneA.rounds[0].score?.closeness === 3 && doneB.rounds[0].score?.closeness === 3,
+    { a: doneA.rounds[0].score, b: doneB.rounds[0].score });
+  check('recovered round advances to round 1', doneB.roundIndex === 1 && doneB.phase === 'psychic',
+    { r: doneB.roundIndex, p: doneB.phase });
+
+  // identical-target retry (the plain network-retry shape) also recovers
+  const t4 = loopbackTransport();
+  const c4 = await t4.create('signal');
+  const a4 = new RoomClient(t4, c4, 'a', A);
+  const b4 = new RoomClient(t4, c4, 'b', B);
+  await t4.join(c4, 'a', A);
+  await t4.join(c4, 'b', B);
+  const sends = openRound(0, R(8, 2, 4));
+  await a4.send(sends[0].type, sends[0].payload); // given lands, secret "fails"
+  const retry = [];
+  for (const send of openRound(0, R(8, 2, 4))) retry.push(await a4.send(send.type, send.payload));
+  check('identical re-open retry succeeds', retry.every((r) => r.ok), retry);
+  await b4.catchUp();
+  check('guesser can guess after the identical retry', project(b4.events, 'b').phase === 'guess');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

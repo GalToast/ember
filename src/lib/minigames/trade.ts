@@ -97,17 +97,28 @@ export function rankPoints(order: PromptId[] | null, promptId: PromptId): number
 
 /**
  * ANTI-CONVENTION: what a settled prompt pays each side. If both rankings are
- * IDENTICAL, the pick pays one less to each (min 1) — the echo discount. Doing
- * nothing ranks both sides in deal order, which is identical every round and used
- * to bank 3+3 x3 = 9/9, a perfect win for never deciding anything. Identical
- * rankings now bank at most 2+2 x3 = 6, under EACH_GOAL. Sharing a top pick while
- * actually disagreeing underneath still pays full — that is a real read.
+ * IDENTICAL or one adjacent swap apart (Kendall distance <= 1), the pick pays
+ * one less to each (min 1) — the echo discount. Doing nothing ranks both sides
+ * in deal order, and manufacturing a disagreement (one side deal order, the
+ * other swaps 2nd/3rd) keeps the same top pick, so the round auto-settled
+ * 3+3 x3 = 9/9 with zero negotiation. Near-identical rankings now bank at
+ * most 2+2 x3 = 6, under EACH_GOAL. Note every same-top pair of three is at
+ * most one swap apart, so a shared top is always priced as an echo — it is
+ * indistinguishable from the manufactured version. Rankings that genuinely
+ * differ (distance >= 2, e.g. different tops with a compromise underneath)
+ * still pay full, and compromise across rounds still clears the goal.
  */
 export function settledPoints(round: Round, promptId: PromptId): { a: number; b: number } {
-  const echo =
-    round.a !== null && round.b !== null && round.a.length === round.b.length &&
-    round.a.every((id, i) => id === round.b![i]);
-  const cut = echo ? 1 : 0;
+  let distance = Infinity;
+  if (round.a !== null && round.b !== null && round.a.length === round.b.length) {
+    distance = 0;
+    for (let i = 0; i < round.a.length; i++) {
+      for (let j = i + 1; j < round.a.length; j++) {
+        if (round.b.indexOf(round.a[i]) > round.b.indexOf(round.a[j])) distance++;
+      }
+    }
+  }
+  const cut = distance <= 1 ? 1 : 0;
   return {
     a: Math.max(1, rankPoints(round.a, promptId) - cut),
     b: Math.max(1, rankPoints(round.b, promptId) - cut),

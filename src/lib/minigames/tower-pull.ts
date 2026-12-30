@@ -48,7 +48,7 @@ export interface TowerState {
   /** seat whose next pull is eased (post-pull admit landed) */
   easedNext: 'a' | 'b' | null;
   phase: TowerPhase;
-  /** blocks lost in the latest collapse (the fall-pile review beat) */
+  /** blocks scattered by the latest collapse (the fall-pile review beat); restacked on resumeBuild */
   fallen: TowerBlock[];
   moves: number;
 }
@@ -324,10 +324,31 @@ export function safewordPause(state: TowerState): TowerState {
   return { ...state, phase: 'repair', wobble: 0.2 };
 }
 
-/** Resume from a safeword pause or knock the fallen pile back into play. */
+/**
+ * Resume from a safeword pause or rebuild after a collapse.
+ *
+ * The fallen pile is RESTACKED, never discarded: fallen blocks fill the top
+ * row first, then open new rows of three, exactly as a successful pull
+ * places its block. Discarding them (the old behaviour) shrank the tower by
+ * ~7 blocks per collapse until only the top layer stood, legalPulls was
+ * empty, and phase 'build' deadlocked forever — no pull could advance
+ * `moves` toward exhaustion. Restacking conserves every block, so a real
+ * deck always has legal pulls after a rebuild. The one degenerate remainder
+ * (restack leaves a single layer, i.e. a ≤3-block tower) ends 'exhausted'
+ * instead of returning to a build phase with no legal move.
+ * Scoring is untouched: placements/moves/wobble carry over as they were —
+ * the collapse already took its COLLAPSE_LOSS bite in pull().
+ */
 export function resumeBuild(state: TowerState): TowerState {
   if (state.phase !== 'repair' && state.phase !== 'fallen') return state;
-  return { ...state, phase: 'build', fallen: [] };
+  const layers = state.layers.filter((l) => l.length > 0).map((l) => l.slice());
+  for (const block of state.fallen) {
+    const top = layers[layers.length - 1];
+    if (top && top.length < 3) top.push(block);
+    else layers.push([block]);
+  }
+  const rebuilt: TowerState = { ...state, layers, fallen: [] };
+  return { ...rebuilt, phase: legalPulls(rebuilt).length ? 'build' : 'exhausted' };
 }
 
 /** Legal pull targets: every block not in the top layer (house rule). */

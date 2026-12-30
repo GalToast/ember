@@ -7,7 +7,7 @@
 import { loopbackTransport, RoomClient } from '../../src/lib/net/transport.ts';
 import {
   project, setShape, sendCopy, judgeCopy, drawerSeat, bandValue, waitingLine, wordFor, ROUNDS,
-  blindDrawOutcome, blindDrawGoalLine, blindDrawTally,
+  blindDrawOutcome, blindDrawGoalLine, blindDrawTally, validateBlindDrawEvent,
 } from '../../src/lib/net/games/blind-draw-room.ts';
 
 let pass = 0, fail = 0;
@@ -159,6 +159,25 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
   const lostView = { total: 3, rounds: [] };
   check('blindDrawOutcome won at/above goal', blindDrawOutcome(wonView) === 'won');
   check('blindDrawOutcome lost below goal', blindDrawOutcome(lostView) === 'lost');
+}
+
+
+// ---- regression: a two-point centre dash never enters the log ----------------
+// Shape and copy alike must span meaningful extent; a dash shape copied by a
+// dash was a trivially perfect read for the judge to wave through.
+{
+  const dash = [{ x: 0.49, y: 0.5 }, { x: 0.51, y: 0.5 }];
+  const ev = (seq, seat, type, payload) => ({ seq, seat, type, payload, at: 0 });
+  const drew = ev(0, 'a', 'move', { round: 0, drew: true });
+  check('a dash shape is rejected by the room validator',
+    validateBlindDrawEvent([drew], ev(1, 'a', 'secret', { round: 0, stroke: dash })) === false);
+  check('an honest shape is still accepted',
+    validateBlindDrawEvent([drew], ev(1, 'a', 'secret', { round: 0, stroke: heartA })) === true);
+  const shapeIn = [drew, ev(1, 'a', 'secret', { round: 0, stroke: heartA })];
+  check('a dash copy is rejected by the room validator',
+    validateBlindDrawEvent(shapeIn, ev(2, 'b', 'move', { round: 0, stroke: dash })) === false);
+  check('an honest copy is still accepted',
+    validateBlindDrawEvent(shapeIn, ev(2, 'b', 'move', { round: 0, stroke: copyB })) === true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -256,5 +256,71 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
 ok('TUNING summitAt matches the current version (60-point goal)', TUNING.summitAt === TUNING_VERSIONS[TUNING_CURRENT_VERSION].summitAt && TUNING.summitAt >= 48 && TUNING.summitAt <= 72, String(TUNING.summitAt));
 ok('rollover: sum of current version goal, pull budget and v3 tremble constants', TUNING_VERSIONS[3].trembleBase === 0.1 && TUNING_VERSIONS[3].trembleScale === 6 && MAX_MOVES === 30);
 
+
+// ---- regression: collapse -> resume RESTACKS the fallen pile (no discard deadlock) ----
+// The old resumeBuild returned fallen:[] and threw ~7 blocks away per collapse;
+// repeated collapses shrank the tower to its top layer, legalPulls emptied, and
+// phase 'build' stuck forever (no pull could advance moves to exhaustion).
+{
+  const s0 = { ...initialTower(deck()), placements: 20 };
+  const col = pull(s0, legalPulls(s0)[0].blockId, () => 0.0, 1, 1);
+  ok('collapse scatters a fall pile', col.ok === 'collapsed' && col.state.fallen.length > 0, `fallen=${col.state.fallen.length}`);
+  const resumed = resumeBuild(col.state);
+  ok('resume restacks every fallen block (none discarded)', resumed.fallen.length === 0 && totalBlocks(resumed) === 54, `layers=${resumed.layers.flat().length}`);
+  ok('restacked layers respect the 3-block row', resumed.layers.every((l) => l.length >= 1 && l.length <= 3));
+  ok('resume returns to build with legal pulls', resumed.phase === 'build' && legalPulls(resumed).length > 0, `legal=${legalPulls(resumed).length}`);
+  ok('resume preserves scoring (placements/moves untouched)', resumed.placements === col.state.placements && resumed.moves === col.state.moves);
+  const ids = resumed.layers.flat().map((b) => b.id).sort();
+  ok('restack conserves the exact block set', JSON.stringify(ids) === JSON.stringify(deck().map((b) => b.id).sort()));
+  // safeword during the fallen beat, then resume: the pile still restacks
+  const paused = safewordPause(col.state);
+  const resumed2 = resumeBuild(paused);
+  ok('safeword-then-resume also restacks the pile', paused.phase === 'repair' && resumed2.phase === 'build' && totalBlocks(resumed2) === 54 && legalPulls(resumed2).length > 0);
+  // restack shape: fill the top row first, then open new rows of three
+  const mk = (id) => ({ id, heat: 5, weight: 2 });
+  const crafted = { ...initialTower(deck(6)), layers: [[mk('a'), mk('b'), mk('c')], [mk('d')]], fallen: [mk('e'), mk('f'), mk('g'), mk('h'), mk('i')], phase: 'fallen' };
+  const restacked = resumeBuild(crafted);
+  ok('restack fills top row then opens rows of three',
+    JSON.stringify(restacked.layers.map((l) => l.map((b) => b.id))) === JSON.stringify([['a', 'b', 'c'], ['d', 'e', 'f'], ['g', 'h', 'i']]),
+    JSON.stringify(restacked.layers.map((l) => l.map((b) => b.id))));
+  // degenerate remainder: a restack leaving one layer ends exhausted, never build-stuck
+  const tiny = { ...initialTower(deck(6)), layers: [[mk('a'), mk('b')]], fallen: [mk('c')], phase: 'fallen' };
+  const tinyResumed = resumeBuild(tiny);
+  ok('single-layer restack ends exhausted (no build deadlock)', tinyResumed.phase === 'exhausted' && legalPulls(tinyResumed).length === 0, tinyResumed.phase);
+}
+
+// deadlock seeds: collapse-heavy play always terminates (summit/exhausted),
+// never sits in 'build' with no legal pull, and never loses a block.
+{
+  // forced collapse on every pull: the exact old deadlock path
+  let s = initialTower(deck());
+  let stuck = false;
+  for (let i = 0; i < MAX_MOVES * 3 && s.phase !== 'exhausted' && s.phase !== 'summit'; i++) {
+    if (s.phase === 'fallen' || s.phase === 'repair') { s = resumeBuild(s); continue; }
+    const legal = legalPulls(s);
+    if (!legal.length) { stuck = true; break; }
+    s = pull(s, legal[0].blockId, () => 0.0, 1, 1).state;
+    if (totalBlocks(s) !== 54) stuck = true;
+  }
+  ok('collapse-every-pull run reaches exhausted, never deadlocks', !stuck && s.phase === 'exhausted' && s.moves === MAX_MOVES, `phase=${s.phase} moves=${s.moves} blocks=${totalBlocks(s)}`);
+
+  let allTerminate = true;
+  let worst = '';
+  for (let seed = 1; seed <= 60; seed++) {
+    const rng = mulberry32(seed);
+    let st = initialTower(deck());
+    let guard = 0;
+    while (st.phase !== 'summit' && st.phase !== 'exhausted' && guard++ < 200) {
+      if (st.phase === 'fallen' || st.phase === 'repair') { st = resumeBuild(st); continue; }
+      const legal = legalPulls(st);
+      if (!legal.length || totalBlocks(st) !== 54) { allTerminate = false; worst = `seed ${seed} phase=${st.phase} legal=${legal.length} blocks=${totalBlocks(st)}`; break; }
+      const pick = legal[Math.floor(rng() * legal.length)];
+      st = pull(st, pick.blockId, rng, 1, 1).state; // tremble 1: collapse-heavy
+    }
+    if (st.phase !== 'summit' && st.phase !== 'exhausted') { allTerminate = false; worst = `seed ${seed} ended ${st.phase} after ${guard}`; }
+  }
+  ok('60 collapse-heavy seeds all terminate with blocks conserved', allTerminate, worst);
+}
+
 console.log(`\n${pass} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);

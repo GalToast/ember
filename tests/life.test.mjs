@@ -47,7 +47,14 @@ const playOut = (seed, policy) => {
         // private picks in due order: first chooser alternates by chapter
         const first = chooserFor(s);
         const second = first === 'a' ? 'b' : 'a';
-        const side = policy === 'varied' ? s.chapter % 2 : 0;
+        // 'varied' reads the chapter: both pick the option that keeps them
+        // close without friction (alternating sides is a convention, below)
+        const read = (o) => (o.effects.closeness ?? 0) - (o.effects.friction ?? 0) + 0.5 * (o.effects.energy ?? 0) + 0.5 * (o.effects.money ?? 0);
+        const side =
+          policy === 'varied' ? (read(s.current.options[0]) >= read(s.current.options[1]) ? 0 : 1)
+          : policy === 'alternating' ? s.chapter % 2
+          : policy === 'cycle0011' ? [0, 0, 1, 1][s.chapter % 4]
+          : 0;
         s = tapLife(s, first, side);
         s = tapLife(s, second, policy === 'split' ? 1 : side);
         s = resolveChapter(s, seed);
@@ -340,6 +347,23 @@ function TENSE_COUNT() {
   let together = 0;
   for (let seed = 0; seed < 40; seed++) if (playOut(seed, 'same').ending === 'together') together++;
   check('always option 0 rarely/never ends together', together === 0, together);
+}
+
+// ---- anti-convention: blind alternating/cycling sides do not end together ----------------
+// Alternating 0,1,0,1 blind used to end apart 0/300 seeds (only the immediate
+// repeat was priced). Confirmed short cycles are habit now; a content-reading
+// life is unchanged.
+{
+  for (const policy of ['alternating', 'cycle0011']) {
+    const endings = { together: 0, apart: 0, 'story-end': 0 };
+    for (let seed = 0; seed < 300; seed++) endings[playOut(seed, policy).ending]++;
+    check(`blind ${policy} rarely ends together in 300 seeds`, endings.together <= 15, endings);
+    check(`blind ${policy} usually ends apart`, endings.apart > 240, endings);
+  }
+  const endings = { together: 0, apart: 0, 'story-end': 0 };
+  for (let seed = 0; seed < 300; seed++) endings[playOut(seed, 'varied').ending]++;
+  check('honest content-reading life still ends together on most seeds', endings.together > 150, endings);
+  check('honest content-reading life rarely ends apart', endings.apart < 30, endings);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

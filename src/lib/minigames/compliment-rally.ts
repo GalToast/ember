@@ -208,11 +208,27 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
   const pending = state.pending;
   const ratedBy = otherSeat(pending.by);
   if (heat === 3 && state.scorchingLeft[ratedBy] <= 0) return state;
-  // ANTI-CONVENTION: a line whose word-set repeats an earlier rated line is priced
-  // as an echo — 1 point, no call bonus, whatever heat it is given. Copy-pasting
-  // the same three gibberish words and calling/ rating hot used to farm 3 a line.
-  const wordSet = (t: string) => [...new Set(t.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean))].sort().join(' ');
-  const echo = state.compliments.some((c) => wordSet(c.text) === wordSet(pending.text));
+  // ANTI-CONVENTION: a line that repeats — or nearly repeats — an earlier rated
+  // line is priced as an echo: 1 point, no call bonus, whatever heat it is
+  // given. Copy-pasting the same three gibberish words used to farm 3 a line,
+  // and varying one token per line ('aaa bbb c1', 'aaa bbb c2', ...) farmed
+  // the same way past an exact-match check. Near-duplicate means at least two
+  // shared CONTENT words (stopwords like you/the don't count) making up at
+  // least half the smaller line's content — honest lines that merely share
+  // 'you' or a stray word still pay full. Wholly fresh wording every line is
+  // indistinguishable from honest variety; the partner's rating gates that.
+  const STOP = new Set(['a', 'an', 'the', 'you', 'your', 'yours', 'me', 'my', 'mine', 'i', 'am', 'are', 'is', 'so', 'very', 'really', 'just', 'that', 'this', 'it', 'in', 'on', 'of', 'to', 'and', 'when']);
+  const wordsOf = (t: string) => new Set(t.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean));
+  const contentOf = (t: string) => new Set([...wordsOf(t)].filter((w) => !STOP.has(w)));
+  const pendingWords = wordsOf(pending.text);
+  const pendingContent = contentOf(pending.text);
+  const echo = state.compliments.some((c) => {
+    const priorWords = wordsOf(c.text);
+    if (priorWords.size === pendingWords.size && [...pendingWords].every((w) => priorWords.has(w))) return true;
+    const priorContent = contentOf(c.text);
+    const shared = [...pendingContent].filter((w) => priorContent.has(w)).length;
+    return shared >= 2 && shared * 2 >= Math.min(pendingContent.size, priorContent.size);
+  });
   const bonus = !echo && pending.call === heat;
   const points = echo ? 1 : heat + (bonus ? 1 : 0);
   const compliment: Compliment = { ...pending, heat, bonus, ratedBy };

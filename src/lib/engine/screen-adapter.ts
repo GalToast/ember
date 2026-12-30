@@ -196,6 +196,18 @@ export function planWrites(
 			keeper: n.keeper ?? null,
 			// SKIP/SOFTEN append to night.outcomes in the reducer; the pause recap reads it.
 			outcomes: n.outcomes,
+			// Strike-outs are reducer truth once the night starts: START_NIGHT merges
+			// seed boundary tags into night.strikeOut, but the setup chips never see
+			// them. Without this mirror App's night kept the pre-start set and the
+			// next persistNight() erased the seed tags after one draw.
+			strikeOut: n.strikeOut ? [...n.strikeOut] : [],
+			// D2 award cap: GAME_AWARD reads awardsDealt from the night App hands
+			// back to the reducer. Omitting the tally here left App's copy at 0, so
+			// the cap never engaged and minigame awards were farmable; the stamp
+			// rides along so the award framing line survives the same write-back
+			// (key present even when undefined, so a fresh night clears a stale one).
+			awardsDealt: n.awardsDealt ?? 0,
+			lastAwardCardId: n.lastAwardCardId,
 		};
 		// COMMAND spends a request token in the reducer; mirror it here so the dock
 		// tally and persisted night cannot disagree with the card just dealt.

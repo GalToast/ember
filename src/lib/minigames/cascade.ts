@@ -67,6 +67,8 @@ export interface CascadeState {
   beatMs: number;
   /** what the players chose in the beat being shown, and whether it matched */
   lastBeat: { a: 0 | 1 | null; b: 0 | 1 | null; matched: boolean; event: CascadeEvent } | null;
+  /** sides matched in the current chain streak, oldest first — the window pattern pricing reads */
+  matchedSides: Array<0 | 1>;
   /** set at the end: did the pair reach GOAL_CHAIN before the threads ran out */
   won: boolean;
 }
@@ -167,12 +169,38 @@ export function initRun(): CascadeState {
     played: 0,
     beatMs: 0,
     lastBeat: null,
+    matchedSides: [],
     won: false,
   };
 }
 
 export function begin(state: CascadeState, seed: number, anchors: Category[] = []): CascadeState {
-  return { ...state, phase: 'run', t: 0, eventAge: 0, current: nextEvent({ ...state, played: 0 }, seed, anchors) };
+  return { ...state, phase: 'run', t: 0, eventAge: 0, matchedSides: [], current: nextEvent({ ...state, played: 0 }, seed, anchors) };
+}
+
+/**
+ * ANTI-CONVENTION window: is this matched side just the next step of a short
+ * cycle the pair have already repeated? A cycle of period p is priced once
+ * the sequence has confirmed it — period 1 (same side again) immediately,
+ * periods 2-4 once two consecutive steps match the cycle (so 0,1,0 still
+ * pays, but 0,1,0,1 and everything after it in that alternation does not).
+ * Blind short cycles (always-left, alternating, 0,0,1,1, ...) therefore stall
+ * at a chain of at most 6 even matching bold every time, under GOAL_CHAIN.
+ * Varied reads — sides that follow the events, not a metronome — keep paying.
+ * A longer pre-planned irregular sequence is indistinguishable from varied
+ * play and is not priced; that is the honest limit of pattern pricing.
+ */
+export function patternedSide(history: Array<0 | 1>, side: 0 | 1): boolean {
+  const seq = [...history, side];
+  for (const [period, confirm] of [[1, 1], [2, 2], [3, 2], [4, 2]] as const) {
+    if (seq.length - confirm - period < 0) continue;
+    let confirmed = true;
+    for (let i = 0; i < confirm; i++) {
+      if (seq[seq.length - 1 - i] !== seq[seq.length - 1 - i - period]) confirmed = false;
+    }
+    if (confirmed) return true;
+  }
+  return false;
 }
 
 export function tap(state: CascadeState, player: 'a' | 'b', option: 0 | 1): CascadeState {
@@ -212,21 +240,24 @@ export function advance(
   let divergences = state.divergences;
 
   let agreed = state.agreed;
+  let matchedSides: Array<0 | 1> = [];
   if (a !== null && b !== null && a === b) {
     agreed = { ...agreed, [state.current.category]: agreed[state.current.category] + 1 };
     // the stake decides what agreement is WORTH: safe keeps the chain moving, bold doubles it and buys back a
     // thread. A pair that always plays safe can never regain a thread, which is what makes bold the right call
     // when you believe you are both going to take it.
     const bold = state.current.stakes[a] === 'bold';
-    // ANTI-CONVENTION: matching on the SAME side as the previous match holds the chain
-    // where it is and restores no thread. "Always press left" is a convention, not a
-    // read of your partner — it must not reach GOAL_CHAIN. Reading the event (and
-    // switching sides when the right answer switches) is what grows the chain.
-    const repeatSide = state.lastBeat?.matched === true && state.lastBeat.a === a;
-    if (!repeatSide) {
+    // ANTI-CONVENTION: a match that merely continues a repeated short cycle of
+    // sides (always-left, alternating 0,1,0,1, 0,0,1,1, ...) holds the chain
+    // where it is and restores no thread. A metronome is not a read of your
+    // partner — it must not reach GOAL_CHAIN. Reading the event (sides that
+    // vary with what is actually asked) is what grows the chain.
+    const history = state.matchedSides ?? (state.lastBeat?.matched && state.lastBeat.a !== null ? [state.lastBeat.a] : []);
+    if (!patternedSide(history, a)) {
       chain += bold ? 2 : 1;
       if (bold) thread = Math.min(START_THREAD, thread + 1);
     }
+    matchedSides = [...history, a].slice(-12);
   } else {
     chain = 0;
     if (a !== null && b !== null) {
@@ -263,6 +294,7 @@ export function advance(
     phase: 'beat',
     beatMs: ended ? BEAT_MS : BEAT_MS,
     lastBeat: { a, b, matched: a !== null && b !== null && a === b, event: state.current },
+    matchedSides,
     current: state.current,
     won,
     ...(ended && lost ? {} : {}),

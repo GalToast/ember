@@ -38,6 +38,11 @@ import {
   GLIMPSE_ACTS,
   TOP_BAND_MIN_SCORE,
   verdictLine,
+  isValidStroke,
+  strokeExtent,
+  strokeLength,
+  MIN_STROKE_EXTENT,
+  MIN_STROKE_LENGTH,
 } from '../src/lib/minigames/blind-draw.ts';
 
 let pass = 0;
@@ -72,7 +77,7 @@ check('an empty copy does not divide by zero', scoreStroke(line(), []) === 0);
   check('a three-point dot on the line no longer scores 1', dot.score < 0.3, dot);
   check('the dot is precise but covers almost nothing', dot.precision === 1 && dot.coverage < 0.2, dot);
   const single = scoreStroke(line(), [{ x: 0.5, y: 0.5 }]);
-  check('a single-point copy scores low, not 1', single > 0 && single < 0.3, single);
+  check('a single-point copy earns 0 (degenerate, scaled)', single === 0, single);
   // tracing part of the shape perfectly: coverage is the ceiling, precision stays 1
   const quarter = scoreParts(line(), [{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }]);
   check('a perfect quarter-trace is capped by its coverage', quarter.precision === 1 && quarter.coverage > 0.25 && quarter.coverage < 0.4 && quarter.score > 0.4 && quarter.score < 0.6, quarter);
@@ -348,6 +353,53 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('close is the drawer\'s call, unaffected', c.band === 'close' && c.bandValue === bandValue('close') && c.bandCapped === false && c.scores[0] === 1);
   const n = judgeCopy(toJudge(strokeAt(0.2)), 'not it');
   check('not it is the drawer\'s call, unaffected', n.band === 'not it' && n.bandValue === 0 && n.bandCapped === false && n.scores[0] === 0);
+}
+
+
+// ---- regression: the two-point centre dash no longer scores a perfect 1.0 ----
+// A dash shape copied by the same dash had precision 1 and coverage 1. Now the
+// drawer shape must span meaningful extent, and scoring scales degenerate
+// strokes (either side) toward 0. Honest strokes are unscaled.
+{
+  const dash = [{ x: 0.49, y: 0.5 }, { x: 0.51, y: 0.5 }];
+  check('a two-point centre dash is not a valid stroke', isValidStroke(dash) === false, { extent: strokeExtent(dash), length: strokeLength(dash) });
+  check('dash extent/length sit far below the minimums', strokeExtent(dash) < MIN_STROKE_EXTENT / 5 && strokeLength(dash) < MIN_STROKE_LENGTH / 5);
+  const dashParts = scoreParts(dash, dash);
+  check('dash copied by dash: raw precision/coverage still 1', dashParts.precision === 1 && dashParts.coverage === 1, dashParts);
+  check('dash copied by dash earns ~0, not a perfect 1.0', dashParts.score < 0.15 && dashParts.score < TOP_BAND_MIN_SCORE, dashParts.score);
+  check('scoreStroke(dash, dash) is not 1', scoreStroke(dash, dash) < 0.15, scoreStroke(dash, dash));
+
+  // the drawer cannot submit the dash at all; the round stays in draw
+  let r = beginRound(initRound(4));
+  r = submitDraw(r, dash);
+  check('submitDraw rejects a centre dash (stays in draw)', r.phase === 'draw' && r.a === null, r.phase);
+  // a tight scribble: long arc, no span — still degenerate
+  const scribbleDot = [];
+  for (let i = 0; i <= 40; i++) scribbleDot.push({ x: 0.5 + 0.03 * Math.cos(i), y: 0.5 + 0.03 * Math.sin(i) });
+  check('a tight scribble has arc but no extent and is invalid', strokeLength(scribbleDot) > MIN_STROKE_LENGTH && isValidStroke(scribbleDot) === false, { extent: strokeExtent(scribbleDot), length: strokeLength(scribbleDot) });
+  check('submitDraw rejects the tight scribble too', submitDraw(beginRound(initRound(4)), scribbleDot).phase === 'draw');
+  check('a dot copy of a tight scribble cannot score perfect', scoreStroke(scribbleDot, [{ x: 0.5, y: 0.5 }, { x: 0.52, y: 0.5 }]) < TOP_BAND_MIN_SCORE);
+
+  // honest play intact: a modest real shape is valid and an exact copy still scores 1
+  const heart = [{ x: 0.5, y: 0.25 }, { x: 0.3, y: 0.45 }, { x: 0.5, y: 0.75 }, { x: 0.7, y: 0.45 }, { x: 0.5, y: 0.25 }];
+  check('a modest honest shape is a valid stroke', isValidStroke(heart) === true, { extent: strokeExtent(heart), length: strokeLength(heart) });
+  check('an exact copy of an honest shape still scores 1', scoreStroke(heart, heart) === 1);
+  r = submitDraw(beginRound(initRound(4)), heart);
+  check('submitDraw accepts the honest shape', r.phase === 'veil' && r.a === heart, r.phase);
+  // a quarter-trace copy (0.25 span) clears the minimum unscaled — gate behaviour unchanged
+  check('a quarter-trace copy is valid and unscaled', isValidStroke([{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }]) === true);
+  // a degenerate COPY against an honest shape earns ~0 and cannot bank the top band,
+  // but submission still locks it in (no redraw = no warmth scouting)
+  let c = beginRun(23);
+  c = submitDraw(c, line());
+  c = { ...c, phase: 'copy' };
+  c = submitCopy(c, dash);
+  check('a dash copy still submits (locked, no scouting redraw)', c.phase === 'judge' && c.b?.length === 2, c.phase);
+  check('a dash copy of an honest shape scores ~0', (c.score ?? 1) < 0.05, c.score);
+  const judged = judgeCopy(c, 'you read my hand');
+  check('a dash copy cannot bank the top band', judged.band === 'close' && judged.bandCapped === true && judged.scores[0] === 1, { band: judged.band, s: judged.scores[0] });
+  // boundary: exactly at the minimum span is valid
+  check('a stroke exactly at the minimum extent is valid', isValidStroke([{ x: 0.4, y: 0.5 }, { x: 0.4 + MIN_STROKE_EXTENT, y: 0.5 }]) === true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

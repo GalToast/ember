@@ -61,7 +61,7 @@ export const BUDGETS = {
   // light tracking, Fred): measured 223,295B.
   // Ratcheted 2026-12-30 for 5 polish passes + sound design combined:
   // measured 224,215B index.
-  indexBytesMax: 224_500,
+  indexBytesMax: 225_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

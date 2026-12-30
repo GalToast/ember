@@ -114,12 +114,18 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
 // ---- the run, the goal, and the counts -----------------------------------------------------------
 {
   let s = beginSignal(initSignal(0), 7);
+  // honest varied meanings, one per prompt — repeating one fixed reading on
+  // every prompt is a priced convention now (see below)
+  const meanings = [
+    { heat: 7, pace: 3, closeness: 4 },
+    { heat: 8, pace: 2, closeness: 2 },
+    { heat: 9, pace: 4, closeness: 4 },
+    { heat: 7, pace: 5, closeness: 2 },
+  ];
   let guard = 0;
   while (s.phase !== 'end' && guard++ < 30) {
     if (s.phase === 'psychic') {
-      s = setDial(s, 'heat', 7);
-      s = setDial(s, 'pace', 3);
-      s = setDial(s, 'closeness', 4);
+      for (const d of DIAL_ORDER) s = setDial(s, d, meanings[s.roundIndex][d]);
       s = commitPsychic(s);
     } else if (s.phase === 'veil') s = passVeil(s);
     else if (s.phase === 'guess') {
@@ -214,6 +220,38 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
     s = nextRound(s, 0);
   }
   check('all-neutral play scores 6, under GOAL', goalPoints(s) === 6 && !won(s), goalPoints(s));
+}
+
+// ---- anti-convention: all-rail and fixed-meaning play score under the goal ----------------
+// Slamming every dial to max (or min) on both sides used to score 18/18, as
+// did repeating one fixed interior reading on every prompt.
+{
+  const runWith = (readings) => {
+    let s = beginSignal(initSignal(0), 0);
+    for (let r = 0; r < ROUNDS; r++) {
+      const t = readings(r);
+      for (const d of DIAL_ORDER) s = setDial(s, d, t[d]);
+      s = commitPsychic(s);
+      s = passVeil(s);
+      for (const d of DIAL_ORDER) s = setDial(s, d, t[d]);
+      s = commitGuess(s);
+      s = nextRound(s, 0);
+    }
+    return s;
+  };
+  const allMax = runWith(() => ({ heat: DIALS.heat.max, pace: DIALS.pace.max, closeness: DIALS.closeness.max }));
+  check('all-max rails score 6, under GOAL', goalPoints(allMax) === 6 && !won(allMax), goalPoints(allMax));
+  const allMin = runWith(() => ({ heat: DIALS.heat.min, pace: DIALS.pace.min, closeness: DIALS.closeness.min }));
+  check('all-min rails score 6, under GOAL', goalPoints(allMin) === 6 && !won(allMin), goalPoints(allMin));
+  const fixed = runWith(() => ({ heat: 7, pace: 3, closeness: 4 }));
+  check('one fixed meaning repeated scores under GOAL', goalPoints(fixed) < GOAL && !won(fixed), goalPoints(fixed));
+  const honest = runWith((r) => [
+    { heat: 7, pace: 3, closeness: 4 },
+    { heat: 8, pace: 2, closeness: 2 },
+    { heat: 9, pace: 4, closeness: 4 },
+    { heat: 7, pace: 5, closeness: 2 },
+  ][r]);
+  check('honest varied meanings read exactly still win', goalPoints(honest) === 18 && won(honest), goalPoints(honest));
 }
 
 console.log(`
