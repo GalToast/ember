@@ -136,9 +136,9 @@
        scrollable overflow (tap-targets measured +190px at 780x360 and +105px
        at 320x568 on 2026-12-22). */
     position: fixed; inset: 0;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 65%, transparent), transparent 72%),
-                radial-gradient(closest-side, color-mix(in srgb, var(--ember-soft) 30%, transparent), transparent 50%),
-                linear-gradient(color-mix(in srgb, var(--ember) 8%, transparent), transparent 85%);
+    background: radial-gradient(closest-side, #ff6b3533, transparent 72%),
+                radial-gradient(closest-side, #ffc46b1a, transparent 50%),
+                linear-gradient(#ff6b350a, transparent 85%);
     animation: ember-breathe 9s ease-in-out infinite alternate;
     pointer-events: none; z-index: 0;
   }
@@ -292,7 +292,7 @@
   /* previously a raw rgba text shadow */
   @keyframes ampGlow {
     0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; text-shadow: 0 0 20px color-mix(in srgb, var(--ember-soft) 30%, transparent); }
+    50% { opacity: 1; text-shadow: 0 0 20px #ffc46b1a; }
   }
 
   @media (max-height: 900px) {
