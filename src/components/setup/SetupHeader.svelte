@@ -351,7 +351,14 @@
     border-color: var(--ember-soft);
     background: color-mix(in srgb, var(--shell-stock) 92%, var(--ember) 8%);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 22%, transparent), 0 0 22px color-mix(in srgb, var(--ember) 28%, transparent);
-    outline: 2px solid color-mix(in srgb, var(--ember-soft) 45%, transparent);
-    outline-offset: 1px;
+    outline: none;
   }
+  /* Final polish 2026-12-30: one column edge (names match picker/matrix/Start
+     at 92vw), thread ends under the dots instead of streaking past the labels,
+     teach line steps below the headline, labels lose the black pill. */
+  .names { width: min(92vw, 480px); padding-inline: 0; }
+  .ember-thread { left: 10px; top: 6px; width: calc(100% - 20px); }
+  .teach { font-weight: 550; color: color-mix(in srgb, var(--ink) 84%, transparent); }
+  .plabel { background: none; padding-inline: 0; text-shadow: 0 0 9px var(--bg), 0 0 5px var(--bg); }
+  .nfield input[type='text'] { border-radius: var(--r-sm); }
 </style>

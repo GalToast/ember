@@ -414,4 +414,10 @@
   .tag-chip.on { box-shadow: 0 4px 16px -6px rgba(255, 122, 61, 0.7); }
   .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
     border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
+  /* Final polish 2026-12-30: empty chip column + gap inset Start 8px from the
+     column edge every other section shares; gap moves onto the chip itself. */
+  .go-row { column-gap: 0; }
+  .consent-chip { margin-right: 8px; }
+  .start-btn { font-size: 14.5px; letter-spacing: 0.14em; }
+  .go-row .rails-d summary { font-size: 12px; }
 </style>

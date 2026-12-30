@@ -635,4 +635,16 @@
      let the recipe read at full dim-ink instead of faded. */
   .mx-line b { font-size: 17px; }
   .mx-line [data-testid="count-recipe"] { opacity: 1; }
+  /* Final polish 2026-12-30: recipe gets its own quiet line (inline it wrapped
+     with an orphan 'or Curious' line); slider panel wears the name-plate
+     material; decks disclosure gets a hairline so it reads as a row. */
+  .mx-line [data-testid="count-recipe"] { display: block; margin: 3px 0 0; font-size: 11.5px; color: var(--ink-dim); }
+  .mx-gridwrap { border-radius: var(--r-sm); border-color: var(--edge);
+    background: color-mix(in srgb, var(--shell-stock) 55%, transparent); }
+  .mx-decks > summary { border-top: 1px solid var(--edge); }
+  .mx-decks > summary::after { font-size: 13px; color: var(--ember-soft); opacity: 1; }
+  .adv-t { color: var(--ink); }
+  @media (max-height: 660px) {
+    .mx-line [data-testid="count-recipe"] { display: inline; margin: 0 0 0 6px; }
+  }
 </style>

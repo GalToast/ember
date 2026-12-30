@@ -288,4 +288,14 @@
   }
   /* Selected underline hugs the name (was floating ~8px below it). */
   .mode.on .m-top::after { bottom: -3px; }
+  /* Final polish 2026-12-30: tab text sits on the column edge (was inset 9px
+     from 'Pick a vibe'), the cue right-aligns to the opposite edge so the row
+     is balanced, deckline joins the left column, section label quiets. */
+  .sec-label { font-size: 12.5px; font-weight: 650; color: var(--ink-dim); }
+  .deckline { justify-content: flex-start; text-align: left; }
+  .m-top { justify-content: flex-start; gap: 6px; }
+  @media (max-width: 480px) {
+    .modes > .mode { padding-inline: 2px; }
+    .vibe-more { padding-inline: 2px; align-items: flex-end; text-align: right; }
+  }
 </style>

@@ -384,8 +384,8 @@
     margin: 0;
     color: var(--ink);
     background:
-      radial-gradient(95% 52% at 50% -6%, color-mix(in srgb, var(--ember) 19%, transparent), transparent 66%),
-      radial-gradient(75% 42% at 50% 106%, color-mix(in srgb, var(--pink) 16%, transparent), transparent 70%),
+      radial-gradient(95% 52% at 50% -6%, color-mix(in srgb, var(--ember) 12%, transparent), transparent 66%),
+      radial-gradient(75% 42% at 50% 106%, color-mix(in srgb, var(--pink) 10%, transparent), transparent 70%),
       linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--bg) 42%, transparent));
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
@@ -416,11 +416,6 @@
      the right column and washed "Start the night" (enabled=true) to grey-on-orange (S21
      capture 2026-12-22). No extra specificity, so the sticky .more rule still wins. */
   .wrap > :global(*:not(.hero-bg)) { position: relative; z-index: 1; }
-  /* eccentric touch: the brand heart breathes with ember light */
-  @keyframes emberBreathe {
-    0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 122, 61, 0.4)); }
-    50% { filter: drop-shadow(0 0 14px rgba(255, 122, 61, 0.7)); }
-  }
   /* ITEM 1: the one plain teaching line. */
 
   /* Measured on the S23: the label + 'start fresh' wrapped to two lines and cost 107px. One line now, and
@@ -429,16 +424,8 @@
 
   /* ITEM 1: each name field is a labelled PLAYER block. The label carries that player's
      name in their colour once it is typed, so the old unexplained dots now mean something. */
-  @keyframes threadGlow {
-    0%, 100% { opacity: 0.65; }
-    50% { opacity: 1; }
-  }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
-  @keyframes ampGlow {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; text-shadow: 0 0 20px rgba(255, 179, 92, 0.3); }
-  }
 
   /* ITEM 1: the rails and the call to action share a row on wide screens so the Start
      button stays above the fold. Measured before this rule: at 1280x900 the button sat
@@ -450,10 +437,6 @@
   /* Phone widths: the 1-10 tick row under the heat rail is 7px - below any legibility
      floor. The visible "Heat ceiling" label and the "N of 10" value stay. */
   @media (max-width: 420px) { .matrix-inline :global(.mx-scale) { display: none; } }
-  @keyframes startGlow {
-    0%, 100% { box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
-    50% { box-shadow: 0 10px 40px rgba(255, 90, 60, 0.5); }
-  }
   .browse-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     /* 44px floor: the 2026-11-25 compaction had these at 33px, which is below both the WCAG
@@ -694,8 +677,8 @@
   .more > .browse-btn.primary {
     /* Density 2026-12-30: filled gradient made Play a second primary competing
        with Start. Tinted outline keeps it first among doors, Start stays the CTA. */
-    background: color-mix(in srgb, var(--ember) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ember) 45%, transparent);
+    background: none;
+    border: 0;
     color: var(--ember-soft);
     :global(svg) { color: var(--ember-soft); }
     font-weight: 800;
