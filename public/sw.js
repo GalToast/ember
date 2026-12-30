@@ -48,7 +48,14 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(SHELL).catch(() => {});
+    // Per-file, ok-only: addAll is all-or-nothing (one 404 icon vetoed the
+    // whole shell) and error responses must never become the cached shell.
+    await Promise.all(SHELL.map(async (f) => {
+      try {
+        const res = await fetch(f, { cache: 'reload' });
+        if (res.ok) await c.put(f, res.clone());
+      } catch { /* best-effort per file */ }
+    }));
     // Art manifest: without it cached offline, art.pwa loadManifest needs
     // the network and NO card art resolves offline, even for cached frames.
     try {
@@ -90,7 +97,15 @@ self.addEventListener('fetch', (e) => {
     // network-first: always prefer the bundled page (fresh build), cache as fallback
     e.respondWith(
       fetch(e.request)
-        .then((res) => {
+        .then(async (res) => {
+          // #83: a 500/404 navigation was cached as the shell, so every
+          // later offline load booted the error page. Only ok responses
+          // are cached; an error falls back to the cached shell if we
+          // have one (the app beats the host's error page).
+          if (!res.ok) {
+            const cached = await caches.match('./index.html', { ignoreVary: true });
+            return cached || res;
+          }
           const copy = res.clone();
           e.waitUntil(caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {}));
           return res;
@@ -126,15 +141,20 @@ self.addEventListener('fetch', (e) => {
       (hit) =>
         hit ||
         fetch(e.request).then((res) => {
-          const copy = res.clone();
-          // waitUntil: without it the worker can be killed before put lands.
-          e.waitUntil(
-            caches
-              .open(CACHE)
-              .then((c) => c.put(e.request, copy))
-              .then(() => pruneAssets(CACHE))
-              .catch(() => {}),
-          );
+          // #83: cache-first + caching error responses = a transient 500
+          // for a hashed asset was served forever. Only ok responses enter
+          // the cache; errors pass through and retry next load.
+          if (res.ok) {
+            const copy = res.clone();
+            // waitUntil: without it the worker can be killed before put lands.
+            e.waitUntil(
+              caches
+                .open(CACHE)
+                .then((c) => c.put(e.request, copy))
+                .then(() => pruneAssets(CACHE))
+                .catch(() => {}),
+            );
+          }
           return res;
         }),
     ),

@@ -123,5 +123,23 @@ const reportOf = (out) => {
   ok('inferno-0001.png and INFERNO-001.png listed as unrecognised', rep && rep.unrecognised.includes('inferno-0001.png') && rep.unrecognised.includes('INFERNO-001.png'), JSON.stringify(rep && rep.unrecognised));
 }
 
+// ---- 7. corrupt source frame: existing art-local untouched (#82) ----
+// The old code rmSync'd art-local/ BEFORE sharp ran, so one corrupt frame
+// destroyed the staged set and left a partial one.
+{
+  const f = fixture(2, 2);
+  await makePng(join(f.src, 'EXB-001.png'), 'blue');
+  writeFileSync(join(f.src, 'EXB-002.png'), 'not a png at all');
+  const before = readdirSync(f.out).sort().map((n) => [n, readFileSync(join(f.out, n), 'utf8')]);
+  const r = run(f.root, f.src, ['--allow-shrink']);
+  ok('corrupt source exits non-zero', r.status === 1, `status=${r.status} ${r.stderr}`);
+  const after = readdirSync(f.out).sort().map((n) => [n, readFileSync(join(f.out, n), 'utf8')]);
+  ok('corrupt source leaves existing art byte-for-byte intact', JSON.stringify(after) === JSON.stringify(before),
+    JSON.stringify(after));
+  ok('no staging/backup litter left behind',
+    readdirSync(f.root).every((n) => !n.includes('seed-staging') && !n.includes('seed-backup')),
+    readdirSync(f.root).join(','));
+}
+
 console.log(failed ? `\nSEED-ART GUARD FAIL (${failed})` : '\nSEED-ART GUARD PASS');
 process.exit(failed ? 1 : 0);

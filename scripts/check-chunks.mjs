@@ -15,7 +15,7 @@
  * Pass --apk (from postbuild:apk) for the APK variant, whose entry chunk also
  * carries the staged-art manifest (art.apk.ts globs every staged webp).
  */
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -116,6 +116,12 @@ export const BUDGETS = {
   // (100-bug UI/a11y CSS on top of the polish tree; index measured 232,463B
   // against the 233,000 cap): measured 246,181B CSS.
   totalCssBytesMax: 246_700,
+  // #93: public/ ships verbatim into dist, but only dist/assets was
+  // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
+  // invisibly (moved to content/art-source/, preserved, not shipped).
+  // Budget the whole public payload: measured 5,274,919B on disk after the
+  // move (art 2.45MB + deck-faces 1.35MB + screenshots/icons/hero).
+  publicBytesMax: 5_600_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,
@@ -154,6 +160,33 @@ export function measureChunks(dir = ASSETS) {
   };
 }
 
+/** Total bytes under public/ (ships verbatim) + per-top-entry breakdown. */
+export function measurePublic(dir = path.join(ROOT, 'public')) {
+  if (!existsSync(dir)) return null;
+  let total = 0;
+  const byEntry = {};
+  const walk = (d, top) => {
+    for (const name of readdirSync(d)) {
+      const p = path.join(d, name);
+      const st = statSync(p);
+      if (st.isDirectory()) walk(p, top ?? name);
+      else { total += st.size; byEntry[top ?? name] = (byEntry[top ?? name] ?? 0) + st.size; }
+    }
+  };
+  walk(dir, null);
+  return { totalBytes: total, byEntry };
+}
+
+export function checkPublicBudget(measured, budgets = BUDGETS) {
+  if (!measured) return ['public/ missing'];
+  if (budgets.publicBytesMax != null && measured.totalBytes > budgets.publicBytesMax) {
+    const top = Object.entries(measured.byEntry).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => `${k} ${v}B`).join(', ');
+    return [`public payload ${measured.totalBytes}B exceeds budget ${budgets.publicBytesMax}B (largest: ${top}) — unreferenced assets belong in content/, not public/`];
+  }
+  return [];
+}
+
 export function checkBudgets(measured, budgets = BUDGETS) {
   const fails = [];
   if (!measured) return ['dist/assets missing â€” run npm run build first'];
@@ -178,7 +211,9 @@ if (isMain) {
   const apk = process.argv.includes('--apk');
   const budgets = apk ? APK_BUDGETS : BUDGETS;
   const m = measureChunks();
-  const fails = checkBudgets(m, budgets);
+  const pub = measurePublic();
+  const fails = [...checkBudgets(m, budgets), ...checkPublicBudget(pub, budgets)];
+  if (pub) console.log(`public payload: ${pub.totalBytes}B (budget ${budgets.publicBytesMax})`);
   if (m) {
     console.log(`chunks${apk ? ' (apk)' : ''}: index ${m.indexBytes}B (budget ${budgets.indexBytesMax}) Â· total JS ${m.totalJsBytes}B (budget ${budgets.totalJsBytesMax}) Â· total CSS ${m.totalCssBytes ?? 0}B (budget ${budgets.totalCssBytesMax}) Â· largest ${m.largest?.file} ${m.largest?.bytes}B (budget ${budgets.singleChunkBytesMax})`);
     for (const s of m.files.slice(0, 3)) console.log(`  ${s.file} ${s.bytes}B`);

@@ -11,10 +11,11 @@ on:
       - '**/*.md'
   workflow_dispatch:
 
+# #94: least privilege per job. Top level is read-only; only the jobs that
+# upload/publish to Pages get pages/id-token write — the journey job (which
+# runs the full test suite) must not hold deploy credentials.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -29,6 +30,9 @@ concurrency:
 jobs:
   journeys:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
     # 2026-12-16 (1000x ship velocity): 52 journey suites serial = ~9-10 min gate.
     # Four shards in parallel (--shard=N/4 deterministic index slice; union == all
     # suites, tested via --list diff) cut the gate to ~3 min. fail-fast so a red
@@ -38,7 +42,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-node-ci
       - uses: ./.github/actions/playwright-chromium
       # Two-phone journeys need a RUNNING store AND a build whose VITE_ROOMS_URL points at it
@@ -59,7 +63,11 @@ jobs:
             exit 1
           fi
           echo "room store answering on :8891"
-      - run: VITE_ROOMS_URL=http://127.0.0.1:8891 npm run build
+      # #85 env parity: the journey bundle must differ from the shipped
+      # bundle ONLY in VITE_ROOMS_URL (local store vs hosted). VAPID was
+      # missing here, so journeys tested a push-dormant bundle while the
+      # shipped one could carry a live VAPID key.
+      - run: VITE_ROOMS_URL=http://127.0.0.1:8891 VITE_VAPID_PUBLIC=${{ vars.VITE_VAPID_PUBLIC }} npm run build
       - name: Start preview and run journeys
         env:
           BASE: http://127.0.0.1:4173
@@ -81,8 +89,13 @@ jobs:
   deploy:
     needs: journeys
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/setup-node-ci
       - name: disk floor (warn-only in CI; hard gate is local preflight:disk)
         run: node scripts/disk-floor.mjs --warn-only
@@ -94,6 +107,9 @@ jobs:
           npm run counts:check
           node scripts/check-status.mjs || echo "::warning::docs/STATUS.md drift (non-blocking; live art staging moves counts)"
           npm test
+          # #85: master skipped the rooms suites (ci.yml ran them, deploy
+          # did not) — a rooms regression could ship on a green deploy.
+          npm run test:rooms
       - name: coverage floor (unit-suite block coverage must not regress)
         run: npm run coverage
       # Room store wiring: set the repository variable VITE_ROOMS_URL (Settings >
@@ -110,23 +126,45 @@ jobs:
       # this public repo and survive in history — hence a hard gate before the artifact is
       # uploaded, not a convention. Owner ruling 2026-12-25 allows art in the PWA build;
       # the gate now asserts art-local/ is never git-tracked.
-      - name: assert art-local is not git-tracked
+      - name: assert art-local is not git-tracked + shipped art is allow-listed
         run: node scripts/assert-no-art.mjs dist
-      - uses: actions/configure-pages@v5
+      # #85: prove the SHIPPED bundle (built above with the real vars) is
+      # the one in dist/ — record its identity and smoke-serve it, instead
+      # of trusting that the journey job's differently-env'd bundle stands
+      # in for it.
+      - name: shipped bundle identity + smoke serve
+        run: |
+          cat dist/.build-info.json
+          sha256sum dist/index.html dist/assets/index-*.js
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4174 --strictPort &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4174 >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:4174 -o /tmp/served-index.html
+          SERVED=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' /tmp/served-index.html | head -1)
+          BUILT=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' dist/index.html | head -1)
+          echo "served=$SERVED built=$BUILT"
+          test -n "$SERVED" && test "$SERVED" = "$BUILT"
+          curl -sf "http://127.0.0.1:4174/$SERVED" -o /dev/null
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       # ARTIFACT UPLOAD AND DEPLOY MUST BE DIFFERENT JOBS (Fred, 2026-12-14):
       # with both in one job, deploy-pages@v4 raced the artifact registration and
       # failed with 'No artifacts named github-pages were found' (run 49336383973,
       # recap deploy attempt 1). Cross-job needs makes the artifact visible first.
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: dist
 
   publish:
     needs: deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

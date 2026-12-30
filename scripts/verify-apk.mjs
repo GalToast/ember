@@ -10,8 +10,15 @@
 //   node scripts/verify-apk.mjs --staging   # compare against android/app/src/main/assets/public only
 //
 // Exit 0 = in sync. Exit 1 = stale, with the exact rebuild/sync/install order.
+//
+// Content, not just size (#86): a same-size stale bundle passed the old
+// size-only comparison. Every dist file is now sha256-compared against its
+// staging copy / APK entry (deflate entries are inflated) — identical size
+// with different bytes is a stale sync and fails.
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 import { dirname, join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -93,11 +100,13 @@ const distFiles = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p);
-    else distFiles.push({ rel: relative(distDir, p).replaceAll('\\', '/'), size: statSync(p).size });
+    else distFiles.push({ rel: relative(distDir, p).replaceAll('\\', '/'), size: statSync(p).size, abs: p });
   }
 })(distDir);
 const problems = [];
 const lines = [];
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const distHash = new Map(distFiles.map((d) => [d.rel, sha256(readFileSync(d.abs))]));
 
 if (staging) {
   const root = join(repoRoot, 'android', 'app', 'src', 'main', 'assets', 'public');
@@ -117,6 +126,7 @@ if (staging) {
     const p = join(root, rel);
     if (!existsSync(p)) problems.push(`staging missing dist file ${rel}`);
     else if (statSync(p).size !== size) problems.push(`staging size mismatch ${rel}: staging ${statSync(p).size}B vs dist ${size}B (stale sync)`);
+    else if (sha256(readFileSync(p)) !== distHash.get(rel)) problems.push(`staging content mismatch ${rel}: same size (${size}B), different sha256 (stale sync)`);
   }
   // Stale files cap sync left behind (cordova shims are generated, exempt).
   const distRel = new Set(distFiles.map((d) => d.rel));
@@ -164,6 +174,18 @@ if (staging) {
     const e = entries.get(`assets/public/${rel}`);
     if (!e) problems.push(`APK missing dist file assets/public/${rel}`);
     else if (e.size !== size) problems.push(`APK size mismatch ${rel}: APK ${e.size}B vs dist ${size}B (stale sync)`);
+    else {
+      let content = null;
+      try {
+        const raw = buf.subarray(e.dataOff, e.dataOff + e.compressedSize);
+        content = e.method === 0 ? raw : inflateRawSync(raw);
+      } catch (err) {
+        problems.push(`APK entry ${rel} cannot be inflated (${err.message}) — corrupt or unsupported method ${e.method}`);
+      }
+      if (content && sha256(content) !== distHash.get(rel)) {
+        problems.push(`APK content mismatch ${rel}: same size (${size}B), different sha256 (stale sync)`);
+      }
+    }
   }
   // Explicit-art corpus: if art-local exists at the repo root, the APK must
   // carry every frame under assets/art-local (gradle copyLocalArt).
@@ -172,7 +194,19 @@ if (staging) {
     const frames = readdirSync(artLocal).filter((f) => f.endsWith('.webp'));
     const missing = frames.filter((f) => !entries.has(`assets/art-local/${f}`));
     if (missing.length) problems.push(`APK missing ${missing.length}/${frames.length} art-local frames (e.g. ${missing[0]}) — gradle copyLocalArt root wrong or stale`);
-    else if (frames.length) lines.push(`APK art-local: ${frames.length} frames present`);
+    else if (frames.length) {
+      const stale = frames.filter((f) => {
+        const e = entries.get(`assets/art-local/${f}`);
+        const local = readFileSync(join(artLocal, f));
+        if (e.size !== local.length) return true;
+        try {
+          const raw = buf.subarray(e.dataOff, e.dataOff + e.compressedSize);
+          return sha256(e.method === 0 ? raw : inflateRawSync(raw)) !== sha256(local);
+        } catch { return true; }
+      });
+      if (stale.length) problems.push(`APK art-local stale: ${stale.length}/${frames.length} frames differ from art-local/ (e.g. ${stale[0]})`);
+      else lines.push(`APK art-local: ${frames.length} frames present, sha256-verified`);
+    }
   }
 } else {
   // Unreachable: an absent APK exits 1 earlier. Keep one clear failure message

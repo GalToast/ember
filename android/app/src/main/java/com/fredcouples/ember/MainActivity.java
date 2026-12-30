@@ -10,11 +10,20 @@ import android.webkit.JavascriptInterface;
 import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends BridgeActivity {
-  private static volatile boolean nightLive = false;
-  private static volatile boolean backReady = false;
+  // Instance state, reset in onCreate (#92): these were static and never
+  // reset, so after Activity recreation (rotation, process restore, WebView
+  // reload) a stale backReady=true trapped hardware Back — handleBack
+  // dispatched into a page whose handler had not registered yet and
+  // swallowed the press. The SPA re-registers via setReady(true) on mount.
+  private volatile boolean nightLive = false;
+  private volatile boolean backReady = false;
 
   @Override
   public void onCreate(Bundle savedInstanceState) {
+    // Fresh page, fresh registration: Back falls through to the platform
+    // default until the SPA calls setReady(true) again.
+    nightLive = false;
+    backReady = false;
     super.onCreate(savedInstanceState);
     registerBackDispatcher();
     getBridge().getWebView().addJavascriptInterface(new Object() {
@@ -46,13 +55,20 @@ public class MainActivity extends BridgeActivity {
     }, "EmberBack");
   }
 
+  @Override
+  public void onDestroy() {
+    backReady = false;
+    nightLive = false;
+    super.onDestroy();
+  }
+
   private boolean handleBack() {
     Log.d("EmberBack", "handleBack fired; nightLive=" + nightLive + " backReady=" + backReady);
     // Back is routed in-app on EVERY screen (setup/browse/games/closer/...),
     // not only while a night is live: the SPA decides step-back vs exit.
     // Before the SPA registers its handler, fall through to the platform
     // default so Back is never dead on a failed/slow WebView load.
-    if (backReady) {
+    if (backReady && getBridge() != null && getBridge().getWebView() != null) {
       getBridge().getWebView().evaluateJavascript(
           "window.dispatchEvent(new CustomEvent('ember:hardware-back'))", null);
       return true;

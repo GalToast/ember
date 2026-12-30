@@ -241,6 +241,21 @@ if (info.head !== nowHead) {
   );
   process.exit(6);
 }
+// #87: recorded dirtiness counts even when the tree is clean NOW. A bundle
+// built from a dirty tree and then committed/cleaned was accepted as fresh
+// provenance for HEAD, though its bytes may contain work HEAD never had.
+if (typeof info.dirty !== 'number' || info.dirty < 0) {
+  console.error('preview: provenance dirty count is unreadable (git failed at build time) — rebuild to record it');
+  process.exit(7);
+}
+if (info.dirty > 0 && !ALLOW_DIRTY) {
+  console.error(
+    `preview: BUILT FROM A DIRTY TREE — dist/.build-info.json recorded dirty=${info.dirty} at build time ` +
+      `(tree is ${nowDirty === 0 ? 'clean now' : `dirty (${nowDirty}) now`}). The bundle may contain uncommitted ` +
+      'work HEAD does not have. Rebuild from a clean tree, or --allow-dirty if that is intentional.',
+  );
+  process.exit(8);
+}
 if (nowDirty > 0 && !ALLOW_DIRTY) {
   console.error(
     `preview: DIRTY TREE — ${nowDirty} changed path(s) right now (build recorded ${info.dirty} at build time). ` +
