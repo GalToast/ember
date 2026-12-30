@@ -333,4 +333,30 @@
     .teach { display: none; }
 
   }
+  /* Micro-polish 2026-12-30: drifting embers crossed the headline text.
+     Confine them to the brand row's band so the type stays clean. */
+  .embers { inset: 0 0 auto; height: 34px; }
+  .embers i { bottom: 2px; }
+  @keyframes ember-rise {
+    0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+    15%  { opacity: 0.85; }
+    100% { transform: translateY(-26px) scale(1.1); opacity: 0; }
+  }
+  /* Name fields: faint ruled lines gave no input affordance (and the focused
+     field suddenly grew a rounded box its sibling lacked). Both fields now
+     wear the same quiet plate; focus only deepens it. Height unchanged. */
+  .nfield input[type='text'] {
+    background: rgba(255, 252, 245, 0.55);
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: inset 0 1px 3px rgba(120, 80, 50, 0.12);
+  }
+  .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.8; }
+  .nfield input[type='text']:focus {
+    border-color: var(--ember-soft);
+    background: rgba(255, 252, 245, 0.85);
+    outline: 2px solid color-mix(in srgb, var(--ember-soft) 45%, transparent);
+    outline-offset: 1px;
+  }
 </style>

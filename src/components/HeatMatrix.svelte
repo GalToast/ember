@@ -631,4 +631,9 @@
      44px rail so the one-screen height budget is untouched. */
   .mx-end { position: absolute; bottom: 0; font-size: 11px; font-weight: 600; color: var(--ink-dim); pointer-events: none; }
   .mx-end.lo { left: 2px; } .mx-end.hi { right: 2px; }
+  /* Micro-polish 2026-12-30: with heat/count now directly above Start, the
+     count is the last number read before committing — give it hierarchy and
+     let the recipe read at full dim-ink instead of faded. */
+  .mx-line b { font-size: 17px; }
+  .mx-line [data-testid="count-recipe"] { opacity: 1; }
 </style>

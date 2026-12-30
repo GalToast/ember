@@ -270,4 +270,20 @@
     .vibe-more span { font-size: 12.5px; }
     .vibe-more small { font-size: 10.5px; }
   }
+  /* Micro-polish 2026-12-30: the first row read as three clustered tabs plus a
+     stranded wide cue (74/74/74/116px at 390). Near-equal columns instead:
+     three tabs share what the 98px cue leaves, so the row scans as one strip.
+     Tile 4 still starts past the strip edge (no sliced card). */
+  @media (max-width: 480px) {
+    .modes > .mode { flex: 0 0 calc((100% - 18px - 98px) / 3); }
+    .vibe-more { flex: 0 0 98px; padding: 6px 6px; }
+    .vibe-more span { font-size: 13px; }
+    .vibe-more small { font-size: 10.5px; }
+  }
+  @media (max-width: 340px) {
+    .modes > .mode { flex: 0 0 calc((100% - 12px - 90px) / 2); }
+    .vibe-more { flex: 0 0 90px; }
+  }
+  /* Selected underline hugs the name (was floating ~8px below it). */
+  .mode.on .m-top::after { bottom: -3px; }
 </style>

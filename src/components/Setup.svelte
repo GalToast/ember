@@ -269,13 +269,8 @@
   <ModePicker bind:mode bind:heatCeiling bind:ceilingRaised bind:warn {customDecks} {deckSummary} {modeName} {returningLine} {waitingLine} {setMode} />
   {/if}
 
-  <!-- WarnBlock + GoRow MUST stay outside the collapsed fresh-form block above: GoRow self-hides
-       on a resumed night unless resumeConsentPending is set, and a legacy adult night needs the
-       consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
-       tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
-  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
-  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
-
+  <!-- ORDER (2026-12-30 re-audit): heat/count/Advanced BEFORE Start — the controls
+       that change what starting means are read before the primary action, not after it. -->
   {#if !resumeLabel || showFreshForm}
   <!-- THE SURFACE (2026-11-28, #59 option C 2026-12-23): the matrix IS the edge, and fine deck
        control is the one closed-by-default "Advanced" disclosure inside it (per-deck rows), so the
@@ -284,6 +279,13 @@
     <HeatMatrix bind:heatCeiling {decks} modeName={customDecks ? null : modeName} vibeDecks={customDecks ? null : vibeDecks} libraryTotal={libraryTotal} onToggle={(id) => { ceilingRaised = false; toggleDeck(id); }} locked={fixedVibe} compact decksCollapsed />
   </div>
   {/if}
+
+  <!-- WarnBlock + GoRow MUST stay outside the collapsed fresh-form block above: GoRow self-hides
+       on a resumed night unless resumeConsentPending is set, and a legacy adult night needs the
+       consent chip + notice + Start reachable there (tests/consent-release.journey.mjs,
+       tests/resume-consent.journey.mjs). ae2fc1e moved them inside and dead-ended legacy resumes. -->
+  <WarnBlock {warn} {mindfuckVibe} {extremeVibe} />
+  <GoRow bind:resumeConsentPending bind:adultConsent bind:safeword bind:strikeOut {resumeLabel} {showFreshForm} {heatCeiling} {adultSelected} {canStart} {startReason} {safewordRequired} {poolHasTags} {onStart} />
 
   <!-- Safety rails shown before a night. Soften and Never again live in the dock under
        the card. The heat ceiling is chosen here (default 6) and draw() enforces it with
