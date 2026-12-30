@@ -368,14 +368,51 @@ export function promoteAnchors(history: string[]): Category[] {
   return anchors;
 }
 
+/**
+ * A record read back from storage/import is untrusted: counts may be
+ * negative, fractional, NaN, or astronomically large, and keys may be junk.
+ * Flattening it with Array(count) threw RangeError on a negative count (and
+ * would try to allocate on a huge one), crashing the result screen and the
+ * import path. Sanitize to known `category:choice` keys with integer
+ * counts clamped to a sane ceiling; everything else is dropped.
+ */
+export const MAX_RECORD_COUNT = 999;
+export function sanitizeRecord(record: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return out;
+  for (const [key, n] of Object.entries(record as Record<string, unknown>)) {
+    const [cat, choice] = key.split(':');
+    if (!CATEGORIES.includes(cat as Category) || (choice !== '0' && choice !== '1')) continue;
+    if (typeof n !== 'number' || !Number.isFinite(n)) continue;
+    const count = Math.min(MAX_RECORD_COUNT, Math.floor(n));
+    if (count > 0) out[key] = count;
+  }
+  return out;
+}
+
+/** Anchors straight from a stored record, without materialising count copies. */
+export function anchorsFromRecord(record: unknown): Category[] {
+  const clean = sanitizeRecord(record);
+  const byCategory = new Map<Category, number>();
+  for (const [key, n] of Object.entries(clean)) {
+    const cat = key.split(':')[0] as Category;
+    byCategory.set(cat, (byCategory.get(cat) ?? 0) + n);
+  }
+  return CATEGORIES.filter((cat) => (byCategory.get(cat) ?? 0) >= 2);
+}
+
 /** Merge this run's fragments into the soul's record; returns the new record and the anchors. */
 export function mergeRecord(
   record: Record<string, number>,
   run: CascadeState,
 ): { record: Record<string, number>; anchors: Category[] } {
-  const next = { ...record };
-  for (const key of run.divergences) next[key] = (next[key] ?? 0) + 1;
-  return { record: next, anchors: promoteAnchors(Object.keys(next).flatMap((k) => Array(next[k]).fill(k))) };
+  const next = sanitizeRecord(record);
+  for (const key of run.divergences) {
+    const [cat, choice] = key.split(':');
+    if (!CATEGORIES.includes(cat as Category) || (choice !== '0' && choice !== '1')) continue;
+    next[key] = Math.min(MAX_RECORD_COUNT, (next[key] ?? 0) + 1);
+  }
+  return { record: next, anchors: anchorsFromRecord(next) };
 }
 
 export function resultLine(state: CascadeState, anchors: Category[]): string {

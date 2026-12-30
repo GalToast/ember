@@ -22,22 +22,26 @@ export const FOUND_RADIUS = 0.07;
  * rung: how big a spot the seeker has to hit. The rung is a bet against the pair's SHARED TAP POCKET (TAP_POOL,
  * 24 taps for the whole run), not a free lunch for either side:
  * - a TIGHT rung (`close`, radius 0.07) is the smallest spot — the hardest for the seeker to land in — and it
- *   pays the hider the most: `close` = 6, `wide` = 4, `far` = 3. A loose rung is easy to find and pays less.
+ *   pays the hider the most: `close` = 4, `wide` = 3.5, `far` = 3. A loose rung is easy to find and pays less.
  * - the cost lands on the PAIR, not the hider: when the hider picks a tight rung and the seeker hunts long, the
  *   taps burn the shared pocket and the pair can miss the find-all-three goal.
  *
- * Both sides wager the same stake: survive it and the hider banks it, get found and the seeker does. Reward x
- * radius is constant across the rungs (the reward is the pool divided by the step count, so reward x radius =
- * REWARD_POOL x STEP — pinned in the tests), i.e. a rung's payoff is the exact inverse of its reach.
+ * Both sides wager the same stake: survive it and the hider banks it, get found and the seeker does.
+ *
+ * PRICING (2026-12-30): the stake used to be the exact inverse of the radius
+ * (6/4/3), which prices a RANDOM search (area ~ radius^2). But the band
+ * feedback triangulates: a posterior-centroid seeker sim (2,000 hides/rung)
+ * finds 100% on every rung in 4.65 / 4.05 / 3.70 mean taps — the tight rung
+ * costs ~26% more taps, not double. Paying double for it made `close` a
+ * seeker windfall. Stakes now track the measured tap cost (4 / 3.5 / 3,
+ * close:far = 1.33 against a 1.26 tap ratio), so no rung is the free pick.
  */
 export const STEP = FOUND_RADIUS / 2;
-/** The reward for a rung is this pool divided by its step count; reward x radius is then pool x step on every rung. */
-export const REWARD_POOL = 12;
 
 export const DIFFICULTIES = [
-  { id: 'close', steps: 2 },
-  { id: 'wide', steps: 3 },
-  { id: 'far', steps: 4 },
+  { id: 'close', steps: 2, reward: 4 },
+  { id: 'wide', steps: 3, reward: 3.5 },
+  { id: 'far', steps: 4, reward: 3 },
 ] as const;
 
 export type Difficulty = (typeof DIFFICULTIES)[number]['id'];
@@ -127,9 +131,10 @@ export function radiusFor(difficulty: Difficulty | null | undefined): number {
   return stepsFor(difficulty) * STEP;
 }
 
-/** What surviving this rung is worth — and what finding one is worth to the seeker. Inverse to the radius. */
+/** What surviving this rung is worth — and what finding one is worth to the seeker.
+ * Priced by measured triangulation cost (see header), not inverse radius. */
 export function rewardFor(difficulty: Difficulty | null | undefined): number {
-  return REWARD_POOL / stepsFor(difficulty);
+  return (DIFFICULTIES.find((d) => d.id === difficulty) ?? DIFFICULTIES[0]).reward;
 }
 
 /**
@@ -179,12 +184,17 @@ export function passVeil(state: GameState): GameState {
   return { ...state, phase: 'seek' };
 }
 
-export function bandFor(distance: number): Band {
+/** Band for a distance, rung-aware: a tap inside the rung's radius is
+ * 'found' on every rung — on wide/far the absolute ladder alone called a
+ * found tap 'hot' (heat 4, never 5), so the surface contradicted the result. */
+export function bandFor(distance: number, difficulty?: Difficulty | null): Band {
+  if (distance <= radiusFor(difficulty)) return 'found';
   for (const b of BANDS) if (distance <= b.max) return b.word;
   return 'freezing';
 }
 
-export function heatFor(distance: number): number {
+export function heatFor(distance: number, difficulty?: Difficulty | null): number {
+  if (distance <= radiusFor(difficulty)) return 5;
   for (const b of BANDS) if (distance <= b.max) return b.heat;
   return 0;
 }
@@ -210,7 +220,7 @@ export function seek(state: GameState, point: Point): GameState {
   // 'found' can never be a miss — only the other way round: a looser rung finds taps the ladder still calls warm.
   const radius = radiusFor(round.difficulty);
   const found = d <= radius;
-  const guess: Guess = { point: p, distance: d, band: found ? 'found' : bandFor(d) };
+  const guess: Guess = { point: p, distance: d, band: bandFor(d, round.difficulty) };
   const guesses = [...round.guesses, guess];
   const spent = guesses.length >= MAX_TAPS;
   const tapsLeft = state.tapsLeft - 1;

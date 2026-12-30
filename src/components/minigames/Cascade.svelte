@@ -16,7 +16,8 @@
     advance,
     windowMs,
     mergeRecord,
-    promoteAnchors,
+    anchorsFromRecord,
+    sanitizeRecord,
     resultLine,
     endBeat,
     tickBeat,
@@ -38,7 +39,9 @@
   const loadRecord = (): Record<string, number> => {
     try {
       const raw = localStorage.getItem(RECORD_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+      // sanitize: a corrupt/imported record (negative or huge counts) must
+      // not crash the mount — Array(count) on -1 threw RangeError here
+      return raw ? sanitizeRecord(JSON.parse(raw)) : {};
     } catch {
       // benign read: private mode/corrupt — empty record, no state change
       return {};
@@ -46,11 +49,10 @@
   };
 
   const savedRecord = loadRecord();
-  const flatten = (r: Record<string, number>) => Object.keys(r).flatMap((k) => Array(r[k]).fill(k));
 
   // Anchors come from the record this device already has. Computed once per mount: the record only
   // changes when a run ends, and a run just ending does not need to re-bias the run in progress.
-  const anchors: Category[] = promoteAnchors(flatten(savedRecord));
+  const anchors: Category[] = anchorsFromRecord(savedRecord);
 
   let run: CascadeState = $state(initRun());
   let seed = $state(1);

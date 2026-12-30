@@ -33,7 +33,7 @@ const firstBlock = st1.layers.flat()[0];
 ok('replay exposes a first block to pull', !!firstBlock?.id, JSON.stringify(st1.layers?.length));
 const wrongSeat = appendMove(log1, 'b', { type: 'pull', blockId: firstBlock.id, roll: 0.05, tremble: 0.1 });
 ok('pull by wrong seat -> wrong-seat', !wrongSeat.ok && wrongSeat.reason === 'wrong-seat');
-const pullA = appendMove(log1, 'a', { type: 'pull', blockId: firstBlock.id, roll: 0.05, tremble: 0.1 });
+const pullA = appendMove(log1, 'a', { type: 'pull', blockId: firstBlock.id, roll: 0.999, tremble: 0.1 });
 ok('pull by turn seat appends', pullA.ok && pullA.log[1].seq === 1, pullA.ok ? '' : pullA.reason);
 const log2 = pullA.ok ? pullA.log : [];
 const pt2 = pendingTurn(log2);
@@ -75,8 +75,8 @@ if (fallenLog) {
   const pullBad = appendMove(fallenLog, replayAsync(fallenLog).turn, { type: 'pull', blockId: 'whatever', roll: 0.1, tremble: 0.1 });
   ok('pull outside build -> wrong-phase', !pullBad.ok && pullBad.reason === 'wrong-phase', pullBad.ok ? 'unexpected ok' : pullBad.reason);
 }
-const redeal = appendMove(log2, 'b', { type: 'redeal' });
-ok('redeal appends any phase', redeal.ok === true, redeal.ok ? '' : redeal.reason);
+const redeal = appendMove(log2, 'b', { type: 'redeal', seed: 9 });
+ok('mid-build redeal is refused (it erased the run in progress)', redeal.ok === false && redeal.reason === 'wrong-phase', redeal.ok ? 'appended' : redeal.reason);
 
 // validateChain
 ok('validateChain empty -> not ok', validateChain([]).ok === false);

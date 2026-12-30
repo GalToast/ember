@@ -125,21 +125,28 @@ export function spawnBlock(state: GravityState, kind: BlockKind): Block {
 
 
 /**
- * The block directly supporting `b`: another block whose top is at b's
- * bottom (within tolerance) with real horizontal overlap. Returns the
- * support interval [min,max] of that overlap, or null.
+ * The support under `b`: every block whose top is at b's bottom (within
+ * tolerance) with real horizontal overlap. Returns the COMBINED support
+ * interval [min,max] across all of them, or null. A block bridging two
+ * pillars is stable with its centre over the gap between them — pricing
+ * support by the single largest overlap made a bridged block tip and slide
+ * off a span that was holding it on both sides.
  */
 function supportFor(state: GravityState, b: Block): { below: Block; min: number; max: number } | null {
   let best: { below: Block; min: number; max: number } | null = null;
+  let min = Infinity;
+  let max = -Infinity;
   for (const o of state.blocks) {
     if (o === b) continue;
     if (Math.abs(topOf(o) - bottomOf(b)) > 6) continue;
-    const min = Math.max(leftOf(b), leftOf(o));
-    const max = Math.min(rightOf(b), rightOf(o));
-    if (max - min < 4) continue;
-    if (!best || max - min > best.max - best.min) best = { below: o, min, max };
+    const lo = Math.max(leftOf(b), leftOf(o));
+    const hi = Math.min(rightOf(b), rightOf(o));
+    if (hi - lo < 4) continue;
+    min = Math.min(min, lo);
+    max = Math.max(max, hi);
+    if (!best || hi - lo > best.max - best.min) best = { below: o, min: lo, max: hi };
   }
-  return best;
+  return best ? { below: best.below, min, max } : null;
 }
 
 /** Perform one physics step with fixed-dt substeps. */
@@ -193,6 +200,21 @@ export function stepPhysics(state: GravityState, dt: number): void {
     //    Resolve lowest pairs first so stacks settle bottom-up.
     const ordered = [...state.blocks].sort((a, b) => b.y - a.y);
     for (const b of ordered) {
+      // Combined contact span across everything b is landing on: a bridging
+      // block touches two supports with its centre over the gap, and must
+      // not tip off the first contact it is checked against.
+      let contactMin = Infinity;
+      let contactMax = -Infinity;
+      for (const o of state.blocks) {
+        if (o === b || o.y <= b.y) continue;
+        const lo = Math.max(leftOf(b), leftOf(o));
+        const hi = Math.min(rightOf(b), rightOf(o));
+        if (hi - lo <= 2) continue;
+        const pen = bottomOf(b) - topOf(o);
+        if (pen <= 0 || pen > b.h) continue;
+        contactMin = Math.min(contactMin, lo);
+        contactMax = Math.max(contactMax, hi);
+      }
       for (const o of state.blocks) {
         if (o === b || o.y <= b.y) continue; // o must be below b
         const minX = Math.max(leftOf(b), leftOf(o));
@@ -200,7 +222,7 @@ export function stepPhysics(state: GravityState, dt: number): void {
         if (maxX - minX <= 2) continue;
         const pen = bottomOf(b) - topOf(o);
         if (pen <= 0 || pen > b.h) continue; // not touching, or already past
-        if (b.x < minX || b.x > maxX) {
+        if (b.x < contactMin || b.x > contactMax) {
           // COM beyond the contact edge: tip off the corner and fall past
           // it — never hover with velocity killed by the contact.
           const dir = b.x < minX ? -1 : 1;

@@ -65,8 +65,7 @@ export const TUNING = {
   /** hollowed-out lower structure multiplies risk by (1 + hollowFactor*hollow) */
   hollowFactor: 1.2,
   /** tremble multiplier: effectiveRisk = risk * (trembleBase + trembleScale*tremble), tremble in [0,1].
-   *  v3 (hold wager): a steady hand (0) is nearly safe (0.1x) and shaking apart (1) is 6.1x — so the
-   *  hold length is a real bet and hot blocks (which tremble faster) want shorter holds. */
+   *  (v3 values kept for reference; the live curve is TUNING_VERSIONS[current] — v5: 0.4x..2.75x.) */
   trembleBase: 0.1,
   trembleScale: 6,
   /** steady-token COOL use: reduce a block's heat by this much (min 1) */
@@ -99,7 +98,7 @@ export interface RiskTuning {
    * carries everything above it). Absent in v1-v3, which priced height. */
   bottomLoad?: number;
 }
-export const TUNING_CURRENT_VERSION = 4;
+export const TUNING_CURRENT_VERSION = 5;
 export const TUNING_VERSIONS: Record<number, RiskTuning> = {
   1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24, trembleBase: 0.4, trembleScale: 1.2 },
   2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20, trembleBase: 0.4, trembleScale: 1.2 },
@@ -110,6 +109,15 @@ export const TUNING_VERSIONS: Record<number, RiskTuning> = {
    * near zero. The bottom now carries the load — riskiest pull, most wobble —
    * and its value bonus is the compensation, not a freebie. */
   4: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.1, trembleScale: 6, bottomLoad: 3.5 },
+  /** v5 (2026-12-30): hottest-block + minimum-hold summited 98.4% of 3,000
+   * sims — heat past the value tier (7) cost almost nothing and a minimum
+   * hold was nearly risk-free (tremble multiplier ~1x), so the greediest
+   * pull was also the safest route to the points. Heat and base risk now
+   * bite, and the tremble curve is flatter (0.4x steady .. 2.75x shaking)
+   * so a long hold is a wager, not suicide. Sim (3,000 seeds, heatSpread
+   * decks): hottest+min-hold 98.4% -> 71.5% summit, heat-aware holds 83.3%
+   * at median 23 moves. */
+  5: { baseRisk: 0.026, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.4, trembleScale: 2.35, bottomLoad: 3.5 },
 };
 export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
   return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
@@ -229,8 +237,8 @@ export type PullOutcome =
  * points. On collapse the top layers scatter into the fall pile — lower
  * structure stands — and the game enters the repair beat (phase 'fallen').
  */
-/** Risk after the player's tremble input (hold wager, v3):
- *  the tremble multiplier runs from 0.1x (rock steady) to 6.1x (shaking apart) under the current tuning. */
+/** Risk after the player's tremble input (hold wager):
+ *  the multiplier runs trembleBase..trembleBase+trembleScale under the state's tuning version. */
 export function effectiveRisk(state: TowerState, block: TowerBlock, layerIdx: number, tremble: number): number {
   const t = Math.min(1, Math.max(0, tremble));
   const tp = riskTuning(state);

@@ -174,16 +174,34 @@ function bestOf(compliments: Compliment[]): Compliment | null {
  */
 const STOPWORDS = new Set(['a', 'an', 'the', 'you', 'your', 'yours', 'me', 'my', 'mine', 'i', 'am', 'are', 'is', 'so', 'very', 'really', 'just', 'that', 'this', 'it', 'in', 'on', 'of', 'to', 'and', 'when', 'with', 'for']);
 
+/**
+ * Words in a line, in any script. The old tokenizer split on [^a-z0-9'],
+ * which refused a Chinese compliment outright (zero "words") while waving
+ * "123 456 789" through as three content words. Intl.Segmenter finds word
+ * boundaries without spaces (Chinese/Japanese), and a token only counts if
+ * it contains a LETTER — numbers are not a compliment.
+ */
+export function complimentWords(text: string): string[] {
+  const lower = text.toLowerCase();
+  let tokens: string[];
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const seg = new Intl.Segmenter(undefined, { granularity: 'word' });
+    tokens = [...seg.segment(lower)].filter((s) => s.isWordLike).map((s) => s.segment);
+  } else {
+    tokens = lower.split(/[^\p{L}\p{M}']+/u).filter(Boolean);
+  }
+  return tokens.filter((w) => /\p{L}/u.test(w));
+}
+
 /** Distinct content words in a line — the words that carry the compliment. */
 export function complimentContentWords(text: string): string[] {
-  const words = text.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
-  return [...new Set(words.filter((w) => !STOPWORDS.has(w)))];
+  return [...new Set(complimentWords(text).filter((w) => !STOPWORDS.has(w)))];
 }
 
 /** Why a line would be refused, or null when it can be sent. The surface
  * shows this instead of silently erasing a refused line. */
 export function complimentRefusal(text: string): string | null {
-  const words = text.trim().toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+  const words = complimentWords(text.trim());
   if (new Set(words).size < RALLY_MIN_WORDS) return 'Three different words at least — a compliment needs a detail.';
   if (complimentContentWords(text).length < 2) return 'That is all filler — name two real things about them.';
   return null;
@@ -231,12 +249,15 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
   // line is priced as an echo: 1 point, no call bonus, whatever heat it is
   // given. Copy-pasting the same three gibberish words used to farm 3 a line,
   // and varying one token per line ('aaa bbb c1', 'aaa bbb c2', ...) farmed
-  // the same way past an exact-match check. Near-duplicate means at least two
-  // shared CONTENT words (stopwords like you/the don't count) making up at
-  // least half the smaller line's content — honest lines that merely share
-  // 'you' or a stray word still pay full. Wholly fresh wording every line is
-  // indistinguishable from honest variety; the partner's rating gates that.
-  const wordsOf = (t: string) => new Set(t.toLowerCase().split(/[^a-z0-9']+/).filter(Boolean));
+  // the same way past an exact-match check. Near-duplicate is a Jaccard
+  // overlap of at least half the COMBINED content (shared / union >= 0.5):
+  // the old overlap-coefficient test (shared >= half the SMALLER line)
+  // echo-priced honest lines that merely returned to a theme — two lines
+  // sharing 'laugh' and 'morning' among four content words each scored 1.
+  // Vary-one-token farming (2 shared of 3+3, Jaccard 0.5) still echoes.
+  // Wholly fresh wording every line is indistinguishable from honest
+  // variety; the partner's rating gates that.
+  const wordsOf = (t: string) => new Set(complimentWords(t));
   const contentOf = (t: string) => new Set(complimentContentWords(t));
   const pendingWords = wordsOf(pending.text);
   const pendingContent = contentOf(pending.text);
@@ -245,7 +266,8 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
     if (priorWords.size === pendingWords.size && [...pendingWords].every((w) => priorWords.has(w))) return true;
     const priorContent = contentOf(c.text);
     const shared = [...pendingContent].filter((w) => priorContent.has(w)).length;
-    return shared >= 2 && shared * 2 >= Math.min(pendingContent.size, priorContent.size);
+    const union = pendingContent.size + priorContent.size - shared;
+    return shared >= 2 && union > 0 && shared / union >= 0.5;
   });
   const bonus = !echo && pending.call === heat;
   const points = echo ? 1 : heat + (bonus ? 1 : 0);
@@ -258,7 +280,10 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
     ...state,
     compliments,
     score,
-    scorchingLeft: heat === 3 ? { ...state.scorchingLeft, [ratedBy]: state.scorchingLeft[ratedBy] - 1 } : state.scorchingLeft,
+    // an echo-priced line does not burn the rater's scorching token: the
+    // rater spent it in good faith on a line the pricing then flattened to
+    // 1 point — the token is for a line that actually lands scorching
+    scorchingLeft: heat === 3 && !echo ? { ...state.scorchingLeft, [ratedBy]: state.scorchingLeft[ratedBy] - 1 } : state.scorchingLeft,
     lastRating,
     pending: null,
     mode: 'write',

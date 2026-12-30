@@ -101,6 +101,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/stack.test.mjs'],
   [...STRIP, 'tests/trade.test.mjs'],
   [...STRIP, 'tests/compliment-rally.test.mjs'],
+  [...STRIP, 'tests/fix200-lane-e.test.mjs'],
   ['tests/near-dupe-gate.test.mjs'],
   ['tests/tower-room-replay.test.mjs'],
   [...STRIP, 'tests/tower-async.test.mjs'],

@@ -136,7 +136,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = { ...r, phase: 'copy' };
   r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
   check('a bad copy reveals and scores 0', r.phase === 'judge' && r.score === 0, r.score);
-  check('the best score is remembered', r.best === 0);
+  check('best is the judged band, not the machine score (unjudged = null)', r.best === null);
 }
 
 // ---- the judge phase -------------------------------------------------------------------
@@ -170,8 +170,9 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = submitDraw(r, line());
   r = { ...r, phase: 'copy' };
   r = submitCopy(r, betterCopy);
-  // after second judge, best should be the better band value
-  check('best remembers the better band value', r.best !== null);
+  r = judgeCopy(r, 'you read my hand');
+  // best is the better JUDGED band value, set at judge time
+  check('best remembers the better band value', r.best === 1, r.best);
 }
 
 // ---- the retry, once only -------------------------------------------------------------
@@ -184,9 +185,9 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = retry(r);
   check('one retry returns to draw with A erased (no tracing the revealed line)', r.phase === 'draw' && r.a === null && r.b === null && r.attempt === 1);
   const better = { ...submitDraw(r, line()), phase: 'copy' };
-  const r2 = submitCopy(better, line());
-  check('the retry keeps the better of the two', r2.best === 1, { first, best: r2.best });
-  check('a second retry is refused', retry({ ...r2, attempt: 1 }).phase === 'judge');
+  const r2 = judgeCopy(submitCopy(better, line()), 'you read my hand');
+  check('the retry keeps the better of the two judged bands', r2.best === 1, { first, best: r2.best });
+  check('a second retry is refused', retry({ ...r2, attempt: 1 }).phase === 'reveal');
 }
 
 // ---- points are clamped and thinned ----------------------------------------------------

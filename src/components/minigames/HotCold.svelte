@@ -17,7 +17,6 @@
     distance,
     score,
     closingLine,
-    FOUND_RADIUS,
     MAX_TAPS,
     ROUNDS,
     type GameState,
@@ -143,7 +142,7 @@
     </div>
   {:else if g.phase === 'seek'}
     <p class="who mg-who">{seekerName} searches</p>
-    <p class="band" data-testid="hot-cold-band" data-heat={last ? heatFor(last.distance) : 0}>
+    <p class="band" data-testid="hot-cold-band" data-heat={last ? heatFor(last.distance, round?.difficulty) : 0}>
       {last ? last.band : 'tap anywhere to start'}
       {#if g.lastDelta && g.lastDelta !== 'first'}
         <em class="delta" class:good={g.lastDelta === 'closer' || g.lastDelta === 'found'} data-testid="hot-cold-delta">{g.lastDelta}</em>
@@ -153,7 +152,7 @@
     <div class="field" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search, or press enter to search the middle">
       {#each round?.guesses ?? [] as guess, i}
         <span
-          class="guess heat-{heatFor(guess.distance)}"
+          class="guess heat-{heatFor(guess.distance, round?.difficulty)}"
           style="left:{guess.point.x * 100}%; top:{guess.point.y * 100}%"
           data-testid="hot-cold-guess-{i}"
           data-band={guess.band}
@@ -161,8 +160,8 @@
       {/each}
       {#if last}
         <span
-          class="glow heat-{heatFor(last.distance)}"
-          style="left:{last.point.x * 100}%; top:{last.point.y * 100}%; --r:{12 + heatFor(last.distance) * 9}px"
+          class="glow heat-{heatFor(last.distance, round?.difficulty)}"
+          style="left:{last.point.x * 100}%; top:{last.point.y * 100}%; --r:{12 + heatFor(last.distance, round?.difficulty) * 9}px"
         ></span>
       {/if}
     </div>
@@ -178,12 +177,12 @@
       <span class="hidden-mark" data-testid="hot-cold-hidden" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%"></span>
       {#each round.guesses as guess, i}
         <span
-          class="guess heat-{heatFor(guess.distance)}"
+          class="guess heat-{heatFor(guess.distance, round?.difficulty)}"
           style="left:{guess.point.x * 100}%; top:{guess.point.y * 100}%"
           data-testid="hot-cold-guess-{i}"
         ></span>
       {/each}
-      <span class="catch" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%; width:{FOUND_RADIUS * 200}%"></span>
+      <span class="catch" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%; width:{radiusFor(round?.difficulty) * 200}%"></span>
     </div>
     <button class="primary mg-primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}

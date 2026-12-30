@@ -93,6 +93,19 @@ const pull = (blockId, roll, tremble) => ({ type: 'pull', blockId, roll, tremble
   log = appendMove(log, 'b', { type: 'pause' }).log;
   ok('pause by either seat accepted', replayAsync(log).phase === 'repair');
   log = appendMove(log, 'a', { type: 'resume' }).log;
+  const midRedeal = appendMove(log, 'a', { type: 'redeal', seed: seed + 1 });
+  ok('mid-build redeal refused', midRedeal.ok === false && midRedeal.reason === 'wrong-phase');
+  // play to a terminal phase with safe rolls, then the redeal is legal
+  for (let i = 0; i < 40; i++) {
+    const cur = replayAsync(log);
+    if (cur.phase === 'summit' || cur.phase === 'exhausted') break;
+    if (cur.phase === 'fallen' || cur.phase === 'repair') { log = appendMove(log, 'a', { type: 'resume' }).log; continue; }
+    const legal = cur.layers.slice(0, -1).flat()[0];
+    const r = appendMove(log, cur.turn, { type: 'pull', blockId: legal.id, roll: 0.999, tremble: 0, charge: 2.5 });
+    if (!r.ok) break;
+    log = r.log;
+  }
+  ok('run reached a terminal phase', ['summit', 'exhausted'].includes(replayAsync(log).phase), replayAsync(log).phase);
   log = appendMove(log, 'a', { type: 'redeal', seed: seed + 1 }).log;
   const st = replayAsync(log);
   ok('redeal resets placements, chain intact', st.placements === 0 && validateChain(log).ok === true);

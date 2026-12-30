@@ -1042,10 +1042,38 @@ const TENSE: Array<[string, string]> = [
   ['family', 'play'],
 ];
 
-export function dealObjectives(seed = 0): { a: Objective; b: Objective } {
-  const pair = TENSE[Math.abs(seed) % TENSE.length];
+export function dealObjectives(seed = 0, carry: Category[] = []): { a: Objective; b: Objective } {
+  const pair = TENSE[Math.abs(Math.floor(seed)) % TENSE.length];
   const find = (id: string) => OBJECTIVES.find((o) => o.id === id)!;
-  return { a: find(pair[0]), b: find(pair[1]) };
+  // FEASIBILITY: an align objective needs its category to actually be dealt
+  // at least `min` times this life. The deterministic deal left family/home/
+  // play short on 30/35/40% of seeds (0-6999) — a secret objective that was
+  // impossible before the first chapter, through no choice of the pair. An
+  // infeasible align objective is swapped for a resource objective not
+  // already in the pair; the tense pairing and the feasible aligns stand.
+  const dealt = new Map<Category, number>();
+  for (let ch = 0; ch < AGES.length; ch++) {
+    const cat = eventFor(ch, seed, carry).category;
+    dealt.set(cat, (dealt.get(cat) ?? 0) + 1);
+  }
+  const feasible = (o: Objective) => o.kind !== 'align' || !o.category || (dealt.get(o.category) ?? 0) >= o.min;
+  const used = new Set<string>();
+  const resolve = (id: string): Objective => {
+    const o = find(id);
+    if (feasible(o) && !used.has(o.id)) {
+      used.add(o.id);
+      return o;
+    }
+    for (const fallbackId of ['warmth', 'savings', 'rest', 'calm']) {
+      if (!used.has(fallbackId)) {
+        used.add(fallbackId);
+        return find(fallbackId);
+      }
+    }
+    used.add(o.id);
+    return o;
+  };
+  return { a: resolve(pair[0]), b: resolve(pair[1]) };
 }
 
 export function objectiveMet(o: Objective, res: Record<Resource, number>, decisions: Decision[]): boolean {
@@ -1186,7 +1214,9 @@ export function eventFor(chapter: number, seed = 0, carry: Category[] = []): Lif
 
 export function beginLife(seed = 0, carry: Carry = {}): LifeState {
   const carriedIn = carriedCategories(carry);
-  const base = { ...initLife(seed), carriedIn };
+  // objectives are dealt against the carry-weighted deal this life will
+  // actually see, so the feasibility swap above prices the real deck
+  const base = { ...initLife(seed), carriedIn, objectives: dealObjectives(seed, carriedIn) };
   return { ...base, phase: 'decide', current: eventForState(base, seed) };
 }
 
@@ -1263,17 +1293,17 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
     // closeness — no closeness bonus, and friction rises instead of falling.
     // Always-first and blind alternation both used to end together on
     // effectively every seed: a life nobody actually chose. The window is the
-    // current run of aligned chapters; a split or silence breaks it, and a
-    // cycle must confirm itself (period 1 at once, periods 2-4 after three
-    // matching steps — a life is long, so a cycle must really establish
-    // itself) before it is priced, so varied reads keep paying. Simulated:
-    // blind alternation ends together 11/300 seeds (was 227/300), while a
-    // content-reading policy is unchanged (227 together, 0 apart).
+    // every aligned chapter this life, NOT just the current run: a split or
+    // silence used to break the window, so alternating aligned sides with a
+    // split inserted every second/third chapter reset the detector forever
+    // and a blind metronome ended apart 0/300 seeds (together/story-end at
+    // the same ceiling as reading the content). A cycle must confirm itself
+    // (period 1 at once, periods 2-4 after three matching steps — a life is
+    // long, so a cycle must really establish itself) before it is priced,
+    // so varied reads keep paying.
     const alignedSides: Array<0 | 1> = [];
-    for (let i = state.decisions.length - 1; i >= 0; i--) {
-      const d = state.decisions[i];
-      if (d.outcome !== 'aligned' || d.a === null) break;
-      alignedSides.unshift(d.a);
+    for (const d of state.decisions) {
+      if (d.outcome === 'aligned' && d.a !== null) alignedSides.push(d.a);
     }
     const seq = [...alignedSides, a];
     let habit = false;
