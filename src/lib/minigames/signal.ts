@@ -150,25 +150,34 @@ export function beginSignal(state: SignalState, seed = 0): SignalState {
 
 export function setDial(state: SignalState, dial: Dial, value: number): SignalState {
   if (state.phase !== 'psychic' && state.phase !== 'guess') return state;
+  // A dial the guesser was TOLD is evidence, not an input: it is fixed at the psychic's
+  // value and cannot be moved, so the reveal can never show a "read" nobody made.
+  if (state.phase === 'guess' && hintsForRound(state.roundIndex).includes(dial)) return state;
   return { ...state, draft: { ...state.draft, [dial]: clamp(dial, value) } };
 }
 
-/** The psychic commits their meaning. */
+/** The psychic commits their meaning. The draft is wiped: the meaning now lives only
+ *  in the round, so no surface (or resumed save) can show it during the handover. */
 export function commitPsychic(state: SignalState): SignalState {
   if (state.phase !== 'psychic') return state;
   const rounds = state.rounds.slice();
   rounds[state.roundIndex] = { ...rounds[state.roundIndex], target: state.draft };
-  return { ...state, phase: 'veil', rounds };
+  return { ...state, phase: 'veil', rounds, draft: neutralReadings() };
 }
 
 export function passVeil(state: SignalState): SignalState {
   if (state.phase !== 'veil') return state;
-  return { ...state, phase: 'guess', draft: neutralReadings() };
+  // The guesser starts from neutral on the dials they must read, with the told dials
+  // pre-filled at the psychic's values — the only part of the meaning they may see.
+  const draft = neutralReadings();
+  const target = currentRound(state).target;
+  if (target) for (const d of hintsForRound(state.roundIndex)) draft[d] = target[d];
+  return { ...state, phase: 'guess', draft };
 }
 
 /**
  * The guesser commits. Scoring counts ONLY the dials they were not told: copying a hint is not reading a person.
- * The told dials are pre-filled into their draft by the surface, so a perfect run is possible but not free.
+ * The told dials were pre-filled into their draft by passVeil, so the recorded guess is honest on every dial.
  */
 export function commitGuess(state: SignalState): SignalState {
   if (state.phase !== 'guess') return state;
@@ -182,7 +191,7 @@ export function commitGuess(state: SignalState): SignalState {
   }
   const rounds = state.rounds.slice();
   rounds[i] = { ...round, guess: state.draft, score: scored };
-  return { ...state, phase: 'reveal', rounds };
+  return { ...state, phase: 'reveal', rounds, draft: neutralReadings() };
 }
 
 export function nextRound(state: SignalState, seed = 0): SignalState {

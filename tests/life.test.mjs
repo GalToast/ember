@@ -6,6 +6,8 @@ import {
   initLife,
   beginLife,
   tapLife,
+  chooserFor,
+  firstChooser,
   resolveChapter,
   nextChapter,
   eventFor,
@@ -42,8 +44,11 @@ const playOut = (seed, policy) => {
     if (s.phase === 'decide') {
       if (policy === 'silent') s = resolveChapter(s, seed);
       else {
-        s = tapLife(s, 'a', 0);
-        s = tapLife(s, 'b', policy === 'split' ? 1 : 0);
+        // private picks in due order: first chooser alternates by chapter
+        const first = chooserFor(s);
+        const second = first === 'a' ? 'b' : 'a';
+        s = tapLife(s, first, 0);
+        s = tapLife(s, second, policy === 'split' ? 1 : 0);
         s = resolveChapter(s, seed);
       }
     } else s = nextChapter(s, seed);
@@ -109,6 +114,25 @@ check('every event offers exactly two options', EVENTS.every((e) => e.options.le
   check('a second tap from the same player is ignored', s.taps.a === 0);
   s = tapLife(s, 'b', 1);
   check('the partner still gets their own choice', s.taps.b === 1);
+}
+
+// ---- concealment: sequential private picks, first chooser alternates ----------------------
+{
+  let s = beginLife(7);
+  check('chapter one opens with player one choosing', firstChooser(0) === 'a' && chooserFor(s) === 'a');
+  check('the second chooser cannot jump the queue', tapLife(s, 'b', 1).taps.b === null);
+  s = tapLife(s, 'a', 0);
+  check('after the first pick the turn passes, pick locked', chooserFor(s) === 'b' && tapLife(s, 'a', 1).taps.a === 0);
+  check('one locked-in pick cannot be resolved around', resolveChapter(s, 7).phase === 'decide');
+  s = tapLife(s, 'b', 1);
+  check('both in means nobody is due', chooserFor(s) === null);
+  s = resolveChapter(s, 7);
+  check('the chapter closes once both are in', s.phase === 'chapter' || s.phase === 'end', s.phase);
+  if (s.phase === 'chapter') {
+    s = nextChapter(s, 7);
+    check('the first chooser alternates next chapter', firstChooser(s.chapter) === 'b' && chooserFor(s) === 'b');
+    check('and player one cannot jump that queue either', tapLife(s, 'a', 0).taps.a === null);
+  }
 }
 
 // ---- resources never leave 0..10 -----------------------------------------------------------

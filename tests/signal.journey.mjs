@@ -45,6 +45,9 @@ await setDial('closeness', 4);
 await page.getByTestId('signal-commit-psychic').click();
 check('committing a meaning hands over behind a veil', (await page.getByTestId('signal').getAttribute('data-phase')) === 'veil');
 check('the veil shows no dials', (await page.locator('[data-testid^="signal-dial-"]').count()) === 0);
+const savedDraft = await page.evaluate(() => JSON.parse(localStorage.getItem('ember:signal:run') || '{}')?.g?.draft);
+check('the saved draft behind the veil is neutral, not the meaning',
+  savedDraft && savedDraft.heat === 6 && savedDraft.pace === 3 && savedDraft.closeness === 3, savedDraft);
 
 await page.getByTestId('signal-pass').click();
 check('the guesser takes over', (await page.getByTestId('signal').getAttribute('data-phase')) === 'guess');
@@ -56,6 +59,7 @@ check('the guesser is shown which dials were given', /you/.test(evidence) && evi
 const givens = await page.locator('[data-testid^="signal-given-"]').count();
 const sliders = await page.locator('[data-testid^="signal-dial-"] input[type="range"]').count();
 check('two dials are given and one must be read', givens === 2 && sliders === 1, { givens, sliders });
+check('the given dials show the psychic values', /heat\s*8/.test(evidence) && /pace\s*2/.test(evidence), evidence);
 
 // read it wrong on purpose, then commit
 const hiddenDial = await page.locator('[data-testid^="signal-dial-"] .name').first().textContent();
@@ -63,6 +67,9 @@ await page.locator('[data-testid^="signal-dial-"] input[type="range"]').first().
 await page.getByTestId('signal-commit-guess').click();
 check('committing the reading reveals', (await page.getByTestId('signal').getAttribute('data-phase')) === 'reveal');
 check('the reveal shows meant · read per dial', (await page.locator('[data-testid^="signal-pair-"]').count()) === 3);
+check('told dials reveal as meant · same, not a neutral nobody read',
+  ((await page.getByTestId('signal-pair-heat').textContent()) || '').includes('8 · 8')
+  && ((await page.getByTestId('signal-pair-pace').textContent()) || '').includes('2 · 2'));
 check('the given dials are marked as shown, not scored', /shown/.test((await page.getByTestId('signal-reveal').textContent()) || ''));
 check('no point fractions anywhere in the reveal', !/\d\s*\/\s*3/.test((await page.getByTestId('signal-reveal').textContent()) || ''));
 check('the reveal names the widest gap', /widest gap was/.test((await page.getByTestId('signal-gap').textContent()) || ''), await page.getByTestId('signal-gap').textContent());

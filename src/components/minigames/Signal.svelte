@@ -12,6 +12,7 @@
     setDial,
     commitPsychic,
     passVeil,
+    neutralReadings,
     commitGuess,
     nextRound,
     psychicFor,
@@ -47,7 +48,15 @@
       const v = JSON.parse(raw) as { seed?: number; g?: SignalState };
       if (typeof v?.seed !== 'number' || !v.g) return null;
       if (v.g.phase === 'end' || v.g.phase === 'intro') return null;
-      return { seed: v.seed, g: v.g };
+      // A resumed run re-enters behind the veil, never mid-secret: whoever reopens the
+      // game may not be whoever set the dials. A guess in progress is discarded back to
+      // the handover; an uncommitted meaning is wiped rather than shown to a new holder.
+      const g = v.g.phase === 'guess'
+        ? { ...v.g, phase: 'veil' as const, draft: neutralReadings() }
+        : v.g.phase === 'psychic'
+          ? { ...v.g, draft: neutralReadings() }
+          : v.g;
+      return { seed: v.seed, g };
     } catch {
       return null; // private mode / corrupt - fresh run, no state change
     }
@@ -138,7 +147,7 @@
   {:else if g.phase === 'psychic'}
     <p class="who" data-testid="signal-who">{nameOf(psychic)} means</p>
     <p class="prompt" data-testid="signal-prompt">{currentPrompt(g)}</p>
-    <p class="hint">Set what this means to YOU. Nobody sees your dials until you hand over.</p>
+    <p class="hint">Set what this means to YOU. Only the shown dials are handed over — the rest stay hidden until the reveal.</p>
     <div class="dials">
       {#each DIAL_ORDER as dial}
         <label class="dial" data-testid="signal-dial-{dial}">

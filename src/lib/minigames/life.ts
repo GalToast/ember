@@ -1190,9 +1190,32 @@ export function beginLife(seed = 0, carry: Carry = {}): LifeState {
   return { ...base, phase: 'decide', current: eventForState(base, seed) };
 }
 
-export function tapLife(state: LifeState, player: 'a' | 'b', option: 0 | 1): LifeState {
+export type LifePlayer = 'a' | 'b';
+
+/**
+ * Who chooses first this chapter. It alternates, so neither partner is permanently the
+ * anchor the other reacts to — and, with the surface veiling between picks, neither
+ * choice is visible until both are locked in. Aligned/split data is only honest if the
+ * second chooser could not see (and copy, or deliberately oppose) the first pick.
+ */
+export function firstChooser(chapter: number): LifePlayer {
+  return chapter % 2 === 0 ? 'a' : 'b';
+}
+
+/** Whose private pick is due now, or null once both are in. */
+export function chooserFor(state: LifeState): LifePlayer | null {
+  const first = firstChooser(state.chapter);
+  const second: LifePlayer = first === 'a' ? 'b' : 'a';
+  if (state.taps[first] === null) return first;
+  if (state.taps[second] === null) return second;
+  return null;
+}
+
+export function tapLife(state: LifeState, player: LifePlayer, option: 0 | 1): LifeState {
   if (state.phase !== 'decide' || !state.current) return state;
-  if (state.taps[player] !== null) return state;
+  // Sequential and private: only the due chooser may tap, once. The other partner's
+  // hand is not merely hidden by the surface — the reducer refuses their tap outright.
+  if (chooserFor(state) !== player) return state;
   return { ...state, taps: { ...state.taps, [player]: option } };
 }
 
@@ -1205,6 +1228,9 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'decide' || !state.current) return state;
   const ev = state.current;
   const { a, b } = state.taps;
+  // A chapter closes on both choices, or on neither (silence). One locked-in pick
+  // must never be resolved around — that would reveal it while discarding it.
+  if ((a === null) !== (b === null)) return state;
   const res = { ...state.resources };
   // ENTROPY: closeness drifts down by one every chapter. Relationships are maintenance, not a ratchet —
   // without this, agreeing twice pins closeness at 10 for the rest of the life and stops meaning anything.

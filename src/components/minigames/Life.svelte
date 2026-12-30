@@ -2,19 +2,23 @@
   // A Life — one shared life, decided twice per chapter.
   import CoachLine from './CoachLine.svelte';
   //
-  // The screen order IS the mechanic: each partner reads their own secret objective behind a veil, then the
-  // chapters alternate between a private choice and a public consequence. Nothing on this surface shows the
-  // other player's objective until the very end, which is the point of the game.
+  // The screen order IS the mechanic: each partner reads their own secret objective behind a veil, then
+  // each chapter is two PRIVATE choices — one hand on screen at a time, a pass veil between them, who
+  // goes first alternating by chapter — revealed together only once both are locked in. A pick the
+  // second chooser can see is a pick they can copy or oppose, and the aligned/split record would lie.
   import {
     beginLife,
     initLife,
     tapLife,
+    chooserFor,
+    firstChooser,
     resolveChapter,
     nextChapter,
     profileOf,
     carryFrom,
     mergeCarry,
     carryLine,
+    type LifePlayer,
     type LifeState,
   } from '../../lib/minigames/life';
   import EmberThread from '../EmberThread.svelte';
@@ -77,6 +81,7 @@
   const newLife = () => {
     seed = Math.floor(Math.random() * 1e6);
     veil = 'a';
+    choiceVeil = false;
     endedSeed = -1;
     // The carry saved at the end of the last life must apply HERE too - beginLife(seed) alone
     // ignored it until a reload, which silently disabled the between-lives feature (2026-12-22).
@@ -85,19 +90,42 @@
 
   const bothIn = $derived(life.taps.a !== null && life.taps.b !== null);
   const profile = $derived(life.phase === 'end' ? profileOf(life) : null);
+  // Between the two private picks the chapter itself leaves the DOM — event, options,
+  // and the locked-in pick — until the second chooser confirms they hold the phone.
+  let choiceVeil = $state(false);
+  const chooser = $derived(chooserFor(life));
+  const first = $derived(firstChooser(life.chapter));
+  const nameOf = (who: LifePlayer) => (who === 'a' ? names.a || 'Player one' : names.b || 'Player two');
 
-  const tap = (who: 'a' | 'b', opt: 0 | 1) => {
+  const tap = (who: LifePlayer, opt: 0 | 1) => {
+    const wasFirst = who === first && life.taps[who] === null;
     life = tapLife(life, who, opt);
+    if (wasFirst && life.taps[who] !== null) choiceVeil = true;
   };
   const closeChapter = () => {
     life = resolveChapter(life, seed);
   };
   const advance = () => {
+    choiceVeil = false;
     life = nextChapter(life, seed);
   };
+
+  // Focus follows the handover, so the next chooser never hunts (or tabs back into
+  // a control that would show them the first pick).
+  let root: HTMLElement | undefined;
+  let lastStage = '';
+  $effect(() => {
+    const stage = `${life.phase}:${life.chapter}:${choiceVeil ? 'veil' : bothIn ? 'both' : (chooser ?? '')}`;
+    if (stage === lastStage) return;
+    const firstRender = lastStage === '';
+    lastStage = stage;
+    if (firstRender || life.phase !== 'decide') return;
+    const sel = choiceVeil ? '[data-testid="life-pass-choice"]' : bothIn ? '[data-testid="life-close-chapter"]' : '.opt';
+    root?.querySelector<HTMLElement>(sel)?.focus();
+  });
 </script>
 
-<div class="life" data-testid="life" data-phase={life.phase} data-veil={veil}>
+<div class="life" data-testid="life" data-phase={life.phase} data-veil={veil} bind:this={root}>
   <header class="top mg-top">
     <button class="exit mg-exit" type="button" data-testid="life-exit" onclick={onclose}>Back</button>
     <div class="age" data-testid="life-age">
@@ -140,6 +168,15 @@
         }}
       >{veil === 'a' ? `Hide it, pass to ${names.b || 'player two'}` : 'Begin the life'}</button>
     </div>
+  {:else if life.phase === 'decide' && life.current && choiceVeil && chooser}
+    <div class="veil" data-testid="life-choice-veil">
+      <p class="who">{nameOf(first)} has chosen</p>
+      <p class="obj">Locked in, and hidden.</p>
+      <p class="hint">Pass the phone to {nameOf(chooser)}. Neither choice is shown until both are in.</p>
+      <button class="primary" type="button" data-testid="life-pass-choice" onclick={() => (choiceVeil = false)}>
+        I am {nameOf(chooser)} — show the chapter
+      </button>
+    </div>
   {:else if life.phase === 'decide' && life.current}
     <div class="decide">
     <p class="chapter-eye">{life.chapter + 1} of 14</p>
@@ -148,27 +185,42 @@
       <p class="forced" data-testid="life-forced">This chapter was not a choice — you ran out.</p>
     {/if}
 
-    <div class="hands">
-      {#each ['a', 'b'] as const as who}
-        <section class="hand" data-testid="life-hand-{who}" aria-label={who === 'a' ? (names.a || 'player one') : (names.b || 'player two')}>
-          <span class="who">{who === 'a' ? 'You' : 'Them'}</span>
-          {#each [0, 1] as opt}
-            <button
-              class="opt"
-              class:picked={life.taps[who] === opt}
-              aria-pressed={life.taps[who] === opt}
-              type="button"
-              data-testid="life-{who}-{opt}"
-              onclick={() => tap(who, opt as 0 | 1)}
-            >{life.current?.options[opt].label}</button>
-          {/each}
-        </section>
-      {/each}
-    </div>
-
-    <button class="primary wide" type="button" data-testid="life-close-chapter" disabled={!bothIn} onclick={closeChapter}>
-      {bothIn ? 'Close the chapter' : 'Both of you choose'}
-    </button>
+    {#if bothIn}
+      <p class="hint center" data-testid="life-both-in">Both choices are in — here they are, together.</p>
+      <div class="hands">
+        {#each ['a', 'b'] as const as who}
+          <section class="hand" data-testid="life-hand-{who}" aria-label={nameOf(who)}>
+            <span class="who">{nameOf(who)}</span>
+            {#each [0, 1] as opt}
+              <button
+                class="opt"
+                class:picked={life.taps[who] === opt}
+                aria-pressed={life.taps[who] === opt}
+                type="button"
+                disabled
+                data-testid="life-{who}-{opt}"
+              >{life.current?.options[opt].label}</button>
+            {/each}
+          </section>
+        {/each}
+      </div>
+      <button class="primary wide" type="button" data-testid="life-close-chapter" onclick={closeChapter}>
+        Close the chapter
+      </button>
+    {:else if chooser}
+      <section class="hand" data-testid="life-hand-{chooser}" aria-label={nameOf(chooser)}>
+        <span class="who" data-testid="life-chooser">{nameOf(chooser)} — choose privately</span>
+        {#each [0, 1] as opt}
+          <button
+            class="opt"
+            type="button"
+            data-testid="life-{chooser}-{opt}"
+            onclick={() => tap(chooser, opt as 0 | 1)}
+          >{life.current?.options[opt].label}</button>
+        {/each}
+      </section>
+      <p class="hint center">Your partner does not see this until both choices are in.</p>
+    {/if}
     </div>
   {:else if life.phase === 'chapter'}
     <div class="outcome" data-testid="life-outcome">
@@ -221,11 +273,11 @@
   .hands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .hand { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
   .hand .who { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); text-align: center; }
+  .hint.center { text-align: center; align-self: center; }
   .opt { min-height: 64px; border-radius: 12px; border: 1px solid var(--edge-strong); background: rgba(255,255,255,0.04); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.25; padding: 10px; cursor: pointer; }
   .opt.picked { border-color: var(--ember); background: rgba(255,107,53,0.16); }
 
   .primary { min-height: 52px; padding: 0 18px; border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .primary:disabled { opacity: 0.45; cursor: default; }
   .primary.wide { width: 100%; }
 
   .record { display: flex; flex-direction: column; gap: 8px; }

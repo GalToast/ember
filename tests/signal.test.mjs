@@ -75,10 +75,15 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   const meaning = { ...s.draft };
   s = commitPsychic(s);
   check('the psychic commits a MEANING and hands over', s.phase === 'veil' && JSON.stringify(s.rounds[0].target) === JSON.stringify(meaning));
+  check('committing wipes the draft — the meaning is not sitting in plain state during the handover',
+    JSON.stringify(s.draft) === JSON.stringify(neutralReadings()), s.draft);
 
   s = passVeil(s);
-  check('the guesser gets a fresh draft', s.phase === 'guess' && JSON.stringify(s.draft) === JSON.stringify(neutralReadings()));
+  check('the guesser starts neutral on the dials they must read', s.phase === 'guess' && hiddenForRound(0).every((d) => s.draft[d] === neutralReadings()[d]), s.draft);
+  check('the told dials arrive pre-filled at the psychic values', hintsForRound(0).every((d) => s.draft[d] === meaning[d]), s.draft);
   check('the guesser cannot see the meaning until they commit', s.rounds[0].guess === null);
+  const told = hintsForRound(0)[0];
+  check('a told dial cannot be moved by the guesser', setDial(s, told, 1).draft[told] === meaning[told]);
 }
 
 // ---- scoring counts only the hidden dials ------------------------------------------------------
@@ -89,11 +94,11 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   s = setDial(s, 'closeness', 4);
   s = commitPsychic(s);
   s = passVeil(s);
-  // the guesser copies the told dials exactly and misses the hidden one by one
-  const hints = hintsForRound(0);
-  for (const d of hints) s = setDial(s, d, s.rounds[0].target[d]);
+  // the told dials are already exact in the draft; the guesser misses the hidden one by one
   s = setDial(s, 'closeness', s.rounds[0].target.closeness - 1);
   s = commitGuess(s);
+  check('the recorded guess is honest on the told dials too', hintsForRound(0).every((d) => s.rounds[0].guess[d] === s.rounds[0].target[d]), s.rounds[0].guess);
+  check('committing the guess wipes the draft again', JSON.stringify(s.draft) === JSON.stringify(neutralReadings()), s.draft);
   check('the reveal scores only the hidden dials', Object.keys(s.rounds[0].score).join() === hiddenForRound(0).join(), Object.keys(s.rounds[0].score));
   check('a one-step miss scores 2, not 3', s.rounds[0].score[hiddenForRound(0)[0]] === 2, s.rounds[0].score);
   check('copying a hint earns nothing', !('heat' in s.rounds[0].score) && !('pace' in s.rounds[0].score));
@@ -118,7 +123,6 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
       s = commitPsychic(s);
     } else if (s.phase === 'veil') s = passVeil(s);
     else if (s.phase === 'guess') {
-      for (const d of hintsForRound(s.roundIndex)) s = setDial(s, d, s.rounds[s.roundIndex].target[d]);
       for (const d of hiddenForRound(s.roundIndex)) s = setDial(s, d, s.rounds[s.roundIndex].target[d]);
       s = commitGuess(s);
     } else if (s.phase === 'reveal') s = nextRound(s, 7);
