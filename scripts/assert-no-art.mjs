@@ -15,8 +15,9 @@
  *             or tracked art-local/ files. Deploy MUST fail.
  */
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative, resolve } from 'node:path';
 import { computePwaArtAllowlist } from './pwa-art-allowlist.mjs';
 
 // Matcher constants retained from the original art-free gate (source-pinned by
@@ -109,15 +110,46 @@ if (existsSync(artDir)) {
   }
 }
 
+// Whole-dist walk (the bypass this closes: nested dirs, .png, renamed files,
+// and non-art paths all passed when only top-level dist/art/*.webp and
+// pattern-matched dist/assets names were checked). Every image anywhere in
+// dist must be byte-identical to a vetted source image under public/ or src/
+// (vite copies both verbatim), and card-art-shaped names are only legal as
+// allow-listed top-level dist/art/<id>.webp. A renamed explicit frame fails
+// the hash check; a nested/renamed-path frame fails the shape check.
 if (existsSync(distDir)) {
-  const assetsDir = resolve(distDir, 'assets');
-  if (existsSync(assetsDir)) {
-    const leaked = readdirSync(assetsDir).filter((f) => IMAGE.test(f) && STAGED.test(`assets/${f}`));
-    for (const f of leaked) fail(`BANNED art asset in dist/assets: ${f}`);
-  }
+  const vettedHashes = new Set();
+  const hashWalk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) hashWalk(p);
+      else if (IMAGE.test(name) || /\.svg$/i.test(name)) {
+        vettedHashes.add(createHash('sha256').update(readFileSync(p)).digest('hex'));
+      }
+    }
+  };
+  hashWalk(resolve(process.cwd(), 'public'));
+  hashWalk(resolve(process.cwd(), 'src'));
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) { walk(p); continue; }
+      const rel = relative(distDir, p).replaceAll('\\', '/');
+      if (!IMAGE.test(name) && !/\.svg$/i.test(name)) continue;
+      const inArtTop = /^art\/[^/]+\.webp$/.test(rel);
+      if (STAGED.test(rel) || COMFY.test(rel)) {
+        const id = name.replace(/\.[^.]+$/, '');
+        if (!(inArtTop && allowed.has(id))) fail(`BANNED art-shaped image in dist: ${rel}`);
+      }
+      if (rel.startsWith('art/') && !inArtTop) fail(`unexpected file under dist/art (nested or non-webp): ${rel}`);
+      const h = createHash('sha256').update(readFileSync(p)).digest('hex');
+      if (!vettedHashes.has(h)) fail(`unvetted image in dist (not byte-identical to any public/ or src/ image): ${rel}`);
+    }
+  };
+  walk(distDir);
 }
 void KEEPER_SHAPE;
-void COMFY;
 
 if (fails.length) {
   console.error(`FAIL: explicit-art sideload-only gate — ${fails.length} violation(s):`);

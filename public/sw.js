@@ -24,9 +24,14 @@ async function pruneAssets(cacheName) {
   // PWA keeper art (279 committed non-explicit frames in /art/, ~3.65MB) is bounded by the
   // allow-list itself; exempt it from the 60-hashed-asset prune so offline nights keep their
   // card art instead of reverting to posters after a few card advances.
+  const boot = new Set(BUILD_ASSETS.map((f) => `/${f}`));
   const assets = keys.filter((req) => {
     const path = new URL(req.url).pathname;
-    return !SHELL_PATHS.test(path) && !/\/art\//.test(path);
+    // Entry JS/CSS are precached FIRST (oldest insertion order), so plain
+    // oldest-first eviction deleted the boot bundle before anything lazy —
+    // offline reload went blank after 60 assets. Boot assets, shell and
+    // /art/ (incl. manifest.json) are exempt; only lazy chunks prune.
+    return !SHELL_PATHS.test(path) && !/\/art\//.test(path) && ![...boot].some((b) => path.endsWith(b));
   });
   const excess = assets.length - MAX_ASSETS;
   for (let i = 0; i < excess; i++) await cache.delete(assets[i]);
@@ -44,6 +49,12 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await c.addAll(SHELL).catch(() => {});
+    // Art manifest: without it cached offline, art.pwa loadManifest needs
+    // the network and NO card art resolves offline, even for cached frames.
+    try {
+      const m = await fetch('./art/manifest.json', { cache: 'reload' });
+      if (m.ok) await c.put('./art/manifest.json', m.clone());
+    } catch { /* best-effort */ }
     const scope = self.registration.scope;
     await Promise.all(
       BUILD_ASSETS.map(async (f) => {
@@ -64,7 +75,9 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Only OUR caches: this origin is shared (galtoast.github.io hosts
+      // other apps); deleting every non-matching cache wiped theirs.
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('ember-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => pruneAssets(CACHE))
       .then(() => self.clients.claim()),
   );
@@ -79,7 +92,7 @@ self.addEventListener('fetch', (e) => {
       fetch(e.request)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          e.waitUntil(caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {}));
           return res;
         })
         .catch(() => caches.match('./index.html', { ignoreVary: true })),
@@ -102,6 +115,7 @@ self.addEventListener('fetch', (e) => {
     sameOrigin &&
     !url.search &&
     (SHELL_PATHS.test(url.pathname) ||
+      /\/art\/manifest\.json$/.test(url.pathname) ||
       /^\/(assets|icons|fonts)\//.test(url.pathname) ||
       /\.(js|css|woff2?|png|jpe?g|svg|webp|ico)$/i.test(url.pathname));
   if (!cacheable) return; // let the browser talk to the network, untouched
@@ -113,11 +127,14 @@ self.addEventListener('fetch', (e) => {
         hit ||
         fetch(e.request).then((res) => {
           const copy = res.clone();
-          caches
-            .open(CACHE)
-            .then((c) => c.put(e.request, copy))
-            .then(() => pruneAssets(CACHE))
-            .catch(() => {});
+          // waitUntil: without it the worker can be killed before put lands.
+          e.waitUntil(
+            caches
+              .open(CACHE)
+              .then((c) => c.put(e.request, copy))
+              .then(() => pruneAssets(CACHE))
+              .catch(() => {}),
+          );
           return res;
         }),
     ),

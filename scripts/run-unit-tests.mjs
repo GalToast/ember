@@ -160,6 +160,7 @@ export const UNIT_TESTS = [
   ['tests/copy-lint.test.mjs'],
   ['tests/art-loading.test.mjs'],
   ['tests/pwa-art-hard-gate.test.mjs'],
+  ['tests/build-gates.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
   [...STRIP, 'tests/icon-haptics.test.mjs'],
   [...STRIP, 'tests/first-night.test.mjs'],
