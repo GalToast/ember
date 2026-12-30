@@ -116,38 +116,38 @@
   }
 </script>
 
-<div class="record" data-testid="record">
+<div class="record enter" data-testid="record">
   <header class="top">
-    <button class="exit" type="button" onclick={onClose} data-testid="record-close">Back</button>
+    <button class="exit btn btn-ghost" type="button" onclick={onClose} data-testid="record-close">Back</button>
     <span class="meta">the record</span>
   </header>
 
-  <h1>What you two did</h1>
+  <h1 class="display">What you two did</h1>
   <p class="lede">Counted, never graded. Nothing here compares you to anyone else.</p>
 
   <div class="grid">
-    <div class="stat" data-testid="record-nights">
+    <div class="stat glass" data-testid="record-nights">
       <span class="n">{stats.nightsStarted}</span>
       <span class="l">nights started</span>
     </div>
-    <div class="stat" data-testid="record-returning">
+    <div class="stat glass" data-testid="record-returning">
       <span class="n">{stats.returningSessions}</span>
       <span class="l">times you came back</span>
     </div>
-    <div class="stat" data-testid="record-last-card">
+    <div class="stat glass" data-testid="record-last-card">
       <span class="n">{stats.lastCardReached}</span>
       <span class="l">cards deep, furthest</span>
     </div>
-    <div class="stat" data-testid="record-entries">
+    <div class="stat glass" data-testid="record-entries">
       <span class="n">{bookStats.entries}</span>
       <span class="l">things kept</span>
     </div>
     {#if keeperStats.picks > 0}
-      <div class="stat" data-testid="record-keepers">
+      <div class="stat glass" data-testid="record-keepers">
         <span class="n">{keeperStats.picks}</span>
         <span class="l">cards kept</span>
       </div>
-      <div class="stat" data-testid="record-most-kept">
+      <div class="stat glass" data-testid="record-most-kept">
         <span class="n">×{keeperStats.top}</span>
         <span class="l">most-kept card</span>
       </div>
@@ -155,11 +155,11 @@
   </div>
 
   <div class="share-row">
-    <button type="button" data-testid="record-share" onclick={shareRecord}>Share your record</button>
+    <button class="btn btn-ghost" type="button" data-testid="record-share" onclick={shareRecord}>Share your record</button>
     {#if shareMsg}<span class="saved" role="status">{shareMsg}</span>{/if}
   </div>
 
-  <div class="book" data-testid="record-book">
+  <div class="book glass" data-testid="record-book">
     <h2>Kept</h2>
     {#if book.length === 0}
       <p class="empty">Nothing kept yet. Play a night and it starts here.</p>
@@ -176,7 +176,7 @@
     {/if}
   </div>
 
-  <div class="shelf" data-testid="record-shelf">
+  <div class="shelf glass" data-testid="record-shelf">
     <h2>The shelf</h2>
     {#if shelf.entries.length === 0}
       <p class="empty">No towers kept yet. Play the tower and tonight starts the shelf.</p>
@@ -214,10 +214,10 @@
   </div>
 
   {#if book.length > 0}
-    <div class="note-row">
+    <div class="note-row glass">
       <label for="record-note">Add a dated note to the last thing kept</label>
-      <input id="record-note" data-testid="record-note" bind:value={note} placeholder="we have changed on this" />
-      <button type="button" onclick={addNote} data-testid="record-note-save">Save note</button>
+      <input type="text" autocomplete="off" id="record-note" data-testid="record-note" bind:value={note} placeholder="we have changed on this" />
+      <button class="btn btn-primary" type="button" onclick={addNote} data-testid="record-note-save">Save note</button>
       {#if saved}<span class="saved" role="status">{saved}</span>{/if}
     </div>
   {/if}
@@ -226,43 +226,58 @@
 </div>
 
 <style>
-  .record { display: flex; flex-direction: column; gap: 16px; padding: calc(var(--safe-top) + 20px) 18px 32px; height: 100%; overflow-y: auto; }
+  /* Setup language on the record: ember crown over dark felt, display face,
+     section cards with a diamond on the top hairline (Pause/Rooms), carved
+     ghost tiles + the one CTA face. Faces (.display/.btn-ghost/.btn-primary,
+     text input, .enter) are global — reused, not re-declared, funding the
+     section cards inside the CSS ratchet. Reduced motion: app.css kills .enter + transitions. */
+  .record { display: flex; flex-direction: column; gap: 14px; height: 100%; overflow-y: auto; overflow-x: clip;
+    padding: calc(var(--safe-top) + 16px) 18px 28px;
+    background: radial-gradient(90% 40% at 50% 0, color-mix(in srgb, var(--ember) 11%, transparent), transparent 65%); }
   .top { display: flex; align-items: center; justify-content: space-between; }
-  .exit { background: none; border: 1px solid var(--edge); border-radius: 12px; color: inherit; padding: 8px 14px; font: inherit; cursor: pointer; min-height: 44px; }
-  .meta { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-  h1 { margin: 4px 0 0; font-size: 30px; line-height: 1.1; }
-  .lede { margin: 0; color: var(--ink-dim); font-size: 13.5px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); }
-  .stat .n { font-size: 26px; font-weight: 800; line-height: 1; }
-  .stat .l { font-size: 11.5px; color: var(--ink-dim); }
-  .book h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 8px; }
-  .book ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .book li { font-size: 13.5px; }
-  .book .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); margin-right: 6px; }
+  /* .btn at record scale: 44px, squash/juice inherited */
+  .exit, .share-row button, .note-row button { min-height: 44px; padding: 9px 16px; font-size: 15px; }
+  .meta { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ember-soft); }
+  h1 { font-size: 34px; }
+  .lede { color: var(--ink-dim); font-size: 13.5px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: var(--cta-radius); }
+  .stat .n { font-family: var(--font-display); font-size: 27px; font-weight: 650; line-height: 1; color: var(--ember-soft); }
+  .stat .l { font-size: 11px; font-weight: 700; text-transform: uppercase; line-height: 1.35; color: var(--ink-dim); }
+  .share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  /* section cards: kept / shelf / note */
+  .book, .shelf, .note-row { position: relative; display: flex; flex-direction: column; gap: 10px;
+    padding: 16px; border-radius: var(--r-md); }
+  .book::before, .shelf::before, .note-row::before { content: ''; position: absolute; top: -4px; left: 50%;
+    width: 7px; height: 7px; transform: translateX(-50%) rotate(45deg); background: var(--ember-soft); }
+  .book h2, .shelf h2 { font-size: 11px; font-weight: 800; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--ember-soft); }
+  .book ul, .shelf ul { list-style: none; display: flex; flex-direction: column; }
+  .book li { padding: 8px 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .book li + li, .shelf-row + .shelf-row { border-top: 1px solid var(--hairline); }
+  .book .kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--ember-soft); margin-right: 6px; }
   .book .note { color: var(--ink-dim); font-style: italic; }
-  .empty { font-size: 13px; color: var(--ink-dim); margin: 0; }
-  .shelf h2 { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); margin: 0 0 8px; }
-  .shelf ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .shelf-row { display: flex; gap: 12px; align-items: flex-end; }
+  .empty { font-size: 13px; color: var(--ink-dim); }
+  .shelf-row { display: flex; gap: 12px; align-items: flex-end; padding: 10px 0; }
   .mini-tower { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 22px; align-items: center; }
-  .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px; background: var(--glass); border: 1px solid var(--edge, rgba(255,255,255,0.12)); }
+  .mini-tower .tile { width: 22px; height: 5px; border-radius: 2px;
+    background: color-mix(in srgb, var(--ember) 45%, transparent); border: 1px solid var(--edge); }
   .mini-tower .tile-more { font-size: 11px; color: var(--ink-dim); }
-  .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+  .shelf-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; font-size: 13px; }
   .shelf-date { font-weight: 700; }
-  .badge { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--edge); color: var(--ink-dim); }
-  .counts { color: var(--ink-dim); }
-  .reframe { font-style: italic; color: var(--ink-dim); flex-basis: 100%; }
-  .scars { display: inline-flex; gap: 3px; flex-basis: 100%; }
-  .scar { width: 10px; height: 10px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.45); background: #7a5a2e; }
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 2px 7px;
+    border-radius: var(--r-pill); border: 1px solid var(--edge); color: var(--ember-soft); }
+  .counts, .reframe, .scars { flex-basis: 100%; }
+  .counts, .reframe { color: var(--ink-dim); }
+  .reframe { font-style: italic; }
+  .scars { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+  .scar { width: 10px; height: 10px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); background: #7a5a2e; }
   .scar.h-mid { background: #9a4d22; }
-  .scar.h-high { background: #7c2d1e; box-shadow: inset 0 0 0 1px rgba(232,135,58,0.7); }
-  .note-row { display: flex; flex-direction: column; gap: 6px; }
-  .note-row label { font-size: 12px; color: var(--ink-dim); }
-  .note-row input { min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--edge); background: var(--glass); color: inherit; font: inherit; }
-  .note-row button { align-self: flex-start; padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 0; background: var(--ember); color: #111; font: inherit; font-weight: 700; cursor: pointer; }
-  .saved { font-size: 12px; color: var(--good, #7ec98a); }
-  .share-row { display: flex; align-items: center; gap: 12px; }
-  .share-row button { padding: 9px 16px; min-height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-  .foot { font-size: 11.5px; color: var(--ink-dim); margin: 4px 0 0; }
+  .scar.h-high { background: #7c2d1e; box-shadow: inset 0 0 0 1px rgba(232, 135, 58, .7); }
+  .note-row label { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+  /* global text-input face (focus ring included); only the height is local */
+  .note-row input { min-height: 48px; padding: 10px 14px; font-size: 16px; }
+  .note-row button { align-self: flex-start; }
+  .saved { font-size: 12px; color: var(--good); }
+  .foot { font-size: 11.5px; text-align: center; color: var(--ink-dim); }
 </style>
