@@ -57,7 +57,9 @@ export const BUDGETS = {
   // timer deadline, swipe fly-timer clear): measured 218,198B.
   // Ratcheted 2026-12-30 for seed-boundary tags + night/custom/import
   // sanitizers (consent-truthfulness): measured 222,460B isolated.
-  indexBytesMax: 223_000,
+  // Ratcheted 2026-12-30 for living card art (parallax lerp + reactive
+  // light tracking, Fred): measured 223,295B.
+  indexBytesMax: 223_500,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -96,7 +98,9 @@ export const BUDGETS = {
   // (S23 audit V1 pin restored after labeled-chrome dropped it): measured 230,587B.
   // Ratcheted 2026-12-30 whole-app polish audit (Custom 2x2 tiles/empty plate,
   // Seed 44px chips/panel, Browse card frame, Wheel disc/legend): measured 231,501B.
-  totalCssBytesMax: 232_000,
+  // Ratcheted 2026-12-30 for living card art (layered parallax, breathing
+  // glow, reactive light, rising motes; heat-scaled): measured 234,073B.
+  totalCssBytesMax: 234_500,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

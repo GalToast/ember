@@ -91,8 +91,37 @@
 
   let stageOpen = $state(false);
   let stageEl = $state<HTMLDialogElement | null>(null);
-  let tiltX = $state(0);
-  let tiltY = $state(0);
+  /* Living art (2026-12-30): pointer over the whole band drives layered
+     parallax (engraving counter-moves, frame tilts, image drifts with),
+     a reactive light source at the pointer, and heat-scaled glow — all
+     through CSS vars lerped in rAF so motion is butter, not stepped.
+     rAF runs only while settling; breathing/motes are pure CSS. Idle
+     eases back to centre and the CSS breath takes over. */
+  let bandEl = $state<HTMLElement | null>(null);
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+  const reduced = () =>
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function settle() {
+    cx += (tx - cx) * 0.08;
+    cy += (ty - cy) * 0.08;
+    if (bandEl) {
+      bandEl.style.setProperty('--px', cx.toFixed(3));
+      bandEl.style.setProperty('--py', cy.toFixed(3));
+      bandEl.style.setProperty('--lx', `${(50 + cx * 46).toFixed(1)}%`);
+      bandEl.style.setProperty('--ly', `${(42 + cy * 40).toFixed(1)}%`);
+    }
+    raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002 ? requestAnimationFrame(settle) : 0;
+  }
+  function wake() { if (!raf && !reduced()) raf = requestAnimationFrame(settle); }
+  function track(e: PointerEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+    ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    wake();
+  }
+  function untrack() { tx = 0; ty = 0; wake(); }
+  $effect(() => () => { if (raf) cancelAnimationFrame(raf); });
 
   $effect(() => {
     if (stageOpen && stageEl && !stageEl.open) stageEl.showModal();
@@ -103,18 +132,6 @@
   function closeStage() {
     stageEl?.close();
   }
-  function tilt(e: PointerEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    tiltY = Math.round(px * 22 * 10) / 10;
-    tiltX = Math.round(-py * 16 * 10) / 10;
-  }
-  function resetTilt() {
-    tiltX = 0;
-    tiltY = 0;
-  }
 </script>
 
 {#if artSrc}
@@ -123,7 +140,7 @@
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
-  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
+  <div bind:this={bandEl} onpointermove={track} onpointerleave={untrack} onpointerup={untrack} class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
     <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
@@ -134,15 +151,11 @@
         class="art-frame"
         data-testid="card-art-open"
         aria-label="Open card art fullscreen"
-        style="--tilt-x:{tiltX}deg;--tilt-y:{tiltY}deg"
         onclick={openStage}
-        onpointermove={tilt}
-        onpointerup={resetTilt}
-        onpointerleave={resetTilt}
       >
         <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" />
         <!-- engraving moved to .art-treatment (full card face) -->
-        <span class="art-shine" aria-hidden="true"></span>
+        <span class="art-light" aria-hidden="true"></span><span class="art-motes" aria-hidden="true"></span><span class="art-shine" aria-hidden="true"></span>
       </button>
     </div>
     {/if}
@@ -215,7 +228,10 @@
   /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
   .art-treatment:not(:has(.art-flip)) { height: 62%; }
   .hero-engraving { z-index: 0; opacity: calc(.16 + var(--level, .3) * .22);
-    filter: invert(1) sepia(.85) saturate(1.4); }
+    filter: invert(1) sepia(.85) saturate(1.4);
+    translate: calc(var(--px, 0) * -7px) calc(var(--py, 0) * -5px);
+    animation: art-breathe calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate; }
+  @keyframes art-breathe { to { opacity: calc(.22 + var(--level, .3) * .3); } }
   /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).
      Etch it as dark sepia ink in multiply instead; dark decks keep luminous foil in screen. */
   .art-treatment[data-paper="bone"] .hero-engraving {
@@ -272,8 +288,8 @@
       inset 0 0 0 5px rgba(212,164,90,.55),
       inset 0 0 22px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
-    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transition: transform 0.18s ease-out;
+    transform: rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 10deg));
+    animation: art-glow calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate;
     transform-style: preserve-3d;
   }
   .art-img {
@@ -291,6 +307,7 @@
     display: block;
     object-fit: contain;
     filter: sepia(.14) contrast(1.06) saturate(.94);
+    translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
     animation: art-kenburns 12s ease-in-out infinite alternate;
   }
   /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
@@ -300,9 +317,35 @@
       radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
     background-size: 160px 160px, 100% 100%;
     opacity: .28; mix-blend-mode: multiply; }
+  @keyframes art-glow {
+    to { box-shadow: 0 1px 0 rgba(60,30,15,.35), inset 0 0 0 1px #ffe1a4,
+      inset 0 0 0 4px rgba(28,16,12,.85), inset 0 0 0 5px rgba(212,164,90,.55),
+      inset 0 0 22px rgba(0,0,0,.55),
+      0 0 calc(14px + var(--level, .3) * 30px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--level, .3) * 34%), transparent); }
+  }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
+  /* Reactive light: a warm source that follows the pointer across the
+     print (soft-light so it lights the art, never washes it); idle it
+     rests upper-centre. Intensity rises with heat. */
+  .art-light { position: absolute; inset: -12%; pointer-events: none; z-index: 1;
+    background: radial-gradient(46% 46% at var(--lx, 50%) var(--ly, 42%),
+      rgba(255, 214, 160, calc(.34 + var(--level, .3) * .3)), transparent 70%);
+    mix-blend-mode: soft-light; }
+  /* Ember motes rising through the frame — two dot fields drifting up at
+     different rates; denser/brighter as heat climbs. */
+  .art-motes { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background-image:
+      radial-gradient(1.6px 1.6px at 18% 82%, rgba(255,190,120,.9), transparent 70%),
+      radial-gradient(1.2px 1.2px at 64% 92%, rgba(255,170,100,.8), transparent 70%),
+      radial-gradient(1.4px 1.4px at 82% 70%, rgba(255,205,140,.85), transparent 70%),
+      radial-gradient(1px 1px at 38% 96%, rgba(255,180,110,.7), transparent 70%),
+      radial-gradient(1.3px 1.3px at 50% 76%, rgba(255,195,130,.8), transparent 70%);
+    background-size: 100% 190%;
+    opacity: calc(.25 + var(--level, .3) * .65);
+    animation: art-motes calc(11s - var(--level, .3) * 5s) linear infinite; }
+  @keyframes art-motes { to { background-position: 6px -190%, -4px -190%, 3px -190%, -6px -190%, 5px -190%; } }
   .art-shine {
     position: absolute;
     inset: 0;
@@ -422,12 +465,8 @@
     line-height: 1;
     cursor: pointer;
   }
-  /* draw-on: one stroke, one gesture, on deal */
-  @keyframes draw {
-    to { stroke-dashoffset: 0; }
-  }
   @media (prefers-reduced-motion: reduce) {
-      .art-flip, .art-img, .art-shine { animation: none !important; }
-    .art-frame { transition: none; transform: none !important; }
+      .art-flip, .art-img, .art-shine, .art-frame, .art-motes, .hero-engraving { animation: none !important; }
+    .art-frame { transform: none !important; } .art-img, .hero-engraving { translate: none; } .art-light { display: none; }
   }
 </style>
