@@ -199,6 +199,8 @@ export interface HttpTransportOptions {
   onToken?: (code: string, seat: Seat, token: string) => void;
   /** injectable for tests; defaults to global fetch */
   fetch?: typeof fetch;
+  /** per-request timeout ms (default 15s): a hung store must reject, not wedge resync forever */
+  timeoutMs?: number;
   /** injectable for tests; defaults to EventSource when present */
   eventSource?: (url: string) => { close(): void; onmessage: ((e: MessageEvent) => void) | null; addEventListener(t: string, fn: () => void): void };
 }
@@ -217,9 +219,39 @@ export function storeUrl(base: string | undefined, path: string, extra = ''): st
   return `${basePath}${path}${q ? `?${q}` : ''}`;
 }
 
+/** An HTTP failure carrying its status, so callers can tell 401 (dead seat token) from 404 (gone) from offline. */
+export class HttpError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
 export function httpTransport(opts: HttpTransportOptions): Transport {
   const url = (path: string, extra = '') => storeUrl(opts.baseUrl, path, extra);
-  const doFetch = opts.fetch ?? fetch;
+  const rawFetch = opts.fetch ?? fetch;
+  const timeoutMs = opts.timeoutMs ?? 15_000;
+  /**
+   * Every store request is time-bounded. Without this a hung pull never
+   * settles, session's resyncInflight joins the dead run forever, and the
+   * badge/home resync stays frozen until reload. AbortController asks the
+   * fetch to stop; the race guarantees rejection even if it ignores the signal.
+   */
+  const doFetch = (input: string, init: RequestInit = {}): Promise<Response> => {
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        ctl.abort();
+        reject(new Error('room store timed out'));
+      }, timeoutMs);
+    });
+    return Promise.race([rawFetch(input, { ...init, signal: ctl.signal }), timedOut]).finally(() =>
+      clearTimeout(timer),
+    ) as Promise<Response>;
+  };
 
   // Seat tokens: issued by the store at join, kept here in memory and mirrored
   // to the caller's store via onToken. Poll/send carry it as a header; the SSE
@@ -233,6 +265,13 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
     return t ? { 'x-room-token': t } : {};
   };
 
+  // A 401 means the presented token is dead (rotated/reset): evict it from
+  // the jar so it is not presented forever. The caller (session) evicts the
+  // persisted copy and surfaces the seat-lost state.
+  const evictIf401 = (status: number, code?: string, seat?: Seat) => {
+    if (status === 401 && code && seat) tokens.delete(tokenKey(code, seat));
+  };
+
   const post = async (path: string, body: unknown, code?: string, seat?: Seat) => {
     const r = await doFetch(url(path), {
       method: 'POST',
@@ -243,7 +282,10 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       noteFailure('net');
       return {};
     });
-    if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
+    if (!r.ok) {
+      evictIf401(r.status, code, seat);
+      throw new HttpError(data.error ?? `HTTP ${r.status}`, r.status);
+    }
     return data;
   };
 
@@ -254,7 +296,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
     },
     async join(code, seat, senderId) {
       const held = tokenForSeat(code, seat);
-      const data = await post(`/room/${code}/join`, { seat, senderId, ...(held ? { token: held } : {}) });
+      const data = await post(`/room/${code}/join`, { seat, senderId, ...(held ? { token: held } : {}) }, code, seat);
       if (typeof data.token === 'string') {
         tokens.set(tokenKey(code, seat), data.token);
         opts.onToken?.(code, seat, data.token);
@@ -274,7 +316,10 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         headers: authHeaders(code, seat),
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
+      if (!r.ok) {
+        evictIf401(r.status, code, seat);
+        throw new HttpError(data.error ?? `HTTP ${r.status}`, r.status);
+      }
       return {
         clientAt: typeof data.clientAt === 'number' ? (data.clientAt as number) : clientAt,
         storeAt: data.storeAt as number,
@@ -283,7 +328,10 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
     async pull(code, seat, cursor) {
       const r = await doFetch(url(`/room/${code}`, `seat=${seat}&since=${cursor}`), { headers: authHeaders(code, seat) });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
+      if (!r.ok) {
+        evictIf401(r.status, code, seat);
+        throw new HttpError(data.error ?? `HTTP ${r.status}`, r.status);
+      }
       return data as Pull;
     },
     subscribe(code, seat, onNews) {
@@ -419,7 +467,11 @@ export class RoomClient {
         /* one failed probe is not fatal: keep the offset we have */
       }
     }
-    this.clockOffset = probeOffset(got);
+    // Only a probe that ANSWERED may move the offset: probeOffset([]) is 0,
+    // and assigning it on total failure threw away a good measured offset —
+    // tap windows shifted by the full clock skew (the comment above promised
+    // the opposite).
+    if (got.length) this.clockOffset = probeOffset(got);
     return this.clockOffset;
   }
 
@@ -452,7 +504,14 @@ export class RoomClient {
        * only moves in catchUp(), and our own event is recorded in `seen` so the UI shows it immediately.
        */
       const at = typeof out.at === 'number' ? out.at : now;
-      this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at });
+      // A concurrent catchUp may already have pulled this very event while the
+      // send was in flight; pushing blindly duplicated the seq in `seen` and
+      // projections saw the move twice. The pulled copy is authoritative
+      // (store-stamped), so keep it and insert only when absent.
+      if (!this.seen.some((e) => e.seq === out.seq)) {
+        this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at });
+        this.seen.sort((a, b) => a.seq - b.seq);
+      }
       this.lastError = null;
       noteNetFailure(true);
       return { ok: true };

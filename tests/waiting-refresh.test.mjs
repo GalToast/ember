@@ -63,7 +63,7 @@ async function main() {
   const entryFile = path.join(OUT, 'entry.ts');
   const { writeFileSync } = await import('node:fs');
   writeFileSync(entryFile, [
-    `export { setStore, setTransport, refreshWaitingRooms, getIdentity } from ${JSON.stringify(path.join(ROOT, 'src/lib/net/session.ts'))};`,
+    `export { setStore, setTransport, refreshWaitingRooms, resyncRooms, getIdentity } from ${JSON.stringify(path.join(ROOT, 'src/lib/net/session.ts'))};`,
     `export { summarise, saveIdentity, newIdentity } from ${JSON.stringify(path.join(ROOT, 'src/lib/net/identity.ts'))};`,
   ].join('\n'));
   await build({
@@ -123,6 +123,88 @@ async function main() {
     assert.equal(byCode.AAAA, false);
     assert.equal(byCode.BBBB, false);
   });
+
+  // ---- audit #63/#64: turn derived from last mover, cursor advances --------
+  {
+    const store2 = makeStore();
+    S.setStore(store2);
+    await S.saveIdentity(store2, {
+      ...S.newIdentity('Tester'),
+      rooms: [{ code: 'EEEE', seat: 'a', cursor: 0, turn: null, game: 'signal', lastAt: 1000, joinedAt: 1000, token: 'tok' }],
+    });
+    const cursors = [];
+    S.setTransport({
+      create: async () => 'EEEE', join: async () => { throw new Error('unused'); },
+      send: async () => ({ seq: 0, head: 0 }), subscribe: () => () => {},
+      pull: async (code, seat, cursor) => {
+        cursors.push(cursor);
+        return {
+          code, game: 'signal', seats: { a: 'dev-a', b: 'dev-b' }, turn: null, version: 1, head: 1,
+          revealedSeats: [], events: cursor === 0 ? [{ seq: 0, seat: 'b', type: 'move', payload: {}, at: 12345 }] : [],
+        };
+      },
+    });
+    await t('partner moved last: badge counts it even though room.turn is null', async () => {
+      assert.equal(await S.refreshWaitingRooms(), 1);
+    });
+    await t('resync advances the stored cursor to head and stores derived turn/presence', async () => {
+      const room = (await S.getIdentity()).rooms.find((r) => r.code === 'EEEE');
+      assert.equal(room.cursor, 1);
+      assert.equal(room.turn, 'a');
+      assert.equal(room.partnerLastAt, 12345);
+    });
+    await t('next resync pulls from the advanced cursor, badge still counts stored turn', async () => {
+      assert.equal(await S.refreshWaitingRooms(), 1);
+      assert.deepEqual(cursors, [0, 1]);
+    });
+  }
+
+  // ---- audit #22: dead seat token classified, evicted, not retried ---------
+  {
+    const store3 = makeStore();
+    S.setStore(store3);
+    await S.saveIdentity(store3, {
+      ...S.newIdentity('Tester'),
+      rooms: [{ code: 'FFFF', seat: 'a', cursor: 0, turn: null, game: 'signal', lastAt: 1000, joinedAt: 1000, token: 'dead-tok' }],
+    });
+    let pulls = 0;
+    S.setTransport({
+      create: async () => 'FFFF', join: async () => { throw new Error('unused'); },
+      send: async () => ({ seq: 0, head: 0 }), subscribe: () => () => {},
+      pull: async () => { pulls++; const e = new Error('seat token required'); e.status = 401; throw e; },
+    });
+    await t('401 outcome is seatLost, not unreachable/gone', async () => {
+      const [o] = await S.resyncRooms();
+      assert.equal(o.seatLost, true);
+      assert.equal(o.gone, false);
+      assert.match(o.error, /lost its seat/);
+    });
+    await t('dead token evicted from the identity store', async () => {
+      const room = (await S.getIdentity()).rooms.find((r) => r.code === 'FFFF');
+      assert.equal(room.token, undefined);
+    });
+    await t('seat-lost room is not pulled again this session', async () => {
+      const [o] = await S.resyncRooms();
+      assert.equal(o.seatLost, true);
+      assert.equal(pulls, 1);
+    });
+  }
+
+  // ---- audit #68: transient identity-store failure is not cached forever ---
+  {
+    let attempts = 0;
+    const flaky = {
+      get: async () => { attempts++; if (attempts === 1) throw new Error('store hiccup'); return null; },
+      set: async () => {},
+    };
+    S.setStore(flaky);
+    await t('first identity load rejects, second retries and succeeds', async () => {
+      await assert.rejects(() => S.getIdentity(), /store hiccup/);
+      const id = await S.getIdentity();
+      assert.ok(id.id);
+      assert.equal(attempts, 2);
+    });
+  }
 
   console.log(fail === 0 ? `\nWAITING-REFRESH PASS (${pass} checks)` : `\n${fail} FAILED of ${pass + fail}`);
   process.exit(fail === 0 ? 0 : 1);

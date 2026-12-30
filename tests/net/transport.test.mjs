@@ -194,6 +194,78 @@ check('storeUrl merges base query with path query', storeUrl('https://store.exam
   check('a send queued behind its join succeeds', (await pSend).seq === 0);
 }
 
+// ---- http transport: timeout, 401 classification + token eviction (audit #21/#22) ----
+{
+  const hung = httpTransport({
+    baseUrl: 'https://store.example',
+    timeoutMs: 30,
+    fetch: () => new Promise(() => {}), // never settles, ignores the abort signal
+  });
+  const err = await hung.pull('ABCD', 'a', 0).then(() => null, (e) => e);
+  check('a hung pull rejects on timeout instead of wedging resync', /timed out/.test(String(err?.message)), err);
+}
+{
+  const seenHeaders = [];
+  let joins = 0;
+  const fakeFetch = async (u, init = {}) => {
+    seenHeaders.push(init.headers ?? {});
+    if (String(u).endsWith('/join')) {
+      joins++;
+      return { ok: true, status: 200, json: async () => ({ seat: 'a', token: 'tok-1', room: { code: 'ABCD', seats: { a: A }, log: [] } }) };
+    }
+    return { ok: false, status: 401, json: async () => ({ error: 'seat token required' }) };
+  };
+  const th = httpTransport({ baseUrl: 'https://store.example', fetch: fakeFetch });
+  await th.join('ABCD', 'a', A);
+  const err = await th.pull('ABCD', 'a', 0).then(() => null, (e) => e);
+  check('a 401 carries its status for classification', err?.status === 401, err);
+  check('the dead token was presented once', seenHeaders.at(-1)['x-room-token'] === 'tok-1', seenHeaders);
+  await th.pull('ABCD', 'a', 0).catch(() => {});
+  check('after a 401 the dead token is evicted, not presented forever', !('x-room-token' in seenHeaders.at(-1)), seenHeaders);
+  void joins;
+}
+
+// ---- syncClock keeps a good offset when probes fail (audit #66) -----------------
+{
+  let probeOk = true;
+  const stub = {
+    create: async () => 'ABCD',
+    join: async () => ({}),
+    send: async () => ({ seq: 0, head: 1 }),
+    pull: async () => ({ code: 'ABCD', game: 'x', seats: {}, turn: null, version: 0, head: 0, revealedSeats: [], events: [] }),
+    subscribe: () => () => {},
+    probe: async (_c, _s, clientAt) => {
+      if (!probeOk) throw new Error('store down');
+      return { clientAt, storeAt: clientAt + 5000 };
+    },
+  };
+  const c = new RoomClient(stub, 'ABCD', 'a', A);
+  const measured = await c.syncClock(1);
+  check('syncClock measures the offset', Math.abs(measured - 5000) < 100, measured);
+  probeOk = false;
+  const kept = await c.syncClock(2);
+  check('a failed probe round keeps the measured offset, not 0', kept === measured, { measured, kept });
+}
+
+// ---- send racing catchUp does not duplicate the event in seen (audit #65) -------
+{
+  let resolveSend;
+  const ev0 = { seq: 0, seat: 'a', type: 'move', payload: { mine: 1 }, at: 1000 };
+  const stub = {
+    create: async () => 'ABCD',
+    join: async () => ({}),
+    send: () => new Promise((r) => { resolveSend = () => r({ seq: 0, head: 1, at: 1000 }); }),
+    pull: async () => ({ code: 'ABCD', game: 'x', seats: { a: A, b: B }, turn: null, version: 1, head: 1, revealedSeats: [], events: [ev0] }),
+    subscribe: () => () => {},
+  };
+  const c = new RoomClient(stub, 'ABCD', 'a', A);
+  const sending = c.send('move', { mine: 1 });
+  await c.catchUp(); // pulls our own event while the send is still in flight
+  resolveSend();
+  await sending;
+  check('send + concurrent catchUp leaves the event exactly once', c.events.length === 1 && c.events[0].seq === 0, c.events);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
 
