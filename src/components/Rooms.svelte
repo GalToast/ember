@@ -689,118 +689,79 @@
 </section>
 
 <style>
-  .rooms { display: flex; flex-direction: column; gap: 10px; }
-  .rhead h2 { margin: 0; font-size: 15px; letter-spacing: 0.02em; }
-  .sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-dim); max-width: 44ch; }
+  /* Section card in the setup/hub language: shell stock, --r-surface,
+     diamond hairline header. The empty state was a bare text wall on felt. */
+  .rooms { display: flex; flex-direction: column; gap: 12px; padding: 18px;
+    border: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
+    border-radius: var(--r-surface);
+    background: radial-gradient(90% 55% at 50% 0, color-mix(in srgb, var(--ember) 9%, transparent), transparent 62%), var(--shell-stock);
+    box-shadow: 0 14px 30px -20px var(--bg); }
+  .rhead h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12px;
+    font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ember-soft); }
+  .rhead h2::before { content: ''; width: 6px; height: 6px; flex: none; transform: rotate(45deg);
+    background: linear-gradient(135deg, var(--ink), var(--ember)); }
+  .rhead h2::after { content: ''; flex: 1; height: 1px;
+    background: var(--edge); }
+  .sub { margin: 10px 0 0; font-family: var(--font-display); font-size: 16.5px; line-height: 1.4; color: var(--ink); }
+  .waiting-line { font-size: 13px; color: var(--ember-soft); font-weight: 700; }
 
-  .rlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .rlist { list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .room { display: flex; flex-direction: column; gap: 6px; }
   .room-row { display: flex; align-items: stretch; gap: 6px; }
   .room-ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; }
-  .ops-btn { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
-  .ops-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* one quiet control face for every secondary button in the block */
+  .ops-btn, .room-main, .room-share, .room-x, .ghost, .gamebtn {
+    border: 1px solid var(--edge-strong); border-radius: var(--cta-radius);
+    background: var(--panel-tint); color: var(--ink); }
+  .ops-btn { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: var(--r-pill); font-size: 13px; }
+  .ops-btn:disabled, .ghost:disabled, .gamebtn:disabled { opacity: .45; cursor: not-allowed; }
+  .primary:disabled { background: var(--panel-tint); color: var(--ink-dim); box-shadow: none; cursor: not-allowed; }
   .ops-btn.danger { border-color: var(--bad); color: var(--bad); }
   .ops-status { font-size: 12px; color: var(--ink-dim); flex: 1 1 100%; line-height: 1.4; }
-  .ops-notice { margin: 0; font-size: 12.5px; color: var(--ember); line-height: 1.4; }
-  .room-main {
-    flex: 1;
-    min-height: 68px;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-rows: auto auto auto;
-    grid-template-areas: 'code game' 'code line' 'code presence';
-    gap: 0 10px;
-    align-items: start;
-    text-align: left;
-    padding: 8px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-  }
-  .room.mine .room-main { border-color: var(--ember); background: rgba(255, 140, 80, 0.1); }
-  .code { grid-area: code; font-size: 18px; font-weight: 800; letter-spacing: 0.12em; }
-  .unread-pill {
-    display: inline-block; width: 9px; height: 9px; margin-left: 8px;
-    border-radius: var(--r-pill); background: var(--ember); vertical-align: baseline;
-  }
-  .waiting-line { color: var(--ember-soft); font-weight: 600; }
+  .ops-notice { font-size: 12.5px; color: var(--ember); }
+  .room-main { flex: 1; min-height: 68px; display: grid; grid-template-columns: auto 1fr;
+    grid-template-areas: 'code game' 'code line' 'code presence'; gap: 0 12px;
+    align-items: start; text-align: left; padding: 10px 14px; }
+  .room.mine .room-main { border-color: var(--ember); background: rgba(255, 140, 80, .1); }
+  .code { grid-area: code; font-size: 18px; font-weight: 800; letter-spacing: .12em; }
+  .unread-pill { display: inline-block; width: 9px; height: 9px; margin-left: 8px;
+    border-radius: var(--r-pill); background: var(--ember); }
   .game { grid-area: game; font-size: 12px; text-transform: capitalize; color: var(--ink-dim); }
   .line { grid-area: line; font-size: 13px; }
   .presence { grid-area: presence; font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
-  /* Row 21 (round 2): on a build with no room store, a room in this list can never meet a second
-     phone — "your move" on a loopback room is the same lie the hub banner tells about, one row down.
-     The tag is the honest footer; the banner is the headline. */
-  .loopback-tag { font-style: normal; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); }
+  /* Row 21 (round 2): loopback rooms can never meet a second phone — the tag is the honest footer. */
+  .loopback-tag { font-style: normal; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ember-soft); }
   .room.mine .line { color: var(--ember); font-weight: 600; }
-  .room-share {
-    min-width: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-  }
-  .room-x {
-    min-width: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: transparent;
-    color: var(--ink-dim);
-    font: inherit;
-    cursor: pointer;
-  }
+  .room-share, .room-x { min-width: 44px; }
+  .room-x { color: var(--ink-dim); }
 
-  .joinrow { display: flex; gap: 8px; }
-  .codebox { flex: 1; }
-  .codebox input {
-    width: 100%;
-    min-height: 52px;
-    box-sizing: border-box;
-    padding: 0 14px;
-    border-radius: 12px;
-    border: 1px solid var(--edge-strong);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--ink);
-    font: inherit;
-    font-size: 20px;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    text-align: center;
-  }
-  /* Row 8 (round 2): the typed code WANTS the spaced uppercase (it is read aloud letter by
-     letter), but the placeholder inherited it and rendered as a letter-spaced LABEL ("R O O M
-     C O D E"). The placeholder is a prompt, not a code: normal case, normal tracking. */
-  .codebox input::placeholder {
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-size: 15px;
-    color: var(--ink-dim);
-  }
-  .push-primer { margin: 0 0 8px; font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
-  .push-msg { font-size: 12px; color: var(--ink-dim, rgba(255,255,255,0.65)); }
+  .joinrow, .newrow { display: flex; gap: 8px; }
+  .codebox { flex: 1; min-width: 0; }
+  .codebox input { width: 100%; min-height: 54px; padding: 0 14px; border-radius: var(--cta-radius);
+    border: 1px solid var(--edge-strong); background: var(--panel-tint);
+    color: var(--ink); font-size: 20px; letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+  /* Row 8 (round 2): the placeholder is a prompt, not a code — normal case/tracking. */
+  .codebox input::placeholder { text-transform: none; letter-spacing: .02em; font-size: 15px; color: var(--ink-dim); }
+  .push-primer, .push-msg { font-size: 12px; color: var(--ink-dim); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-
-  .join-reason { margin: 4px 2px 0; font-size: 11.5px; color: var(--ink-dim); }
-
-  .empty { margin: 0; font-size: 13px; color: var(--ink-dim); max-width: 46ch; }
-  .err { margin: 0; font-size: 13px; color: var(--bad); }
-  .resync-cue { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--ink-dim); }
-  .room-gone { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 12px; border: 1px dashed var(--edge-strong); align-self: stretch; }
-  .room-gone .line { margin: 0; font-size: 14px; font-weight: 600; color: var(--ember); }
-  .room-gone .presence { margin: 0; font-size: 12px; color: var(--ink-dim); }
+  .join-reason { font-size: 11.5px; color: var(--ink-dim); }
+  .empty { font-size: 13.5px; line-height: 1.55; color: var(--ink-dim); }
+  .empty + .empty { padding-top: 11px; border-top: 1px solid var(--edge); font-size: 12.5px; }
+  .err { font-size: 13px; color: var(--bad); }
+  .resync-cue { font-size: 12px; color: var(--ink-dim); }
+  .room-gone { display: flex; flex-direction: column; gap: 5px; padding: 14px;
+    border-radius: var(--cta-radius); border: 1px dashed var(--edge-strong); }
+  .room-gone .line { font-size: 14px; font-weight: 600; color: var(--ember); }
   .room-gone .ops-btn { align-self: flex-start; margin-top: 4px; }
-  .shared { margin: 0; font-size: 12.5px; color: var(--ember); word-break: break-all; }
+  .shared { font-size: 12.5px; color: var(--ember); word-break: break-all; }
 
-  .primary { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--ember), var(--p2)); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  .primary:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ghost { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+  .primary { min-height: 54px; padding: 0 20px; border-radius: var(--cta-radius);
+    border: 1px solid var(--cta-border); background: var(--cta-bg); color: var(--cta-ink);
+    box-shadow: var(--cta-shadow); font-weight: 700; }
+  .ghost { flex: 1; min-height: 48px; padding: 0 16px; }
   .gamepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .gamepick .dim { grid-column: 1 / -1; }
-  .gamebtn { width: 100%; min-height: 52px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
-  .gamebtn.picked { border-color: var(--ember); background: color-mix(in srgb, var(--ember) 12%, transparent); color: var(--ink); }
+  .gamebtn { width: 100%; min-height: 52px; font-size: 13.5px; }
+  .gamebtn.picked { border-color: var(--ember); background: var(--panel-tint); }
   .ghost.small { min-height: 44px; flex: 1 1 100%; }
 </style>

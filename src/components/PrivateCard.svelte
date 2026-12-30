@@ -158,23 +158,6 @@
   }
   .seal-word { font-family: var(--font-display); font-size: clamp(20px, 3.4vmin, 30px); font-weight: 600; color: var(--ink); }
   .seal-dim { font-size: clamp(11px, 1.5vmin, 13px); }
-  .pc-top { display: flex; align-items: center; gap: 12px; color: var(--ink-dim); }
-  .type { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.4vmin, 12px); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
-  .lvl { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 700; letter-spacing: 0.04em; color: var(--ink); }
-  .pc-text {
-    font-family: var(--font-display);
-    font-variation-settings: 'SOFT' 55, 'WONK' 1, 'opsz' 72;
-    font-weight: 580; line-height: 1.2; text-wrap: pretty;
-    font-size: clamp(20px, 4.4vmin, 42px);
-    overflow-wrap: break-word;
-  }
-  .pc-speak {
-    display: flex; align-items: center; gap: 6px;
-    padding: 10px 14px; border-radius: var(--r-sm);
-    background: rgba(255, 179, 92, 0.08); border-left: 2px solid var(--ember-soft);
-    color: var(--ember-soft); font-style: italic;
-    font-size: clamp(14px, 2.1vmin, 20px);
-  }
   .pc-time { display: flex; align-items: center; gap: 6px; color: var(--ink-dim); font-size: clamp(11px, 1.5vmin, 13px); }
   .btn.done {
     display: inline-flex; align-items: center; gap: 8px;
@@ -205,7 +188,5 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    .pcard .pc-meta { grid-column: 1 / -1; grid-row: 1; }
-    .pcard .pc-text { grid-column: 1; grid-row: 2; min-height: 0; }
   }
 </style>

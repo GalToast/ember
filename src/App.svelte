@@ -313,8 +313,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const recapLevels = $derived(night.seen.map((id) => lookupCard(id)?.level ?? 0));
   const recapArc = $derived(heatArc(recapLevels));
   const recapLine = $derived(recapStats(night));
-  const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
-  const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }));
+  const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 58 ? c.text.slice(0, 58) + '…' : c.text) : null; }));
+  const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 58 ? c.text.slice(0, 58) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
   // Night lifecycle factory (#18 seam-3): App-owned scalars via accessors,
   // App-local helpers via callbacks; lifecycle-owned state lives in the module.
@@ -1157,7 +1157,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     </div>
   {/if}
 {:else if screen === 'celebrate'}
-  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null, outcomesSentences: (() => { const lastNight = persisted.nights[persisted.nights.length - 1]; if (!lastNight?.outcomesTop) return []; return formatOutcomesSentences(lastNight.outcomesTop, (id) => { const c = lookupCardFn(id); return c ? (c.text.length > 34 ? c.text.slice(0, 34) + '…' : c.text) : null; }); })() }} onAgain={() => begin()} onHome={home} />{:else}{@render lazyFallback('celebrate')}{/if}
+  {#if lazyComp.celebrate}{@const CelebrationLazy = lazyComp.celebrate}<CelebrationLazy cards={count} nights={persisted.nights.length} history={persisted.nights} names={names} tokens={night.tokens ?? { a: 0, b: 0 }} release={releaseUsed} seeds={night.seeds ?? []} recap={{ cards: recapLine.cards, skips: recapLine.skips, tokens: recapLine.tokens, keeperLabel: night.keeper ? (recapKept.find((k) => k.id === night.keeper)?.label ?? null) : null, outcomesSentences: (() => { const lastNight = persisted.nights[persisted.nights.length - 1]; if (!lastNight?.outcomesTop) return []; return formatOutcomesSentences(lastNight.outcomesTop, (id) => { const c = lookupCardFn(id); return c ? (c.text.length > 58 ? c.text.slice(0, 58) + '…' : c.text) : null; }); })() }} onAgain={() => begin()} onHome={home} />{:else}{@render lazyFallback('celebrate')}{/if}
 {/if}
 
 <style>
@@ -1517,7 +1517,6 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      The warm ending is quiet: the economy steps out, pause/mute stay. */
   .topbar.landing-econ .tokens,
   .topbar.landing-econ .skips { display: none; }
-  .gamefab:active { transform: scale(0.94); }
   .dock.glass {
     /* Printed wooden/cardstock tabletop tray: fine grain, pressed foil rule,
        no frosted glass, no glowing pill. 48px+ controls unchanged. */

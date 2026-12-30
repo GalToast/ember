@@ -48,7 +48,7 @@
       <!-- #473: skips are always available (home copy says so), so the pause ledger does not
            print a "skips left" count that made the product look gamified. Requests stay, they
            are the one scarce thing. -->
-      <p class="dim" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} played · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left</p>
+      <p class="dim stats" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} played · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left</p>
       {#if recapKept.length}
         <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
           {#each recapKept as k (k.id)}
@@ -86,16 +86,40 @@
 </div>
 
 <style>
-  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: safe center; overflow-y: auto; padding: 20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(18px); }
-  .pause-card { width: min(92vw, 520px); padding: clamp(24px, 5vmin, 44px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
-  .pause-card h2, .pause-card p { margin: 0; }
+  /* Tall entry-card language (AgeGate/Splash): the card owns the screen
+     instead of floating in a void; recap is a section card inside it. */
+  .pause-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: safe center;
+    overflow-y: auto; padding: 16px;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(18px); }
+  .pause-card { width: min(94vw, 520px); padding: clamp(24px, 5vmin, 40px);
+    display: flex; flex-direction: column; justify-content: space-evenly; gap: 18px; text-align: center;
+    border: 1px solid color-mix(in srgb, var(--ember) 28%, var(--edge));
+    box-shadow: var(--shadow-float); }
+  @media (min-height: 700px) { .pause-card { min-height: min(640px, calc(100dvh - 32px)); } }
+  .pause-card h2 { font-size: 34px; }
   .pause-actions { display: flex; flex-direction: column; gap: 10px; }
-  .pause-actions .btn { min-height: 48px; }
-  .pause-recap { display: flex; flex-direction: column; gap: 10px; }
-  .heat-arc { width: 100%; height: 44px; overflow: visible; }
-  .kept-row { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
-  .kept-chip { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ember-soft) 14%, transparent); color: var(--ink); border: 1px solid transparent; min-height: 44px; }
-  .kept-chip.picked { border-color: var(--ember-soft); background: color-mix(in srgb, var(--ember-soft) 28%, transparent); font-weight: 700; }
-  .keeper-line { font-size: 11.5px; margin: 2px 0 0; }
-  .linklike { background: none; border: 0; padding: 0 2px; color: var(--ember-soft); font: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 44px; }
+  /* section card + diamond on its top hairline */
+  .pause-recap { position: relative; display: flex; flex-direction: column; gap: 12px;
+    padding: 20px 16px 16px; text-align: left;
+    border: 1px solid var(--edge); border-radius: var(--r-md);
+    background: var(--panel-tint); }
+  .pause-recap::before { content: ''; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px;
+    transform: translateX(-50%) rotate(45deg);
+    background: var(--ember-soft); }
+  .heat-arc { width: 100%; height: 36px; overflow: visible; }
+  .stats { font-size: 11px; font-weight: 800; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--ember-soft); }
+  /* kept cards are rows that wrap — never an ellipsis chip */
+  .kept-row { display: flex; flex-direction: column; gap: 8px; }
+  .kept-chip { width: 100%; min-height: 44px; padding: 10px 14px; text-align: left;
+    font-size: 13px; line-height: 1.4; color: var(--ink);
+    border: 1px solid var(--edge); border-radius: var(--cta-radius);
+    background: var(--panel-tint); }
+  .kept-chip.picked { border-color: var(--ember-soft);
+    background: color-mix(in srgb, var(--ember-soft) 24%, transparent); font-weight: 700; }
+  .keeper-line { font-size: 12.5px; text-align: center; }
+  .linklike { padding: 0 2px; color: var(--ember-soft); text-decoration: underline;
+    text-underline-offset: 2px; min-height: 44px; }
+  .outcomes { font-size: 13px; line-height: 1.5; }
 </style>

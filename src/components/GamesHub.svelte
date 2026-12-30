@@ -565,10 +565,11 @@
   }
   .room-err { position: relative; z-index: 41; margin: 0; padding: 8px 16px; font-size: 13px; color: var(--bad); }
   .room-note {
-    margin: 0 0 10px; padding: 10px 14px;
-    font-size: 12.5px; line-height: 1.45; color: var(--ink-dim);
-    background: var(--glass); border: 1px solid var(--edge); border-left: 3px solid var(--ember);
-    border-radius: var(--r-sm);
+    margin: 0 0 10px; padding: 12px 16px;
+    font-size: 12.5px; line-height: 1.5; color: var(--ink-dim);
+    background: var(--shell-stock);
+    border: 1px solid color-mix(in srgb, var(--ember) 22%, var(--edge));
+    border-radius: var(--r-surface);
   }
   .room-pending { display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; min-height: 60vh; padding: 24px; text-align: center; }
   .rp-code { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.18em; }
