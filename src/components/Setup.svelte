@@ -259,7 +259,7 @@
 
 <div class="wrap enter" use:landAtTop>
   <!-- same entry atmosphere as the age gate and splash; lighter here because setup is text-dense -->
-  <EmberBackdrop strength={0.22} />
+  <EmberBackdrop strength={0.32} />
   <SetupHeader bind:names {resumeLabel} {resumeConsentPending} bind:showFreshForm {onResume} {onRestart} />
 
   {#if !resumeLabel || showFreshForm}
@@ -376,19 +376,17 @@
 <style>
   .wrap {
     flex: 1;
-    /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
-       `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
-       even when --ink is overridden here, which is what sank the first attempt. */
-    margin: 8px 8px 10px;
+    /* Dark felt play field (Fred 2026-12-30): setup is dealt on the same table
+       as the card and games — no cream sheet, no brown ink. Felt + vignette live
+       on #app (app.css), hero figures breathe behind at the edges, and this
+       column carries only ember light: a warm crown over the headline and a low
+       glow under Start, so the eye falls brand -> names -> vibe -> fire. */
+    margin: 0;
     color: var(--ink);
-    --ink: #38220f; --ink-dim: #7a5a3e;
-    --edge: rgba(140, 90, 50, 0.38);
-    --ember: #8a3a22; --ember-soft: #a4552c;
-    background: radial-gradient(120% 66% at 50% 0%, rgba(255, 107, 53, 0.14), transparent 72%),
-      linear-gradient(180deg, #f6ecdc, #ecdec6 62%, #e4d3b7);
-    border-radius: var(--r-surface);
-    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120, 80, 50, 0.28);
-    :global(.hero-bg) { display: none; }
+    background:
+      radial-gradient(95% 52% at 50% -6%, color-mix(in srgb, var(--ember) 19%, transparent), transparent 66%),
+      radial-gradient(75% 42% at 50% 106%, color-mix(in srgb, var(--pink) 16%, transparent), transparent 70%),
+      linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--bg) 42%, transparent));
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
        panel, and the measurement showed the Start button pushed to y=809..863 in an
@@ -467,7 +465,7 @@
        on a quiet tinted plate — not a bare word list. Full-bleed gradient footer
        keeps them grounded against the hero photo. */
     padding: 8px 8px 7px; border-radius: 12px;
-    background: rgba(255, 250, 240, 0.45);
+    background: color-mix(in srgb, var(--shell-stock) 72%, transparent);
     border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(11.5px, 1.5vmin, 13px); font-weight: 650; text-align: center;
     transition: all 0.2s var(--spring);
@@ -529,7 +527,7 @@
   }
 
   /* Tall phones (2026-12-30 re-audit): at 390x844 the column ended at ADVANCED
-     and ~85px of empty cream sat above the dock — margin-top:auto on .more
+     and ~85px of empty felt sat above the dock — margin-top:auto on .more
      parked ALL the slack in one dead band. On tall screens the slack is
      distributed between sections instead (space-between; the auto margin
      must go or it absorbs everything first). Overflow still falls back to

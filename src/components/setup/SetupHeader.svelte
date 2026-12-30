@@ -279,7 +279,7 @@
     /* P0 (6308): the thread runs behind this row; a label-sized page-colour plate gives
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
     align-self: flex-start; padding: 1px 5px; border-radius: 6px;
-    background: #efe3cc; }
+    background: color-mix(in srgb, var(--bg) 82%, transparent); }
   .plabel.p1 { color: color-mix(in srgb, var(--p1) 55%, var(--ink)); }
   .plabel.p2 { color: color-mix(in srgb, var(--p2) 55%, var(--ink)); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
@@ -346,16 +346,17 @@
      field suddenly grew a rounded box its sibling lacked). Both fields now
      wear the same quiet plate; focus only deepens it. Height unchanged. */
   .nfield input[type='text'] {
-    background: rgba(255, 252, 245, 0.55);
-    border: 1px solid var(--edge);
+    background: color-mix(in srgb, var(--shell-stock) 78%, transparent);
+    border: 1px solid var(--edge-strong);
     border-radius: 12px;
     padding: 8px 12px;
-    box-shadow: inset 0 1px 3px rgba(120, 80, 50, 0.12);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 6px 18px rgba(0, 0, 0, 0.35);
   }
   .nfield input[type='text']::placeholder { color: var(--ink-dim); opacity: 0.8; }
   .nfield input[type='text']:focus {
     border-color: var(--ember-soft);
-    background: rgba(255, 252, 245, 0.85);
+    background: color-mix(in srgb, var(--shell-stock) 92%, var(--ember) 8%);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ember) 22%, transparent), 0 0 22px color-mix(in srgb, var(--ember) 28%, transparent);
     outline: 2px solid color-mix(in srgb, var(--ember-soft) 45%, transparent);
     outline-offset: 1px;
   }
