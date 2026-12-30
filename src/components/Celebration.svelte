@@ -213,7 +213,7 @@
     {#if recent.length > 0}
       <div class="history">
         <div class="h-label dim">your nights</div>
-        {#each recent as n (n.date + n.mode)}
+        {#each recent as n, i (i + ':' + n.date + n.mode)}
           <span class="h-chip">{fmtNight(n.date)} · {n.cards} · {n.mode}</span>
         {/each}
       </div>
