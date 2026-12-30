@@ -21,8 +21,10 @@ export interface Seed {
   who: 'a' | 'b';
   /** what they want more of — arriving as the partner's card */
   wish: string;
-  /** what is off the table tonight — never dealt, only honoured */
+  /** free-text note — NEVER a filter; only boundaryTags are enforced */
   boundary: string;
+  /** structured strike-out tags (BOUNDARY_TAGS) — these ARE enforced via night strikeOut */
+  boundaryTags?: string[];
   /** card number it was dealt at (1-based), set when it arrives */
   at?: number;
   /** the card id it became, so a resumed night can rebuild it */
@@ -33,15 +35,61 @@ export interface Seed {
  *  night so planting and playing can be different sittings without leaking. */
 const KEY = 'ember.seeds';
 
+/** The 16-tag limits taxonomy (docs/content-tags.md), same set GoRow offers.
+ *  Only these structured tags can be enforced; free text cannot filter cards. */
+export const BOUNDARY_TAGS = [
+  'toys', 'hands-mouth-only', 'penetration', 'oral', 'anal',
+  'power-play', 'watched', 'watching', 'blindfold', 'restraint',
+  'underwear-on', 'photos-video', 'outside-bedroom',
+  'dirty-talk', 'role-play', 'teasing-denial',
+] as const;
+const BOUNDARY_TAG_SET = new Set<string>(BOUNDARY_TAGS);
+
+export function sanitizeBoundaryTags(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter((t): t is string => typeof t === 'string' && BOUNDARY_TAG_SET.has(t)))];
+}
+
+/** One untrusted seed -> clean Seed or null. Shared by loadSeeds + night sanitizer. */
+export function sanitizeSeed(s: unknown): Seed | null {
+  if (!s || typeof s !== 'object') return null;
+  const o = s as Record<string, unknown>;
+  if ((o.who !== 'a' && o.who !== 'b') || typeof o.wish !== 'string' || !o.wish.trim()) return null;
+  const tags = sanitizeBoundaryTags(o.boundaryTags);
+  const seed: Seed = {
+    who: o.who,
+    wish: o.wish.trim().slice(0, 180),
+    boundary: typeof o.boundary === 'string' ? o.boundary.trim().slice(0, 180) : '',
+    ...(tags.length ? { boundaryTags: tags } : {}),
+  };
+  if (typeof o.at === 'number' && Number.isFinite(o.at) && o.at > 0) seed.at = Math.floor(o.at);
+  if (typeof o.cardId === 'string' && o.cardId) seed.cardId = o.cardId.slice(0, 80);
+  return seed;
+}
+
+export function sanitizeSeeds(v: unknown): Seed[] {
+  if (!Array.isArray(v)) return [];
+  const out: Seed[] = [];
+  for (const raw of v) {
+    const seed = sanitizeSeed(raw);
+    if (seed && !out.some((x) => x.who === seed.who)) out.push(seed);
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
+/** Union of enforced boundary tags across seeds — feeds night strikeOut. */
+export function seedBoundaryTags(seeds: Seed[] | undefined): string[] {
+  return [...new Set((seeds ?? []).flatMap((s) => sanitizeBoundaryTags(s.boundaryTags)))];
+}
+
 export function loadSeeds(): Seed[] {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return [];
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
-    return arr
-      .filter((s) => s && (s.who === 'a' || s.who === 'b') && typeof s.wish === 'string' && s.wish.trim())
-      .map((s) => ({ who: s.who, wish: String(s.wish).trim().slice(0, 180), boundary: String(s.boundary ?? '').trim().slice(0, 180) }));
+    return sanitizeSeeds(arr);
   } catch {
     return []; // loadSeeds JSON parse fallback: garbage yields empty seed list
   }

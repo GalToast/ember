@@ -30,14 +30,48 @@ export function parseImportPayload(raw: string): ParsedImport {
     return { ok: false, reason: 'no Ember data inside' };
   }
   const incoming: Record<string, string> = {};
+  let total = 0;
   for (const [key, value] of Object.entries(data)) {
-    if (!(key.startsWith('ember.') || key.startsWith('ember:'))) {
-      return { ok: false, reason: 'a key in this file is not an Ember key' };
+    if (!isImportableKey(key)) {
+      return { ok: false, reason: `a key in this file is not importable: ${key}` };
     }
-    if (value === undefined || typeof value === 'function' || typeof value === 'symbol') {
+    // localStorage values are strings; anything else is not an Ember export.
+    if (typeof value !== 'string') {
       return { ok: false, reason: `an unusable value rides in under ${key}` };
     }
-    incoming[key] = typeof value === 'string' ? value : JSON.stringify(value);
+    if (value.length > MAX_VALUE_CHARS || (total += value.length) > MAX_TOTAL_CHARS) {
+      return { ok: false, reason: 'that file is too large to be an Ember export' };
+    }
+    if (JSON_KEYS.has(key)) {
+      try { JSON.parse(value); } catch { return { ok: false, reason: `corrupt data rides in under ${key}` }; }
+    }
+    incoming[key] = value;
   }
   return { ok: true, incoming };
+}
+
+/** Allowlist: only keys Ember itself writes may be imported. Deliberately
+ *  excluded: ember.age.v1 (an import must never pre-confirm age),
+ *  ember.focusCustom (test hook), ember.diag.probe (transient probe).
+ *  Prefixes cover per-coach / per-room keys Ember generates. */
+const IMPORTABLE_KEYS = new Set([
+  'ember.v1', 'ember.night', 'ember.seen.v1', 'ember.custom', 'ember.seeds',
+  'ember.book', 'ember.practice.v1', 'ember.shelf.v1', 'ember.muted', 'ember.secure',
+  'ember.install-card-dismissed', 'ember.installed', 'ember.themes', 'ember.counters',
+  'ember.identity.v1', 'ember.loopback.rooms.v1',
+  'ember:card-fit', 'ember:cascade:record', 'ember:hardware-back',
+  'ember:life:carry', 'ember:pwa-art-files', 'ember:room-closed', 'ember:signal:run',
+]);
+const IMPORTABLE_PREFIXES = ['ember.coach.', 'ember.towerasync.'];
+const JSON_KEYS = new Set([
+  'ember.v1', 'ember.night', 'ember.seen.v1', 'ember.custom', 'ember.seeds',
+  'ember.book', 'ember.practice.v1', 'ember.shelf.v1', 'ember.themes', 'ember.counters',
+  'ember.identity.v1', 'ember.loopback.rooms.v1',
+  'ember:cascade:record', 'ember:life:carry', 'ember:signal:run',
+]);
+const MAX_VALUE_CHARS = 1_000_000;
+const MAX_TOTAL_CHARS = 4_000_000;
+
+export function isImportableKey(key: string): boolean {
+  return IMPORTABLE_KEYS.has(key) || IMPORTABLE_PREFIXES.some((p) => key.startsWith(p) && key.length > p.length);
 }

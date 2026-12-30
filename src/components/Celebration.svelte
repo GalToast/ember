@@ -216,7 +216,7 @@
             {/if}
           </div>
         {/each}
-        {#if seeds.some((s) => s.boundary)}
+        {#if seeds.some((s) => s.boundaryTags?.length)}
           <p class="s-boundary dim" data-testid="seed-boundary-honoured">One line stayed off the table, exactly as asked.</p>
         {/if}
       </div>

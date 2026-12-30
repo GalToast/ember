@@ -9,7 +9,7 @@ import { parseImportPayload } from '../src/lib/privacy-import.ts';
 let pass = 0, fail = 0;
 const ok = (name, cond, detail = '') => { if (cond) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (detail ? ` — ${detail}` : '')); } };
 
-const data = { 'ember.muted': '1', 'ember.night': '{"cardId":"x"}', 'ember:seen': '[]' };
+const data = { 'ember.muted': '1', 'ember.night': '{"cardId":"x"}', 'ember.seen.v1': '[]' };
 
 const privacy = parseImportPayload(JSON.stringify({ version: 1, data }));
 ok('privacy export parses', privacy.ok && privacy.incoming['ember.muted'] === '1');

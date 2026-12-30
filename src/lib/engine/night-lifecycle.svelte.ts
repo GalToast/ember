@@ -14,7 +14,7 @@
  * START_NIGHT; resume() never renders a stored card publicly.
  */
 import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSeen, clearNight, loadDecksForMode, loadDecks, loadAllDecks, ALL_DECKS, DECKS as DECKS_MAP, probeKeepPlaying, cascadeBoostLoves, loadCustom } from '../game.svelte';
-import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, type Seed } from '../seeds';
+import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, seedBoundaryTags, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, clampLevel, type Card } from '../schema';
 import { swell } from '../audio.svelte';
 import { recordCardSeen, recordNightEnd, recordNightStart, recordSessionStart } from '../instrument/session-counters';
@@ -81,7 +81,7 @@ export function createNightLifecycle(host: NightHost) {
     /** Real drawable pool for a snapshot, checked AFTER decks load. */
     function startPoolHasCard(snap: StartSnapshot): boolean {
       const retired = new Set(persisted.retired);
-      const struck = new Set(snap.strikeOut);
+      const struck = new Set([...snap.strikeOut, ...seedBoundaryTags(st.pendingSeeds)]);
       const eligible = (c: Card) => clampLevel(c.level) <= snap.heatCeiling && !retired.has(c.id)
         && !c.tags?.some((t) => struck.has(t));
       let focusCustom = false;
@@ -163,7 +163,7 @@ export function createNightLifecycle(host: NightHost) {
         heatCeiling: snap?.heatCeiling ?? host.heatCeiling,
         adultConsent: snap?.adultConsent ?? host.adultConsent,
         safeword: snap?.safeword ?? host.safeword,
-        strikeOut: snap ? [...snap.strikeOut] : [...host.strikeOut],
+        strikeOut: [...new Set([...(snap ? snap.strikeOut : host.strikeOut), ...seedBoundaryTags(nextSeeds)])],
         seeds: nextSeeds,
         seen: nextSeen,
         boost: cascadeBoost.length ? cascadeBoost : undefined,

@@ -55,7 +55,9 @@ export const BUDGETS = {
   // lib/card-juice): measured 217,256B on a6cd6a7, +1,898B over that base.
   // Ratcheted 2026-12-30 for P1 sweep (lazy-chunk retry + tap-to-retry,
   // timer deadline, swipe fly-timer clear): measured 218,198B.
-  indexBytesMax: 218_500,
+  // Ratcheted 2026-12-30 for seed-boundary tags + night/custom/import
+  // sanitizers (consent-truthfulness): measured 222,460B isolated.
+  indexBytesMax: 223_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -87,7 +89,8 @@ export const BUDGETS = {
   // redesign (7bb0551): measured 223,276B combined.
   // Ratcheted 2026-12-30 for cohesion/chrome-calm/setup-order + juice
   // (press spring/glow on buttons, setup, games): measured 227,050B combined.
-  totalCssBytesMax: 228_000,
+  // Ratcheted 2026-12-30 for seed boundary tag chips: measured 228,312B isolated.
+  totalCssBytesMax: 228_500,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

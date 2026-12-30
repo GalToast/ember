@@ -10,7 +10,7 @@
    * honour it (and so the finale can say "one line stayed off the table").
    */
   import Icon from './Icon.svelte';
-  import type { Seed } from '../lib/seeds';
+  import { BOUNDARY_TAGS, type Seed } from '../lib/seeds';
 
   let {
     names = { a: '', b: '' },
@@ -28,6 +28,7 @@
   let step = $state<Step>('a'); // always starts at a; existing seeds load below (tautology removed)
   let wish = $state('');
   let boundary = $state('');
+  let boundaryTags = $state<string[]>([]);
   /** who just sealed — `holder` flips to 'b' on the handoff screen, so the copy
    *  must remember the author or it credits the wrong partner. */
   let sealedBy = $state<'a' | 'b'>('a');
@@ -45,10 +46,11 @@
     if (!canSeal) return;
     sealedBy = holder;
     const prior = seeds.findIndex((s) => s.who === holder);
-    const entry: Seed = { who: holder, wish: wish.trim(), boundary: boundary.trim() };
+    const entry: Seed = { who: holder, wish: wish.trim(), boundary: boundary.trim(), ...(boundaryTags.length ? { boundaryTags: [...boundaryTags] } : {}) };
     if (prior >= 0) seeds[prior] = entry; else seeds.push(entry);
     wish = '';
     boundary = '';
+    boundaryTags = [];
     if (holder === 'a') step = 'handoff';
     else onDone([...seeds]);
   }
@@ -102,7 +104,14 @@
       </label>
 
       <label class="field">
-        <span>Off the table tonight <em class="dim">(optional — never dealt)</em></span>
+        <span>Off the table tonight <em class="dim">(tap any that apply — these are enforced, cards carrying them are never dealt)</em></span>
+        <span class="tag-row">
+          {#each BOUNDARY_TAGS as tag (tag)}
+            <button type="button" class="tag-chip" class:on={boundaryTags.includes(tag)} aria-pressed={boundaryTags.includes(tag)} data-testid={`seed-tag-${tag}`}
+              onclick={() => (boundaryTags = boundaryTags.includes(tag) ? boundaryTags.filter((t) => t !== tag) : [...boundaryTags, tag])}>{tag}</button>
+          {/each}
+        </span>
+        <span class="dim small">Anything else, in your words — a note for the end of the night. Words alone can't filter cards, so tap a tag above for anything that must stay off the table.</span>
         <input
           bind:value={boundary}
           maxlength="180"
@@ -145,5 +154,8 @@
   textarea:focus-visible, input:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .btn { min-height: 48px; padding: 12px 28px; }
   .back { opacity: 0.7; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag-chip { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--edge); background: rgba(255,255,255,0.04); color: var(--ink-dim); font: inherit; font-size: 13px; cursor: pointer; }
+  .tag-chip.on { color: var(--ink); border-color: var(--ember-soft); background: rgba(255,122,61,0.16); }
   .seed-reason { margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); }
 </style>

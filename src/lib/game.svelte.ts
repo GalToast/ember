@@ -3,6 +3,7 @@ export type { DeckId } from './schema';
 import { clampLevel, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';
 import { loadThemes } from './themes.ts';
+import { sanitizeSeeds, sanitizeBoundaryTags } from './seeds.ts';
 
 /**
  * D1 theme weighting (top50-v2 #35): cards whose category the couple has
@@ -281,22 +282,126 @@ const DEFAULT_NIGHT_BASE: Omit<NightState, 'mode' | 'decks' | 'cardId' | 'count'
   release: { holder: 'a', state: 'held' },
 };
 
+
+// ---- untrusted-storage sanitizers (import / hand-edited / corrupt) ----
+// Persisted JSON is untrusted: privacy import and hand edits can put any shape
+// under ember.night / ember.custom. Everything loadNight/loadCustom return is
+// rebuilt field-by-field here — unknown fields drop, wrong types coerce to
+// safe defaults, consent-relevant fields (strikeOut, seeds, adultConsent,
+// heatCeiling) can never be silently widened by a malformed value.
+const CARD_TYPES = new Set(['truth', 'dare', 'challenge', 'ice', 'topic']);
+const LOVE_KINDS = new Set(['words', 'time', 'touch', 'service', 'gifts']);
+const strArr = (v: unknown, cap = 2000): string[] =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && !!x))].slice(0, cap) : [];
+const num = (v: unknown, fallback: number, min = 0, max = 100000): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback;
+
+/** One untrusted card -> clean Card or null. Custom cards cap at level 6:
+ *  the authoring UI deals level 3, and an imported level-10 custom card must
+ *  not bypass the adult-deck consent gate. tags must be a string array —
+ *  a bare string used to crash draw()'s notStruck. */
+export function sanitizeCard(c: unknown, opts: { custom?: boolean } = {}): Card | null {
+  if (!c || typeof c !== 'object') return null;
+  const o = c as Record<string, unknown>;
+  if (typeof o.id !== 'string' || !o.id || typeof o.text !== 'string' || !o.text.trim()) return null;
+  if (typeof o.type !== 'string' || !CARD_TYPES.has(o.type)) return null;
+  const deck = opts.custom ? 'custom' : (typeof o.deck === 'string' && (ALL_DECKS as string[]).concat('custom').includes(o.deck) ? o.deck : 'custom');
+  const card: Card = {
+    id: o.id.slice(0, 80), deck: deck as DeckId, type: o.type as Card['type'],
+    level: Math.min(clampLevel(typeof o.level === 'number' ? o.level : undefined), opts.custom ? 6 : 10) as HeatLevel,
+    text: o.text.slice(0, 600),
+  };
+  if (typeof o.speak === 'string' && o.speak) card.speak = o.speak.slice(0, 300);
+  if (typeof o.soften === 'string' && o.soften) card.soften = o.soften.slice(0, 600);
+  if (typeof o.timebox === 'number' && Number.isFinite(o.timebox) && o.timebox > 0) card.timebox = Math.min(3600, Math.floor(o.timebox));
+  if (o.together === true) card.together = true;
+  if (o.bomb === true) card.bomb = true;
+  if (typeof o.love === 'string' && LOVE_KINDS.has(o.love)) card.love = o.love as Card['love'];
+  if (o.author === 'a' || o.author === 'b') card.author = o.author;
+  const tags = sanitizeBoundaryTags(o.tags);
+  if (tags.length) card.tags = tags;
+  return card;
+}
+
+export function sanitizeCustomCards(v: unknown): Card[] {
+  if (!Array.isArray(v)) return [];
+  const out: Card[] = [];
+  for (const raw of v) {
+    const card = sanitizeCard(raw, { custom: true });
+    if (card && !out.some((x) => x.id === card.id)) out.push(card);
+    if (out.length >= 500) break;
+  }
+  return out;
+}
+
+/** Untrusted night -> clean NightState or null (absent/corrupt = start fresh). */
+export function sanitizeNight(n: unknown): NightState | null {
+  if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
+  const o = n as Record<string, unknown>;
+  const cardId = typeof o.cardId === 'string' && o.cardId ? o.cardId.slice(0, 80) : null;
+  const gatedCard = sanitizeCard(o.gatedCard);
+  const count = num(o.count, 0);
+  if ((!cardId && !gatedCard) || count <= 0) return null;
+  const modes: Mode[] = ['chill', 'heat', 'mixup', 'inferno', 'extreme', 'mindfuck'];
+  const loveCounts: Record<string, number> = {};
+  if (o.loveCounts && typeof o.loveCounts === 'object' && !Array.isArray(o.loveCounts)) {
+    for (const [k, v] of Object.entries(o.loveCounts as Record<string, unknown>)) {
+      if (LOVE_KINDS.has(k)) loveCounts[k] = num(v, 0, 0, 10000);
+    }
+  }
+  const tokens = (o.tokens && typeof o.tokens === 'object' ? o.tokens : {}) as Record<string, unknown>;
+  const release = (o.release && typeof o.release === 'object' ? o.release : {}) as Record<string, unknown>;
+  const outcomes: NightState['outcomes'] = {};
+  if (o.outcomes && typeof o.outcomes === 'object' && !Array.isArray(o.outcomes)) {
+    for (const [k, v] of Object.entries(o.outcomes as Record<string, unknown>).slice(0, OUTCOMES_CAP)) {
+      if (v && typeof v === 'object') {
+        const e = v as Record<string, unknown>;
+        outcomes[k.slice(0, 80)] = { skipped: num(e.skipped, 0, 0, 10000), softened: num(e.softened, 0, 0, 10000) };
+      }
+    }
+  }
+  return {
+    ...DEFAULT_NIGHT_BASE,
+    mode: modes.includes(o.mode as Mode) ? (o.mode as Mode) : 'mixup',
+    decks: strArr(o.decks, 16).filter((d): d is DeckId => (ALL_DECKS as string[]).includes(d)),
+    cardId, count,
+    skips: num(o.skips, 0),
+    seen: strArr(o.seen),
+    loveCounts,
+    drawIndex: num(o.drawIndex, count),
+    lastBombIndex: num(o.lastBombIndex, -99, -99),
+    safeword: typeof o.safeword === 'string' ? o.safeword.slice(0, 60) : '',
+    gatedCard,
+    gatedFrom: o.gatedFrom === 'play' || o.gatedFrom === 'ptp' ? o.gatedFrom : null,
+    keeper: typeof o.keeper === 'string' && o.keeper ? o.keeper.slice(0, 80) : null,
+    landing: o.landing === true,
+    heatCeiling: typeof o.heatCeiling === 'number' ? clampLevel(o.heatCeiling) : DEFAULT_HEAT_CEILING,
+    // strikeOut: taxonomy tags only — a bare string ('anal') used to spread
+    // into single letters and silently un-strike everything.
+    strikeOut: sanitizeBoundaryTags(o.strikeOut),
+    awardsDealt: num(o.awardsDealt, 0, 0, 100),
+    ...(typeof o.lastAwardCardId === 'string' && o.lastAwardCardId ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
+    adultConsent: o.adultConsent === true,
+    ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),
+    softenNext: o.softenNext === true,
+    outcomes,
+    tokens: { a: num(tokens.a, 3, 0, 99), b: num(tokens.b, 3, 0, 99) },
+    turn: o.turn === 'b' ? 'b' : 'a',
+    ptp: o.ptp === true,
+    release: {
+      holder: release.holder === 'b' ? 'b' : 'a',
+      state: release.state === 'spent' || release.state === 'gifted' ? release.state : 'held',
+    },
+    ...(typeof o.lastType === 'string' && CARD_TYPES.has(o.lastType) ? { lastType: o.lastType } : {}),
+    typeRun: num(o.typeRun, 0, 0, 99),
+    seeds: sanitizeSeeds(o.seeds),
+  };
+}
+
 export function loadNight(): NightState | null {
   try {
     const raw = localStorage.getItem(NIGHT_KEY);
-    if (raw) {
-      const n = JSON.parse(raw) as NightState;
-      // cardId must be a STRING: resume() calls cardId.split('-') to recover the deck, so a numeric id
-      // (a hand-edited or older night) used to crash the whole resume path instead of being discarded.
-      // Validating the shape here means a corrupt night is treated as absent, which is the graceful
-      // outcome — the couple starts fresh rather than staring at a dead button.
-      if (((typeof n.cardId === 'string' && n.cardId.length > 0) || n.gatedCard) && n.count > 0) {
-        // Fuzz-verified (tests/safeword-fuzz.test.mjs C2b, ENGINE-SEV4-HOLDS): a numeric/object cardId
-        // rides through on the `|| n.gatedCard` branch and crashes App resume's cardId.split.
-        // Sanitize AFTER the spread so a corrupt id can never reach resume(), gated path included.
-        return { ...DEFAULT_NIGHT_BASE, ...n, cardId: typeof n.cardId === 'string' && n.cardId.length > 0 ? n.cardId : null };
-      }
-    }
+    if (raw) return sanitizeNight(JSON.parse(raw));
   } catch { /* ignore: corrupt/private night treated as absent (see validation above) */ }
   return null;
 }
@@ -318,7 +423,7 @@ const CUSTOM_KEY = 'ember.custom';
 export function loadCustom(): Card[] {
   try {
     const raw = localStorage.getItem(CUSTOM_KEY);
-    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return a.filter((c) => c && typeof c.text === 'string' && typeof c.id === 'string'); }
+    if (raw) return sanitizeCustomCards(JSON.parse(raw));
   } catch { /* fresh: private mode or corrupt — empty custom deck, no state change */ }
   return [];
 }
