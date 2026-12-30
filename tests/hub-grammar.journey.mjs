@@ -114,6 +114,7 @@ async function assertHubLayout(page, errors, tag) {
       sameSection: tower.closest('section') === shoot.closest('section') && pulse.closest('section') === shoot.closest('section'),
       scrollH: Math.round(sr.height),
       fadeBottom: fade ? Math.round(fade.getBoundingClientRect().bottom) : null,
+      fadeTop: fade ? Math.round(fade.getBoundingClientRect().top) : null,
       scrollBottom: Math.round(sr.bottom),
       vw: innerWidth,
       legacyFooter: !!document.querySelector('.tower-launch'),
@@ -123,8 +124,10 @@ async function assertHubLayout(page, errors, tag) {
   check(`[${tag}] Tower + Pulse are first-class Games-grid tiles (no legacy tower footer)`,
     !!layout && layout.inScroll && layout.sameSection && !layout.legacyFooter, JSON.stringify(layout));
   check(`[${tag}] roster scrollport has a usable phone/desktop height`, !!layout && layout.scrollH >= (phoneTag ? 420 : 480), `scrollH=${layout && layout.scrollH}`);
-  check(`[${tag}] more-below fade hugs the scrollport bottom`, !!layout && (layout.fadeBottom === null || Math.abs(layout.fadeBottom - layout.scrollBottom) <= 2),
-    JSON.stringify(layout && { fadeBottom: layout.fadeBottom, scrollBottom: layout.scrollBottom }));
+  // 2026-12-30: the More-games pill is a reserved strip below the scrollport,
+  // never an overlay on tile copy — pin non-overlap instead of hugging.
+  check(`[${tag}] more-below strip never overlaps the scrollport`, !!layout && (layout.fadeTop === null || layout.fadeTop >= layout.scrollBottom - 2),
+    JSON.stringify(layout && { fadeTop: layout.fadeTop, fadeBottom: layout.fadeBottom, scrollBottom: layout.scrollBottom }));
 
   // Tower card opens a mode chooser; all four product names are real controls that fit.
   await page.getByTestId('games-tower').click();

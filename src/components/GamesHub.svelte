@@ -700,16 +700,28 @@
   /* Visual audit 2026-12-30: the bottom fade was too faint to read as a scroll
      cue and tile meta was small grey. Stronger fade + a named pill; meta and
      intro step up in size and contrast. */
-  .hub-fade { height: 76px; display: flex; align-items: flex-end; justify-content: center;
-    padding-bottom: 10px; box-sizing: border-box;
-    background: linear-gradient(to bottom, transparent, var(--bg) 58%); }
+  /* 2026-12-30 re-audit: the pill sat ON the cut-off row's descriptions.
+     It is no longer an overlay at all — a reserved strip in flow below the
+     scrollport, pill bottom-right, so it can never cover copy; the
+     scrollport still reserves bottom padding for the last row. */
+  .hub-fade { position: relative; flex: none; height: 46px; display: flex;
+    align-items: center; justify-content: flex-end;
+    padding: 0 14px calc(env(safe-area-inset-bottom) + 4px); box-sizing: border-box;
+    background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
+  .hub-scroll { padding-bottom: calc(env(safe-area-inset-bottom) + 18px); }
   .hub-more { padding: 6px 14px; border-radius: 999px;
     border: 1px solid color-mix(in srgb, var(--ember-soft) 55%, transparent);
     background: color-mix(in srgb, var(--bg) 82%, transparent);
     color: var(--ember-soft); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
   .chip-meta { font-size: 12px; font-weight: 650; letter-spacing: 0.02em;
     color: color-mix(in srgb, var(--ink) 80%, var(--ink-dim)); }
-  .chip-intro { font-size: 12px; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32.4px; }
+  /* Descriptions fit whole (hub-grammar contract: intros unclamped) — the
+     2-line clamp truncated A Life / Blind Draw mid-sentence. The art band
+     gives back the height the third line costs. */
+  .chip-intro { font-size: 12px; line-height: 1.3; color: color-mix(in srgb, var(--ink) 62%, var(--ink-dim)); min-height: 31.2px; }
+  .game-art { height: 58px; }
+  .game-art :global(.game-motif) { width: 46px; height: 46px; }
+  .game-copy { padding: 6px 11px 8px; }
   .game.two-phone .chip-meta { color: var(--ember-soft); }
   .game.two-phone .chip-meta::before { content: '◉ '; }
   @media (max-height: 660px) { .hub-fade { height: 52px; padding-bottom: 6px; } }

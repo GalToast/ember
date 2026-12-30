@@ -135,7 +135,7 @@
     padding: 12px 16px; border-radius: 0;
     /* Direction B: text tabs, not cards. Sizes stay (44px tap floor); only the box goes. */
     background: transparent; border: 0; border-bottom: 1px solid transparent;
-    text-align: left; min-height: 58px;
+    text-align: left; min-height: 48px;
     transition: all 0.25s var(--spring);
   }
   .mode:active { transform: scale(0.97); }
@@ -149,8 +149,10 @@
   .mode.on .m-blurb { color: var(--ink-dim); }
   /* Direction B (2026-12-28): ONE accent - the per-mode temperatures are gone. */
   .mode[data-mode].on { border-color: transparent; border-bottom-color: transparent; box-shadow: none; }
-  /* re-audit: short underline under the name, not a full-tile rule */
-  .mode.on::after { content: ''; position: absolute; left: 9px; bottom: 2px; width: 28px; height: 2px; border-radius: 2px; background: var(--ember); }
+  /* re-audit: short underline hugging the name itself (was stranded at the
+     tile's bottom edge, detached from the label it marks) */
+  .m-top { position: relative; }
+  .mode.on .m-top::after { content: ''; position: absolute; left: 0; bottom: -5px; width: 28px; height: 2px; border-radius: 2px; background: var(--ember); }
   .m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
   /* MEASURED 2026-11-28: with five vibes the 2-column grid left the fifth tile alone in an orphan row
      (and 4+1 on the wide layout). The extreme deck spans the full row instead: the asymmetry is
@@ -219,7 +221,7 @@
        cannot slide under the right-column Start button. */
     .picker { grid-area: strip; width: 100%; max-width: 100%; min-width: 0; }
     .deckline { font-size: 11px; }
-    .modes > .mode { padding: 5px 4px; min-width: auto; }
+    .modes > .mode { padding: 5px 4px; min-width: auto; min-height: 44px; }
     .modes > .mode .m-name { font-size: 11px; }
   }
   /* FRED PICK B (2026-12-26), appended LAST so source order wins over all earlier .mode /
@@ -249,15 +251,23 @@
   .vibe-more { border: 0 !important; background: none !important; }
   /* Visual audit 2026-12-30: '› 4th' explained nothing. The cue now names what
      is hidden and reads as a button, not stray punctuation. */
+  /* 2026-12-30 re-audit: the cue was a pill among plain-text tabs — a different
+     visual species. It now wears the tab grammar exactly (bold name line,
+     quiet small line, left-aligned, same padding); a dashed rule under the
+     name is the only hint that it scrolls instead of selecting. */
   @media (max-width: 480px) {
-    .vibe-more { border: 1px solid color-mix(in srgb, var(--ember) 55%, transparent) !important;
-      background: color-mix(in srgb, var(--ember) 12%, transparent) !important;
-      border-radius: 999px; color: var(--ember); gap: 1px; padding: 4px 8px; align-self: center; min-height: 44px; }
-    .vibe-more span { font: 700 12px/1.1 system-ui, sans-serif; white-space: nowrap; }
-    .vibe-more small { font: 600 9.5px/1.1 system-ui, sans-serif; color: var(--ink-dim); white-space: nowrap; }
+    .vibe-more { border: 0 !important; background: none !important; border-radius: 0;
+      color: var(--ink-dim); gap: 2px; padding: 6px 9px; align-items: flex-start;
+      justify-content: flex-start; align-self: stretch; min-height: 48px; text-align: left; }
+    .vibe-more span { font: 700 14px/1.15 system-ui, sans-serif; letter-spacing: 0.02em;
+      white-space: nowrap; border-bottom: 1px dashed color-mix(in srgb, var(--ember) 65%, transparent);
+      padding-bottom: 4px; }
+    .vibe-more small { font: 600 11px/1.15 system-ui, sans-serif; color: var(--ink-dim); white-space: nowrap; }
+    .vibe-more:active { transform: scale(0.97); }
+    .vibe-more:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   }
   @media (max-width: 340px) {
-    .vibe-more span { font-size: 11.5px; }
-    .vibe-more small { font-size: 9.5px; }
+    .vibe-more span { font-size: 12.5px; }
+    .vibe-more small { font-size: 10.5px; }
   }
 </style>

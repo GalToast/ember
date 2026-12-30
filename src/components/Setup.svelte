@@ -524,6 +524,17 @@
     .more > .browse-btn.door { flex-direction: column; gap: 2px; font-size: 11px; }
   }
 
+  /* Tall phones (2026-12-30 re-audit): at 390x844 the column ended at ADVANCED
+     and ~85px of empty cream sat above the dock — margin-top:auto on .more
+     parked ALL the slack in one dead band. On tall screens the slack is
+     distributed between sections instead (space-between; the auto margin
+     must go or it absorbs everything first). Overflow still falls back to
+     start alignment, so scrolling screens are unchanged. */
+  @media (min-height: 781px) and (max-width: 699px) {
+    .wrap { justify-content: space-between; }
+    .more { margin-top: 0; }
+  }
+
   /* Phone-height budget (2026-11-25). Measured on a 393x851 viewport: five stacked pills plus
      four rail lines pushed the primary CTA past the fold, so the first screen scrolled for no
      reason. On short viewports the decorative intro line yields (the teaching line below it says
@@ -605,7 +616,7 @@
        Start button sat 22px below the fold (bottom=590 in a 568 viewport) while
        the page itself did not scroll — unreachable CTA. Shave wrap/header gaps
        (~6 gaps x ~4px + header) to buy back >=37px at this breakpoint. */
-    .wrap { gap: 6px; padding-bottom: 8px; }
+    .wrap { gap: 4px; padding-bottom: 6px; }
     /* RESTORED 2026-12-16 (a371eeb deleted it with the stale `.hero h1` selector in the same
        list): at 320x568 this keeps the h1 at 19px on ONE line; without it the max-height:780
        clamp (22px) wraps the title to two lines -> header 61->84px -> 20px over the wrap
@@ -616,9 +627,9 @@
   /* W1 #473 visible count recipe adds a line at 320x568; reclaim vertical air (never
      touch-target height) so Linux CI font metrics cannot push the wrap into scroll. */
   @media (max-height: 660px) and (max-width: 340px) {
-    .wrap { gap: 3px; padding-block: 5px; }
-    .matrix-inline { margin-top: 2px; }
-    .more { margin-top: 2px; }
+    .wrap { gap: 3px; padding-block: 3px; }
+    .matrix-inline { margin-top: 0; }
+    .more { margin-top: 0; }
   }
 
   /* LANDSCAPE (2026-11-28, found by the new per-viewport budget gate): at 780x360 the stacked layout
@@ -638,8 +649,8 @@
          spilling out of its 52px button and below the fold. So the CTA gets a FLOOR instead of a share —
          `minmax(0, 300px)` — and the left column takes the rest. Measured at 640, 666 and 780 wide: Start is
          223px, one line at the real 15px size, inside the viewport, no horizontal scroll, no overlap. */
-      gap: 4px;
-      padding-block: 3px;
+      gap: 2px;
+      padding-block: 2px;
       grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
       grid-template-areas:
         "head matrix"
