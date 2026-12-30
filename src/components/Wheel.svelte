@@ -68,7 +68,7 @@
     const a = point(i * step, R);
     const b = point((i + 1) * step, R);
     const large = step > 180 ? 1 : 0;
-    return `M${CX} ${CY} L${a.x.toFixed(2)} ${a.y.toFixed(2)} A${R} ${R} 0 ${large} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)} A${R} ${R} 0 ${large} 0 ${CX} ${CY} Z`;
+    return `M${CX} ${CY} L${a.x.toFixed(2)} ${a.y.toFixed(2)} A${R} ${R} 0 ${large} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)} Z`;
   }
 
   /** where a segment's middle sits, clockwise from the pointer */
@@ -169,34 +169,47 @@
     aria-label="the naughty wheel"
     data-testid="wheel-svg"
   >
+    <defs>
+      <radialGradient id="wg-card" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="var(--ember-soft)" />
+        <stop offset=".62" stop-color="var(--ember)" />
+        <stop offset="1" stop-color="#893a20" />
+      </radialGradient>
+      <radialGradient id="wg-move" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#253e67" />
+        <stop offset=".68" stop-color="#60172d" />
+        <stop offset="1" stop-color="#3c0f1b" />
+      </radialGradient>
+    </defs>
+    <circle class="rim" cx={CX} cy={CY} r="158" />
     <circle cx={CX} cy={CY} r={R} fill="var(--glass)" />
     <g bind:this={wheelGroup} class="wheel-disc">
       {#each segments as segment, i (segment.id)}
         <path
+          class="wedge"
+          class:won={landed && segment.id === landedId}
           d={wedgePath(i)}
-          fill={segment.category === 'card' ? 'var(--ember-soft)' : 'var(--ink-dim)'}
-          stroke="var(--edge)"
-          stroke-width="1"
+          fill={segment.category === 'card' ? 'url(#wg-card)' : 'url(#wg-move)'}
           data-segment={segment.id}
         />
         {@const mid = point(i * step + step / 2, LABEL_R)}
-        <text
-          x={mid.x.toFixed(2)}
-          y={mid.y.toFixed(2)}
-          text-anchor="middle"
-          dominant-baseline="middle"
-          font-size="16"
-          font-weight="700"
-          fill="var(--bg)"
-          style="pointer-events: none;"
-          aria-hidden="true"
-        >
-          {i + 1}
-        </text>
+        {@const stud = point(i * step, R - 11)}
+        <circle class="stud" cx={stud.x.toFixed(1)} cy={stud.y.toFixed(1)} r="3" />
+        <text class="num {segment.category}" x={mid.x.toFixed(2)} y={mid.y.toFixed(2)} aria-hidden="true">{i + 1}</text>
       {/each}
+      <circle class="facet" cx={CX} cy={CY} r="112" />
+      <circle class="facet" cx={CX} cy={CY} r="58" />
     </g>
-    <!-- the pointer: fixed at 12 o'clock, outside the rotating disc -->
-    <path d={`M${CX} 14 L${CX - 9} 0 L${CX + 9} 0 Z`} fill="var(--ember)" />
+    <circle class="rim inner" cx={CX} cy={CY} r="152.5" />
+    <!-- hub gem: fixed cap over the axle -->
+    <g class="hub" class:lit={landed}>
+      <circle cx={CX} cy={CY} r="27" />
+      <path d={`M${CX} ${CY - 15} L${CX + 11} ${CY} L${CX} ${CY + 15} L${CX - 11} ${CY} Z`} />
+      <circle cx={CX} cy={CY} r="3.2" fill="#fff6e6" stroke="none" />
+    </g>
+    <!-- the pointer: a cut gem at 12 o'clock, outside the rotating disc -->
+    <path class="pointer" class:tick={spinning && !landed}
+      d={`M${CX} 30 L${CX - 11} 12 L${CX} 1 L${CX + 11} 12 Z`} />
   </svg>
 
   {#if spinning && !landed}
@@ -212,7 +225,7 @@
 
   <ol class="wheel-legend" data-testid="wheel-legend">
     {#each segments as segment, i (segment.id)}
-      <li>{i + 1} · {segment.label}</li>
+      <li class:won={landed && segment.id === landedId}>{i + 1} · {segment.label}</li>
     {/each}
   </ol>
 
@@ -235,71 +248,35 @@
 </div>
 
 <style>
-  .wheel-screen {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding: clamp(12px, 3vmin, 28px);
-    text-align: center;
-    z-index: 1;
-  }
-  .wheel-thread {
-    flex: none;
-    width: min(88vw, 350px);
-  }
-  .wheel {
-    /* Cap by height too: max-height alone squashed the disc in landscape
-       (350x195) instead of shrinking it square. */
-    width: min(88vw, 350px, 50vh);
-    aspect-ratio: 1;
-    height: auto;
-    overflow: visible; filter:drop-shadow(0 18px 30px rgba(0,0,0,.5));
-  }
-  .wheel-disc {
-    transform-box: view-box;
-    transform-origin: 175px 175px;
-    transition: none;
-  }
-  .wheel-status {
-    margin: 0;
-    color: var(--ink-dim);
-    font-size: 0.95rem;
-    letter-spacing: 0.02em;
-  }
-  .wheel-landed {
-    margin: 0;
-    color: var(--ink);
-    font-size: clamp(1.2rem, 4.4vmin, 1.9rem);
-    font-weight: 700;
-  }
-  .wheel-promise {
-    margin: 0;
-    color: var(--ink-dim);
-    font-size: 0.95rem;
-    max-width: 34ch;
-  }
-  .wheel-legend {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
-    margin: 0; padding: 0 8px; list-style: none;
-    font-size: 13px; color: var(--ink-dim); text-align: left; padding:12px 16px; border:1px solid var(--edge); border-radius:var(--r-md); background:var(--glass);
-    max-width: 430px; width: min(92vw, 430px);
-  }
-  .wheel-legend li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wheel-actions {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 8px;
-    justify-content: center;
-    width: min(94vw, 430px);
-  }
-  .wheel-actions .btn {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 6px;
-    white-space: nowrap;
-  }
+  .wheel-screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:clamp(12px,3vmin,28px);text-align:center;z-index:1}
+  .wheel-thread{flex:none;width:min(88vw,350px)}
+  .wheel{width:min(88vw,350px,50vh);aspect-ratio:1;height:auto;overflow:visible;filter:drop-shadow(0 18px 30px #0008) drop-shadow(0 0 22px #ff6b352e)}
+  .wheel-disc{transform-box:view-box;transform-origin:175px 175px}
+  .rim,.facet{fill:none;stroke:#d4a5748c}
+  .rim.inner{stroke:var(--edge-strong)}
+  .facet{stroke:#ffffff17;pointer-events:none}
+  .wedge{stroke:#d4a57457;transition:filter .5s}
+  .wedge.won{stroke:var(--ember-soft);stroke-width:2.5;filter:brightness(1.22) drop-shadow(0 0 10px #ff6b35a6)}
+  .stud{fill:var(--ember-soft);stroke:#8a6a42;stroke-width:.8}
+  .num{text-anchor:middle;dominant-baseline:middle;font-size:16px;font-weight:700;fill:var(--ink);pointer-events:none}
+  .num.card{fill:var(--cta-ink)}
+  .hub circle{fill:var(--shell-stock);stroke:#d4a574a6;stroke-width:1.2}
+  .hub path{fill:url(#wg-card);stroke:var(--ember-soft);filter:drop-shadow(0 0 7px #ff6b358c)}
+  .hub.lit path{animation:pulse .9s ease}
+  @keyframes pulse{35%{filter:drop-shadow(0 0 18px var(--ember-soft)) brightness(1.35)}}
+  .pointer{fill:var(--ember);stroke:var(--ember-soft);stroke-width:1.2;stroke-linejoin:round;transform-box:fill-box;transform-origin:50% 0;filter:drop-shadow(0 3px 8px #ff6b3599)}
+  .pointer.tick{animation:tick .16s ease-in-out infinite alternate}
+  @keyframes tick{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+  .wheel-status,.wheel-landed,.wheel-promise{margin:0}
+  .wheel-status{color:var(--ink-dim);font-size:.82rem;letter-spacing:.22em;text-transform:uppercase}
+  .wheel-landed{font-family:var(--font-display);font-size:clamp(1.35rem,4.6vmin,2rem);font-weight:700;line-height:1.12;background:linear-gradient(92deg,var(--ember-soft),var(--ember) 55%,var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .5s cubic-bezier(.2,1.4,.4,1) both}
+  .wheel-promise{color:var(--ink-dim);font-size:.95rem;max-width:34ch;animation:rise .5s .08s both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+  .wheel-legend{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin:0;padding:13px 16px 11px;list-style:none;font-size:13px;color:var(--ink-dim);text-align:left;border:1px solid #d4a5744d;border-radius:var(--r-md);background:var(--glass);box-shadow:inset 0 1px 0 #fff0d617;max-width:430px;width:min(92vw,430px)}
+  .wheel-legend::before{content:'';position:absolute;top:-4.5px;left:50%;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 9px #ff6b35b3}
+  .wheel-legend li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:2px}
+  .wheel-legend li.won{color:var(--ember-soft);font-weight:700;text-shadow:0 0 12px #ff6b358c}
+  .wheel-actions{display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;width:min(94vw,430px)}
+  .wheel-actions .btn{flex:1 1 0;min-width:0;min-height:48px;padding-inline:6px;white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){.pointer.tick,.hub.lit path,.wheel-landed,.wheel-promise{animation:none}.wedge{transition:none}}
 </style>
