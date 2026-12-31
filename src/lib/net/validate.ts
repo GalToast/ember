@@ -13,18 +13,22 @@
  * and even generic rooms accept only real envelope types with bounded
  * payloads. Known games accept only their own event shapes:
  * `state`/`seat-join` snapshots are not a back door around phase checks.
- * `reset` stays a room-level operation either held seat may send — but a
- * reset with nothing live to reset is a no-op success that appends NOTHING,
- * so reset spam (or both phones tapping Again) cannot grow the log.
+ * `reset` is the Again button: either held seat may send it, but only once
+ * the run is actually over (terminal/done/abandoned projection). A crafted
+ * mid-game reset used to erase the partner's live run in every game — the UI
+ * only ever offers Again at the end, so the store now enforces the same.
+ * A reset with nothing live to reset is a no-op success that appends
+ * NOTHING, so reset spam (or both phones tapping Again) cannot grow the log.
+ * Generic ('unknown') rooms have no run to protect and keep either-seat reset.
  */
-import { acceptedRoomLog, appendMove } from '../minigames/tower-async.ts';
+import { towerRoomState, validateRoomTowerMove } from '../minigames/tower-async.ts';
 import type { TowerRoomEvent } from '../minigames/tower-room.ts';
-import { validateBlindDrawEvent } from './games/blind-draw-room.ts';
-import { codeSeed, validateCascadeEvent } from './games/cascade-room.ts';
-import { validateHotColdEvent } from './games/hot-cold-room.ts';
-import { validatePulseEvent } from './games/pulse-room.ts';
-import { validateSignalEvent } from './games/signal-room.ts';
-import { validateTradeEvent } from './games/trade-room.ts';
+import { project as projectBlindDraw, validateBlindDrawEvent } from './games/blind-draw-room.ts';
+import { codeSeed, projectCascade, validateCascadeEvent } from './games/cascade-room.ts';
+import { project as projectHotCold, validateHotColdEvent } from './games/hot-cold-room.ts';
+import { projectPulse, validatePulseEvent } from './games/pulse-room.ts';
+import { project as projectSignal, validateSignalEvent } from './games/signal-room.ts';
+import { project as projectTrade, validateTradeEvent } from './games/trade-room.ts';
 import { KNOWN_ROOM_GAMES, liveEvents, roomSeed, type EventType, type Room, type RoomEvent, type Seat } from './room.ts';
 
 /**
@@ -44,6 +48,35 @@ export const MAX_ROOM_LOG = 20_000;
 /** Generic ('unknown') rooms have no game validator to bound payloads, so the envelope bounds them. */
 const MAX_GENERIC_PAYLOAD_BYTES = 8192;
 
+/** Is the current run over, per the game's own projection at `at`? The store
+ *  sees the full log, so this is the same verdict both phones' Again buttons
+ *  key off (done / result phase / tower terminal). Unknown games: no run,
+ *  no reset. Generic rooms: no game state to erase, reset stays legal. */
+function runIsOver(room: Room, seat: Seat, at: number): boolean {
+  switch (room.game) {
+    case 'unknown':
+      return true;
+    case 'signal':
+      return projectSignal(room.log, seat, roomSeed(room.code, 'signal'), at).done;
+    case 'hot-cold':
+      return projectHotCold(room.log, seat, at).done;
+    case 'trade':
+      return projectTrade(room.log, seat, roomSeed(room.code, 'trade'), at).done;
+    case 'blind-draw':
+      return projectBlindDraw(room.log, seat, roomSeed(room.code, 'blind-draw'), at).done;
+    case 'cascade':
+      return projectCascade(room.log, seat, at, codeSeed(room.code)).phase === 'result';
+    case 'pulse':
+      return projectPulse(room.log, seat, at).phase === 'result';
+    case 'tower-async': {
+      const phase = towerRoomState(room.log).state.phase;
+      return phase === 'summit' || phase === 'exhausted';
+    }
+    default:
+      return false;
+  }
+}
+
 export function validateGameEvent(
   room: Room,
   seat: Seat,
@@ -58,8 +91,12 @@ export function validateGameEvent(
     // tapping Again, a double-tap, and a reset-spam loop all land here —
     // success, but no marker appended and no whole-room rewrite.
     const live = liveEvents(room.log).some((e) => e.type !== 'reset');
+    if (!live) return { ok: true, payload: {}, noop: true };
+    if (!runIsOver(room, seat, at)) {
+      return { ok: false, reason: 'reset is only allowed once the run is over' };
+    }
     // Normalize the payload too: a reset marker must not be a 64KB junk carrier.
-    return live ? { ok: true, payload: {} } : { ok: true, payload: {}, noop: true };
+    return { ok: true, payload: {} };
   }
   if (room.log.length >= MAX_ROOM_LOG) return { ok: false, reason: 'room log is full — start a new room' };
   if (!KNOWN.has(room.game)) {
@@ -108,8 +145,8 @@ export function validateGameEvent(
       } else if (ev.type === 'init' || ev.type === 'redeal') {
         ev = { ...ev, seed: Math.floor(Math.random() * 2147483647) };
       }
-      const out = appendMove(acceptedRoomLog(room.log), seat, ev);
-      if (!out.ok) break;
+      // Bounded: only the current segment replays, not the whole log.
+      if (!validateRoomTowerMove(room.log, seat, ev)) break;
       return { ok: true, payload: { tower: { by: seat, ev } } };
     }
   }

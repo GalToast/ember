@@ -64,7 +64,7 @@ try {
   // Rate limit: 5 POSTs allowed, 6th is 429 (limit=5/min/IP).
   let statuses = [];
   for (let i = 0; i < 7; i++) {
-    const r = await fetch(`${BASE}/room`, { method: 'POST', body: '{}' });
+    const r = await fetch(`${BASE}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     statuses.push(r.status);
   }
   check('first 5 POSTs allowed', statuses.slice(0, 5).every((s) => s === 201), statuses);

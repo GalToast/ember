@@ -120,11 +120,18 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
   }
 
   const notify = (code: string) => {
-    for (const fn of listeners.get(code) ?? []) fn();
+    // Isolated: a throwing listener must not skip the rest, nor report a
+    // committed mutation as failed (notify runs after rooms.set/save).
+    for (const fn of [...(listeners.get(code) ?? [])]) {
+      try { fn(); } catch { /* one bad listener is not the room's problem */ }
+    }
   };
+  // Callers never receive live references into the store: mutating a
+  // returned room/seats/events used to corrupt the stored log in place.
+  const clone = <T>(v: T): T => structuredClone(v);
 
   return {
-    get: (code) => rooms.get(code),
+    get: (code) => { const r = rooms.get(code); return r ? clone(r) : undefined; },
     async create(game = 'unknown', senderId?: SeatId) {
       if (game !== 'unknown' && !(KNOWN_ROOM_GAMES as readonly string[]).includes(game)) {
         throw new Error(`unknown game ${game}`);
@@ -149,7 +156,7 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
         rooms.set(code, out.room);
         save();
         notify(code);
-        return out.room;
+        return clone(out.room);
       });
     },
     send(code, senderId, event) {
@@ -171,7 +178,7 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
           return { seq: room.log.length - 1, head: room.log.length, at: room.log[room.log.length - 1]?.at ?? at };
         }
         // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
-        const out = appendAt(room, event.seat, event.type, valid.payload ?? event.payload, at, senderId);
+        const out = appendAt(room, event.seat, event.type, clone(valid.payload ?? event.payload), at, senderId);
         if (!out.ok) throw new Error(out.reason);
         rooms.set(code, out.room);
         save();
@@ -187,7 +194,7 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       const room = rooms.get(code);
       if (!room) throw new Error('no such room');
       const view = viewFor(room, seat);
-      return {
+      return clone({
         code: view.code,
         game: view.game,
         seats: view.seats,
@@ -196,12 +203,15 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
         head: view.log.length,
         revealedSeats: view.revealedSeats,
         events: since(view, cursor),
-      };
+      });
     },
     subscribe(code, _seat, onNews) {
       if (!listeners.has(code)) listeners.set(code, new Set());
-      listeners.get(code)!.add(onNews);
-      return () => listeners.get(code)?.delete(onNews);
+      // Wrapper entry: subscribing the same fn twice is two subscriptions,
+      // and one unsubscribe must not kill the other.
+      const entry = () => onNews();
+      listeners.get(code)!.add(entry);
+      return () => listeners.get(code)?.delete(entry);
     },
   };
 }
@@ -219,7 +229,7 @@ export interface HttpTransportOptions {
   /** per-request timeout ms (default 15s): a hung store must reject, not wedge resync forever */
   timeoutMs?: number;
   /** injectable for tests; defaults to EventSource when present */
-  eventSource?: (url: string) => { close(): void; onmessage: ((e: MessageEvent) => void) | null; addEventListener(t: string, fn: () => void): void };
+  eventSource?: (url: string) => { close(): void; onmessage: ((e: MessageEvent) => void) | null; onerror?: ((e: unknown) => void) | null; addEventListener(t: string, fn: () => void): void };
 }
 
 /**
@@ -246,6 +256,31 @@ export class HttpError extends Error {
   }
 }
 
+/**
+ * A pull is only a pull if its whole shape is present. A malformed 200
+ * (events missing, head a string, an event without a seq) used to pass the
+ * transport, then throw inside RoomClient.catchUp AFTER it had marked
+ * itself hydrated — bricking the client until reload.
+ */
+export function isPull(data: unknown): data is Pull {
+  if (!data || typeof data !== 'object') return false;
+  const d = data as Record<string, unknown>;
+  if (typeof d.code !== 'string' || typeof d.game !== 'string') return false;
+  if (!d.seats || typeof d.seats !== 'object' || Array.isArray(d.seats)) return false;
+  if (d.turn !== 'a' && d.turn !== 'b' && d.turn !== null) return false;
+  if (!Number.isInteger(d.version) || (d.version as number) < 0) return false;
+  if (!Number.isInteger(d.head) || (d.head as number) < 0) return false;
+  if (!Array.isArray(d.revealedSeats) || !d.revealedSeats.every((x) => x === 'a' || x === 'b')) return false;
+  if (!Array.isArray(d.events)) return false;
+  return d.events.every((e) => {
+    if (!e || typeof e !== 'object') return false;
+    const ev = e as Record<string, unknown>;
+    return Number.isInteger(ev.seq) && (ev.seq as number) >= 0 &&
+      (ev.seat === 'a' || ev.seat === 'b') &&
+      typeof ev.type === 'string' && Number.isFinite(ev.at);
+  });
+}
+
 export function httpTransport(opts: HttpTransportOptions): Transport {
   const url = (path: string, extra = '') => storeUrl(opts.baseUrl, path, extra);
   const rawFetch = opts.fetch ?? fetch;
@@ -263,12 +298,19 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
   const fetchJson = async (
     input: string,
     init: RequestInit = {},
+    opts: { abortOnTimeout?: boolean; onLate?: (r: { ok: boolean; status: number; data: any; jsonOk: boolean }) => void } = {},
   ): Promise<{ ok: boolean; status: number; data: any; jsonOk: boolean }> => {
     const ctl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let expired = false;
     const timedOut = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
-        ctl.abort();
+        expired = true;
+        // Join/create must NOT abort: the store may already have rotated /
+        // issued the seat token, and aborting discards the only copy. The
+        // caller still sees the timeout; the late answer is handed to
+        // onLate so the credential is captured, not lost (seat bricked).
+        if (opts.abortOnTimeout !== false) ctl.abort();
         reject(new Error('room store timed out'));
       }, timeoutMs);
     });
@@ -284,6 +326,9 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
       }
       return { ok: r.ok, status: r.status, data, jsonOk };
     })();
+    if (opts.onLate) {
+      work.then((r) => { if (expired) opts.onLate!(r); }, () => { /* late failure: nothing to capture */ });
+    }
     return Promise.race([work, timedOut]).finally(() => clearTimeout(timer)) as Promise<{
       ok: boolean; status: number; data: any; jsonOk: boolean;
     }>;
@@ -307,13 +352,22 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
     tokens.delete(tokenKey(code, seat));
   };
 
-  const post = async (path: string, body: unknown, code?: string, seat?: Seat) => {
+  const post = async (
+    path: string,
+    body: unknown,
+    code?: string,
+    seat?: Seat,
+    late?: (data: any) => void,
+  ) => {
     const presented = code && seat ? tokenForSeat(code, seat) : undefined;
     const { ok, status, data, jsonOk } = await fetchJson(url(path), {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(presented ? { 'x-room-token': presented } : {}) },
       body: JSON.stringify(body),
-    });
+    }, late ? {
+      abortOnTimeout: false,
+      onLate: (r) => { if (r.ok && r.jsonOk) late(r.data); },
+    } : {});
     if (!jsonOk) noteFailure('net');
     if (!ok) {
       evictIf401(status, code, seat, presented);
@@ -325,22 +379,33 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
 
   return {
     async create(game = 'unknown', senderId?: SeatId) {
-      const data = await post('/room', { game, ...(senderId ? { senderId } : {}) });
-      // Seat 'a' was reserved atomically at creation: keep its token so the
-      // follow-up join presents it (rotation) instead of racing a stranger.
-      if (typeof data.token === 'string' && (data.seat === 'a' || data.seat === 'b') && typeof data.code === 'string') {
-        tokens.set(tokenKey(data.code, data.seat), data.token);
-        opts.onToken?.(data.code, data.seat, data.token);
-      }
+      const capture = (data: any) => {
+        // Seat 'a' was reserved atomically at creation: keep its token so the
+        // follow-up join presents it (rotation) instead of racing a stranger.
+        // Also runs for a LATE answer after a caller-visible timeout: the
+        // room exists and its token must not be discarded with the timeout.
+        if (typeof data?.token === 'string' && (data.seat === 'a' || data.seat === 'b') && typeof data.code === 'string') {
+          tokens.set(tokenKey(data.code, data.seat), data.token);
+          opts.onToken?.(data.code, data.seat, data.token);
+        }
+      };
+      const data = await post('/room', { game, ...(senderId ? { senderId } : {}) }, undefined, undefined, capture);
+      capture(data);
       return data.code as string;
     },
     async join(code, seat, senderId) {
       const held = tokenForSeat(code, seat);
-      const data = await post(`/room/${code}/join`, { seat, senderId, ...(held ? { token: held } : {}) }, code, seat);
-      if (typeof data.token === 'string') {
-        tokens.set(tokenKey(code, seat), data.token);
-        opts.onToken?.(code, seat, data.token);
-      }
+      const capture = (data: any) => {
+        // A join ROTATES the seat token server-side. If the answer arrives
+        // after our timeout, the old token is already dead — capturing the
+        // fresh one here is the difference between a retry and a bricked seat.
+        if (typeof data?.token === 'string') {
+          tokens.set(tokenKey(code, seat), data.token);
+          opts.onToken?.(code, seat, data.token);
+        }
+      };
+      const data = await post(`/room/${code}/join`, { seat, senderId, ...(held ? { token: held } : {}) }, code, seat, capture);
+      capture(data);
       return data.room as Room;
     },
     async send(code, senderId, event) {
@@ -381,30 +446,61 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         evictIf401(status, code, seat, presented);
         throw new HttpError(data.error ?? `HTTP ${status}`, status);
       }
-      if (!jsonOk || !data || typeof data !== 'object') {
+      if (!jsonOk || !isPull(data)) {
         throw new Error('room store returned a malformed pull');
       }
       return data as Pull;
     },
     subscribe(code, seat, onNews) {
       if (!opts.eventSource) return () => {};
+      // The stream URL captures the token at connect. When the seat token
+      // rotates (rejoin / re-seat claim), the store prunes this stream; the
+      // old code had no error handler, so realtime died forever and only
+      // focus-polling remained. Now: on error, close and resubscribe with
+      // the CURRENT token (jar / identity lookup), backing off so a dead
+      // store is not hammered. A healthy ready/change resets the backoff.
+      let closed = false;
       let es: ReturnType<NonNullable<HttpTransportOptions['eventSource']>> | null = null;
-      try {
-        const tok = tokenForSeat(code, seat);
-        es = opts.eventSource(url(`/room/${code}/stream`, `seat=${seat}${tok ? `&token=${encodeURIComponent(tok)}` : ''}`));
-        es.addEventListener('change', onNews);
-        es.addEventListener('ready', onNews);
-      } catch {
-        noteFailure('net'); // SSE subscribe failed: realtime is off, polling still works
-        /* EventSource unavailable — best-effort probe, benign */
-        return () => {};
-      }
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      let delay = 1000;
+      const connect = () => {
+        if (closed) return;
+        try {
+          const tok = tokenForSeat(code, seat);
+          es = opts.eventSource!(url(`/room/${code}/stream`, `seat=${seat}${tok ? `&token=${encodeURIComponent(tok)}` : ''}`));
+        } catch {
+          noteFailure('net'); // SSE subscribe failed: realtime is off, polling still works
+          schedule();
+          return;
+        }
+        const healthy = () => { delay = 1000; onNews(); };
+        es.addEventListener('change', healthy);
+        es.addEventListener('ready', healthy);
+        const onError = () => {
+          if (closed) return;
+          try { es?.close(); } catch { /* already gone */ }
+          es = null;
+          schedule();
+        };
+        es.addEventListener('error', onError);
+        if ('onerror' in es) es.onerror = onError;
+      };
+      const schedule = () => {
+        if (closed || timer) return;
+        timer = setTimeout(() => { timer = null; connect(); }, delay);
+        delay = Math.min(delay * 2, 30_000);
+      };
+      connect();
       return () => {
+        closed = true;
+        if (timer) clearTimeout(timer);
+        timer = null;
         try {
           es?.close();
         } catch {
           /* already gone — benign cleanup */
         }
+        es = null;
       };
     },
   };
@@ -451,41 +547,71 @@ export class RoomClient {
     this.code = code;
     this.seat = seat;
     this.senderId = senderId;
-    this.cursor = cursor;
+    this.cursor = Number.isFinite(cursor) ? Math.max(0, Math.floor(cursor)) : 0;
   }
 
   /** Pull anything new and advance the cursor. Idempotent: a pull with no news changes nothing. */
   async catchUp(): Promise<RoomEvent[]> {
-    let pull: Pull;
     let freshFrom = this.cursor;
-    try {
-      pull = await this.transport.pull(this.code, this.seat, this.hydrated ? this.cursor : 0);
-      this.lastError = null;
-      noteNetFailure(true);
-    } catch (e) {
-      this.lastError = String((e as Error).message ?? e);
+    const fail = (e: unknown): RoomEvent[] => {
+      this.lastError = String((e as Error)?.message ?? e);
       noteFailure('net');
       noteNetFailure(false);
       return [];
+    };
+    // A pull answers `since=from` honestly only if its events are contiguous
+    // and reach head-1: a gap (first seq past `from`, a hole mid-list, a
+    // truncated tail, empty-but-head-ahead) must never advance the cursor
+    // past events this client has not seen — they would vanish for good.
+    const usable = (pull: Pull, from: number): boolean => {
+      if (!isPull(pull)) return false;
+      if (pull.head < from) return true; // shrink: handled by the re-pull below
+      if (!pull.events.length) return pull.head === from;
+      if (pull.events[0].seq > from) return false;
+      for (let i = 1; i < pull.events.length; i++) {
+        if (pull.events[i].seq !== pull.events[i - 1].seq + 1) return false;
+      }
+      return pull.events[pull.events.length - 1].seq === pull.head - 1;
+    };
+    let from = this.hydrated ? this.cursor : 0;
+    let pull: Pull;
+    try {
+      pull = await this.transport.pull(this.code, this.seat, from);
+    } catch (e) {
+      return fail(e);
     }
+    // Malformed or gapped: one recovery re-pull from 0 (a caught-up client
+    // may have been handed a tail with a hole; the whole log is the truth).
+    // Still bad -> fail WITHOUT touching hydrated/cursor/seen: a malformed
+    // 200 used to throw after `hydrated = true` and brick the client.
+    if (!usable(pull, from) && from > 0) {
+      try {
+        const whole = await this.transport.pull(this.code, this.seat, 0);
+        if (usable(whole, 0)) {
+          pull = whole;
+          from = 0;
+          freshFrom = this.cursor;
+        }
+      } catch (e) {
+        return fail(e);
+      }
+    }
+    if (!usable(pull, from)) return fail(new Error('room store returned a malformed pull'));
+    this.lastError = null;
+    noteNetFailure(true);
     // The log shrank under our cursor (store reset/recreated, room replaced):
-    // history we hold is from a log that no longer exists. This recovery used
-    // to be gated on hydration only — a client that had already caught up
-    // kept its phantom `seen`, its cursor stayed past the new head, every
-    // later pull asked since=<past-the-end>, and the client was bricked
-    // until reload. Recover whenever it happens: drop `seen`, re-pull the
-    // whole (shorter) log, take it as truth, cursor included.
+    // history we hold is from a log that no longer exists. Recover whenever
+    // it happens: drop `seen`, re-pull the whole (shorter) log, take it as
+    // truth, cursor included.
     let shrank = false;
     if (pull.head < this.cursor) {
-      try {
-        // Hydration already pulled from 0; only a caught-up client (which
-        // pulled since=cursor and got a short/empty tail) needs the re-pull.
-        if (this.hydrated) pull = await this.transport.pull(this.code, this.seat, 0);
-      } catch (e) {
-        this.lastError = String((e as Error).message ?? e);
-        noteFailure('net');
-        noteNetFailure(false);
-        return [];
+      if (from > 0) {
+        try {
+          pull = await this.transport.pull(this.code, this.seat, 0);
+        } catch (e) {
+          return fail(e);
+        }
+        if (!usable(pull, 0)) return fail(new Error('room store returned a malformed pull'));
       }
       shrank = true;
       this.seen = [];
@@ -555,9 +681,13 @@ export class RoomClient {
   /** Realtime: be told when there is news, and catch up. Returns an unsubscribe. */
   listen(onNews: () => void): () => void {
     this.unsubscribe?.();
-    this.unsubscribe = this.transport.subscribe(this.code, this.seat, onNews);
+    const unsub = this.transport.subscribe(this.code, this.seat, onNews);
+    this.unsubscribe = unsub;
     return () => {
-      this.unsubscribe?.();
+      // Identity-checked: a stale unsubscribe from an earlier listen() must
+      // not kill the subscription that replaced it.
+      if (this.unsubscribe !== unsub) return;
+      unsub();
       this.unsubscribe = null;
     };
   }

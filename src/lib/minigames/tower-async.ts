@@ -14,7 +14,7 @@
  * so a single log can carry a whole evening.
  */
 import { replay, applyEvent, type TowerRoomEvent } from './tower-room.ts';
-import { TUNING_VERSIONS, legalPulls, type TowerState } from './tower-pull.ts';
+import { TUNING_VERSIONS, initialTower, legalPulls, type TowerState } from './tower-pull.ts';
 
 export type Seat = 'a' | 'b';
 
@@ -41,13 +41,125 @@ export type AppendResult =
  */
 export const MAX_SEGMENT_MOVES = 160;
 
-/** Replay a whole chain to the current TowerState (empty log = fresh tower). */
+/** Replay a chain to the current TowerState (empty log = fresh tower).
+ *  Bounded: an init installs a fresh deck and a redeal installs one too
+ *  (preserving only constsV), so state depends only on the last
+ *  init/redeal segment (<= MAX_SEGMENT_MOVES in any validated log), never
+ *  on the whole 20k-move history. Replaying everything per candidate made
+ *  validation O(n^2) over a room's life. */
 export function replayAsync(log: AsyncLog): TowerState {
-  return replay(log.map((m) => m.ev));
+  let start = 0;
+  for (let i = log.length - 1; i >= 0; i--) {
+    if (log[i].ev.type === 'init' || log[i].ev.type === 'redeal') { start = i; break; }
+  }
+  if (start === 0) return replay(log.map((m) => m.ev));
+  let state: TowerState;
+  if (log[start].ev.type === 'redeal') {
+    // The redeal preserves the tuning version of the last init before it.
+    let constsV: number | undefined;
+    for (let i = start - 1; i >= 0; i--) {
+      const ev = log[i].ev;
+      if (ev.type === 'init') { constsV = ev.constsV; break; }
+    }
+    state = initialTower([], undefined, constsV);
+  } else {
+    state = initialTower([]);
+  }
+  for (let i = start; i < log.length; i++) state = applyEvent(state, log[i].ev);
+  return state;
 }
 
 export function nextSeq(log: AsyncLog): number {
   return log.length ? log[log.length - 1].seq + 1 : 0;
+}
+
+type CheckResult = { ok: true } | { ok: false; reason: Exclude<AppendResult, { ok: true }>['reason'] };
+
+/**
+ * The append rules against an already-replayed state. Split out so callers
+ * that walk a log (acceptedRoomLog) or only its last segment (store
+ * validation) maintain the state incrementally instead of replaying the
+ * whole history for every candidate — that was O(n^2) at the 20k cap.
+ * `accepted` is the accepted-move count (0 = empty), `prev` the last
+ * accepted move, `segment` the accepted count since the last init/redeal.
+ */
+function checkMove(
+  state: TowerState,
+  accepted: number,
+  prev: LoggedMove | undefined,
+  segment: number,
+  by: Seat,
+  ev: TowerRoomEvent,
+): CheckResult {
+  if (ev.type === 'init') {
+    if (accepted > 0) return { ok: false, reason: 'bad-init' };
+  } else if (accepted === 0) {
+    return { ok: false, reason: 'empty-log' };
+  }
+  switch (ev.type) {
+    case 'init':
+      if (ev.constsV !== undefined && !(ev.constsV in TUNING_VERSIONS)) {
+        return { ok: false, reason: 'bad-init' };
+      }
+      break;
+    case 'pull':
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase' };
+      if (by !== state.turn) return { ok: false, reason: 'wrong-seat' };
+      // Top-layer (or nonexistent) pulls never enter the log — the engine
+      // refuses them too, but a logged no-op would still burn the turn.
+      if (!legalPulls(state).some((l) => l.blockId === ev.blockId)) {
+        return { ok: false, reason: 'illegal-pull' };
+      }
+      break;
+    case 'steady':
+      if (state.phase === 'summit' || state.phase === 'exhausted') return { ok: false, reason: 'wrong-phase' };
+      if (ev.by !== by) return { ok: false, reason: 'wrong-seat' };
+      break; // either seat may steady (actor spends own token) — the ask is the partner's verb
+    case 'pause':
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase' };
+      break;
+    case 'resume':
+      if (state.phase !== 'repair' && state.phase !== 'fallen')
+        return { ok: false, reason: 'wrong-phase' };
+      break;
+    case 'admit': {
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase' };
+      if (!prev || prev.by !== by || prev.ev.type !== 'pull') {
+        return { ok: false, reason: 'wrong-seat' }; // only the last puller may admit their own pull
+      }
+      if (ev.by !== by) return { ok: false, reason: 'wrong-seat' };
+      break;
+    }
+    case 'cool':
+      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase' };
+      if (ev.by !== by) return { ok: false, reason: 'wrong-seat' };
+      break; // either seat may cool prep; token spender must match actor
+    case 'redeal':
+      // either seat, but only once the run is over: mid-build a unilateral
+      // redeal erased the partner's run (and reset the tuning version)
+      if (state.phase !== 'summit' && state.phase !== 'exhausted') return { ok: false, reason: 'wrong-phase' };
+      break;
+    default:
+      return { ok: false, reason: 'wrong-phase' };
+  }
+  if (ev.type !== 'redeal' && segment >= MAX_SEGMENT_MOVES) return { ok: false, reason: 'log-full' };
+  // No-op moves never enter the log: a cool on a nonexistent/heat-1 block,
+  // a steady with no tokens, a duplicate admit — each used to append fine,
+  // growing the replayed log (O(n^2) validation) while changing nothing.
+  // The engine is pure, so "did it change the state" is decidable here.
+  if (ev.type !== 'init' && JSON.stringify(applyEvent(state, ev)) === JSON.stringify(state)) {
+    return { ok: false, reason: 'no-op' };
+  }
+  return { ok: true };
+}
+
+function segmentLength(log: AsyncLog): number {
+  let segment = 0;
+  for (let i = log.length - 1; i >= 0; i--) {
+    segment++;
+    if (log[i].ev.type === 'init' || log[i].ev.type === 'redeal') break;
+  }
+  return segment;
 }
 
 /**
@@ -57,75 +169,9 @@ export function nextSeq(log: AsyncLog): number {
  * the second append sees a seq-gap and must rebase on the fresh log.
  */
 export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendResult {
-  const expected = nextSeq(log);
-  if (ev.type === 'init') {
-    if (log.length > 0) return { ok: false, reason: 'bad-init', log };
-  } else if (log.length === 0) {
-    return { ok: false, reason: 'empty-log', log };
-  }
-  const state = replayAsync(log);
-  switch (ev.type) {
-    case 'init':
-      if (ev.constsV !== undefined && !(ev.constsV in TUNING_VERSIONS)) {
-        return { ok: false, reason: 'bad-init', log };
-      }
-      break;
-    case 'pull':
-      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
-      if (by !== state.turn) return { ok: false, reason: 'wrong-seat', log };
-      // Top-layer (or nonexistent) pulls never enter the log — the engine
-      // refuses them too, but a logged no-op would still burn the turn.
-      if (!legalPulls(state).some((l) => l.blockId === ev.blockId)) {
-        return { ok: false, reason: 'illegal-pull', log };
-      }
-      break;
-    case 'steady':
-      if (state.phase === 'summit' || state.phase === 'exhausted') return { ok: false, reason: 'wrong-phase', log };
-      if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
-      break; // either seat may steady (actor spends own token) — the ask is the partner's verb
-    case 'pause':
-      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
-      break;
-    case 'resume':
-      if (state.phase !== 'repair' && state.phase !== 'fallen')
-        return { ok: false, reason: 'wrong-phase', log };
-      break;
-    case 'admit': {
-      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
-      const prev = log[log.length - 1];
-      if (!prev || prev.by !== by || prev.ev.type !== 'pull') {
-        return { ok: false, reason: 'wrong-seat', log }; // only the last puller may admit their own pull
-      }
-      if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
-      break;
-    }
-    case 'cool':
-      if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
-      if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
-      break; // either seat may cool prep; token spender must match actor
-    case 'redeal':
-      // either seat, but only once the run is over: mid-build a unilateral
-      // redeal erased the partner's run (and reset the tuning version)
-      if (state.phase !== 'summit' && state.phase !== 'exhausted') return { ok: false, reason: 'wrong-phase', log };
-      break;
-    default:
-      return { ok: false, reason: 'wrong-phase', log };
-  }
-  // Segment cap (see MAX_SEGMENT_MOVES): count back to the last init/redeal.
-  let segment = 0;
-  for (let i = log.length - 1; i >= 0; i--) {
-    segment++;
-    if (log[i].ev.type === 'init' || log[i].ev.type === 'redeal') break;
-  }
-  if (ev.type !== 'redeal' && segment >= MAX_SEGMENT_MOVES) return { ok: false, reason: 'log-full', log };
-  // No-op moves never enter the log: a cool on a nonexistent/heat-1 block,
-  // a steady with no tokens, a duplicate admit — each used to append fine,
-  // growing the replayed log (O(n^2) validation) while changing nothing.
-  // The engine is pure, so "did it change the state" is decidable here.
-  if (ev.type !== 'init' && JSON.stringify(applyEvent(state, ev)) === JSON.stringify(state)) {
-    return { ok: false, reason: 'no-op', log };
-  }
-  return { ok: true, log: [...log, { seq: expected, by, ev }] };
+  const out = checkMove(replayAsync(log), log.length, log[log.length - 1], segmentLength(log), by, ev);
+  if (!out.ok) return { ok: false, reason: out.reason, log };
+  return { ok: true, log: [...log, { seq: nextSeq(log), by, ev }] };
 }
 
 /** Wire-form integrity: seq 0..n-1 monotonic, exactly one init at seq 0. */
@@ -173,26 +219,116 @@ export function asyncLogKey(roomCode: string): string {
 export { applyEvent };
 
 
+type RoomEventLike = { seq: number; seat: Seat; type: string; payload: unknown };
+
+const towerEvOf = (e: RoomEventLike): TowerRoomEvent | null => {
+  if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) return null;
+  const tower = (e.payload as { tower?: { by?: unknown; ev?: TowerRoomEvent } } | null)?.tower;
+  return tower?.ev && tower.by === e.seat ? tower.ev : null;
+};
+
 /**
  * Project room events into the accepted tower log: envelope seat is authority,
- * payload.by must match it, and every move must pass appendMove against the
- * accepted prefix. Forged/out-of-phase/duplicate moves are dropped, so a bad
+ * payload.by must match it, and every move must pass the append rules against
+ * the accepted prefix. Forged/out-of-phase/duplicate moves are dropped, so a bad
  * event cannot poison replay or burn a turn.
+ *
+ * Incremental: state/segment/prev are maintained as the walk proceeds, so
+ * this is O(n) applies — it used to call appendMove per event, each replaying
+ * the whole accepted prefix (O(n^2), seconds at the 20k room cap). A log
+ * already in seq order (the store's own) is not re-sorted.
  */
-export function acceptedRoomLog(
-  events: readonly { seq: number; seat: Seat; type: string; payload: unknown }[],
-): AsyncLog {
+export function acceptedRoomLog(events: readonly RoomEventLike[]): AsyncLog {
+  let ordered: readonly RoomEventLike[] = events;
+  for (let i = 1; i < events.length; i++) {
+    if (events[i].seq < events[i - 1].seq) {
+      ordered = [...events].sort((a, b) => a.seq - b.seq);
+      break;
+    }
+  }
   let log: AsyncLog = [];
+  let state = initialTower([]);
+  let segment = 0;
   const seenSeq = new Set<number>();
-  for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
+  for (const e of ordered) {
     if (seenSeq.has(e.seq)) continue;
     seenSeq.add(e.seq);
-    if (e.type === 'reset') { log = []; continue; }
-    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
-    const tower = (e.payload as { tower?: { by?: unknown; ev?: TowerRoomEvent } } | null)?.tower;
-    if (!tower?.ev || tower.by !== e.seat) continue;
-    const out = appendMove(log, e.seat, tower.ev);
-    if (out.ok) log = out.log;
+    if (e.type === 'reset') {
+      log = [];
+      state = initialTower([]);
+      segment = 0;
+      continue;
+    }
+    const ev = towerEvOf(e);
+    if (!ev) continue;
+    if (!checkMove(state, log.length, log[log.length - 1], segment, e.seat, ev).ok) continue;
+    state = applyEvent(state, ev);
+    segment = ev.type === 'init' || ev.type === 'redeal' ? 1 : segment + 1;
+    log.push({ seq: log.length, by: e.seat, ev });
   }
   return log;
+}
+
+/**
+ * Bounded store-side validation of one candidate against a room log: only
+ * the current segment (since the last reset, from its init/redeal) is
+ * replayed — at most MAX_SEGMENT_MOVES applies in a validated log, however
+ * long the room's history. The store's log contains only moves that passed
+ * validation when appended, so the segment's init/redeal is a real boundary;
+ * untrusted logs still go through acceptedRoomLog's full walk.
+ * Returns the current state too, so reset gating shares the same bound.
+ */
+export function towerRoomState(events: readonly RoomEventLike[]): {
+  state: TowerState;
+  accepted: number;
+  prev: LoggedMove | undefined;
+  segment: number;
+} {
+  // Collect the current segment backwards: stop at a reset (fresh run) or
+  // at the segment's init/redeal (inclusive).
+  const seg: { seat: Seat; ev: TowerRoomEvent }[] = [];
+  let boundary: 'reset' | 'init' | 'redeal' | 'start' = 'start';
+  let constsV: number | undefined;
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.type === 'reset') { boundary = 'reset'; break; }
+    const ev = towerEvOf(e);
+    if (!ev) continue;
+    seg.push({ seat: e.seat, ev });
+    if (ev.type === 'init' || ev.type === 'redeal') {
+      boundary = ev.type;
+      if (ev.type === 'redeal') {
+        // Tuning version rides from the session's init (cheap scan, no applies).
+        for (let j = i - 1; j >= 0; j--) {
+          if (events[j].type === 'reset') break;
+          const prior = towerEvOf(events[j]);
+          if (prior?.type === 'init') { constsV = prior.constsV; break; }
+        }
+      }
+      break;
+    }
+  }
+  seg.reverse();
+  let state = initialTower([], undefined, constsV);
+  let accepted = boundary === 'redeal' ? 1 : 0; // a redeal implies a prior accepted run
+  let segment = 0;
+  let prev: LoggedMove | undefined;
+  for (const { seat, ev } of seg) {
+    // The segment-opening redeal was validated against the prior segment's
+    // terminal state when it was appended; that state is exactly what the
+    // bound refuses to replay, so apply the redeal directly.
+    const openingRedeal = ev.type === 'redeal' && segment === 0 && boundary === 'redeal';
+    if (!openingRedeal && !checkMove(state, accepted, prev, segment, seat, ev).ok) continue;
+    state = applyEvent(state, ev);
+    accepted++;
+    segment = ev.type === 'init' || ev.type === 'redeal' ? 1 : segment + 1;
+    prev = { seq: accepted - 1, by: seat, ev };
+  }
+  return { state, accepted, prev, segment };
+}
+
+/** Would this candidate be accepted into the room's tower log? (Bounded: see towerRoomState.) */
+export function validateRoomTowerMove(events: readonly RoomEventLike[], seat: Seat, ev: TowerRoomEvent): boolean {
+  const { state, accepted, prev, segment } = towerRoomState(events);
+  return checkMove(state, accepted, prev, segment, seat, ev).ok;
 }

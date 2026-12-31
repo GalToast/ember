@@ -74,6 +74,21 @@ function rateLimitedIn(windows, limit, req) {
 }
 const rateLimited = (req) => rateLimitedIn(rateWindows, RATE_LIMIT_PER_MIN, req);
 const createRateLimited = (req) => rateLimitedIn(createRateWindows, CREATE_LIMIT_PER_MIN, req);
+// GETs were unlimited: 150 concurrent pulls/SSE from one IP all answered.
+// Pulls get their own generous window (realtime news can pull several times
+// a minute; 300/min is 5/s sustained). Disabling the write limiter
+// (ROOM_RATE_LIMIT_PER_MIN=0, local dev/tests) disables this too unless
+// ROOM_GET_LIMIT_PER_MIN is set explicitly.
+const GET_LIMIT_PER_MIN = Number(process.env.ROOM_GET_LIMIT_PER_MIN ?? (RATE_LIMIT_PER_MIN === 0 ? 0 : 300));
+const getRateWindows = new Map();
+const getRateLimited = (req) => rateLimitedIn(getRateWindows, GET_LIMIT_PER_MIN, req);
+// Concurrent SSE caps: a stream is a held connection + ping timer, so the
+// bound is on concurrency, not rate. Per-IP leaves room for a couple on one
+// NAT plus reconnect overlap; per-room/per-seat stop one room being flooded.
+const SSE_MAX_PER_IP = Number(process.env.ROOM_SSE_MAX_PER_IP ?? 24);
+const SSE_MAX_PER_ROOM = Number(process.env.ROOM_SSE_MAX_PER_ROOM ?? 8);
+const SSE_MAX_PER_SEAT = Number(process.env.ROOM_SSE_MAX_PER_SEAT ?? 4);
+const SSE_MAX_TOTAL = Number(process.env.ROOM_SSE_MAX_TOTAL ?? 512);
 
 // Web Push (async your-move pings). VAPID keys come from the environment; without
 // them subscriptions are still stored (a later deploy can start sending) but
@@ -101,19 +116,59 @@ function loadWebPush() {
   return webPushPromise;
 }
 
+/** Web Push TTL: a your-move ping is worth a day, not the push service's
+ *  multi-week default (a stale "your move" for a finished game is noise). */
+const PUSH_TTL_S = Number(process.env.ROOM_PUSH_TTL_S ?? 24 * 60 * 60);
+const PUSH_TIMEOUT_MS = Number(process.env.ROOM_PUSH_TIMEOUT_MS ?? 10_000);
+
+/**
+ * Is this event worth waking the other phone for? Realtime beats (Pulse /
+ * Cascade taps, starts, opens) expire in seconds — a push for one is always
+ * stale on arrival, and the partner is either watching (presence check
+ * below) or the run is already over. Tower check-in verbs likewise.
+ * Everything else (a secret to answer, a reveal, a reset, an async move)
+ * genuinely waits on the other seat.
+ */
+function pushWorthy(event) {
+  if (!event || event.type === 'seat-join' || event.type === 'state') return false;
+  const kind = event.payload?.kind;
+  if (kind === 'tap' || kind === 'start' || kind === 'open' || kind === 'push') return false;
+  const towerEv = event.payload?.tower?.ev?.type;
+  if (towerEv && towerEv !== 'pull' && towerEv !== 'redeal' && towerEv !== 'init') return false;
+  return true;
+}
+
 /** Ping the OTHER seat's devices that something needs them. Fire-and-forget. */
-async function notifyOtherSeat(room, fromSeat) {
+async function notifyOtherSeat(room, fromSeat, event) {
+  if (!pushWorthy(event)) return;
   const other = fromSeat === 'a' ? 'b' : 'a';
   const subs = room.subscriptions?.[other] ?? [];
   if (!subs.length) return;
+  // Presence: the other seat has a live stream in this room — they are
+  // looking at it (or their phone is), a push would ping in-app.
+  pruneStreams(room.code);
+  for (const entry of streams.get(room.code) ?? []) {
+    if (entry.seat === other) return;
+  }
   const wp = await loadWebPush();
   if (!wp) return;
   const payload = JSON.stringify({ title: 'Your move in Ember', body: `It's your turn (${room.game}).`, tag: `ember-${room.code}`, url: `./?room=${room.code}` });
-  for (const sub of subs) {
+  // Parallel with a per-endpoint deadline: one hung push endpoint used to
+  // delay every other device's ping behind its own timeout.
+  await Promise.allSettled(subs.map(async (sub) => {
     try {
-      await wp.sendNotification(sub, payload);
+      await Promise.race([
+        wp.sendNotification(sub, payload, { TTL: PUSH_TTL_S, urgency: 'normal', topic: `ember-${room.code}` }),
+        new Promise((_, reject) => {
+          const t = setTimeout(() => reject(new Error('push timed out')), PUSH_TIMEOUT_MS);
+          t.unref?.();
+        }),
+      ]);
     } catch (e) {
-      if (e?.statusCode === 410 || e?.statusCode === 404) {
+      // 404/410: subscription gone. 400: subscription malformed — it will
+      // never succeed. 401/403 are VAPID/config faults: keep the sub, the
+      // fix is server-side and pruning would destroy every subscription.
+      if (e?.statusCode === 410 || e?.statusCode === 404 || e?.statusCode === 400) {
         // Prune under the room lock on a clone, persist-then-commit like every
         // other mutation: this runs outside the handler that sent the ping, so
         // mutating the captured room here could persist a stale snapshot over a
@@ -122,7 +177,7 @@ async function notifyOtherSeat(room, fromSeat) {
         try {
           const current = rooms.get(room.code);
           const list = current?.subscriptions?.[other] ?? [];
-          const kept = list.filter((s) => s.endpoint !== sub.endpoint);
+          const kept = list.filter((x) => x.endpoint !== sub.endpoint);
           if (current && kept.length !== list.length) {
             const next = structuredClone(current);
             next.subscriptions[other] = kept;
@@ -135,7 +190,7 @@ async function notifyOtherSeat(room, fromSeat) {
         }
       }
     }
-  }
+  }));
 }
 
 const rooms = new Map(); // code -> room
@@ -227,7 +282,13 @@ async function loadAll() {
       const last = room.log?.length ? room.log[room.log.length - 1].at : 0;
       // Empty-log rooms (created, never played) expire by file mtime instead.
       const staleSince = last || (await stat(join(STORE, f)).catch(() => null))?.mtimeMs || 0;
-      if (staleSince && now - staleSince > TTL_MS) {
+      // Boot sweep honours the same tiers as the periodic sweep: unseated
+      // rooms die on EMPTY_TTL and seated-but-unplayed on NO_LOG_TTL, not
+      // just played rooms on the full TTL. Boot used to check TTL_MS only,
+      // so a 2-day-old empty room and a 10-day-old seated room survived
+      // every restart (and a store that restarts often never swept them).
+      const bootTtl = !room.seats?.a && !room.seats?.b ? EMPTY_TTL_MS : room.log.length ? TTL_MS : NO_LOG_TTL_MS;
+      if (staleSince && now - staleSince > bootTtl) {
         // boot sweep: expired files are deleted, not just skipped in memory,
         // or the store directory grows without bound across boots
         sweptExpired++;
@@ -493,6 +554,10 @@ function validSubscription(sub) {
 function issueSeatToken(room, seat) {
   const token = randomBytes(24).toString('base64url');
   room.seatTokenHashes = { ...(room.seatTokenHashes ?? {}), [seat]: tokenHash(token) };
+  // A credential change IS a room change: version must move so stream/pull
+  // consumers can tell the room changed under them. Rotation used to leave
+  // version identical, so a pruned stream's replacement looked like no news.
+  room.version = (Number.isFinite(room.version) ? room.version : 0) + 1;
   return token;
 }
 
@@ -502,8 +567,12 @@ function seatTokenOk(room, seat, presented) {
   return codeMatches(tokenHash(presented), want);
 }
 
-/** Header first; query param only as fallback (the SSE stream cannot set headers). */
-const presentedToken = (req, url) => req.headers['x-room-token'] ?? url.searchParams.get('token') ?? null;
+/** Header only — except the SSE stream, which cannot set headers
+ *  (EventSource) and is the one place a token may ride in the query.
+ *  Every other endpoint used to accept ?token= too, putting the seat
+ *  credential in logs, history and screenshots for pull/export/delete. */
+const presentedToken = (req, url, allowQuery = false) =>
+  req.headers['x-room-token'] ?? (allowQuery ? url.searchParams.get('token') : null) ?? null;
 
 /** Constant-time compare, because a room code is a weak secret and timing leaks make weak secrets weaker. */
 function codeMatches(a, b) {
@@ -531,6 +600,7 @@ function reSeatStore(room) {
  *  The requester must present a valid current seat token for either seat (proof of
  *  hosthood). Only the sha256 hash is stored; the receipt is { token } and no PII.
  */
+const RESEAT_MAX_PENDING_PER_SEAT = Number(process.env.ROOM_RESEAT_MAX_PENDING ?? 3);
 function mintReSeatToken(room, seat, presentedCurrentToken) {
   if (!seatTokenOk(room, 'a', presentedCurrentToken) && !seatTokenOk(room, 'b', presentedCurrentToken)) {
     throw new Error('seat token required');
@@ -541,8 +611,19 @@ function mintReSeatToken(room, seat, presentedCurrentToken) {
   for (const [hash, entry] of Object.entries(store)) {
     if (!entry || !(entry.expiresAt > now)) delete store[hash];
   }
+  // Bounded: minting was unbounded (51 mints = 51 live credentials, each a
+  // persisted whole-room rewrite). Keep at most a few pending per seat;
+  // the oldest are revoked so the freshest — the one just handed over —
+  // always works.
+  const mine = Object.entries(store)
+    .filter(([, entry]) => entry.seat === seat)
+    .sort((x, y) => (x[1].createdAt ?? 0) - (y[1].createdAt ?? 0));
+  while (mine.length >= Math.max(1, RESEAT_MAX_PENDING_PER_SEAT)) {
+    delete store[mine.shift()[0]];
+  }
   const token = randomBytes(24).toString('base64url');
-  store[tokenHash(token)] = { seat, expiresAt: now + RESEAT_TTL_MS };
+  store[tokenHash(token)] = { seat, createdAt: now, expiresAt: now + RESEAT_TTL_MS };
+  room.version = (Number.isFinite(room.version) ? room.version : 0) + 1;
   return token;
 }
 
@@ -568,7 +649,15 @@ function claimReSeatToken(room, token, senderId) {
 }
 
 const server = createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
+  // Never build the base from the Host header: `Host: [::1` made new URL
+  // throw OUTSIDE the try, crashing the whole store with one unauthenticated
+  // packet. The path/query are all we read; the host is not ours to trust.
+  let url;
+  try {
+    url = new URL(req.url ?? '/', 'http://rooms.invalid');
+  } catch {
+    return json(res, 400, { error: 'bad request target' });
+  }
   const parts = url.pathname.split('/').filter(Boolean);
 
   if (req.method === 'OPTIONS') {
@@ -585,6 +674,19 @@ const server = createServer(async (req, res) => {
   try {
     if ((req.method === 'POST' || req.method === 'DELETE') && rateLimited(req)) {
       return json(res, 429, { error: 'rate limited — try again in a minute' });
+    }
+    if (req.method === 'GET' && getRateLimited(req)) {
+      return json(res, 429, { error: 'rate limited — try again in a minute' });
+    }
+    // POSTs must be JSON. A text/plain (or form) body is a CORS "simple
+    // request": any website could fire create/join from a visitor's browser
+    // with no preflight, burning their IP's rate budget and minting rooms.
+    // application/json forces a preflight; every real client already sends it.
+    if (req.method === 'POST') {
+      const ct = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      if (ct !== 'application/json') {
+        return json(res, 415, { error: 'content-type must be application/json' });
+      }
     }
     // POST /room { game, senderId? } -> { code, seat?, token? }
     // With senderId, seat 'a' is reserved for the creator ATOMICALLY with
@@ -807,7 +909,7 @@ const server = createServer(async (req, res) => {
       // so a refused (400) send never lands in the log behind the sender's back.
       const committed = await commitRoom(code, structuredClone(out.room));
       broadcast(code);
-      void notifyOtherSeat(committed, event.seat);
+      void notifyOtherSeat(committed, event.seat, committed.log[committed.log.length - 1]);
       const stamped = committed.log[committed.log.length - 1]?.at ?? at;
       return json(res, 200, { version: committed.version, seq: committed.log.length - 1, head: committed.log.length, at: stamped });
     }
@@ -859,7 +961,13 @@ const server = createServer(async (req, res) => {
     // GET /room/:code?seat=a&since=0  -> the redacted view (this is the whole async path)
     if (req.method === 'GET' && parts.length === 2) {
       const seat = url.searchParams.get('seat');
-      const cursor = Number(url.searchParams.get('since') ?? 0);
+      // Cursor is an integer position: a fractional/negative since silently
+      // skipped events (seq >= 0.5 drops seq 0) and desynced the client.
+      const sinceRaw = url.searchParams.get('since');
+      if (sinceRaw !== null && !/^\d+$/.test(sinceRaw)) {
+        return json(res, 400, { error: 'since must be a non-negative integer' });
+      }
+      const cursor = sinceRaw === null ? 0 : Number(sinceRaw);
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
       if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
       const view = redactFor(room, seat);
@@ -872,7 +980,7 @@ const server = createServer(async (req, res) => {
         head: view.log.length,
         revealedSeats: view.revealedSeats,
         mode: url.searchParams.get('mode') === 'realtime' ? 'realtime' : 'async',
-        events: since(view, Number.isFinite(cursor) ? cursor : 0),
+        events: since(view, cursor),
       });
     }
 
@@ -880,7 +988,28 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && parts[2] === 'stream') {
       const seat = url.searchParams.get('seat');
       if (seat !== 'a' && seat !== 'b') return json(res, 400, { error: 'seat must be a or b' });
-      if (!seatTokenOk(room, seat, presentedToken(req, url))) return json(res, 401, { error: 'seat token required' });
+      if (!seatTokenOk(room, seat, presentedToken(req, url, true))) return json(res, 401, { error: 'seat token required' });
+      // Concurrent-stream caps (see SSE_MAX_*): refuse before holding the
+      // connection open. Counts are over live entries across all rooms.
+      {
+        const ip = req.socket?.remoteAddress ?? 'unknown';
+        let total = 0;
+        let perIp = 0;
+        for (const set of streams.values()) {
+          total += set.size;
+          for (const e of set) if (e.ip === ip) perIp++;
+        }
+        const roomSet = streams.get(code);
+        const perSeat = roomSet ? [...roomSet].filter((e) => e.seat === seat).length : 0;
+        if (
+          (SSE_MAX_TOTAL > 0 && total >= SSE_MAX_TOTAL) ||
+          (SSE_MAX_PER_IP > 0 && perIp >= SSE_MAX_PER_IP) ||
+          (SSE_MAX_PER_ROOM > 0 && (roomSet?.size ?? 0) >= SSE_MAX_PER_ROOM) ||
+          (SSE_MAX_PER_SEAT > 0 && perSeat >= SSE_MAX_PER_SEAT)
+        ) {
+          return json(res, 429, { error: 'too many live streams — try again shortly' });
+        }
+      }
       res.writeHead(200, {
         'content-type': 'text/event-stream',
         'cache-control': 'no-store',
@@ -891,7 +1020,7 @@ const server = createServer(async (req, res) => {
       // Remember WHICH credential this stream presented: if that seat's
       // token rotates (re-seat / rejoin), pruneStreams closes this stream
       // instead of leaving an evicted phone receiving change nudges.
-      const entry = { res, seat, hash: tokenHash(presentedToken(req, url)) };
+      const entry = { res, seat, hash: tokenHash(presentedToken(req, url, true)), ip: req.socket?.remoteAddress ?? 'unknown' };
       if (!streams.has(code)) streams.set(code, new Set());
       streams.get(code).add(entry);
       const ping = setInterval(() => {
