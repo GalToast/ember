@@ -44,7 +44,12 @@ if (existsSync(distDir)) {
       else files.push(relative(distDir.pathname.replace(/^\/([A-Za-z]):/, '$1:'), p).replaceAll('\\', '/'));
     }
   })(distDir.pathname.replace(/^\/([A-Za-z]):/, '$1:'));
-  const h = createHash('sha1').update(files.filter((f) => f !== 'sw.js' && f !== '.build-info.json').sort().join('\n')).digest('hex').slice(0, 10);
+  const hash = createHash('sha1');
+  for (const f of files.filter((f) => f !== 'sw.js' && f !== '.build-info.json').sort()) {
+    hash.update(f); hash.update('\0');
+    hash.update(readFileSync(new URL('../dist/' + f, import.meta.url))); hash.update('\0');
+  }
+  const h = hash.digest('hex').slice(0, 10);
   const distSw = readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8');
   const distCache = (distSw.match(/const CACHE = '([^']+)'/) || [])[1];
   ok(`built sw.js is stamped with this build's asset hash (ember-${h})`, distCache === `ember-${h}`, `dist sw.js says '${distCache}'`);
@@ -132,7 +137,7 @@ ok('cache.put is wrapped in waitUntil (nav + asset branches)', /e\.waitUntil\(ca
   const dispatch = async (url, mode) => {
     let responded; const waits = [];
     handlers.fetch({
-      request: { url, mode },
+      request: { url, mode, method: 'GET' },
       respondWith: (p) => { responded = p; },
       waitUntil: (p) => { waits.push(p); },
     });

@@ -67,6 +67,8 @@ function runCapture(cwd, file, args = []) {
 // Minimal stored-entry ZIP writer: enough for verify-apk (local headers,
 // central directory, EOCD). Used to build an archive whose central directory
 // exceeds the old 66,000 B tail-scan window.
+const CRC_TABLE = Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+function crc32(buf){let c=0xffffffff;for(const b of buf)c=CRC_TABLE[(c^b)&0xff]^(c>>>8);return (c^0xffffffff)>>>0;}
 function storedZip(entries) {
   const local = [];
   const central = [];
@@ -76,6 +78,7 @@ function storedZip(entries) {
     const lh = Buffer.alloc(30);
     lh.writeUInt32LE(0x04034b50, 0);
     lh.writeUInt16LE(20, 4);
+    lh.writeUInt32LE(crc32(data), 14);
     lh.writeUInt32LE(data.length, 18);
     lh.writeUInt32LE(data.length, 22);
     lh.writeUInt16LE(nameBuf.length, 26);
@@ -84,6 +87,7 @@ function storedZip(entries) {
     ch.writeUInt32LE(0x02014b50, 0);
     ch.writeUInt16LE(20, 4);
     ch.writeUInt16LE(20, 6);
+    ch.writeUInt32LE(crc32(data), 16);
     ch.writeUInt32LE(data.length, 20);
     ch.writeUInt32LE(data.length, 24);
     ch.writeUInt16LE(nameBuf.length, 28);

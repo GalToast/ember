@@ -89,8 +89,8 @@ const run = (args, opts = {}) => spawnSync(process.execPath, args, { cwd: root, 
 {
   const gradle = readFileSync(path.join(root, 'android/app/build.gradle'), 'utf8');
   check('versionCode uses major*10000 (2.10.0 != 3.0.0)', /maj \* 10000 \+ min \* 100 \+ pat/.test(gradle));
-  check('copyLocalArt reads repo-root art-local', gradle.includes("rootProject.file('../art-local')"));
-  check('copyLocalArt is Sync (stale frames removed)', /task copyLocalArt\(type: Sync\)/.test(gradle));
+  // fix300 #74: art ships once via vite glob; gradle must not double-bundle.
+  check('no copyLocalArt double-bundle', !gradle.includes('task copyLocalArt'));
   check('release without keystore fails loud', gradle.includes('refusing to silently debug-sign'));
   const rel = readFileSync(path.join(root, 'scripts/build-apk-release.sh'), 'utf8');
   check('release script runs signing-verify', rel.includes('signing-verify.mjs'));

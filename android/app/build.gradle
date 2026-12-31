@@ -79,21 +79,11 @@ android {
     }
 }
 
-// Explicit art (owner option a, 2026-12-26): bundle the LOCAL explicit corpus (art-local,
-// gitignored by design) into the APK so the "explicit APK-only" gate actually ships in the
-// APK. CI-tolerant: onlyIf skips silently when the corpus is absent (CI clones never carry it).
-android.sourceSets.main.assets.srcDirs += file("$buildDir/generated/assets")
-// Corpus lives at the REPO root (<repo>/art-local); rootProject is android/,
-// so rootProject.file('art-local') pointed at android/art-local, which never
-// exists — the copy silently never ran. Sync (not Copy) so frames removed
-// from the corpus don't persist as stale generated assets; absent corpus
-// (CI) syncs to empty instead of leaving a previous build's art behind.
-task copyLocalArt(type: Sync) {
-        from rootProject.file('../art-local')
-        include '**/*.webp'
-        into file("$buildDir/generated/assets/art-local")
-}
-preBuild.dependsOn copyLocalArt
+// Explicit art ships ONCE: vite --mode apk globs art-local/*.webp into
+// dist/assets (src/lib/art.apk.ts), cap sync copies that into the APK.
+// The old gradle copyLocalArt ALSO copied the corpus to assets/art-local,
+// doubling ~9MB of art nobody read at runtime (#74). Removed; verify-apk
+// now fails if an assets/art-local duplicate reappears.
 
 repositories {
     flatDir{

@@ -92,6 +92,10 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  // #71: only OUR OWN GET navigations may touch the shell cache. A cross-origin
+  // or non-GET request whose path ends /index.html used to be intercepted here
+  // (before the origin guard below) and cached as the offline shell.
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   const isNavigation = e.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('/index.html');
   if (isNavigation) {
     // network-first: always prefer the bundled page (fresh build), cache as fallback

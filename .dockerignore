@@ -1,0 +1,17 @@
+# Build context is the room store only (Dockerfile copies server/ + protocol).
+# Everything else — deps, VCS, local art, room state, build output — stays out
+# of the daemon/remote-builder upload.
+node_modules
+.git
+dist
+art-local
+.rooms
+C:
+android
+public
+content
+tests
+coverage
+tmp
+*.log
+.env*

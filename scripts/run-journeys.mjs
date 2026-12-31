@@ -343,8 +343,8 @@ if (bundleSwapped) {
 // precondition-skipped ran NOTHING. Printing 'ALL 0 SELECTED ... PASS' is the exact
 // false-green critique C3 forbids - explicit selection must be named loud and must
 // never hide a total skip inside an ALL-PASS summary.
-if (only && ran === 0) {
-  console.error(`\n${skipped.length} EXPLICITLY selected journey suite(s) (--only=${only}) were ALL precondition-skipped - nothing ran, so there is no evidence; refusing to report PASS. Start the suite's required preview and re-run.`);
+if (ran === 0) {
+  console.error(`\n${skipped.length} selected journey suite(s)${only ? ` (--only=${only})` : ''} were ALL precondition-skipped - nothing ran, so there is no evidence; refusing to report PASS. Start the suite's required preview and re-run.`);
   process.exit(1);
 }
 console.log(

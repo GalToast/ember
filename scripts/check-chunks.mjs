@@ -164,7 +164,11 @@ export function measureChunks(dir = ASSETS) {
     .map((f) => ({ file: f, bytes: readFileSync(path.join(dir, f)).length }))
     .sort((a, b) => b.bytes - a.bytes);
   const index = sizes.find((s) => /^index-/.test(s.file));
+  const allFiles = readdirSync(dir).map((f) => ({ file: f, bytes: readFileSync(path.join(dir, f)).length }))
+    .sort((a, b) => b.bytes - a.bytes);
   return {
+    allFiles,
+    largestAsset: allFiles[0] ?? null,
     indexBytes: index?.bytes ?? 0,
     totalJsBytes: sizes.reduce((n, s) => n + s.bytes, 0),
     totalCssBytes: cssBytes,
@@ -203,6 +207,14 @@ export function checkPublicBudget(measured, budgets = BUDGETS) {
 export function checkBudgets(measured, budgets = BUDGETS) {
   const fails = [];
   if (!measured) return ['dist/assets missing â€” run npm run build first'];
+  // #77: an empty/entry-less dist used to pass (0 <= every cap), and a huge
+  // non-JS/CSS asset (900KB webp) was invisible to every budget.
+  if (Array.isArray(measured.files) && measured.files.length === 0 && !measured.indexBytes) fails.push('dist/assets has no JS chunks — empty or entry-less dist');
+  else if (!measured.indexBytes) fails.push('dist/assets has no index-*.js entry chunk');
+  const bigAsset = measured.largestAsset ?? measured.largest;
+  if (bigAsset && bigAsset.bytes > budgets.singleChunkBytesMax) {
+    fails.push(`largest asset ${bigAsset.file} ${bigAsset.bytes}B exceeds budget ${budgets.singleChunkBytesMax}B`);
+  }
   if (measured.indexBytes > budgets.indexBytesMax) {
     fails.push(`index chunk ${measured.indexBytes}B exceeds budget ${budgets.indexBytesMax}B (first-paint regression)`);
   }

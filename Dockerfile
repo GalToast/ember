@@ -16,7 +16,9 @@ COPY src/lib/minigames/blind-draw.ts src/lib/minigames/cascade.ts \
      src/lib/minigames/signal.ts src/lib/minigames/trade.ts \
      src/lib/minigames/tower-async.ts src/lib/minigames/tower-room.ts \
      src/lib/minigames/tower-pull.ts ./src/lib/minigames/
-COPY package.json package-lock.json ./
+# Minimal manifest only: copying the app package.json made `npm install web-push`
+# also install every app production dependency. The store needs type:module + web-push.
+RUN echo '{"name":"ember-rooms","private":true,"type":"module"}' > package.json
 
 # web-push is the store's one runtime dependency (your-move pings); without it
 # subscriptions are stored but never sent. Install only it, not the app tree.
@@ -28,7 +30,8 @@ ENV ROOM_PORT=8891 \
     ROOM_STORE=/data \
     NODE_ENV=production
 
-RUN mkdir -p /data
+RUN mkdir -p /data && chown node:node /data /app
+USER node
 VOLUME ["/data"]
 EXPOSE 8891
 

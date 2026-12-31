@@ -65,7 +65,7 @@ const run = (...args) => {
 for (const gated of ['card-art-treatment', 'adult-art']) {
   const r = run(`--only=${gated}`, '--allow-stale');
   check(`explicit ${gated} skip exits non-zero`, r.code !== 0, `code=${r.code}`);
-  check(`explicit ${gated} skip is named loud`, /EXPLICITLY selected/.test(r.out) && r.out.includes(gated));
+  check(`explicit ${gated} skip is named loud`, /selected journey suite/.test(r.out) && r.out.includes(gated));
   check(`explicit ${gated} never claims PASS`, !/ALL \d+ SELECTED.*PASS/.test(r.out));
 }
 

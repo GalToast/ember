@@ -226,3 +226,47 @@ jobs:
           arch: x86_64
           working-directory: ./android
           script: ./gradlew connectedDebugAndroidTest
+
+  docker:
+    # #80: the rooms Dockerfile was never built in CI.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build rooms image and probe it
+        run: |
+          docker build -t ember-rooms:ci .
+          docker run -d --name ember-rooms-ci -p 8891:8891 ember-rooms:ci
+          for i in $(seq 1 30); do
+            curl -s "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room" && break
+            sleep 1
+          done
+          curl -s "http://127.0.0.1:8891/room/AAAA?seat=a" | grep -q "no such room" || { docker logs ember-rooms-ci; exit 1; }
+          docker exec ember-rooms-ci id -u | grep -qv '^0$' || { echo "::error::rooms container runs as root"; exit 1; }
+
+  android-release:
+    # #80: release (minify/shrink/signing-config) was never assembled in CI;
+    # debug-only left release breakage for the S23 build to find. Throwaway
+    # debug-signed release via the explicit opt-in (no keystore in CI).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-node-ci
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build web bundle + cap sync twice (second sync must be a no-op)
+        run: |
+          npm run build:apk
+          npx cap sync android
+          git add -A android
+          npx cap sync android
+          git diff --exit-code -- android || { echo "::error::cap sync is not idempotent — generated files drift"; exit 1; }
+          node scripts/verify-apk.mjs --staging
+      - name: Assemble release (throwaway signing)
+        working-directory: android
+        run: ./gradlew assembleRelease -PallowDebugRelease=true
+      - name: Verify release APK carries this bundle
+        run: node scripts/verify-apk.mjs

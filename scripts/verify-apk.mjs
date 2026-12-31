@@ -58,8 +58,11 @@ if (refs.length === 0) {
 // art set (measured 2026-12-20: 2,293 entries, central directory 190,744 B) the
 // index-*.js/css entries sit outside that window, so a valid APK was reported
 // as missing its bundle. EOCD is 22 bytes plus an optional comment (<= 65535).
+const CRC_TABLE = Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+function crc32(buf){let c=0xffffffff;for(const b of buf)c=CRC_TABLE[(c^b)&0xff]^(c>>>8);return (c^0xffffffff)>>>0;}
 function crcParse(buf) {
   const entries = new Map();
+  const duplicates = [];
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50 && i + 22 + buf.readUInt16LE(i + 20) === buf.length) {
@@ -67,7 +70,7 @@ function crcParse(buf) {
       break;
     }
   }
-  if (eocd < 0) return entries;
+  if (eocd < 0) { entries.duplicates = duplicates; return entries; }
   const count = buf.readUInt16LE(eocd + 10);
   const cdSize = buf.readUInt32LE(eocd + 12);
   const cdOff = buf.readUInt32LE(eocd + 16);
@@ -85,9 +88,13 @@ function crcParse(buf) {
     const localNameLen = buf.readUInt16LE(localOff + 26);
     const localExtraLen = buf.readUInt16LE(localOff + 28);
     const size = buf.readUInt32LE(p + 24);
-    entries.set(name, { method, compressedSize, size, dataOff: localOff + 30 + localNameLen + localExtraLen });
+    // #79: duplicate zip entries were silently overwritten in the Map — the
+    // APK could carry two versions of an asset and verify green.
+    if (entries.has(name)) duplicates.push(name);
+    entries.set(name, { method, compressedSize, size, crc: buf.readUInt32LE(p + 16), dataOff: localOff + 30 + localNameLen + localExtraLen });
     p += 46 + nameLen + extraLen + commentLen;
   }
+  entries.duplicates = duplicates;
   return entries;
 }
 
@@ -168,8 +175,14 @@ if (staging) {
   for (const name of entries.keys()) {
     if (!name.startsWith('assets/public/assets/index-')) continue;
     if (refs.includes(name.replace('assets/public/assets/', ''))) continue;
-    lines.push(`note: APK also carries unreferenced ${name}`);
+    // #79: stale extras were notes, not failures (staging hard-failed them).
+    problems.push(`APK carries stale unreferenced bundle ${name} (cap sync raced a rebuild)`);
   }
+  for (const name of entries.duplicates ?? []) problems.push(`APK has duplicate zip entry ${name}`);
+  // #74: art ships once via dist/assets; an assets/art-local copy is the old
+  // gradle double-bundle.
+  const dupArt = [...entries.keys()].filter((n) => n.startsWith('assets/art-local/'));
+  if (dupArt.length) problems.push(`APK double-bundles art: ${dupArt.length} assets/art-local entries duplicate dist/assets (e.g. ${dupArt[0]})`);
   for (const { rel, size } of distFiles) {
     const e = entries.get(`assets/public/${rel}`);
     if (!e) problems.push(`APK missing dist file assets/public/${rel}`);
@@ -182,32 +195,16 @@ if (staging) {
       } catch (err) {
         problems.push(`APK entry ${rel} cannot be inflated (${err.message}) — corrupt or unsupported method ${e.method}`);
       }
+      if (content && crc32(content) !== e.crc) {
+        problems.push(`APK entry ${rel} CRC mismatch — corrupt entry`);
+      }
       if (content && sha256(content) !== distHash.get(rel)) {
         problems.push(`APK content mismatch ${rel}: same size (${size}B), different sha256 (stale sync)`);
       }
     }
   }
-  // Explicit-art corpus: if art-local exists at the repo root, the APK must
-  // carry every frame under assets/art-local (gradle copyLocalArt).
-  const artLocal = join(repoRoot, 'art-local');
-  if (existsSync(artLocal)) {
-    const frames = readdirSync(artLocal).filter((f) => f.endsWith('.webp'));
-    const missing = frames.filter((f) => !entries.has(`assets/art-local/${f}`));
-    if (missing.length) problems.push(`APK missing ${missing.length}/${frames.length} art-local frames (e.g. ${missing[0]}) — gradle copyLocalArt root wrong or stale`);
-    else if (frames.length) {
-      const stale = frames.filter((f) => {
-        const e = entries.get(`assets/art-local/${f}`);
-        const local = readFileSync(join(artLocal, f));
-        if (e.size !== local.length) return true;
-        try {
-          const raw = buf.subarray(e.dataOff, e.dataOff + e.compressedSize);
-          return sha256(e.method === 0 ? raw : inflateRawSync(raw)) !== sha256(local);
-        } catch { return true; }
-      });
-      if (stale.length) problems.push(`APK art-local stale: ${stale.length}/${frames.length} frames differ from art-local/ (e.g. ${stale[0]})`);
-      else lines.push(`APK art-local: ${frames.length} frames present, sha256-verified`);
-    }
-  }
+  // Explicit art: frames ride dist/assets via the vite glob and are covered
+  // by the dist-file sha256 loop above; no separate assets/art-local copy.
 } else {
   // Unreachable: an absent APK exits 1 earlier. Keep one clear failure message
   // instead of a green "skipping" line, which is how a missing artifact hides.

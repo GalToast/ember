@@ -173,7 +173,11 @@ const repoHead = (() => {
 })();
 const anchor = repoHead ? `[HEAD ${repoHead}]` : '[HEAD unknown]';
 
-if (anyFailed) {
+if (!anyFailed && ran === 0) {
+  console.error(`\n[gated] ALL ${total} journey suite(s) were precondition-skipped — nothing ran, refusing PASS.`);
+  console.log(`\njourneys FAIL — 0/${total} in ${totalWall.toFixed(1)}s ${anchor}`);
+  process.exit(1);
+} else if (anyFailed) {
   console.log(`\njourneys FAIL — ${ran}/${total} in ${totalWall.toFixed(1)}s ${anchor}`);
   process.exit(1);
 } else {
