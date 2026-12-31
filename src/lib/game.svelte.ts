@@ -1,6 +1,6 @@
 import type { Card, Deck, DeckId } from './schema';
 export type { DeckId } from './schema';
-import { clampLevel, NEGOTIATION_GATE, type HeatLevel } from './schema';
+import { ADULT_GATE, clampLevel, NEGOTIATION_GATE, type HeatLevel } from './schema';
 import { writable } from 'svelte/store';
 import { loadThemes } from './themes.ts';
 import { sanitizeSeeds, sanitizeBoundaryTags } from './seeds.ts';
@@ -128,6 +128,15 @@ export function loadDecksForMode(m: Mode): Promise<void> { return loadDecks(deck
 /** One authority for adult-content gating in setup, wheel, and reducer paths. */
 export function hasAdultDeck(decks: DeckId[]): boolean {
   return decks.some((id) => id !== 'custom' && Boolean(DECK_META[id]?.adult));
+}
+
+/**
+ * fix300 #5: an adult-level custom card within tonight's ceiling is adult
+ * content the deck gate cannot see. Setup surfaces the consent chip for it
+ * (draw() withholds the card until the opt-in is recorded).
+ */
+export function customNeedsConsent(custom: Card[] | undefined, ceiling: number): boolean {
+  return (custom ?? []).some((c) => clampLevel(c.level) >= ADULT_GATE && clampLevel(c.level) <= ceiling);
 }
 
 export function decksFor(mode: Mode): DeckId[] {
@@ -381,9 +390,21 @@ export function sanitizeNight(n: unknown): NightState | null {
   // decks the setup screen happened to hold (a consent widening). Repair to
   // the mode's own decks, which the resume-consent renewal then gates.
   if (decks.length === 0) decks = decksForMode(mode);
+  const heatCeiling = typeof o.heatCeiling === 'number' ? clampLevel(o.heatCeiling) : DEFAULT_HEAT_CEILING;
+  const strikeOut = sanitizeBoundaryTags(o.strikeOut);
+  const adultConsent = o.adultConsent === true;
   // A held card is by construction a level>=7 card from tonight's decks
-  // (custom caps at 6, seeds are level 2): anything else is forged.
+  // (custom caps at 6, seeds rate at most 6): anything else is forged.
+  // fix300 #3: it must also fit tonight's own boundaries — a forged
+  // spark-999 level-10 anal card at ceiling 1 survived sanitizing and
+  // released past every rail. Ceiling, strike-outs, and the consent rule
+  // for non-adult-deck adult content all bind the hold. (Retired/seen are
+  // re-checked at release in the reducer, which owns that state.)
   const gatedCard = rawGated && rawGated.level >= NEGOTIATION_GATE && decks.includes(rawGated.deck)
+    && (typeof o.heatCeiling !== 'number' || rawGated.level <= heatCeiling)
+    && rawGated.id !== cardId
+    && !rawGated.tags?.some((tg) => strikeOut.includes(tg))
+    && (hasAdultDeck([rawGated.deck]) || adultConsent)
     ? rawGated : null;
   if (count <= 0 && !gatedCard) return null;
   const loveCounts: Record<string, number> = {};
@@ -433,13 +454,13 @@ export function sanitizeNight(n: unknown): NightState | null {
     // The warm landing only ever deals spark/closer; a landing flag on any
     // other card would skip the real landing at END.
     landing: o.landing === true && !!cardId && (cardId.startsWith('spark-') || cardId.startsWith('closer-')),
-    heatCeiling: typeof o.heatCeiling === 'number' ? clampLevel(o.heatCeiling) : DEFAULT_HEAT_CEILING,
+    heatCeiling,
     // strikeOut: taxonomy tags only — a bare string ('anal') used to spread
     // into single letters and silently un-strike everything.
-    strikeOut: sanitizeBoundaryTags(o.strikeOut),
+    strikeOut,
     awardsDealt: num(o.awardsDealt, 0, 0, 2),
     ...(typeof o.lastAwardCardId === 'string' && seenIds.includes(o.lastAwardCardId) ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
-    adultConsent: o.adultConsent === true,
+    adultConsent,
     ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),
     softenNext: o.softenNext === true,
     soft: o.soft === true && !!cardId,
@@ -756,6 +777,14 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   const ceiling = ns.heatCeiling ?? DEFAULT_HEAT_CEILING;
   const struck = new Set(ns.strikeOut ?? []);
   const notStruck = (c: Card) => !c.tags?.some((tg) => struck.has(tg));
+  // fix300 #5: custom cards ride along every night, so the deck-level
+  // consent gate never saw them — an imported level-6 custom dealt into a
+  // chill, no-consent night. Adult-level custom content needs tonight's
+  // recorded opt-in, in every pool tier including the exhaustion retries
+  // and the keep-playing probe. (Adult DECKS are gated at night entry /
+  // resume renewal / games entry; their cards are not re-gated here.)
+  const consentOk = (c: Card) =>
+    c.deck !== 'custom' || ns.adultConsent === true || clampLevel(c.level) < ADULT_GATE;
   // The wheel asks for a KIND of card (a truth or a dare, the hottest one left).
   // The filter lives INSIDE the draw so the pool rules - ceiling, seen, retired,
   // bomb pacing - stay in one place and a wheel draw can never slip past them.
@@ -780,7 +809,7 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
   let pool = decks
     .flatMap((id) => (DECKS[id] ? DECKS[id].cards : []))
     .concat(customPool)
-    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !nightSeen.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !seen.has(c.id) && !nightSeen.has(c.id) && !recent.has(c.id) && notStruck(c) && consentOk(c) && clampLevel(c.level) <= ceiling && fits(c));
   // bomb pacing: no bomb within 3 draws of the last one
   const bombGap = ns.drawIndex - ns.lastBombIndex;
   if (bombGap < 3) {
@@ -791,16 +820,16 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     // Exhaustion would reset seen/recent on a real draw, so the probe asks
     // whether that reset pool exists — without performing the reset.
     const reset = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool)
-      .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+      .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && consentOk(c) && clampLevel(c.level) <= ceiling && fits(c));
     return reset[0] ?? null;
   }
   if (pool.length === 0) {
     // deck exhausted: reset tonight's seen and retry still honouring the rolling
     // window; only if THAT is empty too do we shed recent (small pools must not starve)
     seen.clear();
-    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && consentOk(c) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) {
-      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && consentOk(c) && clampLevel(c.level) <= ceiling && fits(c));
       if (pool.length === 0) return null;
     }
   }

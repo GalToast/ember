@@ -44,6 +44,8 @@
     onPrivacy,
     onRecord,
     seedsPlanted = 0,
+    extraAdultContent = false,
+    extraConsentRequired = false,
     onSeeds,
     starting = false,
     startError = '',
@@ -69,6 +71,11 @@
     onPrivacy?: () => void;
     onRecord?: () => void;
     seedsPlanted?: number;
+    /** fix300 #4/#5: adult content the deck gate cannot see (hot custom
+     *  cards, a planted explicit wish) — surfaces the consent chip. */
+    extraAdultContent?: boolean;
+    /** …and whether starting is blocked until that opt-in is ticked. */
+    extraConsentRequired?: boolean;
     onSeeds?: () => void;
     starting?: boolean;
     startError?: string;
@@ -132,7 +139,8 @@
     node.scrollTop = 0;
     try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* ignore */ }
   }
-  const adultSelected = $derived(hasAdultDeck(decks));
+  const adultSelected = $derived(hasAdultDeck(decks) || extraAdultContent);
+  const consentRequired = $derived(hasAdultDeck(decks) || extraConsentRequired);
   // Zero-card Start (P0): Extreme at ceiling <=6 / Mindfuck at <=7 showed
   // "0 cards" yet Start stayed enabled and the night instantly ended.
   // Only block when zero is KNOWN: every selected deck is loaded (an
@@ -148,10 +156,11 @@
     heatCeiling,
     retired: load().retired,
     strikeOut: [...strikeOut],
+    adultConsent,
   }));
   const zeroCards = $derived(setupZeroCards(poolInput));
   const canStart = $derived(names.a.trim().length > 0 && names.b.trim().length > 0
-    && decks.length > 0 && (!adultSelected || adultConsent) && !zeroCards && !starting);
+    && decks.length > 0 && (!consentRequired || adultConsent) && !zeroCards && !starting);
   // Safeword gate reachability (P0): tonight can actually DEAL a level>=7 card —
   // some selected deck holds one at/under the ceiling. The deal itself is gated
   // in the reducer; this only decides whether setup warns + offers the field.
@@ -215,7 +224,7 @@
     names.a.trim() && names.b.trim()
       ? decks.length === 0
         ? 'Pick at least one deck to start.'
-        : adultSelected && !adultConsent
+        : consentRequired && !adultConsent
           ? 'Confirm you’re both 18+ and opting in.'
           : zeroCards
             ? 'No cards at this heat — raise the ceiling or pick another deck.'

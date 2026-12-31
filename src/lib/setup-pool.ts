@@ -31,6 +31,10 @@ export interface SetupPoolInput {
   heatCeiling: number;
   retired: string[];
   strikeOut: string[];
+  /** fix300 #5: without the opt-in, level>=4 custom cards are not in the
+   *  pool draw() deals from, so they cannot rescue a zero-card setup.
+   *  Absent = consent recorded (legacy callers/tests). */
+  adultConsent?: boolean;
 }
 
 function eligible(c: PoolCard, ceiling: number, retired: Set<string>, struck: Set<string>): boolean {
@@ -42,7 +46,10 @@ export function setupPoolCards(input: SetupPoolInput): PoolCard[] {
   const retired = new Set(input.retired);
   const struck = new Set(input.strikeOut);
   const fromDecks = input.decks.flatMap((id) => input.loaded[id]?.cards ?? []);
-  return [...fromDecks, ...input.custom].filter((c) => eligible(c, input.heatCeiling, retired, struck));
+  const custom = input.adultConsent === false
+    ? input.custom.filter((c) => c.level < 4)
+    : input.custom;
+  return [...fromDecks, ...custom].filter((c) => eligible(c, input.heatCeiling, retired, struck));
 }
 
 /**

@@ -89,7 +89,9 @@ export function createNightLifecycle(host: NightHost) {
         && !c.tags?.some((t) => struck.has(t));
       let focusCustom = false;
       try { focusCustom = localStorage.getItem('ember.focusCustom') === '1'; } catch { /* normal pool */ }
-      if (loadCustom().some(eligible)) return true;
+      // fix300 #5: draw() withholds level>=4 custom without the opt-in, so
+      // such a card cannot prove the starting pool non-empty.
+      if (loadCustom().some((c) => eligible(c) && (snap.adultConsent || clampLevel(c.level) < 4))) return true;
       if (focusCustom) return false;
       return snap.decks.some((id) => DECKS_MAP[id]?.cards.some(eligible));
     }
@@ -129,6 +131,10 @@ export function createNightLifecycle(host: NightHost) {
     }
 
     function begin(silent = false, snap?: StartSnapshot) {
+      // A fresh night supersedes any pending resume renewal (fix300 #9:
+      // the flag now survives vibe/deck taps, so it must clear here or a
+      // later resume would capture unrelated setup edits as renewal edits).
+      host.resumeConsentPending = false;
       unlockAudio();
       void lockScreen();
       const nextSeeds = st.pendingSeeds.map((seed) => ({ ...seed }));
@@ -236,7 +242,8 @@ export function createNightLifecycle(host: NightHost) {
 
     function stayUnderGate() {
       st.gateEndArmed = false;
-      host.heatCeiling = 6;
+      // fix300 #3: stay-under only lowers — never raise a low ceiling to 6.
+      host.heatCeiling = Math.min(host.heatCeiling, 6) as HeatLevel;
       dispatch({ type: 'GATE_STAY_UNDER' });
     }
 
@@ -301,11 +308,15 @@ export function createNightLifecycle(host: NightHost) {
       if (hasAdultDeck(savedDecks) && !n.adultConsent) {
         host.mode = n.mode;
         host.decks = savedDecks;
-        host.safeword = n.safeword || '';
-        host.heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
-        // Seed the strike chips from the saved night too, so renewal edits
-        // start from tonight's real boundaries (fix200 #6).
-        if (!host.resumeConsentPending) host.strikeOut = [...(n.strikeOut ?? [])];
+        // fix300 #9: while renewal is pending, the couple's boundary edits
+        // are theirs — a resume tap without the consent tick (or after a
+        // vibe/deck chip cleared the tick) must not overwrite them with
+        // the stored values. First entry seeds from the saved night.
+        if (!renewalEdits) {
+          host.safeword = n.safeword || '';
+          host.heatCeiling = n.heatCeiling ?? DEFAULT_HEAT_CEILING;
+          host.strikeOut = [...(n.strikeOut ?? [])];
+        }
         if (!host.resumeConsentPending || !host.adultConsent) {
           host.resumeConsentPending = true;
           host.adultConsent = false;

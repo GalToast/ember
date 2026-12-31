@@ -11,7 +11,7 @@
  */
 
 import type { Card, DeckId } from './schema';
-import { NEGOTIATION_GATE } from './schema';
+import { ADULT_GATE, NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
 import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, recentIds, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
 export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
@@ -58,7 +58,7 @@ function wheelDrawOpts(
 
 /**
  * May this seed deal as the next card? (#7) A seed is a dealt card, so every
- * constraint a draw obeys binds it: the ceiling (seed cards are level 2),
+ * constraint a draw obeys binds it: the ceiling (seed cards rate 2-6 from the wish text),
  * strike-outs named in the wish, retirement/seen, and the wheel/first-night
  * opts asking for a specific kind/deck/level. And it arrives as the
  * PARTNER's card — never its author's. A seed that cannot deal now stays
@@ -75,6 +75,9 @@ function seedDealable(
   const seeded = seedToCard(seed, nextCardNumber);
   if (seed.who === recipient) return false;
   if (seeded.level > (state.night.heatCeiling ?? DEFAULT_HEAT_CEILING)) return false;
+  // fix300 #4: an explicit wish (rated >= ADULT_GATE from its text) needs
+  // tonight's adult opt-in, exactly like a level>=4 custom card (#5).
+  if (seeded.level >= ADULT_GATE && !state.night.adultConsent) return false;
   if (seedStruck(seed, state.night.strikeOut)) return false;
   if (state.persisted.retired.includes(seeded.id)) return false;
   if (state.night.seen.includes(seeded.id)) return false;
@@ -157,7 +160,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   // lastType untouched, cardId still the previous card — and SET_SAFEWORD
   // releases it with full bookkeeping. App renders the prompt INSTEAD of the
   // card while gatedCard is present, so the text never reaches the DOM.
-  // (Seed cards are level 2 by construction, so this path needs no gate.)
+  // (Seed cards rate at most 6, so this path needs no safeword gate.)
   if (c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
     return {
       ...state,
@@ -194,7 +197,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
  * the same level>=7 safeword hold as advanceNight, then the private transition.
  * Shared by PTP_NEXT and the PTP-aware GATE_STAY_UNDER so they cannot diverge.
  */
-function dealPrivateCard(state: State): State {
+function dealPrivateCard(state: State, except?: Card): State {
   const nextCardNumber = state.night.drawIndex + 1;
   // Same dealability as the public path (#7): recipient is the turn holder.
   const seed = dueSeeds(state.night.seeds, nextCardNumber)
@@ -209,7 +212,7 @@ function dealPrivateCard(state: State): State {
     state.night.decks,
     state.persisted.retired,
     state.night,
-    undefined,
+    except,
     state.persisted.custom ?? [],
   );
   if (!c) {
@@ -223,7 +226,7 @@ function dealPrivateCard(state: State): State {
   }
   // SAFEWORD GATE (P0), the same rule advanceNight applies: a level>=7 private card
   // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
-  // SET_SAFEWORD releases it. Seed cards are level 2, so a seeded deal skips the gate.
+  // SET_SAFEWORD releases it. Seed cards rate at most 6, so a seeded deal skips the gate.
   if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
     return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp' } };
   }
@@ -343,6 +346,24 @@ function endNight(state: State): State {
   // anchor closing ritual is an OPTIONAL door on the landing (CLOSING_START), never
   // a mandatory stop that reads as "the night cannot end".
   return finishNight(state);
+}
+
+/**
+ * fix300 #2: may a games-layer deal (wheel payoff / shoot payoff) deal into
+ * this night? GAME_AWARD got this guard in fix200 #5; wheel/shoot did not,
+ * so they dealt into an unresumed saved night (bypassing consent renewal —
+ * a saved Extreme night with adultConsent:false dealt level-9) and
+ * resurrected a finished night. A deal is legal only into a night that is
+ * live in THIS session: opened from the play screen (returnTo play), or a
+ * silent-begin night that has not dealt yet (drawIndex 0 — the payoff is
+ * its first card). Adult decks additionally require the recorded opt-in,
+ * and a night in its warm landing is ending, never dealable.
+ */
+function gameDealBlocked(state: State, returnTo: Screen | undefined): boolean {
+  if (state.night.landing) return true;
+  if (hasAdultDeck(state.night.decks) && !state.night.adultConsent) return true;
+  if (returnTo?.type !== 'play' && state.night.drawIndex > 0) return true;
+  return false;
 }
 
 // ---- The reducer ----
@@ -629,18 +650,22 @@ export function reducer(state: State, event: Event): State {
       // exactly — unless the pool is empty at ceiling 6 (Extreme-only), where
       // endNight's finale would over-count by the held card: un-count there.
       if (!state.night.gatedCard) return state;
+      // fix300 #3: stay-under only ever LOWERS. Hard-setting 6 raised a
+      // ceiling-1 night to 6 — the escape hatch widened the boundary it
+      // exists to protect. A forged hold under a low ceiling stays low.
+      const stayCeiling = Math.min(state.night.heatCeiling ?? 6, 6) as NightState['heatCeiling'];
       // Pass-the-phone hold: the reducer owns this card and it was NOT counted,
       // so re-deal privately at the lower ceiling instead of advanceNight's public
       // deal (night-lifecycle did exactly this before #467).
       if (state.night.gatedFrom === 'ptp') {
         return dealPrivateCard({
           ...state,
-          night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: 6 },
+          night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: stayCeiling },
         });
       }
       const lowered: State = {
         ...state,
-        night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: 6 },
+        night: { ...state.night, gatedCard: null, gatedFrom: null, heatCeiling: stayCeiling },
       };
       const except = state.screen.type === 'play' ? state.screen.card : undefined;
       // The held card's count slot is inherited by the replacement; on
@@ -712,6 +737,32 @@ export function reducer(state: State, event: Event): State {
       // A hold from the private path releases back to the PRIVATE screen (PTP_DONE flips
       // the turn, not this release); a play hold keeps the play route.
       const fromPtp = state.night.gatedFrom === 'ptp';
+      // fix300 #3: boundaries may have tightened while the card was held
+      // (resume-renewal edits, a lowered ceiling, a new strike-out), and a
+      // forged/imported hold may never have been dealable at all. Release
+      // re-checks every constraint a fresh draw obeys; a card that no
+      // longer fits is dropped and a replacement deals under tonight's
+      // real boundaries instead — the safeword still sets either way.
+      const struck = new Set(state.night.strikeOut ?? []);
+      const stillDealable =
+        gated.level <= (state.night.heatCeiling ?? DEFAULT_HEAT_CEILING)
+        && state.night.decks.includes(gated.deck)
+        && !gated.tags?.some((tg) => struck.has(tg))
+        && !state.persisted.retired.includes(gated.id)
+        && !state.night.seen.includes(gated.id)
+        // A level>=4 card from a NON-adult deck (or custom) is forged
+        // content no entry gate ever consented to; adult-deck holds are
+        // consent-gated at night entry / resume renewal.
+        && (gated.level < ADULT_GATE || hasAdultDeck([gated.deck]) || state.night.adultConsent);
+      if (!stillDealable) {
+        const cleared: State = {
+          ...state,
+          night: { ...state.night, safeword: word, gatedCard: null, gatedFrom: null },
+        };
+        // Play hold was counted at hold time: replacement inherits the
+        // slot. PTP hold was not: dealPrivateCard counts its deal.
+        return fromPtp ? dealPrivateCard(cleared, gated) : advanceNight(cleared, gated);
+      }
       const wasSoft = state.night.softenNext ?? false;
       const night: NightState = {
         ...state.night,
@@ -770,6 +821,9 @@ export function reducer(state: State, event: Event): State {
     // warm landing all stay honest. A shoot round that called draw() itself would drift
     // from the night's numbers and the finale would lie.
     case 'SHOOT_START':
+      // fix300 #2: no entry into a round whose payoff would deal into an
+      // unresumed/finished/unconsented night (see gameDealBlocked).
+      if (gameDealBlocked(state, event.returnTo)) return state;
       return {
         ...state,
         screen: { type: 'shoot', mode: event.mode, stage: 'camera', shotCount: 0, returnTo: event.returnTo },
@@ -789,6 +843,9 @@ export function reducer(state: State, event: Event): State {
 
     case 'SHOOT_ROUND_END': {
       if (state.screen.type !== 'shoot') return state;
+      // fix300 #2: re-check at deal time, not just entry — the night may
+      // have ended / lost consent while the round was up.
+      if (gameDealBlocked(state, state.screen.returnTo)) return { ...state, screen: state.screen.returnTo };
       return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
     }
 
@@ -901,6 +958,8 @@ export function reducer(state: State, event: Event): State {
     // The reducer picks the segment, so the spin is never the source of truth: a
     // component that claims a DIFFERENT segment landed is overruled here.
     case 'WHEEL_START': {
+      // fix300 #2: same entry guard as SHOOT_START.
+      if (gameDealBlocked(state, event.returnTo)) return state;
       const base = eligibleSegments({
         heatCeiling: state.night.heatCeiling ?? 6,
         adultUnlocked: (state.night.adultConsent ?? false)
@@ -928,6 +987,10 @@ export function reducer(state: State, event: Event): State {
 
     case 'WHEEL_ACCEPT': {
       if (state.screen.type !== 'wheel') return state;
+      // fix300 #2: re-check at accept time — card segments deal and move
+      // segments rewrite tonight's decks/turn, so neither may land on an
+      // unresumed/finished/unconsented night.
+      if (gameDealBlocked(state, state.screen.returnTo)) return { ...state, screen: state.screen.returnTo };
       const landedId = state.screen.landedId;
       const seg = WHEEL_SEGMENTS.find((s) => s.id === landedId);
       if (!seg) return { ...state, screen: state.screen.returnTo };

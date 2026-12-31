@@ -82,7 +82,7 @@ const playCard = { id: 'spark-001', deck: 'spark', type: 'dare', level: 2, text:
   }
   // wildcard with a pick deals the picked kind softened
   const s = baseState({
-    screen: { type: 'wheel', stage: 'landed', targetId: 'H08', landedId: 'H08', returnTo: { type: 'setup' } },
+    screen: { type: 'wheel', stage: 'landed', targetId: 'H08', landedId: 'H08', returnTo: { type: 'play', card: playCard, soft: false, landing: false } },
     night: { count: 2, drawIndex: 2 },
   });
   const n = reducer(s, { type: 'WHEEL_ACCEPT', types: ['truth'], softenNext: true });
@@ -159,7 +159,7 @@ const playCard = { id: 'spark-001', deck: 'spark', type: 'dare', level: 2, text:
   let leaked = false;
   for (let i = 0; i < 40; i++) {
     const s = baseState({
-      screen: { type: 'wheel', stage: 'landed', targetId: 'H02', landedId: 'H02', returnTo: { type: 'setup' } },
+      screen: { type: 'wheel', stage: 'landed', targetId: 'H02', landedId: 'H02', returnTo: { type: 'play', card: playCard, soft: false, landing: false } },
       night: { count: 1, drawIndex: 1, decks: ['afterdark', 'curious', 'inferno'], seen: [] },
       persisted: { names: { a: 'A', b: 'B' }, nights: [{ cards: 1 }], retired: [], custom },
     });

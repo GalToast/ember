@@ -14,7 +14,7 @@
  */
 
 import { noteStorageWrite } from './storage-health.ts';
-import type { Card } from './schema';
+import { ADULT_GATE, type Card, type HeatLevel } from './schema.ts';
 
 export interface Seed {
   /** who wrote it */
@@ -149,24 +149,52 @@ export function dueSeed(seeds: Seed[] | undefined, nextCardNumber: number): Seed
  * mentions match — this defers the seed, it never edits the wish.
  */
 const STRIKE_KEYWORDS: Record<string, RegExp> = {
-  toys: /\b(toys?|vibrators?|dildos?|wands?)\b/i,
-  penetration: /\b(penetrat\w*|inside (you|me))\b/i,
-  oral: /\b(oral|blow ?job|lick\w*|suck\w*)\b/i,
-  anal: /\b(anal|butt|ass)\b/i,
-  'power-play': /\b(power[- ]play|dominant|submissive|obey|commands?)\b/i,
-  watched: /\b(watched|watch me)\b/i,
-  watching: /\b(watching|watch you)\b/i,
-  blindfold: /\bblindfold\w*\b/i,
-  restraint: /\b(restrain\w*|tied? (up|down)|cuffs?|rope)\b/i,
-  'photos-video': /\b(photos?|videos?|camera|film\w*)\b/i,
-  'outside-bedroom': /\b(outside|public|kitchen|shower)\b/i,
-  'dirty-talk': /\b(dirty talk|talk dirty)\b/i,
-  'role-play': /\b(role[- ]?play\w*|pretend)\b/i,
-  'teasing-denial': /\b(teas\w*|denial|edg\w*)\b/i,
+  toys: /\b(toys?|vibrators?|dildos?|wands?|plugs?|bullets?|massagers?)\b/i,
+  // hands-mouth-only is a restriction, not an act: a wish struck by it is one
+  // naming anything BEYOND hands/mouth (penetration, anal, toys, restraint).
+  'hands-mouth-only': /\b(fuck\w*|penetrat\w*|inside (you|me)|pegging|anal|toys?|vibrators?|dildos?|plugs?|pin (me|you) down|tied? (up|down)|cuffs?|rope)\b/i,
+  penetration: /\b(penetrat\w*|inside (you|me)|fuck\w*|pegging|ride (me|you)|thrust\w*|fill (me|you))\b/i,
+  oral: /\b(oral|blow ?job|lick\w*|suck\w*|go down on (me|you)|eat (me|you) out|give (me|you) head|mouth on|taste (me|you))\b/i,
+  anal: /\b(anal|butt|ass|pegging|back door)\b/i,
+  'power-play': /\b(power[- ]play|dominant|submissive|obey|commands?|boss (me|you) around|pin (me|you) down|hold (me|you) down|control (me|you)|brat|beg\w*)\b/i,
+  watched: /\b(watched|watch (me|us)|watching us|audience|someone watching|in front of|strangers?)\b/i,
+  watching: /\b(watching|watch you|let me watch|strip for me)\b/i,
+  blindfold: /\b(blindfold\w*|eyes covered|can'?t see)\b/i,
+  restraint: /\b(restrain\w*|tied? (up|down)|tie (me|you)|cuffs?|rope|pin (me|you) down|hold (me|you) down|bound)\b/i,
+  // underwear-on is a restriction: struck wishes are ones naming nudity or
+  // undressing past it.
+  'underwear-on': /\b(naked|nude|strip\w*|undress\w*|take (it|them|my clothes|your clothes) off|clothes off|underwear off|topless|bare)\b/i,
+  'photos-video': /\b(photos?|videos?|camera|film\w*|record (us|me|you)|tape (us|me|you))\b/i,
+  'outside-bedroom': /\b(outside|public|kitchen|shower|couch|sofa|living room|bathroom|dining|balcony|in the car|at a bar|on the table)\b/i,
+  'dirty-talk': /\b(dirty talk|talk dirty|talk filthy|filthy talk|whisper filthy)\b/i,
+  'role-play': /\b(role[- ]?play\w*|pretend|strangers? at a bar)\b/i,
+  'teasing-denial': /\b(teas\w*|denial|edg\w*|don'?t let me finish|make me (beg|wait)|orgasm control|ruin\w*)\b/i,
 };
 export function seedStruck(seed: Seed, strikeOut: string[] | undefined): boolean {
   if (!strikeOut?.length) return false;
   return strikeOut.some((tag) => STRIKE_KEYWORDS[tag]?.test(seed.wish));
+}
+
+/**
+ * fix300 #4: a wish is unrated free text, but the card it becomes is dealt
+ * under tonight's ceiling and consent like any other card. Rating it a
+ * fixed level 2 dealt an explicit wish into a ceiling-2, no-consent night.
+ * Conservative keyword rating: explicit acts rate 6, adult-implied wishes
+ * (recording, strangers, nudity, filthy talk) rate ADULT_GATE, everything
+ * else stays the gentle level 2. Location alone ("dancing in the kitchen")
+ * is not explicit — outside-bedroom strike-outs still catch it above.
+ */
+const EXPLICIT_WISH = /\b(fuck\w*|cock|pussy|dick|clit|cum\w*|orgasm\w*|penetrat\w*|inside (you|me)|pegging|anal|oral|blow ?job|go down on (me|you)|eat (me|you) out|suck\w*|lick\w*|vibrators?|dildos?|toys?|plugs?|pin (me|you) down|tie (me|you)|tied? (up|down)|don'?t let me finish|ride (me|you))\b/i;
+const ADULT_WISH = /\b(record (us|me|you)|film (us|me|you)|photos?|videos?|camera|strangers?|boss (me|you) around|talk filthy|dirty talk|talk dirty|naked|nude|strip\w*|undress\w*|watch (me|us)|blindfold\w*|cuffs?|rope|restrain\w*|teas\w*|edg\w*|role[- ]?play\w*|pretend|dominant|submissive|obey)\b/i;
+export function wishLevel(seed: Seed): HeatLevel {
+  if (EXPLICIT_WISH.test(seed.wish)) return 6;
+  if (ADULT_WISH.test(seed.wish)) return ADULT_GATE;
+  return 2;
+}
+
+/** A planted wish that needs the adult opt-in before it may deal tonight. */
+export function seedNeedsConsent(seed: Seed): boolean {
+  return wishLevel(seed) >= ADULT_GATE;
 }
 
 /**
@@ -187,7 +215,8 @@ export function seedToCard(seed: Seed, cardNumber: number): Card {
     id: `seed-${who}-${cardNumber}-${hash.toString(36)}`,
     deck: 'custom',
     type: 'truth',
-    level: 2,
+    // fix300 #4: rated from the wish text, so ceiling + consent bind it.
+    level: wishLevel(seed),
     text: `Somebody wrote this before you sat down. Say it out loud, word for word: “${seed.wish}” Then tell them what it stirs.`,
     soften: 'Say it smaller — one sentence, no detail, no explaining.',
   } as Card;

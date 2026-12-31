@@ -3,7 +3,7 @@
   import Setup from './components/Setup.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
-  import { loadSeeds, saveSeeds, seedCardById, type Seed } from './lib/seeds';
+  import { loadSeeds, saveSeeds, seedCardById, seedNeedsConsent, wishLevel, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { tick } from 'svelte';
   import { dialogFocus } from './lib/app-focus';
@@ -11,7 +11,7 @@
   import { readEconomyCoachSeen, markEconomyCoachDismissed } from './lib/app-coach';
   import { LAZY_LOADERS, lazyComp, lazyError, loadLazy, type LazyKey } from './lib/lazy-screens.svelte';
   import { wheelPoolFor, wheelSegmentFor, wheelPromiseFor } from './lib/app-wheel';
-  import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
+  import { load, save, loadNight, saveNight, clearNight, seedSeen, seenIds, recentIds, restoreRecent, reloadRecent, loadCustom, hasAdultDeck, customNeedsConsent, loadDecks, loadDecksForMode, DEFAULT_HEAT_CEILING, type Mode, MODES, decksForMode, defaultDecksForMode, computeOutcomesTop } from './lib/game.svelte';
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
@@ -155,9 +155,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // visibilitychange auto-pause below kept the night safe but left the app).
   const nativeBack = () => (window as unknown as { EmberBack?: { setNightLive: (live: boolean) => void; setReady?: (ready: boolean) => void } }).EmberBack;
   $effect(() => { nativeBack()?.setNightLive(nightLive()); });
+  // fix300 #4: a planted explicit wish within tonight's ceiling is adult
+  // content for tonight — starting requires the same opt-in as an adult
+  // deck (the deal itself also defers without it, in seedDealable).
+  const seedConsentRequired = () => lifecycle.state.pendingSeeds
+    .some((s) => seedNeedsConsent(s) && wishLevel(s) <= heatCeiling);
   const canBeginNight = () => names.a.trim().length > 0 && names.b.trim().length > 0
     && decks.length > 0
-    && (!hasAdultDeck(decks) || adultConsent);
+    && (!(hasAdultDeck(decks) || seedConsentRequired()) || adultConsent);
   /**
    * Where a games round returns when it ends: the night if one is live (so "Back to
    * the night" actually goes to the night), otherwise the setup screen. The round's
@@ -855,7 +860,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     mode = m;
     decks = decksForMode(m);
     adultConsent = false;
-    resumeConsentPending = false;
+    // fix300 #9: resumeConsentPending survives — clearing it discarded the
+    // couple's renewal boundary edits on the next resume tap.
   }
 
   function toggleDeck(id: DeckId) {
@@ -865,7 +871,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // Consent is about adult content: only an adult deck change re-asks it.
     // Resetting on every toggle (even Spark) locked the adult path for no reason.
     if (hasAdultDeck([id])) adultConsent = false;
-    resumeConsentPending = false;
+    // fix300 #9: see setMode — renewal edits survive deck chips too.
   }
 </script>
 
@@ -914,8 +920,30 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       ? `Resume your night · ${resumeAvailable.count} ${resumeAvailable.count === 1 ? 'card' : 'cards'}`
       : ''}
     resumeConsentPending={resumeConsentPending}
+    extraAdultContent={customNeedsConsent(loadCustom(), heatCeiling) || seedConsentRequired()}
+    extraConsentRequired={seedConsentRequired()}
     onResume={resume}
-    onRestart={() => { clearNight(); resumeAvailable = null; count = 0; skips = 6; }}
+    onRestart={() => {
+      // fix300 #2: Restart discards the saved night — the in-memory night
+      // and any safeword hold must go with it, or wheel/shoot could still
+      // deal from the discarded night's decks/consent/gate.
+      clearNight(); resumeAvailable = null; count = 0; skips = 6;
+      card = null; soft = false; landing = false; keepPlaying = false; commanding = null;
+      resumeConsentPending = false;
+      lifecycle.state.ptp = false; lifecycle.state.privateCard = null;
+      lifecycle.state.gateWord = ''; lifecycle.state.gateEndArmed = false;
+      Object.assign(night, {
+        mode, decks: [...decks], cardId: null, count: 0, skips: 6, seen: [],
+        loveCounts: {}, drawIndex: 0, lastBombIndex: -99, safeword: '',
+        gatedCard: null, gatedFrom: null, keeper: null, landing: false,
+        heatCeiling, strikeOut: [], awardsDealt: 0, lastAwardCardId: undefined,
+        adultConsent: false, timeRemaining: undefined, softenNext: false,
+        soft: false, outcomes: undefined, tokens: { a: 3, b: 3 }, turn: 'a',
+        ptp: false, release: { holder: 'b', state: 'held' },
+        lastType: undefined, typeRun: undefined, seeds: [],
+      });
+      seedSeen([]);
+    }}
     onStart={() => { if (!canBeginNight() || lifecycle.state.starting) return; void onStartNight(canBeginNight); }}
     starting={lifecycle.state.starting}
     startError={lifecycle.state.startError}
@@ -1173,6 +1201,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     firstNight={persisted.nights.length === 0}
     onplay={(g: { id: string; seconds: number; needsReveal: boolean; players: 1 | 2 }) => dispatch({ type: 'CLOSER_START', game: g.id as GameId, seconds: g.seconds, needsReveal: g.needsReveal, players: g.players, returnTo: gamesFrom === 'play' ? gamesReturnTo() : { type: 'games' } })}
     onshoot={async () => {
+      // fix300 #2: a live in-memory night reached from setup is unresumed
+      // (or finished) — its payoff must not deal before consent renewal.
+      // Only a night opened from play, or no night at all (silent begin
+      // below), may enter. The reducer re-checks at start and deal time.
+      if (gamesFrom !== 'play' && nightLive()) { screen = 'setup'; return; }
       // A saved legacy night may be live without the new consent field. The guard
       // must run before the live-night shortcut or Shoot can deal an adult card.
       if (!canBeginNight()) { screen = 'setup'; return; }
@@ -1192,6 +1225,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     }}
     onclose={closeGamesHub}
     onwheel={async () => {
+      // fix300 #2: same unresumed/finished-night rule as Shoot.
+      if (gamesFrom !== 'play' && nightLive()) { screen = 'setup'; return; }
       // Same legacy-consent rule as Shoot: a live saved night is not proof of opt-in.
       if (!canBeginNight()) { screen = 'setup'; return; }
       // With no night running, the wheel OPENS one: it begins silently (no card yet)

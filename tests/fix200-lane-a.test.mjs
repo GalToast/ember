@@ -97,7 +97,7 @@ for (const ev of [
 }
 // gate exits still work
 {
-  const s = makeState({ night: { gatedCard, gatedFrom: 'play' } });
+  const s = makeState({ night: { gatedCard, gatedFrom: 'play', decks: ['spark', 'closer', 'extreme'] } });
   const n = reducer(s, { type: 'SET_SAFEWORD', word: 'ember' });
   ok('#4 SET_SAFEWORD still releases the held card', n.night.gatedCard === null && n.night.cardId === gatedCard.id);
 }
