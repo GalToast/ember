@@ -1,5 +1,6 @@
 <script lang="ts">
   import { clearNight } from '../lib/game.svelte';
+  import { exportableData } from '../lib/privacy-ops';
 
   let { error = null }: { error?: unknown } = $props();
   let status = $state('');
@@ -12,11 +13,17 @@
 
   function exportData() {
     try {
-      const data: Record<string, string> = {};
+      // fix300 #44: export only what Privacy import accepts. The raw dump
+      // swept up ember.data-epoch / ember.diag.probe / ember.focusCustom,
+      // and parseImportPayload rejected the whole recovery file for them —
+      // the last-resort backup was unimportable exactly when it was needed.
+      // (exportableData also keeps the age timestamp on-device, #49.)
+      const raw: Record<string, string | null> = {};
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && (key.startsWith('ember.') || key.startsWith('ember:'))) data[key] = localStorage.getItem(key) ?? '';
+        if (key && (key.startsWith('ember.') || key.startsWith('ember:'))) raw[key] = localStorage.getItem(key);
       }
+      const data = exportableData(raw);
       // version+data make this file importable by Privacy > Import everything;
       // app/localStorage stay for older builds, which accept the recovery shape.
       const payload = {

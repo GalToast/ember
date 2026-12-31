@@ -55,6 +55,14 @@ export interface Transport {
   probe?(code: string, seat: Seat, clientAt: number): Promise<{ clientAt: number; storeAt: number }>;
   /** Ask to be told when there is news. Returns an unsubscribe. Async simply never calls it. */
   subscribe(code: string, seat: Seat, onNews: () => void): () => void;
+  /**
+   * Erase this device's copy of a room (fix300 #41). Loopback only: the room
+   * log lives on this phone, so forgetting the list entry without this left
+   * the full log (Signal secrets, strokes) in storage forever. The HTTP
+   * transport omits it — there, forgetting is a local list act and server
+   * deletion is the explicit Delete flow.
+   */
+  forget?(code: string): Promise<void>;
 }
 
 export type SendResult = { ok: true } | { ok: false; reason: string };
@@ -213,7 +221,42 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       listeners.get(code)!.add(entry);
       return () => listeners.get(code)?.delete(entry);
     },
+    forget(code) {
+      // Through the per-room queue: a send already in flight must not
+      // resurrect the room by saving after the delete.
+      return enqueue(code, async () => {
+        rooms.delete(code);
+        listeners.delete(code);
+        save();
+      });
+    },
   };
+}
+
+/**
+ * Scrub one room out of the persisted loopback blob without a live
+ * transport (fix300 #41): forgetting before any transport was created, or
+ * in HTTP mode with a stale loopback blob from an earlier configuration,
+ * must still erase the log. Returns true when a room was removed. A corrupt
+ * blob is left alone — it holds no readable room to erase.
+ */
+export function forgetPersistedLoopbackRoom(
+  persistKey: string,
+  code: string,
+  storage: { getItem(k: string): string | null; setItem(k: string, v: string): void },
+): boolean {
+  try {
+    const raw = storage.getItem(persistKey);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Room[];
+    if (!Array.isArray(parsed)) return false;
+    const kept = parsed.filter((room) => room?.code !== code);
+    if (kept.length === parsed.length) return false;
+    storage.setItem(persistKey, JSON.stringify(kept));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /* ---------------------------------------------------------------------------------------------------------- */

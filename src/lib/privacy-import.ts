@@ -15,6 +15,9 @@
  * length and suffix shape (#15) so a crafted file cannot stage 20,000 junk
  * keys and blow the quota mid-confirm.
  */
+import { isImportableKey } from './privacy-keys.ts';
+export { isImportableKey };
+
 export type ParsedImport =
   | {
       ok: true;
@@ -32,6 +35,12 @@ export type ParsedImport =
 export function parseImportPayload(raw: string): ParsedImport {
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { return { ok: false, reason: 'that file is not JSON' }; }
+  // fix300 #48: JSON.parse silently keeps the LAST of duplicate keys, so a
+  // file could show one value to a human diffing it and import another
+  // (e.g. two "ember.secure" entries, '1' first, '0' last). Reject any
+  // structural duplicate anywhere in the payload.
+  const dup = findDuplicateKey(raw);
+  if (dup !== null) return { ok: false, reason: `this file repeats the key ${dup.slice(0, 64)} — refusing to guess which value counts` };
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
     return { ok: false, reason: 'unsupported file' };
   }
@@ -69,10 +78,13 @@ export function parseImportPayload(raw: string): ParsedImport {
   const incoming: Record<string, string> = {};
   let total = 0;
   for (const [key, value] of entries) {
-    // Ember's own export carries ember.age.v1; importing must never
-    // pre-confirm age, so drop it silently instead of rejecting the
-    // whole round-trip file.
-    if (key === 'ember.age.v1') continue;
+    // Keys Ember writes but an import must never restore, dropped silently
+    // instead of rejecting the whole file: ember.age.v1 (importing must
+    // never pre-confirm age; older exports carried it) and the transient
+    // markers a raw recovery dump used to sweep up (fix300 #44 — the epoch
+    // marker, the diag probe and the focus test hook made Ember's own
+    // recovery export unimportable once they existed).
+    if (DROPPED_KEYS.has(key)) continue;
     if (key.length > MAX_KEY_CHARS || !isImportableKey(key)) {
       return { ok: false, reason: `a key in this file is not importable: ${key.slice(0, 64)}` };
     }
@@ -157,12 +169,76 @@ const MAX_TOTAL_CHARS = 4_000_000;
 const MAX_KEYS = 128;
 const MAX_KEY_CHARS = 96;
 
-export function isImportableKey(key: string): boolean {
-  if (IMPORTABLE_KEYS.has(key)) return true;
-  // Coach keys are ember.coach.<game>.v1; tower logs ember.towerasync.<room>.
-  // The suffix shape is part of the key Ember writes — an unbounded suffix
-  // is how 20,000 junk keys (or one 500k-char key) staged before (#15).
-  if (key.startsWith('ember.coach.')) return /^[a-z0-9-]+\.v1$/.test(key.slice('ember.coach.'.length));
-  if (key.startsWith('ember.towerasync.')) return /^[A-Za-z0-9-]{1,16}$/.test(key.slice('ember.towerasync.'.length));
-  return false;
+
+/** Ember-written keys an import drops rather than rejects (see loop above). */
+const DROPPED_KEYS = new Set(['ember.age.v1', 'ember.data-epoch', 'ember.diag.probe', 'ember.focusCustom']);
+
+/**
+ * Safety-relevant flag changes an import would make (fix300 #48). The diff
+ * summary listed key NAMES only, so ember.secure going '1' -> '0' (screenshot
+ * blocking silently off) looked like any other update. Returns one plain
+ * sentence per weakening change; strengthening changes need no warning.
+ */
+export function importSafetyWarnings(
+  backup: Record<string, string>,
+  incoming: Record<string, string>,
+): string[] {
+  const warnings: string[] = [];
+  if (backup['ember.secure'] === '1' && incoming['ember.secure'] === '0') {
+    warnings.push('This import turns OFF screenshot blocking (ember.secure 1 → 0).');
+  }
+  if (backup['ember.muted'] === '1' && incoming['ember.muted'] === '0') {
+    warnings.push('This import turns sound back ON (ember.muted 1 → 0).');
+  }
+  return warnings;
+}
+
+/**
+ * First duplicated object key in a JSON text, or null. Runs only after
+ * JSON.parse succeeded, so the text is known-valid; this walks the
+ * structure tracking each object's key set. Depth-capped: a payload nested
+ * deeper than any Ember export returns the sentinel and is rejected.
+ * Kept terse on purpose — this module rides the index chunk (via
+ * privacy-ops) and the chunk budget is tight.
+ */
+function findDuplicateKey(raw: string): string | null {
+  let i = 0;
+  const ws = () => { while (i < raw.length && ' \t\n\r'.includes(raw[i])) i++; };
+  const str = (): string => {
+    const start = i;
+    for (i++; i < raw.length; i++) {
+      if (raw[i] === '\\') i++;
+      else if (raw[i] === '"') { i++; break; }
+    }
+    try { return JSON.parse(raw.slice(start, i)) as string; } catch { return raw.slice(start, i); }
+  };
+  const walk = (depth: number): string | null => {
+    if (depth > 64) return '(nested too deeply)';
+    ws();
+    const c = raw[i];
+    if (c === '{' || c === '[') {
+      const close = c === '{' ? '}' : ']';
+      const seen = new Set<string>();
+      i++; ws();
+      if (raw[i] === close) { i++; return null; }
+      for (;;) {
+        if (c === '{') {
+          ws();
+          const key = str();
+          if (seen.has(key)) return key;
+          seen.add(key);
+          ws(); i++; // ':'
+        }
+        const dup = walk(depth + 1);
+        if (dup !== null) return dup;
+        ws();
+        if (raw[i] !== ',') { i++; return null; } // close bracket
+        i++;
+      }
+    }
+    if (c === '"') { str(); return null; }
+    while (i < raw.length && !',}] \t\n\r'.includes(raw[i])) i++;
+    return null;
+  };
+  return walk(0);
 }

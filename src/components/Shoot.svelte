@@ -61,21 +61,34 @@
 
   // ---- Camera lifecycle ----
   let cameraStarting = false;
+  // fix300 #43: a getUserMedia request still pending when the round ends /
+  // the component unmounts used to resolve into a dead component — the late
+  // stream was assigned, nobody ever stopped its tracks, and the camera
+  // stayed on with no UI. A generation counter invalidates the pending
+  // request on stop/destroy; the late stream is stopped on arrival.
+  let cameraGen = 0;
+  let destroyed = false;
 
   async function startCamera() {
     if (stream || cameraStarting) return; // already running, or a request is in flight
     cameraStarting = true;
+    const gen = ++cameraGen;
     try {
       unlockAudio();
       const s = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      if (destroyed || gen !== cameraGen) {
+        s.getTracks().forEach((t) => t.stop());
+        return;
+      }
       stream = s;
       if (videoEl) {
         videoEl.srcObject = s;
         await videoEl.play().catch(() => {});
       }
     } catch {
+      if (destroyed || gen !== cameraGen) return; // nobody left to fall back for
       // No camera, or permission refused. The camera is the PRIMARY path, so this is
       // not a dead end: the reducer moves the round to the tap-the-shape fallback and
       // the game carries on. The previous build swallowed the error and left a black
@@ -87,6 +100,7 @@
   }
 
   function stopCamera() {
+    cameraGen++; // invalidate any pending getUserMedia (see #43 above)
     if (stream) {
       stream.getTracks().forEach((t) => t.stop());
       stream = null;
@@ -320,6 +334,7 @@
   });
 
   onDestroy(() => {
+    destroyed = true;
     isMounted = false;
     stopCamera();
     releaseWakeLock();

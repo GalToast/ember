@@ -3,7 +3,7 @@
  * (fix200 #11/#13/#14/#15). Kept out of the .svelte component so the rules
  * are unit-testable without a DOM.
  */
-import { isImportableKey } from './privacy-import.ts';
+import { isImportableKey } from './privacy-keys.ts';
 
 /**
  * Cross-tab data epoch (#11). Delete-all / import in one tab used to be
@@ -41,16 +41,19 @@ export function dataEpochStale(loaded: string | null, store: EpochStore): boolea
 }
 
 /**
- * Keys an export may carry (#14): exactly what import accepts, plus the age
- * key import deliberately drops. Exporting everything ember.* made Ember's
- * own export unimportable whenever a transient/test key (ember.diag.probe,
- * ember.focusCustom, the epoch marker) was present.
+ * Keys an export may carry (#14): exactly what import accepts. Exporting
+ * everything ember.* made Ember's own export unimportable whenever a
+ * transient/test key (ember.diag.probe, ember.focusCustom, the epoch
+ * marker) was present. The age key is NOT exported either (fix300 #49):
+ * age.ts promises the confirmation timestamp never leaves the device, and
+ * import drops it anyway, so carrying it only leaked when this phone's
+ * holder confirmed they are an adult.
  */
 export function exportableData(entries: Record<string, string | null>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(entries)) {
     if (value === null) continue;
-    if (isImportableKey(key) || key === 'ember.age.v1') out[key] = value;
+    if (isImportableKey(key)) out[key] = value;
   }
   return out;
 }

@@ -10,7 +10,7 @@
  * Nothing downstream knows which one it got. That is the point: a game asks for a RoomClient, and whether the
  * other person is across the room or across the country is a deployment detail.
  */
-import { httpTransport, loopbackTransport, RoomClient, type Transport } from './transport.ts';
+import { httpTransport, loopbackTransport, forgetPersistedLoopbackRoom, RoomClient, type Transport } from './transport.ts';
 import { loadIdentity, roomFor, upsertRoom, forgetRoom, saveIdentity, type Identity, type KeyValueStore } from './identity.ts';
 import { createIdentityWriteQueue } from './identity-write-queue.ts';
 import { noteStorageWrite } from '../storage-health.ts';
@@ -160,8 +160,33 @@ async function rememberRoomToken(code: string, seat: 'a' | 'b', token: string): 
 }
 
 /** Leave a room. Same one-cache rule as rememberRoom, or the list and the router disagree about what exists. */
-export function forgetRoomEverywhere(_identity: Identity, code: string): Promise<Identity> {
-  return mutateIdentity((current) => forgetRoom(current, code));
+export async function forgetRoomEverywhere(_identity: Identity, code: string): Promise<Identity> {
+  const next = await mutateIdentity((current) => forgetRoom(current, code));
+  // fix300 #41: forgetting used to remove only the list entry. The loopback
+  // room log (Signal secrets, BlindDraw strokes — the whole game) stayed in
+  // ember.loopback.rooms.v1 forever, as did the per-room tower log, and the
+  // seat token stayed in the in-memory jar. Erase all of it.
+  seatTokens.delete(seatTokenKey(code, 'a'));
+  seatTokens.delete(seatTokenKey(code, 'b'));
+  seatLostRooms.delete(seatTokenKey(code, 'a'));
+  seatLostRooms.delete(seatTokenKey(code, 'b'));
+  if (transport?.forget) {
+    await transport.forget(code);
+  } else if (typeof localStorage !== 'undefined') {
+    // No live loopback transport (never created, or HTTP mode with a stale
+    // blob): scrub the persisted copy directly. When a loopback transport
+    // IS live its forget() above already rewrote the blob, and scrubbing
+    // behind its back would be overwritten by its next save().
+    forgetPersistedLoopbackRoom('ember.loopback.rooms.v1', code, localStorage);
+  }
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.removeItem(`ember.towerasync.${code}`); } catch { /* private mode: nothing persisted */ }
+    const upper = code.toUpperCase();
+    if (upper !== code) {
+      try { localStorage.removeItem(`ember.towerasync.${upper}`); } catch { /* as above */ }
+    }
+  }
+  return next;
 }
 
 /**
