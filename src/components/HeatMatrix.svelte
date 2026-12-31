@@ -189,6 +189,15 @@
 
 {#snippet deckRows()}
   <div class="mx-rows">
+    <!-- Grade fix 2026-12-31 (deck chooser 6.5): the blocks had no scale, so
+         the matrix read as broken empty pills. Numbers label the columns:
+         heat level 1 (gentle) to 10 (wild), aligned to the cells below. -->
+    <div class="mx-scale-row" aria-hidden="true">
+      <span class="mx-scale-name"></span>
+      <span class="mx-cells mx-scale-cells">
+        {#each rows[0]?.cells ?? [] as cell (cell.level)}<span>{cell.level}</span>{/each}
+      </span>
+    </div>
     {#each rows as row (row.id)}
       <button
         type="button"
@@ -268,9 +277,14 @@
     >
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}; --edge-num:{heatCeiling}">
             <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
-            <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-step" aria-hidden="true" data-testid="heat-step-line">{stepLine}</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
+            <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
       </div>
     </div>
+    <!-- Grade fix 2026-12-31 (setup 7.5): the step readout was absolutely
+         centred nowrap inside the rail, so at 390px it clipped BOTH edges
+         ("level-6 cards… first 14 ca"). It is a wrapping line under the rail
+         now — full text at any width or font scale. -->
+    <p class="mx-step" aria-hidden="true" data-testid="heat-step-line">{stepLine}</p>
   </div>
 
   {#if compact && locked}
@@ -287,6 +301,16 @@
     <details class="mx-decks" data-testid="decks-disclosure" ontoggle={(e) => { if (e.currentTarget.open) void loadAllDecks(); }}>
       <summary><span class="adv-t">Choose decks yourself</span></summary>
       <div role="group" aria-label="Decks in play" data-testid="advanced-deck-rows">
+        <!-- Legend (grade fix 2026-12-31): say what a row and a block ARE
+             before asking anyone to tap them. Swatches reuse the real cell
+             classes so the legend can never drift from the rows. -->
+        <p class="mx-howto" data-testid="deck-legend">Each row is a deck — tap it to add or drop it. Blocks are heat levels, <b>1 gentle → 10 wild</b>; a count by a deck means cards in tonight / deck size.</p>
+        <p class="mx-keys" aria-hidden="true">
+          <span><i class="mx-cell awake"></i>in tonight</span>
+          <span><i class="mx-cell asleep"></i>past your ceiling ({heatCeiling})</span>
+          <span><i class="mx-cell offd"></i>deck off</span>
+          <span><i class="mx-cell absent"></i>no cards there</span>
+        </p>
         <button
           type="button"
           class="mx-chip mx-all"
@@ -299,7 +323,7 @@
     </details>
   {/if}
 
-  <p class="mx-legend">left of the light is awake · hatched sleeps past your edge · tap a deck to add or drop it</p>
+  <p class="mx-legend">Each row is a deck, blocks are heat levels 1–10: solid is in tonight, hatched sleeps past your ceiling, dashed is a deck that's off, faint means no cards at that level. Tap a deck row to add or drop it.</p>
   <p class="mx-summary" id="mx-summary" aria-live="polite">{model.summary}</p>
 </div>
 {/if}
@@ -746,5 +770,53 @@
   .mx-row:not(.off) .mx-name { color: var(--ink); }
   @media (prefers-reduced-motion: reduce) {
     .mx-rail-inner::after { animation: none; }
+  }
+
+  /* Grade fix 2026-12-31: wrapping step readout + labelled deck matrix. */
+  .mx-step {
+    position: static; transform: none; white-space: normal;
+    margin: 0; padding: 1px 6px 8px; text-align: center;
+    font-size: 11.5px; line-height: 1.35; overflow-wrap: break-word;
+  }
+  .mx-scale-row {
+    display: grid; grid-template-columns: 96px 1fr; gap: 8px;
+    align-items: end; padding: 2px 0 3px;
+  }
+  .mx.compact .mx-scale-row { grid-template-columns: 1fr; gap: 0; padding-inline: 2px; }
+  .mx.compact .mx-scale-name { display: none; }
+  .mx-scale-cells span {
+    font-size: 10px; font-weight: 650; line-height: 1;
+    text-align: center; color: var(--ink-dim);
+  }
+  .mx-howto {
+    margin: 2px 0 6px; font-size: 12px; line-height: 1.45;
+    color: var(--ink-dim); overflow-wrap: break-word;
+  }
+  .mx-howto b { color: var(--ink); }
+  .mx-keys {
+    display: flex; flex-wrap: wrap; gap: 5px 14px;
+    margin: 0 0 8px; font-size: 11.5px; color: var(--ink-dim);
+  }
+  .mx-keys span { display: inline-flex; align-items: center; gap: 6px; }
+  .mx-keys .mx-cell { display: inline-block; width: 22px; height: 12px; flex: none; color: var(--ember); }
+  @media (max-width: 340px) {
+    .mx-scale-row { grid-template-columns: 76px 1fr; gap: 6px; }
+    .mx.compact .mx-scale-row { grid-template-columns: 1fr; }
+  }
+  /* Short screens: the wrapping step line must not push setup off one
+     screen (tap-targets budget at 320x568 / 780x360). Tighten type and
+     gaps there only — text still wraps, never clips. */
+  @media (max-height: 660px) {
+    .mx { gap: 5px; }
+    .mx-step { font-size: 10.5px; line-height: 1.28; padding: 0 4px 5px; }
+    .mx.compact .mx-gridwrap { padding-top: 0; }
+  }
+  /* Landscape phones: the count recipe can wrap a third line while decks
+     load ("some decks still loading") — reclaim that line's height from
+     gaps/leading, not from text. */
+  @media (max-height: 480px) and (min-width: 640px) {
+    .mx { gap: 3px; }
+    .mx-line { line-height: 1.25; }
+    .mx-step { padding-bottom: 2px; }
   }
 </style>

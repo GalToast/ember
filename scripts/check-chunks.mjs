@@ -76,7 +76,10 @@ export const BUDGETS = {
   // measured 253,843B index.
   // Ratcheted 2026-12-30 merging card-design/juice/bend/flicker/art-guard/
   // gap211-registry onto fix300: measured 255,839B index.
-  indexBytesMax: 256_500,
+  // Ratcheted 2026-12-31 setup grade fix (All Cards first-row vibe, wrapping
+  // blurbs + slider readout, labelled deck matrix with legend): measured
+  // 257,045B index.
+  indexBytesMax: 257_700,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -136,7 +139,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 merging card-design (gilded plate/medallion/
   // cartouche) + juice + bend v2 crease/shadow + flicker composed
   // animations onto fix300: measured 251,863B CSS.
-  totalCssBytesMax: 252_500,
+  // Ratcheted 2026-12-31 setup grade fix (see index note): measured
+  // 254,854B CSS.
+  totalCssBytesMax: 255_000,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

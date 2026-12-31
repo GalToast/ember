@@ -65,7 +65,7 @@
     <div class="modes-wrap">
     <div class="modes" bind:this={strip}>
       {#each MODES as m, idx (m.id)}
-        {#if idx === 3}
+        {#if idx === 4}
           <button class="vibe-more" type="button" data-testid="vibe-more" aria-label="Show 3 more vibes: Inferno, Extreme, and Mindfuck" onclick={scrollModes}><span>More vibes</span><small>Inferno + 2 ›</small></button>
         {/if}
         <button
@@ -334,5 +334,35 @@
       overflow: hidden; text-overflow: ellipsis; color: var(--ink-dim);
     }
     .on .m-blurb { color: var(--ember-soft); }
+  }
+
+  /* Grade fix 2026-12-31 (setup 7.5): blurbs WRAP in full — the nowrap ellipsis
+     cut every vibe to "levels 1-3 · eas…" on the first screen. Four first-row
+     vibes (Chill/Mixup/Heat/All Cards) + the More cue share the strip width;
+     Inferno/Extreme/Mindfuck scroll in behind the cue, unsliced. Text wraps
+     at font-scale 1.3 instead of clipping; short screens keep blurbs hidden
+     (height budget there is exact, names still whole). */
+  @media (height>660px) {
+    .mode .m-blurb {
+      display: block; white-space: normal; overflow: visible;
+      text-overflow: clip; -webkit-line-clamp: unset; line-clamp: unset;
+      font-size: 10.5px; line-height: 1.32; overflow-wrap: break-word;
+    }
+  }
+  @media (max-width: 480px) {
+    .modes > * { order: 0; }
+    .modes > .mode { flex: 0 0 calc((100% - 24px - 72px) / 4); }
+    .modes > .mode .m-name { font-size: 13px; letter-spacing: 0; line-height: 1.18; overflow-wrap: break-word; }
+    .vibe-more { flex: 0 0 72px; }
+    .vibe-more span { font-size: 12px; white-space: normal; }
+    .vibe-more small { font-size: 10px; white-space: normal; }
+  }
+  @media (max-width: 340px) {
+    .modes > .mode:nth-child(n), .modes > .vibe-more { order: 0; }
+    .modes > .mode { flex: 0 0 calc((100% - 24px - 64px) / 4); padding-inline: 1px; }
+    .modes > .mode .m-name { font-size: 12px; }
+    .vibe-more { flex: 0 0 64px; }
+    .vibe-more span { font-size: 11px; }
+    .vibe-more small { font-size: 9px; }
   }
 </style>

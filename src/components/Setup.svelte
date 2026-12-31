@@ -683,7 +683,7 @@
     .wrap > *, .wrap > :global(*:not(.hero-bg)) { min-width: 0; max-width: 100%; }
     .matrix-inline { grid-area: matrix; }
     /* Back to the quiet centered row: two columns, no full-bleed band (S23 audit 2026-12-22). */
-    .more { grid-area: more; margin-top: 4px; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }
+    .more { grid-area: more; margin-top: 0; width: min(92vw, 560px); margin-inline: 0; padding-inline: 0; background: none; }
   }
 
   /* NAVIGATION IS NOT SELECTION (2026-11-28). The deck chips own the capsule; these are navigation and read
