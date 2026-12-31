@@ -68,7 +68,7 @@
       cardInstalled = true;
       cardInstallReady = false;
       window.__emberInstallPrompt = null;
-      try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+      try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true, 'ember.install-card-dismissed'); } catch { noteStorageWrite(false, 'ember.install-card-dismissed'); }
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -90,7 +90,7 @@
   function dismissInstallCard() {
     bumpComprehension('installDismissed');
     installDismissed = true;
-    try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true); } catch { noteStorageWrite(false); }
+    try { localStorage.setItem('ember.install-card-dismissed', '1'); noteStorageWrite(true, 'ember.install-card-dismissed'); } catch { noteStorageWrite(false, 'ember.install-card-dismissed'); }
   }
   /** Safeword hint (#8449 sev4): the hint used to be inert text pointing into
    *  the collapsed safety rails — the input was unreachable as presented.

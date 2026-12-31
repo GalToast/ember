@@ -130,6 +130,17 @@ function validateValueShape(key: string, value: string): string | null {
     return null;
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return bad;
+  if (key === 'ember:life:carry') {
+    // Overflow: only object-ness was checked, so {"money":"3"} staged and
+    // string-concatenated on merge, and a bogus category rendered
+    // "split on undefined". Mirror life.ts sanitizeCarry's contract
+    // (category list duplicated to keep the Life module out of this chunk).
+    for (const [cat, n] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!CARRY_CATEGORIES.has(cat)) return bad;
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 10000) return bad;
+    }
+    return null;
+  }
   if (key === 'ember.v1') {
     const o = parsed as Record<string, unknown>;
     if (o.names !== undefined && (typeof o.names !== 'object' || o.names === null || Array.isArray(o.names))) return bad;
@@ -162,6 +173,8 @@ const JSON_KEYS = new Set([
 const ARRAY_KEYS = new Set(['ember.seen.v1', 'ember.custom', 'ember.seeds', 'ember.book', 'ember.loopback.rooms.v1']);
 /** Keys Ember writes as a bare '0'/'1' flag — nothing else is a real export. */
 const FLAG_KEYS = new Set(['ember.muted', 'ember.secure', 'ember.install-card-dismissed', 'ember.installed']);
+/** Life carry categories — keep in sync with CARRY_CATEGORIES in minigames/life.ts. */
+const CARRY_CATEGORIES = new Set(['money', 'family', 'work', 'home', 'time', 'play', 'health']);
 const MAX_VALUE_CHARS = 1_000_000;
 const MAX_TOTAL_CHARS = 4_000_000;
 /** Ember writes ~25 fixed keys plus one coach key per game and one tower

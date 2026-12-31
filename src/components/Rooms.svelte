@@ -49,7 +49,7 @@
       try {
         return localStorage.getItem(k);
       } catch {
-        noteStorageWrite(false);
+        noteStorageWrite(false, k);
         // benign read: private mode — treated as absent, app still works
         return null;
       }
@@ -57,10 +57,10 @@
     set: (k, v) => {
       try {
         localStorage.setItem(k, v);
-        noteStorageWrite(true);
+        noteStorageWrite(true, k);
       } catch {
         /* private mode: the list is empty, the app still works — but say so */
-        noteStorageWrite(false);
+        noteStorageWrite(false, k);
       }
     },
   };

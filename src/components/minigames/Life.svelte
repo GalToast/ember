@@ -18,6 +18,7 @@
     carryFrom,
     mergeCarry,
     carryLine,
+    sanitizeCarry,
     type LifePlayer,
     type LifeState,
   } from '../../lib/minigames/life';
@@ -32,7 +33,10 @@
   const loadCarry = () => {
     try {
       const raw = localStorage.getItem(CARRY_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+      // Imported/hand-edited tables are untrusted: sanitizeCarry drops
+      // bogus categories and non-numeric counts (string concat / "split
+      // on undefined") instead of trusting the parse.
+      return raw ? sanitizeCarry(JSON.parse(raw)) : {};
     } catch {
       // benign read: private mode/corrupt — fresh carry, no state change
       return {};
@@ -43,10 +47,10 @@
     carry = {};
     try {
       localStorage.removeItem(CARRY_KEY);
-      noteStorageWrite(true);
+      noteStorageWrite(true, CARRY_KEY);
     } catch {
       /* a failed removal resurrects cleared carry next session — storage health */
-      noteStorageWrite(false);
+      noteStorageWrite(false, CARRY_KEY);
     }
   };
 
@@ -67,9 +71,9 @@
     carry = next;
     try {
       localStorage.setItem(CARRY_KEY, JSON.stringify(next));
-      noteStorageWrite(true);
+      noteStorageWrite(true, CARRY_KEY);
     } catch {
-      noteStorageWrite(false);
+      noteStorageWrite(false, CARRY_KEY);
     }
     oncomplete?.();
     onrecord?.({ chapters: profileOf(life).chapters, ...splitCounts });

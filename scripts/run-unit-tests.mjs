@@ -182,6 +182,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/fix300-lane-g.test.mjs'],
   [...STRIP, 'tests/fix300-lane-h.test.mjs'],
   [...STRIP, 'tests/fix300-lane-i.test.mjs'],
+  [...STRIP, 'tests/overflow-storage.test.mjs'],
 ];
 
 /**

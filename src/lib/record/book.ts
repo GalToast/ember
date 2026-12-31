@@ -117,10 +117,10 @@ export function amend(book: Book, index: number, note: string): Book {
 export function serialize(book: Book): string {
   try {
     const s = JSON.stringify(book)
-    noteNetFailure(true)
+    noteNetFailure(true, 'book')
     return s
   } catch {
-    noteNetFailure(false)
+    noteNetFailure(false, 'book')
     return '[]'; // JSON serialize fallback: never throws, returns '[]' on corruption
   }
 }

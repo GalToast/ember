@@ -85,9 +85,9 @@
     const merged = mergeRecord(loadRecord(), run);
     try {
       localStorage.setItem(RECORD_KEY, JSON.stringify(merged.record));
-      noteStorageWrite(true);
+      noteStorageWrite(true, RECORD_KEY);
     } catch {
-      noteStorageWrite(false);
+      noteStorageWrite(false, RECORD_KEY);
     }
   });
 

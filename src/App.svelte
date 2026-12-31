@@ -105,6 +105,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   $effect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === DATA_EPOCH_KEY && e.newValue !== dataEpoch) restoreData();
+      // Overflow: mute/secure had no cross-tab sync. Another tab muting
+      // left this tab sounding/buzzing (loadMuted also suspends/resumes
+      // the context); another tab flipping screenshot blocking left this
+      // tab's native flag stale.
+      else if (e.key === 'ember.muted') loadMuted();
+      else if (e.key === 'ember.secure') {
+        (window as unknown as { EmberPrivacy?: { setSecure: (b: boolean) => void } })
+          .EmberPrivacy?.setSecure(e.newValue === '1');
+      }
       // fix300 #35: another tab is playing the night — refresh the resume
       // offer here; saveNight's revision guard stops this tab's stale
       // persists from clobbering theirs in the meantime.
@@ -1132,7 +1141,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 {:else if screen === 'play' && card}
   <h1 class="sr-only">Card</h1>
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
-  {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
+  {#if $storageHealth.critical}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
   <main class="stage" class:stage-mode={stagePeek.stageMode} class:chrome-peek={stagePeek.chromePeek} data-testid="stage" onpointerdown={peekChrome}>
     {#if stagePeek.stageMode && stagePeek.stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
     {#if chromeHidden}
@@ -1165,7 +1174,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <span class="icon-cluster">
         <button class="icon-btn" onclick={goFullscreen} title="fullscreen for the TV" aria-label="Fullscreen"><Icon name="expand" /><span class="ib-lbl">TV</span></button>
         <button class="icon-btn" onclick={togglePause} title={paused ? 'resume the night' : 'pause the night'} data-testid="pause" aria-label={paused ? 'Resume' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={17} /><span class="ib-lbl">{paused ? 'play' : 'pause'}</span></button>
-        <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound off' : 'sound on'} data-testid="mute" aria-label={isMuted() ? 'Sound on' : 'Sound off'}><Icon name={isMuted() ? 'volume-x' : 'volume'} size={17} /><span class="ib-lbl">{isMuted() ? 'unmute' : 'mute'}</span></button>
+        <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound and vibration off' : 'sound and vibration on'} data-testid="mute" aria-label={isMuted() ? 'Sound and vibration on' : 'Sound and vibration off'}><Icon name={isMuted() ? 'volume-x' : 'volume'} size={17} /><span class="ib-lbl">{isMuted() ? 'unmute' : 'mute'}</span></button>
         {#if !landing && !commanding && !retiredUndo && !gateCardNow}
           <button class="icon-btn" onclick={() => { gamesFrom = 'play'; screen = 'games'; }} data-testid="games-open" title="play a game instead of a card" aria-label="Play a game"><Icon name="challenge" size={17} /><span class="ib-lbl">games</span></button>
         {/if}

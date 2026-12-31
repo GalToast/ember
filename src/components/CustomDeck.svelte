@@ -136,7 +136,11 @@
     a.href = URL.createObjectURL(blob);
     a.download = 'ember-custom-deck.json';
     a.click();
-    URL.revokeObjectURL(a.href);
+    // Overflow: revoking synchronously after click() can cancel the
+    // download before the browser has read the blob (every other export
+    // surface already delays). Give it the same 2s.
+    const url = a.href;
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
   async function importDeck(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
