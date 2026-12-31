@@ -365,9 +365,11 @@
     content: '';
     display: block;
     height: 100%;
-    width: var(--progress);
+    width: 100%;
     background: var(--ember-soft);
-    transition: width 0.25s linear;
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+    transition: transform 0.25s linear;
   }
   .cr-timer span{position:absolute;right:16px;top:-28px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ember-soft)}
 

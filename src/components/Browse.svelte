@@ -153,7 +153,7 @@
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
-      <div class="prog-fill" style="background:var(--deck-{deck}, var(--ember-soft));width: {cards.length ? ((safeIndex + 1) / cards.length) * 100 : 0}%"></div>
+      <div class="prog-fill" style="background:var(--deck-{deck}, var(--ember-soft));transform: scaleX({cards.length ? (safeIndex + 1) / cards.length : 0})"></div>
     </div>
     <span class="dim pos">{cards.length ? safeIndex + 1 : 0} / {cards.length}</span>
     {#if aboveEdge > 0 && !gated}
@@ -270,7 +270,7 @@
     .prog { display: none; }
     .pos { margin-left: auto; }
   }
-  .prog-fill { height: 100%; border-radius: 3px; background: var(--ember-soft); transition: width 0.25s var(--spring), background 0.4s ease; }
+  .prog-fill { height: 100%; width: 100%; border-radius: 3px; background: var(--ember-soft); transform-origin: left; transition: transform .3s var(--spring), background-color .4s; }
   .undobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); font-size: 13px; color: var(--ink-dim); }
   .undobar button { min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill); background: none; border: 1px solid var(--edge-strong); color: var(--ink); font-weight: 600; cursor: pointer; }
   .plate{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
@@ -293,7 +293,7 @@
     padding: 6px 12px; border-radius: var(--r-pill); min-height: 44px; /* was 34px: primary interaction, 44px tap floor */
     font-size: clamp(12px, 1.5vmin, 13px); font-weight: 600;
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
-    transition: all 0.2s var(--spring);
+    transition: transform .2s var(--spring), background-color .2s, border-color .2s;
   }
   .dchip .count { font-size: 12px; font-weight: 400; }
   .dchip.on {
@@ -383,7 +383,7 @@
     padding: 11px 18px; min-height: 48px; border-radius: var(--r-pill);
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
     font-size: clamp(13px, 1.8vmin, 15px); font-weight: 700; white-space: nowrap;
-    transition: all 0.2s var(--spring);
+    transition: transform .2s var(--spring), background-color .2s, border-color .2s;
   }
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }

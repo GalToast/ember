@@ -208,7 +208,7 @@
           aria-valuemax={stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER}
           aria-valuenow={stack.tower}
         >
-          <div class="tower-fill" style="width: {(stack.tower / (stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER)) * 100}%"></div>
+          <div class="tower-fill" style="transform: scaleX({stack.tower / (stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER)})"></div>
         </div>
         <span class="tower-text" data-testid="stack-tower-level">{stack.tower} / {stack.multiplier > 1 ? STACK_BOLD_MAX_TOWER : STACK_MAX_TOWER}</span>
       </div>
@@ -261,7 +261,7 @@
   .best { margin: 0; font-size: 13px; color: var(--ink-dim); }
   .tower-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
   .tower { width: min(100%, 320px); height: 22px; border-radius: 999px; border: 1px solid var(--edge-strong); background: var(--glass); overflow: hidden; }
-  .tower-fill { height: 100%; background: linear-gradient(90deg, var(--ember), var(--ember-soft)); transition: width var(--motion-fast) linear; }
+  .tower-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--ember), var(--ember-soft)); transform-origin: left; transition: transform var(--motion-med) var(--spring); }
   .tower-text { font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
   .beat { margin: 0; font-size: 13px; color: var(--ember-soft); }
   .taps { display: flex; gap: 12px; margin: 6px 0; width: 100%; justify-content: center; }

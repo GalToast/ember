@@ -85,6 +85,9 @@
   --motion-glow: 60ms;
   --motion-flash: 400ms;
   --motion-summit: 650ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-enter: 420ms;
+  --motion-press: 70ms;
 
   /* Ink stroke semantic tokens — tokenized from Blind Draw raw rgba values (2026-12-17) */
   --ink-theirs: rgba(255, 255, 255, 0.42);
@@ -133,7 +136,6 @@ body::after {
   background:
     radial-gradient(ellipse 120% 80% at 50% 110%, rgba(255, 107, 53, 0.04), transparent 60%),
     var(--bg);
-  transition: background 1.5s ease;
 }
 
 #app:has(.stage) {
@@ -203,8 +205,7 @@ h1[tabindex='-1']:focus { outline: none; }
   font-weight: 600;
   font-size: clamp(15px, 2vmin, 18px);
   letter-spacing: 0.01em;
-  transition: transform 0.38s var(--spring-pop), box-shadow 0.25s ease, filter 0.2s ease, opacity 0.2s ease;
-  will-change: transform;
+  transition: transform 0.38s var(--spring-pop), box-shadow 0.25s ease, opacity 0.2s ease;
 }
 @media (hover: hover) {
   .btn:not(:disabled):hover { transform: translateY(-1px) scale(1.015); filter: brightness(1.05); }
@@ -212,7 +213,7 @@ h1[tabindex='-1']:focus { outline: none; }
   .btn-ghost:not(:disabled):hover { box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), 0 6px 20px -6px rgba(255, 122, 61, 0.5); }
 }
 /* Squash fast on press, spring back with overshoot on release (transition above). */
-.btn:not(:disabled):active { transform: scale(0.94, 0.9); transition-duration: 0.08s; filter: brightness(1.08); }
+.btn:not(:disabled):active { transform: scale(0.94, 0.9); transition-duration: var(--motion-press); filter: brightness(1.08); }
 .btn-primary:not(:disabled):active { box-shadow: var(--glow-cta); }
 /* Disabled must read disabled (makeover audit 2026-12-23): a 60%-opacity primary gradient still
    looked like the live CTA next to the enabled state (Setup empty: bright Start + reason line).
@@ -256,7 +257,7 @@ h1[tabindex='-1']:focus { outline: none; }
   min-height: 46px;
 }
 @media (hover: hover) { .chip:hover { transform: translateY(-1px); border-color: var(--ember-soft); } }
-.chip:active { transform: scale(0.93, 0.9); transition-duration: 0.08s; }
+.chip:active { transform: scale(0.93, 0.9); transition-duration: var(--motion-press); }
 .chip.on {
   background: var(--stock-ink);
   border-color: var(--ember);
@@ -283,16 +284,16 @@ input[type='text']:focus {
 }
 
 /* ---- motion ---- */
-.enter { animation: enter 0.42s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
+.enter { animation: enter var(--motion-enter) var(--ease-enter) both; animation-delay: var(--enter-delay, 0ms); }
 @keyframes enter { from { opacity: 0; transform: translate3d(0,14px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-.deal { animation: deal 0.42s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
+.deal { animation: deal var(--motion-enter) var(--ease-enter) both; animation-delay: var(--enter-delay, 0ms); }
 @keyframes deal {
-  0% { opacity: 0; transform: translate3d(0,18px,0) scale(0.985); }
+  0% { opacity: 0; transform: translate3d(0,18px,0) rotate(-0.6deg) scale(0.985); }
   60% { opacity: 1; }
-  100% { transform: translate3d(0,0,0) scale(1); }
+  100% { transform: translate3d(0,0,0) rotate(0deg) scale(1); }
 }
-.pop { animation: pop 0.34s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
-@keyframes pop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.pop { animation: pop .38s var(--spring-pop) both; animation-delay: var(--enter-delay, 0ms); }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

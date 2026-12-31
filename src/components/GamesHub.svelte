@@ -288,8 +288,8 @@
                 <span class="chip-intro">Tap together, beat by beat.</span>
               </span>
             </button>
-            {#each realGames as g (g.id)}
-              <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+            {#each realGames as g, i (g.id)}
+              <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)};--i:{i + 1}" title={g.intro}>
                 <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
                 <span class="game-copy">
                   <span class="chip-name">{g.name}</span>
@@ -307,8 +307,8 @@
             <section>
               <h3>{group.label}</h3>
               <div class="rack">
-                {#each prompts as g (g.id)}
-                  <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)}" title={g.intro}>
+                {#each prompts as g, i (g.id)}
+                  <button class="game game-box" class:two-phone={TWO_PHONE_SURFACES.has(g.id)} onclick={() => onplay(g)} data-testid={`games-game-${g.id}`} data-game={g.id} style="--accent:{toneOf(g.id)};--i:{i + 1}" title={g.intro}>
                     <span class="game-art" aria-hidden="true"><GameArt id={g.id} className="game-motif" /></span>
                     <span class="game-copy">
                       <span class="chip-name">{g.name}</span>
@@ -515,6 +515,7 @@
   .sh-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember); }
   .sh-name { flex: 1; font-family: var(--font-display); font-weight: 650; font-size: 17px; }
   .sh-go { color: var(--ember); font-size: 16px; }
+  .rack .game { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: calc(min(var(--i, 0), 6) * 45ms); }
   .game:focus-visible { outline: 2px solid var(--ember-soft); outline-offset: 2px; }
   .game:active { transform: scale(0.95) rotate(-0.4deg); transition-duration: 0.08s; box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--accent, var(--ember)) 75%, transparent); }
   .game:hover, .game:focus-visible { border-color: color-mix(in srgb, var(--accent, var(--ember)) 65%, var(--edge-strong)); }

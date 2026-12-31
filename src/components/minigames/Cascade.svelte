@@ -184,7 +184,7 @@
     </div>
   {:else if run.phase === 'run' && run.current}
     <p class="event" data-testid="cascade-event">{run.current.text}</p>
-    <div class="window" aria-hidden="true"><div class="window-fill" style="width:{(1 - progress) * 100}%"></div></div>
+    <div class="window" aria-hidden="true"><div class="window-fill" style="transform: scaleX({1 - progress})"></div></div>
 
     <div class="hands">
       {#each ['a', 'b'] as const as who}
@@ -283,7 +283,7 @@
 
   .event { margin: 4px 0 0; text-align: center; font-size: clamp(17px, 3.4vmin, 22px); line-height: 1.3; }
   .window { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-  .window-fill { height: 100%; background: var(--ember); transition: width 40ms linear; }
+  .window-fill { height: 100%; width: 100%; background: var(--ember); transform-origin: left; }
 
   .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
   .hand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }
