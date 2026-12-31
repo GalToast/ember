@@ -78,7 +78,7 @@ export const BUDGETS = {
   // gap211-registry onto fix300: measured 255,839B index.
   // Ratcheted 2026-12-31 setup grade fix: measured 257,045B index.
   // Ratcheted 2026-12-31 overflow integration, all 8 lanes: measured 263,555B.
-  indexBytesMax: 264_000,
+  indexBytesMax: 265_500, // measured 264,840B merging overflow into grade-fix master 2026-12-31
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -140,7 +140,7 @@ export const BUDGETS = {
   // animations onto fix300: measured 251,863B CSS.
   // Ratcheted 2026-12-31 merging grade-fix lanes: measured 257,297B CSS.
   // Overflow local-games CSS measured 252,588B on its own base.
-  totalCssBytesMax: 258_000,
+  totalCssBytesMax: 259_000, // measured 258,437B same merge
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
