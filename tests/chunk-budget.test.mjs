@@ -35,7 +35,7 @@ try {
   ok('within budgets passes', checkBudgets(m).length === 0, checkBudgets(m).join('; '));
   ok('measures total CSS bytes', m.totalCssBytes === 20_000, String(m.totalCssBytes));
 
-  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(260_000)); // over the 254,400 fix300+pacing cap
+  writeFileSync(path.join(dir, 'index-abc123.js'), 'x'.repeat(270_000)); // over the 264,000 overflow-integration cap
   const over = measureChunks(dir);
   const ff = checkBudgets(over);
   ok('oversized index trips the first-paint budget', ff.some((f) => f.includes('index chunk')), ff.join('; '));
