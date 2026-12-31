@@ -200,7 +200,7 @@
 <div class="wrap enter" data-testid="custom-deck">
   <header class="head">
     <button class="back" class:armed={backArmed} onclick={back} data-testid="custom-close"><Icon name="skip" /> {backArmed ? 'Tap again — lose the draft' : 'Back'}</button>
-    <div class="brand"><Icon name="heart" size={18} /> Our deck <span class="dim">({cards.length})</span></div>
+    <h1 class="brand"><Icon name="heart" size={18} /> Our deck <span class="dim">({cards.length})</span></h1>
     <div class="who">
       <button class="who-btn" class:on={author === 'a'} aria-pressed={author === 'a'} onclick={() => pickAuthor('a')} data-testid="who-a">{names.a || 'P1'}</button>
       <button class="who-btn" class:on={author === 'b'} aria-pressed={author === 'b'} onclick={() => pickAuthor('b')} data-testid="who-b">{names.b || 'P2'}</button>
@@ -311,7 +311,7 @@
 <style>
   .wrap { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: clamp(10px, 1.8vmin, 18px); z-index: 1; padding: clamp(12px, 2.4vmin, 28px); padding-top: calc(var(--safe-top) + clamp(12px, 2.4vmin, 28px)); min-height: 0; overflow-y: auto; }
   .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .brand { font-weight: 800; font-size: clamp(14px, 2vmin, 18px); display: inline-flex; align-items: center; gap: 8px; }
+  .brand { margin: 0; font-weight: 800; font-size: clamp(14px, 2vmin, 18px); display: inline-flex; align-items: center; gap: 8px; }
   .back.armed { color: var(--p2); border-color: var(--p2); }
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); font-size: 13px; font-weight: 700; }
   .who { display: flex; flex-wrap: wrap; gap: 6px; }

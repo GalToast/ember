@@ -139,6 +139,7 @@
   </div>
 
   <div class="closer-inner">
+  {#if stage !== 'intro'}<h1 class="sr-only">{def.name}</h1>{/if}
   {#if stage === 'intro'}
     <div class="closer-card" data-testid="closer-intro">
       <h1 class="game-name display">{def.name}</h1>

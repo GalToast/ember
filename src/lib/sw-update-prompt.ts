@@ -9,6 +9,8 @@ export function showUpdatePrompt(reg: { waiting?: { postMessage: (m: unknown) =>
   el.className = 'sw-update';
   el.setAttribute('data-testid', 'sw-update');
   el.setAttribute('role', 'status');
+  // fix300 #53: a modal dialog's inert sweep must not kill this toast.
+  el.setAttribute('data-dialog-exempt', '');
   const text = document.createElement('span');
   text.textContent = 'A new version is ready - reload';
   const reload = document.createElement('button');

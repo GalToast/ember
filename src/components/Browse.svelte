@@ -31,7 +31,6 @@
   let soft = $state<boolean>(false);
   let undoRetireId = $state<string | null>(null);
   let announcement = $state('');
-  let cardEl = $state<HTMLElement>();
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   // one-time on mount: if cards have been retired, open on the most recent one
@@ -111,7 +110,10 @@
   function announceNav(wrapped = '') {
     const c = cards[index];
     announcement = (wrapped ? wrapped + '. ' : '') + (c && !gated ? `Card ${index + 1} of ${cards.length}: ${c.text.slice(0, 80)}` : '');
-    cardEl?.focus();
+    // fix300 #56: do NOT focus the card here. Stealing focus on every
+    // Prev/Next broke the Enter-to-advance flow (focus left the button, so
+    // the next Enter did nothing). The live region above announces the new
+    // card; focus stays on the control the user is driving.
   }
   // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
   function next() { interacted = true; if (!cards.length) return; const wrap = safeIndex >= cards.length - 1; index = wrap ? 0 : safeIndex + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
@@ -146,7 +148,7 @@
 <div class="wrap enter" data-testid="browse">
   <header class="head">
     <button class="icon-btn" onclick={onClose} title="back to setup" data-testid="browse-close" aria-label="Back to setup"><Icon name="back" /> Back</button>
-    <div class="brand"><Icon name="heart" size={18} /> Browse</div>
+    <h1 class="brand"><Icon name="heart" size={18} /> Browse</h1>
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
@@ -183,7 +185,6 @@
       style="--deck-tint:var(--deck-{deck}, var(--ember))"
       data-testid="browse-card"
       tabindex="-1"
-      bind:this={cardEl}
     >
       <div class="plate" aria-hidden="true">
         <DeckWatermark deck={deck} mark />
@@ -252,7 +253,7 @@
      brand elides now so the position readout always stays on screen: the count is information, the
      long label is not. */
   .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .brand { font-weight: 800; letter-spacing: 0.08em; font-size: clamp(13px, 1.8vmin, 16px);
+  .brand { margin: 0; font-weight: 800; letter-spacing: 0.08em; font-size: clamp(13px, 1.8vmin, 16px);
     white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .pos { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; font-size: clamp(12px, 1.6vmin, 14px); white-space: nowrap; }
   /* UX-7: deck progress bar — position at a glance, deck-colored */

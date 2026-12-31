@@ -259,10 +259,26 @@
     if (!hitTest(px, py, target)) return;
     chime();
     haptics.next();
+    // fix300 #57: the shot unmounts the focused target button and focus fell
+    // to <body> after EVERY shot — a keyboard player had to Tab back in from
+    // the top each time. If the shot target held focus, hand it to the next
+    // remaining target (or Continue when the round ends, else Exit). Touch
+    // shots never focus the target (pointerdown preventDefault), so this
+    // never steals focus from a touch player.
+    const hadFocus = document.activeElement instanceof HTMLElement
+      && document.activeElement.dataset.targetId === target.id;
     targets = targets.filter((t) => t.id !== target.id);
     hitFlash = 0.3;
     setTimeout(() => { hitFlash = 0; }, 420);
     onhit();
+    if (hadFocus) {
+      requestAnimationFrame(() => {
+        const next = arenaEl?.querySelector<HTMLElement>('[data-testid="shoot-target"]')
+          ?? document.querySelector<HTMLElement>('[data-testid="continue-btn"]')
+          ?? document.querySelector<HTMLElement>('[data-testid="shoot-exit"]');
+        next?.focus({ preventScroll: true });
+      });
+    }
   }
 
   function handlePointerDown(e: PointerEvent, target: Target) {
@@ -409,7 +425,7 @@
   </div>
   </div>
 
-  <div class="shoot-title" aria-hidden="true"><span>Shoot</span><i></i></div>
+  <h1 class="shoot-title"><span>Shoot</span><i aria-hidden="true"></i></h1>
   {#if !roundDone}
     <div class="shoot-hud">
       <div class="shot-counter" data-testid="shot-counter" role="status" aria-live="polite">
@@ -441,7 +457,7 @@
   .shoot-video,.shoot-fallback{position:absolute;inset:0;z-index:0}
   .shoot-video{width:100%;height:100%;object-fit:cover}
   .shoot-fallback{background:repeating-radial-gradient(circle at 50% 50%,transparent 0 54px,color-mix(in srgb,var(--gold) 4%,transparent) 54px 55px),radial-gradient(ellipse at 20% 30%,color-mix(in srgb, var(--p1) 9%, transparent),transparent 60%),radial-gradient(ellipse at 80% 70%,color-mix(in srgb, var(--p2) 7%, transparent),transparent 60%),var(--bg)}
-  .shoot-title{position:absolute;top:calc(env(safe-area-inset-top,12px) + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:2;pointer-events:none}
+  .shoot-title{margin:0;position:absolute;top:calc(env(safe-area-inset-top,12px) + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:2;pointer-events:none}
   .shoot-title span{font-family:var(--font-display);font-weight:700;letter-spacing:.34em;text-transform:uppercase;font-size:15px;color:var(--ink)}
   .shoot-title i{width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(135deg,var(--ink),var(--ember-soft) 55%,var(--ember));box-shadow:0 0 10px color-mix(in srgb,var(--ember) 70%,transparent)}
   /* Square arena: gold hairline frame + inset second hairline + top diamond. */
@@ -478,4 +494,16 @@
   .shoot-exit:focus-visible{color:var(--ink)}
   .shoot-exit :global(svg){width:20px;height:20px}
   @media (prefers-reduced-motion:reduce){.shoot-target,.shoot-round-end p{animation:none}.shoot-target,.shoot-exit{transition:none}}
+  /* fix300 #57: landscape phones collapsed the arena — width was capped by
+     100dvh-224px, so 780x360 got a 136px square and MIN_R=35 targets stacked
+     on each other. Landscape has width to spare: the arena goes wide and
+     short instead of square, and the HUD/title compact so they clear it. */
+  @media (orientation:landscape) and (max-height:500px){
+    .shoot-arena{width:min(94vw,760px);height:calc(100dvh - 108px);aspect-ratio:auto}
+    .shoot-title{top:4px}
+    .shoot-thread{top:34px}
+    .shoot-hud{bottom:6px;flex-direction:row;align-items:center}
+    .hud-hint{display:none}
+    .shot-counter{min-height:36px;padding:4px 14px}
+  }
 </style>
