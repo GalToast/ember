@@ -1,26 +1,29 @@
 /**
  * HeatMatrix slider journey — tests the REAL slider: keyboard, pointer,
- * aria-valuenow tracking, live-region summary, and deck-row (chip) toggles.
+ * aria-valuenow tracking, live-region summary, eligible-count, and the
+ * vibe-ceiling lift.
  *
  * Run: BASE=http://127.0.0.1:4198 node scripts/run-journeys.mjs --only=heatmatrix
  * Owner: test-heatmatrix-journey branch, ci/journey-gate gate.
  *
- * It asserts the FOUR deliverables of this journey:
+ * It asserts the deliverables of this journey:
  *   1. keyboard arrows / Home / End each move heatCeiling; aria-valuenow changes
  *   2. pointer drag also moves heatCeiling and lands at the expected level
  *   3. live-region summary (.mx-summary) and eligible-count (.mx-line b) update consistently
- *   4. deck row toggles (chips in compact mode) change distribution
- *      (awake/asleep/off states distinguishable in DOM via aria-pressed/off class)
+ *   4. an Extreme vibe lifts the ceiling and switching back restores it (no ratchet)
+ *
+ * 2026-12-31 (#481): the compact deck-row chips, the <details> disclosure, decks-all
+ * and count-recipe were removed from the setup surface 2026-12-18; deck selection now
+ * lives in the vibe/mode controls (covered by setup-item1.journey.mjs). The old
+ * deck-row-toggle and disclosure-scroll sections tested removed UI and are dropped.
  *
  * This journey navigates: splash → setup → HeatMatrix component.
  * HeatMatrix only renders inside the Setup screen, reached after clicking
- * the "We're ready" button on the splash screen. The component renders in
- * compact mode on the setup screen, so rows appear as chips.
+ * the "We're ready" button on the splash screen. It renders in compact mode.
  */
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const { acceptAdultConsent } = await import('./lib/consent.mjs');
 const { stepThroughSplash } = await import('./lib/splash.mjs');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4198';
@@ -61,26 +64,11 @@ async function main() {
       return v === 5 || v === 6;
     }, null, { timeout: ms }).catch(() => {});
   };
-  const waitChip = async (id, pressed, ms = 5000) => {
-    await page.waitForFunction(([tid, want]) => document.querySelector(`[data-testid="matrix-row-${tid}"]`)?.getAttribute('aria-pressed') === want, [id, pressed], { timeout: ms }).catch(() => {});
-  };
   const waitCount = async (want, ms = 10000) => {
     await page.waitForFunction((w) => {
       const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
       return !!b && Number(b.textContent) === w;
     }, want, { timeout: ms }).catch(() => {});
-  };
-  const waitCountAbove = async (prev, ms = 15000) => {
-    await page.waitForFunction((p) => {
-      const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
-      return !!b && Number(b.textContent) > p;
-    }, prev, { timeout: ms }).catch(() => {});
-  };
-  const waitCountBelow = async (prev, ms = 15000) => {
-    await page.waitForFunction((p) => {
-      const b = document.querySelector('[data-testid="heat-matrix"] .mx-line b');
-      return !!b && Number(b.textContent) < p;
-    }, prev, { timeout: ms }).catch(() => {});
   };
 
   // ---- 1. Slider ARIA fundamentals ------------------------------------------
@@ -189,80 +177,17 @@ async function main() {
   const eligible1Text = await eligible1.textContent();
   check('eligible-count contains number', eligible1Text && /^\d+$/.test(eligible1Text.trim()), eligible1Text);
 
-  // Counts honesty (W1 #473): the printed recipe is derived from the SAME pool as the headline count.
-  const recipeText = (await page.getByTestId('count-recipe').textContent()) ?? '';
-  check('count-recipe starts with the same eligible count',
-    recipeText.trim().startsWith(`${eligible1Text?.trim()} = `), recipeText);
-  check('count-recipe names the authority terms and the heat edge',
-    /= .*, heat ≤ \d+/.test(recipeText), recipeText);
+  // 2026-12-31 (pi-main, #481): the compact deck-row chips + <details> disclosure were
+  // removed 2026-12-18 (HeatMatrix renders `compact decksCollapsed` on Setup); deck
+  // selection now lives in the vibe/mode controls, re-expressed in setup-item1.journey.mjs.
+  // This suite keeps the heat-matrix's own contract: the slider, the eligible-count, and
+  // the vibe-ceiling lift. No DOM probe found count-recipe / decks-disclosure / decks-all /
+  // matrix-row-* on the settled setup screen (all 0), so the old §5 chip-toggle + §8
+  // disclosure-scroll sections tested removed UI and are dropped here.
 
-  // ---- 5. Deck row toggles (compact mode: Advanced rows) change distribution --
-  // In compact mode, rows live in the Advanced disclosure - one per deck in ALL_DECKS (8).
-  // The count was pinned at 7 and silently hid Mindfuck's row; a per-id check is the real assertion.
-  const chipCount = await page.locator('.mx-row[data-testid^="matrix-row-"]').count();
-  check('every deck has a row in compact mode (8)', chipCount === 8, String(chipCount));
-
-  // Rows live inside the collapsed Advanced <details> disclosure (#59 option C):
-  // present in DOM but not visible/clickable until expanded (probe-verified).
-  const disclosure = page.getByTestId('decks-disclosure');
-  await disclosure.scrollIntoViewIfNeeded();
-  await disclosure.locator('summary').click();
-  await page.getByTestId('matrix-row-inferno').waitFor({ state: 'visible', timeout: 5000 });
-  check('Advanced disclosure opens, rows visible', await page.getByTestId('matrix-row-inferno').isVisible());
-
-  // Check that each row has aria-pressed (distinguishes on/off state)
-  for (const deckId of ['spark', 'closer', 'inferno']) {
-    const chip = page.getByTestId(`matrix-row-${deckId}`);
-    check(`row ${deckId} has aria-pressed`, (await chip.getAttribute('aria-pressed')) !== null);
-  }
-
-  // Check that chips have distinguishable states (off class when not selected)
-  // and that the eligible-count reflects the current distribution
-  const sparkChip = page.getByTestId('matrix-row-spark');
-  const closerChip = page.getByTestId('matrix-row-closer');
-  const infernoChip = page.getByTestId('matrix-row-inferno');
-
-  // Default chill selection (probe-verified 2026-12-15): spark/closer/slowburn ON,
-  // curious/afterdark/inferno/extreme OFF. (Previous draft assumed spark/closer off.)
-  check('spark row starts pressed (no off)', (await sparkChip.getAttribute('aria-pressed')) === 'true' && !(await sparkChip.getAttribute('class')).includes('off'));
-  check('closer row starts pressed (no off)', (await closerChip.getAttribute('aria-pressed')) === 'true' && !(await closerChip.getAttribute('class')).includes('off'));
-  check('inferno row starts off (adult deck, unselected)', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
-
-  // Adult decks toggle only with consent accepted (probe: click without consent is a no-op)
-  await acceptAdultConsent(page);
-  const eligibleBefore = Number(await eligible1.textContent());
-  await infernoChip.click({ timeout: 5000 });
-  await waitChip('inferno', 'true');
-  await waitCountAbove(eligibleBefore);
-  check('inferno row pressed after consent toggle', (await infernoChip.getAttribute('aria-pressed')) === 'true' && !(await infernoChip.getAttribute('class')).includes('off'));
-  const eligibleInfernoOn = Number(await eligible1.textContent());
-  check('eligible-count rises with inferno on', eligibleInfernoOn > eligibleBefore, `${eligibleBefore} -> ${eligibleInfernoOn}`);
-  await infernoChip.click({ timeout: 5000 });
-  await waitChip('inferno', 'false');
-  await waitCount(eligibleBefore);
-  check('inferno row restored to off state', (await infernoChip.getAttribute('aria-pressed')) === 'false' && (await infernoChip.getAttribute('class')).includes('off'));
-  check('eligible-count restored after inferno off', Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
-
-  // Spark toggle both ways (non-adult, always available)
-  await sparkChip.click({ timeout: 5000 });
-  await waitChip('spark', 'false');
-  await waitCountBelow(eligibleBefore);
-  check('spark row off after toggle', (await sparkChip.getAttribute('aria-pressed')) === 'false' && (await sparkChip.getAttribute('class')).includes('off'));
-  check('eligible-count drops with spark off', Number(await eligible1.textContent()) < eligibleBefore, await eligible1.textContent());
-  // Custom-deck mode: the recipe names the selected decks once, with NO duplicated '+ term'.
-  const customRecipe = (await page.getByTestId('count-recipe').textContent()) ?? '';
-  check('custom-deck recipe has no duplicated + additions',
-    customRecipe.startsWith(`${eligible1Text ? (await eligible1.textContent())?.trim() : ''} = `) && !/ \+ /.test(customRecipe),
-    customRecipe);
-  await sparkChip.click({ timeout: 5000 });
-  await waitChip('spark', 'true');
-  await waitCount(eligibleBefore);
-  check('spark row restored on', (await sparkChip.getAttribute('aria-pressed')) === 'true' && Number(await eligible1.textContent()) === eligibleBefore, await eligible1.textContent());
-
-  // ---- 6. Eligible-count is consistent with slider position -------------------
-  // With default chill decks restored (§5), edge 10 awakes every selected card:
-  // spark+closer+slowburn = 300. Edge 1 awakes only level-1 cards (settled value
-  // measured 90 in the failing run — assert strictly-between, not a magic number).
+  // ---- 5. Eligible-count is consistent with slider position -------------------
+  // Post-splash the default chill decks (spark+closer+slowburn) are selected; edge 10
+  // awakes every selected card (= 300). Edge 1 awakes only the level-1 subset.
   await track.focus();
   await page.keyboard.press('End');
   await waitEdge(10);
@@ -275,15 +200,7 @@ async function main() {
   const awakeAt1b = Number(((await page.getByTestId('heat-matrix').locator('.mx-line b').first().textContent()) || '').trim());
   check('eligible-count at edge 1 is settled level-1 subset', (await getAriaNow()) === 1 && awakeAt1b > 0 && awakeAt1b < awakeAt10, `edge1=${awakeAt1b}`);
 
-  // All-decks master last: it mutates the selection, so nothing after it may depend on the prior state.
-  // All-decks master: one tap selects every deck (the missing whole-set gesture).
-  const allChip = page.getByTestId('decks-all');
-  check('All decks master button exists', (await allChip.count()) === 1);
-  await allChip.click();
-  const pressedAll = await page.locator('[data-testid^="matrix-row-"][aria-pressed="true"]').count();
-  check('All decks selects every deck', pressedAll === 8, String(pressedAll));
-
-  // ---- 7. Vibe ceiling lift is reversible (P0 2026-12-23) -------------------
+  // ---- 6. Vibe ceiling lift is reversible (P0 2026-12-23) -------------------
   {
     const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const p2 = await ctx2.newPage();
@@ -308,41 +225,6 @@ async function main() {
     await p2.waitForFunction(() => document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow') === '5', { timeout: 5000 });
     check('Switching to non-boost vibe restores pre-boost ceiling 5 (no ratchet)', (await edge2()) === 5 && (await p2.getByTestId('ceiling-raised-note').count()) === 0, `ceiling=${await edge2()} note=${await p2.getByTestId('ceiling-raised-note').count()}`);
     await ctx2.close();
-  }
-
-  // ---- 8. Vertical scroll gesture starting on the rail must not move it ----
-  {
-    const ctxT = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const pt = await ctxT.newPage();
-    await pt.goto(BASE, { waitUntil: 'networkidle' });
-    await pt.evaluate(() => localStorage.clear());
-    await pt.reload({ waitUntil: 'networkidle' });
-    await stepThroughSplash(pt);
-    await pt.waitForSelector('[data-testid="heat-matrix"]', { state: 'visible', timeout: 15000 });
-    // Make the setup scrollport scrollable without touching the app's state.
-    await pt.getByTestId('decks-disclosure').locator('summary').click();
-    await pt.waitForFunction(() => document.querySelector('[data-testid="decks-disclosure"]')?.hasAttribute('open'), { timeout: 5000 });
-    const geo = await pt.evaluate(() => {
-      const wrap = document.querySelector('.wrap');
-      wrap.scrollTop = 0;
-      const inner = document.querySelector('.mx-rail-inner').getBoundingClientRect();
-      return {
-        scrollable: wrap.scrollHeight > wrap.clientHeight,
-        x: inner.left + inner.width * 0.46,
-        y: inner.top + inner.height / 2,
-      };
-    });
-    const cdp = await ctxT.newCDPSession(pt);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1, id: 1 }] });
-    await touch('touchStart', geo.x, geo.y);
-    await touch('touchMove', geo.x + 1, geo.y - 70);
-    await touch('touchEnd', 0, 0);
-    await pt.waitForFunction(() => document.querySelector('.wrap').scrollTop > 0, { timeout: 5000 });
-    const after = await pt.evaluate(() => ({ aria: Number(document.querySelector('[data-testid="heat-matrix-track"]')?.getAttribute('aria-valuenow')), scrollTop: document.querySelector('.wrap').scrollTop }));
-    check('vertical touch scroll on rail keeps ceiling 6 (was 6 -> 5)', after.aria === 6, `aria=${after.aria} scrollTop=${after.scrollTop}`);
-    check('vertical touch gesture on rail scrolls the page instead of being eaten', geo.scrollable && after.scrollTop > 0, `scrollable=${geo.scrollable} scrollTop=${after.scrollTop}`);
-    await cdp.detach().catch(() => {});
-    await ctxT.close();
   }
 
   // ---- Teardown -------------------------------------------------------------
