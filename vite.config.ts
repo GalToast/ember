@@ -12,7 +12,9 @@ import { computePwaArtAllowlist } from './scripts/pwa-art-allowlist.mjs';
  * ~1.85 MB deck payload. This plugin deletes `art_spec` from every card in
  * `content/decks/*.json` at transform time, BEFORE vite's built-in json plugin
  * converts the module, so built chunks never contain the field. Source files
- * are untouched; disk-side scripts keep reading the full JSON.
+ * are untouched; disk-side scripts keep reading the full JSON. The deck-level
+ * `blurb` is stripped the same way (overflow: schema denies it, no runtime
+ * consumer reads it — it shipped dead in every deck chunk).
  *
  * Ordering: `enforce: 'pre'` puts this plugin in Vite's prePlugins bucket,
  * which runs ahead of the core jsonPlugin (verified in vite 6.4.5
@@ -41,6 +43,7 @@ function stripArtSpecPlugin(): Plugin {
       }
       if (!deck || !Array.isArray(deck.cards)) return null;
       let removed = 0;
+      if ('blurb' in deck) { delete deck.blurb; removed++; }
       for (const card of deck.cards) {
         if (card && typeof card === 'object' && 'art_spec' in card) {
           delete card.art_spec;

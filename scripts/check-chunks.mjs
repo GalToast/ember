@@ -142,7 +142,9 @@ export const BUDGETS = {
   // invisibly (moved to content/art-source/, preserved, not shipped).
   // Budget the whole public payload: measured 5,274,919B on disk after the
   // move (art 2.45MB + deck-faces 1.35MB + screenshots/icons/hero).
-  publicBytesMax: 5_600_000,
+  // Ratcheted 2026-12-31 (overflow): deleted 463,736B unreferenced/duplicate
+  // deck-face files; measured 4,816,487B.
+  publicBytesMax: 4_900_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

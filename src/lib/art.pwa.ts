@@ -19,9 +19,11 @@
 export const ART: Record<string, () => Promise<{ default: string }>> = {};
 export const artManifestEnabled = true;
 
-// Base non-explicit decks only (spark, closer, slowburn), heat 1-9. Banned
-// explicit/anatomical/extreme/heat-10 vocabulary is rejected before lookup.
-const PUBLIC_ID = /^(?:spark|closer|slowburn)-\d{3}$/i;
+// Public decks only (spark, closer — scripts/pwa-art-allowlist.mjs
+// PUBLIC_PWA_DECKS). Slow Burn is adult:true (consent-gated) and its frames
+// are excluded by the allow-list; the runtime guard must not re-admit them
+// from a stale or hand-edited manifest (overflow: guard allowed slowburn).
+const PUBLIC_ID = /^(?:spark|closer)-\d{3}$/i;
 
 let manifest: Promise<Set<string>> | null = null;
 function loadManifest(): Promise<Set<string>> {

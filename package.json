@@ -29,7 +29,7 @@
     "verify:sign:installed": "node scripts/signing-verify.mjs --installed",
     "truth:board": "node scripts/board-roster-truth.mjs --tasks",
     "truth:board:json": "node scripts/board-roster-truth.mjs --json",
-    "lint:art": "node scripts/lint-art.mjs --dir content/art",
+    "lint:art": "node scripts/lint-art.mjs --dir public/deck-faces --max-elements 600 && node scripts/lint-art-spec.mjs",
     "lint:recipes": "node scripts/lint-recipes.mjs",
     "preflight:extreme": "node scripts/preflight-extreme-import.mjs",
     "perf:art": "node scripts/measure-card-art.mjs --headed --runs 3",

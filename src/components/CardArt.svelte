@@ -72,6 +72,8 @@
   /* v12/v19 10/10 lab: three authored engraved plates (202/301/594 paths) layered over the
      staged frame so heat transforms the artwork itself. Pure (level). */
   const plateTier = $derived(level <= 4 ? 2 : level <= 7 ? 6 : 9);
+  /* plate-custom-*.svg duplicated spark byte-for-byte; custom uses spark's. */
+  const plateDeck = $derived(deck === 'custom' ? 'spark' : deck);
 
   // Owner ruling 2026-12-25: keeper frames serve BOTH APK and PWA (supersedes board 5864).
   // `artUrl` resolves lazily per card via the build's @art-manifest (dist/art static files in PWA,
@@ -163,7 +165,7 @@
   <div bind:this={bandEl} onpointermove={track} onpointerleave={untrack} onpointerup={untrack} class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
-    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="eager" decoding="async" />
+    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{plateDeck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="eager" decoding="async" />
     {#if !stagePeek.stageMode}
     <div class="art-flip" class:no-deal={flippedArt.has(cardId)} onanimationend={() => flippedArt.add(cardId)}>
       <button
