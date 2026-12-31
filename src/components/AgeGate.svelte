@@ -105,7 +105,9 @@
     text-align: center;
   }
   /* Tall phones: the card owns the screen instead of floating over a void. */
-  @media (min-height: 700px) { .age-card { min-height: min(600px, calc(100dvh - 64px)); justify-content:space-evenly; } }
+  /* Grade 2026-12-31: 600px card centred in an 844px phone left an empty
+     bottom third of backdrop; 664px (near splash's 640) balances it. */
+  @media (min-height: 700px) { .age-card { min-height: min(664px, calc(100dvh - 64px)); justify-content:space-evenly; } }
   /* card identity: inset hairline, ember wash from the top, fine grain */
   .age-card::before {
     content: '';

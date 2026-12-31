@@ -10,7 +10,7 @@
 <div class="wrap pop">
   <EmberBackdrop strength={0.56} />
   <div class="glass splash">
-    <Icon name="heart" size={44} />
+    <Icon name="flame" size={44} />
       <h1 class="display">Get close.</h1>
     <p>
       This game is played in close contact — ideally <em>cuddled or spooned</em>.
@@ -18,7 +18,7 @@
       Every card is an invitation. Skipping is always free. Ending warm is the only rule.
     </p>
     <button class="sample" class:flipped={sampleFlipped} type="button" data-testid="splash-sample" aria-pressed={sampleFlipped} onclick={() => (sampleFlipped = true)}>
-      <span class="sample-meta" aria-hidden="true"><Icon name="heart" size={13} /> Spark · heat 1 of 10</span>
+      <span class="sample-meta" aria-hidden="true"><Icon name="flame" size={13} /> Spark · heat 1 of 10</span>
       {#if sampleFlipped}
         <span class="sample-text">Hold hands for one full breath, then tell each other one good thing about today.</span>
         <span class="sample-note">That is a card. Skipping any card is always free.</span>

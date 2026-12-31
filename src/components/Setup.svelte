@@ -755,11 +755,30 @@
     min-width: 180px;
     padding: 8px;
     border-radius: 14px;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    border: 1px solid var(--edge);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    /* Grade 2026-12-31: 88%-opaque panel let the Start button ghost through
+       the New sheet — read as a rendering bug. Fully opaque matte stock,
+       ember-tinted edge, deeper shadow; scrim below dims the page behind. */
+    background: var(--shell-stock);
+    border: 1px solid color-mix(in srgb, var(--ember) 30%, var(--edge));
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62), inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 10%, transparent);
   }
   .dock-panel.open { display: flex; }
+  /* Scrim: the panel's translateX makes it the containing block for fixed
+     descendants, so size/centre the scrim on the panel and overshoot the
+     viewport (200dvh) instead of inset:0. pointer-events:none keeps the
+     existing popover contract — outside taps still close via the window
+     handler, doors stay tappable. z-index:-1 sits behind the panel's
+     buttons, above the page (panel is its own stacking context). */
+  .dock-panel.open::before {
+    content: '';
+    position: fixed;
+    left: 50%; top: 50%;
+    width: 100vw; height: 200dvh;
+    transform: translate(-50%, -50%);
+    background: rgba(8, 5, 4, 0.58);
+    z-index: -1;
+    pointer-events: none;
+  }
   .dock-panel .browse-btn {
     width: 100%;
     flex-direction: column; gap: 2px;
