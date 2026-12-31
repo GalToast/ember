@@ -71,7 +71,10 @@ export const BUDGETS = {
   // consent, room/local game rebalance, engine lifecycle, storage/privacy,
   // UI/a11y — the eager App/reducer/game/wheel surface grows ~10.6KB):
   // measured 252,293B index.
-  indexBytesMax: 253_500,
+  // Ratcheted 2026-12-30 merging master 2263545 (pacing climb + All Cards
+  // mode + deck-balanced dealing + slider step readout) into fix300:
+  // measured 253,843B index.
+  indexBytesMax: 254_400,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

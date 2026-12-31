@@ -442,6 +442,7 @@
   /* vibe-reactive room light (11/10): the whole table re-lights with the pick */
   .wrap[data-vibe='chill'] { --room-glow: var(--p1); --room-glow-2: var(--ember-soft); }
   .wrap[data-vibe='heat'] { --room-glow: var(--ember); --room-glow-2: #ff3d2e; }
+  .wrap[data-vibe='all'] { --room-glow: var(--ember); --room-glow-2: #b04dff; }
   .wrap[data-vibe='inferno'] { --room-glow: #ff3d2e; --room-glow-2: var(--ember); }
   .wrap[data-vibe='extreme'] { --room-glow: #b04dff; --room-glow-2: #ff2e88; }
   .wrap[data-vibe='mindfuck'] { --room-glow: #ff2e88; --room-glow-2: #b04dff; }

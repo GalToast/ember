@@ -382,6 +382,7 @@ export function createNightLifecycle(host: NightHost) {
       night.rev = n.rev;
       night.lastAwardCardId = n.lastAwardCardId;
       night.lastType = n.lastType;
+      night.lastLevel = n.lastLevel;
       night.typeRun = n.typeRun;
       host.skips = n.skips;
       host.count = n.count;

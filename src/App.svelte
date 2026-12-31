@@ -801,7 +801,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     Object.assign(night, {
       gatedCard: null, gatedFrom: null, seeds: [], strikeOut: [],
       adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
-      outcomes: undefined, ptp: false, lastType: undefined, typeRun: undefined,
+      outcomes: undefined, ptp: false, lastType: undefined, lastLevel: undefined, typeRun: undefined,
       awardsDealt: 0, pendingAward: false, rev: undefined, lastAwardCardId: undefined, timeRemaining: undefined,
       softenNext: false, soft: false,
     }, restoredNight);
@@ -1033,7 +1033,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         adultConsent: false, timeRemaining: undefined, softenNext: false,
         soft: false, outcomes: undefined, tokens: { a: 3, b: 3 }, turn: 'a',
         ptp: false, release: { holder: 'b', state: 'held' },
-        lastType: undefined, typeRun: undefined, seeds: [],
+        lastType: undefined, lastLevel: undefined, typeRun: undefined, seeds: [],
       });
       seedSeen([]);
     }}

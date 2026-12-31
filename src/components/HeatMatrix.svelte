@@ -16,6 +16,7 @@
    */
   import { decksStore, DECK_META, ALL_DECKS, loadAllDecks } from '../lib/game.svelte';
   import { buildMatrix, stepCeiling, poolRecipe } from '../lib/heat-matrix';
+  import { paceLine } from '../lib/pacing';
   // DeckId is declared in schema.ts and only RE-EXPORTED types live in game.svelte — importing it from
   // there is a type error ('declares DeckId locally, but it is not exported'), caught by the type gate.
   import type { DeckId, HeatLevel } from '../lib/schema';
@@ -175,6 +176,14 @@
   }
 
   const edgePct = $derived(`${(heatCeiling / 10) * 100}%`);
+  // Slider incrementality (Fred 2026-12-30): each stop says what it adds and
+  // what it means — the ceiling is where the night climbs TO (pacing.ts),
+  // and a stop that adds zero cards in these decks says so instead of
+  // silently doing nothing (Mixup 7-10, Chill 4-10 before All Cards).
+  const stepAdded = $derived(model.perLevel[heatCeiling - 1] ?? 0);
+  const stepLine = $derived(stepAdded > 0
+    ? `+${stepAdded} at level ${heatCeiling} · ${paceLine(heatCeiling)}`
+    : `no level-${heatCeiling} cards in these decks · ${paceLine(heatCeiling)}`);
   const maxLevel = $derived(Math.max(1, ...model.perLevel));
 </script>
 
@@ -248,7 +257,7 @@
       aria-valuemin="1"
       aria-valuemax="10"
       aria-valuenow={heatCeiling}
-      aria-valuetext="edge {heatCeiling} of 10, {model.awake} cards awake"
+      aria-valuetext="edge {heatCeiling} of 10, {model.awake} cards awake, {stepLine}"
       aria-describedby="mx-summary"
       data-testid="heat-matrix-track"
       onpointerdown={onPointerDown}
@@ -259,7 +268,7 @@
     >
       <div class="mx-rail-inner" bind:this={innerTrack} style="--edge-pct:{edgePct}; --edge-num:{heatCeiling}">
             <div class="mx-handle" style="left:{edgePct}">{heatCeiling}</div>
-            <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
+            <span class="mx-end lo" aria-hidden="true">1 · gentle</span><span class="mx-step" aria-hidden="true" data-testid="heat-step-line">{stepLine}</span><span class="mx-end hi" aria-hidden="true">wild · 10</span>
       </div>
     </div>
   </div>
@@ -656,6 +665,10 @@
      44px rail so the one-screen height budget is untouched. */
   .mx-end { position: absolute; bottom: 0; font-size: 11px; font-weight: 600; color: var(--ink-dim); pointer-events: none; }
   .mx-end.lo { left: 2px; } .mx-end.hi { right: 2px; }
+  .mx-step { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    font-size: 11px; font-weight: 600; color: var(--ink-dim); pointer-events: none;
+    white-space: nowrap; }
+  @media (max-width: 430px) { .mx-end { display: none; } }
   /* Micro-polish 2026-12-30: with heat/count now directly above Start, the
      count is the last number read before committing — give it hierarchy and
      let the recipe read at full dim-ink instead of faded. */

@@ -4,6 +4,7 @@ import { ADULT_GATE, clampLevel, NEGOTIATION_GATE, type HeatLevel } from './sche
 import { writable } from 'svelte/store';
 import { loadThemes } from './themes.ts';
 import { sanitizeSeeds, sanitizeBoundaryTags } from './seeds.ts';
+import { paceCap } from './pacing.ts';
 
 /**
  * D1 theme weighting (top50-v2 #35): cards whose category the couple has
@@ -29,14 +30,17 @@ export function themeWeight(c: Card, record: ReturnType<typeof loadThemes>): num
 /** Default heat ceiling for a night (10-level scale). See draw()'s HEAT CEILING comment. */
 export const DEFAULT_HEAT_CEILING: HeatLevel = 6;
 
-export type Mode = 'chill' | 'heat' | 'mixup' | 'inferno' | 'extreme' | 'mindfuck';
+export type Mode = 'chill' | 'heat' | 'mixup' | 'all' | 'inferno' | 'extreme' | 'mindfuck';
 export type Love = 'words' | 'time' | 'touch' | 'service' | 'gifts';
 
 export const MODES: { id: Mode; name: string; blurb: string; bomb?: boolean }[] = [
-  { id: 'chill', name: 'Chill', blurb: 'easy, warm talk' },
-  { id: 'mixup', name: 'Mixup', blurb: 'all but inferno' },
-  { id: 'heat', name: 'Heat', blurb: 'turn it up' },
-  { id: 'inferno', name: 'Inferno', blurb: 'all spice bombs', bomb: true },
+  { id: 'chill', name: 'Chill', blurb: 'levels 1-3 · easy, warm talk' },
+  { id: 'mixup', name: 'Mixup', blurb: 'levels 1-6 · gentle to bold' },
+  { id: 'heat', name: 'Heat', blurb: 'levels 3-6 · turn it up' },
+  // Fred 2026-12-30: "We don't even have an all cards deck." Every deck on the
+  // table; the heat slider + pacing climb decide how far the night goes.
+  { id: 'all', name: 'All Cards', blurb: 'every deck · levels 1-10' },
+  { id: 'inferno', name: 'Inferno', blurb: 'levels 4-9 · bomb-heavy', bomb: true },
   // OWNER RULING 2026-11-27 (board 1794520594375): the 600-card extreme deck gets its own vibe, not a
   // fold into Inferno or Mixup. The blurb states the real constraint, because every card is level 7-10:
   // it is the deck's honest description, and Setup lifts the ceiling to 8 when this is selected so the
@@ -140,6 +144,7 @@ export function customNeedsConsent(custom: Card[] | undefined, ceiling: number):
 }
 
 export function decksFor(mode: Mode): DeckId[] {
+  if (mode === 'all') return [...ALL_DECKS];
   if (mode === 'chill') return ['spark', 'closer'];
   if (mode === 'mixup') return ['spark', 'closer', 'slowburn', 'afterdark', 'curious'];
   if (mode === 'inferno') return ['inferno'];
@@ -290,6 +295,8 @@ export interface NightState {
   release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted'; gifted?: boolean };
   /** last draw's card type (truth/topic/dare/challenge) — pacing cap: never 3 same-type in a row */
   lastType?: string;
+  /** Level of the last card dealt — pacing caps the next jump (pacing.ts). */
+  lastLevel?: number;
   /** consecutive same-type draws so far */
   typeRun?: number;
   /**
@@ -304,7 +311,7 @@ export interface NightState {
  *  Order matters: defaults first, then persisted night overrides — this is semantically correct
  *  (the stored night wins), but TypeScript warns about duplicate keys. A named constant
  *  avoids the warning while preserving the exact same runtime behavior. */
-const DEFAULT_NIGHT_BASE: Omit<NightState, 'mode' | 'decks' | 'cardId' | 'count' | 'skips' | 'seen' | 'drawIndex' | 'lastBombIndex' | 'heatCeiling' | 'lastType' | 'typeRun' | 'seeds' | 'ptp'> = {
+const DEFAULT_NIGHT_BASE: Omit<NightState, 'mode' | 'decks' | 'cardId' | 'count' | 'skips' | 'seen' | 'drawIndex' | 'lastBombIndex' | 'heatCeiling' | 'lastType' | 'lastLevel' | 'typeRun' | 'seeds' | 'ptp'> = {
   loveCounts: {},
   safeword: '',
   landing: false,
@@ -391,7 +398,7 @@ export function sanitizeNight(n: unknown): NightState | null {
   // dropping it here lost the whole night on reload. Count 0 without a held
   // card is still a ghost (e.g. a silent reset that never dealt) and drops.
   if ((!cardId && !rawGated) || (count <= 0 && !rawGated)) return null;
-  const modes: Mode[] = ['chill', 'heat', 'mixup', 'inferno', 'extreme', 'mindfuck'];
+  const modes: Mode[] = ['chill', 'heat', 'mixup', 'all', 'inferno', 'extreme', 'mindfuck'];
   const mode: Mode = modes.includes(o.mode as Mode) ? (o.mode as Mode) : 'mixup';
   // fix200 #72 cross-field coherence: fields were each plausible alone but
   // impossible together (chill + extreme + ceiling 10 + drawIndex 100000 on
@@ -493,6 +500,7 @@ export function sanitizeNight(n: unknown): NightState | null {
       gifted: release.gifted === true || release.state === 'gifted',
     },
     ...(typeof o.lastType === 'string' && CARD_TYPES.has(o.lastType) ? { lastType: o.lastType } : {}),
+    ...(typeof o.lastLevel === 'number' && Number.isFinite(o.lastLevel) ? { lastLevel: clampLevel(o.lastLevel) } : {}),
     // A same-type run cannot exceed the draws that produced it.
     typeRun: num(o.typeRun, 0, 0, Math.max(drawIndex, 0)),
     // A seed marked dealt in the future (at > drawIndex) would never deal
@@ -872,6 +880,18 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     const calm = pool.filter((c) => !c.bomb);
     if (calm.length > 0) pool = calm;
   }
+  // Pacing climb (pacing.ts, Fred 2026-12-30): the ceiling is where the
+  // night ends up, not where it starts — cap this draw at the climb's
+  // current rung so the first card can't be the finale. Preference, never
+  // a wall: applied only when it leaves cards (single-deck Extreme still
+  // deals), and skipped for explicit minLevel asks (the wheel's hottest).
+  if (minLevel === undefined && pool.length > 0) {
+    const cap = paceCap(ns.drawIndex, ceiling, ns.lastLevel);
+    if (cap < ceiling) {
+      const paced = pool.filter((c) => clampLevel(c.level) <= cap);
+      if (paced.length > 0) pool = paced;
+    }
+  }
   if (pool.length === 0 && opts?.probe) {
     // Exhaustion would reset seen/recent on a real draw, so the probe asks
     // whether that reset pool exists — without performing the reset.
@@ -922,7 +942,15 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     if (varied.length > 0) pool = varied;
   }
   const bombs = pool.filter((c) => c.bomb);
-  if (bombs.length > 0 && Math.random() < 0.2) card = bombs[Math.floor(Math.random() * bombs.length)];
+  if (bombs.length > 0 && Math.random() < 0.2) {
+    // Deck-balanced like the main draw: Inferno is 100% bombs, Spark 10% —
+    // uniform-per-bomb would make the bomb slot an Inferno/Extreme slot.
+    const bombCounts = new Map<string, number>();
+    for (const c of bombs) bombCounts.set(c.deck, (bombCounts.get(c.deck) ?? 0) + 1);
+    let r = Math.random() * bombCounts.size;
+    card = bombs[bombs.length - 1];
+    for (const c of bombs) { r -= 1 / (bombCounts.get(c.deck) ?? 1); if (r <= 0) { card = c; break; } }
+  }
   else {
     // D1 theme weighting (top50-v2 #35) combined with adaptive dealing
     // (steps 2–3): themeWeight is ≥1 (1×..3×, see themeWeight); adaptive
@@ -933,9 +961,17 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     // deliberately unweighted — pacing owns bombs, themes own the rest.
     const record = loadThemes();
     const adaptive = !!(ns.outcomes || nightsLog.length > 0);
+    // Deck balance (Fred 2026-12-30, "decks don't make sense"): decks are
+    // flavors, not shares — weight inversely to each deck's pool size so
+    // every selected deck deals equally often. Uniform-per-card made
+    // Extreme+Mindfuck 56% of an All-Cards night and Spark a rounding error.
+    const deckCounts = new Map<string, number>();
+    for (const c of pool) deckCounts.set(c.deck, (deckCounts.get(c.deck) ?? 0) + 1);
+    const balanced = deckCounts.size > 1;
     let total = 0;
     const weights = pool.map((c) => {
       let w = themeWeight(c, record);
+      if (balanced) w *= pool.length / (deckCounts.size * (deckCounts.get(c.deck) ?? 1));
       if (boost && (c.tags?.some((t) => boost.has(t)) || (c.love && boost.has(c.love)))) w *= 1.5;
       if (adaptive) {
         const cardDeckId = c.id.split('-')[0];
@@ -1093,6 +1129,7 @@ export function trackLove(ns: NightState, card: Card) {
     ns.loveCounts[card.love] = (ns.loveCounts[card.love] || 0) + 1;
   }
   if (card.bomb) ns.lastBombIndex = ns.drawIndex;
+  ns.lastLevel = clampLevel(card.level);
   // pacing: track same-type runs so draw() can cap them at 2
   if (ns.lastType === card.type) ns.typeRun = (ns.typeRun ?? 0) + 1;
   else {
