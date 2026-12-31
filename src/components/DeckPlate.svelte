@@ -42,7 +42,7 @@
       src="deck-faces/plate-{deck}-h{plateTier}.svg"
       alt=""
       aria-hidden="true"
-      loading="lazy"
+      loading="eager"
       decoding="async"
     />
     <div class="plate-seal">

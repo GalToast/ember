@@ -171,6 +171,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // moment pause engages (covers the button, visibility auto-pause, and safeword
   // paths before the preload lands).
   $effect(() => { if (screen === 'play') void loadLazy('pause'); });
+  // Flicker fix: preload secondary-screen chunks on idle so a first visit
+  // never swaps the current screen for "Warming up…" then pops the real one.
+  $effect(() => {
+    const keys = ['browse', 'games', 'custom', 'privacy', 'record', 'seed', 'celebrate', 'private', 'shoot', 'wheel', 'closer'] as const;
+    const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
+    const id = ric ? ric(() => keys.forEach((k) => void loadLazy(k)), { timeout: 3000 })
+      : window.setTimeout(() => keys.forEach((k) => void loadLazy(k)), 1200);
+    return () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+  });
   $effect(() => { if (paused) void loadLazy('pause'); });
   // ---- games layer (2026-11-20) ----
   /** where the hub was opened from, so 'back' returns to the screen the couple left */
@@ -232,11 +241,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   $effect(() => {
     const el = document.getElementById('heat-aura');
     if (!el) return;
-    const lv = Math.min(10, Math.max(0, Number(card?.level ?? 0)));
+    // Flicker fix: when the card clears, only fade (.off) — resetting band/
+    // heat/period in the same tick snapped the glow to amber and rescaled
+    // the breath animation under its own 600ms fade.
+    el.classList.toggle('off', !card);
+    if (!card) return;
+    const lv = Math.min(10, Math.max(0, Number(card.level ?? 0)));
     const band = lv >= 9 ? 'reserve' : lv >= 7 ? 'crimson' : lv >= 4 ? 'ember' : 'amber';
     el.dataset.heat = String(lv);
     el.dataset.band = band;
-    el.classList.toggle('off', !card);
     el.style.setProperty('--heat', String(lv / 10));
     el.style.setProperty('--period', `${(3.2 - 2.2 * (lv / 10)).toFixed(2)}s`);
   });
@@ -1167,7 +1180,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            Card's onprogress; it is 0 whenever no drag is active. -->
       <div class="stack-peek" aria-hidden="true" style="--peek:{Math.min(1, Math.abs(swipeProgress)).toFixed(2)}"></div>
       {#key card.id}
-        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} onprogress={(p) => (swipeProgress = p)} />
+        <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; if (seconds % 10 === 0 || seconds === 0) persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} onprogress={(p) => { const q = Math.round(p * 50) / 50; if (q !== swipeProgress) swipeProgress = q; }} />
       {/key}
     </div>
     {/if}
@@ -1441,6 +1454,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
 <style>
   .stage {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -1772,10 +1786,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      real Undo button catches the mis-tap without demanding a decision. Kept >=48dp so the
      recovery control is not itself hard to hit in the dark. */
   .undobar {
-    /* In-flow between card and dock: fixed at top:58 it sat ON the wrapped
-       topbar + coach (sweep 2026-12-30, worst frame). In-flow costs the card
-       ~52px for a few seconds and overlaps nothing; Card refits on resize. */
-    align-self: center; z-index: 40; flex: none;
+    /* Overlay above the dock, out of flow (flicker fix 2026-12-30): in-flow
+       shrank the card ~52px on every deal and expanded it 3s later, refitting
+       type twice per card. Absolute over the card's bottom edge instead —
+       transient, opaque, and the card geometry never moves. */
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(clamp(12px, 2.4vmin, 28px) + 76px);
+    z-index: 40;
     display: flex; align-items: center; gap: 12px;
     padding: 4px 6px 4px 16px; border-radius: var(--r-pill);
     background: rgba(20, 16, 14, 0.94); border: 1px solid var(--edge-strong);

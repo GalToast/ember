@@ -326,8 +326,7 @@
     text-align: center; align-items: center; justify-content: safe center;
     background: radial-gradient(120% 62% at 50% 0%, color-mix(in srgb, var(--deck-tint, var(--ember)) 16%, transparent), transparent 72%), linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.015)), var(--glass-strong);
     border: 1px solid var(--edge);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
+    /* no backdrop blur: background stack is opaque, blur was invisible but re-blurred the animated Mesh every frame */
     box-shadow: var(--shadow-card);
     transition: opacity 0.25s ease, transform 0.25s var(--spring);
   }

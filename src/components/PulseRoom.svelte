@@ -171,10 +171,15 @@
   // The beat cue: a tick scheduled for the click itself (store clock), so
   // the sound lands ON the beat the tap is judged against. The ring in the
   // template contracts with view.phaseOf to the same moment.
+  let scheduledClickAt = -1;
   $effect(() => {
     if (view.phase !== 'run' || view.clickAt === null) return;
+    // Flicker/churn fix: 30ms reprojection replaces view, rerunning this
+    // effect ~33x/s and re-scheduling duplicate ticks after each beat.
+    if (view.clickAt === scheduledClickAt) return;
     const delay = view.clickAt - client.storeNow();
-    if (delay < -50 || delay > 2000) return;
+    if (delay < 0 || delay > 2000) return;
+    scheduledClickAt = view.clickAt;
     const t = setTimeout(() => tickSound(), Math.max(0, delay));
     return () => clearTimeout(t);
   });

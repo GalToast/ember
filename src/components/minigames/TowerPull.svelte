@@ -880,6 +880,9 @@
     -webkit-user-select: none;
   }
   .block.dragging {
+    /* JS lerp already smooths; a 200ms transition on top perpetually
+       restarted and rubber-banded the drag (flicker fix). */
+    transition: box-shadow 200ms ease-out;
     transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.05);
     position: relative;
     z-index: 3;

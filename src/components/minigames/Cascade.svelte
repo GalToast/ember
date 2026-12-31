@@ -283,7 +283,7 @@
 
   .event { margin: 4px 0 0; text-align: center; font-size: clamp(17px, 3.4vmin, 22px); line-height: 1.3; }
   .window { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-  .window-fill { height: 100%; width: 100%; background: var(--ember); transform-origin: left; }
+  .window-fill { height: 100%; width: 100%; background: var(--ember); transform-origin: left; /* scaleX only, no width transition - 40ms tick = sawtooth + reverse sweep on event reset */ }
 
   .hands { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
   .hand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); }

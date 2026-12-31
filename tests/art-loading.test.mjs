@@ -9,8 +9,9 @@
  *   - stage art  (art-stage-img): decoding="async" (off-main-thread decode) and
  *     loading="lazy" (the image sits in a closed dialog, offscreen, until the
  *     user opens the stage — it must not be fetched eagerly)
- *   - exactly one  in CardArt may load eagerly (the hero art-img); every
- *     other  carries loading="lazy"
+ *   - hero art-img + hero engraving load eagerly (both visible first frame;
+ *     lazy engraving popped in after the plate — flicker fix 2026-12-30);
+ *     the stage img carries loading="lazy"
  *
  * Fails loudly — including the vacuous case (expected tag missing) — so a
  * markup change forces a human to re-decide the contract instead of silently
@@ -56,12 +57,12 @@ checkTag(grid, 'hero art-img', 'eager');
 ok('hero art-img fetchpriority=high', !!grid && /\bfetchpriority="high"/.test(grid), grid || '');
 checkTag(stage, 'stage art-stage-img');
 
-// No regressive eager loading: only the hero art-img is eager; the rest lazy.
+// No regressive eager loading: hero art + engraving eager; stage lazy.
 const imgs = src.match(/<img\b[^>]*>/g) || [];
 ok(
-  `exactly one eager  in CardArt (hero), rest loading=lazy`,
+  `exactly two eager imgs in CardArt (hero + engraving), rest loading=lazy`,
   imgs.length >= 1
-    && imgs.filter((t) => /\bloading="eager"/.test(t)).length === 1
+    && imgs.filter((t) => /\bloading="eager"/.test(t)).length === 2
     && imgs.filter((t) => !/\bloading="eager"/.test(t)).every((t) => /\bloading="lazy"/.test(t)),
   `found ${imgs.length} img(s): ${imgs.join(' | ').slice(0, 200)}`,
 );

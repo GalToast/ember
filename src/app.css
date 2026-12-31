@@ -136,6 +136,7 @@ body::after {
   background:
     radial-gradient(ellipse 120% 80% at 50% 110%, rgba(255, 107, 53, 0.04), transparent 60%),
     var(--bg);
+  /* no background transition: felt texture swaps are discrete and popped mid-fade */
 }
 
 #app:has(.stage) {
@@ -284,15 +285,15 @@ input[type='text']:focus {
 }
 
 /* ---- motion ---- */
-.enter { animation: enter var(--motion-enter) var(--ease-enter) both; animation-delay: var(--enter-delay, 0ms); }
+.enter { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); }
 @keyframes enter { from { opacity: 0; transform: translate3d(0,14px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-.deal { animation: deal var(--motion-enter) var(--ease-enter) both; animation-delay: var(--enter-delay, 0ms); }
+.deal { animation: deal var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); }
 @keyframes deal {
   0% { opacity: 0; transform: translate3d(0,18px,0) rotate(-0.6deg) scale(0.985); }
   60% { opacity: 1; }
   100% { transform: translate3d(0,0,0) rotate(0deg) scale(1); }
 }
-.pop { animation: pop .38s var(--spring-pop) both; animation-delay: var(--enter-delay, 0ms); }
+.pop { animation: pop .38s var(--spring-pop) backwards; animation-delay: var(--enter-delay, 0ms); }
 @keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
