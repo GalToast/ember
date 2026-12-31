@@ -264,6 +264,9 @@ export function createNightLifecycle(host: NightHost) {
         st.ptp = false;
         st.privateCard = null;
         clearNight();
+        // Overflow: the saved night is gone, so the Resume button must go
+        // with it — it stayed on setup as a stale, dead tap.
+        host.resumeAvailable = null;
         host.screen = 'setup';
         return;
       }
@@ -369,6 +372,10 @@ export function createNightLifecycle(host: NightHost) {
       // dispatch persists, and persistNight with a null public card erased
       // the stored cardId before the lookup below ever ran.
       night.cardId = n.cardId;
+      // Unread private card: persistNight copies the whole night, so the
+      // flag must be restored or the resume write itself erases it and
+      // the handoff tap burns the card it was meant to re-show.
+      night.ptpPending = n.ptpPending ?? false;
       night.seen = n.seen || [];
       night.loveCounts = n.loveCounts || {};
       night.drawIndex = n.drawIndex || 0;
