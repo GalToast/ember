@@ -68,6 +68,13 @@ if (existsSync(CORPUS_SRC)) {
   }
 }
 
+// Hardening (2026-12-30): index only deck-mapped IDs in `corpus`. Non-deck debris
+// drifting into the transient /tmp recovery source (e.g. legacy EXN-* webps that
+// came and went) is reported in totals.corpusNotInDecks, never indexed — so the
+// contract test (tests/art-registry.test.mjs: "corpus ids are deck ids") stays
+// green regardless of folder state. deckCorpus + corpusNotInDecks partition corpusCards.
+const deckCorpus = [...corpusCards].filter((id) => shortIds.has(id)).sort();
+
 let commit = null;
 try { commit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim(); } catch { /* no git */ }
 
@@ -76,13 +83,13 @@ const registry = {
   totals: {
     cards: allIds.size,
     staged: staged.length,
-    corpus: corpusCards.size,
+    corpus: deckCorpus.length,
     stagedNotInDecks: staged.filter((id) => !shortIds.has(id)),
     corpusNotInDecks: [...corpusCards].filter((id) => !shortIds.has(id)).sort(),
   },
   decks: Object.fromEntries(Object.entries(decks).sort(([a], [b]) => a.localeCompare(b))),
   staged,
-  corpus: [...corpusCards].sort(),
+  corpus: deckCorpus,
 };
 
 writeFileSync(OUT, JSON.stringify(registry, null, 1) + '\n');

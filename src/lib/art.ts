@@ -32,7 +32,10 @@ const ART: ArtMap = ART_MODULE;
 /** Card id -> staged filename, e.g. 'EXJ-003' -> '../art-local/EXJ-003.webp' */
 const BY_CARD: Record<string, () => Promise<{ default: string }>> = {};
 for (const [path, load] of Object.entries(ART)) {
-  const m = path.match(/([A-Z]{3}-\d{3})\.webp$/);
+  // Keeper ids come in two shapes: the extreme deck uses 3-uppercase short ids (EXA-001),
+  // the other decks use lowercase deck-name ids (spark-001, mindfuck-001). Widen the match so
+  // every staged deck resolves, not just extreme. Both end in -NNN.webp.
+  const m = path.match(/([A-Za-z]{3,}-\d{3})\.webp$/);
   if (m) BY_CARD[m[1]] = load;
 }
 

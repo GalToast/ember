@@ -3,7 +3,11 @@
   import { heatDots } from '../lib/heat';
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
   import { onMount } from 'svelte';
-  onMount(() => { void loadAllDecks(); });
+  onMount(() => {
+    void loadAllDecks();
+    // Reuse consent the couple already gave for a night - never create consent here.
+    try { const n = JSON.parse(localStorage.getItem('ember.night') || 'null'); if (n?.adultConsent) adultOk = true; } catch { /* no night */ }
+  });
   import Icon from './Icon.svelte';
 
   let {
@@ -11,14 +15,22 @@
     onRetire,
     onUnretire,
     onClose,
+    heatCeiling = 6,
   }: {
     retired?: string[];
     onRetire?: (id: string) => void;
     onUnretire?: (id: string) => void;
     onClose?: () => void;
+    heatCeiling?: number;
   } = $props();
 
   let deck = $state<DeckId>('spark');
+  // Trust defect (a), 2026-12-23: Browse rendered every adult deck with no consent.
+  // Adult content is gated behind an explicit 18+ confirmation (the same promise
+  // Setup makes); consent already given for a night is reused, never re-invented.
+  let adultOk = $state(false);
+  let adultConfirm = $state(false);
+  const isAdultDeck = $derived(deck !== 'custom' && Boolean(DECK_META[deck as Exclude<DeckId, 'custom'>]?.adult));
   let index = $state(0);
   let soft = $state(false);
   let undoRetireId = $state<string | null>(null);
@@ -36,14 +48,23 @@
     const d = rid.split('-')[0] as DeckId;
     // Reactive registry (#24): reading $decksStore re-runs this effect when the
     // deck chunk lands; until then the findIndex misses and we simply wait.
-    const i = $decksStore[d]?.cards.findIndex((c) => c.id === rid) ?? -1;
+    const full = $decksStore[d]?.cards ?? [];
+    const i = full.findIndex((c) => c.id === rid);
     if (i < 0) return;
     initialized = true;
     deck = d;
-    index = i;
+    // Reviewing a retire must show the card even when it is above the ceiling.
+    if (full[i].level > heatCeiling) { showBeyond = true; index = i; }
+    else index = full.filter((c) => c.level <= heatCeiling).findIndex((c) => c.id === rid);
   });
 
-  const cards = $derived.by(() => $decksStore[deck]?.cards ?? []);
+  // Fred ruling 2026-12-23 (via 1854): Browse respects the night's heat ceiling.
+  // Beyond-ceiling cards are filtered by default, the hidden count is labelled,
+  // and ONE deliberate tap reveals them.
+  let showBeyond = $state(false);
+  const allCards = $derived.by(() => $decksStore[deck]?.cards ?? []);
+  const hiddenByCeiling = $derived(allCards.filter((c) => c.level > heatCeiling).length);
+  const cards = $derived(showBeyond ? allCards : allCards.filter((c) => c.level <= heatCeiling));
   const counts = $derived.by(() => {
     const loaded = $decksStore;
     const o: Record<string, number | string> = {};
@@ -66,8 +87,8 @@
     cardEl?.focus();
   }
   // #16 (2026-12-18): Next past the last card used to wrap silently - say so in the live region.
-  function next() { const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
-  function prev() { const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
+  function next() { if (!cards.length) return; const wrap = index >= cards.length - 1; index = wrap ? 0 : index + 1; soft = false; announceNav(wrap ? 'Back to the first card' : ''); }
+  function prev() { if (!cards.length) return; const wrap = index <= 0; index = wrap ? cards.length - 1 : index - 1; soft = false; announceNav(wrap ? 'Back to the last card' : ''); }
   function clearUndo() { undoRetireId = null; if (undoTimer) clearTimeout(undoTimer); undoTimer = null; }
   function undoRetire() { if (undoRetireId) onUnretire?.(undoRetireId); clearUndo(); }
   function toggleRetire() {
@@ -99,9 +120,9 @@
     <!-- UX-7 (audit 2026-11-10): '1 / 100' 12px dim text was the only orientation cue;
          a deck-colored progress bar gives position at a glance in a dark room. -->
     <div class="prog" aria-hidden="true">
-      <div class="prog-fill" data-deck={deck} style="width: {((index + 1) / cards.length) * 100}%"></div>
+      <div class="prog-fill" data-deck={deck} style="width: {cards.length ? ((index + 1) / cards.length) * 100 : 0}%"></div>
     </div>
-    <span class="dim pos">{index + 1} / {cards.length}</span>
+    <span class="dim pos">{cards.length ? index + 1 : 0} / {cards.length}</span>
   </header>
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="browse-announce">{announcement}</p>
 
@@ -113,7 +134,18 @@
     {/each}
   </nav>
 
-  {#if shown}
+  {#if isAdultDeck && !adultOk}
+    <section class="adultgate glass" data-testid="browse-adult-gate" aria-label="18+ deck">
+      <h2 class="display">18+ deck.</h2>
+      <p class="dim">{DECK_META[deck as Exclude<DeckId, 'custom'>].name} is explicit by design. Both of you should be 18 or older, and choosing together.</p>
+      <label class="chk">
+        <input type="checkbox" bind:checked={adultConfirm} data-testid="browse-adult-check" />
+        <span>I am 18 or older</span>
+      </label>
+      <button class="btn primary" disabled={!adultConfirm} onclick={() => (adultOk = true)} data-testid="browse-adult-enter">Show {DECK_META[deck as Exclude<DeckId, 'custom'>].name}</button>
+      <button class="btn" onclick={() => pickDeck('spark')}>Back to Spark</button>
+    </section>
+  {:else if shown}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
@@ -127,6 +159,7 @@
       <header class="meta">
         <span class="type"><Icon name={typeIcon} size={15} /> {shown.type.toUpperCase()}</span>
         <span class="lvl" data-testid="heat-level">Heat {shown.level} of 10</span>
+        {#if shown.level > heatCeiling}<span class="overceiling" data-testid="browse-over-ceiling">above your ceiling</span>{/if}
         <span class="dots" aria-hidden="true">{#each heatDots(shown.level) as state, i (i)}<i class:on={state === 'on'} class:half={state === 'half'}></i>{/each}</span>
       </header>
       <p class="text {sizeClass}">{shown.text}</p>
@@ -142,6 +175,18 @@
     </div>
   {/if}
 
+  {#if !(isAdultDeck && !adultOk)}
+  {#if hiddenByCeiling}
+    <div class="ceilingbar" data-testid="browse-ceiling-bar">
+      {#if showBeyond}
+        <span>Showing {hiddenByCeiling} card{hiddenByCeiling === 1 ? '' : 's'} above your ceiling {heatCeiling}.</span>
+        <button class="btn" data-testid="browse-ceiling-hide" onclick={() => { showBeyond = false; index = 0; }}>Hide them</button>
+      {:else}
+        <span>{cards.length === 0 ? `All ${hiddenByCeiling} card${hiddenByCeiling === 1 ? '' : 's'} here are` : `${hiddenByCeiling} card${hiddenByCeiling === 1 ? '' : 's'}`} above your ceiling {heatCeiling} - hidden.</span>
+        <button class="btn" data-testid="browse-ceiling-show" onclick={() => { showBeyond = true; index = 0; }}>Show anyway</button>
+      {/if}
+    </div>
+  {/if}
   <nav class="controls" data-testid="browse-controls">
     <button class="btn" onclick={prev}><Icon name="back" /> Prev</button>
     <button class="btn" onclick={() => (soft = !soft)} disabled={!card?.soften}>
@@ -152,6 +197,7 @@
     </button>
     <button class="btn primary" onclick={next}>Next <Icon name="pass" /></button>
   </nav>
+  {/if}
   {#if undoRetireId}
     <div class="undobar" role="status" data-testid="browse-retire-undo"><span>Retired — it will never draw during nights.</span><button type="button" onclick={undoRetire}>Undo</button></div>
   {/if}
@@ -197,6 +243,15 @@
     background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim);
     font-size: 13px; font-weight: 700;
   }
+  .ceilingbar { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim, rgba(255,255,255,0.7)); }
+  .ceilingbar .btn { min-height: 44px; padding: 6px 14px; }
+  .overceiling { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ember-soft); border: 1px solid var(--edge-strong); border-radius: var(--r-pill); padding: 2px 8px; }
+  .adultgate { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: clamp(20px, 4vmin, 40px); }
+  .adultgate h2 { margin: 0; font-size: clamp(24px, 5vmin, 40px); }
+  .adultgate p { margin: 0; max-width: 46ch; }
+  .adultgate .chk { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+  .adultgate .chk input { width: 20px; height: 20px; accent-color: var(--ember); }
+  .adultgate .btn { min-width: 200px; }
   .deckrow { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%); }
   .deckrow::-webkit-scrollbar { display: none; }
   .deckrow .dchip { flex: none; }

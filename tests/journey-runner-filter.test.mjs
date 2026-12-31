@@ -24,7 +24,8 @@ const check = (name, ok, detail) => {
 };
 
 const run = (...args) => {
-  const r = spawnSync('node', ['scripts/run-journeys.mjs', ...args], { encoding: 'utf8' });
+  const r = // --allow-dirty: this is a selection-logic test; it must not depend on the tree being clean.
+  spawnSync('node', ['scripts/run-journeys.mjs', ...args, '--allow-dirty'], { encoding: 'utf8' });
   return { code: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(), stdout: r.stdout ?? '' };
 };
 

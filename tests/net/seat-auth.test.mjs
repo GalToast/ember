@@ -134,6 +134,12 @@ try {
 } finally {
   child.kill('SIGTERM');
   await new Promise((r) => child.once('exit', r));
+  // Windows/libuv can assert at process exit if the child's stdio pipes are
+  // still closing (async.c:76, measured 2026-12-23). Drop them and let the
+  // loop drain before the test process ends.
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+  await new Promise((r) => setTimeout(r, 50));
   check('store process stopped', child.exitCode !== null || child.killed);
   void existsSync(storeDir);
 }

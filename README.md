@@ -6,7 +6,7 @@ A couples party game for one phone and a TV. Truth, dare, challenges, ice breake
 
 ## The decks
 
-1,400 cards across seven decks (+ your own):
+1,800 cards across eight decks (+ your own):
 
 | Deck | Heat | Cards | What it is |
 |---|---|---|---|
@@ -17,6 +17,7 @@ A couples party game for one phone and a TV. Truth, dare, challenges, ice breake
 | Curious | 18+ | 150 | kink exploration for two curious people |
 | Inferno | 18+ | 200 | all spice bombs, hardcore — you were warned (literally) |
 | Extreme | 18+ | 600 | levels 7-10 only — the deck that begins where the others stop |
+| Mindfuck | 18+ | 400 | curated truth/dare/challenge set for two, the newest addition |
 | **Our Deck** | yours | ∞ | cards you write in-app, dealt into every mode |
 
 Modes: **Chill** (spark+closer) · **Mixup** (everything shuffled) · **Heat** (the hot decks) · **Inferno** (all bombs, warning screen before entry) · **Extreme** (the 600-card level 7-10 deck; choosing it lifts the heat ceiling to 7 so it never opens empty) · **Pass-the-Phone** (private cards each player reads alone).
@@ -110,6 +111,11 @@ the fit envelope: the card is `overflow:hidden`, so text that doesn't fit is sil
 `scripts/lint-fit.mjs` caps effective length (text + 1.6 × speak + timer) at 260.
 
 ## Journey tests (real browser, Playwright)
+
+Journey suites must not use fixed sleeps (`page.waitForTimeout`) — they flake under CI load.
+Wait for the state the next assertion reads instead; the pattern, the pitfalls we hit while
+converting 8 suites (118 waits), and the remaining list are in
+[docs/journey-hardening.md](docs/journey-hardening.md).
 
 ```bash
 npm run preview -- --port 4173     # then:

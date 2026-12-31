@@ -164,7 +164,8 @@ async function threadGeometry(page) {
   check('the matrix fits the first screen', fits.matrixInView, JSON.stringify(fits));
   check('Start fits the first screen too', fits.startInView, JSON.stringify(fits));
   check('the setup screen does not scroll at all', !fits.pageScrolls, JSON.stringify(fits));
-  check('all 7 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 7);
+  // 8 decks (mindfuck included): the matrix roster is ALL_DECKS, not a hand list.
+  check('all 8 deck rows are there', (await page.locator('[data-testid^="matrix-row-"]').count()) === 8);
   // R1 (team vote 2026-11-29): the vibes are the only selector on the surface, so the chips live behind ONE
   // disclosure. A <details> keeps its children in the DOM, so the count above still proves all seven exist;
   // what matters here is that they are NOT selectable until the disclosure is opened, and that the thing
@@ -331,6 +332,7 @@ async function threadGeometry(page) {
   const appSrc = src('src/App.svelte');
   const setupSrc = src('src/components/Setup.svelte');
   const cardSrc = src('src/components/Card.svelte');
+  const pauseSrc = src('src/components/PauseOverlay.svelte');
   const gameSrc = src('src/lib/game.svelte.ts');
   const schemaSrc = src('src/lib/schema.ts');
 
@@ -359,7 +361,7 @@ async function threadGeometry(page) {
   // two-step end-the-night button in the top bar (src/App.svelte:552, UX-2)
   check('code: an end-the-night control is always available', /dockMoreOpen = false; requestEnd\(\)/.test(appSrc) && /end the night warm/.test(appSrc) && /aria-label=\{endArmed \?/.test(appSrc));
   check('code: the dock has a More sheet (UX v2: Soften/Skip/Next + dock-more)', /data-testid="dock-more"/.test(appSrc) && /data-testid="dock-sheet"/.test(appSrc));
-  check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(appSrc));
+  check('code: a real pause/resume control exists', /data-testid="pause"/.test(appSrc) && /data-testid="pause-resume"/.test(pauseSrc));
   check('copy: the teaching line says you can stop', /stop whenever you want/.test(teachText), teachText);
 
   // ---- the call to action stays above the fold on a wide screen too -----------

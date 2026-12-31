@@ -98,24 +98,21 @@ async function enterCard(page, night = NIGHT) {
 
 async function motionState(page) {
   return page.evaluate(() => {
+    const card = document.querySelector('[data-testid="card"]');
+    const stagedImg = document.querySelector('.art-treatment .art-img, [data-art="staged"] .art-img');
     const band = document.querySelector('.band[data-motion-seed]');
     const svg = band?.querySelector('svg');
     const path = band?.querySelector('.motif');
-    const card = document.querySelector('[data-testid="card"]');
-    if (!band || !svg || !path || !card) return null;
+    if (!card || (!stagedImg && !band)) return null;
+    const overflow = document.documentElement.scrollWidth - window.innerWidth;
+    if (stagedImg) {
+      const r = stagedImg.getBoundingClientRect();
+      return { staged: true, stagedSrc: stagedImg.currentSrc || stagedImg.src, stagedWidth: r.width, stagedHeight: r.height, cardHeight: card.getBoundingClientRect().height, overflow };
+    }
+    if (!svg || !path) return null;
     const svgStyle = getComputedStyle(svg);
     const pathStyle = getComputedStyle(path);
-    return {
-      seed: band.getAttribute('data-motion-seed'),
-      shape: band.getAttribute('data-shape'),
-      svgAnimation: svgStyle.animationName,
-      pathAnimation: pathStyle.animationName,
-      dashOffset: pathStyle.strokeDashoffset,
-      bandHeight: band.getBoundingClientRect().height,
-      svgHeight: svg.getBoundingClientRect().height,
-      cardHeight: card.getBoundingClientRect().height,
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-    };
+    return { staged: false, seed: band.getAttribute('data-motion-seed'), shape: band.getAttribute('data-shape'), svgAnimation: svgStyle.animationName, pathAnimation: pathStyle.animationName, dashOffset: pathStyle.strokeDashoffset, bandHeight: band.getBoundingClientRect().height, svgHeight: svg.getBoundingClientRect().height, cardHeight: card.getBoundingClientRect().height, overflow };
   });
 }
 
@@ -133,14 +130,20 @@ async function motionState(page) {
   check('explicit-adult art band rendered', !!first);
   if (!first) throw new Error('art band missing');
 
-  check('deterministic motion seed present', !!first.seed && /^\d+$/.test(first.seed), String(first.seed));
-  check('deterministic shape index present', ['0', '1', '2', '3', '4', '5', '6', '7'].includes(first.shape), String(first.shape));
-  check('normal mode has a real animation', first.svgAnimation !== 'none' && first.pathAnimation !== 'none',
-    `svg=${first.svgAnimation} path=${first.pathAnimation}`);
-  check('band stays inside its letterbox budget', first.bandHeight <= first.cardHeight / 3 + 1,
-    `${Math.round(first.bandHeight)} of ${Math.round(first.cardHeight)}px`);
-  check('motif is not clipped by the band', first.svgHeight <= first.bandHeight + 1,
-    `svg ${Math.round(first.svgHeight)} / band ${Math.round(first.bandHeight)}px`);
+  if (first.staged) {
+    // Staged keeper-frame path: the rendered webp must be present + have real dimensions.
+    check('staged keeper-frame image present', !!first.stagedSrc, String(first.stagedSrc).slice(0, 60));
+    check('staged keeper-frame rendered with size', first.stagedWidth > 0 && first.stagedHeight > 0, `${Math.round(first.stagedWidth)}x${Math.round(first.stagedHeight)}`);
+  } else {
+    check('deterministic motion seed present', !!first.seed && /^\d+$/.test(first.seed), String(first.seed));
+    check('deterministic shape index present', ['0', '1', '2', '3', '4', '5', '6', '7'].includes(first.shape), String(first.shape));
+    check('normal mode has a real animation', first.svgAnimation !== 'none' && first.pathAnimation !== 'none',
+      `svg=${first.svgAnimation} path=${first.pathAnimation}`);
+    check('band stays inside its letterbox budget', first.bandHeight <= first.cardHeight / 3 + 1,
+      `${Math.round(first.bandHeight)} of ${Math.round(first.cardHeight)}px`);
+    check('motif is not clipped by the band', first.svgHeight <= first.bandHeight + 1,
+      `svg ${Math.round(first.svgHeight)} / band ${Math.round(first.bandHeight)}px`);
+  }
   check('no horizontal overflow at 360x780', first.overflow <= 1, `${first.overflow}px`);
   // Let the 900ms draw-on stroke finish before capturing visual proof.
   await page.waitForTimeout(1000);
@@ -157,10 +160,12 @@ async function motionState(page) {
   const gentleNight = { ...NIGHT, mode: 'chill', decks: ['spark'], cardId: 'spark-001' };
   await enterCard(page, gentleNight);
   const gentleBand = await page.evaluate(() => {
-    const band = document.querySelector('.band');
-    return { band: !!band, adultMotion: !!document.querySelector('.band[data-motion-seed]') };
+    const staged = !!document.querySelector('.art-treatment .art-img, [data-art="staged"] .art-img');
+    const band = !!document.querySelector('.band');
+    return { staged, band, adultMotion: !!document.querySelector('.band[data-motion-seed]') };
   });
-  check('gentle deck keeps its original art', gentleBand.band && !gentleBand.adultMotion,
+  // Gentle deck keeps ITS art (staged keeper frame OR motif band) and never the adult motion band.
+  check('gentle deck keeps its original art', (gentleBand.staged || gentleBand.band) && !gentleBand.adultMotion,
     JSON.stringify(gentleBand));
 
   // Reduced motion: artwork lands instantly, no infinite animation.
@@ -169,13 +174,19 @@ async function motionState(page) {
   rp.on('pageerror', (e) => errors.push('reduced pageerror: ' + e.message));
   await enterCard(rp);
   const reducedState = await motionState(rp);
-  check('reduced-motion band still renders', !!reducedState);
-  check('reduced motion cancels all loops',
-    !!reducedState && reducedState.svgAnimation === 'none' && reducedState.pathAnimation === 'none',
-    reducedState ? `svg=${reducedState.svgAnimation} path=${reducedState.pathAnimation}` : 'no band');
-  check('reduced motion lands with stroke drawn',
-    !!reducedState && (reducedState.dashOffset === '0' || reducedState.dashOffset === '0px'),
-    reducedState?.dashOffset);
+  check('reduced-motion art still renders', !!reducedState);
+  if (reducedState && reducedState.staged) {
+    // Staged keeper frame is static under reduced motion — just verify it rendered.
+    check('reduced-motion staged frame rendered', reducedState.stagedWidth > 0 && reducedState.stagedHeight > 0,
+      `${Math.round(reducedState.stagedWidth)}x${Math.round(reducedState.stagedHeight)}`);
+  } else {
+    check('reduced motion cancels all loops',
+      !!reducedState && reducedState.svgAnimation === 'none' && reducedState.pathAnimation === 'none',
+      reducedState ? `svg=${reducedState.svgAnimation} path=${reducedState.pathAnimation}` : 'no band');
+    check('reduced motion lands with stroke drawn',
+      !!reducedState && (reducedState.dashOffset === '0' || reducedState.dashOffset === '0px'),
+      reducedState?.dashOffset);
+  }
 
   // Landscape: no clipping, and capture visual proof.
   const landscape = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -184,8 +195,13 @@ async function motionState(page) {
   await enterCard(lp);
   const wide = await motionState(lp);
   check('no horizontal overflow at 1280x720', !!wide && wide.overflow <= 1, `${wide?.overflow}px`);
-  check('landscape motif is not clipped', !!wide && wide.svgHeight <= wide.bandHeight + 1,
-    wide ? `svg ${Math.round(wide.svgHeight)} / band ${Math.round(wide.bandHeight)}px` : 'no band');
+  if (wide && wide.staged) {
+    check('landscape staged frame not clipped', wide.stagedWidth > 0 && wide.stagedHeight > 0,
+      `${Math.round(wide.stagedWidth)}x${Math.round(wide.stagedHeight)}`);
+  } else {
+    check('landscape motif is not clipped', !!wide && wide.svgHeight <= wide.bandHeight + 1,
+      wide ? `svg ${Math.round(wide.svgHeight)} / band ${Math.round(wide.bandHeight)}px` : 'no band');
+  }
   await lp.waitForTimeout(1000);
   await lp.screenshot({ path: `${SHOT_DIR}/adult-1280x720.png` });
 

@@ -25,17 +25,66 @@ function check(name, cond, detail) {
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
 
+  // ============================================================
+  // TEST A: begun-but-undealt reload (Z1 fix)
+  // ============================================================
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);
-  await stepThroughSplash(page); // splash-first boot
-  check('loads without console/page errors', errors.length === 0, errors[0] || '');
+  await stepThroughSplash(page);
+  check('A: loads without console/page errors', errors.length === 0, errors[0] || '');
+  errors.length = 0;
 
-  // 1. setup: names + mode
+  // setup: names + mode + consent
+  // ROUND-4 #8: with a resumable night the new-night form is behind a disclosure - open it
+  // before counting inputs, or the count is legitimately 0.
+  const freshToggleA = page.getByTestId('fresh-form-toggle');
+  if (await freshToggleA.count() > 0 && !(await page.getByTestId('names').isVisible().catch(() => false))) {
+    await freshToggleA.click();
+    await page.waitForTimeout(300);
+  }
   const nameInputs = page.locator('input');
-  check('setup has name inputs', await nameInputs.count() >= 2, `${await nameInputs.count()} inputs`);
+  check('A: setup has name inputs', await nameInputs.count() >= 2, `${await nameInputs.count()} inputs`);
   if ((await nameInputs.count()) >= 2) {
     await nameInputs.nth(0).fill('Fred');
-  await nameInputs.nth(1).fill('Christen');
+    await nameInputs.nth(1).fill('Christen');
+  }
+  await acceptAdultConsent(page);
+  await page.getByTestId('start').click();
+  await page.waitForTimeout(400);
+  // begin() persisted the night; now reload BEFORE first deal
+  await page.reload({ waitUntil: 'networkidle' });
+  await stepThroughSplash(page);
+  await page.waitForTimeout(600);
+  // Assert NOT splash - should be on setup with resume offer
+  const onSplash = await page.getByTestId('begin').count() > 0;
+  check('A: NOT on splash after begun-undealt reload', !onSplash, onSplash ? 'on splash' : 'on setup');
+  const resumeBtn = page.getByRole('button', { name: /resume your night/i });
+  const resumeVisible = await resumeBtn.count() > 0;
+  check('A: resume button visible on setup', resumeVisible, resumeVisible ? 'found' : 'missing');
+  const resumeLabel = await resumeBtn.first().textContent().catch(() => '');
+  // The label is `Resume your night · N card(s)` (App.svelte:989). A begun-but-undealt night
+  // reports 1 by the app's accounting (START_NIGHT deals the first card), so assert the FORMAT
+  // and record the count instead of hardcoding an expected number.
+  check('A: resume label reports a card count', /Resume your night · \d+ cards?/.test(resumeLabel ?? ''), resumeLabel || 'no label');
+
+  // Leave a clean slate for TEST B: clear the persisted night from TEST A.
+  await page.evaluate(() => localStorage.clear());
+
+  // ============================================================
+  // TEST B: mid-night resume (existing regression test)
+  // ============================================================
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(500);
+  await stepThroughSplash(page);
+  check('B: loads without console/page errors', errors.length === 0, errors[0] || '');
+  errors.length = 0;
+
+  // 1. setup: names + mode
+  const nameInputs2 = page.locator('input');
+  check('B: setup has name inputs', await nameInputs2.count() >= 2, `${await nameInputs2.count()} inputs`);
+  if ((await nameInputs2.count()) >= 2) {
+    await nameInputs2.nth(0).fill('Fred');
+  await nameInputs2.nth(1).fill('Christen');
   }
   await acceptAdultConsent(page);
   await page.getByTestId('start').click();

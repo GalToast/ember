@@ -85,6 +85,9 @@ function cardOf(file) {
   if (comfy) return comfy[1];
   const staged = base.match(/^([A-Z]{3}-\d{3})$/);
   if (staged) return staged[1];
+  // lowercase deck-name ids (spark-001, mindfuck-001) — the non-extreme decks stage by deck name.
+  const deckName = base.match(/^([a-z]+-\d{3})$/);
+  if (deckName) return deckName[1];
   return null;
 }
 

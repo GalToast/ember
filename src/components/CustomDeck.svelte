@@ -71,7 +71,7 @@
       const incoming: Card[] = Array.isArray(data) ? data : data.cards ?? [];
       const existing = new Set(cards.map((c) => c.text.toLowerCase().replace(/\s+/g, ' ').trim()));
       const fresh = incoming.filter((c) => c.text && !existing.has(c.text.toLowerCase().replace(/\s+/g, ' ').trim()));
-      cards = [...cards, ...fresh.map((c) => ({ ...c, id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`, deck: 'custom' }))];
+      cards = [...cards, ...fresh.map((c) => ({ ...c, id: `custom-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`, deck: 'custom' as const }))];
       saveCustom(cards);
       importMsg = `imported ${fresh.length} (${incoming.length - fresh.length} skipped as duplicates)`;
     } catch { importMsg = 'that file did not parse'; }

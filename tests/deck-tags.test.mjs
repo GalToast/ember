@@ -22,8 +22,8 @@ function writeDeck(filename, deck) {
 
 function runLint() {
   try {
-    const result = execFileSync('/c/Program Files/nodejs/node', ['scripts/lint-deck-tags.mjs'], {
-      cwd: '/c/Users/HP/repos/ember',
+    const result = execFileSync(process.execPath, ['scripts/lint-deck-tags.mjs'], {
+      cwd: resolve(import.meta.dirname, '..'),
       env: { ...process.env, EMBER_DECKS_DIR: DECKS_DIR },
       encoding: 'utf8',
       timeout: 30000,

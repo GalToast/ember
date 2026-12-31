@@ -222,8 +222,32 @@ export function loadNight(): NightState | null {
       // (a hand-edited or older night) used to crash the whole resume path instead of being discarded.
       // Validating the shape here means a corrupt night is treated as absent, which is the graceful
       // outcome — the couple starts fresh rather than staring at a dead button.
-      if (((typeof n.cardId === 'string' && n.cardId.length > 0) || n.gatedCard) && n.count > 0) {
-        return { loveCounts: {}, safeword: '', landing: false, tokens: { a: 3, b: 3 }, turn: 'a', release: { holder: 'a', state: 'held' }, ...n };
+      const hasCardId = typeof n.cardId === 'string' && n.cardId.length > 0;
+      const hasGatedCard = !!n.gatedCard;
+      const hasDealtCards = n.count > 0;
+      // A "begun but undealt" night: setup completed (mode, decks, heatCeiling, adultConsent, safeword, seeds)
+      // but no card dealt yet (count=0, cardId=null, drawIndex=0). This is a valid resumable state —
+      // the couple tapped Start, begin() persisted the night, then reloaded before the first deal.
+      const isBegunNight = !hasCardId && !hasGatedCard && !hasDealtCards
+        && n.mode && Array.isArray(n.decks) && n.decks.length > 0
+        && (n.drawIndex ?? 0) === 0
+        && (n.seen?.length ?? 0) === 0;
+      if ((hasCardId || hasGatedCard) && hasDealtCards || isBegunNight) {
+        // Provide defaults for any missing fields (defense against corrupt/old nights)
+        // Use Object.assign to avoid TypeScript duplicate-key errors on spread
+        const base: NightState = Object.assign(
+          {},
+          {
+            loveCounts: {} as Record<string, number>,
+            safeword: '',
+            landing: false,
+            tokens: { a: 3, b: 3 } as { a: number; b: number },
+            turn: 'a' as 'a' | 'b',
+            release: { holder: 'a' as 'a' | 'b', state: 'held' as 'held' | 'spent' | 'gifted' },
+          },
+          n,
+        );
+        return base;
       }
     }
   } catch { /* ignore */ }

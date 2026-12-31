@@ -68,9 +68,28 @@ function check(name, cond, detail = '') {
   // 3. Deck switching works and resets position
   await page.locator('.dchip', { hasText: 'Inferno' }).click();
   await page.waitForTimeout(200);
-  const infernoText = await page.getByTestId('browse-card').textContent();
-  check('inferno deck loads', !!infernoText && infernoText.length > 10);
   check('adult deck chip styled', await page.locator('.dchip.adult.on').count() >= 1);
+  // Trust defect (a), 2026-12-23: an adult deck must not render a card before consent.
+  check('adult deck is gated before consent', (await page.getByTestId('browse-adult-gate').count()) === 1);
+  check('no card renders behind the gate', (await page.getByTestId('browse-card').count()) === 0);
+  check('no heat level leaks behind the gate', (await page.getByTestId('heat-level').count()) === 0);
+  check('enter is disabled until the box is ticked', await page.getByTestId('browse-adult-enter').isDisabled());
+  await page.getByTestId('browse-adult-check').check();
+  await page.getByTestId('browse-adult-enter').click();
+  await page.waitForTimeout(200);
+  // Fred ruling 2026-12-23: the night heat ceiling filters Browse by default, labels what it
+  // hides, and one deliberate tap reveals the rest.
+  check('ceiling bar is present on a hot deck', (await page.getByTestId('browse-ceiling-bar').count()) === 1);
+  if (await page.getByTestId('browse-card').count()) {
+    const lvl = Number(((await page.getByTestId('heat-level').textContent()) || '').match(/Heat (\d+)/)?.[1]);
+    check('default Browse card is within the ceiling', lvl <= 6, `level=${lvl}`);
+  } else {
+    check('no beyond-ceiling card is rendered by default', (await page.getByTestId('heat-level').count()) === 0);
+  }
+  await page.getByTestId('browse-ceiling-show').click();
+  await page.waitForTimeout(200);
+  const infernoText = await page.getByTestId('browse-card').textContent();
+  check('inferno deck loads after consent + one-tap ceiling override', !!infernoText && infernoText.length > 10);
 
   // 4. Next/prev navigation with wraparound
   await page.getByTestId('browse-controls').locator('button', { hasText: 'Next' }).click();
@@ -107,6 +126,12 @@ function check(name, cond, detail = '') {
   await page.waitForTimeout(300);
   await page.getByTestId('browse-open').click();
   await page.waitForTimeout(300);
+  // reopening lands on the most recent retired card's deck - gate it if adult
+  if (await page.getByTestId('browse-adult-gate').count()) {
+    await page.getByTestId('browse-adult-check').check();
+    await page.getByTestId('browse-adult-enter').click();
+    await page.waitForTimeout(200);
+  }
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
 

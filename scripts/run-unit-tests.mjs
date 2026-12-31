@@ -30,9 +30,11 @@ const STRIP = ['--experimental-strip-types', '--no-warnings'];
 export const UNIT_TESTS = [
   ['scripts/near-dupe-audit.mjs'],
   ['scripts/lint-decks.mjs'],
-  ['tests/audio-catches.test.mjs'],
+  [...STRIP, 'tests/audio-catches.test.mjs'],
+  [...STRIP, 'tests/lib-catches.test.mjs'],
   [...STRIP, 'tests/heat-matrix.test.mjs'],
   [...STRIP, 'tests/game.test.mjs'],
+  ['tests/deck-tags.test.mjs'],
   [...STRIP, 'tests/shoot.test.mjs'],
   [...STRIP, 'tests/closer.test.mjs'],
   [...STRIP, 'tests/wheel.test.mjs'],

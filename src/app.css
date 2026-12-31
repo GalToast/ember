@@ -396,6 +396,6 @@ input[type='text']:focus {
   min-width: 44px;
 }
 
-/* v6 card language (task #368, deck-level authored marks): the deck cap mark carries the deck
+/* v6 card language (task 368, deck-level authored marks): the deck cap mark carries the deck
    identity. Card sets --tint from the card's deck; deck is public data, so this is seed-safe. */
 .deck-watermark { color: var(--tint, var(--ember)); }
