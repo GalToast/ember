@@ -147,12 +147,24 @@ body::after {
   padding-top: 0;
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
 }
-#app:has(.hub), #app:has([data-testid="dock-play"]) {
+#app:has(.hub), #app:has([data-testid="dock-play"]),
+#app:has([data-testid="browse"]), #app:has([data-testid="privacy-screen"]) {
   /* games + setup sit on the same espresso felt tabletop as play, not a navy
-     void or a cream sheet (Fred 2026-12-30: setup must look like the play field) */
+     void or a cream sheet (Fred 2026-12-30: setup must look like the play field).
+     Browse + Privacy joined 2026-12-31 (visual grade): they had no felt, so the
+     Mesh blue orb painted naked navy over --bg and broke the warm palette. */
   background: url('./textures/felt-espresso.webp') center / 520px 520px, var(--bg);
 }
-#app:has(.stage)::before, #app:has(.hub)::before, #app:has([data-testid="dock-play"])::before {
+/* The felt alone sits UNDER the Mesh orbs, so on the two screens with no hero
+   art to cover it the blue orb still read navy. On Browse/Privacy the cool orb
+   warms to amber ember-light — same drift, warm palette. (Shared source: this
+   one rule fixes Privacy's identical backdrop too.) */
+#app:has([data-testid="browse"]) .mesh .orb.blue,
+#app:has([data-testid="privacy-screen"]) .mesh .orb.blue {
+  background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--ember) 42%, transparent), transparent 65%);
+}
+#app:has(.stage)::before, #app:has(.hub)::before, #app:has([data-testid="dock-play"])::before,
+#app:has([data-testid="browse"])::before, #app:has([data-testid="privacy-screen"])::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background: radial-gradient(ellipse at 50% 42%, transparent 38%, color-mix(in srgb, var(--bg) 78%, transparent) 100%);
 }

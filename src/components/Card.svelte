@@ -12,6 +12,11 @@
 
   // Card-face v4 (Fred GO 2026-12-26): hybrid material is a pure function of (deck, level) —
   // never text or seed, preserving Tier-1 seed indistinguishability.
+  // Grade 2026-12-31: bone decks' --paper was cream (hsl 94%), but the art-less
+  // DeckPlate covers the whole card dark — so the SAME deck flipped cream/dark
+  // between deals depending only on staged-art availability. All three stocks
+  // are now dark warm (bone = warm brown, heat-deepened); deck identity rides
+  // --tint, never a pale frame.
   const BONE_DECKS = new Set(['spark', 'closer', 'slowburn']);
   const INK_DECKS = new Set(['extreme', 'mindfuck']);
 
@@ -492,7 +497,7 @@
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(30 42% ${(94 - (shown.level ?? 1) * 0.8).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#130d1a' : '#221629'}"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(22 36% ${(15 - (shown.level ?? 1) * 0.4).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#170e14' : '#20131b'}"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
@@ -606,8 +611,8 @@
      Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
   .card.bone {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
-    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120,70,40,.14);
+      repeating-linear-gradient(112deg, rgba(255,240,210,.016) 0 2px, transparent 2px 6px), var(--paper);
+    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(212,164,90,.22);
   }
   /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre map
      in soft-light, replacing the synthetic feTurbulence SVG. */
@@ -627,13 +632,9 @@
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
       repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px), var(--paper);
   }
-  .card.bone .sheet {
-    background: color-mix(in srgb, var(--paper) 88%, #fff);
-    border-color: rgba(120,70,40,.22);
-    color: #2b1c16;
-  }
-  .card.bone :global(.prompt), .card.bone :global(.speak), .card.bone :global(.card-meta) { color: #2b1c16; }
-  .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
+  /* Bone stock is dark warm now (grade 2026-12-31): the old cream-sheet /
+     espresso-ink overrides are gone — every deck's sheet is the same dark
+     gilded plate in CardFace, so deals never flip light/dark. */
   /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
   .card[data-level="6"] :global(.prompt),
   .card[data-level="7"] :global(.prompt),
@@ -794,25 +795,20 @@
     right: clamp(20px, 3.8vmin, 32px);
     width: auto;
     padding: 3px 10px;
-    /* Ink-stamped countdown pressed directly into the cardstock: no floating pill,
-       no box, no glow — a hairline rule and desaturated letterpress numerals. */
+    /* Ivory letterpress countdown on the dark stock (all decks dark warm since
+       grade 2026-12-31; the old dark-ink-on-cream bone variant is gone):
+       no floating pill, no box, no glow — a hairline rule and numerals. */
     border: 0;
-    border-bottom: 1px solid color-mix(in srgb, #8a5a32 48%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, #d4a45a 48%, transparent);
     border-radius: 0;
     box-shadow: none;
     /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
     background: transparent !important;
-    color: #2e2623;
-    text-shadow: 0 1px 0 rgba(255,248,232,.65);
+    color: #f7e5c8;
+    text-shadow: 0 1px 3px rgba(0,0,0,.85);
     font-family: var(--font-display);
     font-variant: small-caps;
     letter-spacing: 0.08em;
-  }
-  /* Dark art treatments (ink/velvet) need ivory letterpress instead of dark ink. */
-  .card:has(:global([data-art="staged"][data-paper="ink"])) .timer,
-  .card:has(:global([data-art="staged"][data-paper="velvet"])) .timer {
-    color: #f7e5c8;
-    text-shadow: 0 1px 3px rgba(0,0,0,.85);
   }
   .timer-lbl { margin-right: 7px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }

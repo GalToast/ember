@@ -242,7 +242,7 @@
     /* @1.3 S23 fix: .bleed is absolute over the whole card, so without a cap the
        treatment's bottom paints into .sheet's HEAT/meta row. Scale the cap with
        --fit so it always stays above the lower printed sheet. */
-    /* 59%: art bottom meets the sheet, no blank cream band. */
+    /* 59%: art bottom meets the sheet, no blank band. */
     height: 59%;
     max-height: 59%;
     display: flex;
@@ -256,11 +256,9 @@
     translate: calc(var(--px, 0) * -7px) calc(var(--py, 0) * -5px);
     animation: art-breathe calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate; }
   @keyframes art-breathe { to { opacity: calc(.22 + var(--level, .3) * .3); } }
-  /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).
-     Etch it as dark sepia ink in multiply instead; dark decks keep luminous foil in screen. */
-  .art-treatment[data-paper="bone"] .hero-engraving {
-    filter: sepia(.9) saturate(1.6) brightness(.38) contrast(1.35);
-    mix-blend-mode: multiply; opacity: calc(.26 + var(--level, .3) * .18); }
+  /* Bone stock is dark warm like every deck (grade 2026-12-31: the cream
+     frame flipped against the dark DeckPlate between deals), so its engraving
+     is luminous foil in screen, same as ink/velvet. No data-paper variant. */
   .art-flip {
     width: 100%;
     min-height: 0;
@@ -401,16 +399,16 @@
     letter-spacing: 0.24em;
     /* M4 (2026-12-28): deck name reads as letterpress ink (espresso-dominant) with only a
        hint of deck tint — the old 58% tint made SLOW BURN lavender on cream. */
-    color: color-mix(in srgb, var(--tint, var(--ember)) 16%, #3a1d0e);
-    text-shadow: 0 1px 0 rgba(255,248,232,.65), 0 -0.5px 0 rgba(74,36,18,.35);
+    color: color-mix(in srgb, var(--tint, var(--ember)) 22%, #ffe1a4);
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
     text-transform: uppercase;
     padding: 5px 16px;
     margin-top: 8px;
     align-self: center;
     border: 1px solid color-mix(in srgb, #d4a45a 62%, transparent);
     border-radius: 3px;
-    background: linear-gradient(180deg, rgba(255,246,226,.72), rgba(236,214,178,.52));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 1px 3px rgba(60,30,12,.14);
+    background: linear-gradient(180deg, rgba(46,28,24,.92), rgba(28,16,18,.92));
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 4px 12px -4px rgba(0,0,0,.65);
     position: relative;
     z-index: 2;
   }
@@ -426,8 +424,8 @@
     width: 16px;
     height: 16px;
     flex: none;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #3a1d0e);
-    filter: drop-shadow(0 1px 0 rgba(255, 248, 232, 0.55));
+    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffe1a4);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
   }
   /* Etched material band closing the space between the art frame and the floating sheet. */
   .art-treatment::after {

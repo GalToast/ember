@@ -8,6 +8,8 @@
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
   import DeckWatermark from './DeckWatermark.svelte';
+  import DeckPlate from './DeckPlate.svelte';
+  import { artUrl } from '../lib/art';
 
   let {
     retired = [],
@@ -134,6 +136,22 @@
     }
   }
 
+  /* Grade 2026-12-31: Browse never rendered card art at all — spark-001's staged
+     frame exists in public/art, the surface just had no art lookup, so every card
+     was a blank slab. Resolve the same keeper frame play uses (artUrl: PWA
+     allow-list / APK glob, null when none); art-less cards get the DeckPlate
+     medallion band instead of empty space. Keyed by card id so a late resolve
+     for a card already paged past never paints on the wrong card. */
+  let browseArt = $state<{ id: string; src: string } | null>(null);
+  const artSrc = $derived(browseArt && card && browseArt.id === card.id ? browseArt.src : null);
+  $effect(() => {
+    const id = card?.id;
+    if (!id || gated) return;
+    let cancelled = false;
+    artUrl(id).then((u) => { if (!cancelled && u) browseArt = { id, src: u }; }).catch(() => undefined);
+    return () => { cancelled = true; };
+  });
+
   const typeIcon = $derived(shown?.type as 'truth' | 'dare' | 'challenge' | 'ice' | 'topic');
   const sizeClass = $derived.by(() => {
     if (!shown) return 'md';
@@ -183,7 +201,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="bcard {deck === 'inferno' || deck === 'extreme' || shown.bomb ? 'hot' : ''} {isSoft ? 'soft' : ''} {isRetired ? 'retired' : ''}"
-      style="--deck-tint:var(--deck-{deck}, var(--ember))"
+      style="--deck-tint:var(--deck-{deck}, var(--ember));--tint:var(--deck-{deck}, var(--ember))"
       data-testid="browse-card"
       tabindex="-1"
     >
@@ -191,6 +209,16 @@
         <DeckWatermark deck={deck} mark />
         <span class="plate-name">{DECK_META[deck as Exclude<DeckId, 'custom'>].name}</span>
         <span class="plate-rule"></span>
+      </div>
+      <!-- Art band: staged keeper frame when this build carries one, else the
+           designed deck plate. Same fixed footprint either way, so paging
+           art -> no-art never jumps the layout or leaves a blank slab. -->
+      <div class="bart" data-testid="browse-art" data-art={artSrc ? 'staged' : 'plate'} aria-hidden="true">
+        {#if artSrc}
+          <img class="bart-img" src={artSrc} alt="" loading="eager" decoding="async" />
+        {:else}
+          <DeckPlate {deck} level={shown.level} band deckLabel={DECK_META[deck as Exclude<DeckId, 'custom'>].name} />
+        {/if}
       </div>
       {#if shown.bomb && !isSoft}
         <div class="badge"><Icon name="bomb" size={14} /> SPICE BOMB</div>
@@ -387,7 +415,27 @@
   .btn:active { transform: scale(0.96); }
   .btn.retire { color: var(--ink-dim); }
   .btn.retire.on { color: var(--p2); border-color: var(--p2); }
-  .btn.primary { background: linear-gradient(135deg, #ff7a3d, #ff5273); border-color: transparent; box-shadow: 0 10px 30px rgba(255, 90, 60, 0.3); }
+  /* Grade 2026-12-31: Next was a garish pink-orange gradient unlike every other
+     primary. It now wears THE app CTA face (--cta-*, same as Start/play Next). */
+  .btn.primary { background: var(--cta-bg); color: var(--cta-ink); border: 1px solid var(--cta-border); border-radius: var(--cta-radius); box-shadow: var(--cta-shadow); }
+  /* Art band (grade 2026-12-31): fixed footprint whether staged frame or plate,
+     gold double frame + warm matte like the play card's keepsake inset. */
+  .bart {
+    position: relative; flex: none; width: 100%;
+    height: clamp(168px, 27vh, 232px);
+    border-radius: 16px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--deck-tint, var(--ember)) 18%, transparent), transparent 72%), linear-gradient(180deg, #241419, #170d12);
+    border: 1px solid color-mix(in srgb, #d4a45a 45%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(255, 225, 164, 0.18), inset 0 0 28px rgba(0, 0, 0, 0.5), 0 14px 30px -16px rgba(0, 0, 0, 0.7);
+  }
+  .bart-img {
+    max-width: 100%; max-height: 100%; width: auto; height: auto;
+    display: block; object-fit: contain;
+    border: 2px solid #d4a45a; border-radius: 12px;
+    box-shadow: inset 0 0 0 1px #ffe1a4, inset 0 0 22px rgba(0, 0, 0, 0.45);
+    filter: sepia(.14) contrast(1.06) saturate(.94);
+  }
   .btn:disabled { opacity: 0.4; }
 
 
@@ -407,6 +455,7 @@
       overflow-y: auto;
       overscroll-behavior: contain;
     }
+    .bart { display: none; } /* landscape is text-only, same call as the play card band */
     .bcard .meta { grid-column: 1 / -1; grid-row: 1; }
     .bcard .text { grid-column: 1; grid-row: 2; min-height: 0; }
     .bcard .speak { grid-column: 2; grid-row: 2; max-height: none; }

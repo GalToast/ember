@@ -21,7 +21,7 @@
   import { DECK_META } from '../lib/game.svelte';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
 
-  let { deck, level = 3, deckLabel = '', compact = false }: { deck: DeckId; level?: number; deckLabel?: string; compact?: boolean } = $props();
+  let { deck, level = 3, deckLabel = '', compact = false, band = false }: { deck: DeckId; level?: number; deckLabel?: string; compact?: boolean; band?: boolean } = $props();
 
   const lit = $derived(Math.max(0, Math.min(10, level)));
   const heatNorm = $derived(lit / 10);
@@ -35,7 +35,7 @@
 
 <!-- Dark world for every deck: the plate sits on the same espresso felt as
      setup/play/games; deck identity rides --tint + motif, not a pale paper island. -->
-<div class="deck-plate dark" class:compact data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
+<div class="deck-plate dark" class:compact class:band data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
     <img
       class="heat-engraving"
@@ -67,9 +67,10 @@
     overflow: hidden;
     pointer-events: none;
     -webkit-mask-image: none; mask-image: none;
-    /* Deep plum felt, deck-tinted, so the strip between panel and sheet (sheet
-       height varies with prompt length) reads as the dark table, not a dead band. */
-    background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 22%, #1d0f1c), color-mix(in srgb, var(--tint, var(--ember)) 10%, #140914));
+    /* Warm espresso felt, deck-tinted (grade 2026-12-31: the plum base + blue
+       Closer tint read indigo against the app's warm palette), so the strip
+       between panel and sheet reads as the dark table, not a dead band. */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 14%, #211410), color-mix(in srgb, var(--tint, var(--ember)) 7%, #140c0a));
   }
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
@@ -102,16 +103,16 @@
     /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
     background:
       radial-gradient(84% 90% at 50% 8%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(20% + var(--heat) * 34%), transparent), transparent 78%),
-      linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(20% + var(--heat) * 30%), transparent)),
+        color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 16%), transparent), transparent 78%),
+      linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 15%), transparent)),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.024) 0 2px, transparent 2px 7px),
-      linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 16%, #221129), #150a18);
+      linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 11%, #261610), #170e0b);
     box-shadow:
       0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 42%, #2e1608),
       inset 0 0 0 7px rgba(255, 217, 160, 0.07),
       inset 0 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 30%, transparent),
-      inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 36%), transparent);
+      inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(8% + var(--heat) * 18%), transparent);
   }
   /* Signature seal: the deck motif as an engraved medallion, not a generic small icon. */
   .plate-seal {
@@ -124,13 +125,26 @@
     border-radius: 50%;
     border: 2px solid color-mix(in srgb, var(--tint, var(--ember)) 55%, #b8862f);
     background: radial-gradient(circle at 50% 36%,
-      color-mix(in srgb, var(--tint, var(--ember)) calc(48% + var(--heat) * 30%), #3a1d2e),
-      color-mix(in srgb, var(--tint, var(--ember)) 30%, #1d0f1c) 74%);
+      color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 22%), #3a2018),
+      color-mix(in srgb, var(--tint, var(--ember)) 18%, #211410) 74%);
     box-shadow:
       0 14px 30px -10px rgba(29, 15, 28, 0.55),
       0 0 calc(10px + var(--heat) * 26px) color-mix(in srgb, var(--tint, var(--ember)) calc(42% + var(--heat) * 42%), transparent),
       inset 0 0 0 5px rgba(255, 233, 196, 0.16),
       inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f);
+  }
+  /* Struck tick ring between rim and dashed ring (grade 2026-12-31: the seal
+     read as an empty circle, esp. Closer's small motif). 60 engraved ticks via
+     a conic mask — designed metalwork, no extra DOM. */
+  .plate-seal::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255, 217, 160, 0.5) 0deg 1.2deg, transparent 1.2deg 6deg);
+    -webkit-mask-image: radial-gradient(closest-side, transparent 78%, black 79%, black 88%, transparent 89%);
+    mask-image: radial-gradient(closest-side, transparent 78%, black 79%, black 88%, transparent 89%);
+    pointer-events: none;
   }
   /* Engraved dashed inner ring: makes the medallion read as a struck seal. */
   .plate-seal::after {
@@ -242,6 +256,18 @@
     .heat-engraving,.plate-seal,.plate-mark,.plate-name,.plate-foot { translate:none; }
     .plate-seal { transform:none; } .plate-light { display:none; }
   }
+
+  /* Band variant (Browse art slot, grade 2026-12-31): same medallion plate
+     composed into a fixed-height band instead of the full card face — seal,
+     name and pips all inside the band, nothing stranded behind a sheet. */
+  .deck-plate.band .plate-panel { height: 100%; padding: 14px 12px 12px; gap: 8px; justify-content: center; }
+  .deck-plate.band .plate-seal { width: 108px; height: 108px; }
+  /* Browse's card header already names the deck above the band; repeating it
+     inside the plate read as a duplicate label in the grade-fix shot. */
+  .deck-plate.band .plate-name { display: none; }
+  .deck-plate.band .plate-foot { margin-top: 2px; gap: 6px; }
+  .deck-plate.band .plate-pips { padding: 6px 12px; }
+  .deck-plate.band .pip { width: 8px; height: 8px; }
 
   /* Landscape: sheet moves to the right half, plate owns the full left height —
      the 54% portrait confinement would squash the composition there. */
