@@ -92,8 +92,8 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
 // ---- end state: play a full run to 'end' -----------------------------------
 {
   // round 0 already judged 'close' (total 1); play rounds 1 and 2 to a verdict
-  const shapeB = [{ x: 0.2, y: 0.4 }, { x: 0.8, y: 0.6 }];
-  const copyA = [{ x: 0.25, y: 0.35 }, { x: 0.75, y: 0.65 }];
+  const shapeB = [{ x: 0.2, y: 0.4 }, { x: 0.5, y: 0.75 }, { x: 0.8, y: 0.6 }]; // bent: fix300 #24 straight lines are not shapes
+  const copyA = [{ x: 0.25, y: 0.35 }, { x: 0.5, y: 0.7 }, { x: 0.75, y: 0.65 }];
 
   // round 1: drawer is B; B draws, A copies, B judges 'you read my hand'
   for (const x of setShape(1, shapeB)) await B.send(x.type, x.payload);
@@ -112,8 +112,8 @@ check('the band survives the reveal', afterReveal.rounds[0].band === 'close', af
   await sync();
 
   // round 2: drawer is A; A draws, B copies, A judges 'close'
-  const shapeA = [{ x: 0.5, y: 0.3 }, { x: 0.5, y: 0.7 }];
-  const copyB2 = [{ x: 0.5, y: 0.35 }, { x: 0.5, y: 0.65 }];
+  const shapeA = [{ x: 0.3, y: 0.3 }, { x: 0.7, y: 0.5 }, { x: 0.3, y: 0.7 }];
+  const copyB2 = [{ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.5 }, { x: 0.35, y: 0.65 }];
   for (const x of setShape(2, shapeA)) await A.send(x.type, x.payload);
   await sync();
   va = project(A.events, 'a');

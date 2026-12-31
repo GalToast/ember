@@ -91,8 +91,8 @@ const sends = (seat, list) => list.map((s) => ev(seat, s.type, s.payload));
 // ---- Blind Draw: copier cannot judge, drawer cannot copy/overwrite ----------
 {
   seq = 0;
-  const shape = [{ x: 0.5, y: 0.2 }, { x: 0.5, y: 0.8 }];
-  const copy = [{ x: 0.4, y: 0.2 }, { x: 0.4, y: 0.8 }];
+  const shape = [{ x: 0.5, y: 0.2 }, { x: 0.35, y: 0.5 }, { x: 0.5, y: 0.8 }]; // bent (fix300 #24)
+  const copy = [{ x: 0.4, y: 0.2 }, { x: 0.55, y: 0.5 }, { x: 0.4, y: 0.8 }];
   const log = [
     ...sends('b', setShape(0, copy)), // copier draws the shape
     ...sends('a', setShape(0, shape)),

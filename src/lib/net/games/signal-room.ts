@@ -23,6 +23,7 @@ import {
   promptIndexFor,
   hiddenForRound,
   hintsForRound,
+  neutralReadings,
   scoreDialFor,
   type Dial,
   type Readings,
@@ -330,7 +331,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
 
   const filled: SignalRound[] = [];
   let points = 0;
-  let prevTarget: Readings | null = null;
+  const prevTargets: Readings[] = [];
   for (const r of [...rounds.keys()].sort((a, b) => a - b)) {
     const s = rounds.get(r)!;
     const score: Partial<Record<Dial, number>> = {};
@@ -344,16 +345,21 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
         points += 3;
       }
     } else if (s.revealed && s.target && s.guess) {
-      // Anti-convention, mirroring the one-phone game: repeating the previous
-      // round's ENTIRE meaning caps every hidden dial at 1.
-      const repeated = prevTarget !== null && DIAL_ORDER.every((d) => prevTarget![d] === s.target![d]);
+      // Anti-convention, mirroring the one-phone game (fix300 #22): a hidden
+      // dial repeating its value from either of the last two revealed
+      // rounds is a convention cycle (A,B,A,B farmed full marks when only
+      // the entire meaning / previous round counted), and an untouched
+      // neutral guess caps at 1 — both price the dial at 1.
+      const neutral = neutralReadings();
       for (const d of hiddenForRound(r)) {
         const dialPoints = scoreDialFor(d, s.target[d], s.guess[d]);
-        score[d] = repeated ? Math.min(dialPoints, 1) : dialPoints;
+        const repeatedDial = prevTargets.some((t) => t[d] === s.target![d]);
+        const untouchedGuess = s.guess[d] === neutral[d];
+        score[d] = repeatedDial || untouchedGuess ? Math.min(dialPoints, 1) : dialPoints;
         points += score[d] ?? 0;
       }
     }
-    if (s.revealed && s.target) prevTarget = s.target;
+    if (s.revealed && s.target) { prevTargets.push(s.target); if (prevTargets.length > 2) prevTargets.shift(); }
     // A forfeit does NOT clear the repeat cap (fix300 #89): clearing it
     // let the pre-forfeit target repeat two rounds later at full marks,
     // so withholding laundered the anti-convention cap. The last

@@ -42,7 +42,7 @@ let viewB = project(pb.events, 'b');
 check('player two is waiting, and not told to act', viewB.phase === 'waiting-on-them' && viewB.mine === false, viewB.phase);
 
 // ---- the psychic sets a meaning ------------------------------------------------------------
-const target0 = R(8, 2, 4);
+const target0 = R(8, 2, 6); // closeness 6: full-value (4 is the new neutral, fix300 #22)
 for (const send of openRound(0, target0)) await pa.send(send.type, send.payload);
 await sync();
 
@@ -57,7 +57,7 @@ check('and knows exactly which dial to infer', viewB.hidden.length === 1 && view
 check('the guesser is told it is their move', viewB.phase === 'guess' && viewB.mine === true, viewB.phase);
 
 // ---- the guesser reads it ----------------------------------------------------------------
-const guess0 = R(8, 2, 3); // gets the hidden dial one step off
+const guess0 = R(8, 2, 5); // gets the hidden dial one step off (and off neutral)
 await pb.send(...Object.values(setGuess(0, guess0)));
 await sync();
 
@@ -89,7 +89,7 @@ check('both phones agree on the points', afterA.points === afterB.points, { a: a
 check('the next round belongs to player two', project(pb.events, 'b').psychic === 'b');
 
 // ---- round 1: the other seat is the psychic ------------------------------------------------
-const target1 = R(3, 4, 4); // interior hidden dial: exact read pays max (rail/neutral exact is convention-priced)
+const target1 = R(3, 4, 5); // interior hidden dial, varied from round 0: exact read pays max
 for (const send of openRound(1, target1)) await pb.send(send.type, send.payload);
 await sync();
 const v1a = project(pa.events, 'a');
@@ -97,7 +97,7 @@ check('the roles swap: player one is the reader now', v1a.phase === 'guess' && v
 check('and player one is given two dials, not the meaning', Object.keys(v1a.given).length === 2 && v1a.target === null, { given: v1a.given, target: v1a.target });
 check('round 1 still hides one dial (the hints tighten at round 3)', v1a.hidden.join() === 'closeness', v1a.hidden);
 
-await pa.send(...Object.values(setGuess(1, R(3, 4, 4))));
+await pa.send(...Object.values(setGuess(1, R(3, 4, 5))));
 await sync();
 await pb.send(...Object.values(revealTarget('b', 1, target1)));
 await sync();
@@ -170,7 +170,7 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
   check('a guess before the secret is still rejected', !earlyGuess.ok, earlyGuess);
 
   // re-open with a DIFFERENT target: both sends accepted, newest given wins
-  const reopened = openRound(0, R(5, 4, 4));
+  const reopened = openRound(0, R(5, 4, 6));
   const reResults = [];
   for (const send of reopened) reResults.push(await a3.send(send.type, send.payload));
   check('re-opening a given-only round succeeds', reResults.every((r) => r.ok), reResults);
@@ -186,10 +186,10 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
 
   // the round now completes against the NEW target
   check('guess against the new given is accepted',
-    (await b3.send(...Object.values(setGuess(0, R(5, 4, 4))))).ok);
+    (await b3.send(...Object.values(setGuess(0, R(5, 4, 6))))).ok);
   await sync3();
   check('reveal of the new target is accepted',
-    (await a3.send(...Object.values(revealTarget('a', 0, R(5, 4, 4))))).ok);
+    (await a3.send(...Object.values(revealTarget('a', 0, R(5, 4, 6))))).ok);
   await sync3();
   const doneA = project(a3.events, 'a');
   const doneB = project(b3.events, 'b');
@@ -234,7 +234,7 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
     sends.map((x, i) => ev(startSeq + i, seat, x.type, x.payload, at + i));
 
   // #56: before the reveal both phones show the same (zero) score
-  const target = R(8, 2, 4);
+  const target = R(8, 2, 5); // full-value closeness (4 = neutral since fix300 #22)
   let log = [
     ...sendsToEvents(openRound(0, target), 'a', 0, 0),
     ev(2, 'b', 'move', { round: 0, guess: target }, 10),
@@ -257,6 +257,18 @@ check('all four rounds finish', project(pa.events, 'a').done === true && project
   check('#55 repeated meaning caps at 1', capped.rounds[1].score.closeness === 1, capped.rounds[1].score);
   check('#55 total reflects the cap', capped.points === 4, capped.points);
   check('#55 both phones agree on the capped total', project(log, 'b', 0, 60).points === 4);
+  // #22: alternating meanings A,B,A — the third round repeats round 0's
+  // hidden dial inside the two-round window and caps at 1 in rooms too.
+  const alt = [];
+  [R(8, 2, 5), R(3, 4, 6), R(6, 5, 5)].forEach((t, r) => {
+    const psychic = r % 2 === 0 ? 'a' : 'b';
+    const guesser = psychic === 'a' ? 'b' : 'a';
+    alt.push(...sendsToEvents(openRound(r, t), psychic, alt.length, r * 100));
+    alt.push(ev(alt.length, guesser, 'move', { round: r, guess: t }, r * 100 + 10));
+    alt.push(ev(alt.length, psychic, 'reveal', { seat: psychic, round: r, target: t }, r * 100 + 20));
+  });
+  const altView = project(alt, 'a', 0, 1000);
+  check('#22 alternating convention caps in rooms (A,B,A)', altView.rounds[2].score.closeness === 1, altView.rounds[2].score);
 
   // #61: junk fields never enter; re-gives are capped
   const junk = 'x'.repeat(60000);

@@ -73,7 +73,7 @@ check('chain carries into the next round', vNext.chain === vMatch.chain, vNext.c
 const split = [open(1, 'a', 0, 1000), tap(2, 'a', 0, 0, 1100, 1110), tap(3, 'b', 0, 1, 1120, 1130)];
 let vSplit = projectCascade(split, 'a', 1200, seed);
 check('different choices split the round', vSplit.lastBeat?.reason === 'split' && vSplit.lastBeat?.matched === false);
-check('a split resets the chain and costs a thread', vSplit.chain === 0 && vSplit.thread === START_THREAD - 1, { c: vSplit.chain, t: vSplit.thread });
+check('a split halves the chain and costs a thread', vSplit.chain === 0 && vSplit.thread === START_THREAD - 1, { c: vSplit.chain, t: vSplit.thread });
 check('a split records a divergence', vSplit.divergences.includes(`${ev0.category}:0`), vSplit.divergences);
 check('the split is counted per category', vSplit.split[ev0.category] === 1);
 
@@ -81,7 +81,7 @@ const silent = [open(1, 'a', 0, 1000)];
 let vSilent = projectCascade(silent, "a", 1000 + windowMs(0), seed);
 check('nobody tapped resolves at the deadline', vSilent.phase === 'beat' && vSilent.lastBeat?.reason === 'silence', vSilent.lastBeat);
 check('silence has no choices on the beat', vSilent.lastBeat?.a === null && vSilent.lastBeat?.b === null);
-check('silence resets the chain and costs a thread', vSilent.chain === 0 && vSilent.thread === START_THREAD - 1);
+check('silence halves the chain and costs a thread', vSilent.chain === 0 && vSilent.thread === START_THREAD - 1);
 check('silence is not yet an abandon after one round', vSilent.abandoned === false);
 
 // ---- abandon after two consecutive missed rounds ---------------------------------------
@@ -104,7 +104,7 @@ check('both phones agree on the abandon', vAbB.abandoned === true && vAbB.absent
 check('abandoning round outcome is not applied (thread)', vAb.thread === START_THREAD - 1, { thread: vAb.thread, expected: START_THREAD - 1 });
 check('abandoning round outcome is not applied (played)', vAb.played === 2, vAb.played);
 check('abandoning round clears lastBeat', vAb.lastBeat === null, vAb.lastBeat);
-check('a missing B on round 1 still resolves that round (chain reset)', vAb.chain === 0 && vAb.played >= 2, { c: vAb.chain, p: vAb.played });
+check('a missing B on round 1 still resolves that round (chain halved)', vAb.chain === Math.floor(c0 / 2) && vAb.played >= 2, { c: vAb.chain, p: vAb.played });
 check('round 1 and 2 events exist for both seats', ev1.id !== ev2.id);
 
 // one miss alone does not end
@@ -147,7 +147,7 @@ check('committed but unrevealed stays in run during reveal grace', vGrace.phase 
 let vExpired = projectCascade(bothCommitted, 'a', 1000 + windowMs(0) + 2600, seed);
 check('never-revealed taps count as silence after grace', vExpired.lastBeat?.reason === 'silence' && vExpired.lastBeat?.a === null, vExpired.lastBeat);
 
-check('goal chain is 8', GOAL_CHAIN === 8);
+check('goal chain is 10 (fix300 #21)', GOAL_CHAIN === 10);
 check('thread start is 3', t0 === 3);
 
 // ---- #45: tap-never-reveal counts as absence, not presence ---------------------------
@@ -184,6 +184,22 @@ check('thread start is 3', t0 === 3);
   const resetLog = [open(1, 'a', 0, 1000), { seq: 2, seat: 'b', type: 'reset', payload: {}, at: 2000 }];
   const vr = projectCascade(resetLog, 'a', 2100, seed);
   check('#39 reset projects a fresh run needing round 0 open', vr.phase === 'open' && vr.round === 0 && vr.needOpen === true && vr.chain === 0, vr);
+}
+
+
+// ---- fix300 #21 mirrored in rooms: always-bold blind stalls under goal ----
+{
+  const log = [];
+  let seq = 1;
+  for (let r = 0; r < 6; r++) {
+    const at = 1000 + r * 8000;
+    const boldSide = eventAt(seed, r).stakes[0] === 'bold' ? 0 : 1;
+    log.push(open(seq++, 'a', r, at));
+    log.push(tap(seq++, 'a', r, boldSide, at + 100, at + 110));
+    log.push(tap(seq++, 'b', r, boldSide, at + 150, at + 160));
+  }
+  const vBold = projectCascade(log, 'a', 1000 + 5 * 8000 + 1000, seed);
+  check('#21 always-bold room play stalls under the goal (stake pricing)', vBold.chain === 4 && vBold.chain < GOAL_CHAIN, vBold.chain);
 }
 
 console.log(`\n${pass} passed, ${fail} failed (cascade)`);

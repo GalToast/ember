@@ -66,7 +66,12 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H merged:
   // consent/privacy/rooms/room-games/local-games/engine-UI/build/content):
   // measured 241,732B index.
-  indexBytesMax: 242_500,
+  // Ratcheted 2026-12-30 for the third 100-bug fix (fix300 lanes A-H merged:
+  // consent/safeword/seed gates, content gates, rooms net + both-seat reset
+  // consent, room/local game rebalance, engine lifecycle, storage/privacy,
+  // UI/a11y — the eager App/reducer/game/wheel surface grows ~10.6KB):
+  // measured 252,293B index.
+  indexBytesMax: 253_500,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -120,7 +125,10 @@ export const BUDGETS = {
   // against the 233,000 cap): measured 246,181B CSS.
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H):
   // measured 247,264B CSS.
-  totalCssBytesMax: 247_800,
+  // Ratcheted 2026-12-30 for the third 100-bug fix (fix300 lanes A-H:
+  // reset-propose room UI, inert stage chrome, privacy/seed/shoot a11y):
+  // measured 248,214B CSS.
+  totalCssBytesMax: 248_800,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

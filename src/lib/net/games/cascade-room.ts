@@ -25,11 +25,13 @@ import {
   initRun,
   nextEvent,
   patternedSide,
+  patternedStake,
   resultLine,
   windowMs,
   type Category,
   type CascadeEvent,
   type CascadeState,
+  type Stake,
 } from '../../minigames/cascade.ts';
 import type { TimedEvent } from '../beat.ts';
 import { REDACTED, roomSeed, type GameEventType, type RoomEvent, type Seat } from '../room.ts';
@@ -234,6 +236,7 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
   let divergences: string[] = [];
   let won = false;
   let matchedSides: Array<0 | 1> = [];
+  let matchedStakes: Stake[] = [];
   let lastBeat: CascadeBeat | null = null;
   let abandoned = false;
   let absent: Seat | null = null;
@@ -326,16 +329,23 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     if (a !== null && b !== null && a === b) {
       agreed = { ...agreed, [ev.category]: agreed[ev.category] + 1 };
       const bold = ev.stakes[a] === 'bold';
-      // Anti-convention (mirrors cascade.ts): a match continuing a repeated
-      // short cycle of sides (always-left, alternating, ...) holds the chain.
-      if (!patternedSide(matchedSides, a)) {
+      // Anti-convention (mirrors cascade.ts, fix300 #21): a match continuing
+      // a repeated short cycle of sides (always-left, alternating, ...) OR
+      // of stakes (always-bold — the labelled option both tap blind) holds
+      // the chain and restores no thread.
+      const stake: Stake = bold ? 'bold' : 'safe';
+      if (!patternedSide(matchedSides, a) && !patternedStake(matchedStakes, stake)) {
         chain += bold ? 2 : 1;
         if (bold) thread = Math.min(START_THREAD, thread + 1);
       }
       matchedSides = [...matchedSides, a].slice(-12);
+      matchedStakes = [...matchedStakes, stake].slice(-12);
     } else {
       matchedSides = [];
-      chain = 0;
+      matchedStakes = [];
+      // Halved, not zeroed (fix300 #21, mirrors cascade.ts): a split breaks
+      // the streak and the pattern windows, not the whole run.
+      chain = Math.floor(chain / 2);
       thread -= 1;
       if (a !== null && b !== null) {
         divergences = [...divergences, `${ev.category}:${a}`];

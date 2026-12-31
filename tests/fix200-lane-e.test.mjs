@@ -84,7 +84,11 @@ const ok = (name, cond, detail = '') => { if (cond) { pass++; console.log('ok   
     });
     e[x] = (e[x] || 0) + 1;
   }
-  ok('#47 content-reading life still ends together/story, rarely apart', (e.apart || 0) === 0 && (e.together || 0) > 100, JSON.stringify(e));
+  // fix300 #27 supersedes apart===0: halved mortality + recovery let lives
+  // run long enough to end apart sometimes (was: story-end cut them first).
+  // Together must still dominate content-reading aligned play.
+  ok('#47/#27 content-reading life usually ends together, apart is the minority',
+    (e.together || 0) > 180 && (e.apart || 0) < 90 && (e.together || 0) > (e.apart || 0) * 3, JSON.stringify(e));
 }
 
 // ---- #48 Life align objectives are feasible on every seed ----

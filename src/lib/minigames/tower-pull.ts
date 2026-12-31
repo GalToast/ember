@@ -384,16 +384,21 @@ export function safewordPause(state: TowerState): TowerState {
 
 /**
  * Minimum tremble a pull with this charge on a block of this heat can
- * honestly report. The hold that earns charge c lasts ~(c-1)s, and the
- * surface's tremble drift over that hold is ~(0.1 + heat*0.055)/s; the
- * floor is 80% of that drift (sim: forged max-charge/hottest summit
- * 99.9% under the old flat floor, ~45% under this one). The store stamps
- * max(reported, floor), so a forged max-charge/zero-tremble pull is
- * priced like the long hold it claims to be (fix300 #16: the old flat
- * 0.12*(charge-1) floor let max charge summit ~always).
+ * honestly report. The surface's tremble drift over the hold that earns
+ * the charge is ~(0.1 + heat*0.055)/s; the floor is 80% of that drift
+ * (sim: forged max-charge/hottest summit 99.9% under the old flat floor,
+ * ~45% under this one). The store stamps max(reported, floor), so a forged
+ * max-charge/zero-tremble pull is priced like the long hold it claims to
+ * be (fix300 #16: the old flat 0.12*(charge-1) floor let max charge
+ * summit ~always). Hold length is versioned with chargeFor (fix300 #25):
+ * pre-v6 charge c meant ~(c-1)s held (cap 2.5); v6 charge c means
+ * ~(c-1)*1.875s (cap 1.8) — both saturate at the same 1.5s hold.
  */
-export function trembleFloor(charge: number, heat: number): number {
-  const heldSec = Math.min(CHARGE_MAX, Math.max(1, Number.isFinite(charge) ? charge : 1)) - 1;
+export function trembleFloor(charge: number, heat: number, constsV: number = TUNING_CURRENT_VERSION): number {
+  const c = Math.max(1, Number.isFinite(charge) ? charge : 1);
+  const heldSec = constsV >= 6
+    ? (Math.min(CHARGE_MAX, c) - 1) * 1.875
+    : Math.min(CHARGE_MAX_LEGACY, c) - 1;
   const h = Math.min(10, Math.max(1, Number.isFinite(heat) ? heat : 5));
   return Math.min(0.85, Math.max(0.12 * heldSec, heldSec * (0.1 + h * 0.055) * 0.8));
 }

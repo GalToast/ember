@@ -24,7 +24,7 @@
  * Generic ('unknown') rooms have no run to protect and keep either-seat reset.
  */
 import { towerRoomState, validateRoomTowerMove } from '../minigames/tower-async.ts';
-import { TUNING_CURRENT_VERSION, trembleFloor } from '../minigames/tower-pull.ts';
+import { CHARGE_MAX, CHARGE_MAX_LEGACY, TUNING_CURRENT_VERSION, trembleFloor } from '../minigames/tower-pull.ts';
 import type { TowerRoomEvent } from '../minigames/tower-room.ts';
 import { project as projectBlindDraw, validateBlindDrawEvent } from './games/blind-draw-room.ts';
 import { codeSeed, projectCascade, validateCascadeEvent } from './games/cascade-room.ts';
@@ -195,14 +195,18 @@ export function validateGameEvent(
           break;
         case 'pull': {
           if (typeof raw.blockId !== 'string') break;
-          const charge = Math.min(2.5, Math.max(1, Number.isFinite(raw.charge) ? (raw.charge as number) : 1));
+          // Charge cap is versioned (fix300 #25): v6 rooms cap at 1.8, a
+          // pre-v6 room still playing its tuning caps at the legacy 2.5.
+          const towerState = towerRoomState(room.log).state;
+          const chargeCap = towerState.constsV >= 6 ? CHARGE_MAX : CHARGE_MAX_LEGACY;
+          const charge = Math.min(chargeCap, Math.max(1, Number.isFinite(raw.charge) ? (raw.charge as number) : 1));
           // Tremble floor prices the claimed hold against the block's
           // heat (fix300 #16); heat comes from the replayed tower.
-          const heat = towerRoomState(room.log).state.layers.flat()
+          const heat = towerState.layers.flat()
             .find((b) => b.id === raw.blockId)?.heat ?? 5;
           const tremble = Math.min(1, Math.max(
             Number.isFinite(raw.tremble) ? (raw.tremble as number) : 0.5,
-            trembleFloor(charge, heat),
+            trembleFloor(charge, heat, towerState.constsV),
           ));
           ev = { type: 'pull', blockId: raw.blockId, roll: Math.random(), tremble, charge };
           break;
