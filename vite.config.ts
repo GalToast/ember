@@ -2,7 +2,6 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
-import { computePwaArtAllowlist } from './scripts/pwa-art-allowlist.mjs';
 
 /**
  * D10 artstrip (fanout 2026-12-19) — deck JSON ships `art_spec` to the browser

@@ -49,15 +49,23 @@ pick_java() {
 }
 JAVA_HOME_PICKED=$(pick_java)
 if [ -z "$JAVA_HOME_PICKED" ]; then
-  echo "FAIL: no JDK >= 21 found (JAVA_HOME=${JAVA_HOME:-unset})" >&2
-  exit 1
+  # --dry-run prints the plan; it must not need the toolchain it describes.
+  if [ "$DRY" = 1 ]; then
+    echo "  [dry-run] WARN: no JDK >= 21 found (JAVA_HOME=${JAVA_HOME:-unset}) — a real run would fail here"
+    JAVA_HOME_PICKED="(none found)"
+  else
+    echo "FAIL: no JDK >= 21 found (JAVA_HOME=${JAVA_HOME:-unset})" >&2
+    exit 1
+  fi
 fi
 step "JAVA_HOME=$JAVA_HOME_PICKED"
 [ "$DRY" = 1 ] || export JAVA_HOME="$JAVA_HOME_PICKED"
 
 # --- 1. staged art must actually be present at the glob's resolved path -------
 ART_DIR="$ROOT/art-local"
-if [ ! -d "$ART_DIR" ]; then
+if [ ! -d "$ART_DIR" ] && [ "$DRY" = 1 ]; then
+  echo "  [dry-run] WARN: $ART_DIR does not exist — a real run would fail here"
+elif [ ! -d "$ART_DIR" ]; then
   echo "FAIL: $ART_DIR does not exist." >&2
   echo "  The apk glob resolves to <repo>/art-local. In a linked worktree, junction" >&2
   echo "  the MAIN tree's art-local to <worktree>/art-local (one level: counts-wt/art-local)," >&2
@@ -66,7 +74,9 @@ if [ ! -d "$ART_DIR" ]; then
 fi
 WEBP_COUNT=$(ls "$ART_DIR"/*.webp 2>/dev/null | wc -l || true)
 step "staged art: $WEBP_COUNT webp under $ART_DIR"
-if [ "$WEBP_COUNT" -eq 0 ]; then
+if [ "$WEBP_COUNT" -eq 0 ] && [ "$DRY" = 1 ]; then
+  echo "  [dry-run] WARN: 0 staged webp — a real run would fail here"
+elif [ "$WEBP_COUNT" -eq 0 ]; then
   echo "FAIL: 0 staged webp found — refusing to build an art-free APK that looks released." >&2
   echo "  (Seed it: npm run seed-art — its shrink guard protects the current set.)" >&2
   exit 1
@@ -79,13 +89,29 @@ step "corpus parity check"
 run node scripts/check-corpus.mjs || { echo "FAIL: corpus parity (see above) — refusing to seed/build on drift." >&2; exit 1; }
 
 # --- 2. keystore (release signing) --------------------------------------------
-for f in android/keystore.properties android/ember-release.keystore; do
+# The keystore path comes from keystore.properties' storeFile (what gradle
+# actually reads, resolved relative to android/) — hardcoding
+# android/ember-release.keystore disagreed whenever storeFile pointed
+# elsewhere: this script failed a good setup, or passed a missing one.
+KEYSTORE_FILE="android/ember-release.keystore"
+if [ -f android/keystore.properties ]; then
+  STORE_FILE=$(sed -n 's/^storeFile[[:space:]]*=[[:space:]]*//p' android/keystore.properties | head -1 | tr -d '\r')
+  case "$STORE_FILE" in
+    /*|[A-Za-z]:*) KEYSTORE_FILE="$STORE_FILE" ;;
+    ?*) KEYSTORE_FILE="android/$STORE_FILE" ;;
+  esac
+fi
+for f in android/keystore.properties "$KEYSTORE_FILE"; do
   if [ ! -f "$f" ]; then
-    echo "FAIL: $f missing (release signing). Copy from the main tree; never commit either file." >&2
-    exit 1
+    if [ "$DRY" = 1 ]; then
+      echo "  [dry-run] WARN: $f missing (release signing) — a real run would fail here"
+    else
+      echo "FAIL: $f missing (release signing). Copy from the main tree; never commit either file." >&2
+      exit 1
+    fi
   fi
 done
-step "release keystore present"
+step "release keystore present ($KEYSTORE_FILE)"
 
 HEAD=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 step "HEAD $HEAD — build:apk"

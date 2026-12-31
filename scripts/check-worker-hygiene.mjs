@@ -13,6 +13,7 @@
  *       `--ignore-space-at-eol` churn is < 20% of it (EOL-only churn)
  */
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const ROOT_MD_ALLOWLIST = new Set(['README.md', 'CONTENT-GUIDE.md', 'CRITIQUES.md', 'DISPATCH.md']);
@@ -38,9 +39,7 @@ function numstat(range, extra = []) {
   return rows;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const argv = process.argv.slice(2);

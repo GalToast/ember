@@ -24,6 +24,13 @@ public class MainActivity extends BridgeActivity {
     // default until the SPA calls setReady(true) again.
     nightLive = false;
     backReady = false;
+    // FLAG_SECURE defaults ON natively, before any WebView content exists.
+    // The JS preference (localStorage ember.secure) can only be read after
+    // the page loads, so applying it from JS alone left a window where a
+    // screenshot/recents thumbnail could capture the first frames even with
+    // screenshot blocking enabled. main.ts now always calls setSecure(pref)
+    // at boot, clearing this only when the user turned blocking off.
+    getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
     super.onCreate(savedInstanceState);
     registerBackDispatcher();
     getBridge().getWebView().addJavascriptInterface(new Object() {

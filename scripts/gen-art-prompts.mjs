@@ -23,7 +23,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const NEGATIVE = 'worst quality, low quality, score_1, score_2, score_3, blurry, jpeg artifacts, sepia, speech bubble, speech bubbles, text, caption, watermark, logo, glowing eyes, onomatopoeia, sound effect, sound effects, sfx, sfx text, comic lettering, manga lettering, floating text, moan text, hearts, heart symbols, glowing body sigil, glowing marks on skin, luminous body markings, glowing tattoo symbols, sparkles, squiggle marks, motion lines, x-ray view, cross-section inset, internal view diagram';
 
@@ -123,9 +123,7 @@ export function buildPrompt(card, { wave = 1, seed = 9100 } = {}) {
   };
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

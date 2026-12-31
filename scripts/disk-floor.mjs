@@ -10,7 +10,7 @@
  */
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const DEFAULT_FLOOR_GB = 8.59;
 
@@ -34,9 +34,7 @@ export function parseFloorGB(envValue) {
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_FLOOR_GB;
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
