@@ -133,8 +133,8 @@ export const BUDGETS = {
   // measured 248,214B CSS.
   // Ratcheted 2026-12-30 for the card redesign merge (inset gilded plate,
   // medallion seal, heat cartouche on top of fix300): provisional cap,
-  // re-measured after bend/flicker merges.
-  totalCssBytesMax: 249_500,
+  // re-measured after bend/flicker merges; bend v2 crease/shadow CSS included.
+  totalCssBytesMax: 250_300,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
