@@ -26,6 +26,7 @@
     radiusFor,
     rewardFor,
     payoutLine,
+    keyboardCursor,
     personPayout,
     TAP_POOL,
     type Difficulty,
@@ -36,6 +37,12 @@
 
   let g: GameState = $state(initGame());
   let awardedRun = -1;
+  // Keyboard cursor: arrows move it, Enter/Space commits it. Reset to the
+  // centre at every handover so the hider's cursor can never leak the spot.
+  let cursor = $state<Point>({ x: 0.5, y: 0.5 });
+  let fieldW = $state(0);
+  let fieldH = $state(0);
+  const aspect = $derived(fieldW > 0 && fieldH > 0 ? fieldH / fieldW : 1);
 
   const round = $derived(g.rounds[g.roundIndex] ?? null);
   const last = $derived(round?.guesses[round.guesses.length - 1] ?? null);
@@ -45,6 +52,7 @@
   const totals = $derived(personPayout(g));
   const restart = () => {
     awardedRun = -1;
+    cursor = { x: 0.5, y: 0.5 };
     g = beginGame(initGame());
   };
 
@@ -56,19 +64,25 @@
   const onField = (ev: PointerEvent) => {
     const el = ev.currentTarget as HTMLElement;
     const p = pointFrom(el, ev);
+    cursor = p;
     if (g.phase === 'hide' && round?.difficulty) g = hide(g, p);
-    else if (g.phase === 'seek') g = seek(g, p);
+    else if (g.phase === 'seek') g = seek(g, p, aspect);
   };
 
-  // Keyboard path (audit 2026-12-17 #26): the field is one focusable surface with
-  // continuous coordinates, so full parity needs a cursor UI that does not exist yet.
-  // Enter/Space activates the CENTRE - a real, playable choice - and the label says so.
+  // Keyboard path: arrows move a visible cursor over the whole field
+  // (Shift = fine steps, Home = centre), Enter/Space commits the cursor.
+  // The old path could only ever pick the centre — keyboard players had
+  // exactly one hide and one guess available to them.
   const onFieldKey = (ev: KeyboardEvent) => {
+    if (ev.key.startsWith('Arrow') || ev.key === 'Home') {
+      ev.preventDefault();
+      cursor = keyboardCursor(cursor, ev.key, ev.shiftKey);
+      return;
+    }
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     ev.preventDefault();
-    const p = { x: 0.5, y: 0.5 };
-    if (g.phase === 'hide' && round?.difficulty) g = hide(g, p);
-    else if (g.phase === 'seek') g = seek(g, p);
+    if (g.phase === 'hide' && round?.difficulty) g = hide(g, cursor);
+    else if (g.phase === 'seek') g = seek(g, cursor, aspect);
   };
 
   const hiderName = $derived(g.hider === 0 ? (names.a || 'player one') : (names.b || 'player two'));
@@ -124,7 +138,8 @@
       {/each}
     </div>
     <p class="mg-sub">{round?.difficulty ? 'Now tap the spot.' : 'A tight spot is hard to survive and pays more.'}</p>
-    <div class="field hide" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or press enter to use the middle">
+    <div class="field hide" data-testid="hot-cold-field" bind:clientWidth={fieldW} bind:clientHeight={fieldH} onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to hide a spot, or move with arrow keys and press enter">
+      <span class="cursor" data-testid="hot-cold-cursor" style="left:{cursor.x * 100}%; top:{cursor.y * 100}%"></span>
       {#if round?.hidden}
         <!-- fix200 #75: the hide marker had no left/top, so it sat top-left
              wherever the hider actually tapped. -->
@@ -136,13 +151,13 @@
       type="button"
       data-testid="hot-cold-hide-done"
       disabled={!round?.hidden}
-      onclick={() => (g = confirmHide(g))}
+      onclick={() => { cursor = { x: 0.5, y: 0.5 }; g = confirmHide(g); }}
     >Hidden, pass it on</button>
   {:else if g.phase === 'veil'}
     <div class="panel mg-panel">
       <p class="who mg-who">Pass the phone</p>
       <p class="rule mg-rule">{seekerName} searches now. The spot is hidden.</p>
-      <button class="primary mg-primary" type="button" data-testid="hot-cold-veil" onclick={() => (g = passVeil(g))}>It is hidden, pass it on</button>
+      <button class="primary mg-primary" type="button" data-testid="hot-cold-veil" onclick={() => { cursor = { x: 0.5, y: 0.5 }; g = passVeil(g); }}>It is hidden, pass it on</button>
     </div>
   {:else if g.phase === 'seek'}
     <p class="who mg-who">{seekerName} searches</p>
@@ -153,7 +168,8 @@
       {/if}
       <span class="taps">{g.tapsLeft} taps left</span>
     </p>
-    <div class="field" data-testid="hot-cold-field" onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search, or press enter to search the middle">
+    <div class="field" data-testid="hot-cold-field" bind:clientWidth={fieldW} bind:clientHeight={fieldH} onpointerdown={onField} onkeydown={onFieldKey} role="button" tabindex="0" aria-label="tap to search, or move with arrow keys and press enter">
+      <span class="cursor" data-testid="hot-cold-cursor" style="left:{cursor.x * 100}%; top:{cursor.y * 100}%"></span>
       {#each round?.guesses ?? [] as guess, i}
         <span
           class="guess heat-{heatFor(guess.distance, round?.difficulty)}"
@@ -177,7 +193,7 @@
       <p class="payout" data-testid="hc-payout">{payout}</p>
       <p class="payout" data-testid="hc-totals">{names.a || 'player one'} {totals.a} · {names.b || 'player two'} {totals.b}</p>
     {/if}
-    <div class="field reveal" data-testid="hot-cold-field">
+    <div class="field reveal" data-testid="hot-cold-field" bind:clientWidth={fieldW} bind:clientHeight={fieldH}>
       <span class="hidden-mark" data-testid="hot-cold-hidden" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%"></span>
       {#each round.guesses as guess, i}
         <span
@@ -186,9 +202,9 @@
           data-testid="hot-cold-guess-{i}"
         ></span>
       {/each}
-      <span class="catch" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%; width:{radiusFor(round?.difficulty) * 200}%"></span>
+      <span class="catch" style="left:{round.hidden.x * 100}%; top:{round.hidden.y * 100}%; width:{radiusFor(round?.difficulty) * 200}%; height:{(radiusFor(round?.difficulty) * 200) / aspect}%"></span>
     </div>
-    <button class="primary mg-primary" type="button" data-testid="hot-cold-next" onclick={() => (g = nextRound(g))}>
+    <button class="primary mg-primary" type="button" data-testid="hot-cold-next" onclick={() => { cursor = { x: 0.5, y: 0.5 }; g = nextRound(g); }}>
       {g.roundIndex + 1 >= ROUNDS ? 'See the tally' : 'Next round'}
     </button>
 
@@ -232,7 +248,9 @@
   .guess.heat-0 { background: rgba(160, 160, 170, 0.45); }
   .glow { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 999px; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 196, 107, 0.55), transparent 75%); }
   .glow.heat-2, .glow.heat-1, .glow.heat-0 { background: radial-gradient(closest-side, rgba(140, 170, 255, 0.35), transparent 75%); }
-  .catch { position: absolute; height: 0; margin: 0 0 0 0; border-top: 1px dashed rgba(255, 196, 107, 0.45); transform: translateY(0); }
+  .catch { position: absolute; border: 1px dashed rgba(255, 196, 107, 0.45); border-radius: 999px; transform: translate(-50%, -50%); pointer-events: none; }
+  .cursor { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 999px; border: 1.5px solid var(--ember-soft, #ffb27a); pointer-events: none; }
+  .cursor::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 999px; background: var(--ember-soft, #ffb27a); }
 
   .result { margin: 0; text-align: center; font-size: clamp(17px, 3.8vmin, 22px); }
   .payout { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.08em; color: var(--ink-dim); }

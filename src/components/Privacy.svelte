@@ -6,12 +6,14 @@
   import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
-  import { parseImportPayload, importSafetyWarnings } from '../lib/privacy-import';
+  import { parseImportPayload, importSafetyWarnings, applyStagedImport, MAX_IMPORT_CHARS } from '../lib/privacy-import';
   import { unsubscribePush } from '../lib/push';
   import { bumpDataEpoch, exportableData, fetchWithTimeout, installLink } from '../lib/privacy-ops';
   import { isLoopback } from '../lib/net/session';
   import { storeUrl } from '../lib/net/transport';
   import { loadIdentity } from '../lib/net/identity';
+  import { isMuted, setMuted, audioHealth } from '../lib/audio.svelte';
+  import { netHealth } from '../lib/net-health';
   let buildInfo = $state<string | null>(null);
   // PRIV0: local inventory is keys-by-category only — never values (values stay on device).
   let privacyInventory = $state<InventoryItem[]>([]);
@@ -28,7 +30,14 @@
       noteStorageWrite(false, 'ember.diag.probe');
     }
     refreshInventory();
-    const onStorage = () => refreshInventory();
+    // Overflow: mute/secure had no cross-tab sync — toggling in one tab
+    // left this screen (and the native screenshot flag) showing the old
+    // value. Mute itself syncs in App (loadMuted) and this screen reads
+    // the same $state; secure is local to this screen, so sync it here.
+    const onStorage = (e: StorageEvent) => {
+      refreshInventory();
+      if (e.key === 'ember.secure') secure = e.newValue === '1';
+    };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   });
@@ -83,17 +92,25 @@
   }
   function copyInstallLink() {
     const url = installLink(location.href);
-    navigator.clipboard?.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
+    // Overflow: `navigator.clipboard?.writeText(url).then(...)` short-circuits
+    // the WHOLE chain when clipboard is missing (insecure context, older
+    // WebView) — the button silently did nothing. Say the link instead.
+    if (!navigator.clipboard?.writeText) { installMsg = `Copy this link: ${url}`; return; }
+    navigator.clipboard.writeText(url).then(() => { installMsg = 'Link copied — send it to the other phone.'; }).catch(() => { installMsg = `Copy this link: ${url}`; });
   }
   // B4 follow-through: a failed secure-flag read is a storage failure like any other.
   let secure = $state((() => { try { return localStorage.getItem('ember.secure') === '1'; } catch { noteStorageWrite(false, 'ember.secure'); return false; } })());
 
   type NativePrivacy = { setSecure: (enabled: boolean) => void };
   const nativePrivacy = () => (window as unknown as { EmberPrivacy?: NativePrivacy }).EmberPrivacy;
+  // Overflow: on the web this toggle persisted a flag nothing applied — a
+  // control that looks protective and does nothing. It is only live where
+  // the Android bridge exists; elsewhere it is disabled and says why.
+  const secureAvailable = !!nativePrivacy();
   $effect(() => { nativePrivacy()?.setSecure(secure); });
 
   function toggleSecure() {
-    if (busy) return;
+    if (busy || !secureAvailable) return;
     secure = !secure;
     // B4 follow-through: a failed secure-flag write is a storage failure like any
     // other — surface it via storageHealth instead of swallowing it here.
@@ -162,6 +179,11 @@
         : roomsExported
           ? 'Export ready, including what the room server holds. Keep the file somewhere private.'
           : 'Export ready. Keep the file somewhere private.';
+    } catch {
+      // Overflow: a throw before the download (blocked storage, identity
+      // read) died silently — busy cleared, no file, no word. Say it.
+      noteFailure('privacy');
+      message = 'Export could not be made on this phone — storage may be blocked or full. Nothing was sent anywhere; try again after freeing space.';
     } finally {
       busy = null;
     }
@@ -217,6 +239,13 @@
     const file = input.files?.[0];
     input.value = '';
     if (!file || busy) return;
+    // Overflow audit: bound the file BEFORE reading it — the parser's caps
+    // used to run only after the whole file was in memory and parsed.
+    if (file.size > MAX_IMPORT_CHARS) {
+      pendingImport = null;
+      message = 'That file could not be imported (that file is too large to be an Ember export) — nothing was changed.';
+      return;
+    }
     busy = 'import';
     let staged: StagedImport | string;
     try {
@@ -247,35 +276,19 @@
   function confirmImport() {
     const p = pendingImport;
     if (!p || busy) return;
-    let writeFailed = false;
-    try {
-      for (const [key, value] of Object.entries(p.incoming)) localStorage.setItem(key, value);
-      // Verify every write round-tripped before trusting the import — a quota failure
-      // can land halfway through the loop.
-      for (const [key, value] of Object.entries(p.incoming)) {
-        if (localStorage.getItem(key) !== value) throw new Error(`write lost: ${key}`);
-      }
-    } catch {
-      writeFailed = true;
-      noteStorageWrite(false);
+    // Overflow audit: applyStagedImport snapshots at confirm time and
+    // rolls back only the keys this import touches. The staging-time
+    // backup (p.backup) is for the diff/warnings only — rolling back to
+    // it reverted anything written while the confirm sat open.
+    const result = applyStagedImport(localStorage, p.incoming);
+    if (!result.ok) {
+      // Keyed per incoming key (overflow: unkeyed bucket).
+      for (const key of Object.keys(p.incoming)) noteStorageWrite(false, key);
       noteFailure('privacy');
-    }
-    if (writeFailed) {
-      // Roll back: a partially-landed write must not leave imported data behind.
-      // Keys this import added never existed pre-import, so each one is removed;
-      // every pre-existing key goes to its exact pre-import value. A removal or
-      // restore that itself fails counts into `lost` and is said out loud below.
-      let lost = 0;
-      for (const key of p.added) {
-        try { localStorage.removeItem(key); } catch { lost++; }
-      }
-      for (const [key, value] of Object.entries(p.backup)) {
-        try { localStorage.setItem(key, value); } catch { lost++; }
-      }
       refreshInventory();
       pendingImport = null;
-      message = lost
-        ? `The import failed and ${lost} key(s) could not be rolled back — check this phone's storage.`
+      message = result.lost
+        ? `The import failed and ${result.lost} key(s) could not be rolled back — check this phone's storage.`
         : 'The import failed and your previous data was restored — free up storage, or try a smaller export.';
       return;
     }
@@ -288,8 +301,8 @@
     themeRecord = loadThemes();
     refreshInventory();
     pendingImport = null;
-    message = (p.added.length + p.updated.length
-      ? `Imported — ${p.added.length} new key(s), ${p.updated.length} updated. Close this screen to use the restored data.`
+    message = (result.added + result.updated
+      ? `Imported — ${result.added} new key(s), ${result.updated} updated. Close this screen to use the restored data.`
       : 'Import checked — this phone already had all of it, nothing needed changing.')
       + (p.serverRooms || p.serverRoomsMissing
         ? ` The file's ${p.serverRooms + p.serverRoomsMissing} server-room record(s) cannot be recreated on the server; your seat tokens were restored, so rooms that still exist there can be rejoined.`
@@ -325,8 +338,11 @@
     pendingImport = null;
     try {
       // Capture seat tokens BEFORE the local delete wipes identity; the
-      // server loop below still needs them.
-      const rooms = await storeRooms();
+      // server loop below still needs them. Overflow: a throw here (blocked
+      // storage identity read) used to kill the whole delete silently
+      // BEFORE anything local was wiped. Capture is best-effort; the local
+      // delete below is not optional.
+      const rooms = await storeRooms().catch(() => []);
       // fix300 #42: identity id too — delete-all must also unsubscribe Web
       // Push, or the server keeps pinging a phone that deleted everything
       // and Rooms remounts claiming alerts are on.
@@ -379,6 +395,11 @@
           ? `All Ember data was deleted from this device and from ${storeDeleted} room(s) on the server.`
           : 'All Ember data was deleted from this device.')
         + (pushOff ? ' Move alerts are off.' : '');
+    } catch {
+      // Overflow: same silent-die on the local wipe itself (removeItem
+      // throwing in a blocked-storage webview). Name it, don't vanish.
+      noteFailure('privacy');
+      message = 'Delete could not finish on this phone — storage may be blocked. Some Ember data may still be here; try again, or clear this site’s storage in your browser settings.';
     } finally {
       busy = null;
     }
@@ -401,11 +422,18 @@
   </header>
 
   <div class="panel glass">
-    {#if $storageHealth.failed}
+    {#if $storageHealth.critical}
       <!-- next-50 B5: say it where it can be acted on. A silent quota/private-mode
            failure used to leave a resume chip promising a night that was never saved. -->
       <p class="storage-warning" role="alert" data-testid="privacy-storage-warning">
         This phone isn't saving Ember data right now (private mode or storage full) — tonight won't be here after a reload. Export everything below and keep the file somewhere private.
+      </p>
+    {:else if $storageHealth.failed}
+      <!-- Overflow: a trivia key (mute flag, counters…) failing raised the
+           full "tonight won't be here" alarm and stuck until that key was
+           rewritten. Name the small thing that actually failed instead. -->
+      <p class="dim" role="status" data-testid="privacy-storage-trivia">
+        A small setting could not be saved on this phone ({$storageHealth.triviaKeys.join(', ')}) — your nights and cards are saving fine.
       </p>
     {/if}
     <section class="sec"><h2 class="sec-h">On this phone</h2>
@@ -415,7 +443,7 @@
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
       : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p></section>
     <section class="sec"><h2 class="sec-h">What's stored</h2>
-    <p class="dim" data-testid="privacy-stored-words">Your names and settings, the night in progress and the ones you finished, cards you wrote, wishes, the things you said yes and no to, and themes counted from your games. It all stays in this app's private storage on this phone.</p>
+    <p class="dim" data-testid="privacy-stored-words">Your names and settings (including sound/vibration and screenshot blocking), the night in progress and the ones you finished, your safeword and the tags you struck out, cards you wrote, wishes, kept notes and the record of finished nights, the things you said yes and no to, themes and counters counted from your games, what A Life carries between lives, your age confirmation, and — for two-phone rooms — the room codes and seat tokens that let this phone rejoin. It all stays in this app's private storage on this phone.</p>
     <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
 
     {#if themeRecord && themeLines(themeRecord).length}
@@ -427,11 +455,18 @@
       </div>
     {/if}
     </section><section class="sec"><h2 class="sec-h">What leaves this phone</h2>
-    <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone, except a two-phone room, where the move you make goes to your partner's phone. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
+    <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone, except a two-phone room: the move you make goes through the room server to your partner's phone, and if you turn on move alerts, that server also holds this phone's push address so it can ping you when it's your turn. Delete everything below removes both. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
     </section><section class="sec"><h2 class="sec-h">Controls</h2>
+    <!-- Overflow: mute was only reachable from the play topbar, and it also
+         silences vibration without saying so. It lives here too (setup ->
+         Privacy & data), labelled for both surfaces it controls. -->
     <label class="secure-toggle">
-      <input type="checkbox" checked={secure} disabled={!!busy} onchange={toggleSecure} data-testid="privacy-secure" />
-      <span><strong>Block screenshots and recents previews</strong><small>Android app only. While Ember is open, screenshots and the recent-apps preview are blocked.</small></span>
+      <input type="checkbox" checked={isMuted()} disabled={!!busy} onchange={() => setMuted(!isMuted())} data-testid="privacy-mute" />
+      <span><strong>Mute sound and vibration</strong><small>One switch for both: card sounds, chimes, and every buzz. The same switch sits in the top bar while you play.</small></span>
+    </label>
+    <label class="secure-toggle">
+      <input type="checkbox" checked={secure} disabled={!!busy || !secureAvailable} onchange={toggleSecure} data-testid="privacy-secure" />
+      <span><strong>Block screenshots and recents previews</strong><small>{secureAvailable ? 'While Ember is open, screenshots and the recent-apps preview are blocked.' : 'Android app only — this web version cannot block screenshots, so the switch is off here.'}</small></span>
     </label>
     </section><div class="actions sec">
       <h2 class="sec-h">Take it with you</h2>
@@ -499,6 +534,7 @@
         {/if}
         <p class="dim" data-testid="privacy-room-mode">Room server: {roomsBase && !isLoopback() ? 'configured — two-phone rooms sync through it' : 'none — rooms stay on this phone'}.</p>
         <p class="dim">Screenshots and recents previews are blocked on Android with the FLAG_SECURE flag.</p>
+        <p class="dim" data-testid="privacy-health">Sound: {$audioHealth.failed ? 'the audio engine reported a problem this session' : 'ok'} · Rooms/record: {$netHealth.failed ? `last failure in ${$netHealth.sources.join(', ')}` : 'ok'}.</p>
       </div>
     </details>
     <div class="danger sec">

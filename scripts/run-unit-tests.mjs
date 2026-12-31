@@ -21,7 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STRIP = ['--experimental-strip-types', '--no-warnings'];
@@ -40,6 +40,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/tower-async-core.test.mjs'],
   ['tests/session-counters.test.mjs'],
   ['tests/icon-button-names.test.mjs'],
+  [...STRIP, 'tests/overflow-ui-a11y.test.mjs'],
   [...STRIP, 'tests/net/rooms-ttl-sweep.test.mjs'],
   // room.ts (room model: code/seat/redaction) is pure - no store needed, unlike the rest of tests/net.
   [...STRIP, 'tests/net/room.test.mjs'],
@@ -64,6 +65,7 @@ export const UNIT_TESTS = [
   ['tests/machine-reducer-parity.test.mjs'],
   ['tests/reducer-safeword.test.mjs'],
   ['tests/engine-persistence-100.test.mjs'],
+  ['tests/overflow-engine.test.mjs'],
   [...STRIP, 'tests/safeword-fuzz.test.mjs'],
   ['tests/release-reducer.test.mjs'],
   ['tests/resume-reducer.test.mjs'],
@@ -90,6 +92,7 @@ export const UNIT_TESTS = [
   ['tests/deck-tags.test.mjs'],
   ['tests/content-audit-100b.test.mjs'],
   ['tests/content-gates-200.test.mjs'],
+  ['tests/overflow-content.test.mjs'],
   [...STRIP, 'tests/fix300-lane-b.test.mjs'],
   ['tests/disk-floor.test.mjs'],
   ['tests/preflight-extreme-import.test.mjs'],
@@ -107,6 +110,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/trade.test.mjs'],
   [...STRIP, 'tests/compliment-rally.test.mjs'],
   [...STRIP, 'tests/games-degenerate-300.test.mjs'],
+  [...STRIP, 'tests/overflow-games.test.mjs'],
   [...STRIP, 'tests/fix200-lane-e.test.mjs'],
   ['tests/near-dupe-gate.test.mjs'],
   ['tests/tower-room-replay.test.mjs'],
@@ -172,6 +176,7 @@ export const UNIT_TESTS = [
   ['tests/flicker.test.mjs'],
   ['tests/pwa-art-hard-gate.test.mjs'],
   ['tests/build-gates.test.mjs'],
+  ['tests/overflow-build.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
   [...STRIP, 'tests/icon-haptics.test.mjs'],
   [...STRIP, 'tests/first-night.test.mjs'],
@@ -182,6 +187,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/fix300-lane-g.test.mjs'],
   [...STRIP, 'tests/fix300-lane-h.test.mjs'],
   [...STRIP, 'tests/fix300-lane-i.test.mjs'],
+  [...STRIP, 'tests/overflow-storage.test.mjs'],
 ];
 
 /**
@@ -205,9 +211,7 @@ export function findOrphans(listed = UNIT_TESTS) {
   return onDisk.filter((f) => !listedFiles.has(f)).sort();
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (!isMain) {
   // imported by tests/run-unit-tests.test.mjs — export the list/helpers only
 } else {

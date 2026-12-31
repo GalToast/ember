@@ -59,6 +59,10 @@
   let seed = $state(1);
 
   let savedRun = $state(-1);
+  // Anchors from the save effect's merge. The result view must not merge
+  // again from the already-saved record: that double-counted this run's
+  // splits (and would now double-decay everything else).
+  let mergedAnchors = $state<Category[] | null>(null);
 
   const progress = $derived(run.current ? Math.min(1, run.eventAge / windowMs(run.chain)) : 0);
 
@@ -83,11 +87,12 @@
     savedRun = seed;
     recordFinishedRun(run); // D1: counts-only theme record (never answer text)
     const merged = mergeRecord(loadRecord(), run);
+    mergedAnchors = merged.anchors;
     try {
       localStorage.setItem(RECORD_KEY, JSON.stringify(merged.record));
-      noteStorageWrite(true);
+      noteStorageWrite(true, RECORD_KEY);
     } catch {
-      noteStorageWrite(false);
+      noteStorageWrite(false, RECORD_KEY);
     }
   });
 
@@ -101,12 +106,13 @@
   });
 
   const start = () => {
+    mergedAnchors = null;
     seed = Math.floor(Math.random() * 1e6);
     run = begin(initRun(), seed, anchors);
   };
 
   const press = (who: 'a' | 'b', option: 0 | 1) => {
-    if (run.phase !== 'run') return;
+    if (run.phase !== 'run' || run.taps[who] !== null) return;
     const next = tap(run, who, option);
     // Both picks in: resolve NOW. Waiting out the window only gave the second tapper time to
     // read the first pick off the shared screen and copy it.
@@ -116,8 +122,8 @@
   // The result view needs the anchors INCLUDING this run's, so it recomputes from the live record.
   const finish = $derived.by(() => {
     if (run.phase !== 'result') return null;
-    const merged = mergeRecord(loadRecord(), run);
-    return { line: resultLine(run, merged.anchors), anchors: merged.anchors };
+    const anchorsNow = mergedAnchors ?? mergeRecord(loadRecord(), run).anchors;
+    return { line: resultLine(run, anchorsNow), anchors: anchorsNow };
   });
 
   // fix200 #79: timed choices were invisible to screen readers — the event
@@ -157,7 +163,7 @@
     <div class="meters">
       <span class="act" data-testid="cascade-act">{actFor(run.chain).label}</span>
       <span class="chain" data-testid="cascade-chain">chain <b>{run.chain}</b> / {GOAL_CHAIN}</span>
-      <span class="thread" aria-label={`thread ${run.thread} of ${START_THREAD}`}>
+      <span class="thread" role="meter" aria-label="Threads left" aria-valuemin="0" aria-valuemax={START_THREAD} aria-valuenow={run.thread} aria-valuetext={`${run.thread} of ${START_THREAD}`}>
         {#each Array(START_THREAD) as _, i}
           <i class="bead" class:on={i < run.thread}></i>
         {/each}
@@ -194,7 +200,7 @@
             <button
               class="opt"
               class:locked={run.taps[who] !== null}
-              disabled={run.taps[who] !== null}
+              aria-disabled={run.taps[who] !== null}
               type="button"
               data-testid="cascade-{who}-{opt}"
               aria-label={`${who === 'a' ? (names.a || 'Player one') : (names.b || 'Player two')}: ${run.current?.options[opt]}${run.current?.stakes[opt] === 'bold' ? ', bold' : ''}`}

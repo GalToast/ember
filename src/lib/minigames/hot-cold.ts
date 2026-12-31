@@ -199,22 +199,50 @@ export function heatFor(distance: number, difficulty?: Difficulty | null): numbe
   return 0;
 }
 
-export function distance(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+/**
+ * Distance in FIELD-WIDTH units. Points are normalised per axis, so on a
+ * non-square field a plain hypot() measures an ellipse: 0.07 of the width
+ * and 0.07 of a taller height are different physical lengths, and the
+ * "circle" the seeker must land in stretched with the viewport. `aspect`
+ * is height/width of the rendered field; dy is scaled by it so the found
+ * radius is a physical circle at any aspect. Square fields (aspect 1,
+ * the default) measure exactly as before.
+ */
+export function distance(a: Point, b: Point, aspect = 1): number {
+  const k = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  return Math.hypot(a.x - b.x, (a.y - b.y) * k);
+}
+
+/**
+ * Keyboard cursor movement (overflow: local keyboard could only ever pick
+ * the centre). Arrows move the cursor a twentieth of the field (Shift =
+ * a hundredth, for the final approach); Home recentres. Any other key
+ * returns the point unchanged. Pure, so the surface is a thin shell.
+ */
+export function keyboardCursor(point: Point, key: string, fine = false): Point {
+  const step = fine ? 0.01 : 0.05;
+  switch (key) {
+    case 'ArrowLeft': return { x: clamp01(point.x - step), y: point.y };
+    case 'ArrowRight': return { x: clamp01(point.x + step), y: point.y };
+    case 'ArrowUp': return { x: point.x, y: clamp01(point.y - step) };
+    case 'ArrowDown': return { x: point.x, y: clamp01(point.y + step) };
+    case 'Home': return { x: 0.5, y: 0.5 };
+    default: return point;
+  }
 }
 
 /**
  * A seeker's tap. Records the guess and its band; marks the round found when the tap lands inside the radius,
  * or when the tap budget is spent (foundIn stays null, which the reveal reports honestly).
  */
-export function seek(state: GameState, point: Point): GameState {
+export function seek(state: GameState, point: Point, aspect = 1): GameState {
   if (state.phase !== 'seek') return state;
   const round = state.rounds[state.roundIndex];
   if (!round.hidden) return state;
   if (state.tapsLeft <= 0) return state;
 
   const p = { x: clamp01(point.x), y: clamp01(point.y) };
-  const d = distance(round.hidden, p);
+  const d = distance(round.hidden, p, aspect);
   const prev = round.guesses[round.guesses.length - 1];
   // the rung widens or narrows what counts as a hit; every radius is >= FOUND_RADIUS, so a tap the ladder calls
   // 'found' can never be a miss — only the other way round: a looser rung finds taps the ladder still calls warm.

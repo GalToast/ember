@@ -187,24 +187,99 @@ import { noteStorageWrite as noteWrite } from './storage-health';
 export interface NightLog { date: string; cards: number; mode: Mode; loves?: Record<string, number>; tokensSpent?: { a: number; b: number }; outcomesTop?: { skipped: Array<{ id: string; count: number }>; softened: Array<{ id: string; count: number }> }; keeper?: string | null }
 export interface Persisted { names: { a: string; b: string }; nights: NightLog[]; retired: string[]; custom?: Card[] }
 
+const NIGHT_MODES: Mode[] = ['chill', 'heat', 'mixup', 'all', 'inferno', 'extreme', 'mindfuck'];
+const CARD_ID_RE = /^(spark|closer|slowburn|afterdark|curious|inferno|extreme|mindfuck|custom|seed)-[\w-]+$/;
+const saneCount = (v: unknown, max: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0;
+
+/** One untrusted night-log entry -> clean NightLog or null (overflow audit:
+ *  load() trusted any object, so forged cards/mode/loves flowed into the
+ *  finale, deckWeight and the record screens). */
+function sanitizeNightLog(n: unknown): NightLog | null {
+  if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
+  const o = n as Record<string, unknown>;
+  if (typeof o.date !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(o.date)) return null;
+  const log: NightLog = {
+    date: o.date.slice(0, 10),
+    cards: saneCount(o.cards, 10000),
+    mode: NIGHT_MODES.includes(o.mode as Mode) ? (o.mode as Mode) : 'mixup',
+  };
+  if (o.loves && typeof o.loves === 'object' && !Array.isArray(o.loves)) {
+    const loves: Record<string, number> = {};
+    for (const [k, v] of Object.entries(o.loves as Record<string, unknown>)) {
+      if (LOVE_KINDS.has(k)) loves[k] = saneCount(v, Math.max(log.cards, 1));
+    }
+    if (Object.keys(loves).length) log.loves = loves;
+  }
+  if (o.tokensSpent && typeof o.tokensSpent === 'object') {
+    const t = o.tokensSpent as Record<string, unknown>;
+    log.tokensSpent = { a: saneCount(t.a, 3), b: saneCount(t.b, 3) };
+  }
+  if (o.outcomesTop && typeof o.outcomesTop === 'object') {
+    const ot = o.outcomesTop as Record<string, unknown>;
+    const clean = (v: unknown) => (Array.isArray(v) ? v : [])
+      .filter((e): e is { id: string; count: number } =>
+        !!e && typeof e === 'object' && typeof (e as { id?: unknown }).id === 'string'
+        && CARD_ID_RE.test((e as { id: string }).id))
+      .slice(0, 3)
+      .map((e) => ({ id: e.id.slice(0, 80), count: saneCount(e.count, 10000) }));
+    const skipped = clean(ot.skipped);
+    const softened = clean(ot.softened);
+    if (skipped.length || softened.length) log.outcomesTop = { skipped, softened };
+  }
+  log.keeper = typeof o.keeper === 'string' && CARD_ID_RE.test(o.keeper) ? o.keeper.slice(0, 80) : null;
+  return log;
+}
+
 export function load(): Persisted {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<Persisted>;
+      // Overflow: ember.v1 used to carry a duplicate of the custom deck
+      // (save() wrote persisted.custom into it) that went stale the moment
+      // CustomDeck edited ember.custom — deleted card text lingered in
+      // ember.v1 and exports. ember.custom is the one home now; a legacy
+      // v1-only copy is migrated ONCE, only when ember.custom is absent
+      // entirely (present-but-empty means the couple deleted them all —
+      // the stale duplicate must never resurrect those).
+      let custom = loadCustom();
+      if (!custom.length && Array.isArray(p.custom) && p.custom.length
+        && localStorage.getItem('ember.custom') === null) {
+        custom = sanitizeCustomCards(p.custom);
+        if (custom.length) saveCustom(custom);
+      }
       return {
-        names: { a: typeof p.names?.a === 'string' ? p.names.a : '', b: typeof p.names?.b === 'string' ? p.names.b : '' },
-        nights: Array.isArray(p.nights) ? p.nights.filter((n) => n && typeof n === 'object') : [],
-        retired: Array.isArray(p.retired) ? p.retired.filter((x) => typeof x === 'string') : [],
-        custom: loadCustom(),
+        names: {
+          a: typeof p.names?.a === 'string' ? p.names.a.slice(0, 60) : '',
+          b: typeof p.names?.b === 'string' ? p.names.b.slice(0, 60) : '',
+        },
+        // Bounded + rebuilt field-by-field; a forged 100k-entry log cannot
+        // bloat every load()/draw() that reads the history.
+        nights: (Array.isArray(p.nights) ? p.nights : [])
+          .map(sanitizeNightLog)
+          .filter((n): n is NightLog => n !== null)
+          .slice(-1000),
+        // Deduped + capped (overflow: retired 5000x the same id): every
+        // drawable card retired once is ~2.3k ids; keep the newest.
+        retired: [...new Set((Array.isArray(p.retired) ? p.retired : [])
+          .filter((x): x is string => typeof x === 'string' && CARD_ID_RE.test(x)))].slice(-3000),
+        custom,
       };
     }
   } catch { /* fresh start: private mode or corrupt JSON — defaults, no state change */ }
   return { names: { a: '', b: '' }, nights: [], retired: [], custom: loadCustom() };
 }
 
-export function save(p: Persisted) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); noteWrite(true, KEY); } catch { noteWrite(false, KEY); }
+/** Returns whether the write landed — finishNight must not clear the saved
+ *  night when its log entry never persisted (overflow: save atomicity). */
+export function save(p: Persisted): boolean {
+  // Never write the custom deck into ember.v1: ember.custom owns it, and a
+  // second copy here is exactly the stale duplicate load() migrates away.
+  const rest = { ...p };
+  delete rest.custom;
+  try { localStorage.setItem(KEY, JSON.stringify(rest)); noteWrite(true, KEY); return true; }
+  catch { noteWrite(false, KEY); return false; }
 }
 
 // ---- live night state (persisted every mutation so interruptions never lose a night) ----
@@ -291,6 +366,11 @@ export interface NightState {
   turn: 'a' | 'b';
   /** pass-the-phone night: private cards + handoff flow; resume must respect privacy */
   ptp?: boolean;
+  /** overflow: a private card was dealt but not yet read (PTP_DONE not
+   *  pressed). A reload in that window resumes at the handoff and re-shows
+   *  THIS card to the same turn holder instead of burning it (count+seen)
+   *  and dealing a replacement. Absent on legacy nights = already read. */
+  ptpPending?: boolean;
   /** release token: ONE per night, held by the current turn player; 'held'|'spent'|'gifted' */
   release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted'; gifted?: boolean };
   /** last draw's card type (truth/topic/dare/challenge) — pacing cap: never 3 same-type in a row */
@@ -365,7 +445,8 @@ export function sanitizeCard(c: unknown, opts: { custom?: boolean } = {}): Card 
   };
   if (typeof o.speak === 'string' && o.speak) card.speak = o.speak.slice(0, 300);
   if (typeof o.soften === 'string' && o.soften) card.soften = o.soften.slice(0, 600);
-  if (typeof o.timebox === 'number' && Number.isFinite(o.timebox) && o.timebox > 0) card.timebox = Math.min(3600, Math.floor(o.timebox));
+  // 1500s is the longest shipped timebox; a forged 3599 must not survive.
+  if (typeof o.timebox === 'number' && Number.isFinite(o.timebox) && o.timebox > 0) card.timebox = Math.min(1500, Math.floor(o.timebox));
   if (o.together === true) card.together = true;
   if (o.bomb === true) card.bomb = true;
   if (typeof o.love === 'string' && LOVE_KINDS.has(o.love)) card.love = o.love as Card['love'];
@@ -380,7 +461,19 @@ export function sanitizeCustomCards(v: unknown): Card[] {
   const out: Card[] = [];
   for (const raw of v) {
     const card = sanitizeCard(raw, { custom: true });
-    if (card && !out.some((x) => x.id === card.id)) out.push(card);
+    if (card) {
+      // Overflow: the custom- id rewrite can collide two DISTINCT cards
+      // ('x' -> 'custom-x' vs an existing 'custom-x'); dedupe-by-id used
+      // to silently drop the second. A true duplicate (same id + text)
+      // still dedupes; a collision keeps both under a suffixed id.
+      const clash = out.find((x) => x.id === card.id);
+      if (!clash) out.push(card);
+      else if (!out.some((x) => x.text === card.text)) {
+        let n = 2;
+        while (out.some((x) => x.id === `${card.id}-${n}`)) n++;
+        out.push({ ...card, id: `${card.id}-${n}`.slice(0, 80) });
+      }
+    }
     if (out.length >= 500) break;
   }
   return out;
@@ -390,9 +483,12 @@ export function sanitizeCustomCards(v: unknown): Card[] {
 export function sanitizeNight(n: unknown): NightState | null {
   if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
   const o = n as Record<string, unknown>;
-  const cardId = typeof o.cardId === 'string' && o.cardId ? o.cardId.slice(0, 80) : null;
+  const cardId = typeof o.cardId === 'string' && CARD_ID_RE.test(o.cardId) ? o.cardId.slice(0, 80) : null;
   const rawGated = sanitizeCard(o.gatedCard);
-  const count = num(o.count, 0);
+  // Overflow: count 100000 passed the generic num() cap. A night cannot
+  // deal more cards than exist (~2.3k with custom) plus exhaustion repeats;
+  // 10000 is already far past any real night and keeps finale math sane.
+  const count = num(o.count, 0, 0, 10000);
   // A fresh pass-the-phone night held at the safeword gate has count 0 and no
   // cardId yet, but it is a real night (seeds, strike-outs, the held card):
   // dropping it here lost the whole night on reload. Count 0 without a held
@@ -434,7 +530,9 @@ export function sanitizeNight(n: unknown): NightState | null {
     }
   }
   const tokens = (o.tokens && typeof o.tokens === 'object' ? o.tokens : {}) as Record<string, unknown>;
-  const seenIds = strArr(o.seen);
+  // Seen ids must at least name a real card namespace — a forged seen list
+  // was the vehicle for a forged keeper (keeper only had to be "in seen").
+  const seenIds = strArr(o.seen).filter((id) => CARD_ID_RE.test(id));
   // The current card was dealt, so it is in tonight's seen list on every
   // real deal path; repair a missing entry instead of resuming a card the
   // night claims it never dealt (keeper/recap coherence).
@@ -466,11 +564,14 @@ export function sanitizeNight(n: unknown): NightState | null {
     drawIndex,
     // A bomb cannot have landed after the last draw (#79).
     lastBombIndex: num(o.lastBombIndex, -99, -99, drawIndex),
-    safeword: typeof o.safeword === 'string' ? o.safeword.slice(0, 60) : '',
+    // Whitespace-only is no safeword (the gate trims; a stored '   ' read
+    // as "set" on setup while the gate still held every level>=7 card).
+    safeword: typeof o.safeword === 'string' ? o.safeword.trim().slice(0, 60) : '',
     gatedCard,
     gatedFrom: gatedCard && (o.gatedFrom === 'play' || o.gatedFrom === 'ptp') ? o.gatedFrom : null,
-    // The keeper is picked from cards seen tonight; an unseen keeper is forged (#79).
-    keeper: typeof o.keeper === 'string' && seenIds.includes(o.keeper) ? o.keeper.slice(0, 80) : null,
+    // The keeper is picked from cards seen tonight; an unseen keeper is
+    // forged (#79), and so is one outside every card namespace.
+    keeper: typeof o.keeper === 'string' && o.keeper.length <= 80 && CARD_ID_RE.test(o.keeper) && seenIds.includes(o.keeper) ? o.keeper : null,
     // The warm landing only ever deals spark/closer; a landing flag on any
     // other card would skip the real landing at END.
     landing: o.landing === true && !!cardId && (cardId.startsWith('spark-') || cardId.startsWith('closer-')),
@@ -485,13 +586,16 @@ export function sanitizeNight(n: unknown): NightState | null {
     rev: num(o.rev, 0, 0, 1000000000),
     ...(typeof o.lastAwardCardId === 'string' && seenIds.includes(o.lastAwardCardId) ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
     adultConsent,
-    ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),
+    // Whole seconds, capped at the longest shipped timebox (1500): a
+    // fractional or 3599s resumed timer is forged, not a countdown.
+    ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(1500, Math.max(0, Math.floor(o.timeRemaining))) } : {}),
     softenNext: o.softenNext === true,
     soft: o.soft === true && !!cardId,
     outcomes,
     tokens: { a: num(tokens.a, 3, 0, 3), b: num(tokens.b, 3, 0, 3) },
     turn: o.turn === 'b' ? 'b' : 'a',
     ptp: o.ptp === true,
+    ptpPending: o.ptp === true && o.ptpPending === true && !!cardId && !gatedCard,
     release: {
       holder: release.holder === 'b' ? 'b' : 'a',
       state: release.state === 'spent' || release.state === 'gifted' ? release.state : 'held',
@@ -969,13 +1073,19 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     for (const c of pool) deckCounts.set(c.deck, (deckCounts.get(c.deck) ?? 0) + 1);
     const balanced = deckCounts.size > 1;
     let total = 0;
+    // Overflow: deckWeight scans the whole nights log, and it ran once per
+    // pool card — O(pool x nights) per draw. It depends only on the deck,
+    // so memoize per draw (<= 9 decks).
+    const deckWeights = new Map<string, number>();
     const weights = pool.map((c) => {
       let w = themeWeight(c, record);
       if (balanced) w *= pool.length / (deckCounts.size * (deckCounts.get(c.deck) ?? 1));
       if (boost && (c.tags?.some((t) => boost.has(t)) || (c.love && boost.has(c.love)))) w *= 1.5;
       if (adaptive) {
         const cardDeckId = c.id.split('-')[0];
-        w *= cardWeight(c.id, ns.outcomes) * (deckWeight(cardDeckId, nightsLog) || 1);
+        let dw = deckWeights.get(cardDeckId);
+        if (dw === undefined) { dw = deckWeight(cardDeckId, nightsLog) || 1; deckWeights.set(cardDeckId, dw); }
+        w *= cardWeight(c.id, ns.outcomes) * dw;
       }
       total += w;
       return w;

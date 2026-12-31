@@ -253,7 +253,7 @@
   {#if lastRevealed?.point}
     <div class="payoff" data-testid="hot-cold-room-payoff">
       <p class="line">round {lastRevealed.index + 1}: the spot, against every tap</p>
-      <div class="field payoff-field" aria-label="the revealed spot and the guesses">
+      <div class="field payoff-field" role="img" aria-label="the revealed spot and the guesses">
         {#each lastRevealed.guesses as g, i (i)}
           <span class="mark guess" data-band={g.band ?? 'pending'} style="left:{g.point.x * 100}%; top:{g.point.y * 100}%"></span>
         {/each}

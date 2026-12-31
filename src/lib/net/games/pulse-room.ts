@@ -118,6 +118,12 @@ export interface PulseRoomView {
 const objectPayload = (p: unknown): Record<string, unknown> | null =>
   p && typeof p === 'object' ? (p as Record<string, unknown>) : null;
 
+/** Exact key set (overflow): junk fields on a tap/push/start used to
+ *  project as if the event were clean — the validator counted keys,
+ *  but the projection is what both phones actually compute from. */
+const exactKeys = (p: Record<string, unknown>, keys: string[]) =>
+  Object.keys(p).length === keys.length && keys.every((k) => k in p);
+
 function orderedEvents(events: RoomEvent[]): RoomEvent[] {
   // A reset starts a NEW run: pre-reset events must not project into it.
   const lastReset = events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
@@ -144,7 +150,7 @@ function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number,
   for (const e of events) {
     if (e.type !== 'move' || e.seat !== seat || e.seq <= startSeq) continue;
     const p = objectPayload(e.payload);
-    if (!p || p.kind !== 'tap' || p.beat !== beat) continue;
+    if (!p || p.kind !== 'tap' || p.beat !== beat || !exactKeys(p, ['beat', 'kind', 'tappedAt'])) continue;
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
     if (tappedAt === null) continue;
     if (!Number.isFinite(e.at) || e.at > deadline) continue;
@@ -174,7 +180,7 @@ function pushFor(events: RoomEvent[], beat: number, windowOpen: boolean, unpushe
   for (const e of events) {
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b') || e.seq <= startSeq) continue;
     const p = objectPayload(e.payload);
-    if (!p || p.kind !== 'push' || p.beat !== beat) continue;
+    if (!p || p.kind !== 'push' || p.beat !== beat || !exactKeys(p, ['kind', 'beat'])) continue;
     if (!Number.isFinite(e.at) || e.at > unpushedDeadline) continue;
     return true; // first admissible push by seq wins; later pushes are ignored
   }
@@ -222,7 +228,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const p = objectPayload(e.payload);
     if (p?.kind === 'start') break; // handshake only counts before the start
-    if (p?.kind === 'ready' && Object.keys(p).length === 1) ready[e.seat] = true;
+    if (p?.kind === 'ready' && exactKeys(p, ['kind'])) ready[e.seat] = true;
   }
 
   let origin: number | null = null;
@@ -230,7 +236,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   for (const e of ordered) {
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const p = objectPayload(e.payload);
-    if (!p || p.kind !== 'start') continue;
+    if (!p || p.kind !== 'start' || !exactKeys(p, ['kind'])) continue;
     if (!Number.isFinite(e.at)) continue;
     origin = e.at; // first start by seq wins; a later start cannot move the origin
     startSeq = e.seq;
@@ -400,7 +406,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     ordered.some((e) => {
       if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b') || e.seq <= startSeq) return false;
       const p = objectPayload(e.payload);
-      return Boolean(p && p.kind === 'push' && p.beat === beat + 1);
+      return Boolean(p && p.kind === 'push' && p.beat === beat + 1 && exactKeys(p, ['kind', 'beat']));
     });
   const pushUsedView = pushUsed || armedPush;
   // While a beat is closing its verdict is unsettled, so the streak the
@@ -452,12 +458,11 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
   const p = objectPayload(candidate.payload);
   if (!p) return false;
   const view = projectPulse(events, candidate.seat, candidate.at);
-  const keys = Object.keys(p).length;
-  if (p.kind === 'ready') return keys === 1 && view.phase === 'intro' && !view.ready[candidate.seat];
-  if (p.kind === 'start') return keys === 1 && view.phase === 'intro' && view.needStart && view.bothReady;
+  if (p.kind === 'ready') return exactKeys(p, ['kind']) && view.phase === 'intro' && !view.ready[candidate.seat];
+  if (p.kind === 'start') return exactKeys(p, ['kind']) && view.phase === 'intro' && view.needStart && view.bothReady;
   if (view.phase !== 'run') return false;
   if (p.kind === 'tap') {
-    if (keys !== 3 || typeof p.tappedAt !== 'number') return false;
+    if (!exactKeys(p, ['beat', 'kind', 'tappedAt']) || typeof p.tappedAt !== 'number') return false;
     // The pending beat, or the closing beat whose arrival grace is still
     // running (input advanced at click+tolerance; its late on-beat tap
     // must still land or the grace would be a lie).
@@ -472,7 +477,7 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
       clampTapClaim(p.tappedAt, candidate.at);
   }
   if (p.kind === 'push') {
-    if (keys !== 2 || p.beat !== view.beat + 1 || !view.pushWindow || view.pushUsed) return false;
+    if (!exactKeys(p, ['kind', 'beat']) || p.beat !== view.beat + 1 || !view.pushWindow || view.pushUsed) return false;
     // One push per run, enforced at the store: a second push for the same
     // target beat (either seat, all window long) is refused, not logged.
     // view.pushUsed already reflects an armed push; this is belt and braces
@@ -483,7 +488,7 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
       if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) return false;
       if (start && e.seq <= start.seq) return false;
       const q = objectPayload(e.payload);
-      return Boolean(q && q.kind === 'push' && q.beat === p.beat);
+      return Boolean(q && q.kind === 'push' && q.beat === p.beat && exactKeys(q, ['kind', 'beat']));
     });
     return !dup;
   }

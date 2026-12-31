@@ -280,6 +280,62 @@ export interface ResyncOutcome {
 let resyncInflight: Promise<ResyncOutcome[]> | null = null;
 
 /**
+ * Whose move is it, per the GAME — not per the last envelope.
+ *
+ * Deriving turn as "flip the last mover" is wrong for multi-step actions:
+ * a Signal psychic who has given but whose secret failed still owes the
+ * secret; a Trade player who ranked still owes a pick after the partner
+ * ranks; a reset means either may open. The async games' projections know
+ * (`mine`), so resync asks them, over the full log (one extra pull only
+ * when there is news and the cursor pull was a tail). Realtime/unknown
+ * games fall back to last-mover, skipping non-move envelopes, with a
+ * trailing reset meaning either-of-you. Lazy imports keep the game
+ * projections out of the first-paint bundle.
+ */
+async function projectedTurn(
+  transport: Transport,
+  room: { code: string; seat: 'a' | 'b'; cursor: number; game: string },
+  pull: { game: string; head: number; events: { seat: 'a' | 'b'; type: string }[] },
+  events: { seat: 'a' | 'b'; type: string }[],
+  shrank: boolean,
+): Promise<'a' | 'b' | null> {
+  const other: 'a' | 'b' = room.seat === 'a' ? 'b' : 'a';
+  const game = pull.game || room.game;
+  if (['signal', 'hot-cold', 'trade', 'blind-draw'].includes(game)) {
+    try {
+      const full = shrank || room.cursor === 0
+        ? pull.events
+        : (await transport.pull(room.code, room.seat, 0)).events;
+      const { roomSeed } = await import('./room.ts');
+      let view: { mine: boolean; done: boolean };
+      if (game === 'signal') {
+        const m = await import('./games/signal-room.ts');
+        view = m.project(full as never, room.seat, roomSeed(room.code, 'signal'));
+      } else if (game === 'hot-cold') {
+        const m = await import('./games/hot-cold-room.ts');
+        view = m.project(full as never, room.seat);
+      } else if (game === 'trade') {
+        const m = await import('./games/trade-room.ts');
+        view = m.project(full as never, room.seat, roomSeed(room.code, 'trade'));
+      } else {
+        const m = await import('./games/blind-draw-room.ts');
+        view = m.project(full as never, room.seat, roomSeed(room.code, 'blind-draw'));
+      }
+      return view.done ? null : view.mine ? room.seat : other;
+    } catch {
+      /* projection/pull failed: fall through to the envelope heuristic */
+    }
+  }
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.type === 'reset') return null;
+    if (e.type === 'state' || e.type === 'seat-join') continue;
+    return e.seat === 'a' ? 'b' : 'a';
+  }
+  return null;
+}
+
+/**
  * Pull every room this device knows once, bringing stored turns/presence current.
  *
  * Concurrent calls share one run. This is the single engine behind both `refreshWaitingRooms` (the badge/home
@@ -292,16 +348,18 @@ async function runResync(): Promise<ResyncOutcome[]> {
     try {
       const identity = await getIdentity();
       const transport = getTransport();
-      const outcomes: ResyncOutcome[] = [];
-      for (const room of identity.rooms) {
+      // Rooms pull in PARALLEL: sequential pulls meant one hung store
+      // stalled the whole resync 15s (the per-request timeout) PER ROOM.
+      // Identity writes still serialize through mutateIdentity's queue,
+      // and Promise.all preserves outcome order.
+      const outcomes = await Promise.all(identity.rooms.map(async (room): Promise<ResyncOutcome> => {
         let outcome: ResyncOutcome = { code: room.code, seat: room.seat, ok: false, gone: false, seatLost: false, turn: room.turn };
         let presentedToken: string | undefined;
         try {
           // A seat the store already rejected is not retried every foreground
           // check: it needs a re-seat, and hammering it only re-401s.
           if (seatLostRooms.has(seatTokenKey(room.code, room.seat))) {
-            outcome = { ...outcome, seatLost: true, error: SEAT_LOST_LINE };
-            continue;
+            return { ...outcome, seatLost: true, error: SEAT_LOST_LINE };
           }
           // Seat tokens survive a reload only in the identity store; the transport's token
           // jar is in-memory. Hydrate it before pulling (clientFor does the same) or the
@@ -332,9 +390,8 @@ async function runResync(): Promise<ResyncOutcome[]> {
             // persisted the cursor alone): one tail event names the last mover.
             events = (await transport.pull(room.code, room.seat, pull.head - 1)).events;
           }
-          const lastSeat = events.length ? events[events.length - 1].seat : null;
-          const turn: 'a' | 'b' | null =
-            pull.turn ?? (lastSeat ? (lastSeat === 'a' ? 'b' : 'a') : room.turn);
+          const turn: 'a' | 'b' | null = pull.turn ??
+            (events.length ? await projectedTurn(transport, room, pull, events, shrank) : room.turn);
           const other: 'a' | 'b' = room.seat === 'a' ? 'b' : 'a';
           let partnerLastAt = 0;
           for (const e of events) {
@@ -409,13 +466,12 @@ async function runResync(): Promise<ResyncOutcome[]> {
             }
           } else {
             /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
-            noteNetFailure(false);
+            noteNetFailure(false, 'rooms');
             outcome = { ...outcome, gone: isRoomGoneError(e), error: String((e as Error).message ?? e) };
           }
-        } finally {
-          outcomes.push(outcome); // one unreachable room must not block the rest
         }
-      }
+        return outcome; // one unreachable room must not block the rest
+      }));
       return outcomes;
     } finally {
       resyncInflight = null;

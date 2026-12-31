@@ -136,15 +136,25 @@
     a.href = URL.createObjectURL(blob);
     a.download = 'ember-custom-deck.json';
     a.click();
-    URL.revokeObjectURL(a.href);
+    // Overflow: revoking synchronously after click() can cancel the
+    // download before the browser has read the blob (every other export
+    // surface already delays). Give it the same 2s.
+    const url = a.href;
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
   async function importDeck(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
     if (!f) return;
     try {
+      // Overflow audit: bound the file BEFORE reading/parsing it. A real
+      // deck export is at most 500 capped cards (~1MB pretty-printed);
+      // 4MB is generous headroom, and anything bigger was previously
+      // read and parsed in full before the 500-card cap ever ran.
+      if (f.size > 4_000_000) throw new Error('that file is too large to be a deck export');
       const data = JSON.parse(await f.text());
       const incoming: unknown[] = Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : [];
       if (!incoming.length) throw new Error('no cards in that file');
+      if (incoming.length > 10_000) throw new Error('too many cards in that file');
       // 100-bug #95: filter per entry — one malformed entry used to kill the
       // whole file with a raw JS error, and duplicates WITHIN the file were
       // all kept. Accepted texts join the seen set as we go; each entry is

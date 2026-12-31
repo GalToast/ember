@@ -29,7 +29,7 @@
     "verify:sign:installed": "node scripts/signing-verify.mjs --installed",
     "truth:board": "node scripts/board-roster-truth.mjs --tasks",
     "truth:board:json": "node scripts/board-roster-truth.mjs --json",
-    "lint:art": "node scripts/lint-art.mjs --dir content/art",
+    "lint:art": "node scripts/lint-art.mjs --dir public/deck-faces --max-elements 600 && node scripts/lint-art-spec.mjs",
     "lint:recipes": "node scripts/lint-recipes.mjs",
     "preflight:extreme": "node scripts/preflight-extreme-import.mjs",
     "perf:art": "node scripts/measure-card-art.mjs --headed --runs 3",
@@ -43,13 +43,17 @@
     "counts": "node scripts/count-registry.mjs --write",
     "counts:check": "node scripts/count-registry.mjs --check",
     "coverage": "node scripts/coverage-report.mjs --run",
-    "check:bundle": "node scripts/check-bundle-budget.mjs"
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "seed-art": "node scripts/seed-art.mjs",
+    "lint:copy": "node scripts/lint-copy.mjs"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "playwright": "^1.61.1",
+    "sharp": "^0.35.5",
     "svelte": "^5.16.0",
     "svelte-check": "^4.7.8",
     "typescript": "^5.7.2",
@@ -62,5 +66,8 @@
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/outfit": "^5.3.0",
     "web-push": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

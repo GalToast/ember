@@ -105,6 +105,10 @@ export function createRoom(code = roomCode(), game = 'unknown'): Room {
 
 /** A seat is taken once; the same connection may reclaim its own seat (reconnect). */
 export function join(room: Room, seat: Seat, id: SeatId): Outcome {
+  // An empty sender id is no identity: loopback used to seat '' (the HTTP
+  // store rejects it), after which appendAt's falsy-sender check bricked
+  // the seat and both seats could claim the same empty id.
+  if (typeof id !== 'string' || id.length < 1 || id.length > 64) return { ok: false, reason: 'senderId required (max 64 chars)' };
   const held = room.seats[seat];
   if (held && held !== id) return { ok: false, reason: `seat ${seat} is taken` };
   if (held === id) return { ok: true, room };
@@ -237,7 +241,10 @@ export function viewFor(room: Room, seat: Seat): Room {
         r.payload !== REDACTED &&
         j > i &&
         j > roundBoundary &&
-        (roundOf(r) === null || roundOf(e) === null || roundOf(r) === roundOf(e)),
+        // A reveal with no round opens only no-round (generic) secrets: it
+        // used to wildcard-match and publish EVERY round secret that seat
+        // had logged. Round secrets need a reveal naming their round.
+        roundOf(r) === roundOf(e),
     );
   const log = room.log.map((e, i) => {
     if (e.type === 'secret') {
@@ -331,7 +338,10 @@ export const START: Cursor = 0;
 
 /** Everything after a cursor. This is what an async client asks for when it comes back a day later. */
 export function since(room: Room, cursor: Cursor): RoomEvent[] {
-  return room.log.filter((e) => e.seq >= cursor);
+  // Cursor is an integer position: a fractional cursor (0.5) silently
+  // skipped seq 0 on loopback (the HTTP store 400s it). Floor, never skip.
+  const from = Number.isFinite(cursor) ? Math.max(0, Math.floor(cursor)) : 0;
+  return room.log.filter((e) => e.seq >= from);
 }
 
 /** The cursor a fully caught-up client holds. */

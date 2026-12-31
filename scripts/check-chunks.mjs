@@ -76,10 +76,9 @@ export const BUDGETS = {
   // measured 253,843B index.
   // Ratcheted 2026-12-30 merging card-design/juice/bend/flicker/art-guard/
   // gap211-registry onto fix300: measured 255,839B index.
-  // Ratcheted 2026-12-31 setup grade fix (All Cards first-row vibe, wrapping
-  // blurbs + slider readout, labelled deck matrix with legend): measured
-  // 257,045B index.
-  indexBytesMax: 257_700,
+  // Ratcheted 2026-12-31 setup grade fix: measured 257,045B index.
+  // Ratcheted 2026-12-31 overflow integration, all 8 lanes: measured 263,555B.
+  indexBytesMax: 264_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -139,17 +138,17 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 merging card-design (gilded plate/medallion/
   // cartouche) + juice + bend v2 crease/shadow + flicker composed
   // animations onto fix300: measured 251,863B CSS.
-  // Ratcheted 2026-12-31 setup grade fix (see index note): measured
-  // 254,854B CSS.
-  // Ratcheted 2026-12-31 merging grade-fix lanes (setup/decks +
-  // browse/card + wheel/sheet/misc): measured 257,297B CSS.
+  // Ratcheted 2026-12-31 merging grade-fix lanes: measured 257,297B CSS.
+  // Overflow local-games CSS measured 252,588B on its own base.
   totalCssBytesMax: 258_000,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
   // Budget the whole public payload: measured 5,274,919B on disk after the
   // move (art 2.45MB + deck-faces 1.35MB + screenshots/icons/hero).
-  publicBytesMax: 5_600_000,
+  // Ratcheted 2026-12-31 (overflow): deleted 463,736B unreferenced/duplicate
+  // deck-face files; measured 4,816,487B.
+  publicBytesMax: 4_900_000,
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

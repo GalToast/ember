@@ -1114,6 +1114,10 @@ export interface LifeState {
   carriedIn: Category[];
   /** a chapter that arrives because a resource ran out, not because you picked it */
   forcedNext: 'burnout' | 'broke' | null;
+  /** the CURRENT chapter arrived forced (overflow: nextChapter cleared
+   *  forcedNext on entry, so the decide-phase forced banner could never
+   *  show — the chapter arrived with no explanation on screen) */
+  forcedCurrent?: 'burnout' | 'broke' | null;
   ending: Ending | null;
   /** the line that closes the story */
   epilogue: string | null;
@@ -1158,6 +1162,31 @@ const CAT_LABEL: Record<Category, string> = {
  */
 export type Carry = Partial<Record<Category, number>>;
 
+export const CARRY_CATEGORIES: readonly Category[] = [
+  'money', 'family', 'work', 'home', 'time', 'play', 'health',
+];
+/** A lifetime of splits per category is bounded; imports claiming more are junk. */
+export const CARRY_COUNT_CAP = 10000;
+
+/**
+ * Overflow: the carry table was trusted as parsed. An imported/hand-edited
+ * `{"money":"3"}` string-concatenated in mergeCarry ("3"+1 = "31"), a bogus
+ * category rendered "split on undefined" in carryLine, and null/array
+ * shapes rode through. Only known categories with finite, non-negative
+ * integer counts survive; everything else is dropped, never coerced.
+ */
+export function sanitizeCarry(raw: unknown): Carry {
+  const out: Carry = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const cat of CARRY_CATEGORIES) {
+    const n = (raw as Record<string, unknown>)[cat];
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0) {
+      out[cat] = Math.min(CARRY_COUNT_CAP, Math.floor(n));
+    }
+  }
+  return out;
+}
+
 /** The categories a finished life split on, counted. This is the whole record. */
 export function carryFrom(decisions: Decision[]): Carry {
   const out: Carry = {};
@@ -1170,16 +1199,16 @@ export function carryFrom(decisions: Decision[]): Carry {
 
 /** Add one life's counts to the table. Pure: returns a new table. */
 export function mergeCarry(prev: Carry, next: Carry): Carry {
-  const out: Carry = { ...prev };
-  for (const [cat, n] of Object.entries(next) as Array<[Category, number]>) {
-    out[cat] = (out[cat] ?? 0) + n;
+  const out: Carry = sanitizeCarry(prev);
+  for (const [cat, n] of Object.entries(sanitizeCarry(next)) as Array<[Category, number]>) {
+    out[cat] = Math.min(CARRY_COUNT_CAP, (out[cat] ?? 0) + n);
   }
   return out;
 }
 
 /** The categories that come back harder: split at least this many times across the lives recorded. */
 export function carriedCategories(carry: Carry, min = 2): Category[] {
-  return (Object.entries(carry) as Array<[Category, number]>)
+  return (Object.entries(sanitizeCarry(carry)) as Array<[Category, number]>)
     .filter(([, n]) => n >= min)
     .sort((a, b) => b[1] - a[1])
     .map(([cat]) => cat);
@@ -1458,7 +1487,13 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
 
 export function nextChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'chapter') return state;
-  return { ...state, phase: 'decide', current: eventForState(state, seed), forcedNext: null };
+  return {
+    ...state,
+    phase: 'decide',
+    current: eventForState(state, seed),
+    forcedCurrent: state.forcedNext,
+    forcedNext: null,
+  };
 }
 
 // -----------------------------------------------------------------------------------

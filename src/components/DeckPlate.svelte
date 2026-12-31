@@ -31,6 +31,10 @@
   /* v12 10/10 no-art lab: three authored engraved plates (202/301/594 paths) carry the
      heat progression in the ARTWORK itself, not just a colour wash. Pure (level). */
   const plateTier = $derived(lit <= 4 ? 2 : lit <= 7 ? 6 : 9);
+  /* Custom has no plate of its own: plate-custom-*.svg were byte-identical
+     copies of spark's (111KB shipped twice). Fall back to spark, same as the
+     motif fallback above. */
+  const plateDeck = $derived(deck === 'custom' ? 'spark' : deck);
 </script>
 
 <!-- Dark world for every deck: the plate sits on the same espresso felt as
@@ -39,7 +43,7 @@
   <div class="plate-panel">
     <img
       class="heat-engraving"
-      src="deck-faces/plate-{deck}-h{plateTier}.svg"
+      src="deck-faces/plate-{plateDeck}-h{plateTier}.svg"
       alt=""
       aria-hidden="true"
       loading="eager"

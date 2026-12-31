@@ -324,9 +324,9 @@
   </p>
 
   <div class="canvas-wrap">
-    <canvas bind:this={canvas} class="tower-canvas" aria-label="Gravity tower arena"></canvas>
-    <div class="height-meter" aria-label={'Tower height ' + heightPx + 'px'}>
-      <span>{heightPx}</span><small>high</small>
+    <canvas bind:this={canvas} class="tower-canvas" role="img" aria-label="Gravity tower arena"></canvas>
+    <div class="height-meter" role="img" aria-label={'Tower height ' + heightPx + 'px'}>
+      <span aria-hidden="true">{heightPx}</span><small aria-hidden="true">high</small>
     </div>
   </div>
 

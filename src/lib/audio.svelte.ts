@@ -5,7 +5,10 @@ import { setSharedMuted, loadSharedMuted } from './mute.ts';
  * Ember audio — pure Web Audio synthesis, zero assets, zero deps.
  * All sounds are short, warm, and quiet by design: ambience for a bedroom, not a stadium.
  * The context is created/resumed inside user gestures (unlockAudio) so Android WebView
- * autoplay policy never eats a sound. Reduced-motion users get silent deals by default.
+ * autoplay policy never eats a sound. Reduced-motion users get silent
+ * decorative sounds (deal/whoosh/heartbeat/swell) by default; signal sounds
+ * (timer chime/tick, spice-bomb alert) still play — they carry information,
+ * and mute remains the one switch that silences everything.
  */
 import { noteAudioStateChange } from './audio-health.ts';
 
@@ -21,15 +24,31 @@ export function setMuted(m: boolean) {
   // governs both even when persisting it fails — that failure is reported
   // under its own storage-health key instead of splitting the two surfaces.
   noteStorageWrite(setSharedMuted(m), 'ember.muted');
+  applyMuteToCtx(m);
+}
+/**
+ * (Re)load mute from storage — boot, Privacy import/delete, cross-tab.
+ * Overflow: this used to flip only the flag, so importing a muted state
+ * left a running context unsuspended (and deleting/unmuting left a
+ * suspended one dead until the next gesture). The context follows the flag.
+ */
+export function loadMuted() {
+  const m = loadSharedMuted();
+  muted = m;
+  applyMuteToCtx(m);
+  return muted;
+}
+
+/** Suspend/resume the live context to match the mute flag. */
+function applyMuteToCtx(m: boolean) {
   // B4 follow-through: context suspend/resume are state changes — surface via audioHealth + diagnostics.
   // A closed context can do neither; drop it so the next sound rebuilds one (#96).
   if (ctx && ctx.state === 'closed') ctx = null;
-  else if (m && ctx) ctx.suspend().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
-  else if (!m && ctx) resumeCtx(ctx);
-}
-export function loadMuted() {
-  muted = loadSharedMuted();
-  return muted;
+  else if (m && ctx && ctx.state === 'running') {
+    ctx.suspend()
+      .then(() => noteAudioStateChange(true))
+      .catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+  } else if (!m && ctx) resumeCtx(ctx);
 }
 
 /** Resume a suspended/interrupted context; rejections are noted, never uncaught (#96). */
@@ -37,7 +56,9 @@ function resumeCtx(c: AudioContext) {
   // 'interrupted' is iOS Safari's state; not in TS's AudioContextState union.
   if (c.state !== 'suspended' && (c.state as string) !== 'interrupted') return;
   try {
-    c.resume().catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
+    c.resume()
+      .then(() => noteAudioStateChange(true))
+      .catch(() => { noteAudioStateChange(false); noteFailure('audio'); });
   } catch { noteAudioStateChange(false); noteFailure('audio'); }
 }
 
@@ -108,8 +129,17 @@ function tone(c: AudioContext, freq: number, dur: number, gainV: number, when = 
   o.stop(t + dur + 0.05);
 }
 
-function play(fn: (c: AudioContext) => void) {
+/** Overflow: reduced-motion was documented as silent but never checked. */
+function reducedMotion(): boolean {
+  try {
+    return typeof matchMedia !== 'undefined'
+      && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch { return false; }
+}
+
+function play(fn: (c: AudioContext) => void, decorative = false) {
   if (muted) return;
+  if (decorative && reducedMotion()) return;
   const c = ac();
   // Still suspended/interrupted (resume kicked off in ac()): drop this sound
   // rather than schedule it into a frozen clock, where every queued sound
@@ -122,7 +152,23 @@ function play(fn: (c: AudioContext) => void) {
 export function deal() { play((c) => {
     noiseBurst(c, 0.30, 520, 0.7, 0.045, 0, 1500);
     tone(c, 320, 0.24, 0.045, 0.12, 'sine', 430);
-  });
+  }, true);
+}
+
+/**
+ * Overflow: deal sound replayed on remount. Card's sounded-for guard was
+ * component-local, so returning from a game/gate/pause remount of the SAME
+ * card re-dealt audibly (and re-buzzed). The last-sounded key lives here,
+ * module-level: same card remounted = silent; a genuinely new card (or the
+ * same card dealt again after another) sounds. Returns whether it sounded
+ * so the caller fires haptics only on a real deal.
+ */
+let lastDealKey = '';
+export function dealOnce(key: string, bombCard = false): boolean {
+  if (!key || key === lastDealKey) return false;
+  lastDealKey = key;
+  if (bombCard) { bomb(); heartbeat(0.85); } else deal();
+  return true;
 }
 
 /** spice bomb: a low thrum + rising heat. Noticeable, not alarming. */
@@ -153,7 +199,7 @@ export function swell() { play((c) => {
     const notes: [number, number][] = [[174.6, 0], [220, 0.1], [261.6, 0.2], [349.2, 0.3], [440, 0.45]];
     for (const [f, w] of notes) tone(c, f, 1.6, 0.055, w, 'sine');
     noiseBurst(c, 1.2, 1400, 0.4, 0.012, 0.2); // shimmer
-  });
+  }, true);
 }
 
 /** card whoosh: air swept by the fling. Direction flips the sweep; velocity
@@ -163,7 +209,7 @@ export function whoosh(dir: 'right' | 'left' = 'right', velocity = 0.6) { play((
     const dur = 0.34 - Math.min(0.14, v * 0.05);
     const [from, to] = dir === 'right' ? [420, 2100] : [2100, 420];
     noiseBurst(c, dur, from, 0.65, 0.035 + v * 0.022, 0, to);
-  });
+  }, true);
 }
 
 /** heartbeat: lub-dub, felt more than heard. intensity 0..1 (heat / urgency). */
@@ -171,5 +217,5 @@ export function heartbeat(intensity = 0.6) { play((c) => {
     const g = 0.05 + Math.min(1, intensity) * 0.09;
     tone(c, 62, 0.16, g, 0, 'sine', 40);
     tone(c, 54, 0.13, g * 0.72, 0.19, 'sine', 38);
-  });
+  }, true);
 }

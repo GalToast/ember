@@ -222,7 +222,7 @@ const ok = (name, cond, detail = '') => { if (cond) { pass++; console.log('ok   
   let merged = null, threw = false;
   try { merged = mergeRecord(corrupt, { ...initRun(), divergences: ['money:1'] }); } catch { threw = true; }
   ok('#60 mergeRecord survives a corrupt record', !threw && merged !== null);
-  ok('#60 counts are sanitized and clamped', merged.record['money:0'] === undefined && merged.record['family:1'] === 999 && merged.record['play:0'] === 2 && merged.record['money:1'] === 1, JSON.stringify(merged.record));
+  ok('#60 counts are sanitized, capped and decayed (overflow)', merged.record['money:0'] === undefined && merged.record['family:1'] === 3 && merged.record['play:0'] === 1 && merged.record['money:1'] === 1, JSON.stringify(merged.record));
   ok('#60 anchorsFromRecord survives garbage', JSON.stringify(anchorsFromRecord(corrupt)) === JSON.stringify(['family', 'play']));
   ok('#60 sanitizeRecord rejects non-objects', JSON.stringify(sanitizeRecord(null)) === '{}' && JSON.stringify(sanitizeRecord([1, 2])) === '{}');
 }

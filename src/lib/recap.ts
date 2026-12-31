@@ -84,7 +84,7 @@ export interface KeptChip {
  * newest `cap`. A card that cannot be resolved is dropped rather than shown
  * as a raw id (ids are engine names, not something a couple should read).
  */
-export function keptRow(seen: string[], labelOf: (id: string) => string | null, cap = 8): KeptChip[] {
+export function keptRow(seen: string[], labelOf: (id: string) => string | null, cap = 8, keeperId?: string | null): KeptChip[] {
   const out: KeptChip[] = [];
   const dedupe = new Set<string>();
   for (const id of seen) {
@@ -93,7 +93,15 @@ export function keptRow(seen: string[], labelOf: (id: string) => string | null, 
     const label = labelOf(id);
     if (label) out.push({ id, label });
   }
-  return out.slice(-cap);
+  const row = out.slice(-cap);
+  // Overflow: a keeper picked early fell out of the newest-8 row, so the
+  // finale's keeper line (looked up in this row) silently vanished on any
+  // night longer than 8 cards. The keeper always keeps its chip.
+  if (keeperId && !row.some((k) => k.id === keeperId)) {
+    const keeper = out.find((k) => k.id === keeperId);
+    if (keeper) return [...row.slice(1), keeper];
+  }
+  return row;
 }
 
 /**

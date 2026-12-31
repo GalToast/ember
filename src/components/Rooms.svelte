@@ -49,7 +49,7 @@
       try {
         return localStorage.getItem(k);
       } catch {
-        noteStorageWrite(false);
+        noteStorageWrite(false, k);
         // benign read: private mode — treated as absent, app still works
         return null;
       }
@@ -57,10 +57,10 @@
     set: (k, v) => {
       try {
         localStorage.setItem(k, v);
-        noteStorageWrite(true);
+        noteStorageWrite(true, k);
       } catch {
         /* private mode: the list is empty, the app still works — but say so */
-        noteStorageWrite(false);
+        noteStorageWrite(false, k);
       }
     },
   };
@@ -504,8 +504,24 @@
     }
   };
 
+  // Overflow UI: leaving was one tap on a bare ✕ beside Share — a mis-tap
+  // silently dropped the seat. Arm first (same pattern as Delete), with
+  // the safe choice focused.
+  let confirmingLeave = $state('');
+  async function armLeave(code: string) {
+    confirmingLeave = code;
+    await tick();
+    document.querySelector<HTMLButtonElement>(`[data-testid="room-leave-cancel-${code}"]`)?.focus();
+  }
+  async function cancelLeave(code: string) {
+    confirmingLeave = '';
+    await tick();
+    document.querySelector<HTMLButtonElement>(`[data-testid="room-leave-${code}"]`)?.focus();
+  }
   const forget = async (code: string) => {
+    confirmingLeave = '';
     identity = await forgetRoomEverywhere(identity, code);
+    opsNotice = `Room ${code} left on this phone. The room itself still exists for your partner.`;
   };
 
   // ---- per-room management (#37): export + delete against the real server ----
@@ -634,7 +650,14 @@
               <span class="presence" data-testid="room-presence-{s.code}">{presenceLine(s)}</span>
             </button>
             <button class="room-share" type="button" aria-label={`Share room ${s.code}`} data-testid="room-share-{s.code}" onclick={() => share(s.code)}>↗</button>
-            <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => forget(s.code)}>✕</button>
+            {#if confirmingLeave === s.code}
+              <span class="leave-confirm" role="group" aria-label={`Leave room ${s.code}?`}>
+                <button class="ops-btn" type="button" data-testid="room-leave-cancel-{s.code}" onclick={() => cancelLeave(s.code)}>Stay</button>
+                <button class="ops-btn danger" type="button" data-testid="room-leave-confirm-{s.code}" onclick={() => forget(s.code)}>Leave</button>
+              </span>
+            {:else}
+              <button class="room-x" type="button" aria-label={`Leave room ${s.code}`} data-testid="room-leave-{s.code}" onclick={() => armLeave(s.code)}>✕</button>
+            {/if}
           </div>
           <div class="room-ops" data-testid="room-ops-{s.code}">
             {#if isLoopback()}
@@ -685,6 +708,7 @@
         value={joining}
         data-testid="rooms-code"
         oninput={(e) => (joining = (e.currentTarget as HTMLInputElement).value)}
+        onkeydown={(e) => { if (e.key === 'Enter' && trimmed.length === 4 && !working) { e.preventDefault(); void join(); } }}
       />
     </label>
     <button class="primary" type="button" disabled={trimmed.length !== 4 || working} data-testid="rooms-join" onclick={join}>

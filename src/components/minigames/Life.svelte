@@ -18,6 +18,7 @@
     carryFrom,
     mergeCarry,
     carryLine,
+    sanitizeCarry,
     type LifePlayer,
     type LifeState,
   } from '../../lib/minigames/life';
@@ -32,7 +33,10 @@
   const loadCarry = () => {
     try {
       const raw = localStorage.getItem(CARRY_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+      // Imported/hand-edited tables are untrusted: sanitizeCarry drops
+      // bogus categories and non-numeric counts (string concat / "split
+      // on undefined") instead of trusting the parse.
+      return raw ? sanitizeCarry(JSON.parse(raw)) : {};
     } catch {
       // benign read: private mode/corrupt — fresh carry, no state change
       return {};
@@ -43,11 +47,19 @@
     carry = {};
     try {
       localStorage.removeItem(CARRY_KEY);
-      noteStorageWrite(true);
+      noteStorageWrite(true, CARRY_KEY);
     } catch {
       /* a failed removal resurrects cleared carry next session — storage health */
-      noteStorageWrite(false);
+      noteStorageWrite(false, CARRY_KEY);
     }
+    // Clearing must change THIS life, not just the next reload (overflow):
+    // the life on screen was already dealt against the carry — carried
+    // categories weighted in, objectives dealt against that deck. Re-deal
+    // the same seed with no carry and restart the objective veils, since
+    // the objectives themselves may change.
+    life = beginLife(seed, {});
+    veil = 'a';
+    choiceVeil = false;
   };
 
   type Veil = 'a' | 'b' | 'open';
@@ -67,9 +79,9 @@
     carry = next;
     try {
       localStorage.setItem(CARRY_KEY, JSON.stringify(next));
-      noteStorageWrite(true);
+      noteStorageWrite(true, CARRY_KEY);
     } catch {
-      noteStorageWrite(false);
+      noteStorageWrite(false, CARRY_KEY);
     }
     oncomplete?.();
     onrecord?.({ chapters: profileOf(life).chapters, ...splitCounts });
@@ -181,7 +193,7 @@
     <div class="decide">
     <p class="chapter-eye">{life.chapter + 1} of 14</p>
     <p class="event" data-testid="life-event">{life.current.text}</p>
-    {#if life.forcedNext}
+    {#if life.forcedCurrent}
       <p class="forced" data-testid="life-forced">This chapter was not a choice — you ran out.</p>
     {/if}
 

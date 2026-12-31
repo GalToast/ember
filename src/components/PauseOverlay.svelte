@@ -50,7 +50,7 @@
            are the one scarce thing. -->
       <p class="dim stats" data-testid="pause-stats">{recapLine.cards} card{recapLine.cards === 1 ? '' : 's'} played · {recapLine.tokens.a + recapLine.tokens.b} request{recapLine.tokens.a + recapLine.tokens.b === 1 ? '' : 's'} left</p>
       {#if recapKept.length}
-        <div class="kept-row" data-testid="pause-kept" aria-label="cards tonight">
+        <div class="kept-row" data-testid="pause-kept" role="group" aria-label="cards tonight">
           {#each recapKept as k (k.id)}
             <button
               type="button"

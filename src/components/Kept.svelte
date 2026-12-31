@@ -210,7 +210,7 @@
                 <span class="reframe">The night it fell and you rebuilt</span>
               {/if}
               {#if entry.fallPile.length}
-                <span class="scars" aria-label="fallen blocks">
+                <span class="scars" role="img" aria-label="{entry.fallPile.length} fallen block{entry.fallPile.length === 1 ? '' : 's'}">
                   {#each entry.fallPile as b, i (b.id + '-' + i)}
                     <span class="scar {shelfHeatClass(b.heat)}" title={b.id}></span>
                   {/each}

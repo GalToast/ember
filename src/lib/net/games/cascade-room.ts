@@ -128,6 +128,11 @@ export const TAP_CLAIM_FWD_MS = 100;
 const objectPayload = (p: unknown): Record<string, unknown> | null =>
   p && typeof p === 'object' ? (p as Record<string, unknown>) : null;
 
+/** Exact key set — counts alone let a junk field replace a real one
+ *  (a reveal with {junk} instead of {seat} passed the length check). */
+const exactKeys = (p: Record<string, unknown>, keys: string[]) =>
+  Object.keys(p).length === keys.length && keys.every((k) => k in p);
+
 const roundOf = (e: TimedEvent): number | null => {
   const p = objectPayload(e.payload);
   if (!p) return null;
@@ -167,7 +172,7 @@ function openFor(events: TimedEvent[], round: number): TimedEvent | null {
   for (const e of events) {
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const p = objectPayload(e.payload);
-    if (!p || p.kind !== 'open' || p.round !== round || Object.keys(p).length !== 2 || !Number.isFinite(e.at)) continue;
+    if (!p || p.kind !== 'open' || p.round !== round || !exactKeys(p, ['round', 'kind']) || !Number.isFinite(e.at)) continue;
     return e; // first open by seq wins; taps cannot start a round
   }
   return null;
@@ -187,8 +192,12 @@ function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number,
     }
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'tap' || p.round !== round) continue;
-    // Exact shapes (fix300 #86): junk fields never enter via projection.
-    if (Object.keys(p).length !== (e.type === 'reveal' ? 5 : 4)) continue;
+    // Exact shapes (fix300 #86 + overflow): junk fields never enter via
+    // projection, and a reveal must name its seat — the seat in the
+    // payload is bound to the event seat, not free-floating.
+    if (e.type === 'reveal'
+      ? !exactKeys(p, ['seat', 'round', 'kind', 'choice', 'tappedAt']) || p.seat !== seat
+      : !exactKeys(p, ['round', 'kind', 'choice', 'tappedAt'])) continue;
     if (p.choice !== 0 && p.choice !== 1) continue;
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
     if (tappedAt === null) continue;
@@ -224,7 +233,7 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const p = objectPayload(e.payload);
     if (p?.kind === 'open') break;
-    if (p?.kind === 'ready' && Object.keys(p).length === 1) ready[e.seat] = true;
+    if (p?.kind === 'ready' && exactKeys(p, ['kind'])) ready[e.seat] = true;
   }
 
   let chain = 0;
@@ -443,12 +452,12 @@ export function validateCascadeEvent(events: RoomEvent[], candidate: RoomEvent, 
   if (!p) return false;
   const view = projectCascade(events, candidate.seat, candidate.at, seed);
   if (p.kind === 'ready') {
-    return candidate.type === 'move' && Object.keys(p).length === 1 &&
+    return candidate.type === 'move' && exactKeys(p, ['kind']) &&
       view.phase === 'open' && view.round === 0 && !view.ready[candidate.seat];
   }
   if (typeof p.round !== 'number' || !Number.isInteger(p.round) || p.round < 0) return false;
   if (p.kind === 'open') {
-    return candidate.type === 'move' && Object.keys(p).length === 2 && view.phase === 'open' && view.needOpen &&
+    return candidate.type === 'move' && exactKeys(p, ['round', 'kind']) && view.phase === 'open' && view.needOpen &&
       view.round === p.round && (p.round > 0 || view.bothReady);
   }
   if (p.kind !== 'tap' || view.phase !== 'run' || view.round !== p.round) return false;
@@ -457,12 +466,15 @@ export function validateCascadeEvent(events: RoomEvent[], candidate: RoomEvent, 
   const open = openFor(ordered, p.round);
   if (!open) return false;
   if (candidate.type === 'secret') {
+    // Exact shape: junk fields are log bloat the partner must replay.
+    if (Object.keys(p).length !== 4) return false;
     if (view.myTap !== null) return false;
     const withCandidate = orderedEvents([...events, candidate]);
     const tap = tapFor(withCandidate, p.round, candidate.seat, view.origin, view.deadline, open.seq);
     return tap !== null && tap.choice === p.choice && tap.tappedAt === p.tappedAt && !tap.revealed;
   }
   if (candidate.type === 'reveal') {
+    if (Object.keys(p).length !== 5) return false;
     if (p.seat !== candidate.seat) return false;
     const mine = tapFor(ordered, p.round, candidate.seat, view.origin, view.deadline, open.seq);
     if (!mine || mine.revealed || mine.choice !== p.choice || mine.tappedAt !== p.tappedAt) return false;

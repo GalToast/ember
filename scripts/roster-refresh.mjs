@@ -16,6 +16,7 @@
  */
 import { readFileSync, writeFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const DEFAULT_ROSTER = 'C:/Users/HP/Desktop/Temp while my comp is at the shop/harness/servers/external-subagents/model-roster.json';
 const rosterPath = process.env.ROSTER_PATH || DEFAULT_ROSTER;
@@ -55,9 +56,7 @@ function atomicWrite(p, content) {
   renameSync(tmp, p);
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const argv = process.argv.slice(2);

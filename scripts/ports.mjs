@@ -14,10 +14,27 @@
 // tests/ports-discipline.test.mjs fails on any env-BASE fallback port that is
 // neither PREVIEW_PORT nor a registered isolation port below.
 
-export const PREVIEW_PORT = Number(process.env.PREVIEW_PORT ?? 4173);
-export const STORE_PORT = Number(process.env.ROOM_PORT ?? 8891);
-export const GATED_PORT = Number(process.env.EMBER_JOURNEY_PORT || 4179);
-export const SHOOT_PORT = Number(process.env.EMBER_JOURNEY_PORT || 4180);
+function port(name, value, dflt) {
+  const n = Number(value ?? dflt);
+  if (!Number.isInteger(n) || n < 1 || n > 65535) {
+    throw new Error(`ports.mjs: ${name}=${JSON.stringify(value)} is not a port in 1..65535`);
+  }
+  return n;
+}
+export const PREVIEW_PORT = port('PREVIEW_PORT', process.env.PREVIEW_PORT, 4173);
+export const STORE_PORT = port('ROOM_PORT', process.env.ROOM_PORT, 8891);
+// Gated and shoot once shared EMBER_JOURNEY_PORT, so setting it made the two
+// "private" previews collide on one port and grade each other's build.
+export const GATED_PORT = port('EMBER_GATED_PORT', process.env.EMBER_GATED_PORT ?? process.env.EMBER_JOURNEY_PORT, 4179);
+export const SHOOT_PORT = port('EMBER_SHOOT_PORT', process.env.EMBER_SHOOT_PORT, 4180);
+{
+  const canonical = { PREVIEW_PORT, STORE_PORT, GATED_PORT, SHOOT_PORT };
+  const seen = new Map();
+  for (const [name, p] of Object.entries(canonical)) {
+    if (seen.has(p)) throw new Error(`ports.mjs: ${name} and ${seen.get(p)} both resolve to :${p} — canonical ports must be distinct`);
+    seen.set(p, name);
+  }
+}
 
 /** suite file -> its isolation preview port (measured 2026-12-16). */
 export const ISOLATION_PORTS = {

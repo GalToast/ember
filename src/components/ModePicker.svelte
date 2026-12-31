@@ -51,7 +51,15 @@
     setMode: (m: Mode) => void;
   } = $props();
   let strip = $state<HTMLElement | null>(null);
-  function scrollModes() { strip?.scrollBy({ left: Math.round(strip.clientWidth * 0.8), behavior: 'smooth' }); }
+  const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function scrollModes() { if (strip) strip.scrollBy({ left: Math.round(strip.clientWidth * 0.8), behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+  // Overflow UI: a returning user's selected vibe (e.g. Extreme/Mindfuck)
+  // sat off-strip with no cue it was chosen. Bring it into view on mount,
+  // instantly (never a smooth glide, reduced-motion or not).
+  $effect(() => {
+    const el = strip?.querySelector<HTMLElement>('.mode.on');
+    if (el && strip) strip.scrollLeft = Math.max(0, el.offsetLeft - 2);
+  });
 </script>
 
 <section class="picker" data-testid="modes">

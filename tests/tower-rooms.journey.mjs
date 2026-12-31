@@ -149,6 +149,7 @@ check('A: sees B move — your move again', aAgain.includes('Your move'), aAgain
 await A.page.getByRole('button', { name: /^Close$/ }).click().catch(() => {});
 await A.page.locator('[data-testid^="room-leave-"]').first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
 await A.page.locator(`[data-testid^="room-leave-"]`).first().click().catch(() => {});
+await A.page.locator(`[data-testid^="room-leave-confirm-"]`).first().click().catch(() => {});
 
 await browser.close();
 console.log(fail ? `\nTOWER ROOMS JOURNEY FAIL (${fail})` : '\nTOWER ROOMS JOURNEY PASS');

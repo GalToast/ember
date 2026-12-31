@@ -282,7 +282,7 @@
   </div>
 
   {#if tower.fallen.length && tower.phase === 'fallen'}
-    <div class="fall-pile" aria-label="Fallen blocks">
+    <div class="fall-pile" role="img" aria-label="Fallen blocks">
       <span>Fall pile:</span>
       {#each tower.fallen as b, i (b.id + '-' + i)}
         <span class="chip {heatClass(b.heat)}" title={faceForId(b.id)}>

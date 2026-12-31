@@ -104,7 +104,17 @@
     // are not on this table is re-dealt.
     const dealt = view.round.promptSet.map((p) => p.id);
     const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
-    if (!order.length || orderRound !== view.roundIndex || orderResetSeq !== resetSeq
+    // A committed ranking is in the projection (myRanking): on reload the
+    // draft used to fall back to the DEALT order, so the pick list and its
+    // worth labels described an order nobody ranked. Restore mine.
+    const mine = view.round.myRanking;
+    const restored = mine.length === dealt.length && mine.every((id) => dealt.includes(id)) ? mine : null;
+    if (restored && (orderRound !== view.roundIndex || orderResetSeq !== resetSeq
+        || order.some((id, i) => id !== restored[i]))) {
+      order = restored.slice();
+      orderRound = view.roundIndex;
+      orderResetSeq = resetSeq;
+    } else if (!order.length || orderRound !== view.roundIndex || orderResetSeq !== resetSeq
         || order.length !== dealt.length || order.some((id) => !dealt.includes(id))) {
       order = dealt;
       orderRound = view.roundIndex;
@@ -254,8 +264,8 @@
           <span class="rtext">{textFor(id)}</span>
           <span class="rworth">{i === 0 ? 'top' : `+${worth(id)}`}</span>
           <span class="rmoves">
-            <button type="button" data-testid="trade-room-up-{id}" aria-label="move up" disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
-            <button type="button" data-testid="trade-room-down-{id}" aria-label="move down" disabled={i === order.length - 1} onclick={() => move(i, 1)}>↓</button>
+            <button type="button" class:mv-off={i === 0} data-testid="trade-room-up-{id}" aria-label={`Move up: ${textFor(id)} (rank ${i + 1} of ${order.length})`} aria-disabled={i === 0} onclick={() => move(i, -1)}>↑</button>
+            <button type="button" class:mv-off={i === order.length - 1} data-testid="trade-room-down-{id}" aria-label={`Move down: ${textFor(id)} (rank ${i + 1} of ${order.length})`} aria-disabled={i === order.length - 1} onclick={() => move(i, 1)}>↓</button>
           </span>
         </li>
       {/each}
@@ -343,7 +353,7 @@
   .rworth { font-size: 11px; color: var(--ink-dim); }
   .rmoves { display: flex; gap: 4px; }
   .rmoves button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-  .rmoves button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .rmoves button:disabled, .rmoves button.mv-off { opacity: 0.3; cursor: not-allowed; }
   .pickbtn { width: 100%; min-height: 52px; text-align: left; padding: 0 14px; border-radius: 12px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
   .outcome { margin: 4px 0 0; text-align: center; font-size: 17px; }
   .worth { margin: 0; text-align: center; font-size: 13px; color: var(--gold); }

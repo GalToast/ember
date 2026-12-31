@@ -232,8 +232,12 @@ async function loadAll() {
   // Tombstones first: a marker means the couple deleted this room. Drop any
   // room file a crash left behind and keep the code dead; markers older than
   // the room TTL are swept (the room file is long gone by then).
+  // Crash litter: persist() tmp files are never live at boot.
+  for (const f of entries.filter((f) => f.endsWith('.tmp'))) {
+    await unlink(join(STORE, f)).catch(() => {});
+  }
   for (const f of entries.filter((f) => f.endsWith('.deleted'))) {
-    const code = f.slice(0, -'.deleted'.length);
+    const code = f.slice(0, -'.deleted'.length).toUpperCase();
     const mtimeMs = (await stat(join(STORE, f)).catch(() => null))?.mtimeMs || now;
     if (now - mtimeMs > TTL_MS) {
       await unlink(join(STORE, f)).catch(() => {});
@@ -241,11 +245,22 @@ async function loadAll() {
     }
     tombstones.set(code, mtimeMs);
     await unlink(fileFor(code)).catch(() => {});
+    await unlink(join(STORE, `${code.toLowerCase()}.json`)).catch(() => {});
   }
   let sweptExpired = 0;
-  for (const f of files) {
+  for (const f of files.sort()) {
+    let room;
     try {
-      const room = JSON.parse(await readFile(join(STORE, f), 'utf8'));
+      const raw = await readFile(join(STORE, f), 'utf8').catch(() => null);
+      if (raw === null) continue; // transient read failure: leave the file
+      try {
+        room = JSON.parse(raw);
+      } catch {
+        // Corrupt JSON escaped cleanup forever (the catch below only
+        // skipped it): it occupied the code on disk across every boot.
+        await unlink(join(STORE, f)).catch(() => {});
+        continue;
+      }
       // A room file is only a room if it is named for its own code and has the
       // core shape. A backup copy (`ABCD-copy.json`, or a second file whose
       // JSON says ABCD) used to resurrect a tombstoned room on boot, and a
@@ -253,16 +268,27 @@ async function loadAll() {
       // join and 401'd on delete forever — undeletable. Tombstoned or
       // malformed files are removed so the code is honestly free/dead.
       const fileCode = f.slice(0, -'.json'.length);
+      // Codes are uppercase on the wire (the handler uppercases), so a
+      // lowercase file/code loaded under 'abcd' was unreachable forever.
+      // Normalize to the canonical code instead of dropping the room.
+      const canonical = fileCode.toUpperCase();
+      const logOk = Array.isArray(room?.log) && room.log.every((e, i) =>
+        e && typeof e === 'object' && e.seq === i &&
+        (e.seat === 'a' || e.seat === 'b') && typeof e.type === 'string' &&
+        Number.isFinite(e.at));
       const shapeOk =
         room && typeof room === 'object' && !Array.isArray(room) &&
-        room.code === fileCode &&
+        typeof room.code === 'string' && room.code.toUpperCase() === canonical &&
+        /^[A-Z0-9]{4,12}$/.test(canonical) &&
         typeof room.game === 'string' &&
         room.seats && typeof room.seats === 'object' && !Array.isArray(room.seats) &&
-        Array.isArray(room.log);
-      if (!shapeOk || tombstones.has(room.code)) {
+        logOk;
+      if (!shapeOk || tombstones.has(canonical) || rooms.has(canonical)) {
         await unlink(join(STORE, f)).catch(() => {});
         continue;
       }
+      const wasLowercase = f !== `${canonical}.json` || room.code !== canonical;
+      room.code = canonical;
       // Normalize optional fields a hand-edited/older file may lack, and drop
       // seat values that are not sender ids.
       room.version = Number.isFinite(room.version) ? room.version : room.log.length;
@@ -309,6 +335,12 @@ async function loadAll() {
       }
       rooms.set(room.code, room);
       roomActivity.set(room.code, staleSince || now);
+      if (wasLowercase) {
+        // Rewrite under the canonical name, then drop the lowercase file
+        // (persist first: a crash between must not lose the room).
+        await persist(room).catch(() => {});
+        if (f !== `${canonical}.json`) await unlink(join(STORE, f)).catch(() => {});
+      }
     } catch {
       /* a corrupt file must not stop the store booting */
     }

@@ -90,19 +90,48 @@ export const STACK_MISMATCH_COST = 1;
 // phone is the honest input, and act 3 at +/-60 ms was brutal for real pairs
 // while a solo tapper never felt it. Both-in is now required, so the window
 // can afford to be human.
+//
+// DIFFICULTY CLIFF (overflow): interval and tolerance used to jump whole
+// steps at each act boundary (750->577ms spacing, 150->115 tolerance in
+// one beat). Both now RAMP linearly across each act, end of one act
+// meeting start of the next (840->660->494->444 spacing, 175->125->105->65
+// tolerance); intervalMs/toleranceMs remain the act AVERAGES, so beat
+// counts, act boundaries and the last target of each act are unchanged.
 export const STACK_ACTS = [
-  { startMs: 0, endMs: 30_000, intervalMs: 750, toleranceMs: 150, penalty: 1 },
-  { startMs: 30_000, endMs: 60_000, intervalMs: 577, toleranceMs: 115, penalty: 2 },
-  { startMs: 60_000, endMs: 90_000, intervalMs: 469, toleranceMs: 85, penalty: 3 },
+  { startMs: 0, endMs: 30_000, intervalMs: 750, toleranceMs: 150, penalty: 1, intervalStartMs: 840, intervalEndMs: 660, toleranceStartMs: 175, toleranceEndMs: 125 },
+  { startMs: 30_000, endMs: 60_000, intervalMs: 577, toleranceMs: 115, penalty: 2, intervalStartMs: 660, intervalEndMs: 494, toleranceStartMs: 125, toleranceEndMs: 105 },
+  { startMs: 60_000, endMs: 90_000, intervalMs: 469, toleranceMs: 85, penalty: 3, intervalStartMs: 494, intervalEndMs: 444, toleranceStartMs: 105, toleranceEndMs: 65 },
 ] as const;
 
 /** Number of beats whose target is strictly before the act end: 39 / 51 / 63. */
 export const BEAT_COUNTS = [39, 51, 63] as const;
 
-/** Target time (ms since run start) of beat `beatIndex` in act `actIndex`. */
+const rampAt = (start: number, end: number, actIndex: number, beatIndex: number): number => {
+  const count = BEAT_COUNTS[actIndex] ?? 1;
+  const f = count <= 1 ? 0 : Math.max(0, Math.min(1, beatIndex / (count - 1)));
+  return start + (end - start) * f;
+};
+
+/** Spacing before beat `beatIndex` of an act — ramps within the act (see STACK_ACTS). */
+export function stackIntervalMs(actIndex: number, beatIndex: number): number {
+  const act = STACK_ACTS[actIndex];
+  return rampAt(act.intervalStartMs, act.intervalEndMs, actIndex, beatIndex);
+}
+
+/** Hit window of beat `beatIndex` of an act — ramps within the act. */
+export function stackToleranceMs(actIndex: number, beatIndex: number): number {
+  const act = STACK_ACTS[actIndex];
+  return rampAt(act.toleranceStartMs, act.toleranceEndMs, actIndex, beatIndex);
+}
+
+/** Target time (ms since run start) of beat `beatIndex` in act `actIndex`:
+ *  the cumulative ramped spacings. The last beat of each act lands where
+ *  the flat interval put it (the ramp averages to intervalMs). */
 export function stackBeatTarget(actIndex: number, beatIndex: number): number {
   const act = STACK_ACTS[actIndex];
-  return act.startMs + (beatIndex + 1) * act.intervalMs;
+  let t = act.startMs;
+  for (let i = 0; i <= beatIndex; i++) t += stackIntervalMs(actIndex, i);
+  return t;
 }
 
 export function initStack(_seed = 0): StackState {
@@ -181,7 +210,7 @@ export function chooseStake(state: StackState, seat: Seat, stake: Stake): StackS
 function resolveCurrentBeat(state: StackState): StackState {
   const act = STACK_ACTS[state.actIndex];
   const m = state.multiplier;
-  const tol = act.toleranceMs;
+  const tol = stackToleranceMs(state.actIndex, state.beatIndex);
   const aIn = state.taps.a !== null && Math.abs(state.taps.a) <= tol;
   const bIn = state.taps.b !== null && Math.abs(state.taps.b) <= tol;
   const together = aIn && bIn;
@@ -214,10 +243,27 @@ function resolveCurrentBeat(state: StackState): StackState {
 export function tap(state: StackState, seat: Seat, atMs: number): StackState {
   if (state.phase !== 'run' || state.outcome !== 'running') return state;
   if (state.taps[seat] !== null) return state;
+  if (!Number.isFinite(atMs)) return state;
   const target = stackBeatTarget(state.actIndex, state.beatIndex);
+  const tol = stackToleranceMs(state.actIndex, state.beatIndex);
+  // EARLY DOUBLE-TAP BURN (overflow): a tap far before its beat used to be
+  // recorded as a huge miss, and the partner's matching early tap resolved
+  // the beat on the spot — five double-taps at t=0 burned five beats and
+  // 5 tower before the first click. A tap only belongs to this beat once
+  // the previous beat's window has closed (target - spacing + tolerance);
+  // earlier than that it is not this beat's tap at all. A tap after the
+  // window closed is the tick's to resolve, not a late lock-in.
+  const windowOpens = target - stackIntervalMs(state.actIndex, state.beatIndex) + tol;
+  if (atMs < windowOpens || atMs > target + tol) return state;
   const offset = atMs - target;
   const next: StackState = { ...state, taps: { ...state.taps, [seat]: offset } };
-  if (next.taps.a !== null && next.taps.b !== null) return resolveCurrentBeat(next);
+  // Both in resolves now ONLY when both landed: a beat somebody missed
+  // resolves when its window closes (tick), so an early pair of misses
+  // cannot fast-forward the run beat by beat.
+  if (next.taps.a !== null && next.taps.b !== null
+      && Math.abs(next.taps.a) <= tol && Math.abs(next.taps.b) <= tol) {
+    return resolveCurrentBeat(next);
+  }
   return next;
 }
 
@@ -247,9 +293,9 @@ export function tick(state: StackState, dtMs: number): StackState {
 
     if (beatIndex < count) {
       const target = stackBeatTarget(actIndex, beatIndex);
-      if (t < target + act.toleranceMs) break; // clock has not closed this beat yet
+      const tol = stackToleranceMs(actIndex, beatIndex);
+      if (t < target + tol) break; // clock has not closed this beat yet
 
-      const tol = act.toleranceMs;
       const aIn = taps.a !== null && Math.abs(taps.a) <= tol;
       const bIn = taps.b !== null && Math.abs(taps.b) <= tol;
       const together = aIn && bIn;

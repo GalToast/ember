@@ -10,8 +10,8 @@
     BEAT_COUNTS,
     STACK_MAX_TOWER,
     STACK_BOLD_MAX_TOWER,
-    STACK_ACTS,
     stackBeatTarget,
+    stackIntervalMs,
     type Stake,
   } from '../../lib/minigames/stack.ts';
   import { haptics } from '../../lib/haptics.ts';
@@ -122,9 +122,9 @@
   // Beat cue: intensity (0..1) at the current visual ring tied to the next stackBeatTarget.
   const beatCue = $derived.by(() => {
     if (stack.phase !== 'run') return 0;
-    const act = STACK_ACTS[stack.actIndex];
-    const target = stackBeatTarget(stack.actIndex, Math.min(stack.beatIndex, BEAT_COUNTS[stack.actIndex] - 1));
-    const span = Math.max(1, act.intervalMs * 0.7);
+    const beat = Math.min(stack.beatIndex, BEAT_COUNTS[stack.actIndex] - 1);
+    const target = stackBeatTarget(stack.actIndex, beat);
+    const span = Math.max(1, stackIntervalMs(stack.actIndex, beat) * 0.7);
     return Math.max(0, Math.min(1, 1 - Math.abs(stack.t - target) / span));
   });
 

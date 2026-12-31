@@ -175,6 +175,7 @@ export function planWrites(
 			mode: n.mode,
 			decks: n.decks ? [...n.decks] : [],
 			ptp: n.ptp ?? false,
+			ptpPending: n.ptpPending ?? false,
 			count: n.count,
 			skips: n.skips,
 			seen: n.seen,
