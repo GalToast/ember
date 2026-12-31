@@ -8,7 +8,7 @@
   let { cards, nights, history = [], names = { a: '', b: '' }, tokens = { a: 0, b: 0 }, release = null, seeds = [] as Seed[], recap = null, onAgain, onHome }: {
     cards: number; nights: number; history?: { date: string; cards: number; mode: string; loves?: Record<string, number> }[];
     names?: { a: string; b: string }; tokens?: { a: number; b: number };
-    release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null;
+    release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted'; gifted?: boolean } | null;
     /** the night's planted seeds — the reveal is the point of the mechanic */
     seeds?: Seed[];
     /** recap slice 2: counted sentences from the night record + the couple's keeper pick */
@@ -196,9 +196,9 @@
     {#if nights >= 2}
       <p class="streak dim">{nights} nights · <span data-testid="total-cards">{totalCards}</span> cards all time</p>
     {/if}
-    {#if release && release.state !== 'held'}
+    {#if release && (release.state !== 'held' || release.gifted)}
       <p class="rel-line dim" data-testid="release-line">
-        {#if release.state === 'spent'}You chose your last move together tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
+        {#if release.state === 'spent' && release.gifted}The release changed hands tonight, and you chose your last move together.{:else if release.state === 'spent'}You chose your last move together tonight.{:else}The release changed hands tonight — that's the good stuff.{/if}
       </p>
     {/if}
     {#if seeds.length > 0}

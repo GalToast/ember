@@ -251,12 +251,16 @@ const playCard = { id: 'spark-001', deck: 'spark', type: 'dare', level: 2, text:
 
 // ---- #70 wake lock ----
 {
+  const app = await src('src/App.svelte');
   const lifecycle = await src('src/lib/engine/night-lifecycle.svelte.ts');
+  // fix300 #32 moved finish side-effects to App's dispatch celebrate
+  // transition (every finish path, not only END): wake lock releases
+  // there, and lifecycle end() must not unlock on the landing step.
   const endFn = lifecycle.slice(lifecycle.indexOf('async function end()'));
-  const celebrateAt = endFn.indexOf("host.screen === 'celebrate'");
-  const unlockAt = endFn.indexOf('unlockScreen()');
-  ok('#70 wake lock released only on celebrate', celebrateAt >= 0 && unlockAt > celebrateAt
-    && endFn.indexOf('unlockScreen()', unlockAt + 1) === -1);
+  const hookAt = app.indexOf("prevScreen !== 'celebrate' && plan.screen === 'celebrate'");
+  const unlockAt = app.indexOf('void wakeLock.unlock()', hookAt);
+  ok('#70 wake lock released only on celebrate', hookAt >= 0 && unlockAt > hookAt
+    && !endFn.includes('unlockScreen()'));
 }
 
 // ---- #71 PTP start no drawable pool ----

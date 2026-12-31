@@ -214,6 +214,7 @@ export function planWrites(
 			// rides along so the award framing line survives the same write-back
 			// (key present even when undefined, so a fresh night clears a stale one).
 			awardsDealt: n.awardsDealt ?? 0,
+			pendingAward: n.pendingAward ?? false,
 			lastAwardCardId: n.lastAwardCardId,
 		};
 		// COMMAND spends a request token in the reducer; mirror it here so the dock

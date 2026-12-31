@@ -13,14 +13,13 @@
 import type { Card, DeckId } from './schema';
 import { ADULT_GATE, NEGOTIATION_GATE } from './schema';
 import type { NightState, Mode } from './game.svelte';
-import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, recentIds, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
+import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, loadNight, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, recentIds, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
 export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
 import { dueSeeds, seedToCard, seedStruck, type Seed } from './seeds';
 import { makeRound, ANCHOR_ID } from './closer';
 import { firstNightDrawOpts, isFirstNight } from './first-night';
-import { WHEEL_SEGMENTS, WHEEL_MAX_DECLINES, eligibleSegments, pickSegment } from './wheel';
-import type { WheelSegment } from './wheel';
+import { WHEEL_SEGMENTS, WHEEL_MAX_DECLINES, eligibleSegments, pickSegment } from './wheel';import { WHEEL_SEGMENTS, eligibleSegments, pickSegment, poolAvailability } from './wheel';import type { WheelSegment } from './wheel';
 
 // ---- Transition helpers ----
 
@@ -87,7 +86,7 @@ function seedDealable(
   return true;
 }
 
-function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[] }): State {
+function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[]; excludeSeeds?: boolean; strict?: boolean }): State {
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On/after its card number a seed REPLACES the normal draw — when it may
   // deal (seedDealable). It is dealt in the same shape as any other card and
@@ -95,7 +94,9 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   // whole point. The recipient of this deal is the current turn holder
   // (the flip below hands the NEXT card to the other player).
   const nextCardNumber = state.night.drawIndex + 1;
-  const seed = dueSeeds(state.night.seeds, nextCardNumber)
+  // fix300 #40: a request token (COMMAND) must not be spent framing a seed
+  // wish as the request — the seed stays due for the next ordinary deal.
+  const seed = opts?.excludeSeeds ? undefined : dueSeeds(state.night.seeds, nextCardNumber)
     .find((s) => seedDealable(s, state, nextCardNumber, state.night.turn, opts));
   if (seed) {
     const seeded = seedToCard(seed, nextCardNumber);
@@ -106,7 +107,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
       ...state.night,
       seeds,
       drawIndex: nextCardNumber,
-      seen: [...state.night.seen, seeded.id],
+      seen: state.night.seen.includes(seeded.id) ? state.night.seen : [...state.night.seen, seeded.id],
       cardId: seeded.id,
       turn: state.night.turn === 'a' ? 'b' : 'a',
       softenNext: false,
@@ -130,6 +131,14 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
     state.persisted.custom ?? [],
     drawOpts,
   );
+  if (!c && opts?.strict) {
+    // fix300 #39: the wheel promised a specific kind/level/deck. Dealing a
+    // plain card instead is a silent lie (Golden -> level 1, Mystery ->
+    // the same kind again, After Dark -> warm landing). Stay on the
+    // landed segment, un-count the phantom card, and let the couple
+    // skip/exit with the promise intact.
+    return { ...state, night: { ...state.night, count: Math.max(0, state.night.count - 1) } };
+  }
   if (!c && (opts?.types?.length || opts?.minLevel !== undefined)) {
     // The wheel promised a KIND of card the pool no longer has. A plain card beats
     // ending the night over an empty filter - and the copy on the wheel only ever
@@ -172,7 +181,8 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
   const night: NightState = {
     ...state.night,
     drawIndex: state.night.drawIndex + 1,
-    seen: [...state.night.seen, c.id],
+    // fix300 #34: an exhaustion repeat must not duplicate tonight's seen.
+    seen: state.night.seen.includes(c.id) ? state.night.seen : [...state.night.seen, c.id],
     cardId: c.id,
     turn: state.night.turn === 'a' ? 'b' : 'a',
     softenNext: false,
@@ -237,7 +247,7 @@ function dealPrivateCard(state: State, except?: Card): State {
     soft: false,
     count: state.night.count + 1,
     drawIndex: nextCardNumber,
-    seen: [...state.night.seen, c.id],
+    seen: state.night.seen.includes(c.id) ? state.night.seen : [...state.night.seen, c.id],
     cardId: c.id,
     // trackLove mutates the night it is given - copy the nested map so the input state stays pure
     loveCounts: { ...state.night.loveCounts },
@@ -280,8 +290,15 @@ function finishNight(state: State): State {
     outcomesTop,
     keeper: state.night.keeper ?? null,
   }];
-  save({ ...state.persisted, nights });
-  clearNight();
+  // fix300 #35: a stale tab finishing its copy must not append its log
+  // over (or clear) the live tab's newer night.
+  const stored = loadNight();
+  const staleTab = !!stored && (stored.rev ?? 0) > 0 && (state.night.rev ?? 0) > 0
+    && stored.rev !== state.night.rev;
+  if (!staleTab) {
+    save({ ...state.persisted, nights });
+    clearNight(state.night.rev);
+  }
 
   return {
     ...state,
@@ -387,6 +404,7 @@ export function reducer(state: State, event: Event): State {
       event.type === 'GAME_AWARD' || event.type === 'WHEEL_ACCEPT' ||
       event.type === 'WHEEL_START' || event.type === 'CLOSER_START' ||
       event.type === 'SHOOT_START' || event.type === 'SHOOT_ROUND_END' ||
+      event.type === 'RELEASE_SPEND' || event.type === 'RELEASE_GIFT' ||
       event.type === 'PTP_EXIT')
   ) {
     return state;
@@ -462,6 +480,7 @@ export function reducer(state: State, event: Event): State {
             awardsDealt: 0,
             wheelDeclines: 0,
             wheelDeclinesAtCount: 0,
+            pendingAward: false,
             lastAwardCardId: undefined,
             lastType: undefined,
             typeRun: undefined,
@@ -541,10 +560,20 @@ export function reducer(state: State, event: Event): State {
       const who = state.night.turn;
       if ((state.night.tokens?.[who] ?? 0) <= 0) return state;
       const tokens = { ...(state.night.tokens ?? {}), [who]: (state.night.tokens?.[who] ?? 0) - 1 };
-      return advanceNight(
+      const next = advanceNight(
         { ...state, night: { ...state.night, count: state.night.count + 1, tokens } },
         state.screen.card,
+        { excludeSeeds: true },
       );
+      // fix300 #40: the token buys a request card. If the deal held at the
+      // safeword gate or exhausted into the landing/celebration, no request
+      // card was dealt — refund it instead of framing the gate/landing as
+      // the request. App only shows the banner when the token was spent.
+      if (next.night.gatedCard || next.screen.type === 'celebrate'
+        || (next.screen.type === 'play' && next.screen.landing)) {
+        return { ...next, night: { ...next.night, tokens: state.night.tokens } };
+      }
+      return next;
     }
 
     case 'SOFTEN': {
@@ -579,21 +608,31 @@ export function reducer(state: State, event: Event): State {
     }
 
     case 'RELEASE_SPEND': {
-      // The event existed in the Event union since the release feature landed but had NO reducer
-      // case and no dispatcher: spendRelease() wrote night.release by hand. Spending is a night
-      // transition like any other, so it lives here (2026-11-26).
-      if (!state.night.release || state.night.release.state !== 'held') return state;
-      return {
+      // fix300 #38: the copy promises the release ends tonight ("Choose our
+      // last move", "release ends tonight") — spending it now actually
+      // moves to the warm landing / celebration instead of only marking a
+      // flag while the night plays on. A gifted release is spendable by
+      // its new holder ("Gift it — they decide" must be true).
+      if (!state.night.release || state.night.release.state === 'spent') return state;
+      if (state.screen.type !== 'play') return state;
+      const spent: State = {
         ...state,
-        night: { ...state.night, release: { holder: state.night.release.holder, state: 'spent' } },
+        night: {
+          ...state.night,
+          release: { holder: state.night.release.holder, state: 'spent', gifted: state.night.release.gifted },
+        },
       };
+      return endNight(spent);
     }
 
     case 'RELEASE_GIFT': {
-      // Gifting hands the held release to the OTHER player; it stays 'held' for them to use.
-      if (!state.night.release || state.night.release.state !== 'held') return state;
+      // Gifting hands the release to the OTHER player to decide. It stays
+      // usable (spendable/giftable) and remembers it changed hands, so the
+      // finale line can fire (fix300 #38 — 'gifted' used to be a dead
+      // state: star hidden, spend refused, celebration line unreachable).
+      if (!state.night.release || state.night.release.state === 'spent') return state;
       const to = state.night.release.holder === 'a' ? 'b' : 'a';
-      return { ...state, night: { ...state.night, release: { holder: to, state: 'held' } } };
+      return { ...state, night: { ...state.night, release: { holder: to, state: 'gifted', gifted: true } } };
     }
 
 
@@ -673,7 +712,15 @@ export function reducer(state: State, event: Event): State {
       // The held card's count slot is inherited by the replacement; on
       // exhaustion advanceNight un-counts it (#72) and the landing counts
       // itself, so no celebrate-only correction is needed here any more.
-      return advanceNight(lowered, except);
+      const next = advanceNight(lowered, except);
+      // fix300 #37: the replacement IS the award card when one was pending.
+      if (state.night.pendingAward) {
+        if (next.screen.type === 'play' && !next.screen.landing && !next.night.gatedCard) {
+          return { ...next, night: { ...next.night, pendingAward: false, awardsDealt: (state.night.awardsDealt ?? 0) + 1, lastAwardCardId: typeof next.night.cardId === 'string' ? next.night.cardId : undefined } };
+        }
+        return { ...next, night: { ...next.night, pendingAward: false } };
+      }
+      return next;
     }
 
     /* recap slice 2: the keeper is tonight's ONE picked card, and it is the art-staging
@@ -704,6 +751,15 @@ export function reducer(state: State, event: Event): State {
       // count increments at the CALLER (NEXT does the same wrap) — advanceNight
       // itself only moves drawIndex/seen, so the finale tally needs this.
       const next = advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1 } });
+      // fix300 #37: an award deal held at the safeword gate has not dealt.
+      // Burning the cap and stamping lastAwardCardId (still the PREVIOUS
+      // card) framed the wrong card and lost the award. Defer both until
+      // the held card actually deals (SET_SAFEWORD / GATE_STAY_UNDER).
+      if (next.night.gatedCard) {
+        return { ...next, night: { ...next.night, pendingAward: true } };
+      }
+      // Exhaustion into the landing/celebration dealt no award card either.
+      if (next.screen.type !== 'play' || next.screen.landing) return next;
       return { ...next, night: { ...next.night, awardsDealt: awards + 1, lastAwardCardId: typeof next.night.cardId === 'string' ? next.night.cardId : undefined } };
     }
     case 'KEEPER_PICK': {
@@ -773,7 +829,12 @@ export function reducer(state: State, event: Event): State {
         gatedFrom: null,
         count: fromPtp ? state.night.count + 1 : state.night.count,
         drawIndex: state.night.drawIndex + 1,
-        seen: [...state.night.seen, gated.id],
+        seen: state.night.seen.includes(gated.id) ? state.night.seen : [...state.night.seen, gated.id],
+        // fix300 #37: the award burns/stamps now that its card deals.
+        pendingAward: false,
+        ...(state.night.pendingAward
+          ? { awardsDealt: (state.night.awardsDealt ?? 0) + 1, lastAwardCardId: gated.id }
+          : null),
         cardId: gated.id,
         turn: fromPtp ? state.night.turn : (state.night.turn === 'a' ? 'b' : 'a'),
         softenNext: false,
@@ -811,7 +872,7 @@ export function reducer(state: State, event: Event): State {
         // Ending from the gate: the held card was counted by the caller that
         // drew it but never dealt/shown — un-count it so the finale is honest.
         const s = state.night.gatedCard
-          ? { ...state, night: { ...state.night, gatedCard: null, count: state.night.gatedFrom === 'ptp' ? state.night.count : Math.max(0, state.night.count - 1) } }
+          ? { ...state, night: { ...state.night, gatedCard: null, pendingAward: false, count: state.night.gatedFrom === 'ptp' ? state.night.count : Math.max(0, state.night.count - 1) } }
           : state;
         return endNight(s);
       }
@@ -967,10 +1028,20 @@ export function reducer(state: State, event: Event): State {
       // Fishing for Golden (~36 free spins) now costs the night its pace.
       if ((state.night.wheelDeclines ?? 0) >= WHEEL_MAX_DECLINES
         && (state.night.wheelDeclinesAtCount ?? -1) === state.night.count) return state;
+      // fix300 #33/#39: eligibility reads tonight's actual decks/pool, so
+      // After Dark never lands on an Extreme-only night and Golden /
+      // Truth-or-Dare / Mystery are only offered when deliverable.
+      const ceiling = state.night.heatCeiling ?? 6;
+      const poolCards = state.night.decks
+        .flatMap((id) => DECKS[id]?.cards ?? [])
+        .concat(state.persisted.custom ?? []);
       const base = eligibleSegments({
-        heatCeiling: state.night.heatCeiling ?? 6,
+        heatCeiling: ceiling,
         adultUnlocked: (state.night.adultConsent ?? false)
           && hasAdultDeck(state.night.decks),
+        decks: state.night.decks,
+        available: poolAvailability(poolCards, ceiling),
+        lastType: state.night.lastType,
       });
       // The UI names the segments on the wheel; the reducer picks from THAT list, so
       // the wheel can never land on something the couple was never shown.
@@ -1007,13 +1078,21 @@ export function reducer(state: State, event: Event): State {
         ? { ...accepted, night: { ...accepted.night, softenNext: true } }
         : accepted;
       if (seg.category === 'card') {
+        const opts = wheelDrawOpts(seg, softened, event.types);
+        // fix300 #33 backstop: a stale landed H02 whose decks are not in
+        // tonight's set must not deal from an empty intersection into the
+        // warm landing — stay on the wheel.
+        if (opts.decks && opts.decks.length === 0) return softened;
         // The payoff is a REAL card through the same path NEXT uses, so the night's
         // count, seen list, turn and warm landing stay honest. Counted here
-        // like every other advanceNight caller (#72).
+        // like every other advanceNight caller (#72). Strict (fix300 #39):
+        // a promised kind/level/deck that is exhausted stays on the wheel
+        // instead of silently dealing a plain card.
+        const strict = seg.id !== 'H01';
         return advanceNight(
           { ...softened, night: { ...softened.night, count: softened.night.count + 1 } },
           undefined,
-          wheelDrawOpts(seg, softened, event.types),
+          { ...opts, strict },
         );
       }
       // Move segments never consume a card. fix200 #61: every branch starts
@@ -1064,7 +1143,9 @@ export function reducer(state: State, event: Event): State {
         case 'wildcard':
         case 'your-call':
           // The player (or the other player) picks the kind; the pick IS the draw.
-          if (event.types?.length) return advanceNight({ ...softened, night: { ...softened.night, count: softened.night.count + 1 } }, undefined, { types: event.types });
+          // Strict too (fix300 #39): a picked kind with no card left stays
+          // on the wheel instead of dealing some other kind silently.
+          if (event.types?.length) return advanceNight({ ...softened, night: { ...softened.night, count: softened.night.count + 1 } }, undefined, { types: event.types, strict: true });
           return { ...softened, screen: state.screen.returnTo };
         default:
           return { ...softened, screen: state.screen.returnTo };
