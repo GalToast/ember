@@ -97,8 +97,6 @@ export interface SignalView {
   roundIndex: number;
   prompt: string;
   psychic: Seat;
-  /** the seat this view was projected for */
-  seat: Seat;
   /** true when this seat owes an action right now */
   mine: boolean;
   phase: Phase;
@@ -437,7 +435,6 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
     roundIndex: current,
     prompt: promptFor(seed, current),
     psychic,
-    seat,
     mine,
     phase,
     target: state.target ?? null,
