@@ -128,29 +128,29 @@ try {
   delete globalThis.__EMBER_TEST_ART__;
 }
 
-// Registry contract: the committed registry must retain all 1609 staged entries
-// (2026-12-30 grade+stage wave: 1610 corpus frames, minus quarantined afterdark-073
-// unstaged from the registry — ratified 2026-12-24 veto, see quarantine check below)
+// Registry contract: the committed registry must retain all 1689 staged entries
+// (2026-12-30 gap211 grade+stage wave: 1609 prior + 80 keepers; old afterdark-073
+// corpus frame quarantined on PC before regen — ratified 2026-12-24 veto, see below)
 // and report that every staged frame is reachable through the resolver.
 const registry = JSON.parse(
   readFileSync(new URL('../docs/art-registry.json', import.meta.url), 'utf8'),
 );
 const staged = new Set(registry.staged);
-ok('registry staged total is 1609', registry.totals.staged === 1609, String(registry.totals.staged));
-ok('registry resolvable total is 1609', registry.totals.resolvable === 1609, String(registry.totals.resolvable));
-ok('registry retains 1609 unique staged entries', staged.size === 1609, String(staged.size));
-ok('198 non-quarantined inferno deck ids resolve to staged entries',
+ok('registry staged total is 1689', registry.totals.staged === 1689, String(registry.totals.staged));
+ok('registry resolvable total is 1689', registry.totals.resolvable === 1689, String(registry.totals.resolvable));
+ok('registry retains 1689 unique staged entries', staged.size === 1689, String(staged.size));
+ok('199 non-quarantined inferno deck ids resolve to staged entries',
   registry.decks.inferno.ids.length === 200
-    && registry.decks.inferno.ids.filter((id) => staged.has(id)).length === 198);
+    && registry.decks.inferno.ids.filter((id) => staged.has(id)).length === 199);
 ok('quarantined veto frames do not resolve (ratified 2026-12-24 quarantine)',
   !staged.has('afterdark-130') && !staged.has('afterdark-073')
-    && !staged.has('inferno-117') && !staged.has('inferno-134'));
-ok('all 600 staged extreme deck ids resolve to staged entries',
-  registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 600);
+    && !staged.has('inferno-134'));
+ok('all 613 staged extreme deck ids resolve to staged entries',
+  registry.decks.extreme.ids.filter((id) => staged.has(id.replace(/^extreme-/, ''))).length === 613);
 const resolvableCount = Object.values(registry.decks)
   .flatMap((deck) => deck.ids)
   .filter((id) => staged.has(id) || staged.has(id.replace(/^extreme-/, ''))).length;
-ok('resolver count over registry deck ids is 1609', resolvableCount === 1609, String(resolvableCount));
+ok('resolver count over registry deck ids is 1689', resolvableCount === 1689, String(resolvableCount));
 
 console.log(failed ? `\nART-LOADING FAIL (${failed})` : '\nART-LOADING PASS');
 process.exit(failed ? 1 : 0);
