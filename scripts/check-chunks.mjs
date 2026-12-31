@@ -120,7 +120,9 @@ export const BUDGETS = {
   // against the 233,000 cap): measured 246,181B CSS.
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H):
   // measured 247,264B CSS.
-  totalCssBytesMax: 247_800,
+  // Ratcheted 2026-12-30 for the card redesign (inset gilded plate, medallion
+  // seal, heat cartouche): measured ~248,400B CSS.
+  totalCssBytesMax: 248_900,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
