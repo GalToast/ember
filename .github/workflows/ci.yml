@@ -207,6 +207,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Build web bundle + cap sync (APK assets must exist to assemble)
+        # CI has no staged corpus by design; a local release build must NOT
+        # set this — prebuild:apk fails loud on missing art-local instead.
+        env:
+          EMBER_ALLOW_NO_ART: '1'
         run: |
           npm run build:apk
           npx cap sync android

@@ -171,6 +171,14 @@ if (staging) {
     lines.push(`note: APK also carries unreferenced ${name}`);
   }
   for (const { rel, size } of distFiles) {
+    // aapt drops asset files whose basename starts with '.' or '_' (e.g.
+    // dist/.build-info.json, written by postbuild for journey provenance) —
+    // they can never be in the APK, so requiring them made this gate
+    // permanently red on every real release build (measured 2026-12-30).
+    if (/^[._]/.test(rel.split('/').pop())) {
+      lines.push(`note: APK cannot carry dotfile asset ${rel} (aapt ignore pattern)`);
+      continue;
+    }
     const e = entries.get(`assets/public/${rel}`);
     if (!e) problems.push(`APK missing dist file assets/public/${rel}`);
     else if (e.size !== size) problems.push(`APK size mismatch ${rel}: APK ${e.size}B vs dist ${size}B (stale sync)`);
