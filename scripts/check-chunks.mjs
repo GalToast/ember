@@ -66,7 +66,10 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H merged:
   // consent/privacy/rooms/room-games/local-games/engine-UI/build/content):
   // measured 241,732B index.
-  indexBytesMax: 242_500,
+  // Ratcheted 2026-12-30 for card-bend v2 (flex pose smoothing, fly-pose
+  // continuity, bend-light vars; Fred "card bend when swiping not top"):
+  // measured 242,839B index.
+  indexBytesMax: 243_200,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -120,7 +123,9 @@ export const BUDGETS = {
   // against the 233,000 cap): measured 246,181B CSS.
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H):
   // measured 247,264B CSS.
-  totalCssBytesMax: 247_800,
+  // Ratcheted 2026-12-30 for card-bend v2 (.bend-light crease/edge shading
+  // + dynamic throw shadow): measured 248,071B CSS.
+  totalCssBytesMax: 248_400,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

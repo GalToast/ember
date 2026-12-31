@@ -5,7 +5,7 @@
   import { haptics } from '../lib/haptics';
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
-  import { dragTransform, rubberBand, springStep, springSettled, clamp } from '../lib/card-juice';
+  import { dragTransform, flyTransform, rubberBand, smoothToward, springStep, springSettled, clamp } from '../lib/card-juice';
   import { onDestroy } from 'svelte';
   import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
@@ -141,20 +141,23 @@
   const reducedMotion = () =>
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let dragging = $state(false);
+  // dx/dy are the RENDERED pose; tx/ty are the pointer target. The rAF loop
+  // low-passes rendered toward target (smoothToward) so irregular pointer
+  // timing can't jitter the bend, and the body trails the finger like paper.
   let dx = $state(0);
   let dy = $state(0);
+  let tx = 0;
+  let ty = 0;
+  let poseRaf = 0;
   let fly = $state<'none' | 'right' | 'left'>('none');
   let settling = $state(false);
   let grabX = $state(0);
   let grabY = $state(0);
   let vxSmooth = $state(0); // px/ms, decayed + smoothed in move()
   const THRESHOLD = 96;
-  const flyStyle = $derived.by(() => {
-    // Arced exit: rises, bends away, shrinks a touch — thrown, not slid.
-    if (fly === 'right') return 'transform: perspective(900px) translate3d(128%, -5%, 0) rotate(16deg) rotateY(-14deg) skewY(3deg) scale(0.96); opacity: 0;';
-    if (fly === 'left') return 'transform: perspective(900px) translate3d(-128%, -5%, 0) rotate(-16deg) rotateY(14deg) skewY(-3deg) scale(0.96); opacity: 0;';
-    return '';
-  });
+  // Exit pose shares dragTransform's function list/pivot/bend vars, so the
+  // transition interpolates from the exact held pose (no origin snap).
+  const flyStyle = $derived(fly === 'none' ? '' : flyTransform(fly, grabX, grabY));
   const dragStyle = $derived(
     dragging || settling
       ? `${dragTransform({ dx, dy, vx: vxSmooth, grabX, grabY }).css} transition: none; will-change: transform;`
@@ -162,8 +165,8 @@
   );
   const settleStyle = '';
   const hint = $derived.by(() => {
-    if (!dragging || Math.abs(dx) < 36) return '';
-    return dx > 0 ? 'next' : 'skip';
+    if (!dragging || Math.abs(tx) < 36) return '';
+    return tx > 0 ? 'next' : 'skip';
   });
 
   let startX = 0;
@@ -179,15 +182,39 @@
     settling = false;
   }
   let flyTimer: ReturnType<typeof setTimeout> | undefined;
-  onDestroy(() => { cancelSpring(); if (flyTimer) clearTimeout(flyTimer); });
+  onDestroy(() => { cancelSpring(); cancelPose(); if (flyTimer) clearTimeout(flyTimer); });
+
+  function cancelPose() {
+    if (poseRaf) cancelAnimationFrame(poseRaf);
+    poseRaf = 0;
+  }
+  // Rendered-pose follower: runs only while dragging. Velocity lean decays
+  // here too, so holding still mid-bend relaxes the curl instead of freezing
+  // yesterday's velocity into the pose until the next pointermove.
+  function startPose() {
+    cancelPose();
+    if (reducedMotion()) { dx = tx; dy = ty; return; }
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      dx = smoothToward(dx, tx, dt);
+      dy = smoothToward(dy, ty, dt);
+      if (now - lastT > 60) vxSmooth *= Math.exp(-dt / 0.09);
+      if (!dragging) { poseRaf = 0; return; }
+      poseRaf = requestAnimationFrame(step);
+    };
+    poseRaf = requestAnimationFrame(step);
+  }
 
   // Sub-threshold release: underdamped spring home. It crosses rest, overshoots
   // to the other side and wobbles in — release velocity feeds the overshoot, so
   // a flick back toward centre bounces harder than a dead drop. Reduced motion
   // (and the global transition kill) gets an instant, still return.
   function startSpring() {
+    cancelPose();
     if (reducedMotion() || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) {
-      dx = 0; dy = 0; settling = false; onprogress?.(0);
+      dx = 0; dy = 0; tx = 0; ty = 0; settling = false; onprogress?.(0);
       return;
     }
     settling = true;
@@ -201,9 +228,14 @@
       while (dt > 0) { const h = Math.min(dt, 1 / 60); sx = springStep(sx, h); sy = springStep(sy, h); dt -= h; }
       dx = sx.x;
       dy = sy.x;
+      tx = sx.x; ty = sy.x;
+      // Bend follows the spring's live velocity — v1 kept the release
+      // vxSmooth frozen through the whole wobble, so the curl leaned the
+      // wrong way on the overshoot half of the swing.
+      vxSmooth = clamp(sx.v / 1000, -2.5, 2.5);
       onprogress?.(clamp(dx / (innerWidth * 0.6), -1, 1));
       if (springSettled(sx) && springSettled(sy)) {
-        dx = 0; dy = 0; settling = false; springRaf = 0; onprogress?.(0);
+        dx = 0; dy = 0; tx = 0; ty = 0; vxSmooth = 0; settling = false; springRaf = 0; onprogress?.(0);
         return;
       }
       springRaf = requestAnimationFrame(step);
@@ -226,15 +258,17 @@
     activePointer = e.pointerId;
     cancelSpring();
     dragging = true;
-    crossed = false;
-    startX = e.clientX;
-    startY = e.clientY;
+    crossed = Math.abs(tx) >= THRESHOLD;
+    // Anchor the gesture to the CURRENT rendered pose: grabbing mid-spring
+    // (or mid-deal, whose animation .dragging now cancels) continues from
+    // where the card is instead of snapping it to rest under the finger.
+    startX = e.clientX - tx;
+    startY = e.clientY - (ty / 0.32);
     lastX = e.clientX;
     lastT = 0;
     startT = performance.now();
     vxSmooth = 0;
-    dx = 0;
-    dy = 0;
+    startPose();
     // Pivot under the finger: where the card was grabbed decides its torque.
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     grabX = rect.width ? clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1) : 0;
@@ -243,14 +277,17 @@
   }
   function move(e: PointerEvent) {
     if (!dragging || e.pointerId !== activePointer) return;
-    const raw = e.clientX - startX;
-    const ny = e.clientY - startY;
-    // vertical intent → hand the gesture back to native scrolling
-    if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14) {
+    // Latest coalesced sample: bursts of queued moves otherwise replay
+    // stale positions and the bend stutters behind the finger.
+    const samples = e.getCoalescedEvents?.() ?? [];
+    const pt = samples.length ? samples[samples.length - 1] : e;
+    const raw = pt.clientX - startX;
+    const ny = pt.clientY - startY;
+    // vertical intent → hand the gesture back to native scrolling; the card
+    // springs home instead of teleporting to rest (v1 zeroed dx/dy here).
+    if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14 && Math.abs(tx) < THRESHOLD) {
       dragging = false;
-      dx = 0;
-      dy = 0;
-      onprogress?.(0);
+      startSpring();
       return; // keep activePointer until up/cancel: no second-finger hijack
     }
     // Rubber-band past 60% of the viewport: the drag resists instead of following
@@ -260,15 +297,16 @@
     const now = performance.now();
     if (lastT) {
       // Decay-then-blend: a held-still finger must not keep yesterday's lean.
-      const inst = (e.clientX - lastX) / Math.max(1, now - lastT);
+      const inst = (pt.clientX - lastX) / Math.max(1, now - lastT);
       vxSmooth = clamp(vxSmooth * Math.exp(-(now - lastT) / 90) * 0.65 + inst * 0.35, -2.5, 2.5);
     }
-    lastX = e.clientX;
+    lastX = pt.clientX;
     lastT = now;
-    dx = nx;
+    tx = nx;
     // The card follows the finger vertically too, damped and capped, so a
     // diagonal pull arcs instead of railing along one axis.
-    dy = clamp(ny * 0.32, -30, 30);
+    ty = clamp(ny * 0.32, -30, 30);
+    if (reducedMotion()) { dx = tx; dy = ty; }
     onprogress?.(Math.max(-1, Math.min(1, nx / (innerWidth * 0.6))));
     // one light tick when the swipe becomes a real decision
     if (!crossed && Math.abs(nx) >= THRESHOLD) { crossed = true; haptics.tap(); }
@@ -281,16 +319,17 @@
     // Average velocity over the drag, not the last event pair: a single
     // jittery pointer event could spike vx and fling a card that was being
     // dragged slowly (measured: the same gesture flung on some runs only).
-    const avgV = dx / Math.max(1, performance.now() - startT);
-    const fling = Math.abs(avgV) > 0.5 && Math.abs(dx) > 40;
+    const avgV = tx / Math.max(1, performance.now() - startT);
+    const fling = Math.abs(avgV) > 0.5 && Math.abs(tx) > 40;
     if (performance.now() - lastT > 80) vxSmooth = 0; // held still, then let go
-    if (dx > THRESHOLD || (fling && avgV > 0)) flyCard('right');
-    else if (dx < -THRESHOLD || (fling && avgV < 0)) flyCard('left');
+    if (tx > THRESHOLD || (fling && avgV > 0)) flyCard('right');
+    else if (tx < -THRESHOLD || (fling && avgV < 0)) flyCard('left');
     else startSpring(); // overshoot wobble home (instant under reduced motion)
     if (fly !== 'none') onprogress?.(0);
   }
   function flyCard(dir: 'right' | 'left') {
     cancelSpring();
+    cancelPose();
     fly = dir;
     whooshSound(dir, Math.abs(vxSmooth) || 0.6);
     // No haptic here (B4/haptics census 2026-12-15): App's next()/skip() already
@@ -442,7 +481,7 @@
 
 
   {#if hint}
-    <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(dx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
+    <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(tx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
   <CardFace
@@ -455,6 +494,11 @@
     {landing}
     {award}
   />
+
+  <!-- Bend light: specular crease + leading highlight / trailing shade,
+       driven by --flex vars from lib/card-juice. This shading is what sells
+       paper flex over a rigid tilt; transform-only, no layout, AT-hidden. -->
+  <div class="bend-light" aria-hidden="true"></div>
 
   {#if safeword && shown.level >= 7}
     <div class="safeword">safe word <strong>{safeword}</strong></div>
@@ -515,7 +559,7 @@
     scrollbar-width: thin;
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
-  .card.flying { transition: transform 0.24s cubic-bezier(0.5, -0.04, 0.72, 0.24), opacity 0.24s ease-in; }
+  .card.flying { transition: transform 0.27s cubic-bezier(0.32, 0.02, 0.64, 0.28), opacity 0.24s ease-in; animation: none; }
   /* Deal-in with squash-and-overshoot. Fill BACKWARDS only: app.css .deal fills
      both, and a finished fill-forwards animation at identity transform overrides
      the inline drag/fly transform forever — measured computed matrix identity
@@ -531,11 +575,10 @@
   /* Held card lifts off the table: deeper throw shadow while dragging/settling.
      Transform itself is inline (lib/card-juice); this is only the light. */
   .card { cursor: grab; }
-  .card.dragging, .card.settling {
-    cursor: grabbing;
-    box-shadow: 0 3px 4px rgba(0, 0, 0, 0.5), 0 26px 38px -12px rgba(0, 0, 0, 0.62),
-      0 52px 84px -26px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
+  /* Grabbing mid-deal: the running deal animation overrides the inline drag
+     transform, so the card ignored the finger for up to 420ms then snapped
+     to it. Held/settling/flying cards take their transform from juice only. */
+  .card.dragging, .card.settling { animation: none; cursor: grabbing; }
   /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
      Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
   .card.bone {
@@ -874,5 +917,35 @@
     animation: none;
     box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35);
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  /* ---- bend light + throw shadow (flex vars from lib/card-juice) ---- */
+  .bend-light {
+    position: absolute; inset: 0; border-radius: inherit;
+    pointer-events: none; z-index: 4;
+    opacity: var(--flex-abs, 0);
+    /* Trailing shade -> specular crease (travels with --crease) -> leading
+       edge highlight. Direction flips with --flex sign via the crease
+       position and the two edge gradients' relative strength below. */
+    background:
+      linear-gradient(90deg,
+        rgba(0,0,0, calc(0.24 * max(0, var(--flex, 0)))) 0%,
+        transparent 34%,
+        rgba(255,244,220, 0.20) var(--crease, 50%),
+        transparent 72%,
+        rgba(0,0,0, calc(0.24 * max(0, calc(-1 * var(--flex, 0))))) 100%),
+      linear-gradient(90deg,
+        rgba(255,246,226, calc(0.15 * max(0, calc(-1 * var(--flex, 0))))) 0%,
+        transparent 12%,
+        transparent 88%,
+        rgba(255,246,226, calc(0.15 * max(0, var(--flex, 0)))) 100%);
+  }
+  /* Held card lifts off the table: shadow slides opposite the drag and
+     deepens with lift. Doubled class beats the heat-band shadows below in
+     source order (they used to override the dragging shadow entirely). */
+  .card.dragging.dragging, .card.settling.settling, .card.flying.flying {
+    box-shadow:
+      var(--shadow-x, 0px) calc(10px + var(--lift, 0px)) 22px -8px rgba(0,0,0,0.55),
+      calc(var(--shadow-x, 0px) * 1.8) calc(34px + var(--lift, 0px) * 2.2) 58px -18px rgba(0,0,0,0.66),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .bend-light { display: none; } }
 </style>
