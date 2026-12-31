@@ -95,9 +95,14 @@
     /* Letterpress impression: the type is pressed INTO the stock - dark wall above,
        lit lip below - instead of floating on it with a single soft highlight. */
     text-shadow: 0 1px 1px rgba(10, 4, 2, 0.6), 0 -1px 0 rgba(255, 242, 214, 0.22);
-    letter-spacing: -0.01em;
-    line-height: 1.16;
-    text-wrap: pretty;
+    letter-spacing: 0;
+    line-height: 1.24;
+    /* Warm ivory ink on the dark plate, balanced rag: the prompt is the
+       card's voice, set like a printed line rather than UI body text. */
+    color: #f8eeda;
+    text-wrap: balance;
+    max-width: 34ch;
+    margin-inline: auto;
     overflow-wrap: break-word;
     /* Prefer real hyphenation opportunities over an arbitrary mid-word break
        (device 2026-12-22: "thunderstorm-and-candles" split as "thunderstor|m-and-"). */
@@ -233,9 +238,12 @@
 
   /* ---- speak block: "whisper" (scoped copy of the parent's late override) ---- */
   .speak {
-    background: rgba(255, 179, 92, 0.04);
+    background: linear-gradient(180deg, rgba(255, 179, 92, 0.07), rgba(255, 122, 61, 0.03));
+    border: 1px solid color-mix(in srgb, #d4a45a 22%, transparent);
     border-left: 2px solid var(--ember);
-    box-shadow: inset 3px 0 0 rgba(255, 122, 61, 0.35);
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.10);
+    margin-top: 10px;
   }
   .speak-label {
     font-size: clamp(9px, 1.2vmin, 11px);

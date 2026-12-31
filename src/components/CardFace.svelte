@@ -73,25 +73,53 @@
      deck eyebrow bleed through the top of the prompt (visible on the S23 w09/w12).
      A solid warm-dark surface keeps the floating sheet legible over any art frame. */
   .sheet {
-    position: absolute; inset: auto 0 0; padding: 12px 16px; max-height: 72%; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-    /* Printed lower card panel (live 10/10 pass): letterpress cardstock bonded to the
-       card, with a gilded top rule and pressed bevel — not a floating app dialog slab. */
-    background: radial-gradient(120% 62% at 50% 0%,
-      color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
-      repeating-linear-gradient(112deg, rgba(255,240,210,.012) 0 1px, transparent 1px 5px),
-      linear-gradient(180deg, #1b1113, #120b0d);
-    border: 0;
-    border-top: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4);
-    border-radius: 0;
+    /* 2026-12-30 card redesign (Fred: design + feel to 10/10): the prompt panel is
+       now an inset, rounded, gilded plate floating over the art — a printed card
+       within the card — instead of a square black slab welded to the bottom edge.
+       Art shows as a margin on three sides, so the object reads as layered stock
+       with depth while the prompt keeps a solid, legible ground. The 46% floor
+       keeps the prompt hero-sized instead of fit-shrinking it under the plate. */
+    position: absolute; inset: auto 10px 10px; padding: 12px 20px 16px; max-height: 74%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
+    background:
+      radial-gradient(120% 58% at 50% 0%,
+        color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
+      radial-gradient(90% 46% at 50% 108%, rgba(255, 154, 92, 0.10), transparent 70%),
+      repeating-linear-gradient(112deg, rgba(255,240,210,.014) 0 1px, transparent 1px 5px),
+      linear-gradient(180deg, #21141a, #140c10 62%, #10090d);
+    border: 1px solid color-mix(in srgb, #d4a45a 42%, transparent);
+    border-radius: 20px;
     backdrop-filter: none;
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
+    box-shadow:
+      0 20px 40px -18px rgba(0, 0, 0, 0.78),
+      0 4px 14px -6px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 232, 188, 0.24),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  }
+  /* Inner printed frame: a second, quieter gilded rule inside the plate edge —
+     the double-rule border of a real playing card. Sits inside the padding, so
+     it never crosses type. */
+  .sheet::before {
+    content: '';
+    position: absolute; inset: 7px;
+    border: 1px solid color-mix(in srgb, #d4a45a 16%, transparent);
+    border-radius: 14px;
+    pointer-events: none;
   }
 
-  /* Sheet floor lifts it to the art: no cream band on short prompts. */
-  :global(.card:has([data-art="staged"])) .sheet { min-height: 41%; }
-  @media (orientation: landscape) and (max-height: 500px) { .bleed { inset: 0 52% 0 0; } .sheet { inset: 0 0 0 auto; width: 52%; max-height: 100%; border-top: 0; border-left: 2px solid color-mix(in srgb, #d4a45a 72%, #ffe1a4); } }
+  @media (orientation: landscape) and (max-height: 500px) { .bleed { inset: 0 52% 0 0; } .sheet { inset: 10px 10px 10px auto; width: calc(52% - 10px); max-height: calc(100% - 20px); min-height: 0; } }
   .sheet :global(.badge-badge), .sheet :global(header.meta) { flex: none; }
-  .v4-head { flex: none; display: flex; justify-content: center; padding-top: 2px; }
+  /* Deck seal as a struck medallion: the mark sits in a gilded ring instead of
+     floating loose above the meta row. */
+  .v4-head {
+    flex: none; align-self: center;
+    width: 34px; height: 34px; margin-bottom: 2px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, #d4a45a 38%, transparent);
+    background: radial-gradient(120% 120% at 50% 18%,
+      color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent), rgba(0,0,0,0.22) 72%);
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 4px 10px -4px rgba(0,0,0,.6);
+  }
   .hairline {
     height: 1px;
     flex: none;

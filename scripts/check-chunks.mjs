@@ -131,7 +131,10 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for the third 100-bug fix (fix300 lanes A-H:
   // reset-propose room UI, inert stage chrome, privacy/seed/shoot a11y):
   // measured 248,214B CSS.
-  totalCssBytesMax: 248_800,
+  // Ratcheted 2026-12-30 for the card redesign merge (inset gilded plate,
+  // medallion seal, heat cartouche on top of fix300): provisional cap,
+  // re-measured after bend/flicker merges.
+  totalCssBytesMax: 249_500,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
