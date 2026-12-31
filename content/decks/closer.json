@@ -19,7 +19,6 @@
       "deck": "closer",
       "type": "topic",
       "level": 2,
-      "together": true,
       "text": "Finish this out loud, one each: 'I've been wanting to tell you…' No interruptions — the blank does the work.",
       "soften": "Write it down, trade papers, read theirs silently.",
       "love": "words",
@@ -30,7 +29,6 @@
       "deck": "closer",
       "type": "challenge",
       "level": 2,
-      "together": true,
       "timebox": 120,
       "text": "One true thing each, 60 seconds. The listener's only job is to listen — no fixing, no comebacks. Then trade.",
       "soften": "30 seconds each, same rule.",
@@ -42,7 +40,6 @@
       "deck": "closer",
       "type": "ice",
       "level": 2,
-      "together": true,
       "text": "If our relationship were a song right now, what's playing? Name it and defend it in one sentence.",
       "soften": "Name a gentle song for us right now, and give one warm sentence for why.",
       "love": "words",
@@ -75,7 +72,6 @@
       "deck": "closer",
       "type": "topic",
       "level": 2,
-      "together": true,
       "text": "Build a three-item menu each: one thing you want more of, one less of, one you're curious to try. Trade, then each picks one to 'order' this week.",
       "soften": "Just name one item each.",
       "love": "words",
@@ -129,7 +125,6 @@
       "deck": "closer",
       "type": "challenge",
       "level": 2,
-      "together": true,
       "timebox": 120,
       "text": "Each wave the magic wand: one thing you'd change about us. Wand-holders just say 'ok' — no defending. Wishes get re-read next month.",
       "soften": "One wish each, deferred answers allowed.",
@@ -178,7 +173,6 @@
       "deck": "closer",
       "type": "ice",
       "level": 2,
-      "together": true,
       "text": "Trade answers: what's a small thing the other did today that you noticed and appreciated silently? Silent appreciations get said now.",
       "soften": "Trade one small thing the other did today that you noticed and appreciated. Say the quiet thank-yous out loud.",
       "love": "words",
@@ -314,7 +308,6 @@
       "level": 2,
       "text": "Build the week's small-joys list: three things that would make next week feel lighter. Trade lists and secretly deliver one item by Friday.",
       "soften": "Each name one small thing that would help, then choose one to try.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a kitchen counter, each writing on a list-glyph (paper path) with pen silhouettes; @keyframes write-deliver: 0%/100% pens at list top, 25% pens scribe downward translateY 40 units, 50% one list folds (scaleX 1→0.3) and translates to other's pocket (translateX ±40 units), 75% both lists held; warm palette (#38261d, #583c2a, #885c3e); 4.2s, ease-in-out, loop."
     },
@@ -336,7 +329,6 @@
       "level": 2,
       "text": "Ninety seconds of uninterrupted airtime each. The listener writes one word on their palm as their only response, then shows it.",
       "soften": "Each share for thirty seconds while the other simply listens.",
-      "together": true,
       "timebox": 180,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two profiles facing, a single word glyph forms on the listener's open palm at (90,85) from the speaker's breath path; speaker head group transform-origin at neck (110,40) keyframes: 0%/100% neutral, 25% exhale curve (rotate(-8deg)), 50% word glyph appears via opacity ramp on the palm, 75% listener palm closes gently (scale(0.9) at wrist pivot (90,85)), 90% shared pause; 3.4s, ease-in-out, warm copper #B87333 accents on midnight #0D0C0A, seamless loop."
@@ -348,7 +340,6 @@
       "level": 3,
       "text": "The trade, made real: finish both sides of 'I give you ___ in exchange for ___' out loud — then shake on it like a deal.",
       "soften": "Each name one want and one offering in a lighter way.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes, handshake group at center (100,60) with dual wrist pivots; keyframes: 0%/100% hands apart, 20% approach (translateX ±12 units), 40% firm clasp (rotate(5deg) left wrist, rotate(-5deg) right wrist, scale(1.08) pulse), 60% hold with subtle squeeze micro-oscillation (±0.5deg), 80% slow release matching approach; 3.2s, ease-in-out, warm bronze #CD7F32 on near-black #0F0E0C, seamless loop."
     },
@@ -626,7 +617,6 @@
       "level": 2,
       "text": "Name the one task you silently dread that they always end up doing. Trade tasks for this week.",
       "soften": "Each mention one helpful thing the other does behind the scenes.",
-      "together": true,
       "love": "service",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes seated side by side on floor cushions, no contact, a single incense glyph between them; warm dark palette #2a1f1a #3d2a20 #5c3a2e; @keyframes shared-quiet: 0%/100% both torsos translateY(0) static, 50% synchronized micro-translateY(-1.5 units) a shared breath; incense smoke path animates stroke-dashoffset continuous slow drift 60s linear (matching timebox); torsos 2.8s ease-in-out infinite; dual-tempo loop seamless"
     },
@@ -637,7 +627,6 @@
       "level": 2,
       "text": "Attention swap: sixty seconds each where the SPEAKER must only ask questions about the listener, who answers freely.",
       "soften": "Take thirty-second turns of focused listening.",
-      "together": true,
       "timebox": 120,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes at a counter, one miming washing dishes (arm cyclic), other miming taking out trash (arm lift); warm dark palette #2a1f1a #4a3025 #6b4423; @keyframes dread-swap: 0%/100% left arm rotate(0deg) shoulder (60,55) right arm rotate(0deg) shoulder (140,55); 25% left rotate(-30deg) scrub motion, 50% right rotate(-40deg) lift-heavy motion, 75% both return; a subtle exchange glyph (two arrows crossing) pulses at center 50% opacity 1.0; 3.6s ease-in-out infinite; seamless loop"
@@ -649,7 +638,6 @@
       "level": 2,
       "text": "Build a short 'our song' shortlist together: each offers two candidates and you notice which ones both feel right.",
       "soften": "Each suggest one song that feels like it belongs to both of you.",
-      "together": true,
       "love": "gifts",
       "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, a small music-note glyph between them pulsing via opacity keyframes; @keyframes song-pick: 0%/100% both torsos upright, 30% left figure leans forward (rotate(8deg) at hip pivot (60,85)) as note swells scale(1.3), 60% right figure mirrors lean (rotate(-8deg) at hip pivot (140,85)), 85% both settle with note fading to warm amber; 3.6s, ease-in-out, loop resets on the shared lean moment."
     },
@@ -660,7 +648,6 @@
       "level": 2,
       "text": "Take turns finishing the same story: one person starts a real or imaginary scene, the other continues, then switch again.",
       "soften": "Co-tell one short memory with each person adding a sentence.",
-      "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes side-by-side, a shared story-glyph (open book path) floating between their heads; @keyframes co-tell: 0%/100% glyph at center, 25% glyph drifts toward left figure (translateX(-30 units)) as their head tilts (rotate(6deg) at neck (60,45)), 50% glyph centered scale pulse, 75% glyph drifts right (translateX(30 units)) right head tilts (rotate(-6deg) at neck (140,45)); 4s, ease-in-out, seamless loop."
     },
@@ -671,7 +658,6 @@
       "level": 2,
       "text": "Each share what calm looks like for you, then find one overlapping detail you can protect for each other this week.",
       "soften": "Each describe a calm moment and notice any common ground.",
-      "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two reclining silhouettes, a soft glow ellipse at each chest (warm #c88), transform-origin at heart centers; @keyframes calm-overlap: 0%/100% glows separate pulsing at 2.2s/2.8s offsets, 40% glows drift via translateX toward center (10 units each), 65% glows merge into one larger ellipse scale(1.4) color deepening to #a66, 90% glows separate returning; 4.2s, ease-in-out, loop resets on merge peak."
     },
@@ -842,7 +828,7 @@
       "type": "truth",
       "level": 2,
       "text": "How do you feel about phones at dinner or during focused time together?",
-      "soften": "Share how you feel about phones at dinner or during focused time together.",
+      "soften": "Phones face-down for this card only. Say whether that feels easy or itchy.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two figures seated at a small dinner table, plates and two glasses between them; a phone lies face-down at the table edge, its screen dim; one figure gestures open-handed while the other leans in, chin on palm. @keyframes phonesDown: 0-30% the phone's glow fades to nothing, 30-60% the leaning figure's chin rests on the palm, 60-85% the speaker's hand opens in a small circle, 85-100% both settle into a warm shared glow that resets. 4.5s ease-in-out infinite, candle-warm light, deep plum background, no lettering."
     },
@@ -958,7 +944,6 @@
       "level": 2,
       "text": "Build a tiny gratitude jar moment: each write or speak three specific things from the past week and place them in a shared list.",
       "soften": "Each name two things you appreciated this week.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes seated at a table, a small jar glyph at center (100,60), each hand group placing a folded-note path into the jar via translateY keyframes at 0%, 33%, 66% (staggered 0.4s delay); notes stack via translateY(-8 units) per deposit; warm amber jar glow pulses scale(1.05) at each deposit; 4s, ease-in-out, seamless loop."
     },
@@ -969,7 +954,6 @@
       "level": 2,
       "text": "Do a love-language translation round: each person says 'I love you' in the way the other most easily receives it.",
       "soften": "Each offer one gesture that matches the other's style.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: mirrored pair, left figure extends a hand group offering a heart-path glyph, right figure receives with both hands cupped at chest (transform-origin 100,55); @keyframes love-lang: 0%/100% heart at giver's palm, 40% heart translates along arc to receiver's hands (bezier through 130,30), 60% receiver's hands close around it (scale(0.9)), 85% heart pulses warm glow; 3.5s, ease-in-out, loop resets at giver's palm."
     },
@@ -980,7 +964,6 @@
       "level": 2,
       "text": "The rewrite round: each picks one sentence from any argument this month and says what you WISH you'd said instead. The other just nods.",
       "soften": "Each share one sentence of redo and receive it kindly.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes, a crossed-out speech-bubble glyph above each (static), then @keyframes rewrite: 0% red X glyph on bubble, 25% bubble fades, 35% new bubble with check glyph fades in at same position, 55% partner's head group nods (rotate(6deg) at neck pivot 100,40), 80% both bubbles glow warm gold; 3.8s, ease-in-out, loop resets to crossed-out state."
     },
@@ -1052,7 +1035,7 @@
       "type": "topic",
       "level": 2,
       "text": "Share what a future-home negotiation would need to include so both of you feel heard.",
-      "soften": "Sketch what a future-home negotiation would need to include so both of you feel heard.",
+      "soften": "Name one room in that future home and who gets the final say in it.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two figures before a house-frame path (dashed outline), each holds a brick-glyph; @keyframes negotiate-home: 0% bricks at sides, 25% both step forward placing bricks onto frame base (translateY to 85,70), 50% frame solidifies (stroke-dashoffset fills), 70% a door-path appears at center, both turn toward it (head rotate), 90% warm light spills from door (radial gradient scale); 4.2s, ease-in-out, loop resets to empty frame."
     }

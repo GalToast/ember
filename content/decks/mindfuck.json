@@ -106,7 +106,8 @@
       "tags": [
         "penetration",
         "dirty-talk",
-        "teasing-denial"
+        "teasing-denial",
+        "watching"
       ],
       "bomb": false,
       "text": "Count the strokes out loud, every one, eyes on your partner. They choose the pace and they will speed up to break you. Lose count and it starts over from zero, slower, with you already shaking. Numbers are harder than they look.",
@@ -264,9 +265,8 @@
       ],
       "bomb": false,
       "text": "Beg in full sentences, no fragments, while they keep the pace exactly where it is. 'Please keep fucking me slow' earns speed. A grunt earns nothing. Hear yourself learn to ask properly.",
-      "speak": "Please keep fucking me slow",
       "soften": "Ask for what you want in full sentences while they touch you, no penalty for short answers.",
-      "love": "gifts",
+      "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette on back, male hand group at her pussy (wrist pivot (85,80)) fingers translateX ±9 units; her head group lifts (rotate(-10deg) at neck pivot (110,35)), speech-wave glyphs pulsing from mouth continuous; at 40% waves stop and his fingers freeze 40-65%; a sentence-glyph (three stacked horizontal lines) builds line-by-line at 45%, 55%, 65% beside her head; 3.4s ease-in-out, loop resets waves and sentence."
     },
     {
@@ -417,7 +417,6 @@
       ],
       "bomb": true,
       "text": "Speak about your partner in third person while they are right there, being touched: 'Look what she does when she is close.' They answer only as the character you are describing, never as themselves.",
-      "speak": "Look what she does when she is close.",
       "soften": "Talk about each other in third person for fun for a minute, in bed only.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female astride seated male, her torso group hip pivot (100,85) rocking; @keyframes third-person: 0%/100% his head group locked facing her rotate(0), 25% speech-bubble from his mouth 'look what she does' glyph, 50% her hip group rocks translateY ±8 units as character, 70% she answers only in character head tilt rotate(-6deg) never as herself, 90% both freeze in the scene frame; 3.4s, ease-in-out, seamless loop."
@@ -434,7 +433,6 @@
       ],
       "bomb": false,
       "text": "Your name tonight is 'good girl' or 'good boy', and nothing else gets an answer. Moan the wrong name and you are ignored. Hear how fast the new name starts to feel like the only real one.",
-      "speak": "good girl",
       "soften": "Use a pet name for each other tonight in bed, real names still work fine.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes entwined, her head on his chest; @keyframes good-name: 0%/100% his hand group strokes her hair translateY ±5 units slow, 20% speech-wave glyph 'good girl' pulses at his lips warm gold tint, 45% her whole body shivers scale(1.02) name landing, 65% if wrong name (guard) his hand freezes 65-90% cold, 95% name repeats she melts translateY(4 units) surrender; 3.8s, ease-in-out, loop resets on melt."
@@ -526,7 +524,6 @@
       ],
       "bomb": false,
       "text": "Tell them what their body is doing before it does it: 'You are about to shake.' Say it with total confidence, mid-thrust. Watch their body agree with the narrator instead of arguing.",
-      "speak": "You are about to shake.",
       "soften": "Tell them one thing their body is about to do, playfully, while you touch them.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures mid-thrust, the speaking partner's head leaning to the other's ear, a calm speech ripple; ahead of the receiver's body a faint outline anticipates its next motion (an arched spine ghosted a beat before it happens), then the real body fills it. @keyframes predicted: 0-25% the ghost outline draws ahead of the spine, 25-50% the real spine snaps into it as the thrust lands, 50-75% a new ghost draws for the hips and is filled again, 75-100% the pattern repeats in a warm loop. 4s ease-in-out infinite, deep plum room, amber light, no lettering."
@@ -588,7 +585,6 @@
       ],
       "bomb": false,
       "text": "Repeat it back, every thrust: 'I am yours.' Ten times, then twenty. Say it until it stops sounding like a line and starts sounding like a fact your body already knew.",
-      "speak": "I am yours.",
       "soften": "Repeat one sweet line together a few times while you move, stop whenever you like.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures in steady rhythm, each thrust marked by a small expanding ring from the speaker's chest toward the partner; rings stack one after another - ten small, then a tighter second set - until they fuse into a single steady halo around them. @keyframes yours: 0-25% the first rings release one per beat, 25-50% the count tightens and rings overlap, 50-75% a second faster set stacks inside the first, 75-100% all rings fuse into one halo and the rhythm continues, seamless loop. 5s linear infinite, warm amber core, deep plum edges, no lettering."
@@ -728,7 +724,6 @@
       "text": "Duel: take turns narrating each other. One minute you describe what is being done to you, then you switch and describe what you are doing to them. Loser is whoever runs out of words first.",
       "soften": "Take turns describing what you feel for a minute each, pauses allowed.",
       "timebox": 60,
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: face-to-face silhouettes, female astride male; @keyframes narration-duel: 0-35% female torso group rocks translateY ±6 units (hip pivot (100,80)) while speech-wave glyphs pulse from her mouth; at 38% a swap-glyph spins (rotate 180deg) at frame center, 40-75% male torso rocks (hip pivot (100,65)) with speech-waves from his mouth; 78% swap-glyph spins back, female resumes; both hip groups maintain a slow grind translateX ±3 units throughout; 3.4s, ease-in-out, seamless."
     },
@@ -803,7 +798,6 @@
       ],
       "bomb": false,
       "text": "All evening, every text you send each other is a countdown: 'three hours until I...' 'two hours until...' By the time the last one lands, the anticipation has already done half the work.",
-      "speak": "three hours until I...",
       "soften": "Send a few teasing countdown texts during the day, only what you both enjoy.",
       "together": true,
       "love": "words",
@@ -930,7 +924,6 @@
       ],
       "bomb": false,
       "text": "Eyes closed, hands behind your back. They touch you wherever they choose, and you describe each touch before it lands: 'my neck', 'my thigh'. Guess wrong and they touch somewhere else entirely.",
-      "speak": "my neck",
       "soften": "Close your eyes and guess where the next touch lands, hands free whenever you want.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: female silhouette on back, hands behind head (wrist paths bound static), eyes closed (eye paths curved), male silhouette beside her; @keyframes blind-guess: 0%/100% male hand group hovers at shoulder (translateY(0)), 15% hand moves to neck (translateY(18 units)), 25% her head group rotates to neck (rotate(10deg)) speech-bubble 'neck', 35% hand jumps to thigh (translateY(40 units)), 45% head rotates to thigh (rotate(-10deg)) bubble 'thigh', wrong guess path: hand retreats to knee 55-70%; 3.4s, ease-in-out, seamless."
@@ -1158,7 +1151,8 @@
       "tags": [
         "hands-mouth-only",
         "dirty-talk",
-        "role-play"
+        "role-play",
+        "power-play"
       ],
       "bomb": false,
       "text": "Describe what your hands are doing as if the hands belonged to a stranger. 'The stranger's hand is stroking harder now.' Third person for your own touch while you work your partner's cock or pussy. Slip into ownership and start over.",
@@ -1526,7 +1520,6 @@
       "bomb": false,
       "text": "Pick a color word together and admit, out loud mid-act, exactly where the body wants that word to work tomorrow. Tonight the word gets moaned at each peak until the color itself — a shirt, a car, a painted wall — starts looking obscene.",
       "soften": "Pick a color word together and tell each other where you'd love it to work tomorrow — as a promise to keep, not a task tonight. Say it at peaks if it comes naturally; skip it if it doesn't.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures mid-act, one speaking a single abstract color-shape into the air - a solid swatch with no text - which drifts down to a particular curve of the partner's body and glows there; a small tomorrow-marker appears at the same spot. @keyframes colorWord: 0-20% the swatch is spoken and floats, 20-45% it lands on the body and glows, 45-70% the tomorrow-marker appears beside it, 70-100% both pulse once and reset. 5s ease-in-out infinite, deep plum, amber rim, no lettering."
     },
@@ -1541,7 +1534,7 @@
       ],
       "bomb": false,
       "text": "Choose a short phrase in another language, practiced until it rolls easy. It gets whispered at the peak and nowhere else tonight. Soon those foreign syllables in a film or a café should bypass the brain entirely and go straight south.",
-      "soften": "Whisper the phrase during slow oral instead of at peaks, and keep the pairing playful rather than intense.",
+      "soften": "Whisper the phrase during the slow build instead of at peaks, and keep the pairing playful rather than intense.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures close in the dark, one whispering - a small phrase-ribbon leaves the mouth, curls once around the partner's ear and dissolves; it appears ONLY at the peak moments, absent otherwise. A practice-shadow repeats the ribbon shape twice beforehand, smooth. @keyframes whisperedPhrase: 0-30% the practice-shadow loops the ribbon twice, 30-55% the real peak arrives and the ribbon curls to the ear, 55-80% it dissolves and the bodies ease, 80-100% a new peak and ribbon, reset. 6s ease-in-out infinite, deep plum, low amber light, no lettering."
     },
@@ -1550,9 +1543,7 @@
       "deck": "mindfuck",
       "type": "challenge",
       "level": 9,
-      "tags": [
-        "underwear-on"
-      ],
+      "tags": [],
       "bomb": false,
       "text": "Wear one specific item tonight — the shirt, the skirt, kept on during the act, bunched and grabbed at every peak. Tomorrow that item hanging in the closet or worn to lunch carries a charge no laundry can wash out. Name it before starting.",
       "soften": "Keep the item on for the first round only, grabbed gently at the build rather than the peak.",
@@ -1697,7 +1688,6 @@
       "bomb": true,
       "text": "The seatbelt click gets stolen tonight. Buckle and unbuckle beside the bed between rounds, click landing seconds before bodies crash back together. Soon every car ride starts with that click — and a body already bracing for impact.",
       "soften": "Click the belt once before the session only, paired with the first embrace rather than every round.",
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: seatbelt buckle glyph at frame center, male hip group transform-origin (100,75); @keyframes buckle-crash: 0%/100% buckle clicked (tongue-path inserted), 12% unclick (tongue-path translateX -30 units), 18% bodies slam together (hip groups translateX ±16 units, cock/pussy paths meet), 35% thrust rhythm translateX ±12 units, 55% buckle re-clicks as they separate, 70% withdraw; 3.2s, ease-in-out, loop resets on click. Palette: #1f0e09, #733d26, #d08250."
     },
@@ -1712,7 +1702,6 @@
       "bomb": false,
       "text": "Say honestly which light switch in the home gets flicked twice tonight at the start of every round, lights strobing once before the dark and the fucking. Admit it plainly: soon a flicked switch anywhere should feel like being undressed.",
       "soften": "Choose one light switch at home to flick twice before each round begins — a tiny ritual signal — then settle into the dark together slowly. Make it your shared joke, not a rule.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: wall switch plate at frame left, two silhouettes in bed; @keyframes switch-strobe-fuck: 0% lights on, 5% finger-path taps switch (translateX 8 units), lights cut (global opacity 0.3), 10% lights on (tap again), 15% fucking starts — hip groups translateX ±14 units in dark, 30% lights strobe once more (tap, 0.3→1→0.3), fucking continues uninterrupted; 3.6s, ease-in-out, loop resets at first tap. Palette: #180c07, #663322, #c07848."
     },
@@ -1754,7 +1743,7 @@
         "teasing-denial"
       ],
       "bomb": false,
-      "text": "Call at lunch and narrate tonight in full, present tense, while your partner sits dressed at a table. Every detail lands hours early. Tonight, your partner hears your voice again under every touch.",
+      "text": "Call from the next room and narrate tonight in full, present tense, while your partner sits dressed at the table. Every detail lands hours early. Tonight, your partner hears your voice again under every touch.",
       "soften": "Call from another room instead of in public, keep the narration just as detailed, and let the hours between call and touch do the charging.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: split scene - left, a figure at a lunch table holding a phone to their ear, speaking a long present-tense ribbon; right, their partner seated fully dressed at a dinner table, listening, the ribbon arriving through the air and wrapping them; the partner's anticipation shows as an outline that fills in early with each described detail. @keyframes landsEarly: 0-25% the ribbon leaves and a first detail-outline fills, 25-50% more outlines fill on the partner, 50-75% the speaker's hand gestures and the partner's breath catches, 75-100% the ribbon settles and both scenes glow, reset. 8s ease-in-out infinite, daytime-to-evening amber shift, deep plum, no lettering."
@@ -1781,7 +1770,8 @@
       "level": 8,
       "tags": [
         "dirty-talk",
-        "teasing-denial"
+        "teasing-denial",
+        "power-play"
       ],
       "bomb": false,
       "text": "Describe your partner undressing, step by step, button by button, before a single thing is touched. Your partner may only do each step after you name it exactly. Clothes obey your sentences.",
@@ -1938,7 +1928,6 @@
       ],
       "bomb": false,
       "text": "Speak in future tense only. Every sentence starts 'and then you will' for the whole build: feel, arch, beg, take. One present-tense slip and the teasing restarts from the last clean sentence.",
-      "speak": "and then you will",
       "soften": "Use future tense for ten sentences, slips forgiven, then drop the rule and touch however the moment pulls.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures close, one speaking a chain of forward-dashed rings (future-shaped, each with a small arrowhead) flowing toward the other, whose body arches in anticipation. A single solid ring appears once - a present-tense slip - and shatters, resetting the chain. @keyframes futureTense: 0-25% dashed rings flow and the body arches, 25-50% more rings, deeper arch, 50-70% the solid ring appears and shatters, 70-100% the chain restarts from a softer point. 5s ease-in-out infinite, deep plum, warm amber, no lettering."
@@ -2100,7 +2089,8 @@
       "type": "challenge",
       "level": 8,
       "tags": [
-        "dirty-talk"
+        "dirty-talk",
+        "photos-video"
       ],
       "bomb": false,
       "text": "Narrate a morning-after scene that has not happened: waking sore, marked, grinning at the memory. Describe it until tonight feels like a flashback being filmed live. Then start filming.",
@@ -2316,7 +2306,6 @@
       ],
       "bomb": false,
       "text": "Eyes closed the whole time. Track one fingertip moving across your body and call out coordinates as it travels: 'left ribs,' 'hip,' 'inner thigh.' Wrong call and the finger starts its route over.",
-      "speak": "left ribs,",
       "soften": "Call out broad zones instead of exact spots, and let two wrong calls pass before the route restarts.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: one figure with eyes closed, a fingertip path glowing across their body; small crosshair markers appear at collar, ribs, hip and inner thigh, and each called-out marker lights in answer. A wrong marker flares and dissolves as the path resumes. @keyframes coordinateCall: 0-20% the collar marker lights, 20-40% ribs, 40-60% a wrong marker flares and dies, 60-85% hip then inner thigh, 85-100% all markers glow warm, reset. 6s ease-in-out infinite, deep plum room, amber rim, no lettering."
@@ -2361,7 +2350,7 @@
       ],
       "bomb": false,
       "text": "Focus entirely on taste. Describe only tastes for the whole scene: skin, salt, sweetness, the change as sweat rises. No sound words, no sight words. Your partner hears a menu read mid-act.",
-      "soften": "Describe tastes for the oral portions only, then let every sense back into your vocabulary for the rest.",
+      "soften": "Describe tastes for the first minute only, then let every sense back into your vocabulary for the rest.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures close, one speaking; the tokens that float from their mouth are deliberately NON-visual and NON-audible: a salt crystal, a honey drop, a bitter leaf, a metallic shard. No sound-wave arcs and no light-rays appear. A taste-meter beside them shifts with each token. @keyframes tastesOnly: 0-25% salt appears and the meter ticks, 25-50% honey and a slower tick, 50-75% bitter leaf and metallic shard together, 75-100% the meter settles warm and resets. 6s ease-in-out infinite, deep plum, dim amber, no lettering."
     },
@@ -2377,7 +2366,6 @@
       "bomb": false,
       "text": "Rotate senses, one per minute, narrated aloud: minute one only hearing, minute two only sight, minute three only touch. Announce each switch. Your partner performs for whichever sense is live.",
       "soften": "Rotate in two-minute blocks instead, and let the narration drop to keywords when full sentences get hard.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures close, a three-part wheel above them - an ear shape, an eye shape, a hand shape - with only one lit at a time. At each switch the speaker's ripple announces it, and the partner's body answers differently: a shiver for hearing, a gaze for sight, a pressing arch for touch. @keyframes rotateSenses: 0-33% ear lit and the body shivers, 33-66% eye lit and the gaze locks, 66-100% hand lit and the arch presses, then reset. 9s ease-in-out infinite, deep plum, amber rim, no lettering."
     },
@@ -2423,7 +2411,6 @@
       "bomb": false,
       "text": "Track the temperature of every touch and announce each change: warm palm, cool fingertip, hot mouth. Your partner must alternate warm and cool on purpose and keep the announcements coming.",
       "soften": "Announce temperature only when it changes noticeably, and let warm touches dominate if cool gets distracting.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures, each touch marked by a temperature halo - warm gold for palm, cool blue for fingertip, hot red-amber for mouth - and a small thermometer between them that shifts at every change. The touching hand alternates deliberately warm and cool. @keyframes tempTrack: 0-25% warm halo and the thermometer rises, 25-50% cool halo and it drops, 50-75% hot halo and it spikes, 75-100% the cycle repeats faster and resets. 6s ease-in-out infinite, deep plum, warm amber core, no lettering."
     },
@@ -2562,7 +2549,6 @@
       "bomb": false,
       "text": "Swap lenses: describe your partner's pleasure as if feeling it inside your own body, every throb and clench in present tense, while yours goes unmentioned. Keep swapping until both descriptions blur together.",
       "soften": "Swap lenses: describe your partner's pleasure as if feeling it inside your own body, present tense, while yours goes unmentioned. Keep going until the description steadies.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures with a lens-swap symbol between them - two outlines exchanging places. The speaker's mouth sends shapes that land INSIDE the partner's body as throb-rings and clench-knots, while the speaker's own body carries no markers at all. @keyframes swapLens: 0-25% the outlines swap and the first throb-ring lands, 25-50% a clench-knot tightens, 50-75% rings multiply in the partner, 75-100% the speaker's unmarked body is outlined briefly and it resets. 6s ease-in-out infinite, deep plum, amber light, no lettering."
     },
@@ -2577,7 +2563,6 @@
       ],
       "bomb": true,
       "text": "Report tonight in past tense while it happens: 'you begged, then you shook' as each thing lands seconds later. They keep fucking you through the whole report. Future peaks get reported before arriving.",
-      "speak": "you begged, then you shook",
       "soften": "Report tonight in past tense while it happens, each thing described seconds after landing. Your partner keeps moving through the whole report, steady and slow.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures mid-act, and a delayed echo-ripple trailing the real events by seconds; each happening (a begging shape, shake lines) appears in the echo AFTER it occurs, stamped with a closed ring mark, while a small delay-meter ticks the lag. @keyframes pastTense: 0-25% a beg shape happens and the echo repeats it late, 25-50% shake lines and their late echo, 50-75% two more events, echo trailing, 75-100% the echo catches up and resets. 7s ease-in-out infinite, deep plum, warm amber, no lettering."
@@ -2596,7 +2581,6 @@
       "bomb": false,
       "text": "Describe what your hands look like from underneath: gripping, clawing, reaching, while your partner pins them where both of you can watch. Every accurate detail earns the grip held longer.",
       "soften": "Describe what your hands look like from underneath while your partner holds them down where both of you can watch: gripping, clawing, reaching. Detail earns time.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures with hands pinned where both can see; an inset shows the hands from underneath - a gripping curve, clawing fingers, a reaching spread - and each shape lights in the inset the moment it is described. @keyframes fromUnder: 0-25% the grip shape lights, 25-50% the claw, 50-75% the reach, 75-100% all three glow together and reset. 6s ease-in-out infinite, deep plum, amber light, no lettering."
     },
@@ -2718,7 +2702,6 @@
       "bomb": false,
       "text": "Alternate lines: your partner narrates undressing you through your eyes, then through their own eyes, back and forth, while hands match every line. The last garment gets both versions at once, overlapping.",
       "soften": "Alternate lines: narrate being undressed through your eyes, then let your partner narrate through their own eyes, while hands match every line down to the last garment.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures, one narrating; two eye-icons - one on the speaker, one on the partner - light alternately as the narration switches perspective, and with each line a garment shape fades from the partner while hands match the line exactly. @keyframes yourEyesThenMine: 0-25% the speaker's eye lights and a garment fades, 25-50% the partner's eye lights and another fades, 50-75% back and forth faster, 75-100% the last garment fades and both eyes glow, reset. 6s ease-in-out infinite, deep plum, amber rim, no lettering."
     },
@@ -2807,11 +2790,11 @@
         "dirty-talk"
       ],
       "bomb": true,
-      "text": "Narrate the scene twice at once: the polite version a neighbour could hear through the wall, then the true version whispered, alternating sentence by sentence, while your partner makes the true one truer.",
-      "soften": "Alternate sentence by sentence: one polite version fit for thin walls, one true version whispered, while your partner keeps moving underneath both versions.",
+      "text": "Narrate the scene twice at once: the polite version said to their face, then the true version whispered, alternating sentence by sentence, while your partner makes the true one truer.",
+      "soften": "Alternate sentence by sentence: one polite version, one true version whispered, while your partner keeps moving underneath both versions.",
       "together": true,
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: two figures with two ribbons flowing from them - a wide flat polite one and a tight whisper one - alternating sentence by sentence; across a wall silhouette a listening neighbour ear receives only the polite ribbon. Each swap dims one and lights the other. @keyframes twoVersions: 0-25% polite ribbon out, 25-50% whisper ribbon swaps in, 50-75% back to polite, neighbour unbothered, 75-100% whisper again and the wall glows faintly, reset. 7s ease-in-out infinite, deep plum, amber light, no lettering."
+      "art_spec": "SVG viewBox 0 0 200 120: two figures with two ribbons flowing from them - a wide flat polite one and a tight whisper one - alternating sentence by sentence; across a wall silhouette nobody listening ear receives only the polite ribbon. Each swap dims one and lights the other. @keyframes twoVersions: 0-25% polite ribbon out, 25-50% whisper ribbon swaps in, 50-75% back to polite, neighbour unbothered, 75-100% whisper again and the wall glows faintly, reset. 7s ease-in-out infinite, deep plum, amber light, no lettering."
     },
     {
       "id": "mindfuck-185",
@@ -2971,7 +2954,6 @@
       "bomb": true,
       "text": "Your partner resurrects the old nickname from the first month together, the hungry one, and uses only that while fucking you back into that first-month desperation. Answer as the person who coined nothing and hid nothing.",
       "soften": "Your partner uses only the old nickname from the first month together while moving slow, and you answer as that earlier, hungrier version of yourself.",
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: two figures; an old nickname-token rises from a buried layer beneath them, glowing warm. As it is used, the whole frame regresses to an older aesthetic - softer line weights, a warmer vintage palette - while the pair sink backward into that memory. @keyframes oldNickname: 0-25% the token rises and the palette warms, 25-50% the lines soften, 50-75% the scene regresses further, 75-100% the token glows fully and resets. 8s ease-in-out infinite, vintage plum to amber, no lettering."
     },
@@ -3003,7 +2985,6 @@
       ],
       "bomb": true,
       "text": "Answer in third person as the character: 'she wants it deeper', 'he is close', never plain speech, while your partner directs the character like a scene being shot. Break character and the scene resets to the door.",
-      "speak": "she wants it deeper",
       "soften": "Answer in third person as the character, short lines only, while your partner directs the scene slow. Break character and that moment gets replayed.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures; the speaking one sits inside a character-frame with two abstract third-person badges (a rounded she-shape, an angular he-shape) orbiting, while plain-speech bubbles are crossed out. The partner directs with a small baton-shape, pointing the frame at each badge in turn. @keyframes thirdPerson: 0-25% the she-badge takes the voice and the plain bubble is slashed, 25-50% the he-badge, 50-75% the baton points and the frame tightens, 75-100% both badges glow and reset. 6s ease-in-out infinite, deep plum, amber rim, no lettering."
@@ -3126,7 +3107,8 @@
       "tags": [
         "role-play",
         "dirty-talk",
-        "teasing-denial"
+        "teasing-denial",
+        "power-play"
       ],
       "bomb": true,
       "text": "Two names, two selves: the soft name and the hard name. Your partner switches names mid-scene without warning and your whole body, voice, and obedience must switch with the name. Wrong self, wrong name: restart.",
@@ -3164,7 +3146,6 @@
       "bomb": false,
       "text": "Confess which rival's name would sting sweetest: an invented rival, built together in whispers, whose name your partner may use once tonight at the peak. Say why that invented name cuts deeper than any title.",
       "soften": "Invent a rival together in whispers and let your partner use that invented name once tonight, at a peak, if saying it feels sweet rather than sharp. Agree the name first; retire it instantly if it lands wrong.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures whispering together while a rival silhouette assembles from parts beside them - a shape forming piece by piece, its name-token glowing. A confession ribbon from one figure points at the token with a small sting-spark. @keyframes inventedRival: 0-25% the rival assembles halfway and the token glows, 25-50% the confession ribbon begins, 50-75% the sting-spark flashes and the rival completes, 75-100% the token dims and resets. 8s ease-in-out infinite, deep plum, amber rim, no lettering."
     },
@@ -3197,7 +3178,7 @@
       "bomb": false,
       "text": "Earn the title back: every slip — wrong name, broken posture, spoken plea out of turn — loses the title, and only perfect service spoken in full sentences earns the title again. Track the losses aloud.",
       "soften": "Earn the title back after every slip: lose the title on a mistake, win the title again with perfect, full-sentence service. Track each loss aloud.",
-      "love": "gifts",
+      "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: a title-token hovering above a serving figure; slips arrive as small faults - a wrong-name shape, a slumping posture line, an out-of-turn ripple - and each knocks the token down a notch. Then perfect service lifts it back, twice, higher. @keyframes earnItBack: 0-20% the token high, 20-40% a fault and it drops, 40-60% another fault, lower, 60-80% perfect service lifts it, 80-100% it climbs higher than before and resets. 8s ease-in-out infinite, deep plum, warm amber, no lettering."
     },
     {
@@ -3357,8 +3338,7 @@
       "level": 8,
       "tags": [
         "dirty-talk",
-        "hands-mouth-only",
-        "underwear-on"
+        "hands-mouth-only"
       ],
       "bomb": false,
       "text": "Confess which item of your partner's clothing does the most to you and why. Fetch it, put it on them or hold it against your skin, and prove the confession with your hands while you explain it again slower.",
@@ -3401,12 +3381,13 @@
       "level": 9,
       "tags": [
         "watched",
-        "dirty-talk"
+        "dirty-talk",
+        "watching"
       ],
       "bomb": false,
       "text": "Confess what you want to watch your partner do. Name it plainly, arrange them, and watch the whole thing without touching yourself. Your hands stay visible the entire show. Wanting out loud is your only job.",
       "soften": "Name what you want to watch and watch the first minute with hands visible before joining in.",
-      "love": "time",
+      "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: the speaker seated with both hands visibly pinned away from their own body (pinned marks), while gesture-arrows arrange the partner into a pose. A wide watch-beam from the speaker's eyes follows every detail; no self-touch appears anywhere. @keyframes watchOnly: 0-25% the pose is arranged and the beam fixes, 25-50% the partner adds a motion, 50-75% the beam widens hungrily, 75-100% the pose settles and resets. 8s ease-in-out infinite, deep plum, warm amber, no lettering."
     },
     {
@@ -3449,7 +3430,6 @@
       "bomb": false,
       "text": "Confess how often you replay your best night together. Give the real count, name the moment that gets replayed most, and let your partner rebuild that exact moment on your body while you narrate the replay.",
       "soften": "Confess how often you replay your best night together, name the moment that gets replayed most, and let your partner rebuild a gentle version of it now. Nostalgia is allowed to be approximate.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a replay ring spinning around one highlighted moment-frame, a stack of replay ticks beside it growing to the real count, and the pair's bodies responding to the replay as if it were happening again. @keyframes bestNightReplayed: 0-25% the ring spins and ticks stack, 25-50% the moment-frame brightens, 50-75% the bodies react again, 75-100% the ring slows and resets. 8s ease-in-out infinite, deep plum, nostalgic amber, no lettering."
     },
@@ -3629,7 +3609,6 @@
       ],
       "bomb": false,
       "text": "Orgasm is renamed the bell tonight. When the bell is close, the one about to ring it must announce it: 'the bell is coming.' No announcement, no ringing. Your partner decides if the warning was early enough.",
-      "speak": "the bell is coming.",
       "soften": "Use the bell name for one finish, with the announcement made whenever it can still be spoken.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a bell-shape floats between two figures, growing brighter as it nears ringing; the announcer's mouth ripple precedes it every time, and silent ring-lines spread outward. @keyframes theBell: 0-25% the bell glows faint and the ripple, 25-50% the bell brightens, 50-75% the ring-lines begin, 75-100% the bell peaks and fades, reset. 6s ease-in-out infinite, deep plum, warm amber, no lettering."
@@ -3660,7 +3639,7 @@
       "bomb": true,
       "text": "Silence is relabeled tonight: silence means louder. Stay quiet and your partner reads it as a demand and gives more. The only way to ask for less is to beg out loud, in full, filthy sentences.",
       "soften": "Play silence-means-more for one round, with a spoken sentence always slowing things back down.",
-      "love": "time",
+      "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures; one stays silent - an empty ripple-field - and the partner reads it: a demand-shape grows out of the silence, and the partner's effort visibly increases in answer. Only a spoken ripple breaks the spell. @keyframes silenceMeansLouder: 0-25% the empty field and the demand-shape, 25-50% the effort rises, 50-75% the demand grows sharper, 75-100% a spoken ripple releases them and resets. 7s ease-in-out infinite, deep plum, low amber, no lettering."
     },
     {
@@ -3781,7 +3760,6 @@
       ],
       "bomb": false,
       "text": "Look at your partner's hands and say it like a fact: 'your hands are already moving on their own.' Keep narrating every drift as proof. The hands get believed into bolder and bolder work.",
-      "speak": "your hands are already moving on their own.",
       "soften": "Say the line once while watching their hands and let the next minute prove it at whatever pace arrives.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: close on the partner's hands, which visibly drift with their own motion lines, while a solid fact-plaque hovers and the speaker's narration ribbon follows every drift as proof. @keyframes onTheirOwn: 0-25% the plaque appears and the hands drift, 25-50% more drift, the ribbon follows, 50-75% the hands move faster, 75-100% the ribbon completes and resets. 6s ease-in-out infinite, deep plum, warm amber, no lettering."
@@ -3886,7 +3864,6 @@
       ],
       "bomb": false,
       "text": "Tell your partner, flat as weather: 'you're closer than you admit.' Denials get treated as distance markers and counted down out loud. Make them say the real distance before your hands change anything.",
-      "speak": "you're closer than you admit.",
       "soften": "Say the line twice, let them name their own distance, and take that answer as the true one.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures with a distance-marker ladder between them; each denial plants a marker and a countdown ticks it down as the speaker's flat weather-ribbon - even and calm - continues. @keyframes distanceMarkers: 0-25% the flat ribbon and marker one, 25-50% marker two, counted down, 50-75% marker three, 75-100% all markers fall and reset. 7s ease-in-out infinite, deep plum, calm amber, no lettering."
@@ -3959,11 +3936,11 @@
       "level": 9,
       "tags": [
         "penetration",
-        "dirty-talk"
+        "dirty-talk",
+        "power-play"
       ],
       "bomb": false,
       "text": "Narrate tonight in past tense while it happens, cock or fingers still moving inside your partner. Say 'and then you begged' before the begging starts, and watch the body obey the story already told.",
-      "speak": "and then you begged",
       "soften": "Narrate in past tense from beside your partner, hand stroking slow, each past-tense line answered with a kiss before the next line begins.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures mid-act; an echo-ribbon narrates in past-marks (closed rings) arriving just BEFORE each event it describes, with a small time-arrow pointing backward. @keyframes pastTenseLive: 0-25% a ring and the first event, 25-50% another ring, an event, 50-75% rings overlap events, 75-100% the arrow curls and resets. 7s ease-in-out infinite, deep plum, warm amber, no lettering."
@@ -4162,7 +4139,7 @@
       "text": "Rename a past night together, right now, mid-touch. Give the old night a filthy new name, then invoke that name at the hottest moment tonight and watch the old heat flood the new.",
       "soften": "Rename the past night together between kisses, then say the new name once at the closest moment, pace kept slow.",
       "together": true,
-      "love": "time",
+      "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: an older night vignette with a plain label-shape; a new filthy name-shape is stamped over it mid-touch, and when the name is invoked at a heat-burst the old vignette re-lights in vivid color. @keyframes renamePastNight: 0-25% the vignette and plain label, 25-50% the stamp lands, 50-75% the name is invoked and the burst, 75-100% the vignette re-lights and resets. 8s ease-in-out infinite, deep plum, warm amber, no lettering."
     },
     {
@@ -4250,7 +4227,6 @@
       ],
       "bomb": false,
       "text": "Choose what gets forgotten on purpose. Name one detail together, swear the words 'that never happened' over it three times, and feel the banned detail brand itself deeper with every denial.",
-      "speak": "that never happened",
       "soften": "Choose a silly detail to banish, swear the denial once, laughing, then replace it with a chosen detail to keep.",
       "together": true,
       "love": "words",
@@ -4507,7 +4483,6 @@
       "bomb": false,
       "text": "Trade a two-line call and response mantra, alternating lines, locked to the rhythm of the act. Miss the beat and the pace stops cold until the lines come back clean, twice in a row.",
       "soften": "Trade the two lines slowly, seated and clothed, rhythm kept loose, missed beats answered with laughter and a kiss.",
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: two figures trade two ribbon-lines alternately, each locked to a thrust-beat marker; when a beat is missed the marker freezes and the rhythm stalls until the next line lands. @keyframes callAndResponse: 0-25% line one and beat, 25-50% line two and beat, 50-75% a miss and the freeze, 75-100% recovery and reset. 6s ease-in-out infinite, deep plum, rhythmic amber, no lettering."
     },
@@ -4536,7 +4511,6 @@
       "bomb": false,
       "text": "Say the thought that keeps returning during the day after a night together, the daytime echo nobody hears. Confess how often the echo fires and what ordinary moment triggers the echo most.",
       "soften": "Confess the thought that keeps returning the day after a night together — the daytime echo nobody hears — how often it fires, and what sets it off. Share the echo; let them fold it into tonight kindly.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a daytime scene - a desk, slanted light - with an echo-ripple of the night before recurring above the head, again and again; a count of echo rings accumulates beside it as the frequency is confessed. @keyframes daytimeEcho: 0-25% the first echo, 25-50% the second, the rings counting, 50-75% a third, 75-100% the rings stack and reset. 9s ease-in-out infinite, daylight plum, warm amber, no lettering."
     },
@@ -4612,7 +4586,6 @@
       ],
       "bomb": true,
       "text": "Chant a mantra as a countdown, one line with a shrinking number, 'ten more strokes', 'nine more strokes', pace obeying the count, and the final number buys no mercy, only the restart.",
-      "speak": "ten more strokes",
       "soften": "Count down from five only, line kept sweet, pace slow, and the final number ends with holding close.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a descending stack of count-dots beside two figures; each chant line drops one dot and a pace dial follows the count exactly, the mantra ribbon repeating line after line. @keyframes countdownChant: 0-25% ten dots and a slow dial, 25-50% eight dots, faster, 50-75% five dots, 75-100% one dot and a climax, reset. 9s ease-in-out infinite, deep plum, driving amber, no lettering."
@@ -4660,7 +4633,7 @@
       "text": "Keep the imagined audience in mind, the watchers conjured together at the start, and report aloud every time the audience fades. Each report brings the watchers back and the showing-off harder.",
       "soften": "Imagine one friendly watcher only, report one fade, and answer the report with a playful pose held for a kiss.",
       "together": true,
-      "love": "time",
+      "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a semicircle of faint audience silhouettes conjured at the start; they fade in and out, and every fade gets a spoken report ripple, with a visibility meter sagging as they dim. @keyframes imaginedAudience: 0-25% the audience appears and the meter peaks, 25-50% a fade and the report, 50-75% a return, brighter, 75-100% another fade and reset. 8s ease-in-out infinite, deep plum, stage amber, no lettering."
     },
     {
@@ -4688,10 +4661,10 @@
         "watched"
       ],
       "bomb": false,
-      "text": "Against the bedroom wall, narrate what the neighbors must be hearing, beat by beat. Name every thump, gasp, and creak as your partner drives into you, and guess aloud what the neighbors think is happening.",
-      "soften": "Narrate the sounds more quietly from the bed, and let your partner supply the neighbors and their guesses while the pace stays slow and steady.",
+      "text": "Against the bedroom wall, narrate the sounds beat by beat for an audience that does not exist. Name every thump, gasp, and creak as your partner drives into you, and guess aloud what an imaginary listener would think.",
+      "soften": "Narrate the sounds more quietly from the bed, and let your partner supply the imaginary guesses while the pace stays slow and steady.",
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: a wall cross-section with a neighbor ear on the far side; thump, gasp and creak icons travel through the wall one beat at a time, each narrated as it passes by the pair on the near side. @keyframes whatTheyHear: 0-25% the thump, 25-50% the gasp, 50-75% the creak, 75-100% all three ring through and reset. 7s ease-in-out infinite, deep plum, wall amber, no lettering."
+      "art_spec": "SVG viewBox 0 0 200 120: a wall cross-section with an imaginary ear drawn in dotted lines on the far side; thump, gasp and creak icons travel through the wall one beat at a time, each narrated as it passes by the pair on the near side. @keyframes whatTheyHear: 0-25% the thump, 25-50% the gasp, 50-75% the creak, 75-100% all three ring through and reset. 7s ease-in-out infinite, deep plum, wall amber, no lettering."
     },
     {
       "id": "mindfuck-308",
@@ -4705,10 +4678,10 @@
         "outside-bedroom"
       ],
       "bomb": false,
-      "text": "In the hotel bed, perform for thin walls on purpose. Narrate the couple next door hearing every stroke, every moan, and the headboard, while they keep fucking you loud enough to prove the narration true.",
-      "soften": "Keep the hotel fantasy but lower the volume: narrate the neighbors in whispers while your partner moves slow and deep on the bed.",
+      "text": "In the hotel bed, perform for an imaginary audience only. Narrate every stroke, every moan, and the headboard like a broadcast nobody receives, while they keep fucking you loud enough to prove the narration true.",
+      "soften": "Keep the hotel fantasy but lower the volume: narrate the imaginary broadcast in whispers while your partner moves slow and deep on the bed.",
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: a thin hotel wall with a listening couple silhouette - two heads - on the far side; sound icons cross it stroke by stroke while the performers on the near side exaggerate deliberately, a headboard shape knocking. @keyframes performForThinWalls: 0-25% the listeners lean in and a stroke crosses, 25-50% the moan, 50-75% the headboard knock, 75-100% the listeners react and reset. 8s ease-in-out infinite, hotel plum, lamp amber, no lettering."
+      "art_spec": "SVG viewBox 0 0 200 120: a thin hotel wall with two empty chairs on the far side; sound icons cross it stroke by stroke while the performers on the near side exaggerate deliberately, a headboard shape knocking. @keyframes performForThinWalls: 0-25% the listeners lean in and a stroke crosses, 25-50% the moan, 50-75% the headboard knock, 75-100% the listeners react and reset. 8s ease-in-out infinite, hotel plum, lamp amber, no lettering."
     },
     {
       "id": "mindfuck-309",
@@ -4798,7 +4771,8 @@
       "tags": [
         "watched",
         "dirty-talk",
-        "hands-mouth-only"
+        "hands-mouth-only",
+        "watching"
       ],
       "bomb": true,
       "text": "Perform one full minute purely for the imagined audience: face them, exaggerate every arch and sound, sell it. Your partner's only job is to watch you perform while touching just enough to keep you desperate.",
@@ -4853,7 +4827,7 @@
       "bomb": false,
       "text": "The mirror is a window and someone stands on the other side. Describe the watcher there: face, posture, how long the watcher has been standing there. Hold the mirror's gaze while your partner takes you from behind.",
       "soften": "Describe the mirror watcher in two short lines only, and let your partner move slowly while eye contact stays soft.",
-      "love": "time",
+      "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: a mirror drawn as a window with a latch, and a watcher silhouette on the far side described by callouts: face shape, posture line, and a duration arc showing how long they have been there. @keyframes theOtherSide: 0-25% the face callout, 25-50% the posture, 50-75% the duration arc, 75-100% the latch turns and resets. 8s ease-in-out infinite, deep plum, mirror amber, no lettering."
     },
     {
@@ -4879,7 +4853,8 @@
       "level": 10,
       "tags": [
         "dirty-talk",
-        "power-play"
+        "power-play",
+        "watched"
       ],
       "bomb": true,
       "text": "The imagined audience gets a vote. Narrate two options for what happens next, filthy and filthier. Your partner reads your reaction, announces what 'they' chose, and does the filthier one without discussion.",
@@ -4915,7 +4890,7 @@
       "bomb": false,
       "text": "The watcher is the bartender from last weekend, imagined in the corner. Describe that face watching you get fucked: the professional calm cracking, the glass forgotten mid-polish. Keep the description going to the end.",
       "soften": "Pick a vaguer watcher, a stranger glimpsed once, and describe just the eyes, while your partner moves slowly on the bed.",
-      "love": "time",
+      "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: a bartender silhouette imagined in a corner - bar towel, glass shape - with a professional-neutral face that shows one crack of attention while the pair is watched from the bar's angle. @keyframes imaginedBartender: 0-25% the silhouette forms and the face is neutral, 25-50% the crack of attention, 50-75% the glass pauses mid-pour, 75-100% the face settles and resets. 8s ease-in-out infinite, bar plum, neon amber, no lettering."
     },
     {
@@ -5040,8 +5015,7 @@
       "bomb": false,
       "text": "Both of you narrate the same watcher from two sides, alternating sentences: one describes the watcher's eyes, the other the watcher's body answering. Keep alternating through every position change to the end.",
       "soften": "Alternate every two sentences instead of every sentence, in one comfortable position, at a slow shared pace.",
-      "together": true,
-      "love": "time",
+      "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a central watcher silhouette with two narrators on either side alternating ribbons - one pointing at the watcher's eyes, the other at its hands - in alternating colors, sentence by sentence. @keyframes twoSidedNarration: 0-25% eyes line, 25-50% hands line, 50-75% both overlap, 75-100% the watcher turns and resets. 7s ease-in-out infinite, deep plum, split amber tones, no lettering."
     },
     {
@@ -5106,7 +5080,6 @@
       "text": "Your partner announces a touch ten full seconds early: where, how hard, what it will do to you. Count the seconds together as expectation builds the touch, then receive it lighter than promised and beg for the real weight.",
       "soften": "Announce the touch only three seconds early and deliver it at exactly the promised pressure, slow and kind.",
       "timebox": 10,
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: an announcement plaque marks the target spot while a ten-second arc timer counts down and a tension field grows around the body; the touch lands exactly at zero. @keyframes tenSecondsEarly: 0-25% the plaque and the timer starts, 25-50% tension grows, 50-75% the arc nearly complete, 75-100% the touch lands and resets. 10s linear infinite, deep plum, expectant amber, no lettering."
     },
@@ -5370,7 +5343,6 @@
       "bomb": false,
       "text": "A countdown to a single word: your partner picks the word, counts down from twenty between strokes, and the scene may not peak before the word lands at zero. Hear it coming and hold the line together.",
       "soften": "Count down from ten instead, at a slow pace, and let the word land as a whisper with no holding required after.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a word-shape suspended above two figures, a countdown ladder of twenty dots descending one per stroke, and a peak-burst held behind a barrier until the ladder reaches zero. @keyframes countdownToOneWord: 0-25% the ladder at twenty, 25-50% ten, 50-75% five, 75-100% zero and the burst, reset. 10s linear infinite, deep plum, suspended amber, no lettering."
     },
@@ -5434,7 +5406,6 @@
       "text": "Seven minutes with a narrator clock: your partner calls every minute mark and adds one new rule at each chime, filthier than the last. Survive all seven rules at once. The final minute obeys every rule simultaneously.",
       "soften": "Run three minutes and three gentle rules instead, called softly, and drop any rule that stops being fun.",
       "timebox": 420,
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a seven-minute ring with seven marks; at each mark a new rule-token stacks in a growing pile, each filthier than the last (its color intensifying), and the pair complies with each addition. @keyframes sevenRules: 0-25% two rules, 25-50% four, 50-75% six, 75-100% seven and a peak, reset. 14s linear infinite, deep plum, escalating amber, no lettering."
     },
@@ -5526,7 +5497,6 @@
       "bomb": false,
       "text": "Duel of confessions, by rounds: alternate confessions, each one topping the last for filth and honesty. A round you cannot top ends the duel, and the last truth spoken owns the night.",
       "soften": "Duel by confession rounds: alternate honest filthy truths, each topping the last in honesty more than filth. A round you can't top ends the duel kindly — the last truth simply gets kept.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures tossing confession-shapes into a center pile, alternately, each one bigger and hotter than the last; when one cannot top it, the dropped shape ends the round with a closing ring. @keyframes confessionRounds: 0-25% three rounds, 25-50% five, 50-75% the pile peaks, 75-100% the dropped shape and ring, reset. 8s ease-in-out infinite, deep plum, competitive amber, no lettering."
     },
@@ -5561,7 +5531,6 @@
       "bomb": false,
       "text": "Duel of mirrors: sit face to face, bodies touching, and describe only your partner's face, truthfully, freckle by flush by bitten lip, while their hands work below the frame.",
       "soften": "Sit face to face, bodies touching, and describe only your partner's face truthfully — freckle by flush by bitten lip — while their hands work below.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two faces very close and mirrored, bodies touching; detail markers land on the partner's face one by one - freckle dots, a flush patch, a bitten lip - as the describer's ribbon points only across. @keyframes duelOfMirrors: 0-25% the freckles, 25-50% the flush, 50-75% the bitten lip, 75-100% all markers glow and reset. 8s ease-in-out infinite, deep plum, mirror amber, no lettering."
     },
@@ -5627,7 +5596,6 @@
       "bomb": false,
       "text": "Duel of narrated futures: take turns telling tomorrow morning truthfully in advance, the flashback each of you will get over coffee, planted detail by detail while bodies stay busy.",
       "soften": "Take turns telling tomorrow morning truthfully in advance — the flashback each of you will get over coffee — while tonight continues.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two tomorrow-morning vignettes told in turn - a coffee cup, a kitchen light - each with a flashback bubble of tonight hatching inside it, truthfully predicted. @keyframes narratedFutures: 0-25% the first morning and bubble, 25-50% the second, 50-75% both bubbles brighten, 75-100% they pop and reset. 9s ease-in-out infinite, dawn plum, coffee amber, no lettering."
     },
@@ -5658,7 +5626,6 @@
       "bomb": false,
       "text": "Duel of descriptions: describe each other's bodies truthfully, like strangers seeing them once, every curve and reaction named. Whoever laughs or looks away first loses.",
       "soften": "Describe each other's bodies truthfully, like strangers seeing them once, every curve and reaction named. Whoever laughs loses — or doesn't.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures circling each other, each with a describing ribbon tracing the other's curves with outline-markers and naming reactions as they appear. @keyframes truthfulStrangers: 0-25% both trace a curve, 25-50% reactions named, 50-75% they close the circle, 75-100% both ribbons glow and reset. 8s ease-in-out infinite, deep plum, honest amber, no lettering."
     },
@@ -5723,7 +5690,7 @@
       "text": "Duel of predictions: predict each other's next sound or move before it happens. Right answers earn pace, wrong answers earn slowness, scored on skin until somebody is begging the odds.",
       "soften": "Play predictions for laughs without the pace stakes, and let wrong guesses earn teasing instead of slowness.",
       "together": true,
-      "love": "gifts",
+      "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: two figures with prediction bubbles pointing at each other; a correct guess adds a plus-mark to the pace dial, a wrong one a minus - the dial visibly rises or falls with each. @keyframes predictNext: 0-25% two guesses, 25-50% a correct and the dial up, 50-75% a wrong and the dial down, 75-100% the dial settles and resets. 7s ease-in-out infinite, deep plum, guessing amber, no lettering."
     },
     {
@@ -5738,7 +5705,6 @@
       "bomb": false,
       "text": "Duel of questions: alternate single questions, mid-act, answers in exactly one sentence. Hesitation is a forfeit, two sentences is a forfeit, and forfeits are collected at the edge.",
       "soften": "Allow two-sentence answers, pause the action while thinking, and collect forfeits as kisses instead.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two figures exchanging question-chevrons; answer-ribbons are measured against a one-sentence ruler and a two-sentence ribbon is slashed instantly. @keyframes exactlyOneSentence: 0-25% a question and a short answer, 25-50% another, 50-75% a two-sentence ribbon and the slash, 75-100% a perfect answer and reset. 7s ease-in-out infinite, deep plum, clipped amber, no lettering."
     },
@@ -5829,7 +5795,6 @@
       ],
       "bomb": false,
       "text": "Agree tonight on a loaded phrase that reads innocent, like 'the report is ready', then send it tomorrow as a work text. Whoever gets it owes a straight face and a filthy memory.",
-      "speak": "the report is ready",
       "soften": "Send the phrase after work hours instead, and let the reply be an emoji rather than a held straight face.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a message-shape with an innocent outer shell and a hot glowing inner core is sent from a phone to a work-desk silhouette, whose reaction bursts out on receipt. @keyframes innocentLooking: 0-25% the shell is agreed, 25-50% the inner core glows, 50-75% the send, 75-100% the reaction burst and reset. 8s ease-in-out infinite, deep plum, office amber, no lettering."
@@ -6133,7 +6098,7 @@
       ],
       "bomb": true,
       "text": "At the kitchen table, confess truthfully which installed trigger fired hardest this week, where it hit, in public or private, and what the body did before the mind caught up.",
-      "soften": "At the kitchen table, confess truthfully which installed trigger fired hardest this week — where it hit, public or private, what the body did before the mind caught up.",
+      "soften": "Name the trigger that fired hardest. One word, no scene replay.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a kitchen table with a lineup of installed trigger-shapes ranked; the winner glows, a map-marker shows where it hit (a public space shape vs a private room shape), and an effect-shape follows. @keyframes whichFiredHardest: 0-25% the lineup, 25-50% the winner glows, 50-75% the marker, 75-100% the effect and reset. 9s ease-in-out infinite, kitchen plum, honest amber, no lettering."
     },

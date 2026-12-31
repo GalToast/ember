@@ -116,7 +116,6 @@
       ],
       "text": "Trade answers: what does desire feel like in your body — and what makes it louder for you tonight?",
       "soften": "Say what desire feels like in your body tonight, and what makes it louder. Louder can be a whisper; volume is yours.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: paired seated silhouettes turned toward each other, torso groups rotate(±5deg) breathing sync; a shared pulse-ring glyph expands from center (scale 0.2→1.2 opacity 1→0) every 1.8s; @keyframes desire-wave: 3.6s linear, seamless loop."
     },
@@ -294,7 +293,8 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "hands-mouth-only"
+        "hands-mouth-only",
+        "restraint"
       ],
       "text": "Press them face-down on the bed, climb on top, and grind into them until you're both shaking.",
       "speak": "Stay down. Take it. I'm not stopping.",
@@ -325,7 +325,7 @@
         "oral"
       ],
       "text": "Push them onto their back and take them slowly with your mouth — no hands helping, just tongue and patience, until their hips start chasing you.",
-      "soften": "Eat them out slow and deep, one finger inside, until they're begging for more.",
+      "soften": "Eat them out slow and deep, tongue only, until they're begging for more.",
       "timebox": 60,
       "love": "service",
       "art_spec": "SVG viewBox 0 0 200 140: her on back, his head between thighs (neck pivot (100,85)), tongue path flick rotate(±10deg) continuous; one finger silhouette inside translateY ±5 units wrist pivot (95,90); her hips chase translateY(-6 units) 70%; 3.6s ease-in-out seamless."
@@ -356,7 +356,6 @@
       "text": "Straddle their face. Ride their mouth until you come. They don't stop. You don't ask. The weight is yours to give.",
       "timebox": 60,
       "soften": "Sit on their face slow. Let them eat you out while you hold the headboard.",
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: her straddling his face, hip group (pivot (100,60)) grind translateY ±10 units rotate(±2deg); his head static tongue extended path flick rotate(±6deg); her hands on headboard grip paths curl scaleY pulse; heat-glow rect at join pulses opacity 0.2→0.4; 3s ease-in-out seamless loop."
     },
@@ -413,7 +412,7 @@
         "dirty-talk"
       ],
       "text": "Share the exact text or look that means 'I'm fucking you the second this door closes.'",
-      "soften": "Share the exact text or look that means 'I'm fucking you the second this door closes' between you.",
+      "soften": "Share just the look, no words. Let them guess what it means.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: doorway frame at left, two silhouettes at threshold; @keyframes the-look: 0%/100% both paused, 15% his hand presses her to jamb (translateX 8 units), 30% eye contact locked (head groups rotate ±2deg tracking), 45% a single glyph (door-key icon) pulses at frame center, 60% they surge inward as one group (translateX 22 units), door rect swings shut (rotate(-90deg) at hinge); 3.4s, ease-in-out, loop resets on the pause."
     },
@@ -426,7 +425,7 @@
         "dirty-talk"
       ],
       "text": "Describe the mess you want to make of each other tonight — fluids, sheets, sounds, the works.",
-      "soften": "Describe the mess you want to make of each other tonight — sheets, sounds, the works.",
+      "soften": "Name one detail of the mess you want. Sheets only, no fluids talk.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: bed rect with rumpled sheet paths, two silhouettes mid-act; @keyframes mess: 0%/100% hips driving translateX ±15 units, fluid droplet glyphs (ellipse paths) emit from join point at 25%, 50%, 75% — arcs via translateX/translateY keyframes, fade via opacity; sheet paths undulate (scaleY 1.02) on each impact; a sound-wave glyph pulses from her mouth continuous; 3s, ease-in-out, seamless loop."
     },
@@ -550,7 +549,8 @@
       "level": 6,
       "tags": [
         "dirty-talk",
-        "oral"
+        "oral",
+        "watched"
       ],
       "text": "What part of them do you want to taste until your jaw aches — and do you swallow or make them watch you spit it back?",
       "soften": "Say what part of them you'd taste until your jaw aches, and your preference on swallowing. Preferences stated out loud get honored precisely.",
@@ -563,7 +563,8 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "penetration"
+        "penetration",
+        "restraint"
       ],
       "text": "Slam them against the wall, hike one leg over your hip, and fuck them standing — no preamble, just deep and relentless.",
       "speak": "Take it. Right here. Right now.",
@@ -580,11 +581,12 @@
       "tags": [
         "hands-mouth-only",
         "restraint",
-        "power-play"
+        "power-play",
+        "oral"
       ],
       "text": "Fist their hair, yank their head back, and fuck their mouth with your tongue while your other hand pins their wrist.",
       "speak": "Open. Stay open. I own this mouth.",
-      "soften": "Pull their hair hard while you kiss them deep and dirty. One hand on their throat — light.",
+      "soften": "Pull their hair hard while you kiss them deep and dirty. One hand pins their wrist to the bed.",
       "timebox": 60,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: kneeling she, standing he; his hand group fisted in hair (rotate(-15deg) at scalp), other hand pins her wrist to thigh (static); @keyframes mouth-fuck: 0%/100% his hip group thrusting translateX ±12 units into her mouth, 35% depth max (translateX 18 units) hold 35-55%, her throat path bulges (scaleY 1.1), 65% withdraws to lips, 80% drives back; his pinned hand trembles (translateX ±1 unit fast); 3s, ease-in-out, seamless loop."
@@ -602,7 +604,8 @@
       "speak": "Faster. I want skin on skin now.",
       "soften": "Strip each other fast. One layer at a time. Kiss every newly bare inch.",
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes, clothing layer groups; @keyframes race-strip: 0%/100% dressed, 10% simultaneous grab (both hand groups translateX ±10 units to partner), 20% layer one rips (opacity 1→0, scaleX 0.1), 35% layer two, 50% layer three — stagger 0.15s per layer, 65% first naked (winner) pushes loser down (translateY 30 units), 80% winner's head descends between loser's thighs; 3.6s, ease-in-out, loop resets on dressed."
+      "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes, clothing layer groups; @keyframes race-strip: 0%/100% dressed, 10% simultaneous grab (both hand groups translateX ±10 units to partner), 20% layer one rips (opacity 1→0, scaleX 0.1), 35% layer two, 50% layer three — stagger 0.15s per layer, 65% first naked (winner) pushes loser down (translateY 30 units), 80% winner's head descends between loser's thighs; 3.6s, ease-in-out, loop resets on dressed.",
+      "together": true
     },
     {
       "id": "afterdark-043",
@@ -679,7 +682,7 @@
       ],
       "text": "They straddle you. You don't move. They grind down inch by inch. First one to make a sound loses — loser gets fucked however winner wants.",
       "speak": "Quiet. Take it slow. I'll win.",
-      "soften": "Straddle slow. Grind deep. First to moan gets pinned and used.",
+      "soften": "Straddle slow. Grind deep. First to moan chooses how the winner finishes it.",
       "timebox": 30,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: she astride, he supine frozen (hip group zero motion); @keyframes silent-grind: 0%/100% her hip group transform-origin (100,80) grind translateY 0→-18 units inch-by-inch (keyframes every 6%: -3, -6, -9, -12, -15, -18), 55% first micro-moan glyph (opacity pulse) at her lips — FREEZE all motion 55-80%, 85% loser glyph (crown transfers to him), 95% he surges up (hip translateX 20 units); 4s, ease-in-out, loop resets on grind start."
@@ -727,7 +730,8 @@
       "soften": "One song. Race to naked. Winner chooses position. Loser presents.",
       "timebox": 120,
       "love": "time",
-      "art_spec": "SVG viewBox 0 0 200 140: clothing layers on both, music-note glyphs pulse at top (beat); @keyframes song-strip: 0%/100% dressed, 10% simultaneous tear (both hand groups, layer opacity 1→0), 25% layer two, 40% layer three, 55% first naked (winner) bends loser over surface (loser group rotate(90deg) translateY 25 units), 70% winner mounts rear-entry, hips thrust translateX ±16 units; 3.8s, ease-in-out, loop resets on dressed."
+      "art_spec": "SVG viewBox 0 0 200 140: clothing layers on both, music-note glyphs pulse at top (beat); @keyframes song-strip: 0%/100% dressed, 10% simultaneous tear (both hand groups, layer opacity 1→0), 25% layer two, 40% layer three, 55% first naked (winner) bends loser over surface (loser group rotate(90deg) translateY 25 units), 70% winner mounts rear-entry, hips thrust translateX ±16 units; 3.8s, ease-in-out, loop resets on dressed.",
+      "together": true
     },
     {
       "id": "afterdark-051",
@@ -767,11 +771,11 @@
         "restraint",
         "power-play"
       ],
-      "text": "Pin them face-first to the wall. Spread them. Enter from behind. One hand on the back of their neck. Don't stop.",
+      "text": "Pin them face-first to the wall. Spread them. Enter from behind. One hand flat between their shoulder blades. Don't stop.",
       "speak": "Face down. Ass up. You're not going anywhere.",
-      "soften": "Bend them over. Slow deep strokes from behind. Hand on their neck. Kiss their spine.",
+      "soften": "Bend them over. Slow deep strokes from behind. Hand flat on their back. Kiss their spine.",
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 120: rear-entry silhouettes against wall line at x=180, male hip group transform-origin (95,65); @keyframes wall-pin: 0%/100% translateX(0) shallow, 30% translateX(18) deep drive, 45% hold buried while hand group pins neck (static), 60% slow grind translateX ±4, 80% withdraw to entrance; 3.4s, ease-in-out, loop resets on shallow frame."
+      "art_spec": "SVG viewBox 0 0 200 120: rear-entry silhouettes against wall line at x=180, male hip group transform-origin (95,65); @keyframes wall-pin: 0%/100% translateX(0) shallow, 30% translateX(18) deep drive, 45% hold buried while hand group pins back (static), 60% slow grind translateX ±4, 80% withdraw to entrance; 3.4s, ease-in-out, loop resets on shallow frame."
     },
     {
       "id": "afterdark-054",
@@ -811,7 +815,6 @@
       ],
       "text": "Together, take turns undressing one item from each other until you both decide to stop, pausing for a look after every piece.",
       "soften": "Remove one layer each and pause to appreciate.",
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing, both standing, clothing layer paths with opacity keyframes; @keyframes slow-strip: 0%/100% all layers opaque, 15% outer layer opacity 0 (translateY(-20) drift off), 30% pause for look (head groups rotate ±5deg toward each other), 45% next layer opacity 0, 60% pause, 75% final layer opacity 0, 90% skin-contact glow pulse (scale 1.05 opacity); 4s, ease-in-out, seamless loop."
     },
@@ -844,7 +847,6 @@
       ],
       "text": "Permission game: every new hole needs a spoken 'yes.' You ask. They beg. You enter. They say 'more.' Switch.",
       "soften": "Ask before each new act. They say yes. You go slow. They say harder.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: female kneeling, male seated, her head group transform-origin neck (100,45) tilted up; @keyframes permission-yes: 0%/100% rotate(-8deg) asking, 20% question-bubble glyph fades, 35% red-slash overlay, 50% second bubble, 65% slash, 80% third bubble green-check glyph, 85% hip group rocks forward translateY(4), 95% check holds; 3.6s, ease-in-out, loop resets as check fades."
     },
@@ -858,7 +860,6 @@
       ],
       "text": "Take turns riding each other's face. Ninety seconds each. Hands on the headboard. No stopping. Eye contact optional.",
       "soften": "Straddle their face slow. Grind until you come. They don't stop. Switch.",
-      "together": true,
       "timebox": 180,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: 69 silhouettes opposed, female astride male face, her hip group transform-origin (100,80); @keyframes face-ride-turns: 0%/100% translateY(0), 30% translateY(-12) grind down, 45% hold buried while his tongue path flicks (rotate ±8deg), 60% she lifts (translateY(-18)), 75% switch: male astride (group crossfade), 90% his grind; 3.2s, ease-in-out, loop resets on first grind."
@@ -873,7 +874,6 @@
       ],
       "text": "Two songs, slow strip — ripping is banned. Patience is the game; whoever rushes performs one command the other names.",
       "soften": "Race to naked. Winner chooses hole and pace. Loser takes it and says thank you.",
-      "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two standing silhouettes, clothing layers; @keyframes patient-strip: 0%/100% all dressed, 12% layer1 opacity 0 drift, 24% pause (head groups rotate toward), 36% layer2 opacity 0, 48% pause, 60% layer3 opacity 0, 72% pause, 84% naked press together (translateX -6), 96% glow pulse; 4s, ease-in-out, seamless loop."
     },
@@ -954,7 +954,7 @@
         "dirty-talk"
       ],
       "text": "Tell them the exact sound they make right before they break — and what that sound does to your rhythm.",
-      "soften": "Tell them the exact sound they make right before they break, and what that sound does to your rhythm.",
+      "soften": "Hum the sound back at them, soft. No describing what it does to you.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: close missionary, male hip group transform-origin (95,65); @keyframes break-sound: 0%/100% thrust translateX ±12, 35% her mouth opens (jaw rotate 8deg), 45% sound-wave glyph pulses from lips, 55% his rhythm falters (keyframe timing compresses), 70% deep grind translateX 4 hold, 85% wave glyph fades; 3.2s, ease-in-out, loop resets on rhythm falter."
     },
@@ -994,10 +994,10 @@
         "dirty-talk",
         "hands-mouth-only"
       ],
-      "text": "Where do you need their hands when you're close — hair, throat, hips, sheets? Show them. Make them stay.",
-      "soften": "Show them where you need their hands when you're close — hair, throat, hips, sheets.",
+      "text": "Where do you need their hands when you're close — hair, hips, sheets, jaw? Show them. Make them stay.",
+      "soften": "Point to one place — hair, hips, sheets, or jaw — and let their hands settle there while you breathe.",
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 140: female near peak, male hand groups at hair/throat/hips; @keyframes hands-stay: 0%/100% all three hands placed, 20% hair-fist tightens (scale 0.9), 35% throat pressure (scale 1.03), 45% hip-grip pulls (translateX -4), 60% her orgasm shudder (torso rotate ±3), 75% hands hold through aftershocks 75-95%; 3.4s, ease-in-out, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 140: female near peak, male hand groups at hair/hips/jaw; @keyframes hands-stay: 0%/100% all three hands placed, 20% hair-fist tightens (scale 0.9), 35% hip pressure (scale 1.03), 45% hip-grip pulls (translateX -4), 60% her orgasm shudder (torso rotate ±3), 75% hands hold through aftershocks 75-95%; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "afterdark-070",
@@ -1008,8 +1008,8 @@
         "dirty-talk",
         "outside-bedroom"
       ],
-      "text": "What's the touch under the table at a crowded dinner party that makes you both excuse yourselves five minutes later? Recreate the look across tonight's table.",
-      "soften": "Recreate the look across a crowded table — the secret-touch look that ends dinners early. Eye contact across furniture is the whole act; the table can be imaginary.",
+      "text": "What's the touch under tonight's table that would make you both excuse yourselves in five minutes? Recreate the look, just the two of you home.",
+      "soften": "Recreate the look across tonight's table — the secret-touch look. Eye contact across furniture is the whole act; the table can be imaginary.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: table edge silhouettes, seated, under-table hand contact; @keyframes dinner-tease: 0%/100% hands on thighs, 20% his hand slides up (translateY -18), 35% her hand covers his (static), 50% eye-contact across table (head rotate ±8), 65% both stand (translateY -40), 80% rush-off frame; 3.6s, ease-in-out, loop resets on seated."
     },
@@ -1023,7 +1023,7 @@
         "restraint"
       ],
       "text": "Tell them the bite you've imagined — where, how hard, and whether you want them to hold you down while they do it.",
-      "soften": "Tell them the bite you've imagined — where, how hard, and whether you want to be held while they do it.",
+      "soften": "Name where the bite would land. Skip how hard, skip being held.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette, bite-mark paths on neck/shoulder/thigh; @keyframes imagined-bite: 0%/100% marks fade in/out, 15% teeth sink (translateY 5), 30% suction glow, 45% hold while hair-fist (rotate -10deg), 60% release mark remains, 75% second mark site pulses, 90% third; 3.8s, ease-in-out, seamless loop."
     },
@@ -1051,7 +1051,7 @@
         "penetration"
       ],
       "text": "Share the shower position where the water hits your back and they're in you deep — and you don't want it to end.",
-      "soften": "Share the shower position where water hits your back and they're in you deep, and you don't want it to end.",
+      "soften": "Name the room and the water temperature. Nothing about positions.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: shower wall rect, water-line paths, standing rear-entry; @keyframes shower-deep: 0%/100% water cascade, 20% thrust translateX 16, 35% her back arches (rotate 5deg), 50% water on face (droplet paths), 65% grind slow ±4, 80% hand on wall (static), 95% deep hold; 3.6s, ease-in-out, loop resets on cascade."
     },
@@ -1081,7 +1081,7 @@
       ],
       "text": "Bite their inner thigh hard enough to leave teeth marks — and nothing else: no hands, no mouth lower, just teeth and breath until they beg.",
       "speak": "This mark stays for days. You'll feel it every time you walk.",
-      "soften": "Bite and suck their inner thigh. Fingers deep. Slow. Make them shake.",
+      "soften": "Bite and suck their inner thigh, mouth only. Slow. Make them shake.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female inner thigh close, teeth-mark path; @keyframes bite-only: 0%/100% mouth at thigh, 20% teeth sink (translateY 6), 35% suction glow pulse, 50% hold no hands (arm paths static), 65% breath hot (droplet glyphs), 80% she begs (head tilt back rotate 15deg), 95% mark remains; 3s, ease-in-out, loop resets on approach."
     },
@@ -1207,7 +1207,8 @@
       "speak": "Your ass. Your throat. That spot. Mine. Now.",
       "soften": "Each names one spot. Touch it slow. First to beg loses.",
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: female silhouette, male finger group pointing at her neck/breast/inner-thigh via translate keyframes at 15%, 45%, 75%; @keyframes spot-demand: 0-30% finger presses spot A (rotate(-10deg) at tip), her head tilts back rotate(8deg) neck pivot, 35-65% hold while speech-wave glyphs pulse from her lips begging, 70% finger moves to spot B; amber #cc7722 skin, espresso #2b1b15 lines; 3.2s, ease-in-out, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette, male finger group pointing at her neck/breast/inner-thigh via translate keyframes at 15%, 45%, 75%; @keyframes spot-demand: 0-30% finger presses spot A (rotate(-10deg) at tip), her head tilts back rotate(8deg) neck pivot, 35-65% hold while speech-wave glyphs pulse from her lips begging, 70% finger moves to spot B; amber #cc7722 skin, espresso #2b1b15 lines; 3.2s, ease-in-out, seamless loop.",
+      "together": true
     },
     {
       "id": "afterdark-084",
@@ -1276,7 +1277,8 @@
       "type": "dare",
       "level": 6,
       "tags": [
-        "penetration"
+        "penetration",
+        "oral"
       ],
       "text": "Spit in their mouth. Kiss it deep. Make them swallow. Then fuck them while the taste lingers on both your tongues.",
       "speak": "Swallow it. Taste me. Now taste yourself on me.",
@@ -1293,9 +1295,9 @@
         "hands-mouth-only",
         "outside-bedroom"
       ],
-      "text": "Blanket on the couch, friends two feet away, movie audio hiding everything. Your fingers work under the blanket. Neither of you makes a sound.",
+      "text": "Blanket on the couch, movie loud, door locked, nobody else home. Your fingers work under the blanket. Neither of you makes a sound.",
       "speak": "Quiet. Come silent. I'll catch it.",
-      "soften": "Blanket. Hand in pants. Slow fingers. Silent come. Clean up after.",
+      "soften": "Blanket over both laps. Slow fingers. Quiet kisses between every sound you swallow.",
       "timebox": 120,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: couch rectangle at bottom, blanket rect covering mid-thighs opacity 0.7; two silhouettes under blanket, female hand group at male cock transform-origin wrist (75,80) translateY ±6 units subtle; @keyframes blanket-silent: 0-50% slow stroke keyframes wide spacing, 55% his hip bucks translateY(-4 units) blanket tent glyph pulses, 60-100% stroke slows spacing doubles; warm sand #d2b48c skin, shadow #1c1815 lines; 3.2s, ease-in-out, seamless loop."
@@ -1327,7 +1329,6 @@
       ],
       "text": "Map each other's holes with your fingers. Trace. Enter. They guide your hand. You follow their map. Switch.",
       "soften": "Finger each other slow. They guide. You follow. One hole each. Deep and patient.",
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: face-to-face mutual fingering, her hand at his ass wrist pivot (55,85) two fingers, his hand at her pussy wrist pivot (85,85); @keyframes map-each-other: 0%/100% both at entrance translateX(0), 40% both deep translateX(14 units), 50% her fingers curl rotate(-12deg) his rotate(-10deg), 60-85% hold depth micro-thrusts ±2 units; terracotta #c66d44 skin, walnut #2d1f1a lines; 3s, ease-in-out, seamless loop."
     },
@@ -1342,7 +1343,6 @@
       ],
       "text": "Face-sitting with a referee: two minutes each, and whoever grips the headboard first loses the next round's control.",
       "soften": "69 slow. Two minutes each side. Focus entirely on their pleasure. No racing.",
-      "together": true,
       "timebox": 120,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: 69 silhouettes, timer bar at top scaleX depletes 120s compressed to 3.2s; @keyframes face-sit-referee: 0-50% her hips grind translateY ±9 units on his face, 50% crown glyph appears above him (opacity pulse), 55-100% roles swap crossfade opacity, his hips grind on her face mirrored rhythm; amber-gold #d4a557 skin, charcoal #1e1715 lines; 3.2s, ease-in-out, seamless swap loop."
@@ -1358,7 +1358,6 @@
       ],
       "text": "Strip race. Loser bends over the bed, face down, and counts every stroke out loud while the winner decides the pace.",
       "soften": "Strip fast. Loser bends over the bed. Winner picks position and pace. Five slow minutes.",
-      "together": true,
       "love": "touch",
       "speak": "Count them. Loud. I'm not even halfway.",
       "art_spec": "SVG viewBox 0 0 200 140: strip race clothing opacity keyframes 15%, 35%, 55%, 75%; loser bends over bed hip pivot (100,80) rotate(30deg), winner stands behind hip group transform-origin (90,65); @keyframes strip-lose-count: 0-60% thrust translateX ±13 units, numeral glyphs 1-2-3 fade in at 25%, 50%, 75% synced to thrust peaks, 80% winner hand on loser hip scale(1.1); bronze #cd7f32 skin, obsidian #0a0a0a lines; 3.6s, ease-in-out, loop resets clothed."
@@ -1416,7 +1415,7 @@
         "penetration"
       ],
       "text": "Share the morning you woke up with them already inside you — no alarm, no rush, just slow deep thrusts and sleepy moans.",
-      "soften": "Share the morning you woke up with them already inside you — no alarm, just slow deep thrusts and sleepy sounds.",
+      "soften": "Share the first ten seconds of that morning. Alarm talk allowed, thrust talk not.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: spooning silhouettes, male behind hip group transform-origin (90,70) translateX ±8 units slow; sunlight rect at top translateY(0→-20 units) opacity fade 0→1 over loop; @keyframes morning-deep: 0%/100% thrust shallow translateX(4 units), 50% deep translateX(16 units), her leg lifts rotate(-15deg) hip pivot; amber #c8702a skin, dawn-gold #e8c56d light rays; 4s, ease-in-out, seamless loop."
     },
@@ -1428,10 +1427,10 @@
       "tags": [
         "dirty-talk"
       ],
-      "text": "Discuss the exact sound they make when they're about to come — and whether you cover their mouth or make them scream.",
-      "soften": "Discuss the exact sound they make when about to come, and whether you'd cover their mouth or let them be loud.",
+      "text": "Discuss the exact sound they make when they're about to come — and whether you kiss it quiet or make them scream.",
+      "soften": "Name the sound they make when about to come, and whether a kiss should quiet it or the room should hear it.",
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: female near climax, sound-wave glyphs from mouth growing scale(0.5→1.8) opacity pulse; male hand over mouth option A (translateX 20 units cover), option B (hand on throat scale(1.1) pressure); @keyframes sound-choice: 0-50% waves build, 55% branch — 60% hand covers mouth waves flatten, 60% hand on throat waves amplify scale(2.2); copper-gold #d9a441 skin, black #0d0d0d lines; 3.2s, ease-in-out, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 120: female near climax, sound-wave glyphs from mouth growing scale(0.5→1.8) opacity pulse; male hand cupping jaw option A (translateX 20 units), option B (hand on hip scale(1.1) pressure); @keyframes sound-choice: 0-50% waves build, 55% branch — 60% hand cups jaw waves flatten, 60% hand on hip waves amplify scale(2.2); copper-gold #d9a441 skin, black #0d0d0d lines; 3.2s, ease-in-out, seamless loop."
     },
     {
       "id": "afterdark-099",
@@ -1509,7 +1508,7 @@
       "bomb": true,
       "text": "Hallway wall, standing. One leg hooked over your hip. No bed within reach.",
       "speak": "Hold onto me. Don't let go.",
-      "soften": "Pin them to the wall and kiss until your lungs burn, hands everywhere but staying dressed.",
+      "soften": "Lean them to the wall and kiss until your lungs burn, hands everywhere but staying dressed.",
       "timebox": 180,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: hallway wall line at x=30, standing pair, her right leg hooked over his left hip (rotate(-25deg) at hip pivot (95,80)); @keyframes hallway-stand: 0%/100% translateX(0), 40% male hip group thrust translateX(14 units) pinned against wall, her arms path wrap his neck rotate(-15deg) at shoulder pivots, a door-frame glyph at far left static; 2.8s, ease-in-out, seamless reset as grip loosens."
@@ -1587,7 +1586,8 @@
       "level": 5,
       "tags": [
         "penetration",
-        "teasing-denial"
+        "teasing-denial",
+        "underwear-on"
       ],
       "bomb": false,
       "text": "Quickie timer: 7 minutes. Both of you clothed except what's necessary. Race the clock.",
@@ -1634,7 +1634,8 @@
       "level": 4,
       "tags": [
         "dirty-talk",
-        "watching"
+        "watching",
+        "penetration"
       ],
       "bomb": true,
       "text": "If you could watch yourself fuck them from above, what would you want to see most?",
@@ -1708,7 +1709,6 @@
       "speak": "Watch my hand. Now you do it.",
       "soften": "Guide their hand over yours on your body, showing pressure and pace you love.",
       "timebox": 1200,
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face seated, female hand group guiding male hand group to her breast, both wrist pivots tracked; @keyframes teach-touch: 0%/100% his hand translateX(0), 15% her hand pulls his (translateX(18 units)) to her nipple, 30% his fingers close (scale(0.85) at fingertip groups) matching her pressure, 45% they swap roles — his hand now guides hers to his chest, 60% her fingers close on his pec, 75% both hold, 90% release; 4.8s, ease-in-out, seamless loop."
     },
@@ -2036,7 +2036,7 @@
       "soften": "Slow deep fuck. 'You're mine.' They whisper it back. Eyes locked. No stopping.",
       "timebox": 480,
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 120: missionary locked deep, male torso group static (zero keyframes — stillness is spec), her hip group grinds small ellipses translateX ±4 translateY ±3 rotate ±2deg at pivot (110,70); @keyframes possession-hold: 0%/100% static pose, 25%/55%/85% speech-bubble glyph pulses at her lips (opacity cycle), his hand on her throat light translateY ±1; 3.2s ease-in-out seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 120: missionary locked deep, male torso group static (zero keyframes — stillness is spec), her hip group grinds small ellipses translateX ±4 translateY ±3 rotate ±2deg at pivot (110,70); @keyframes possession-hold: 0%/100% static pose, 25%/55%/85% speech-bubble glyph pulses at her lips (opacity cycle), his hand on her hip light translateY ±1; 3.2s ease-in-out seamless loop."
     },
     {
       "id": "afterdark-136",
@@ -2095,11 +2095,12 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "dirty-talk"
+        "dirty-talk",
+        "penetration"
       ],
       "bomb": false,
-      "text": "Loud round: volume is the dare. Moan, scream, beg — neighbors hear. Quietest one gets fucked hardest next.",
-      "speak": "Let them hear. I want the walls to shake.",
+      "text": "Loud round: volume is the dare. Moan, scream, beg — walls be damned, nobody else home. Quietest one gets fucked hardest next.",
+      "speak": "Louder. I want the walls to shake.",
       "soften": "No holding back sounds. Whisper filth loud. First to go quiet loses.",
       "timebox": 240,
       "love": "words",
@@ -2154,7 +2155,7 @@
       "bomb": true,
       "text": "Anal quick-start: one finger. Then two. They beg for the third. You give it. Then fuck them.",
       "speak": "Ask for it. Beg for it. Then take all of me.",
-      "soften": "One finger slow. Two when they're ready. Stop there. Rim them until they come.",
+      "soften": "One finger slow. Two when they're ready. Stop there and tease the entrance until they come.",
       "timebox": 600,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: female silhouette on her back, legs open; male hand group at her rear entrance, wrist pivot (85,75); @keyframes finger-progression: 0%/100% one finger silhouette translateX(0) at entrance, 25% translateX(10 units) first finger inside, 40% second finger joins (translateX(10 units) delayed 0.15s), 55% her hip group bucks (translateY(-5 units)) and a plea glyph pulses at her lips, 70% third finger extends (translateX(10 units) delayed 0.2s), 85% hand withdraws and his hip group drives forward (translateX(18 units)) — 3.6s, ease-in-out, seamless loop."

@@ -18,9 +18,11 @@
     landing?: boolean;
     /** D2: this card was dealt as a minigame award — quiet framing line under the meta row. */
     award?: boolean;
+    /** Both partners actively play at once (fix300 #67: was dead metadata). */
+    together?: boolean;
   }
 
-  let { typeIcon, typeName, isSoft = false, level, bomb = false, hideBadge = false, landing = false, award = false }: Props = $props();
+  let { typeIcon, typeName, isSoft = false, level, bomb = false, hideBadge = false, landing = false, award = false, together = false }: Props = $props();
 </script>
 
 {#if bomb && !isSoft && !hideBadge}
@@ -32,6 +34,7 @@
 <header class="meta" class:bombtype={bomb}>
   <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>{' '}
   <span class="lvl" data-testid="heat-level">Heat {level} of 10</span>
+  {#if together}<span class="together" data-testid="together-chip">Together</span>{/if}
 </header>
 
 {#if award}
@@ -76,6 +79,11 @@
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
+  .together {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ember-soft); border: 1px solid color-mix(in oklab, var(--ember-soft) 45%, transparent);
+    border-radius: var(--r-pill); padding: 2px 8px;
+  }
   .award-line {
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;
     color: var(--ink-dim); font-style: italic;

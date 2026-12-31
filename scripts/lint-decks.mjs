@@ -4,11 +4,12 @@
 // cross-deck duplicate text (the text set used to reset per deck),
 // text length caps, soften presence on dares/challenges, banned clinical words
 // (text AND soften/speak), sentence-case card text, duplicate soften text,
-// tag coherence (hands-mouth-only vs penetration/anal/toys), soften escalation
-// (penetration in soften that parent text/tags do not carry), love present.
+// content gates via scripts/lib/content-gates.mjs (hard bans, tag signals,
+// soften escalation, together/timebox/speak/love metadata), love present.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripQuotedSpeech } from './lib/strip-quoted-speech.mjs';
+import { cardGateErrors, LEVELS } from './lib/content-gates.mjs';
 
 const DECKS_DIR = process.env.EMBER_DECKS_DIR || 'content/decks';
 const TYPES = ['truth', 'dare', 'challenge', 'ice', 'topic'];
@@ -37,7 +38,7 @@ const ANATOMY = /\bcock\b|\bpussy\b|\bdick\b|\btits?\b|\bclit\b|\bwood\b/i;
 // curious 2-6 (consent/scaffolding cards as low as 2-3 — mis-tiered at 4 under the old flat scale),
 // inferno 4-10 (where the new headroom lives). Spice bombs = one level above deck baseline.
 // mindfuck 8-10: the 400 drafted cards carry heats 8/9/10 only (board #366, owner ruling 5678).
-const LEVELS = { spark: [1, 2], closer: [2, 3], slowburn: [3, 4], afterdark: [4, 5, 6], curious: [2, 3, 4, 5, 6], inferno: [4, 5, 6, 7, 8, 9, 10], extreme: [7, 8, 9, 10], mindfuck: [8, 9, 10] };
+// LEVELS imported from lib/content-gates.mjs (shared with apply-reviews).
 
 // ANATOMY GATE — RETIRED 2026-12-04 (owner ruling, Fred 22:17 CST verbatim: "The anatomy rule is
 // stupid.", relayed by muse-vm 5732). The former anatomy-exemption set and the 2026-11-26 scoped
@@ -87,16 +88,12 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-// Tag coherence (100-bug #100): 'hands-mouth-only' is a claim about what the
-// card does NOT involve; paired with penetration/anal/toys it is false, and
-// strike-out semantics for the pair are undefined. The act tags win.
-const HMO_CONTRADICTS = ['penetration', 'anal', 'toys'];
-// Soften escalation (100-bug #6): a soften variant must not introduce
-// penetration the parent neither states nor tags (afterdark-095 shipped a
-// gentle tap escalating to no-choice penetration). Keyword scan, same shape
-// as the audit's: parent text carrying the act in other words is caught by
-// the tag check once tags are honest (#4).
-const SOFTEN_PENETRATION = /\b(fuck\w*|thrust\w*|inside (you|her|him|them)|ride (him|her|them)|riding (him|her|them)|deep inside|buried in)\b/i;
+// Content gates (fix300 #6-8, #61-70) live in scripts/lib/content-gates.mjs,
+// shared with apply-reviews and backfill-card-metadata so the three tools can
+// never disagree: hard bans (breath play, third parties, public acts), tag
+// signals, soften escalation, hands-mouth-only/underwear-on semantics,
+// together/timebox/speak/love metadata. Tag coherence (100-bug #100) and
+// soften escalation (100-bug #6) moved there with the rest.
 
 let errors = 0;
 const seenSoftens = new Map();
@@ -194,13 +191,7 @@ for (const f of files) {
         if (seenSoftens.has(sKey)) fail(f, c.id, `duplicate soften text (also ${seenSoftens.get(sKey)})`);
         else seenSoftens.set(sKey, c.id);
       }
-      if (Array.isArray(c.tags) && c.tags.includes('hands-mouth-only') && c.tags.some((t) => HMO_CONTRADICTS.includes(t))) {
-        fail(f, c.id, 'contradictory tags: hands-mouth-only with penetration/anal/toys');
-      }
-      if (typeof c.soften === 'string' && SOFTEN_PENETRATION.test(c.soften)
-        && !(c.tags || []).includes('penetration') && !SOFTEN_PENETRATION.test(c.text || '')) {
-        fail(f, c.id, 'soften introduces penetration absent from parent text/tags');
-      }
+      for (const e of cardGateErrors(c, deckId)) fail(f, c.id, e);
       if (c.timebox !== undefined && (!Number.isFinite(c.timebox) || c.timebox < 10 || c.timebox > 1500)) fail(f, c.id, 'timebox must be 10-1500s');
       if (c.bomb !== undefined && typeof c.bomb !== 'boolean') fail(f, c.id, 'bomb must be boolean');
       const LOVES = ['words', 'time', 'touch', 'service', 'gifts'];

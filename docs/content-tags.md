@@ -106,6 +106,18 @@ tag coherence + soften-escalation (penetration in soften absent from parent
 text/tags) in lint-decks, coherence in lint-deck-tags. Ordinary oral stays
 `oral`-only; the two listed face-fuck cards carry `penetration`.
 
+**Update (2026-12-30, fix300 #6-8/#61-70):** third-party/public-act and
+hand-on-throat cards rewritten private (friends/neighbors/produce-aisle/window
+exposure; hand moves to chest/hip/shoulder-blades), oral strike misses retagged
+(EXB-005/020/027/049, EXC-007/043, EXL-015 + signal sweep), dirty-talk/
+power-play/teasing-denial/watching clear misses retagged, `underwear-on`
+restricted to through/over-underwear or fully-clothed acts (socks/stockings/
+shirt removed), `hands-mouth-only` removed from object-stimulus cards
+(wax/ice/spoon/towel). All of it is pinned by `scripts/lib/content-gates.mjs`,
+shared by lint-decks, apply-reviews (whole-card recheck; a rewrite introducing
+a new act signal must carry explicit `rewrite.tags`/`rewrite.level`) and
+backfill-card-metadata.
+
 **Still owed:**
 - Optional: a `gentle` / `non-sexual` token for the non-adult decks (vocabulary release, team call). Closer remains untagged (advisory).
 

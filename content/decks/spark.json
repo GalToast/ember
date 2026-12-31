@@ -12,7 +12,6 @@
       "tags": [],
       "text": "What's the most-played song in your head this week? Sing the chorus, badly, right now.",
       "soften": "Hum it, no words needed.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes facing at (60,70) and (140,70), one head tilted back with an open-mouth singing shape, the other laughing with hand on knee; @keyframes badKaraoke rocks the singer 0-4s: torso sways 4 units side-to-side (0-45%), jaw drops 3 units on each chorus beat at 1.2s/2.8s/4.4s, listener's shoulders shake 2 units in silent laughter (30-70%), both reset at 4s ease-in-out, loop seamless."
     },
@@ -59,8 +58,7 @@
       "level": 1,
       "tags": [],
       "text": "Describe your dream Sunday in exactly three words. No explaining.",
-      "soften": "Describe your dream Sunday in three words. No explaining.",
-      "together": true,
+      "soften": "Dream Sunday in three words, but one word must be a food.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes on a couch shape at y=85, (55,75) and (145,75), each with a thought-bubble cloud at (55,40) and (145,40) containing three tiny icon shapes; @keyframes dreamSunday 4.5s: bubbles form sequentially at 0.8s/1.8s/2.8s with 3-unit pop scale, icons pulse 1.2x at each word (1.5s/2.5s/3.5s), both figures nod 2 units at 4s, bubbles fade at 4.2s, ease-in-out loop."
     },
@@ -72,7 +70,6 @@
       "tags": [],
       "text": "If we could teleport anywhere for the next 48 hours, where are we eating breakfast tomorrow morning?",
       "soften": "If we teleported anywhere for 48 hours, where are we eating breakfast tomorrow? One place, one dish.",
-      "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes at (60,70) and (140,70) with a curved map path between them, a glowing fork icon at path midpoint (100,55); @keyframes teleportBreakfast 4.8s: map line draws 0-30%, fork glows 1.5x pulse at 1.5s, both figures lean 4 units toward center (35-65%), a coffee steam swirl rises 8 units at 3s, they clink imaginary cups 3 units at 4s, ease-in-out loop."
     },
@@ -120,7 +117,6 @@
       "level": 1,
       "tags": [],
       "text": "Impressions battle: imitate the other person. Best impression wins a wildcard — swap any dare tonight, no cost.",
-      "together": true,
       "soften": "Just pick which impression face they make most.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two standing silhouettes at (60,80) and (140,80), one striking an exaggerated impression pose with arms wide, the other doubled over laughing; @keyframes impressionBattle 4s: impression face contorts 4 units at 0.8s/2.0s/3.2s, laugher's torso folds 6 units at each peak, wildcard spark shape pulses at center (100,50) at 3.6s, both reset grinning at 4s, ease-in-out loop."
@@ -133,7 +129,6 @@
       "tags": [],
       "text": "What's a tradition we should invent? Ours, nobody else's, starting this week.",
       "soften": "Invent one tiny tradition that's ours, starting this week. Small beats grand; scheduled beats vague.",
-      "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing across a low table, warm amber glow from a single candle path at center (100,70); female hand group reaches forward transform-origin at wrist (85,95), male hand group mirrors at (115,95); @keyframes pledge: 0%/100% both hands hover translateY(0), 35% fingertips meet at center (translateX ±12 units), 50% hold contact with a subtle pulse (scale 1.02), 70% hands withdraw slowly; candle flame path flickers via rotate(±3deg) and scaleY(0.9,1.1) continuous; 3.6s, ease-in-out, loop resets at the hover frame."
     },
@@ -274,7 +269,8 @@
       "soften": "Share one goofy expression and see if it lands.",
       "timebox": 30,
       "love": "time",
-      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes knee-to-knee, both head groups transform-origin at jaw pivots; @keyframes silent-laugh: 0%/100% mouths closed neutral, 15% female mouth opens wide (scaleY 1.4) male squints (rotate(-4deg) eye paths), 30% roles swap via crossfade keyframes, 45% both mouth paths scaleY 1.6 simultaneous, 60% heads tilt back translateY(-6 units) shoulders shake translateY ±2 units fast steps; 2.8s, ease-in-out, loop resets at neutral faces."
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes knee-to-knee, both head groups transform-origin at jaw pivots; @keyframes silent-laugh: 0%/100% mouths closed neutral, 15% female mouth opens wide (scaleY 1.4) male squints (rotate(-4deg) eye paths), 30% roles swap via crossfade keyframes, 45% both mouth paths scaleY 1.6 simultaneous, 60% heads tilt back translateY(-6 units) shoulders shake translateY ±2 units fast steps; 2.8s, ease-in-out, loop resets at neutral faces.",
+      "together": true
     },
     {
       "id": "spark-024",
@@ -359,7 +355,8 @@
       "soften": "Rest your forehead near theirs for a few seconds.",
       "timebox": 10,
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes foreheads touching at frame center (98,62), both eye paths closed (arc paths scaleY 0); @keyframes forehead-breath: 0%/100% contact hold, 25% chests rise translateY(-3 units) simultaneous, 50% exhale translateY(2 units) subtle, 75% second rise, a shared breath-ring glyph at contact point expands scale(1.3) opacity fade per cycle; 10s linear breath, ease-in-out chest, loop seamless."
+      "art_spec": "SVG viewBox 0 0 200 120: two seated silhouettes foreheads touching at frame center (98,62), both eye paths closed (arc paths scaleY 0); @keyframes forehead-breath: 0%/100% contact hold, 25% chests rise translateY(-3 units) simultaneous, 50% exhale translateY(2 units) subtle, 75% second rise, a shared breath-ring glyph at contact point expands scale(1.3) opacity fade per cycle; 10s linear breath, ease-in-out chest, loop seamless.",
+      "together": true
     },
     {
       "id": "spark-031",
@@ -381,7 +378,6 @@
       "tags": [],
       "text": "Take turns giving the other person a thirty-second shoulder or hand squeeze while saying one thing you appreciate.",
       "soften": "Share a short hand squeeze and one kind word each.",
-      "together": true,
       "timebox": 60,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes facing each other, left hand group at right shoulder (wrist pivot (120,55)), right hand group at left hand (wrist pivot (80,65)); @keyframes squeeze-turn: 0%/100% left hand squeezes (scale(0.85) at fingers) while right hand rests, 35% both hands release, 50% right hand squeezes left hand (scale(0.85)), 85% both release; a tiny heart glyph blooms at each squeeze peak (opacity 0→1→0, scale 0.5→1.2); 4s, ease-in-out, seamless loop."
@@ -600,7 +596,8 @@
       "text": "Take a quick selfie together right now — serious face first, then the real smile.",
       "soften": "Suggest a single candid photo if a selfie feels like too much.",
       "love": "gifts",
-      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes close, shoulders touching at frame center; phone rectangle between them at (100,55); @keyframes selfie-dual: 0%/100% neutral faces, 20% both head groups rotate(-5deg) stiff serious, 45% heads snap rotate(12deg) wide genuine smiles, 65% phone glyph flashes shutter pulse (scale 1.2); 3s, ease-in-out, loop resets on neutral matching frame 0."
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes close, shoulders touching at frame center; phone rectangle between them at (100,55); @keyframes selfie-dual: 0%/100% neutral faces, 20% both head groups rotate(-5deg) stiff serious, 45% heads snap rotate(12deg) wide genuine smiles, 65% phone glyph flashes shutter pulse (scale 1.2); 3s, ease-in-out, loop resets on neutral matching frame 0.",
+      "together": true
     },
     {
       "id": "spark-052",
@@ -646,7 +643,8 @@
       "text": "Invent a brand-new inside joke in under a minute — a word, a face, a reference only the two of you will ever get.",
       "soften": "Suggest a silly shared phrase and see if it lands.",
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: two close silhouettes, forehead paths nearly touching at (100,55); @keyframes inside-joke-born: 0%/100% slight separation, 20% heads tilt rotate(±6deg) conspiratorial, 45% both burst rotate(-15deg) synchronized laughter, 70% foreheads press translateY(-2 units) intimate; spark glyph pulses between them at 50%; 3.2s, ease-in-out, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 120: two close silhouettes, forehead paths nearly touching at (100,55); @keyframes inside-joke-born: 0%/100% slight separation, 20% heads tilt rotate(±6deg) conspiratorial, 45% both burst rotate(-15deg) synchronized laughter, 70% foreheads press translateY(-2 units) intimate; spark glyph pulses between them at 50%; 3.2s, ease-in-out, seamless loop.",
+      "timebox": 60
     },
     {
       "id": "spark-056",
@@ -706,7 +704,8 @@
       "soften": "Suggest making a simple snack side by side.",
       "timebox": 300,
       "love": "service",
-      "art_spec": "SVG viewBox 0 0 200 120: two figures side by side at a kitchen counter, one slicing something small on a board while the other arranges pieces on a plate; a five-minute ring drawn faintly in the corner begins to fill. @keyframes tinySnack: 0-25% the knife slices once and two pieces appear on the board, 25-50% the plate arrangement grows piece by piece, 50-75% the ring fills halfway and one figure offers a piece to the other's mouth, 75-100% the other bites, the ring completes and everything resets. 3s ease-in-out infinite, warm kitchen amber light, deep plum shadows, no lettering."
+      "art_spec": "SVG viewBox 0 0 200 120: two figures side by side at a kitchen counter, one slicing something small on a board while the other arranges pieces on a plate; a five-minute ring drawn faintly in the corner begins to fill. @keyframes tinySnack: 0-25% the knife slices once and two pieces appear on the board, 25-50% the plate arrangement grows piece by piece, 50-75% the ring fills halfway and one figure offers a piece to the other's mouth, 75-100% the other bites, the ring completes and everything resets. 3s ease-in-out infinite, warm kitchen amber light, deep plum shadows, no lettering.",
+      "together": true
     },
     {
       "id": "spark-061",
@@ -727,7 +726,6 @@
       "tags": [],
       "text": "Together, build a six-song shared playlist in five minutes: three songs each that feel like 'us' in different moods.",
       "soften": "Each add one song that feels like the two of you.",
-      "together": true,
       "timebox": 300,
       "love": "gifts",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated, a floating playlist rect between them; @keyframes build-list: 0%/100% rect empty, six track rows fade in sequentially at 8% intervals via opacity keyframes, each row pulses (scale 1.05) on entry; figures tap the air (hand translateX ±8 units) in sync with row pulses; a heart glyph blooms at center when row 6 lands; 5s, ease-in-out, loop restarts as rows cascade out."
@@ -779,7 +777,6 @@
       "tags": [],
       "text": "Pet-name draft day: each nominates two, the other votes, and the winner becomes official vocabulary for a month.",
       "soften": "Each offer two pet-name ideas and pick a favorite.",
-      "together": true,
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, speech bubbles with name glyphs between them; @keyframes draft-names: 0%/100% bubbles empty, 20% four name glyphs pop in pairs (scale 0→1), 45% figure A points to one (hand translateX 10 units), 60% figure B nods (head rotate 10deg), 75% winner glyph glows gold (opacity pulse), 90% both thumbs-up; 3.8s, ease-in-out, loop resets as bubbles clear."
     },
@@ -814,7 +811,7 @@
       "level": 1,
       "tags": [],
       "text": "Morning person, night person, or chaos person — where do you land this week?",
-      "soften": "Morning person, night person, or chaos person — where do you land this week?",
+      "soften": "Morning, night, or chaos — answer with a yawn, a stretch, or jazz hands.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: one silhouette, three icon glyphs cycling — sun, moon, lightning; @keyframes chrono-type: 0%/100% sun glyph at center (rotate 360deg over 4s), 33% crossfade to moon (scale pulse), 66% crossfade to lightning (jagged path animate), figure head tilts toward each (rotate ±6deg at neck) in sync; 4s, ease-in-out, seamless loop."
     },
@@ -1043,7 +1040,8 @@
       "soften": "Look out the window together for a short quiet moment.",
       "timebox": 60,
       "love": "time",
-      "art_spec": "SVG viewBox 0 0 200 140: silhouettes at window frame (80,30)-(120,110), night sky beyond; @keyframes stargaze: 0%/100% both heads tilted up rotate(-12deg) at neck pivots transform-origin (90,45) and (110,45), 25% left points translateX(8 units) star glyph pulses at (130,35), 50% right points translateX(-8 units) star at (70,40), 75% plane glyph translates across top translateX(-60→60 units) both track heads rotate(±6deg), 90% wish glyph blooms center transform-origin (100,50) scale pulse; warm indoor glow spills out; 6s, ease-in-out figures with linear plane, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 140: silhouettes at window frame (80,30)-(120,110), night sky beyond; @keyframes stargaze: 0%/100% both heads tilted up rotate(-12deg) at neck pivots transform-origin (90,45) and (110,45), 25% left points translateX(8 units) star glyph pulses at (130,35), 50% right points translateX(-8 units) star at (70,40), 75% plane glyph translates across top translateX(-60→60 units) both track heads rotate(±6deg), 90% wish glyph blooms center transform-origin (100,50) scale pulse; warm indoor glow spills out; 6s, ease-in-out figures with linear plane, seamless loop.",
+      "together": true
     },
     {
       "id": "spark-090",
@@ -1138,7 +1136,7 @@
       "level": 1,
       "tags": [],
       "text": "Morning playlist, evening playlist, or chaos playlist — which one are you today?",
-      "soften": "Morning playlist, evening playlist, or chaos playlist — which are you today?",
+      "soften": "Pick the playlist by humming its first three notes. No titles.",
       "love": "gifts",
       "art_spec": "SVG viewBox 0 0 200 120: two reclining silhouettes sharing earbud cords (two bezier paths from a central device rect at 100,90 to each ear); waveform glyphs (three rect bars) pulse at device center scaleY 0.3→1.2 synced to a 3-bar loop; female head sways translateX ±4 rotate ±3deg at neck (85,50) on beat 0%, 33%, 66%; male (115,50) mirrors with 0.4s delay; warm gold #E8B87C waveforms, deep walnut #2B1D12 bodies; 3s linear waveform with ease-in-out sway, seamless."
     },

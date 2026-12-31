@@ -56,8 +56,11 @@ for (const deck of ['extreme', 'mindfuck']) {
   ok(`#32 ${deck} love on every card`, cs.every((c) => c.love));
   ok(`#32 ${deck} bomb boolean on every card, true only at level 10`,
     cs.every((c) => typeof c.bomb === 'boolean' && c.bomb === (c.level === 10)));
-  ok(`#32 ${deck} has derived timebox/speak/together`,
-    cs.some((c) => c.timebox) && cs.some((c) => c.speak) && cs.some((c) => c.together));
+  // fix300 #69: speak derivation retired (extracted lines duplicated the
+  // prompt); extreme/mindfuck speak is hand-authored or absent, never derived.
+  ok(`#32 ${deck} has derived timebox/together, speak never duplicated`,
+    cs.some((c) => c.timebox) && cs.some((c) => c.together)
+    && cs.every((c) => !c.speak || !c.text.toLowerCase().includes(c.speak.trim().toLowerCase())));
   const loves = new Set(cs.map((c) => c.love));
   ok(`#32 ${deck} all five love languages represented`, loves.size === 5, [...loves].join(','));
 }
