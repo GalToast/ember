@@ -66,7 +66,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H merged:
   // consent/privacy/rooms/room-games/local-games/engine-UI/build/content):
   // measured 241,732B index.
-  indexBytesMax: 242_500,
+  // Ratcheted 2026-12-30 for pacing climb + All Cards mode + deck-balanced
+  // dealing + slider step readout (Fred): measured 243,139B index.
+  indexBytesMax: 243_700,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

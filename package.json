@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "prebuild": "node scripts/disk-guard.mjs",
     "build": "vite build",
-    "prebuild:apk": "node scripts/disk-guard.mjs",
+    "prebuild:apk": "node scripts/disk-guard.mjs && node scripts/check-art-staged.mjs",
     "build:apk": "vite build --mode apk",
     "postbuild:apk": "node scripts/stamp-sw.mjs && node scripts/preview.mjs --record && node scripts/check-chunks.mjs --apk && node scripts/write-build-info.mjs",
     "preview": "vite preview --host 127.0.0.1",

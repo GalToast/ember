@@ -102,7 +102,7 @@ jobs:
           mkdir -p art-local
           cp tests/fixtures/art/EXA-001.webp art-local/EXA-001.webp
       - name: Build the APK-mode art bundle
-        run: npm run build:apk
+        run: EMBER_ART_PARTIAL=1 npm run build:apk
       - name: Run both art journeys against one APK preview
         env:
           BASE: http://127.0.0.1:4403
@@ -208,7 +208,7 @@ jobs:
           java-version: '21'
       - name: Build web bundle + cap sync (APK assets must exist to assemble)
         run: |
-          npm run build:apk
+          EMBER_ART_PARTIAL=1 npm run build:apk
           npx cap sync android
           node scripts/verify-apk.mjs --staging
       - name: Gradle unit tests + assemble debug + compile instrumented tests

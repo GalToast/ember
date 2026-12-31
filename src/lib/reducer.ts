@@ -441,6 +441,7 @@ export function reducer(state: State, event: Event): State {
             awardsDealt: 0,
             lastAwardCardId: undefined,
             lastType: undefined,
+            lastLevel: undefined,
             typeRun: undefined,
             gatedFrom: null,
             // A fresh night inherits NOTHING consent-shaped from the last one

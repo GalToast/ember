@@ -183,6 +183,7 @@ export function planWrites(
 			turn: n.turn,
 			landing: n.landing,
 			lastType: n.lastType,
+			lastLevel: n.lastLevel,
 			typeRun: n.typeRun,
 			lastBombIndex: n.lastBombIndex,
 			heatCeiling: n.heatCeiling,

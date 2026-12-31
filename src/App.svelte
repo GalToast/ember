@@ -722,7 +722,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     Object.assign(night, {
       gatedCard: null, gatedFrom: null, seeds: [], strikeOut: [],
       adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
-      outcomes: undefined, ptp: false, lastType: undefined, typeRun: undefined,
+      outcomes: undefined, ptp: false, lastType: undefined, lastLevel: undefined, typeRun: undefined,
       awardsDealt: 0, lastAwardCardId: undefined, timeRemaining: undefined,
       softenNext: false, soft: false,
     }, restoredNight);
