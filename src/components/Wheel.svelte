@@ -161,6 +161,7 @@
 </script>
 
 <div class="wheel-screen" data-testid="wheel-screen">
+  <h1 class="sr-only">The wheel</h1>
   <!-- the ember thread: p1 on the left, p2 on the right; the wheel lands between them -->
   <div class="ethread wheel-thread" data-testid="ember-thread" style="--thread-energy:{energy}">
     <svg class="ethread-svg" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">

@@ -85,7 +85,7 @@
 
 <div class="pcwrap" data-testid="private-card">
   <div class="pc-meta">
-    <span class="pc-who" data-testid="pc-holder">{holderName}'s private card</span>
+    <h1 class="pc-who" data-testid="pc-holder">{holderName}'s private card</h1>
     <span class="dim pc-hint">{revealed ? 'yours until you pass' : 'press and hold to read — nobody else sees it'}</span>
     {#if safeword && card && card.level >= 7}<span class="pc-safeword" data-testid="pc-safeword">safe word <strong>{safeword}</strong></span>{/if}
   </div>
@@ -134,7 +134,7 @@
 <style>
   .pcwrap{flex:1;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;min-height:0;padding:16px;z-index:1}
   .pc-meta{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
-  .pc-who{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ember-soft)}
+  .pc-who{margin:0;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ember-soft)}
   .pc-who::before,.pc-who::after{content:'';width:6px;height:6px;flex:none;transform:rotate(45deg);background:var(--ember)}
   .pc-hint{font-family:var(--font-display);font-size:15px;font-style:italic}
   .pc-safeword,.pc-time{padding:5px 12px;border:1px solid var(--edge);border-radius:var(--r-pill);font-size:12.5px;color:var(--ink-dim)}

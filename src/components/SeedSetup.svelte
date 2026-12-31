@@ -107,22 +107,28 @@
         ></textarea>
       </label>
 
-      <label class="field">
-        <span>Off the table tonight <em class="dim">(tap any that apply — these are enforced, cards carrying them are never dealt)</em></span>
+      <!-- fix300 #55: chips and the text input used to share one label element, so
+           label activation focused the input on every chip tap — the keyboard
+           popped up each time. The chips are their own group now; only the
+           input keeps a label. -->
+      <div class="field" role="group" aria-labelledby="seed-boundary-label">
+        <span id="seed-boundary-label">Off the table tonight <em class="dim">(tap any that apply — these are enforced, cards carrying them are never dealt)</em></span>
         <span class="tag-row">
           {#each BOUNDARY_TAGS as tag (tag)}
             <button type="button" class="tag-chip" class:on={boundaryTags.includes(tag)} aria-pressed={boundaryTags.includes(tag)} data-testid={`seed-tag-${tag}`}
               onclick={() => (boundaryTags = boundaryTags.includes(tag) ? boundaryTags.filter((t) => t !== tag) : [...boundaryTags, tag])}>{tag}</button>
           {/each}
         </span>
-        <span class="dim small">Anything else, in your words — a note for the end of the night. Words alone can't filter cards, so tap a tag above for anything that must stay off the table.</span>
-        <input
-          bind:value={boundary}
-          maxlength="180"
-          placeholder="Not tonight: anything about work."
-          data-testid="seed-boundary"
-        />
-      </label>
+        <label class="field">
+          <span class="dim small">Anything else, in your words — a note for the end of the night. Words alone can't filter cards, so tap a tag above for anything that must stay off the table.</span>
+          <input
+            bind:value={boundary}
+            maxlength="180"
+            placeholder="Not tonight: anything about work."
+            data-testid="seed-boundary"
+          />
+        </label>
+      </div>
 
       <button class="btn btn-primary" onclick={seal} disabled={!canSeal} data-testid="seed-seal">
         Seal it <Icon name="pass" size={15} />

@@ -179,6 +179,10 @@
        so the space comes from here rather than from weakening the ≤4px no-clip assertion. */
     max-height: 34%;
     overflow-y: auto;
+    /* fix300 #54: .card sets touch-action:none for swipe capture; without
+       pan-y here (the prompt pane already has it) a touch drag on the speak
+       panel moved the card instead of scrolling the panel. */
+    touch-action: pan-y;
     overscroll-behavior: contain;
     scrollbar-width: none;
     position: relative;

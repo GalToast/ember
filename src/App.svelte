@@ -22,6 +22,7 @@ import { GAMES } from './lib/closer';
   import { createNightLifecycle } from './lib/engine/night-lifecycle.svelte';
   import { buildScreenState, planWrites } from './lib/engine/screen-adapter';
   import { stagePeek, peekChrome, onEnterStage, onExitStage } from './lib/engine/stage-peek.svelte';
+  import { cardAnnounceText } from './lib/card-announce';
 import { isMuted, setMuted, loadMuted, unlockAudio } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
   import { parse as parseCounters, serialize as serializeCounters, recordCardSeen, recordNightEnd, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
@@ -240,11 +241,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     el.style.setProperty('--period', `${(3.2 - 2.2 * (lv / 10)).toFixed(2)}s`);
   });
   let cardAnnounce = $state('');
+  let announceSeq = 0, prevSoftId = '';
+  const chromeHidden = $derived(stagePeek.stageMode && !stagePeek.chromePeek);
   $effect(() => {
     const c = card;
-    if (!c) { cardAnnounce = ''; return; }
-    const kind = c.type === 'ice' ? 'warm-up' : c.type;
-    cardAnnounce = `New ${kind} card. Heat ${c.level} of 10.`;
+    if (!c) { prevSoftId = ''; cardAnnounce = ''; return; }
+    // fix300 #59: type+heat alone repeats verbatim on consecutive same-kind
+    // deals and a live region never re-announces identical text — the deal
+    // was silent. Turn + soften state ride along now, and the region is
+    // cleared then re-set next frame so even a fully identical announcement
+    // (same turn re-deal) is spoken again. Seq guard: a rapid second deal
+    // must not be overwritten by the first deal's frame.
+    const backUp = prevSoftId === c.id && !soft;
+    prevSoftId = soft ? c.id : '';
+    const text = cardAnnounceText(c, soft, backUp, night.turn, names);
+    const seq = ++announceSeq;
+    cardAnnounce = '';
+    setTimeout(() => { if (seq === announceSeq) cardAnnounce = text; });
   });
   // Screen changes swap whole components; when the focused control unmounts, focus
   // falls to <body> and a keyboard/screen-reader user is stranded (audit 2026-12-17 #21).
@@ -252,6 +265,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // safeword gate and the dialogs manage their own focus and must win.
   $effect(() => {
     void screen;
+    // fix300 #60: lazy screens are not mounted one tick after the screen
+    // change, so the old one-shot query found no h1 and never retried —
+    // focus stayed on <body>. Reading the lazy registry re-runs this when
+    // the chunk lands; the body check still yields to anything (dialogs,
+    // the safeword gate, the user's own Tab) that took focus meanwhile.
+    void lazyComp[screen as LazyKey];
+    if (!ageOk) return; // AgeGate's dialog trap owns initial focus
     void tick().then(() => {
       const active = document.activeElement;
       if (active && active !== document.body) return;
@@ -1071,7 +1091,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   <div class="pcwrap handoff" data-testid="handoff">
     <div class="handoff-card glass">
       <div class="crown-sm"><Icon name="heart" size={26} /></div>
-      <h2 class="display">Pass the phone.</h2>
+      <h1 class="display">Pass the phone.</h1>
       <p class="dim">{(night.turn === 'a' ? names.a : names.b) || 'The other player'}'s private card is waiting. Whatever was on yours is nobody's business but yours.</p>
       <button class="btn btn-primary" onclick={handoffDone} data-testid="handoff-continue">I'm {((night.turn === 'a' ? names.a : names.b) || 'next')} — show mine</button>
       <div class="handoff-row">
@@ -1097,11 +1117,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
        link never shows the splash (bootRoom lands on the hub). -->
   {#if lazyComp.splash}{@const SplashLazy = lazyComp.splash}<SplashLazy onBegin={() => { screen = 'setup'; }} />{:else}{@render lazyFallback('splash')}{/if}
 {:else if screen === 'play' && card}
+  <h1 class="sr-only">Card</h1>
   <p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="card-announce">{cardAnnounce}</p>
   {#if $storageHealth.failed}<p class="save-warn" role="status">Not saving on this device - the night ends when you close the tab.</p>{/if}
   <main class="stage" class:stage-mode={stagePeek.stageMode} class:chrome-peek={stagePeek.chromePeek} data-testid="stage" onpointerdown={peekChrome}>
     {#if stagePeek.stageMode && stagePeek.stageHint}<p class="stage-hint" role="status">Controls fade while you watch — tap the stage to bring them back.</p>{/if}
-    <div class="topbar" class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
+    {#if chromeHidden}
+      <!-- fix300 #52: hidden chrome is inert (not tabbable/AT-visible), so the
+           exit cannot live inside the inert topbar — the old whisper button
+           sat at opacity 0.22 inside an opacity-0 parent and rendered at 0.
+           This one lives outside the chrome and actually shows. -->
+      <button class="icon-btn stage-exit" onclick={goFullscreen} aria-label="Fullscreen">×</button>
+    {/if}
+    <div class="topbar" inert={chromeHidden} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
         <span class="tokens-lbl">Requests</span>
@@ -1168,9 +1196,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     {#if dockMoreOpen}
       <!-- Audit 2026-12-22 #22: the scrim was a fixed child of the backdrop-filtered dock, so it
            only dimmed the dock's own rectangle. As a stage sibling it covers the whole screen. -->
-      <div class="sheet-scrim" aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
+      <div class="sheet-scrim" data-dialog-exempt aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
     {/if}
-    <nav class="dock glass" data-testid="dock">
+    <nav class="dock glass" data-testid="dock" inert={chromeHidden}>
       {#if landing}
         <span class="landing-dock">
           {#if keepPlaying}
@@ -1489,8 +1517,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
-  /* Tier-1 no roach motel: exit-stage button stays clickable even with chrome hidden. */
-  .stage.stage-mode .topbar .icon-btn[aria-label="Fullscreen"] { pointer-events: auto; opacity: 0.22; }
+  /* Tier-1 no roach motel: exit-stage button stays clickable AND visible even
+     with chrome hidden — it lives outside the inert topbar (fix300 #52). */
+  .stage-exit { position: fixed; top: calc(var(--safe-top) + 10px); right: 12px; z-index: 6; opacity: 0.35; }
+  /* The inert topbar's own Fullscreen button must not duplicate the whisper
+     exit in the accessibility tree / role queries while chrome is hidden. */
+  .stage-mode:not(.chrome-peek) .topbar [aria-label="Fullscreen"] { display: none; }
+  .stage-exit:hover, .stage-exit:focus-visible { opacity: 1; }
   /* Dock is hidden in stage mode, so move the one-time a11y hint there (no topbar collision). */
   .stage.stage-mode .stage-hint { top: auto; bottom: 12px; }
   /* Chrome-free authored face: gameplay timer and glowing pips stay in normal play,

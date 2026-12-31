@@ -4,12 +4,28 @@
 
   let { onconfirm }: { onconfirm: () => void } = $props();
   let declined = $state(false);
+  let declinedEl = $state<HTMLElement | null>(null);
+  let titleEl = $state<HTMLElement | null>(null);
+  // fix300 #58: swapping confirm/decline for the declined message (or back)
+  // unmounted the focused button and stranded focus on <body> with nothing
+  // announced. Land focus on the new state's heading/message instead — which
+  // also means a stray Enter after re-answering cannot confirm the gate.
+  function decline() {
+    declined = true;
+    requestAnimationFrame(() => declinedEl?.focus({ preventScroll: true }));
+  }
+  function reanswer() {
+    declined = false;
+    requestAnimationFrame(() => titleEl?.focus({ preventScroll: true }));
+  }
 </script>
 
 <div class="age-gate" data-testid="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-title">
   <EmberBackdrop strength={0.64} />
   <div class="mood" aria-hidden="true"><span></span><span></span></div>
-  <div class="age-card" use:dialogFocus={{ close: () => {} }}>
+  <!-- fix300 #58: initial focus is the title, not the confirm button — a stray
+     Enter/Space on arrival must not confirm age. Tab reaches confirm first. -->
+  <div class="age-card" use:dialogFocus={{ close: () => {}, initial: '#age-title' }}>
     <svg class="mark" viewBox="0 0 40 48" aria-hidden="true">
       <defs>
         <linearGradient id="emberGrad" x1="0" y1="1" x2="0" y2="0">
@@ -23,14 +39,14 @@
     <p class="brand" aria-hidden="true">EMBER</p>
     <p class="tagline" aria-hidden="true">Get close.</p>
     <div class="rule" aria-hidden="true"><span></span></div>
-    <h1 id="age-title" class="display">Adults only.</h1>
+    <h1 id="age-title" class="display" tabindex="-1" bind:this={titleEl}>Adults only.</h1>
     {#if declined}
-      <p class="dim">Ember is for people 18 and over. Come back when you are 18+.</p>
-      <button class="btn btn-ghost" data-testid="age-gate-reanswer" onclick={() => (declined = false)}>I am 18 or older</button>
+      <p class="dim" tabindex="-1" bind:this={declinedEl}>Ember is for people 18 and over. Come back when you are 18+.</p>
+      <button class="btn btn-ghost" data-testid="age-gate-reanswer" onclick={reanswer}>I am 18 or older</button>
     {:else}
       <p class="dim">Ember is an intimate game for adults. By continuing you confirm that you and anyone you play with are 18 or older.</p>
       <button class="btn age-primary" data-testid="age-gate-confirm" onclick={onconfirm}>I am 18 or older</button>
-      <button class="age-decline" data-testid="age-gate-decline" onclick={() => (declined = true)}>Not 18+</button>
+      <button class="age-decline" data-testid="age-gate-decline" onclick={decline}>Not 18+</button>
       <p class="peek" aria-hidden="true">8 decks · 1,820 cards · two players · no account</p>
     {/if}
   </div>

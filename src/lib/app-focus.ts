@@ -10,19 +10,32 @@ type Trap = { node: HTMLElement; opts: Opts; prev: HTMLElement | null };
 const stack: Trap[] = [];
 const inerted = new Map<Element, boolean>();
 
+const FOCUSABLE = 'button,input,select,textarea,summary,a[href],[tabindex],[contenteditable]';
 const focusables = (node: HTMLElement) =>
-  [...node.querySelectorAll<HTMLElement>('button,input,select,textarea,summary,a[href],[tabindex],[contenteditable]')]
+  [...node.querySelectorAll<HTMLElement>(FOCUSABLE)]
     .filter((el) => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && !el.closest('[inert]')
       && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0);
 
 function focusFirst(t: Trap, last = false) {
   const items = focusables(t.node);
   const initial = !last && t.opts.initial ? t.node.querySelector<HTMLElement>(t.opts.initial) : null;
-  const target = (initial && items.includes(initial) ? initial : last ? items.at(-1) : items[0]);
+  // fix300 #58: an initial target may be a tabindex="-1" heading (AgeGate
+  // lands on its title, not the confirm button, so a stray Enter cannot
+  // confirm). It is not in the Tab cycle, but it is a legal focus landing.
+  const target = (initial && (items.includes(initial) || initial.tabIndex === -1) ? initial : last ? items.at(-1) : items[0]);
   if (target) target.focus();
   else { t.node.tabIndex = -1; t.node.focus(); }
 }
 
+/**
+ * fix300 #53: some siblings must stay live under a dialog. The dock sheet's
+ * tap-outside scrim is a stage sibling of the dock — inerting it made
+ * tap-outside dead. Live regions (the card announcer) inerted = announcements
+ * silently killed. The SW update toast (body sibling, role=status with
+ * buttons) was unclickable. Opt-outs: [data-dialog-exempt] for interactive
+ * surfaces that belong to the dialog's own dismissal (scrim, toast), and
+ * non-interactive live regions, which carry no focus/click risk.
+ */
 /** Inert everything outside the topmost dialog; restore prior state first. */
 function applyInert() {
   for (const [el, prev] of inerted) (el as HTMLElement).inert = prev;
@@ -30,7 +43,9 @@ function applyInert() {
   let el: Element | null = stack.at(-1)?.node ?? null;
   while (el && el !== document.body && el.parentElement) {
     for (const sib of el.parentElement.children) {
-      if (sib !== el && !inerted.has(sib)) {
+      const staysLive = sib.hasAttribute('data-dialog-exempt')
+        || (sib.matches('[aria-live],[role=status],[role=alert]') && !sib.querySelector(FOCUSABLE));
+      if (sib !== el && !inerted.has(sib) && !staysLive) {
         inerted.set(sib, (sib as HTMLElement).inert ?? false);
         (sib as HTMLElement).inert = true;
       }
@@ -53,6 +68,8 @@ function onKeydown(e: KeyboardEvent) {
 
 function onFocusin(e: FocusEvent) {
   const top = stack.at(-1);
+  // Exempt surfaces (scrim, SW toast) stay clickable/readable under a dialog
+  // (fix300 #53), but focus still belongs to the modal while it is open.
   if (top && !top.node.contains(e.target as Node)) focusFirst(top);
 }
 
