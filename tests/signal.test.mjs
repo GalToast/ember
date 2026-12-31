@@ -92,7 +92,7 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   let s = beginSignal(initSignal(0), 4);
   s = setDial(s, 'heat', 8);
   s = setDial(s, 'pace', 2);
-  s = setDial(s, 'closeness', 4);
+  s = setDial(s, 'closeness', 5);
   s = commitPsychic(s);
   s = passVeil(s);
   // the told dials are already exact in the draft; the guesser misses the hidden one by one
@@ -118,10 +118,10 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   // honest varied meanings, one per prompt — repeating one fixed reading on
   // every prompt is a priced convention now (see below)
   const meanings = [
-    { heat: 7, pace: 3, closeness: 4 },
+    { heat: 7, pace: 3, closeness: 5 },
     { heat: 8, pace: 2, closeness: 2 },
-    { heat: 9, pace: 4, closeness: 4 },
-    { heat: 7, pace: 5, closeness: 2 },
+    { heat: 9, pace: 4, closeness: 6 },
+    { heat: 7, pace: 5, closeness: 3 },
   ];
   let guard = 0;
   while (s.phase !== 'end' && guard++ < 30) {
@@ -172,13 +172,14 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   check('four rounds of hidden dials is six readings', ROUNDS === 4 && [0, 1, 2, 3].reduce((n, i) => n + hiddenForRound(i).length, 0) === 6);
 }
 
-// ---- compounding: rounds 2-3 re-deal rounds 0-1's prompts, with fewer hints ----------------------
+// ---- four distinct prompts, fewer hints later (fix300 #22: re-dealt prompts
+// made recall alone worth 14 >= GOAL) ------------------------------------------------------------
 {
   check('round 0 opens the seed prompt', promptIndexFor(7, 0) === 7, promptIndexFor(7, 0));
   check('round 1 opens a second prompt', promptIndexFor(7, 1) === (7 + 5) % PROMPTS.length, promptIndexFor(7, 1));
-  check('round 2 re-deals round 0\'s prompt', promptIndexFor(7, 2) === promptIndexFor(7, 0), [promptIndexFor(7, 0), promptIndexFor(7, 2)]);
-  check('round 3 re-deals round 1\'s prompt', promptIndexFor(7, 3) === promptIndexFor(7, 1), [promptIndexFor(7, 1), promptIndexFor(7, 3)]);
-  check('the two act-1 prompts differ', promptIndexFor(7, 0) !== promptIndexFor(7, 1));
+  check('round 2 deals a fresh prompt', promptIndexFor(7, 2) !== promptIndexFor(7, 0) && promptIndexFor(7, 2) !== promptIndexFor(7, 1), promptIndexFor(7, 2));
+  check('round 3 deals a fresh prompt', ![0, 1, 2].some((r) => promptIndexFor(7, r) === promptIndexFor(7, 3)), promptIndexFor(7, 3));
+  check('all four prompts differ', new Set([0, 1, 2, 3].map((r) => promptIndexFor(7, r))).size === 4);
 
   let s = beginSignal(initSignal(0), 7);
   s = setDial(s, 'heat', 8);
@@ -191,7 +192,7 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   s = passVeil(s);
   s = commitGuess(s);
   s = nextRound(s, 7);
-  check('round 2 shows the prompt round 0 showed', s.rounds[2].promptIndex === s.rounds[0].promptIndex, s.rounds.map((r) => r.promptIndex));
+  check('round 2 shows a prompt not yet seen', ![s.rounds[0].promptIndex, s.rounds[1].promptIndex].includes(s.rounds[2].promptIndex), s.rounds.map((r) => r.promptIndex));
   check('round 2 has fewer hints than round 0', hintsForRound(2).length < hintsForRound(0).length);
   check('round 2 asks for more hidden dials than round 0', hiddenForRound(2).length > hiddenForRound(0).length);
   s = setDial(s, 'heat', 8);
@@ -199,9 +200,8 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   s = passVeil(s);
   s = commitGuess(s);
   s = nextRound(s, 7);
-  check('round 3 shows the prompt round 1 showed', s.rounds[3].promptIndex === s.rounds[1].promptIndex, s.rounds.map((r) => r.promptIndex));
-  check('all four rounds are dealt on the same two prompts', new Set(s.rounds.map((r) => r.promptIndex)).size === 2);
-  check('the current prompt follows the re-dealt index', currentPrompt(s) === PROMPTS[promptIndexFor(7, 3)], currentPrompt(s));
+  check('all four rounds are dealt on distinct prompts', new Set(s.rounds.map((r) => r.promptIndex)).size === 4);
+  check('the current prompt follows the dealt index', currentPrompt(s) === PROMPTS[promptIndexFor(7, 3)], currentPrompt(s));
 
   check('act 1 is Warm-up and act 2 is Bare hints', actForRound(0).label === 'Warm-up' && actForRound(2).label === 'Bare hints');
 }
@@ -247,10 +247,10 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
   const fixed = runWith(() => ({ heat: 7, pace: 3, closeness: 4 }));
   check('one fixed meaning repeated scores under GOAL', goalPoints(fixed) < GOAL && !won(fixed), goalPoints(fixed));
   const honest = runWith((r) => [
-    { heat: 7, pace: 3, closeness: 4 },
+    { heat: 7, pace: 3, closeness: 5 },
     { heat: 8, pace: 2, closeness: 2 },
-    { heat: 9, pace: 4, closeness: 4 },
-    { heat: 7, pace: 5, closeness: 2 },
+    { heat: 9, pace: 4, closeness: 6 },
+    { heat: 7, pace: 5, closeness: 3 },
   ][r]);
   check('honest varied meanings read exactly still win', goalPoints(honest) === 18 && won(honest), goalPoints(honest));
 }

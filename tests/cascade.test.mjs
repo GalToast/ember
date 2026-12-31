@@ -50,20 +50,22 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
   check('windowMs follows the act, not a smooth curve', windowMs(0) === ACTS[0].window && windowMs(4) === ACTS[1].window && windowMs(9) === ACTS[2].window);
 }
 
-// ---- the goal: a chain of 8 wins --------------------------------------------------------
+// ---- the goal: a chain of 10 wins (fix300 #21) -------------------------------------------
 {
-  check('the goal is a chain of eight', GOAL_CHAIN === 8);
-  // build a chain by matching bold options, which pay two
+  check('the goal is a chain of ten', GOAL_CHAIN === 10);
+  // build a chain by matching reads whose stakes follow the events
   let s = begin(initRun(), 3);
   const boldLeft = EVENTS.find((e) => e.stakes[0] === 'bold');
   const boldRight = EVENTS.find((e) => e.stakes[1] === 'bold');
-  // honest bold reads follow the events — varied sides, not a metronome
-  // (alternating sides is a priced convention now; see below)
-  for (const side of [0, 1, 0, 0, 0, 0, 1]) {
+  const safeLeft = EVENTS.find((e) => e.stakes[0] === 'safe');
+  const safeRight = EVENTS.find((e) => e.stakes[1] === 'safe');
+  // honest reads follow the events — varied sides AND stakes, not a
+  // metronome (always-bold is a priced convention now; fix300 #21)
+  for (const [event, side] of [[boldLeft, 0], [boldLeft, 0], [safeRight, 1], [safeLeft, 0], [boldRight, 1], [boldRight, 1]]) {
     if (s.chain >= GOAL_CHAIN) break;
-    s = step({ ...s, current: side === 0 ? boldLeft : boldRight }, side, side, 3);
+    s = step({ ...s, current: event }, side, side, 3);
   }
-  check('matching bold options on varied sides reaches the goal', s.chain >= GOAL_CHAIN, s.chain);
+  check('matching varied reads reaches the goal', s.chain >= GOAL_CHAIN, s.chain);
   check('and the run is won, not merely tallying', s.won === true, { won: s.won, chain: s.chain });
 }
 
@@ -222,19 +224,21 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
     }
     check(`blind ${name} never wins in 300 seeds`, wins === 0 && maxBest < GOAL_CHAIN, { wins, maxBest });
   }
-  // honest varied play: both read the event and take its bold side — sides
-  // follow the deal, not a cycle, and the goal is reached on most seeds
+  // honest varied play: both read the event (side follows its content, so
+  // stakes vary with the deal) and agree — the goal is reached on most seeds.
+  // Always-bold, by contrast, is a priced convention (fix300 #21).
+  const readSide = (s) => [...s.current.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2;
   let honestWins = 0;
   for (let seed = 0; seed < 300; seed++) {
     let s = begin(initRun(), seed);
     let guard = 0;
     while (s.phase !== 'result' && guard++ < 40) {
-      const side = s.current.stakes.indexOf('bold');
+      const side = readSide(s);
       s = step(s, side, side, seed);
     }
     if (s.won) honestWins++;
   }
-  check('honest bold reads win on most seeds', honestWins > 200, honestWins);
+  check('honest varied reads win on most seeds', honestWins > 200, honestWins);
 }
 
 // ---- regression: a single anchor category must not collapse the deck (#2) --------
@@ -249,7 +253,7 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
       let guard = 0;
       while (s.phase !== 'result' && guard++ < 40) {
         seen.add(s.current.id);
-        const side = s.current.stakes.indexOf('bold');
+        const side = [...s.current.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2;
         s = tap(tap(s, 'a', side), 'b', side);
         s = endBeat(advance(s, windowMs(s.chain) + 10, seed, anchors), seed, anchors);
       }
@@ -257,7 +261,7 @@ const step = (s, a, b, seed = 7) => endBeat(resolve(s, a, b, seed), seed);
       if (s.won) wins++;
     }
     check(`anchor ${anchors[0]}: deck stays varied (avg distinct > 8)`, distinctTotal / 50 > 8, distinctTotal / 50);
-    check(`anchor ${anchors[0]}: honest bold-matching wins most seeds`, wins > 35, wins);
+    check(`anchor ${anchors[0]}: honest varied reads win most seeds`, wins > 35, wins);
   }
   // silence costs at least as much as disagreeing, one tap or none (#81)
   const s0 = begin(initRun(), 9);

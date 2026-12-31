@@ -7,7 +7,7 @@
  *   hottest   hottest block, minimum hold (250 ms) — summited 98.4% under v4
  *   midhold   highest-value block, fixed 800 ms hold
  *   maxhold   highest-value block, hold to the charge cap (1500 ms)
- *   riskaware highest-value block, hold short on hot blocks (heat>=7: 300ms, 4-6: 700ms, 1-3: 1500ms)
+ *   riskaware highest-value block, heat-adaptive holds (heat>=7: 600ms, 4-6: 800ms, 1-3: 1100ms; v6)
  *
  * The hold tremble model matches the surface's startHold loop (TowerPull.svelte):
  *   every 50 ms: tremble = clamp(tremble + (0.1 + heat*0.055)*(1+wobble)*0.05 + (rng()-0.42)*0.05, 0, 1)
@@ -77,9 +77,9 @@ function holdFor(policy, heat) {
   if (policy === 'hottest') return 250;
   if (policy === 'maxhold') return MAX_HOLD_MS;
   if (policy === 'midhold') return 800;
-  if (heat >= 7) return 300;
-  if (heat >= 4) return 700;
-  return MAX_HOLD_MS;
+  if (heat >= 7) return 600;
+  if (heat >= 4) return 800;
+  return 1100;
 }
 
 function play(policy, seed) {

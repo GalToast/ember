@@ -54,6 +54,15 @@ const check = (name, ok, detail) => {
 };
 
 const line = (n = 20, y = 0.5) => Array.from({ length: n }, (_, i) => ({ x: i / (n - 1), y }));
+// A bent shape (fix300 #24: a straight line is no longer a valid shape or a
+// scoring copy). Variants differ enough not to trip the repeat-shape rule.
+const shape = (n = 20, variant = 0) => Array.from({ length: n }, (_, i) => {
+  const t = i / (n - 1);
+  const y = variant === 0 ? 0.5 + 0.18 * Math.sin(Math.PI * t)
+    : variant === 1 ? 0.5 + 0.16 * Math.sin(2 * Math.PI * t)
+    : 0.5 - 0.18 * Math.sin(Math.PI * t);
+  return { x: 0.1 + 0.8 * t, y };
+});
 
 // ---- geometry ----------------------------------------------------------------------
 check('a point on the segment is distance 0', Math.abs(distanceToStroke({ x: 0.5, y: 0.5 }, line()) - 0) < 1e-9);
@@ -62,26 +71,26 @@ check('a single-point stroke still measures', Math.abs(distanceToStroke({ x: 0.5
 check('an empty stroke is infinitely far', distanceToStroke({ x: 0.5, y: 0.5 }, []) === Infinity);
 
 // ---- scoring -----------------------------------------------------------------------
-check('a perfect copy scores 1', scoreStroke(line(), line()) === 1);
-check('a copy just inside the radius still scores 1', scoreStroke(line(), line().map((p) => ({ x: p.x, y: p.y + HIT_RADIUS * 0.9 }))) === 1);
-check('a copy beyond the radius scores 0', scoreStroke(line(), line().map((p) => ({ x: p.x, y: p.y + HIT_RADIUS * 1.5 }))) === 0);
+check('a perfect copy scores 1', scoreStroke(shape(), shape()) === 1);
+check('a copy just inside the radius still scores 1', scoreStroke(shape(), shape().map((p) => ({ x: p.x, y: p.y + HIT_RADIUS * 0.9 }))) === 1);
+check('a copy beyond the radius scores 0', scoreStroke(shape(), shape().map((p) => ({ x: p.x, y: p.y + HIT_RADIUS * 1.5 }))) === 0);
 {
-  const half = line().map((p, i) => ({ x: p.x, y: i < 10 ? p.y : p.y + 0.3 }));
-  const s = scoreStroke(line(), half);
+  const half = shape().map((p, i) => ({ x: p.x, y: i < 10 ? p.y : p.y + 0.3 }));
+  const s = scoreStroke(shape(), half);
   // half on the line, half wandering off it (and the jump adds excess line):
   // well under the top band now, where it used to score about a half
   check('a half-right copy scores under the top band', s > 0.2 && s < TOP_BAND_MIN_SCORE, s);
 }
-check('an empty copy does not divide by zero', scoreStroke(line(), []) === 0);
+check('an empty copy does not divide by zero', scoreStroke(shape(), []) === 0);
 {
   // COVERAGE (redesign 2026-12-30): precision alone let a dot on the line score 1.0
-  const dot = scoreParts(line(), [{ x: 0.48, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.52, y: 0.5 }]);
+  const dot = scoreParts(shape(), [{ x: 0.48, y: 0.68 }, { x: 0.5, y: 0.68 }, { x: 0.52, y: 0.68 }]);
   check('a three-point dot on the line no longer scores 1', dot.score < 0.3, dot);
   check('the dot is precise but covers almost nothing', dot.precision === 1 && dot.coverage < 0.2, dot);
-  const single = scoreStroke(line(), [{ x: 0.5, y: 0.5 }]);
+  const single = scoreStroke(shape(), [{ x: 0.5, y: 0.5 }]);
   check('a single-point copy earns 0 (degenerate, scaled)', single === 0, single);
   // tracing part of the shape perfectly: coverage is the ceiling, precision stays 1
-  const quarter = scoreParts(line(), [{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }]);
+  const quarter = scoreParts(shape(), shape().slice(0, 6));
   check('a perfect quarter-trace is capped by its coverage', quarter.precision === 1 && quarter.coverage > 0.25 && quarter.coverage < 0.4 && quarter.score > 0.4 && quarter.score < 0.6, quarter);
   // scribbling everywhere finds the line but wanders: precision is the ceiling
   const scribble = [];
@@ -90,11 +99,11 @@ check('an empty copy does not divide by zero', scoreStroke(line(), []) === 0);
     if (row % 2 === 0) scribble.push({ x: 0, y }, { x: 1, y });
     else scribble.push({ x: 1, y }, { x: 0, y });
   }
-  const all = scoreParts(line(), scribble);
+  const all = scoreParts(shape(), scribble);
   check('a full-canvas scribble covers everything and still scores low', all.coverage === 1 && all.precision < 0.3 && all.score < TOP_BAND_MIN_SCORE, all);
   // retracing one spot cannot inflate coverage, and point density cannot weight the score
-  const retraced = scoreStroke(line(), [...line(200).slice(0, 60), ...line(200).slice(0, 60).reverse()]);
-  const sparse = scoreStroke(line(), line(3));
+  const retraced = scoreStroke(shape(), [...shape(200).slice(0, 60), ...shape(200).slice(0, 60).reverse()]);
+  const sparse = scoreStroke(shape(), shape(3));
   check('retracing a third of the line stays a third-ish score', retraced < 0.6, retraced);
   check('a sparse exact copy still scores 1 (arc length, not point count)', sparse === 1, sparse);
   const samples = arcSamples([{ x: 0, y: 0 }, { x: 1, y: 0 }]);
@@ -128,13 +137,13 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = submitDraw(r, [{ x: 0.1, y: 0.1 }]);
   check('a one-point stroke is not accepted as a drawing', r.phase === 'draw');
 
-  const a = line();
+  const a = shape();
   r = submitDraw(r, a);
   check('a real stroke moves to the veil', r.phase === 'veil' && r.a?.length === a.length);
 
-  check('the partner cannot submit a copy from the veil', submitCopy(r, line()).phase === 'veil');
+  check('the partner cannot submit a copy from the veil', submitCopy(r, shape()).phase === 'veil');
   r = { ...r, phase: 'copy' };
-  r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
+  r = submitCopy(r, shape().map((p) => ({ x: p.x, y: p.y + 0.2 })));
   check('a bad copy reveals and scores 0', r.phase === 'judge' && r.score === 0, r.score);
   check('best is the judged band, not the machine score (unjudged = null)', r.best === null);
 }
@@ -146,14 +155,14 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('round starts on intro', r.phase === 'intro');
   r = beginRound(r);
   check('begin moves to draw', r.phase === 'draw');
-  const a = line();
+  const a = shape();
   r = submitDraw(r, a);
   check('stroke moves to veil', r.phase === 'veil' && r.a?.length === a.length);
   r = { ...r, phase: 'copy' };
   // the flow cannot reach reveal without a judge
   check('submitCopy goes to judge, not reveal', r.phase === 'copy' || r.phase === 'judge');
   // only the drawer can judge: after submitCopy, phase is judge
-  r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
+  r = submitCopy(r, shape().map((p) => ({ x: p.x, y: p.y + 0.2 })));
   check('only the drawer can judge: phase is judge after submitCopy', r.phase === 'judge');
   // the three bands map to ordered values
   check('bandValue not it < close', bandValue('not it') < bandValue('close'));
@@ -166,8 +175,8 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = retry(r);
   check('retry deals a new shape (revealed line cannot be re-copied)', r.phase === 'draw' && r.a === null && r.b === null && r.attempt === 1);
   // drawer draws a fresh shape, then a new copy with a better band
-  const betterCopy = line();
-  r = submitDraw(r, line());
+  const betterCopy = shape(20, 1);
+  r = submitDraw(r, shape(20, 1));
   r = { ...r, phase: 'copy' };
   r = submitCopy(r, betterCopy);
   r = judgeCopy(r, 'you read my hand');
@@ -178,14 +187,14 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
 // ---- the retry, once only -------------------------------------------------------------
 {
   let r = { ...beginRound(initRound(1)) };
-  r = submitDraw(r, line());
+  r = submitDraw(r, shape());
   r = { ...r, phase: 'copy' };
-  r = submitCopy(r, line().map((p) => ({ x: p.x, y: p.y + 0.2 })));
+  r = submitCopy(r, shape().map((p) => ({ x: p.x, y: p.y + 0.2 })));
   const first = r.score;
   r = retry(r);
   check('one retry returns to draw with A erased (no tracing the revealed line)', r.phase === 'draw' && r.a === null && r.b === null && r.attempt === 1);
-  const better = { ...submitDraw(r, line()), phase: 'copy' };
-  const r2 = judgeCopy(submitCopy(better, line()), 'you read my hand');
+  const better = { ...submitDraw(r, shape(20, 1)), phase: 'copy' };
+  const r2 = judgeCopy(submitCopy(better, shape(20, 1)), 'you read my hand');
   check('the retry keeps the better of the two judged bands', r2.best === 1, { first, best: r2.best });
   check('a second retry is refused', retry({ ...r2, attempt: 1 }).phase === 'reveal');
 }
@@ -205,7 +214,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('nothing is visible before one is spent', glimpsing(r) === false && r.flashMs === 0);
   check('a glimpse cannot be spent while drawing', useGlimpse(r).glimpsesLeft === GLIMPSES);
 
-  r = submitDraw(r, line());
+  r = submitDraw(r, shape());
   r = { ...r, phase: 'copy' };
   r = useGlimpse(r);
   check('spending one decrements the supply', r.glimpsesLeft === GLIMPSES - 1, r.glimpsesLeft);
@@ -228,7 +237,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('the clock cannot go negative', tick(d, 99999).flashMs === 0);
 
   // F7: a retry keeps the spent supply — one allowance per shape, shared across both attempts, no refund
-  d = submitCopy(d, line());
+  d = submitCopy(d, shape());
   const retried = retry(d);
   check('a retry does not refund the spent glimpses', retried.glimpsesLeft === 0 && retried.glimpsesUsed === GLIMPSES, { left: retried.glimpsesLeft, used: retried.glimpsesUsed });
   check('the retried attempt redraws blind with what is left', retried.phase === 'draw' && retried.flashMs === 0 && retried.attempt === 1 && retried.b === null && retried.a === null);
@@ -254,7 +263,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
 // ---- determinism ---------------------------------------------------------------------------
 {
   check('the same seed deals the same word', initRound(7).word === initRound(7).word);
-  check('scoring is stable for identical input', scoreStroke(line(), line()) === scoreStroke(line(), line()));
+  check('scoring is stable for identical input', scoreStroke(shape(), shape()) === scoreStroke(shape(), shape()));
 }
 
 // ---- the run: goal, acts, shrinking supply, win/lose (2026-12-17 restructure) ------------------
@@ -265,11 +274,11 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('act labels announced in order', GLIMPSE_ACTS.map((a) => a.label).join(' < ') === 'Warm-up < Pressure < Edge');
   check('each shape gets its own word', initRound(5, 0).word !== initRound(5, 1).word, [initRound(5, 0).word, initRound(5, 1).word]);
 
-  const strokeAt = (dy = 0.2) => line().map((p) => ({ x: p.x, y: p.y + dy }));
+  const strokeAt = (dy = 0.2, variant = 0) => shape(20, variant).map((p) => ({ x: p.x, y: p.y + dy }));
   const judge = (round, band, dy = 0.2) => {
-    let r = submitDraw(round, line());
+    let r = submitDraw(round, shape(20, round.roundIndex));
     r = { ...r, phase: 'copy' };
-    r = submitCopy(r, strokeAt(dy));
+    r = submitCopy(r, strokeAt(dy, round.roundIndex));
     return judgeCopy(r, band);
   };
 
@@ -314,7 +323,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
 
   // retry keeps the drawer's best band for the shape — and keeps the spent glimpse supply (F7)
   let rt = beginRun(13);
-  rt = submitDraw(rt, line());
+  rt = submitDraw(rt, shape());
   rt = { ...rt, phase: 'copy' };
   for (let gl = 0; gl < 3; gl++) rt = tick(useGlimpse(rt), GLIMPSE_MS);
   check('the first attempt can spend all three glimpses', rt.glimpsesLeft === 0 && rt.glimpsesUsed === 3, { left: rt.glimpsesLeft, used: rt.glimpsesUsed });
@@ -323,7 +332,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('an honest top band banks two points', rt.scores[0] === 2 && rt.bandCapped === false, rt.scores);
   rt = retry(rt);
   check('the retry keeps the spent glimpse supply, no refund', rt.glimpsesLeft === 0 && rt.glimpsesUsed === 3 && rt.attempt === 1, { left: rt.glimpsesLeft, used: rt.glimpsesUsed });
-  rt = { ...submitDraw(rt, line()), phase: 'copy' };
+  rt = { ...submitDraw(rt, shape(20, 1)), phase: 'copy' };
   rt = submitCopy(rt, strokeAt());
   rt = judgeCopy(rt, 'not it');
   check('a retried shape keeps its best judged band', rt.scores[0] === 2, rt.scores);
@@ -331,10 +340,10 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
 
 // ---- F1: the honesty gate on the top band ------------------------------------------------------
 {
-  const strokeAt = (dy = 0.2) => line().map((p) => ({ x: p.x, y: p.y + dy }));
+  const strokeAt = (dy = 0.2) => shape().map((p) => ({ x: p.x, y: p.y + dy }));
   const toJudge = (stroke) => {
     let r = beginRun(17);
-    r = submitDraw(r, line());
+    r = submitDraw(r, shape());
     r = { ...r, phase: 'copy' };
     return submitCopy(r, stroke);
   };
@@ -347,10 +356,10 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   check('a top band at full score banks two, uncapped', hi.band === 'you read my hand' && hi.bandValue === 1 && hi.bandCapped === false && hi.scores[0] === 2, { band: hi.band, s: hi.scores[0] });
   // coverage boundary: tracing the first quarter perfectly clears the tier (score ~0.47) and is NOT capped;
   // a dot on the line — the old precision-only 1.0 — is now capped like any other unbacked claim
-  const quarterTrace = [{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }];
+  const quarterTrace = shape().slice(0, 8);
   const bt = judgeCopy(toJudge(quarterTrace), 'you read my hand');
   check('a top band the coverage backs is not capped', bt.score >= TOP_BAND_MIN_SCORE && bt.band === 'you read my hand' && bt.bandCapped === false && bt.scores[0] === 2, { score: bt.score, band: bt.band, s: bt.scores[0] });
-  const dot = judgeCopy(toJudge([{ x: 0.48, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 0.52, y: 0.5 }]), 'you read my hand');
+  const dot = judgeCopy(toJudge([{ x: 0.48, y: 0.68 }, { x: 0.5, y: 0.68 }, { x: 0.52, y: 0.68 }]), 'you read my hand');
   check('a dot on the line cannot bank the top band', dot.score < TOP_BAND_MIN_SCORE && dot.band === 'close' && dot.bandCapped === true && dot.scores[0] === 1, { score: dot.score, band: dot.band, s: dot.scores[0] });
   const c = judgeCopy(toJudge(strokeAt(0.2)), 'close');
   check('close is the drawer\'s call, unaffected', c.band === 'close' && c.bandValue === bandValue('close') && c.bandCapped === false && c.scores[0] === 1);
@@ -390,11 +399,11 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   r = submitDraw(beginRound(initRound(4)), heart);
   check('submitDraw accepts the honest shape', r.phase === 'veil' && r.a === heart, r.phase);
   // a quarter-trace copy (0.25 span) clears the minimum unscaled — gate behaviour unchanged
-  check('a quarter-trace copy is valid and unscaled', isValidStroke([{ x: 0, y: 0.5 }, { x: 0.25, y: 0.5 }]) === true);
+  check('a quarter-trace copy is valid and unscaled', isValidStroke([{ x: 0, y: 0.5 }, { x: 0.125, y: 0.62 }, { x: 0.25, y: 0.5 }]) === true);
   // a degenerate COPY against an honest shape earns ~0 and cannot bank the top band,
   // but submission still locks it in (no redraw = no warmth scouting)
   let c = beginRun(23);
-  c = submitDraw(c, line());
+  c = submitDraw(c, shape());
   c = { ...c, phase: 'copy' };
   c = submitCopy(c, dash);
   check('a dash copy still submits (locked, no scouting redraw)', c.phase === 'judge' && c.b?.length === 2, c.phase);
@@ -402,7 +411,7 @@ check('bandValue not it < you read my hand', bandValue('not it') < bandValue('yo
   const judged = judgeCopy(c, 'you read my hand');
   check('a dash copy cannot bank the top band', judged.band === 'close' && judged.bandCapped === true && judged.scores[0] === 1, { band: judged.band, s: judged.scores[0] });
   // boundary: exactly at the minimum span is valid
-  check('a stroke exactly at the minimum extent is valid', isValidStroke([{ x: 0.4, y: 0.5 }, { x: 0.4 + MIN_STROKE_EXTENT, y: 0.5 }]) === true);
+  check('a bent stroke at the minimum extent is valid', isValidStroke([{ x: 0.4, y: 0.5 }, { x: 0.5, y: 0.56 }, { x: 0.4 + MIN_STROKE_EXTENT, y: 0.5 }]) === true);
 }
 
 // ---- regression: grid scribble cannot pass the honesty gate (#42) ----

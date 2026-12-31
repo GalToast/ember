@@ -29,7 +29,12 @@ export interface DialRange {
 export const DIALS: Record<Dial, DialRange> = {
   heat: { min: 1, max: 10, low: 'cool', high: 'scorching' },
   pace: { min: 1, max: 5, low: 'slow', high: 'urgent' },
-  closeness: { min: 1, max: 5, low: 'playful', high: 'intimate' },
+  // closeness 1..7 (fix300 #22): at 1..5 the only full-value readings were
+  // 2 and 4 (1/5 rails, 3 neutral, all capped), so the two-round repeat
+  // pricing made an honest exact run mathematically unable to reach 18 —
+  // every closeness sequence either repeated or hit a cap. 1..7 gives four
+  // full-value readings (2,3,5,6) to vary across four prompts.
+  closeness: { min: 1, max: 7, low: 'playful', high: 'intimate' },
 };
 
 export const DIAL_ORDER: Dial[] = ['heat', 'pace', 'closeness'];
@@ -126,15 +131,19 @@ export function psychicFor(roundIndex: number): Who {
 }
 
 /**
- * The prompt a round deals. Rounds 0-1 open two prompts; rounds 2-3 RE-DEAL them in the same order — the
- * second visit has fewer hints and the partner's first read of that prompt is now information you carry in.
- * That is the run's compounding: what you learned in round 1 is re-tested in round 3, not thrown away.
+ * The prompt a round deals: four DISTINCT prompts (fix300 #22). Rounds 2-3
+ * used to re-deal rounds 0-1's prompts, and the reveal had already shown
+ * both meanings — scoring zero for the first half and simply recalling the
+ * revealed dials on the re-deal banked 14, over GOAL, without reading
+ * anyone. A fresh prompt every round means every point is a read, not a
+ * memory test. Offsets 0/5/2/7 mod 12 are pairwise distinct for any seed.
  */
 export function promptIndexFor(seed: number, roundIndex: number): number {
   const n = PROMPTS.length;
   const base = Math.abs(Math.floor(seed)) % n;
-  const pair = [base, (base + 5) % n];
-  return pair[Math.max(0, Math.floor(roundIndex)) % 2];
+  const offsets = [0, 5, 2, 7];
+  const r = Math.max(0, Math.min(ROUNDS - 1, Math.floor(roundIndex)));
+  return (base + offsets[r]) % n;
 }
 
 export function beginSignal(state: SignalState, seed = 0): SignalState {
@@ -189,19 +198,22 @@ export function commitGuess(state: SignalState): SignalState {
   // The old check compared the ENTIRE meaning, so alternating the unscored
   // pace hint (2,4,2,4) while holding the scored dials constant evaded the
   // cap and farmed 18/18. Pace is shown, not scored; varying it must not
-  // launder a fixed hidden meaning. (Re-meaning the same prompt two rounds
-  // later is the game's compounding and is not priced — only the immediately
-  // previous round, a different prompt, counts.)
+  // launder a fixed hidden meaning. The window is the previous TWO rounds
+  // (fix300 #22): pricing only the immediately previous round let an
+  // alternating convention (meaning A, B, A, B with exact guesses) farm
+  // 18/18 — each round differed from its predecessor. A hidden dial that
+  // repeats its value from either of the last two rounds is a convention
+  // cycle, capped at 1; a meaning that follows the prompt keeps paying.
   // An UNTOUCHED guess is priced the same way: a hidden dial left at the
   // neutral starting value caps at 1, so sitting on the draft against a
   // near-neutral meaning (one step away on every dial, 2 points each) no
   // longer banks the goal untouched.
-  const prevTarget = i > 0 ? state.rounds[i - 1]?.target : null;
+  const prevTargets = [state.rounds[i - 1]?.target, state.rounds[i - 2]?.target].filter(Boolean);
   const neutral = neutralReadings();
   const scored: Partial<Record<Dial, number>> = {};
   for (const d of hiddenForRound(i)) {
     const points = scoreDialFor(d, round.target[d], state.draft[d]);
-    const repeatedDial = !!prevTarget && prevTarget[d] === round.target[d];
+    const repeatedDial = prevTargets.some((t) => t![d] === round.target![d]);
     const untouchedGuess = state.draft[d] === neutral[d];
     scored[d] = repeatedDial || untouchedGuess ? Math.min(points, 1) : points;
   }

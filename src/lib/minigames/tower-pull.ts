@@ -98,7 +98,7 @@ export interface RiskTuning {
    * carries everything above it). Absent in v1-v3, which priced height. */
   bottomLoad?: number;
 }
-export const TUNING_CURRENT_VERSION = 5;
+export const TUNING_CURRENT_VERSION = 6;
 export const TUNING_VERSIONS: Record<number, RiskTuning> = {
   1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24, trembleBase: 0.4, trembleScale: 1.2 },
   2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20, trembleBase: 0.4, trembleScale: 1.2 },
@@ -118,6 +118,16 @@ export const TUNING_VERSIONS: Record<number, RiskTuning> = {
    * decks): hottest+min-hold 98.4% -> 71.5% summit, heat-aware holds 83.3%
    * at median 23 moves. */
   5: { baseRisk: 0.026, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 60, trembleBase: 0.4, trembleScale: 2.35, bottomLoad: 3.5 },
+  /** v6 (fix300 #25): max-hold dominated — safest block + 1500ms hold summited
+   *  76.7% vs 0.7% at 250ms, and value+min-hold summited ~89%, so the wager
+   *  was free at both ends. Charge now caps at 1.8 (chargeFor), the tremble
+   *  floor rises (0.8x..2.8x — a minimum hold is no longer near-risk-free),
+   *  summitAt drops to 44 to keep the session length, and a collapse loses
+   *  COLLAPSE_LOSS x charge (pull(), gated on constsV>=6 so old logs replay
+   *  bit-exact). Sim (600 seeds, heatSpread decks): safest+max-hold under
+   *  heat-adaptive holds — see
+   *  tests/games-degenerate-300.test.mjs for the asserted bands. */
+  6: { baseRisk: 0.022, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 44, trembleBase: 0.8, trembleScale: 2.0, bottomLoad: 3.5 },
 };
 export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
   return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
@@ -129,18 +139,24 @@ export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
 
 /** Minimum hold before a pull commits (release under this = free abort). */
 export const MIN_HOLD_MS = 250;
-/** Hold-length cap: charge saturates at CHARGE_MAX (reached at 1500ms). */
-export const CHARGE_MAX = 2.5;
+/** Hold-length cap: charge saturates at CHARGE_MAX (reached at 1500ms).
+ *  v6 lowered it 2.5 -> 1.8 (fix300 #25): at 2.5 a max hold on the safest
+ *  block banked 3 points a pull at near-minimum risk. Old logs recorded
+ *  charges up to 2.5; pull() caps by constsV so they replay unchanged. */
+export const CHARGE_MAX = 1.8;
+export const CHARGE_MAX_LEGACY = 2.5;
 /** Charge for a hold of `heldMs`: ≥1, monotone, capped at CHARGE_MAX (1500ms). */
 export function chargeFor(heldMs: number): number {
   if (!Number.isFinite(heldMs) || heldMs < 0) return 1;
-  return Math.min(CHARGE_MAX, Math.round((1 + heldMs / 1000) * 10) / 10);
+  return Math.min(CHARGE_MAX, Math.round((1 + heldMs / 1875) * 20) / 20);
 }
 
 /** Drag free window: elapsed drag time past this adds to the drag peak tremor. */
 export const DRAG_FREE_MS = 1500;
 /** Points lost from the banked total when the tower collapses (floor 0). */
-export const COLLAPSE_LOSS = 8;
+export const COLLAPSE_LOSS = 6;
+/** Pre-v6 collapse bite, kept for replay of old logs. */
+export const COLLAPSE_LOSS_LEGACY = 8;
 /** Pulls allowed in the run. At the limit without the summit the run ends 'exhausted' (warm loss). */
 export const MAX_MOVES = 30;
 
@@ -261,8 +277,9 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
   const eased = state.easedNext === state.turn;
   const effTremble = eased ? tremble * 0.85 : tremble;
   const risk = effectiveRisk(state, f.block, f.layer, effTremble);
-  // the wager: charge (hold length) prices this pull's points
-  const ch = Math.min(CHARGE_MAX, Math.max(1, charge));
+  // the wager: charge (hold length) prices this pull's points. The cap is
+  // versioned: pre-v6 logs recorded charges to 2.5 and replay bit-exact.
+  const ch = Math.min(state.constsV >= 6 ? CHARGE_MAX : CHARGE_MAX_LEGACY, Math.max(1, charge));
   const layerCount = state.layers.length;
   const layers = state.layers.map((l) => l.filter((b) => b.id !== blockId)).filter((l) => l.length > 0);
   if (rng() < risk) {
@@ -279,7 +296,9 @@ export function pull(state: TowerState, blockId: string, rng: () => number, trem
         layers: layers.length ? layers : [[f.block]],
         fallen,
         wobble: 0.3,
-        placements: Math.max(0, state.placements - COLLAPSE_LOSS),
+        // v6: the wager cuts both ways — a max-charge collapse loses
+        // proportionally more banked points than a minimum-hold one.
+        placements: Math.max(0, state.placements - (state.constsV >= 6 ? Math.round(COLLAPSE_LOSS * ch) : COLLAPSE_LOSS_LEGACY)),
         phase: state.moves + 1 >= state.maxMoves ? 'exhausted' : 'fallen',
         moves: state.moves + 1,
       },

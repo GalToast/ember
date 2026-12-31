@@ -198,12 +198,82 @@ export function complimentContentWords(text: string): string[] {
   return [...new Set(complimentWords(text).filter((w) => !STOPWORDS.has(w)))];
 }
 
+/**
+ * A small lexicon of real words (fix300 #28): compliment vocabulary plus
+ * the most common words in the deck corpus. Gibberish lines ("zxqv blorp
+ * fnord") rated hot with a matching call farmed 15 >= RALLY_GOAL in five
+ * lines — nothing checked the words were words. A line now needs at least
+ * two known content words and at least half its content words known.
+ * Non-ASCII lines are exempt (the lexicon is English; a Chinese compliment
+ * is not gibberish), and names/unusual words still pass alongside known ones.
+ */
+const LEXICON = new Set(
+  `undoes blazing final words rating across rooms remember every look small thing way drive finding always never yet rated late mid buzzer same laugh smile morning kitchen coffee sunlight evening weekend roadtrip glow bright gentle fine
+thing things line scorching warm hot beautiful gorgeous lovely pretty handsome cute sweet kind
+brave strong smart funny clever silly happy joy proud grateful thankful lucky blessed amazing
+wonderful perfect favorite favourite best better good great dear darling honey baby love adore
+cherish treasure admire respect trust safe home heart soul eyes hair face hands hand voice
+laughter grin dimples freckles shoulders arms chest legs skin lips kiss hug cuddle touch hold
+squeeze dance sing song music cook cooking breakfast dinner lunch tea wine book read reading
+walk walking drive driving trip travel beach rain snow sun moon stars night day today tomorrow
+yesterday always never every sometimes often still already again together alone quiet loud soft
+hard slow fast easy deep light dark cold sour bitter fresh clean messy tidy shy bold calm wild
+free young old new first last little big small long short high low near far right wrong true
+real whole half part side way stuff place house room bed couch chair table door window garden
+park street city town country world life time year week month hour minute moment second memory
+dream hope wish fear tears cry crying sleep wake waking dreams story stories joke jokes secret
+secrets promise promises gift gifts flowers flower rose roses chocolate cake cakes pie pies soup
+soups bread breads cheese cheeses fruit fruits apple apples orange oranges lemon lemons sugar
+salt pepper spice spices herb herbs basil garlic onion onions potato potatoes tomato tomatoes
+carrot carrots chicken chickens fish fishes beef pork lamb rice pasta pizza pizzas salad salads
+sandwich sandwiches pancake pancakes waffle waffles bacon eggs egg toast toasts jam jams butter
+butters milk milks cream creams yogurt yogurts nut nuts almond almonds walnut walnuts peanut
+peanuts berry berries strawberry strawberries blueberry blueberries raspberry raspberries peach
+peaches pear pears grape grapes melon melons mango mangoes pineapple pineapples coconut coconuts
+vanilla cinnamon ginger mint mints basils rosemary thyme sage parsley cilantro dill oregano
+paprika cumin turmeric curry curries chili chilies peppers the you and your one her she for them
+with while they their what that only then each his when him back let until mouth out tonight
+name from say partner like cock two keep just describe three down other both want pace stop
+before about seconds over not this take can gets fingers how make minutes pussy instead word
+once count close off tell between full whenever share ten ass feel fuck get body stay all where
+ask after finish are more words next five detail exactly round come now start has against edge
+allowed watch into but tongue behind own don feels there head inside filthy sentence pause
+stroke look does move sound hips use give stays without nothing slowly wants clit through away
+confess strokes scene whisper which narrate around pick pull answer would work rest makes open
+sit same have exact feet under thirty than set act everything stops starts being cum whatever
+mid talk enough rhythm means most comes plug either goes ride thrust aloud shower ice rule said
+version beg spot asks peak yours fantasy begging call contact dare end gently finger trade wall
+breath happens water few keeps times touching thighs twice too teasing neck turns says across
+kisses blindfold mirror position flat choose order will speed dildo doesn suck foot moving kept
+held any ends thrusts holds doing slower done going names see during pressure try wrists loses
+decide counts holding steady standing inch turn picks eye answers yourself here were grind bite
+show lands game wait depth been thigh yes shared grip tease shoulder ready number cums guess
+watching whoever stand who wand anytime playful sounds harder need takes orgasm touches play
+anything else alternate worship slide build duel press knees stomach twenty restarts point
+repeat put wanted person works winner looking deeper praise toy resting tits rules whispered
+past whether its single earns yet wherever fucking eat switch hear front top follow ever per
+stopping could facing looks above run sets toes nobody wet should was cube herself timer sixty
+compliment control taste shaking lick heat working becomes shallow skip breathe needs find
+thought later optional please completely did why rather required sentences closed trace
+something must left guide onto specific know theirs spoken even drop change job letter lie tense
+mine pin leave running break lower third kneel character filthiest throat zero permission thumb
+rounds loose pass costs tie finishes earn narration mark taking loser much offer slips asking
+slip sheets listen think roll thank reach breathing list check pauses properly pulls present
+report unhurried freeze kissing owes honest lift fully breaks write frame`.split(/\s+/),
+);
+
 /** Why a line would be refused, or null when it can be sent. The surface
  * shows this instead of silently erasing a refused line. */
 export function complimentRefusal(text: string): string | null {
   const words = complimentWords(text.trim());
   if (new Set(words).size < RALLY_MIN_WORDS) return 'Three different words at least — a compliment needs a detail.';
-  if (complimentContentWords(text).length < 2) return 'That is all filler — name two real things about them.';
+  const content = complimentContentWords(text);
+  if (content.length < 2) return 'That is all filler — name two real things about them.';
+  const ascii = content.filter((w) => /^[a-z']+$/.test(w));
+  if (ascii.length >= 2) {
+    const known = ascii.filter((w) => LEXICON.has(w.replace(/'s$/, ''))).length;
+    if (known < 2 || known * 2 < ascii.length) return 'Use real words — name two real things about them.';
+  }
   return null;
 }
 
@@ -267,7 +337,12 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
     const priorContent = contentOf(c.text);
     const shared = [...pendingContent].filter((w) => priorContent.has(w)).length;
     const union = pendingContent.size + priorContent.size - shared;
-    return shared >= 2 && union > 0 && shared / union >= 0.5;
+    // Padded echo (fix300 #28): a fixed core with a rotating tail kept
+    // Jaccard under 0.5 and farmed full points. Sharing at least 3 content
+    // words that are at least half the smaller line is an echo however much
+    // padding surrounds it; sharing 2 (a returning theme) still pays.
+    const smaller = Math.min(pendingContent.size, priorContent.size);
+    return (shared >= 2 && union > 0 && shared / union >= 0.5) || (shared >= 3 && smaller > 0 && shared / smaller >= 0.5);
   });
   const bonus = !echo && pending.call === heat;
   const points = echo ? 1 : heat + (bonus ? 1 : 0);

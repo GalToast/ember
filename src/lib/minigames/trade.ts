@@ -59,12 +59,23 @@ export const DEAL_SIZE = 3;
 
 /**
  * THE RUN'S TARGET. Your ranking IS your value list: 1st is worth 3, 2nd 2, 3rd 1 — no dealt number table
- * to disclose and maximise (the old combined-goal design made rankings decorative and random picks won
- * ~77%). EACH of you must bank EACH_GOAL of a possible 9. Simulated over random rankings: random picks
- * win ~14%, always taking one partner's top pick ~37%, and picking the best compromise ~86% — so the
- * talk is the game, and sacrificing your partner cannot win it for you.
+ * to disclose and maximise. EACH of you must bank EACH_GOAL of a possible 9 (fix300 #23).
+ *
+ * The old echo discount (identical/near-identical rankings paid one less)
+ * inverted the game: a couple who honestly wanted the same things banked
+ * 6/6 and were GUARANTEED to lose to the goal of 7, while fabricated
+ * distance-2 rankings alternating the beneficiary banked 8/7 and won every
+ * seed. Agreement is the best outcome this game can produce, so it pays
+ * full (3+3); the manufactured version is priced at the presentation layer
+ * instead — each seat is shown the deal in a different order
+ * (presentationFor), so doing nothing no longer produces identical
+ * rankings. The goal sits between the two lines: identical honest rankings
+ * bank 9/9 and win, the fabricated alternation banks 8/7 and loses on the
+ * weaker side, and simulated honest play (best compromise; rankings
+ * correlated 40% of rounds, as partners' tastes are) wins ~76% — random
+ * uncorrelated rankings ~37%, so the talk still matters.
  */
-export const EACH_GOAL = 7;
+export const EACH_GOAL = 8;
 
 export interface TradeAct {
   n: 1 | 2 | 3;
@@ -96,32 +107,17 @@ export function rankPoints(order: PromptId[] | null, promptId: PromptId): number
 }
 
 /**
- * ANTI-CONVENTION: what a settled prompt pays each side. If both rankings are
- * IDENTICAL or one adjacent swap apart (Kendall distance <= 1), the pick pays
- * one less to each (min 1) — the echo discount. Doing nothing ranks both sides
- * in deal order, and manufacturing a disagreement (one side deal order, the
- * other swaps 2nd/3rd) keeps the same top pick, so the round auto-settled
- * 3+3 x3 = 9/9 with zero negotiation. Near-identical rankings now bank at
- * most 2+2 x3 = 6, under EACH_GOAL. Note every same-top pair of three is at
- * most one swap apart, so a shared top is always priced as an echo — it is
- * indistinguishable from the manufactured version. Rankings that genuinely
- * differ (distance >= 2, e.g. different tops with a compromise underneath)
- * still pay full, and compromise across rounds still clears the goal.
+ * What a settled prompt pays each side: exactly where each of you ranked it.
+ * No echo discount (fix300 #23) — identical rankings are agreement, not a
+ * convention, and discounting them made honest agreement a guaranteed loss
+ * while fabricated disagreement won. The do-nothing route to identical
+ * rankings is closed by per-seat presentation order (presentationFor), not
+ * by taxing the couple who actually agree.
  */
 export function settledPoints(round: Round, promptId: PromptId): { a: number; b: number } {
-  let distance = Infinity;
-  if (round.a !== null && round.b !== null && round.a.length === round.b.length) {
-    distance = 0;
-    for (let i = 0; i < round.a.length; i++) {
-      for (let j = i + 1; j < round.a.length; j++) {
-        if (round.b.indexOf(round.a[i]) > round.b.indexOf(round.a[j])) distance++;
-      }
-    }
-  }
-  const cut = distance <= 1 ? 1 : 0;
   return {
-    a: Math.max(1, rankPoints(round.a, promptId) - cut),
-    b: Math.max(1, rankPoints(round.b, promptId) - cut),
+    a: Math.max(1, rankPoints(round.a, promptId)),
+    b: Math.max(1, rankPoints(round.b, promptId)),
   };
 }
 
@@ -179,6 +175,23 @@ export function deal(seed: number, roundIndex: number): PromptId[] {
   return mixed.slice(0, DEAL_SIZE);
 }
 
+/**
+ * The order one seat is SHOWN the deal (fix300 #23). Each seat gets a
+ * different shuffle, so accepting the presented order untouched produces
+ * two different rankings — identical rankings now mean both players
+ * actually ranked the same way, which is agreement and pays full.
+ * Deterministic per seed + round + seat; the two seats never share an order.
+ */
+export function presentationFor(seed: number, roundIndex: number, seat: 0 | 1): PromptId[] {
+  const dealt = deal(seed, roundIndex);
+  const shown = shuffle(dealt, seed + roundIndex * 977 + seat * 131 + 17);
+  if (seat === 1) {
+    const other = shuffle(dealt, seed + roundIndex * 977 + 17);
+    if (shown.every((id, i) => id === other[i])) shown.push(shown.shift()!);
+  }
+  return shown;
+}
+
 export function initTrade(): TradeState {
   return { phase: 'intro', seed: 0, roundIndex: 0, rounds: [], draft: [], ranker: 0, goal: EACH_GOAL, won: null, decidedBy: null };
 }
@@ -227,11 +240,13 @@ export function rank(state: TradeState, promptId: PromptId, position: number): T
   return { ...state, draft: without };
 }
 
-/** Fill the draft with the remaining prompts in deal order, so "I do not care" is still an answer. */
+/** Fill the draft with the remaining prompts in THIS SEAT's presentation
+ *  order, so "I do not care" is still an answer — but a different one for
+ *  each seat (fix300 #23): untouched drafts no longer agree by construction. */
 export function completeDraft(state: TradeState): TradeState {
   if (state.phase !== 'rank') return state;
-  const round = state.rounds[state.roundIndex];
-  const missing = round.deal.filter((id) => !state.draft.includes(id));
+  const shown = presentationFor(state.seed, state.roundIndex, state.ranker);
+  const missing = shown.filter((id) => !state.draft.includes(id));
   return { ...state, draft: [...state.draft, ...missing] };
 }
 

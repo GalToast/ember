@@ -49,6 +49,8 @@ export interface Round {
    * is honest. Fix 3 from docs/games-critique.md: without a cost, being wrong was free and this was a novelty.
    */
   glimpsesLeft: number;
+  /** every shape A has submitted this run — a retry/next shape may not repeat one (fix300 #24) */
+  priorShapes: Stroke[];
   /** ms of reveal left in the current glimpse; 0 when none is running */
   flashMs: number;
   /** how many glimpses this round actually used, for the reveal to report */
@@ -104,6 +106,27 @@ export const HIT_RADIUS = 0.06;
 export const MIN_STROKE_EXTENT = 0.2;
 export const MIN_STROKE_LENGTH = 0.2;
 
+/**
+ * A shape must also BEND (fix300 #24). Extent+length alone let an agreed
+ * straight line at minimum extent score a perfect 1.0 three rounds running
+ * — 6/6 band points for a line both players pre-agreed. The farthest point
+ * from the endpoint chord must clear MIN_STROKE_DEVIATION: a heart, star,
+ * house, wave, arrow or initial all bend well past it; a straight or
+ * near-straight line (deviation ~0) is not a shape. Closed shapes have a
+ * short chord and large deviation, so they pass easily.
+ */
+export const MIN_STROKE_DEVIATION = 0.045;
+
+/** Farthest distance from any point of the stroke to its endpoint chord. */
+export function strokeDeviation(stroke: Stroke): number {
+  if (stroke.length < 3) return 0;
+  const a = stroke[0];
+  const b = stroke[stroke.length - 1];
+  let best = 0;
+  for (const p of stroke) best = Math.max(best, pointToSegment(p, a, b));
+  return best;
+}
+
 /** Bounding-box diagonal of a stroke, 0..~1.41 in normalised canvas units. */
 export function strokeExtent(stroke: Stroke): number {
   if (!stroke.length) return 0;
@@ -126,9 +149,14 @@ export function strokeLength(stroke: Stroke): number {
   return total;
 }
 
-/** A stroke big enough to be a shape (or a copy that can earn a score). */
+/** A stroke big enough — and bent enough — to be a shape. */
 export function isValidStroke(stroke: Stroke): boolean {
-  return stroke.length >= 2 && strokeExtent(stroke) >= MIN_STROKE_EXTENT && strokeLength(stroke) >= MIN_STROKE_LENGTH;
+  return (
+    stroke.length >= 3 &&
+    strokeExtent(stroke) >= MIN_STROKE_EXTENT &&
+    strokeLength(stroke) >= MIN_STROKE_LENGTH &&
+    strokeDeviation(stroke) >= MIN_STROKE_DEVIATION
+  );
 }
 
 /**
@@ -137,8 +165,13 @@ export function isValidStroke(stroke: Stroke): boolean {
  * BOTH strokes in scoreParts so neither a degenerate shape nor a degenerate
  * copy can manufacture a perfect score; honest strokes are unscaled.
  */
-function meaningfulScale(stroke: Stroke): number {
-  return Math.min(1, strokeExtent(stroke) / MIN_STROKE_EXTENT, strokeLength(stroke) / MIN_STROKE_LENGTH);
+function meaningfulScale(stroke: Stroke, includeDeviation = true): number {
+  return Math.min(
+    1,
+    strokeExtent(stroke) / MIN_STROKE_EXTENT,
+    strokeLength(stroke) / MIN_STROKE_LENGTH,
+    ...(includeDeviation ? [strokeDeviation(stroke) / MIN_STROKE_DEVIATION] : []),
+  );
 }
 
 /**
@@ -183,6 +216,7 @@ export function initRound(seed = 0, roundIndex = 0): Round {
     bandValue: null,
     bandCapped: false,
     judgedBest: 0,
+    priorShapes: [],
     glimpsesLeft: glimpsesForRound(index),
     flashMs: 0,
     glimpsesUsed: 0,
@@ -242,12 +276,26 @@ export function glimpsing(round: Round): boolean {
   return round.phase === 'copy' && round.flashMs > 0;
 }
 
+/**
+ * Is this shape a repeat of one A already submitted this run? Judge/reveal
+ * show A's exact line, so a retry (or next round) that redraws the same
+ * shape is tracing from memory — the copyist has seen it. Similarity is the
+ * game's own score: over REPEAT_SHAPE_MAX_SCORE against any prior shape is
+ * the same shape wearing a wobble.
+ */
+export const REPEAT_SHAPE_MAX_SCORE = 0.75;
+export function isRepeatShape(round: Round, stroke: Stroke): boolean {
+  return (round.priorShapes ?? []).some((prior) => scoreStroke(prior, stroke) > REPEAT_SHAPE_MAX_SCORE);
+}
+
 export function submitDraw(round: Round, stroke: Stroke): Round {
-  // The shape must span meaningful extent (isValidStroke): a centre dash is
-  // not a shape, and copying it was a free perfect score. The drawer sees
-  // their own line, so rejecting here costs nothing — they just draw bigger.
-  if (round.phase !== 'draw' || !isValidStroke(stroke)) return round;
-  return { ...round, phase: 'veil', a: stroke };
+  // The shape must span meaningful extent and bend (isValidStroke): a centre
+  // dash or an agreed straight line is not a shape, and copying either was
+  // a free perfect score. It also may not repeat a shape already shown this
+  // run (isRepeatShape). The drawer sees their own line, so rejecting here
+  // costs nothing — they just draw a different shape.
+  if (round.phase !== 'draw' || !isValidStroke(stroke) || isRepeatShape(round, stroke)) return round;
+  return { ...round, phase: 'veil', a: stroke, priorShapes: [...(round.priorShapes ?? []), stroke] };
 }
 
 export function submitCopy(round: Round, stroke: Stroke): Round {
@@ -421,7 +469,9 @@ export function scoreParts(a: Stroke, b: Stroke): ScoreParts {
   // the smaller stroke's span — a dash copied by a dash is 1.0 raw and ~0
   // earned. Strokes at/above the minimum span are unscaled, so honest play
   // (including a quarter trace) scores exactly as before.
-  const score = f1 * excessScale * Math.min(meaningfulScale(a), meaningfulScale(b));
+  // Deviation prices the SHAPE (a), not the copy: a partial trace of a bent
+  // shape is nearly straight itself and must keep its coverage score.
+  const score = f1 * excessScale * Math.min(meaningfulScale(a), meaningfulScale(b, false));
   return { precision, coverage, score };
 }
 
@@ -480,7 +530,7 @@ export function nextRound(round: Round): Round {
     return { ...round, phase: 'end', won: runOutcome(round).won };
   }
   const next = beginRound(initRound(round.seed, nextIndex));
-  return { ...next, scores: round.scores.slice(), won: round.won };
+  return { ...next, scores: round.scores.slice(), won: round.won, priorShapes: (round.priorShapes ?? []).slice() };
 }
 
 /** The payoff, named: what you banked together and whether it reached the target. */

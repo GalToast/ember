@@ -269,7 +269,7 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
     s = addCompliment(s, 'aaa bbb ccc', 2);
     s = rateCompliment(confirmPass(s), 2);
   }
-  check('repeated gibberish line farms only echo points', s.score === 3 + 1 + 1 + 1 + 1 && s.outcome !== 'won', s.score);
+  check('repeated gibberish line is refused outright (fix300 #28)', s.score === 0 && s.outcome !== 'won', s.score);
   check('one word repeated is not a compliment', addCompliment(beginRally(initRally()), 'good good good', 2).pending === null);
 }
 
@@ -282,7 +282,7 @@ check('heat labels are warm/hot/scorching', HEAT_LABELS[1] === 'warm' && HEAT_LA
     s = addCompliment(s, `aaa bbb c${i}`, 2);
     s = rateCompliment(confirmPass(s), 2);
   }
-  check('vary-one-token lines farm only echo points', s.score === 3 + 1 + 1 + 1 + 1 + 1 && s.outcome !== 'won', s.score);
+  check('vary-one-token gibberish lines are refused outright', s.score === 0 && s.outcome !== 'won', s.score);
   // honest varied lines sharing only stopwords still pay full and win
   let h = beginRally(initRally());
   const lines = ['your laugh undoes me', 'hands always finding mine', 'that look across rooms', 'you remember every small thing'];

@@ -1262,6 +1262,23 @@ export function tapLife(state: LifeState, player: LifePlayer, option: 0 | 1): Li
  * independent 1-(0.94*0.88*0.82*0.76) = 48%, and surviving to 78 made death
  * at 84 a near-certainty for whole seed classes. Splitmix32 finaliser.
  */
+/**
+ * The hazard of the story ending on entering `age` (fix300 #27). The old
+ * curve — (age-60)/100 at 66/72/78/84 — compounded to a 48.5% cumulative
+ * death rate, capping the together ending at ~52% however well the life was
+ * lived: a coin flip wearing a J-curve. The base hazard is halved and
+ * scaled by care: a life that arrives old with energy and closeness to
+ * spare is likelier to keep going than one that arrives spent. Perfect
+ * care survives the four rolls ~90% of the time; arriving empty is back
+ * near the old curve. Still a curve, still can end — no longer the ceiling.
+ */
+export function mortalityRisk(age: number, res: Record<Resource, number>): number {
+  if (age < 66) return 0;
+  const base = (age - 62) / 200; // 0.02 at 66 -> 0.11 at 84
+  const care = Math.max(0.3, Math.min(1.6, 1.5 - res.energy * 0.07 - res.closeness * 0.05));
+  return base * care;
+}
+
 export function mortalityRoll(seed: number, age: number): number {
   let h = (Math.floor(seed) * 2654435761 + Math.floor(age) * 40503) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
@@ -1281,6 +1298,13 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
   // ENTROPY: closeness drifts down by one every chapter. Relationships are maintenance, not a ratchet —
   // without this, agreeing twice pins closeness at 10 for the rest of the life and stops meaning anything.
   res.closeness -= 1;
+  // RECOVERY (fix300 #27): years pass between chapters — sleep and income
+  // refill energy and money by one. Without it both only ever drained, and
+  // a forced burnout/broke chapter arrived in 1881/2000 content-reading
+  // lives: not a consequence of neglect, just arithmetic. Forced chapters
+  // now mean the pair really spent themselves.
+  res.energy += 1;
+  res.money += 1;
   let outcome: Decision['outcome'];
   let line: string;
 
@@ -1377,9 +1401,11 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
   }
 
   // ---- the mortality curve: the story can end on its own once you are old --------
-  // J-curve: no risk before 66, then rising. The seed makes it repeatable, never random per render.
-  if (nextAge >= 66) {
-    const risk = (nextAge - 60) / 100; // 0.06 at 66 -> 0.24 at 84
+  // J-curve: no risk before 66, then rising, scaled by care (mortalityRisk).
+  // No roll after the FINAL chapter: completing the life at 84 is the
+  // together ending, not one more coin flip against it.
+  if (nextAge >= 66 && nextChapter < AGES.length) {
+    const risk = mortalityRisk(nextAge, res);
     const roll = mortalityRoll(seed, nextAge);
     if (roll < risk) {
       return {
