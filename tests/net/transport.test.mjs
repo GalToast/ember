@@ -124,7 +124,7 @@ check('storeUrl merges base query with path query', storeUrl('https://store.exam
   const t10 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: fakeFetch });
   await t10.create('signal');
   check('httpTransport.create preserves gateway query', seen[0] === 'https://store.example/room?sharecode=ABC', seen[0]);
-  const t11 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: async (u) => { seen.push(u); return { ok: true, json: async () => ({ code: '23ZY', log: [], version: 0, seats: {}, turn: null, revealedSeats: [] }) }; } });
+  const t11 = httpTransport({ baseUrl: 'https://store.example/?sharecode=ABC', fetch: async (u) => { seen.push(u); return { ok: true, json: async () => ({ code: '23ZY', game: 'signal', version: 0, head: 0, seats: {}, turn: null, revealedSeats: [], events: [] }) }; } });
   await t11.pull('23ZY', 'a', 0);
   check('httpTransport.pull preserves gateway query', seen[1] === 'https://store.example/room/23ZY?sharecode=ABC&seat=a&since=0', seen[1]);
 }

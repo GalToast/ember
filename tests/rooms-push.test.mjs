@@ -45,13 +45,13 @@ const SUB = { endpoint: 'https://push.example/abc', keys: { p256dh: 'BPubKey', a
 
 try {
   check('server boots', await waitForServer());
-  const created = await (await fetch(`${BASE}/room`, { method: 'POST', body: '{}' })).json();
+  const created = await (await fetch(`${BASE}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
   const code = created.code;
-  const a = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }) })).json();
-  const b = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }) })).json();
+  const a = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }) })).json();
+  const b = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }) })).json();
   check('both seats joined', Boolean(a.token && b.token));
 
-  const noTok = await fetch(`${BASE}/room/${code}/subscribe`, { method: 'POST', body: JSON.stringify({ seat: 'a', senderId: 'phone-a', subscription: SUB }) });
+  const noTok = await fetch(`${BASE}/room/${code}/subscribe`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'a', senderId: 'phone-a', subscription: SUB }) });
   check('subscribe refused without token', noTok.status === 401, noTok.status);
 
   const sub = await fetch(`${BASE}/room/${code}/subscribe`, {
@@ -143,12 +143,12 @@ try {
       }
       return false;
     })());
-    const created2 = await (await fetch(`http://127.0.0.1:${PORT2}/room`, { method: 'POST', body: '{}' })).json();
+    const created2 = await (await fetch(`http://127.0.0.1:${PORT2}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
     const a2 = await (await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/join`, {
-      method: 'POST', body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }),
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }),
     })).json();
     const b2 = await (await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/join`, {
-      method: 'POST', body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }),
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }),
     })).json();
     const sub2 = await fetch(`http://127.0.0.1:${PORT2}/room/${created2.code}/subscribe`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-room-token': a2.token },

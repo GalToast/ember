@@ -63,11 +63,11 @@ try {
   check('server boots', await waitForServer());
 
   // create + seat both players
-  const created = await (await fetch(`${BASE}/room`, { method: 'POST', body: '{}' })).json();
+  const created = await (await fetch(`${BASE}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
   const code = created.code;
   check('room created', /^[A-Z2-9]{4}$/.test(code), code);
-  const a = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }) })).json();
-  const b = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }) })).json();
+  const a = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'a', senderId: 'phone-a' }) })).json();
+  const b = await (await fetch(`${BASE}/room/${code}/join`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ seat: 'b', senderId: 'phone-b' }) })).json();
   check('both seats get tokens', Boolean(a.token && b.token));
 
   // one event so the log is non-empty
@@ -104,7 +104,7 @@ try {
   check('room is gone', after.status === 404, after.status);
 
   // a second room survives a delete of the first (delete is scoped)
-  const r2 = await (await fetch(`${BASE}/room`, { method: 'POST', body: '{}' })).json();
+  const r2 = await (await fetch(`${BASE}/room`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
   const survives = existsSync(join(STORE, `${r2.code}.json`));
   check('other rooms untouched', survives, readdirSync(STORE));
 
