@@ -272,6 +272,9 @@ async function main() {
         '<script type="module" src="/assets/index-BigCd002.js"></script>\n');
       writeFileSync(join(dir, 'dist', 'assets', 'index-BigCd001.css'), 'x');
       writeFileSync(join(dir, 'dist', 'assets', 'index-BigCd002.js'), 'x');
+      // postbuild provenance dotfile: aapt can never carry it into the APK,
+      // so the gate must exempt it instead of failing every release build.
+      writeFileSync(join(dir, 'dist', '.build-info.json'), '{}');
       // The index assets come FIRST in the archive, so their central-directory
       // entries sit far outside the last 66,000 bytes once the art set follows.
       const entries = [
@@ -351,6 +354,43 @@ async function main() {
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true });
       rmSync(outerCwd, { recursive: true, force: true });
+    }
+  }
+
+  // assert-apk-art: an APK-mode build from a tree with no art-local must fail
+  // loud instead of silently shipping only the public spark/closer frames
+  // (2026-12-30: clean S23 build clone, 1,609 staged frames missing in app).
+  {
+    const guard = join(root, 'scripts', 'assert-apk-art.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'ember-artguard-'));
+    const registry = join(dir, 'art-registry.json');
+    writeFileSync(registry, JSON.stringify({ totals: { staged: 3 } }));
+    const runGuard = (artDir, env = {}) => {
+      const r = spawnSync(process.execPath, [guard, '--dir', artDir, '--registry', registry], {
+        cwd: dir, encoding: 'utf8', timeout: 30_000,
+        env: { ...process.env, EMBER_ALLOW_NO_ART: '', EMBER_REQUIRE_FULL_ART: '', ...env },
+      });
+      return { rc: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+    };
+    try {
+      const missing = runGuard(join(dir, 'no-such-art-local'));
+      eq('art guard: missing art-local rc 1', missing.rc, 1);
+      ok('art guard: missing art-local names the seed step', /seed-art/.test(missing.out), missing.out.trim());
+      const emptyDir = join(dir, 'art-local');
+      mkdirSync(emptyDir);
+      eq('art guard: empty art-local rc 1', runGuard(emptyDir).rc, 1);
+      eq('art guard: EMBER_ALLOW_NO_ART=1 rc 0', runGuard(emptyDir, { EMBER_ALLOW_NO_ART: '1' }).rc, 0);
+      writeFileSync(join(emptyDir, 'EXA-001.webp'), 'x');
+      const partial = runGuard(emptyDir);
+      eq('art guard: partial set warns rc 0', partial.rc, 0);
+      ok('art guard: partial set names the shortfall', /1\/3 staged/.test(partial.out), partial.out.trim());
+      eq('art guard: partial + EMBER_REQUIRE_FULL_ART=1 rc 1',
+        runGuard(emptyDir, { EMBER_REQUIRE_FULL_ART: '1' }).rc, 1);
+      writeFileSync(join(emptyDir, 'EXA-002.webp'), 'x');
+      writeFileSync(join(emptyDir, 'EXA-003.webp'), 'x');
+      eq('art guard: full set rc 0', runGuard(emptyDir, { EMBER_REQUIRE_FULL_ART: '1' }).rc, 0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
 

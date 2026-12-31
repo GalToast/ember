@@ -89,7 +89,7 @@ step "release keystore present"
 
 HEAD=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 step "HEAD $HEAD — build:apk"
-run npm run build:apk || exit 1
+EMBER_REQUIRE_FULL_ART=1 run npm run build:apk || exit 1
 
 step "cap sync android"
 run npx cap sync android || exit 1
