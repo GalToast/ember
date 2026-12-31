@@ -13,7 +13,6 @@
         "dirty-talk"
       ],
       "text": "Each writes three things: one gentle, one bold, one wild card. Trade. Pick one to do this month.",
-      "together": true,
       "soften": "Say one thing you're curious about, no list.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, a paper glyph passing between them via translateX keyframes — 0% at left hand, 50% center pause, 100% at right hand; left figure hand group opens to give (rotate(25deg) at wrist), right figure hand closes to receive; a second paper glyph mirrors the path in reverse with 0.5s delay; 3.6s, ease-in-out, seamless loop."
@@ -46,7 +45,6 @@
       ],
       "text": "Power swap: one command. Three minutes of obedience. Then swap. Safe word is sacred.",
       "timebox": 360,
-      "together": true,
       "soften": "Just trade: each names one thing you'd want the other to take the lead on.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes on knees facing, a crown glyph passes between them via translateX keyframes — 0% at left head, 50% center with both figures bowing (group rotate(8deg)), 100% at right head; hip groups rock subtly in counter-phase (translateY ±4 units); 3.4s, ease-in-out, loop resets as crown returns to left."
@@ -117,7 +115,6 @@
       ],
       "text": "Trade answers: what does 'being wanted' feel like for you — chased, chosen, claimed, or something else entirely?",
       "soften": "Say what 'being wanted' feels like for you — chased, chosen, claimed, or your own word. One word can carry it.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face-to-face on knees, head groups locked in mutual gaze (neck pivots static); a heart-glyph column between chests cycles three states via opacity — chased (pulse), chosen (steady glow), claimed (scale 1.2 hold) — each 30% of loop; hip groups mirror-rock translateY ±3 units in sync; 3.6s, ease-in-out, seamless loop."
     },
@@ -324,7 +321,8 @@
       "speak": "Show me. I'm open to whatever you want me to feel.",
       "soften": "Close your eyes and let them place your hands somewhere gentle.",
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 120: female silhouette reclining, eyes closed (eye paths scaled to 0); her wrist groups free-floating; male hand group enters from right, transform-origin at his wrist pivot (120,80); @keyframes guided-placement: 0%/100% translateX(0), 40% translateX(-22 units) placing her left hand on her own breast, 55% translateX(-18 units) placing her right hand low on her belly, 70% both her hands stay pinned by his light pressure (scale(0.95) on her wrist groups), 85% his hand withdraws; 3.2s ease-in-out infinite, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 120: female silhouette reclining, eyes closed (eye paths scaled to 0); her wrist groups free-floating; male hand group enters from right, transform-origin at his wrist pivot (120,80); @keyframes guided-placement: 0%/100% translateX(0), 40% translateX(-22 units) placing her left hand on her own breast, 55% translateX(-18 units) placing her right hand low on her belly, 70% both her hands stay pinned by his light pressure (scale(0.95) on her wrist groups), 85% his hand withdraws; 3.2s ease-in-out infinite, seamless loop.",
+      "timebox": 30
     },
     {
       "id": "curious-023",
@@ -337,7 +335,8 @@
       "text": "Pacing: kiss or touch for ten seconds, pause for ten, repeat three times. Let the desperation build.",
       "soften": "Share three slow kisses with a short breath between each.",
       "love": "time",
-      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, lip paths aligned for kissing; @keyframes pulse-pause: 0%/100% translateX(0) kissing contact, 12% heads separate (translateX 8 units each) pause, 24% kiss again, 36% pause, 48% kiss, 60% long pause hold 60-85%, 92% final kiss into frame-0 match; male hip group rocks translateY ±3 units in sync; 3.8s ease-in-out infinite, loop resets on the first kiss frame."
+      "art_spec": "SVG viewBox 0 0 200 120: two silhouettes facing, lip paths aligned for kissing; @keyframes pulse-pause: 0%/100% translateX(0) kissing contact, 12% heads separate (translateX 8 units each) pause, 24% kiss again, 36% pause, 48% kiss, 60% long pause hold 60-85%, 92% final kiss into frame-0 match; male hip group rocks translateY ±3 units in sync; 3.8s ease-in-out infinite, loop resets on the first kiss frame.",
+      "timebox": 60
     },
     {
       "id": "curious-024",
@@ -364,7 +363,6 @@
       ],
       "text": "Each builds a three-item menu — sensory, pacing, lead or follow. Trade. Pick the one you'll both do tonight.",
       "soften": "Each name one new gentle idea you'd like to try and pick a favorite together.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes mirrored, each with a three-slot menu card glyph floating at chest height; @keyframes trade-and-pick: 0%/100% both cards face own owner, 25% cards swap (translateX ±60 units, rotateY(180deg) simulated via scaleX flip), 50% both figures lean in (translateX ±6 units) examining swapped cards, 75% a check glyph appears on one slot of each card, 90% cards dissolve into a shared heart glyph at center; 3.6s ease-in-out infinite."
     },
@@ -379,7 +377,6 @@
       ],
       "text": "Take turns leading three minutes each: texture, temperature, breath only. The other just takes it.",
       "soften": "Take turns offering one minute of gentle, curious touch while the other relaxes.",
-      "together": true,
       "timebox": 180,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes alternating lead role; phase A (0-50%): female hand group at male neck (translateY ±6 units, wrist pivot (105,60)), his head group passive; phase B (50-100%): crossfade to male hand group at female inner thigh (translateX ±8 units, wrist pivot (95,90)), her hip group bucks translateY(-4 units); a baton glyph passes at 50% (translateX 40 units, opacity handoff); 4s ease-in-out infinite, seamless."
@@ -396,7 +393,6 @@
       ],
       "text": "Stay close, hands to yourselves. Take turns naming one filthy thing you'd do if touch were allowed. Build the list.",
       "soften": "Sit close and each share one soft description of a touch you'd like to give.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes seated close, hands resting on own thighs (static); speech-wave glyphs alternate from each mouth at 0%, 20%, 40%, 60%, 80%; a shared heat-haze rect between them intensifies scaleY(1.15) with each wave; @keyframes whisper-build: 3.4s ease-in-out infinite, loop resets as sixth wave would begin."
     },
@@ -475,7 +471,7 @@
         "dirty-talk"
       ],
       "text": "Describe how you most want to be held in the quiet minutes after something intense.",
-      "soften": "Describe how you most want to be held in the quiet minutes after something intense.",
+      "soften": "Pick one word for how you want to be held. They repeat it back, nothing more.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two intertwined silhouettes in afterglow pose, upper torsos leaning, arm groups wrapped via transform-origin (90,65) and (110,65); @keyframes quiet-hold: 0%/100% rotate(0deg), 40% rotate(-2deg) subtle squeeze, 80% rotate(1deg) release, 5s ease-in-out; a slow glow ring expands from their center (scale 1→1.15) 10s linear loop, warm dark palette #2b1818 #6b3a3a #d2691e"
     },
@@ -781,9 +777,9 @@
       ],
       "text": "Silent yes, no, maybe: each writes three of each on paper, trade, and discuss ONLY in written notes for ten minutes. Voices stay off.",
       "soften": "Each name one yes and one maybe, then pick a favorite.",
-      "together": true,
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated opposite at a low table, each with a paper sheet path on the table surface; @keyframes silent-trade: 0%/100% both paper groups static, 15% left paper slides right (translateX 40 units) while right slides left, 30% they cross and swap (opacity crossfade), 45% each hand group picks up the new sheet (translateY -8 units), 60% heads tilt (rotate ±6deg at neck pivots) reading in silence, 80% papers set down, 95% a single check glyph fades in between them; 4s, ease-in-out, loop resets on the swap midpoint."
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated opposite at a low table, each with a paper sheet path on the table surface; @keyframes silent-trade: 0%/100% both paper groups static, 15% left paper slides right (translateX 40 units) while right slides left, 30% they cross and swap (opacity crossfade), 45% each hand group picks up the new sheet (translateY -8 units), 60% heads tilt (rotate ±6deg at neck pivots) reading in silence, 80% papers set down, 95% a single check glyph fades in between them; 4s, ease-in-out, loop resets on the swap midpoint.",
+      "timebox": 600
     },
     {
       "id": "curious-054",
@@ -828,7 +824,6 @@
       ],
       "text": "Take turns guiding each other's hands by voice alone for ninety seconds each, eyes closed. No cheating.",
       "soften": "Guide one hand placement each with words.",
-      "together": true,
       "timebox": 180,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated close, eyes closed (simple line paths), one hand group guided by the other's voice — guiding hand at shoulder pivot (120,50) rotating ±8deg, guided hand at hip pivot (80,85) translateY ±10 units; @keyframes voice-guided: 0%/100% guided hand at rest, 15% guiding hand gestures (rotate -12deg), 28% guided hand moves to new skin coordinate (translateX 14, translateY -6), 45% pause hold, 55% second gesture, 70% second move, 85% third gesture, 95% both hands return; 3.4s, ease-in-out, loop resets on the third pause."
@@ -846,7 +841,8 @@
       "soften": "Each name one comforting gesture and try it briefly.",
       "together": true,
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes entwined post-intensity, torsos pressed, arm groups in a slow embrace cycle; @keyframes aftercare-preview: 0%/100% arms loosely draped, 20% one arm tightens (translateX -8 units at elbow pivot), 35% other arm mirrors, 50% both arms hold firm while a slow pulse glyph radiates from chests (scale 1→1.15), 70% hold the pressure, 85% arms ease to a gentle stroke (translateY 6 units down back paths), 95% settle to rest; 4s, ease-in-out, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes entwined post-intensity, torsos pressed, arm groups in a slow embrace cycle; @keyframes aftercare-preview: 0%/100% arms loosely draped, 20% one arm tightens (translateX -8 units at elbow pivot), 35% other arm mirrors, 50% both arms hold firm while a slow pulse glyph radiates from chests (scale 1→1.15), 70% hold the pressure, 85% arms ease to a gentle stroke (translateY 6 units down back paths), 95% settle to rest; 4s, ease-in-out, seamless loop.",
+      "timebox": 30
     },
     {
       "id": "curious-058",
@@ -938,7 +934,7 @@
         "dirty-talk"
       ],
       "text": "Share what aftercare you need when the intensity wrecks you — and what you'll give in return.",
-      "soften": "Share what aftercare you need when intensity wrecks you — and what you'll give in return.",
+      "soften": "Name one aftercare thing you need. They just say yes to it.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: two silhouettes entwined post-intensity, torso groups transform-origin at (100,80); @keyframes aftercare-sway: 0%/100% rotate(0deg), 50% rotate(3deg) gentle rock; a blanket path drapes over both (static); their hand paths stroke hair/back in alternating translateY ±5 units at wrist pivots (85,75) and (115,75) with 1.5s offset; warm dark palette #1f1212 #3f2222 #7c3f28 #c87040; 4s ease-in-out seamless"
     },
@@ -1018,7 +1014,7 @@
         "role-play"
       ],
       "text": "Describe a persona you've been dying to try on for a few minutes just to feel how it fits.",
-      "soften": "Describe a persona you've been dying to try on for a few minutes, just to feel how it fits.",
+      "soften": "Give the persona a name only. No trying it on tonight.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: a single seated figure in front of a tall mirror; the reflection lags a half-beat behind, wearing a different silhouette outline - one bold coat-like shape, one soft draped shape - and the figure's hand lifts as if trying one on. @keyframes tryOn: 0-30% the reflection's outline shifts to the bold shape and brightens, 30-55% the figure tilts its head and the outline softens into the draped shape, 55-75% both outlines blend into a warm middle tone, 75-100% the reflection settles and the frame resets. 5s ease-in-out infinite, candle-lit plum room, soft amber rim light, no lettering."
     },
@@ -1034,7 +1030,7 @@
       "text": "What small permission from them always makes the next step feel inevitable?",
       "soften": "Name one small permission from them that makes the next step feel inevitable. Ask for it explicitly, once.",
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face to face, female hand group at male throat (fingers light, transform-origin wrist pivot (105,55)); @keyframes permission-nod: 0%/100% head group rotate(0deg), 25% male head dips translateY(4 units) rotate(6deg) chin dropping to her palm, 40% female thumb strokes once (translateX 3 units), 60% both freeze as a pulse glyph flares between their lips, hold 60-85%; 3.2s, ease-in-out, loop resets on the pulse fade matching frame 0."
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes face to face, female hand group at male jaw (fingers light, transform-origin wrist pivot (105,55)); @keyframes permission-nod: 0%/100% head group rotate(0deg), 25% male head dips translateY(4 units) rotate(6deg) chin dropping to her palm, 40% female thumb strokes once (translateX 3 units), 60% both freeze as a pulse glyph flares between their lips, hold 60-85%; 3.2s, ease-in-out, loop resets on the pulse fade matching frame 0."
     },
     {
       "id": "curious-072",
@@ -1045,7 +1041,7 @@
         "dirty-talk"
       ],
       "text": "Tell them one sensation you've never thought to hunt for around the house until right now.",
-      "soften": "Tell them one sensation you've never thought to hunt for around the house — until right now.",
+      "soften": "Point at the sensation source from where you sit. No fetching it.",
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: reclining female silhouette, male hand group hovering over a scattered cluster of household object silhouettes (feather path, ice cube rect, silk swatch, wooden spoon, cool metal fork) at frame bottom; @keyframes hunt: 0%/100% hand translates along a bezier visiting each object — 15% feather (lift translateY(-8)), 35% ice (quick tap, scale pulse), 55% silk (slow translateX drag 12 units), 75% wood (knock gesture), 95% metal (hover shimmer); 3.6s, ease-in-out, seamless loop."
     },
@@ -1124,7 +1120,7 @@
       "soften": "Try a lighter persona shift for one minute.",
       "timebox": 180,
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 140: single silhouette center, three pose groups crossfade — @keyframes role-shift: 0-30% pose A (head high, shoulders back, hand on hip), 35% crossfade rotate(4deg) translateX(-3), 35-65% pose B (head tilted, chin up, hand at throat), 70% crossfade, 70-100% pose C (knees soft, palms open forward); a phrase-glyph (three dots) pulses at lips each pose 15%, 50%, 85%; seated witness silhouette static at frame right; 4s, ease-in-out crossfade, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 140: single silhouette center, three pose groups crossfade — @keyframes role-shift: 0-30% pose A (head high, shoulders back, hand on hip), 35% crossfade rotate(4deg) translateX(-3), 35-65% pose B (head tilted, chin up, hand at collarbone), 70% crossfade, 70-100% pose C (knees soft, palms open forward); a phrase-glyph (three dots) pulses at lips each pose 15%, 50%, 85%; seated witness silhouette static at frame right; 4s, ease-in-out crossfade, seamless loop."
     },
     {
       "id": "curious-078",
@@ -1187,7 +1183,7 @@
       "soften": "Try thirty seconds of stillness with softer touch.",
       "timebox": 60,
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 140: two opposing silhouettes face-to-face, the still figure (left) locked static with zero keyframe motion, the teaser (right) hand group at the still one's throat and chest, transform-origin at wrist pivot (120,55); @keyframes still-tease: 0%/100% translateY(0), 20% translateY(-8 units) light fingertip trace down sternum, 35% translateY(6 units) palm press on lower belly, 50% hand lifts clear (translateY(-18 units)) hold 50-75% while a subtle shiver glyph pulses on the still figure's torso, 85% hand returns; 3.4s, ease-in-out, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 140: two opposing silhouettes face-to-face, the still figure (left) locked static with zero keyframe motion, the teaser (right) hand group at the still one's shoulder and chest, transform-origin at wrist pivot (120,55); @keyframes still-tease: 0%/100% translateY(0), 20% translateY(-8 units) light fingertip trace down sternum, 35% translateY(6 units) palm press on lower belly, 50% hand lifts clear (translateY(-18 units)) hold 50-75% while a subtle shiver glyph pulses on the still figure's torso, 85% hand returns; 3.4s, ease-in-out, seamless loop."
     },
     {
       "id": "curious-082",
@@ -1294,7 +1290,6 @@
       ],
       "text": "Themed scavenger hunt: five things from the KITCHEN only, each tried on each other's skin, rated aloud, winner picks the finish.",
       "soften": "Find three textures and share them.",
-      "together": true,
       "timebox": 600,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: five kitchen-item silhouettes arrayed at frame bottom — whisk, wooden spoon, ice cube, silicone brush, cool metal spoon — each with a translateY path arcing up to two torso silhouettes at center; @keyframes kitchen-hunt: items launch sequentially at 0%, 18%, 36%, 54%, 72% (staggered delays), each tracing a unique arc to a random skin zone (chest, inner thigh, neck, belly, arm), a star rating glyph (1-5) pops at impact; 5s, ease-in-out, loop resets items to bottom rack."
@@ -1311,9 +1306,9 @@
       ],
       "text": "Timed yes-chain: one ask every thirty seconds, each yes unlocking a filthier ask. Six rounds. Nobody breaks the cadence.",
       "soften": "Try a short three-ask chain with clear check-ins.",
-      "together": true,
       "love": "words",
-      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes, a vertical cadence bar at frame center depleting via stroke-dashoffset over 30s real-time compressed to 3s loop; @keyframes yes-chain: each 50% segment (6 rounds) a speech-glyph fires from asker, a check-glyph from receiver, asker's head tilts forward (rotate(6deg)) on ask, receiver's hips rock (translateY(3 units)) on yes; 3s, linear cadence bar with ease-in-out figures, seamless loop."
+      "art_spec": "SVG viewBox 0 0 200 120: two facing silhouettes, a vertical cadence bar at frame center depleting via stroke-dashoffset over 30s real-time compressed to 3s loop; @keyframes yes-chain: each 50% segment (6 rounds) a speech-glyph fires from asker, a check-glyph from receiver, asker's head tilts forward (rotate(6deg)) on ask, receiver's hips rock (translateY(3 units)) on yes; 3s, linear cadence bar with ease-in-out figures, seamless loop.",
+      "timebox": 180
     },
     {
       "id": "curious-090",
@@ -1358,7 +1353,6 @@
       ],
       "text": "Three-person stillness, two bodies: BOTH of you stay completely still while one hand (one person's) teases the other — first to react loses their turn.",
       "soften": "Try thirty-second turns of stillness and light touch.",
-      "together": true,
       "timebox": 120,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes pressed close, both torso groups locked static; only one hand group active (transform-origin wrist 95,75) tracing a slow spiral on partner's back via translateX/translateY keyframes (±5 units, rotate ±4deg); @keyframes stillness-test: 0%/100% hand at spiral center, 33% outer ring, 66% inner ring, 90% freeze; partner's hip micro-shudders (translateY ±1 unit) throughout; 3s, ease-in-out, seamless."
@@ -1411,7 +1405,7 @@
         "dirty-talk"
       ],
       "text": "Name the word that turns an experiment from scary to sexy for you. That word is ours now — use it tonight.",
-      "soften": "Name the word that turns an experiment from scary to sexy for you. That word is ours now — use it tonight when it fits.",
+      "soften": "Say the word once, quietly. Using it tonight stays optional.",
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 120: two silhouettes, a word-glyph (abstract curved path) floats between their mouths; @keyframes our-word: 0%/100% glyph at speaker's lips, 20% drifts to listener (translateX 40 units, translateY -10 units, rotate(15deg)), 40% listener's mouth opens (jaw path rotate(8deg)) and glyph glows (opacity pulse), 60% glyph settles at center pulsing warm gold, 85% both head groups lean in (rotate(±10deg)); 3.2s, ease-in-out, seamless."
     },
@@ -1442,7 +1436,7 @@
       "text": "Discuss how a scarf or blindfold can change the entire tone of a familiar touch — make it filthy, make it yours.",
       "soften": "Discuss how a scarf or blindfold changes a familiar touch entirely — same hands, new story. One blindfolded minute demonstrates it better than talking.",
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 120: one silhouette blindfolded (dark band across eyes), second silhouette's hand group (transform-origin wrist 90,65) traces unpredictable paths — feather-light (translateY -2 translateX 3), firm (translateY 4 translateX -2), teasing pause (hold); @keyframes blindfold-tone: 0%/100% hand at throat, 20% collarbone, 40% inner thigh, 55% hand lifts away (translateY -20 units), 70% warm palm presses chest (scale 1.05), 85% returns; 3.4s, ease-in-out, seamless."
+      "art_spec": "SVG viewBox 0 0 200 120: one silhouette blindfolded (dark band across eyes), second silhouette's hand group (transform-origin wrist 90,65) traces unpredictable paths — feather-light (translateY -2 translateX 3), firm (translateY 4 translateX -2), teasing pause (hold); @keyframes blindfold-tone: 0%/100% hand at collarbone, 20% collarbone, 40% inner thigh, 55% hand lifts away (translateY -20 units), 70% warm palm presses chest (scale 1.05), 85% returns; 3.4s, ease-in-out, seamless."
     },
     {
       "id": "curious-099",
@@ -1467,7 +1461,7 @@
         "teasing-denial"
       ],
       "text": "Talk about how 'stop' and 'slower' are part of the pleasure, not the end of it — how the pause makes the burn hotter.",
-      "soften": "Talk about how 'stop' and 'slower' are part of the pleasure, not its end — how the pause makes the burn hotter.",
+      "soften": "Trade one 'slower' each, said kindly. Skip the theory of why pauses help.",
       "love": "time",
       "art_spec": "SVG viewBox 0 0 200 120: two figures close together on a bed, one's hand hovering an inch above the other's hip; a glowing ember between them pulses brighter each time the hand holds still, dims when it moves fast. @keyframes slowerIsHotter: 0-30% the hand lifts and the ember brightens slowly, 30-45% a full pause - ember at its brightest with tiny sparks, 45-70% the hand descends and the ember settles into a deep glow, 70-100% both breathe together and the glow resets. 6s ease-in-out infinite, deep plum background, amber rim light, no lettering."
     },
@@ -1526,7 +1520,6 @@
       "type": "dare",
       "level": 5,
       "tags": [
-        "hands-mouth-only",
         "power-play"
       ],
       "bomb": true,
@@ -1551,7 +1544,6 @@
       "speak": "Tell me the number. Honest.",
       "soften": "Pick three textures. Take turns dragging them over each other's arms and back.",
       "timebox": 1200,
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: female silhouette reclined, six texture-glyph groups cycling at her skin — silk rect, leather rect, feather path, hair-fist path, teeth glyph, nail glyph — male hand group applies each; @keyframes sensation-menu: 0% silk translateX(0) on arm, 16% leather on breast, 32% feather on ribs, 48% hair-fist at scalp (rotate(5deg) tug), 64% teeth nip at nipple (scale pulse), 80% nails drag stomach translateY(18 units); rating-star glyph pulses at each change; 4.8s, ease-in-out, loop resets at silk."
     },
@@ -1646,15 +1638,14 @@
       "level": 5,
       "tags": [
         "power-play",
-        "toys",
         "restraint"
       ],
       "bomb": true,
-      "text": "Collar-ribbon ceremony: black ribbon around their neck. You fasten it. 'You're mine for tonight.'",
+      "text": "Collar-ribbon ceremony: black ribbon around their wrist. You fasten it loose. 'You're mine for tonight.' It never tightens and comes off on a word.",
       "speak": "'This means you stop thinking. Just feel.'",
-      "soften": "Silk scarf loosely tied. Symbolic only. You hold the ends while kissing.",
+      "soften": "Silk scarf loosely tied at the wrist. Symbolic only. You hold the ends while kissing.",
       "love": "gifts",
-      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated face-to-face, female neck group transform-origin at (100,55); black ribbon path wrapped around her throat, ends held by male hand group at (95,65); @keyframes collar-ceremony: 0%/100% ribbon opacity 0.3 loose, 25% male hand pulls ends (translateX ±4 units) tightening ribbon scaleX(1.15), 40% her head tilts back rotate(8deg) at neck pivot, 60% his thumb strokes her jaw (translateX 6 units), 80% ribbon glows warm amber (filter: drop-shadow 0 0 4px #c86); 3.5s, ease-in-out, loop resets as ribbon relaxes."
+      "art_spec": "SVG viewBox 0 0 200 140: two silhouettes seated face-to-face, female wrist group transform-origin at (100,80); black ribbon path wrapped loosely around her wrist, ends held by male hand group at (95,85); @keyframes collar-ceremony: 0%/100% ribbon opacity 0.3 loose, 25% male hand pulls ends (translateX ±4 units) tightening ribbon scaleX(1.15), 40% her head tilts back rotate(8deg) at neck pivot, 60% his thumb strokes her jaw (translateX 6 units), 80% ribbon glows warm amber (filter: drop-shadow 0 0 4px #c86); 3.5s, ease-in-out, loop resets as ribbon relaxes."
     },
     {
       "id": "curious-112",
@@ -1670,7 +1661,6 @@
       "text": "Command tokens: 3 each. Irreversible. Spend one: \"On your knees.\" \"Slower.\" \"Eyes on me.\" No negotiation.",
       "speak": "'Token spent. Obey.'",
       "soften": "Each writes 3 commands on slips. Draw and perform. Can veto once each.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two kneeling silhouettes facing, three token glyphs (small rect paths) floating above each palm — male left tokens at (55,85), female right tokens at (145,85); @keyframes command-tokens: 0%/100% all tokens idle opacity 0.6, 18% one male token scales (1.3) and translates toward her chest (translateX 35, translateY -15), 28% token dissolves as her head bows rotate(12deg), 45% female token mirrors toward his chest, 55% he freezes knees (hip group rotate(-3deg)), 72% third pair exchanges simultaneously; 4s, ease-in-out, seamless loop."
     },
@@ -1754,7 +1744,6 @@
       "text": "Yes, no, maybe ceremony: full menu trade. Each reads their list aloud. No judgment. Star the matches.",
       "speak": "'Yes. No. Maybe. Your turn.'",
       "soften": "Each writes 5 things. Swap papers. Read silently. Discuss only the yeses.",
-      "together": true,
       "love": "words",
       "art_spec": "SVG viewBox 0 0 200 140: two seated silhouettes facing, paper rect paths in each lap (90,100) and (110,100); @keyframes yes-no-maybe: 0%/100% papers flat, 15% male paper lifts (translateY -12) pages flip via rotateX keyframes — yes green check, no red slash, maybe amber glyph fade sequentially at 18%, 25%, 32%, 40% female paper mirrors same sequence, 55% both papers lower, 65% star glyph blooms at matching yes positions (scale 0→1.2), 80% stars pulse warm gold; 4s, ease-in-out, loop resets papers flat."
     },
@@ -1821,8 +1810,8 @@
         "watching"
       ],
       "bomb": false,
-      "text": "Window at night: lights on, curtains open. Fuck against the glass. Exhibition energy, just us.",
-      "speak": "'Anyone could see. Nobody will.'",
+      "text": "Window at night: curtains closed, lights low. Fuck against the glass with the city shut out. Exhibition energy, just us, nobody able to see in.",
+      "speak": "Just us. Nobody sees a thing.",
       "soften": "Stand by the window, clothed, kissing. Lights low. The thrill without exposure.",
       "timebox": 480,
       "love": "touch",
@@ -1904,8 +1893,7 @@
       "level": 5,
       "tags": [
         "role-play",
-        "power-play",
-        "underwear-on"
+        "power-play"
       ],
       "bomb": false,
       "text": "Roleplay: boss calls assistant in for 'overtime.' Door locks. Power dynamic. Paperwork ignored.",
@@ -2018,7 +2006,8 @@
       "soften": "Mutual touch: your hand on them, their hand on you. Same rhythm. Eyes locked.",
       "timebox": 600,
       "love": "touch",
-      "art_spec": "SVG viewBox 0 0 200 120: two mirrored silhouettes side by side on a bed line, each hand group at own pelvis transform-origin at wrist (60,85) and (140,85); @keyframes mirror-touch: 0%/100% translateY(0) rotate(0deg), 40% translateY(-10 units) stroke, 60% translateY(4 units) pause with head groups locked facing each other (rotate(0deg) at neck pivots (65,45)/(135,45)), 85% slow return; 3.2s ease-in-out seamless loop; warm dark palette (#2a1a1a, #7a3a3a, #c96a5a)."
+      "art_spec": "SVG viewBox 0 0 200 120: two mirrored silhouettes side by side on a bed line, each hand group at own pelvis transform-origin at wrist (60,85) and (140,85); @keyframes mirror-touch: 0%/100% translateY(0) rotate(0deg), 40% translateY(-10 units) stroke, 60% translateY(4 units) pause with head groups locked facing each other (rotate(0deg) at neck pivots (65,45)/(135,45)), 85% slow return; 3.2s ease-in-out seamless loop; warm dark palette (#2a1a1a, #7a3a3a, #c96a5a).",
+      "together": true
     },
     {
       "id": "curious-133",
@@ -2066,7 +2055,6 @@
       "speak": "'Focus. Only my hands exist.'",
       "soften": "Blindfold only. You trace patterns. They draw what they feel on your back.",
       "timebox": 600,
-      "together": true,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 140: reclining figure wearing blindfold band (static dark rect across eyes) and headphones (arc paths over ears), active figure hand group at (80,75) wrist pivot; @keyframes guess-touch: 0%/100% hand at side, 25% translateX(18 units) rotate(-10deg) fingertip trace on arm, 40% translateY(-12 units) trace up neck, 55% translateX(-15 units) trace across chest, 70% pause recipient head tilts (rotate(8deg) at neck) guessing, 85% hand withdraws; 3.6s ease-in-out seamless loop; warm dark palette (#1a1a2a, #3a3a7a, #5a5ac9)."
     },
@@ -2095,7 +2083,6 @@
       "type": "dare",
       "level": 4,
       "tags": [
-        "hands-mouth-only",
         "power-play"
       ],
       "bomb": false,
@@ -2135,7 +2122,7 @@
       "bomb": false,
       "text": "Spanking scale: 1-10 over the knee. Warm up at 2. Build. Check in at each number.",
       "speak": "'Count them. One. Thank you. Two. Thank you.'",
-      "soften": "Light slaps on the ass during doggy. Ask 'harder?' each time.",
+      "soften": "Light slaps over the knee, clothed. Ask 'harder?' each time.",
       "timebox": 300,
       "love": "touch",
       "art_spec": "SVG viewBox 0 0 200 120: seated figure at left, figure over knee at right; seated hand group transform-origin wrist (75,80); @keyframes spank-scale: numeral glyph at top counts 1→10 via opacity swaps every 9%; 0%/100% hand at rest, each count: 5% translateY(-14 units) wind-up, 10% translateY(18 units) impact (scale(1.05) on cheek silhouette), 15% pause check-in (head groups face), 20% return; 4s ease-in-out seamless loop; warm dark palette (#2a1a1a, #7a4a3a, #c97a5a)."

@@ -89,6 +89,7 @@ export const UNIT_TESTS = [
   ['tests/deck-tags.test.mjs'],
   ['tests/content-audit-100b.test.mjs'],
   ['tests/content-gates-200.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-b.test.mjs'],
   ['tests/disk-floor.test.mjs'],
   ['tests/preflight-extreme-import.test.mjs'],
   ['tests/frame-stats.test.mjs'],

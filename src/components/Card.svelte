@@ -5,6 +5,7 @@
   import { haptics } from '../lib/haptics';
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
+  import { softenTimebox } from '../lib/card-timebox';
   import { dragTransform, rubberBand, springStep, springSettled, clamp } from '../lib/card-juice';
   import { onDestroy } from 'svelte';
   import { stagePeek } from '../lib/engine/stage-peek.svelte';
@@ -55,7 +56,10 @@
   } = $props();
 
   const isSoft = $derived(soft === true && !!card.soften);
-  const raw = $derived(isSoft && card.soften ? { ...card, text: card.soften, speak: undefined, timebox: undefined } : card);
+  // fix300 #68: the soft take keeps a timer — the soften's own stated
+  // duration when it states one, otherwise the card's timebox. Clearing it
+  // made 151 duration-stating softens render timerless.
+  const raw = $derived(isSoft && card.soften ? { ...card, text: card.soften, speak: undefined, timebox: softenTimebox(card) } : card);
 
 
   /**

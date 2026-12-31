@@ -13,11 +13,21 @@
 // 2026-12-04 retired it ("The anatomy rule is stupid") and lint-decks
 // removed it; this tool kept rejecting explicit rewrites lint would pass.
 //
+// fix300 #61: a rewrite is rechecked as a WHOLE CARD through
+// lib/content-gates.mjs (hard bans, tag signals, soften escalation,
+// together/timebox/speak/love) — spark-001 was once rewritten to
+// tie/blindfold/film/vibrator and applied at level 1 with tags [] because
+// only the new strings were gated, never the card they produced. A rewrite
+// that introduces a new act/dynamic signal must carry rewrite.tags (and
+// rewrite.level when the heat changes) explicitly; both are validated
+// against the vocabulary and the deck's level band.
+//
 // Usage: node scripts/apply-reviews.mjs [--apply]
 //          [--review-dir DIR] [--decks-dir DIR]   (fixture overrides)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripQuotedSpeech } from './lib/strip-quoted-speech.mjs';
+import { cardGateErrors, tagSignalsIn, TAG_VOCAB, LEVELS } from './lib/content-gates.mjs';
 
 const APPLY = process.argv.includes('--apply');
 const argOf = (flag, dflt) => {
@@ -98,6 +108,28 @@ for (const [id, v] of verdicts) {
   if (v.rewrite.soften !== undefined) for (const e of gate(deckId, 'soften', v.rewrite.soften)) errs.push('soften:' + e);
   // dare/challenge must keep a soften
   if ((card.type === 'dare' || card.type === 'challenge') && !card.soften && !v.rewrite.soften) errs.push('would-drop-soften');
+  // Whole-card recheck (#61): build the proposed card and gate it, not just
+  // the new strings. rewrite.tags / rewrite.level are the explicit path for
+  // a rewrite that changes what the card IS; without them, introducing a new
+  // act/dynamic signal is a skip, never a silent retag/relevel.
+  if (v.rewrite.tags !== undefined) {
+    if (!Array.isArray(v.rewrite.tags) || v.rewrite.tags.some((t) => !TAG_VOCAB.has(t))) errs.push('rewrite.tags not in vocabulary');
+    else if (new Set(v.rewrite.tags).size !== v.rewrite.tags.length) errs.push('rewrite.tags duplicate');
+  }
+  if (v.rewrite.level !== undefined && !LEVELS[deckId]?.includes(v.rewrite.level)) {
+    errs.push(`rewrite.level ${v.rewrite.level} outside ${deckId} band ${LEVELS[deckId]}`);
+  }
+  const proposed = { ...card, text: v.rewrite.text };
+  if (v.rewrite.speak !== undefined) proposed.speak = v.rewrite.speak;
+  if (v.rewrite.soften !== undefined) proposed.soften = v.rewrite.soften;
+  if (v.rewrite.tags !== undefined) proposed.tags = v.rewrite.tags;
+  if (v.rewrite.level !== undefined) proposed.level = v.rewrite.level;
+  const beforeSignals = new Set([...tagSignalsIn(card.text), ...(card.tags || [])]);
+  const newSignals = tagSignalsIn(proposed.text).filter((t) => !beforeSignals.has(t));
+  if (newSignals.length && v.rewrite.tags === undefined) {
+    errs.push(`introduces ${newSignals.join(',')} without rewrite.tags (retag/relevel explicitly)`);
+  }
+  for (const e of cardGateErrors(proposed, deckId)) errs.push(e);
   if (errs.length) { log.push(`SKIP ${id}: gate(${errs.join(',')})`); skipped++; continue; }
 
   proposals.set(id, { deckId, card, rewrite: v.rewrite });
@@ -131,6 +163,8 @@ for (const [id, p] of proposals) {
     p.card.text = p.rewrite.text;
     if (p.rewrite.speak !== undefined) p.card.speak = p.rewrite.speak;
     if (p.rewrite.soften !== undefined) p.card.soften = p.rewrite.soften;
+    if (p.rewrite.tags !== undefined) p.card.tags = p.rewrite.tags;
+    if (p.rewrite.level !== undefined) p.card.level = p.rewrite.level;
     dirtyDecks.add(p.deckId);
   }
 }

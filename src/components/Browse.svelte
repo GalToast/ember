@@ -4,6 +4,7 @@
   import { decksStore, ALL_DECKS, DECK_META, loadAllDecks } from '../lib/game.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { cardsAtOrBelow } from '../lib/heat-matrix';
+  import { softenTimebox } from '../lib/card-timebox';
   onMount(() => { void loadAllDecks(); });
   import Icon from './Icon.svelte';
   import DeckWatermark from './DeckWatermark.svelte';
@@ -87,7 +88,7 @@
   const gated = $derived(DECK_META[deck as Exclude<DeckId, 'custom'>].adult && !adultConsent);
   const isRetired = $derived(card ? retired.includes(card.id) : false);
   const isSoft = $derived(soft === true && !!card?.soften);
-  const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: undefined } : card);
+  const shown = $derived(isSoft && card ? { ...card, text: card.soften!, speak: undefined, timebox: softenTimebox(card) } : card);
 
   function pickDeck(id: DeckId) {
     interacted = true;

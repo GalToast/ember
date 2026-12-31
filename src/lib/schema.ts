@@ -67,7 +67,7 @@ export interface Card {
   timebox?: number;
   /** auto-generated lower-heat variant */
   soften?: string;
-  /** both partners play simultaneously */
+  /** both partners actively play at once (not take-turns); CardMeta shows a Together chip */
   together?: boolean;
   /** spice bomb: surprising heat for its deck; draw engine occasionally favors these */
   bomb?: boolean;
