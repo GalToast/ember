@@ -76,7 +76,9 @@ export const BUDGETS = {
   // measured 253,843B index.
   // Ratcheted 2026-12-30 merging card-design/juice/bend/flicker/art-guard/
   // gap211-registry onto fix300: measured 255,839B index.
-  indexBytesMax: 256_500,
+  // Ratcheted 2026-12-31 overflow engine/persistence fixes (sanitizers,
+  // PTP pending, first-deal pin): measured 258,664B index.
+  indexBytesMax: 258_664,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,

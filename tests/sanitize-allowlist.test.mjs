@@ -77,7 +77,9 @@ const custom = sanitizeCustomCards([
   { id: 'c1', type: 'truth', text: 'dupe id' },
   'junk',
 ]);
-ok('custom sanitized: type required, dedupe, level capped 6', custom.length === 1 && custom[0].level === 6 && custom[0].tags === undefined);
+// Overflow fix: an id collision between DISTINCT cards keeps both (suffixed
+// id) instead of silently dropping one; only true duplicates dedupe.
+ok('custom sanitized: type required, collision kept, level capped 6', custom.length === 2 && custom[0].level === 6 && custom[0].tags === undefined && custom[0].id !== custom[1].id);
 
 console.log(`\nsanitize-allowlist: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

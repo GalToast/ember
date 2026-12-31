@@ -64,6 +64,7 @@ export const UNIT_TESTS = [
   ['tests/machine-reducer-parity.test.mjs'],
   ['tests/reducer-safeword.test.mjs'],
   ['tests/engine-persistence-100.test.mjs'],
+  ['tests/overflow-engine.test.mjs'],
   [...STRIP, 'tests/safeword-fuzz.test.mjs'],
   ['tests/release-reducer.test.mjs'],
   ['tests/resume-reducer.test.mjs'],

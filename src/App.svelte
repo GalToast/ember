@@ -402,7 +402,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   const recapLevels = $derived(night.seen.map((id) => lookupCard(id)?.level ?? 0));
   const recapArc = $derived(heatArc(recapLevels));
   const recapLine = $derived(recapStats(night));
-  const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 58 ? c.text.slice(0, 58) + '…' : c.text) : null; }));
+  const recapKept = $derived(keptRow(night.seen, (id) => { const c = lookupCard(id); return c ? (c.text.length > 58 ? c.text.slice(0, 58) + '…' : c.text) : null; }, 8, night.keeper));
   const pauseOutcomesSentences = $derived(formatOutcomesSentences(computeOutcomesTop(night.outcomes), (id) => { const c = lookupCard(id); return c ? (c.text.length > 58 ? c.text.slice(0, 58) + '…' : c.text) : null; }));
   // Declared after `night` (the gate block above must not reference it first).
   // Night lifecycle factory (#18 seam-3): App-owned scalars via accessors,
@@ -521,7 +521,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
 
   // Safeword gate is modal (dock inert), but guard the handlers too: a synthetic or
   // keyboard path must never deal past a held level-7+ card (safeword-gate journey).
-  function next() { if (gateCardNow) return; if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
+  function next() { if (gateCardNow) return; if (landing && !keepPlaying) return; if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
 
   function togglePause() { paused = !paused; }
 
@@ -574,7 +574,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   });
 
   function skip() {
-    if (gateCardNow || skips <= 0) return;
+    // Landing has no Skip (dock, swipe and keyboard agree — reducer too).
+    if (gateCardNow || skips <= 0 || landing) return;
     if (screen === 'play') armSwipeUndo('Skipped');
     haptics.skip();
     dispatch({ type: 'SKIP' });
@@ -814,7 +815,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     Object.assign(night, {
       gatedCard: null, gatedFrom: null, seeds: [], strikeOut: [],
       adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
-      outcomes: undefined, ptp: false, lastType: undefined, lastLevel: undefined, typeRun: undefined,
+      outcomes: undefined, ptp: false, ptpPending: false, lastType: undefined, lastLevel: undefined, typeRun: undefined,
       awardsDealt: 0, pendingAward: false, rev: undefined, lastAwardCardId: undefined, timeRemaining: undefined,
       softenNext: false, soft: false,
     }, restoredNight);
@@ -1045,7 +1046,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         heatCeiling, strikeOut: [], awardsDealt: 0, lastAwardCardId: undefined,
         adultConsent: false, timeRemaining: undefined, softenNext: false,
         soft: false, outcomes: undefined, tokens: { a: 3, b: 3 }, turn: 'a',
-        ptp: false, release: { holder: 'b', state: 'held' },
+        ptp: false, ptpPending: false, release: { holder: 'b', state: 'held' },
         lastType: undefined, lastLevel: undefined, typeRun: undefined, seeds: [],
       });
       seedSeen([]);

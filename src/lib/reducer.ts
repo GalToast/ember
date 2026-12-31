@@ -16,7 +16,7 @@ import type { NightState, Mode } from './game.svelte';
 import { draw, drawWarmLanding, probeKeepPlaying, save, saveNight, clearNight, trackLove, markSeen, seedSeen, load, loadNight, decksForMode, hasAdultDeck, noteOutcome, computeOutcomesTop, recentIds, DEFAULT_HEAT_CEILING, DECKS } from './game.svelte';
 export { loadAllDecks, cardWeight, deckWeight, draw } from './game.svelte'; // bundle slice B: tests preload decks through the reducer bundle
 import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine';
-import { dueSeeds, seedToCard, seedStruck, type Seed } from './seeds';
+import { dueSeeds, seedToCard, seedStruck, seedCardById, type Seed } from './seeds';
 import { makeRound, ANCHOR_ID } from './closer';
 import { firstNightDrawOpts, isFirstNight } from './first-night';
 import { WHEEL_SEGMENTS, WHEEL_MAX_DECLINES, eligibleSegments, pickSegment, poolAvailability } from './wheel';
@@ -87,7 +87,27 @@ function seedDealable(
   return true;
 }
 
+/**
+ * Overflow: a SILENT begin (pass-the-phone / wheel / shoot opening the
+ * night) bypassed the first-night ceiling pin — only START_NIGHT's own
+ * first deal got it, so a first night opened any other way dealt a plain
+ * (possibly level-1) opener. The pin belongs to the first DEAL, wherever
+ * it comes from: drawIndex 0, no explicit kind/level/deck ask of its own.
+ */
+function firstDealOpts(state: State, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[] }): { minLevel: number } | undefined {
+  if (state.night.drawIndex !== 0 || opts?.minLevel !== undefined || opts?.types?.length || opts?.decks) return undefined;
+  if (!isFirstNight(state.persisted)) return undefined;
+  const cards = (state.night.decks ?? []).flatMap((id) => DECKS[id]?.cards ?? []);
+  return firstNightDrawOpts(cards, state.night.heatCeiling ?? DEFAULT_HEAT_CEILING, {
+    struck: state.night.strikeOut ?? [],
+    retired: state.persisted.retired,
+    seen: [...(state.night.seen ?? []), ...recentIds()],
+  });
+}
+
 function advanceNight(state: State, except?: Card, opts?: { types?: string[]; minLevel?: number; decks?: DeckId[]; boost?: string[]; excludeSeeds?: boolean; strict?: boolean }): State {
+  const pin = firstDealOpts(state, opts);
+  if (pin) opts = { ...opts, ...pin };
   // ---- seeded authorship (see lib/seeds.ts) ----
   // On/after its card number a seed REPLACES the normal draw — when it may
   // deal (seedDealable). It is dealt in the same shape as any other card and
@@ -208,7 +228,7 @@ function advanceNight(state: State, except?: Card, opts?: { types?: string[]; mi
  * the same level>=7 safeword hold as advanceNight, then the private transition.
  * Shared by PTP_NEXT and the PTP-aware GATE_STAY_UNDER so they cannot diverge.
  */
-function dealPrivateCard(state: State, except?: Card): State {
+function dealPrivateCard(state: State, except?: Card, opts?: { counted?: boolean }): State {
   const nextCardNumber = state.night.drawIndex + 1;
   // Same dealability as the public path (#7): recipient is the turn holder.
   const seed = dueSeeds(state.night.seeds, nextCardNumber)
@@ -218,6 +238,7 @@ function dealPrivateCard(state: State, except?: Card): State {
     ? (state.night.seeds ?? []).map((s) => (s === seed ? { ...s, at: nextCardNumber, cardId: seeded.id } : s))
     : state.night.seeds;
   // fix200 #65: custom cards deal privately too — this call never passed them.
+  // Overflow: silent PTP begin is a first deal too — same ceiling pin.
   const c = seeded ?? draw(
     state.night.mode,
     state.night.decks,
@@ -225,6 +246,7 @@ function dealPrivateCard(state: State, except?: Card): State {
     state.night,
     except,
     state.persisted.custom ?? [],
+    firstDealOpts(state),
   );
   if (!c) {
     // fix200 #71: pass-the-phone started with no drawable card must not
@@ -239,14 +261,19 @@ function dealPrivateCard(state: State, except?: Card): State {
   // cannot deal until the couple has set a safeword - it is HELD in gatedCard and
   // SET_SAFEWORD releases it. Seed cards rate at most 6, so a seeded deal skips the gate.
   if (!seeded && c.level >= NEGOTIATION_GATE && !state.night.safeword?.trim()) {
-    return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp' } };
+    return { ...state, night: { ...state.night, gatedCard: c, gatedFrom: 'ptp', ptpPending: false } };
   }
   const night: NightState = {
     ...state.night,
     seeds,
     ptp: true,
+    // Dealt but unread until PTP_DONE: a reload re-shows this card to the
+    // same holder instead of burning it (overflow PTP reload).
+    ptpPending: true,
     soft: false,
-    count: state.night.count + 1,
+    // counted: replacing an unread card that no longer resolves inherits
+    // its count slot instead of charging the night twice for one read.
+    count: opts?.counted ? state.night.count : state.night.count + 1,
     drawIndex: nextCardNumber,
     seen: state.night.seen.includes(c.id) ? state.night.seen : [...state.night.seen, c.id],
     cardId: c.id,
@@ -297,8 +324,11 @@ function finishNight(state: State): State {
   const staleTab = !!stored && (stored.rev ?? 0) > 0 && (state.night.rev ?? 0) > 0
     && stored.rev !== state.night.rev;
   if (!staleTab) {
-    save({ ...state.persisted, nights });
-    clearNight(state.night.rev);
+    // Overflow (save atomicity): clearing the saved night when the log
+    // write failed lost the night from BOTH stores. Only clear once the
+    // log is durably saved; on failure the night stays resumable and a
+    // later finish retries the log append exactly once in storage.
+    if (save({ ...state.persisted, nights })) clearNight(state.night.rev);
   }
 
   return {
@@ -344,6 +374,7 @@ function endNight(state: State): State {
         ...state.night,
         landing: true,
         ptp: false,
+        ptpPending: false,
         count: state.night.count + 1,
         drawIndex: state.night.drawIndex + 1,
         seen: state.night.seen.includes(w.id) ? state.night.seen : [...state.night.seen, w.id],
@@ -508,6 +539,7 @@ export function reducer(state: State, event: Event): State {
             gatedCard: null,
             seeds: event.seeds ? event.seeds.map((seed) => ({ ...seed })) : [],
             ptp: false,
+            ptpPending: false,
           },
         };
       }
@@ -543,6 +575,16 @@ export function reducer(state: State, event: Event): State {
     case 'NEXT':
     case 'SKIP': {
       if (state.screen.type !== 'play') return state;
+      // Overflow: keyboard/swipe Next/Skip on the warm landing. The dock
+      // hides both there (only End / Keep playing), but arrows and swipe
+      // dealt past it — SKIP even burned a skip on the closing card, and
+      // with skips at 0 it went to -1 (the button was disabled; the
+      // reducer never checked). Landing: SKIP is a no-op, NEXT is exactly
+      // KEEP_PLAYING (only when the probe said a card remains).
+      if (state.screen.landing) {
+        if (event.type === 'SKIP' || !state.screen.keepPlaying) return state;
+      }
+      if (event.type === 'SKIP' && state.night.skips <= 0) return state;
       const except = state.screen.card;
       return advanceNight({ ...state, night: { ...state.night, count: state.night.count + 1, skips: event.type === 'SKIP' ? state.night.skips - 1 : state.night.skips, ...(event.type === 'SKIP' ? { outcomes: noteOutcome(state.night.outcomes, except.id, 'skipped') } : null) } }, except);
     }
@@ -644,6 +686,23 @@ export function reducer(state: State, event: Event): State {
       // behind the private screen instead of the public play card.
       // Seeded authorship, the safeword hold and the private transition all live in
       // dealPrivateCard (shared with GATE_STAY_UNDER so the two cannot diverge).
+      // Overflow: reload mid-private-card resumes at the handoff with
+      // ptpPending set — the tap re-shows the SAME unread card to the same
+      // turn holder (no new count/draw/seen burn). If it no longer
+      // resolves (custom deleted), the replacement inherits its slot.
+      if (state.screen.type === 'handoff' && state.night.ptpPending && state.night.cardId) {
+        const id = state.night.cardId;
+        const card = seedCardById(id, state.night.seeds)
+          ?? (state.persisted.custom ?? []).find((c) => c.id === id)
+          ?? Object.values(DECKS).flatMap((d) => d?.cards ?? []).find((c) => c.id === id)
+          ?? null;
+        if (card) return { ...state, screen: { type: 'private', card, turn: state.night.turn } };
+        return dealPrivateCard(
+          { ...state, night: { ...state.night, ptpPending: false } },
+          undefined,
+          { counted: true },
+        );
+      }
       return dealPrivateCard(state);
     }
 
@@ -660,7 +719,9 @@ export function reducer(state: State, event: Event): State {
       const turn = state.night.turn === 'a' ? 'b' : 'a';
       return {
         ...state,
-        night: { ...state.night, turn },
+        // Read now: a reload from here must deal the partner a fresh card,
+        // never re-show this one to them.
+        night: { ...state.night, turn, ptpPending: false },
         screen: { type: 'handoff', turn, ptp: true },
       };
     }
@@ -681,7 +742,7 @@ export function reducer(state: State, event: Event): State {
         : state.night.turn;
       return advanceNight({
         ...state,
-        night: { ...state.night, count: state.night.count + 1, ptp: false, turn },
+        night: { ...state.night, count: state.night.count + 1, ptp: false, ptpPending: false, turn },
       });
     }
 
@@ -779,7 +840,7 @@ export function reducer(state: State, event: Event): State {
       return {
         ...state,
         screen: { type: 'setup' },
-        night: { ...state.night, gatedCard: null, gatedFrom: null, ptp: false },
+        night: { ...state.night, gatedCard: null, gatedFrom: null, ptp: false, ptpPending: false },
       };
     }
 
@@ -829,6 +890,7 @@ export function reducer(state: State, event: Event): State {
         safeword: word,
         gatedCard: null,
         gatedFrom: null,
+        ptpPending: fromPtp,
         count: fromPtp ? state.night.count + 1 : state.night.count,
         drawIndex: state.night.drawIndex + 1,
         seen: state.night.seen.includes(gated.id) ? state.night.seen : [...state.night.seen, gated.id],
