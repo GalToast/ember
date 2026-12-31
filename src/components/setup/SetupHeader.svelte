@@ -27,7 +27,7 @@
 
 <header>
   <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="brand" aria-label="Ember"><Icon name="heart" size={24} /> Ember</div>
+  <div class="brand"><Icon name="heart" size={24} /> Ember</div>
   {#if !resumeLabel}
     <h1 class="display">Played best <em>tangled up</em> together.</h1>
     <!-- UX pass 2026-12-15: the second tagline ("Cuddle in, get comfortable…") was cut — the
@@ -279,7 +279,13 @@
     .resume, .fresh { min-height: 40px; }
   }
   @media (max-height: 780px) {
-    .nfield:has(input:not(:placeholder-shown)) .plabel { display: none; }
+    /* Overflow UI: the You/Them label used to vanish once a name was typed
+       (placeholder gone too), leaving two anonymous fields. Keep it as a
+       small overlay chip on the field edge — same height budget. */
+    .nfield .plabel { position: absolute; top: -8px; z-index: 2; font-size: 10.5px;
+      padding: 0 5px; background: var(--bg); border-radius: 999px; }
+    .nfield .plabel.p1 { left: 8px; }
+    .nfield .plabel.p2 { right: 8px; left: auto; }
     /* B8: with the label (and its plate) gone, the thread svg struck across the field tops.
        Fade it out once typing starts on small screens instead of crossing the inputs. */
     .names:has(input:not(:placeholder-shown)) .thread { opacity: 0; }
@@ -296,8 +302,7 @@
     /* RESTORED 2026-12-16: at 320x568 this keeps the h1 at 19px on ONE line. */
     h1 { font-size: 19px; margin: 4px 0 0; }
     .brand { font-size: 11px; }
-    .names { margin-top: 8px; }
-    .plabel { display: none; }
+    .names { margin-top: 14px; }
   }
   @media (max-height: 480px) and (min-width: 640px) {
     .names { grid-area: names; }

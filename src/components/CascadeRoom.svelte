@@ -253,12 +253,12 @@
     <p class="prompt mg-prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
     {#if view.event}
       <div class="opts">
-        <button class="opt" type="button" disabled={!canTap || view.myTap !== null} data-testid="cascade-room-opt-0" onclick={() => choose(0)}>
-          {view.event.options[0]}
-        </button>
-        <button class="opt" type="button" disabled={!canTap || view.myTap !== null} data-testid="cascade-room-opt-1" onclick={() => choose(1)}>
-          {view.event.options[1]}
-        </button>
+        {#each [0, 1] as opt}
+          <button class="opt" class:opt-off={!canTap || view.myTap !== null} type="button" aria-disabled={!canTap || view.myTap !== null} data-testid="cascade-room-opt-{opt}" aria-label={`${view.event.options[opt]}${view.event.stakes[opt] === 'bold' ? ', bold' : ''}`} onclick={() => choose(opt as 0 | 1)}>
+            {view.event.options[opt]}
+            {#if view.event.stakes[opt] === 'bold'}<em class="stake" data-testid="cascade-room-bold-{opt}">bold</em>{/if}
+          </button>
+        {/each}
       </div>
     {/if}
     <p class="partner" data-testid="cascade-room-partner">{view.partnerTapped ? 'they tapped' : 'waiting for them'}</p>
@@ -299,7 +299,8 @@
   .stat { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
   .opts { display: flex; flex-direction: column; gap: 10px; }
   .opt { min-height: 52px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
-  .opt:disabled { opacity: 0.45; cursor: not-allowed; }
+  .opt:disabled, .opt.opt-off { opacity: 0.45; cursor: not-allowed; }
+  .stake { font-style: normal; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ember-soft); margin-left: 8px; }
   .partner { margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
   .waiting { margin: 8px 0; text-align: center; font-size: 15px; }
   .beat { margin: 0; text-align: center; font-size: clamp(20px, 5vmin, 28px); font-weight: 700; }

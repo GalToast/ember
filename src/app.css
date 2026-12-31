@@ -498,14 +498,14 @@ input[type='text']:focus {
   font-weight: 700;
   border-radius: var(--r-pill, 999px);
   padding: 6px 14px;
-  min-height: 32px;
+  min-height: 44px;
   cursor: pointer;
 }
 .sw-update [data-testid="sw-update-dismiss"] {
   background: transparent;
   color: var(--ink-dim);
   padding: 6px 8px;
-  min-width: 32px;
+  min-width: 44px; min-height: 44px;
 }
 
 /* v6 card language (ported d004155): deck cap mark carries deck identity (seed-safe). */

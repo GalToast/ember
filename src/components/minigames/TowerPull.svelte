@@ -456,13 +456,13 @@
   {/if}
 
   <div class="meters">
-    <div class="meter" aria-label={`Tower steadiness ${5 - wobblePips} of 5`}>
+    <div class="meter" role="meter" aria-label="Tower steadiness" aria-valuemin="0" aria-valuemax="5" aria-valuenow={5 - wobblePips} aria-valuetext={`${5 - wobblePips} of 5`}>
       <span>Tower</span>
       {#each [0, 1, 2, 3, 4] as i (i)}
         <span class="pip" class:off={i >= 5 - wobblePips}></span>
       {/each}
     </div>
-    <div class="meter grow" aria-label={`Points ${tower.placements} of ${tower.summitAt}`}>
+    <div class="meter grow" role="meter" aria-label="Points" aria-valuemin="0" aria-valuemax={tower.summitAt} aria-valuenow={tower.placements} aria-valuetext={`${tower.placements} of ${tower.summitAt}`}>
       <span>Points</span>
       <div class="bar"><div class="bar-fill" style="transform: scaleX({progress / 100})"></div></div>
       <span>{tower.placements}/{tower.summitAt}</span>
@@ -521,7 +521,7 @@
   </div>
 
   {#if tower.phase === 'fallen' && lastFall.length}
-    <div class="fall-pile" aria-label="Fallen blocks">
+    <div class="fall-pile" role="img" aria-label="Fallen blocks">
       <span>Fall pile:</span>
       {#each lastFall as b, i (b.id)}
         <span
