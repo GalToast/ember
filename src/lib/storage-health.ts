@@ -21,14 +21,48 @@ export interface StorageHealth {
   failed: boolean;
   /** Keys whose last write (or read) failed and has not since succeeded. */
   keys: string[];
+  /**
+   * Overflow (storage-health stale/trivia warning): a failed TRIVIA key
+   * (mute flag, coach dismissal, counters…) used to raise the same
+   * "not saving — the night ends when you close the tab" alarm as a failed
+   * night write, and stayed raised until that exact key happened to be
+   * rewritten. `critical` is true only when a key the couple would grieve
+   * is failing; trivia failures stay visible in `keys` for Privacy's softer
+   * line but never claim the night is not saving.
+   */
+  critical: boolean;
+  criticalKeys: string[];
+  triviaKeys: string[];
+}
+
+/** Keys whose loss is a shrug, not a lost night. Prefixes end in '.'/':'. */
+const TRIVIA_KEYS = new Set([
+  'ember.muted', 'ember.secure', 'ember.diag.probe', 'ember.counters',
+  'ember.install-card-dismissed', 'ember.installed', 'ember.themes',
+  'ember:card-fit', 'ember:hardware-back', 'ember:pwa-art-files',
+  'ember:room-closed', 'ember:cascade:record', 'ember:signal:run',
+  'ember:life:carry',
+]);
+const TRIVIA_PREFIXES = ['ember.coach.'];
+
+export function isTriviaStorageKey(key: string): boolean {
+  return TRIVIA_KEYS.has(key) || TRIVIA_PREFIXES.some((p) => key.startsWith(p));
 }
 
 const failedKeys = new Set<string>();
 
-export const storageHealth = writable<StorageHealth>({ failed: false, keys: [] });
+export const storageHealth = writable<StorageHealth>({
+  failed: false, keys: [], critical: false, criticalKeys: [], triviaKeys: [],
+});
 
 function publish(): void {
-  storageHealth.set({ failed: failedKeys.size > 0, keys: [...failedKeys] });
+  const keys = [...failedKeys];
+  const triviaKeys = keys.filter(isTriviaStorageKey);
+  const criticalKeys = keys.filter((k) => !isTriviaStorageKey(k));
+  storageHealth.set({
+    failed: keys.length > 0, keys,
+    critical: criticalKeys.length > 0, criticalKeys, triviaKeys,
+  });
 }
 
 export function noteStorageWrite(ok: boolean, key = 'storage'): void {

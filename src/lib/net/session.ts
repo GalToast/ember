@@ -466,7 +466,7 @@ async function runResync(): Promise<ResyncOutcome[]> {
             }
           } else {
             /* one unreachable room must not block the rest — transport failure surfaced via RoomClient.lastError */
-            noteNetFailure(false);
+            noteNetFailure(false, 'rooms');
             outcome = { ...outcome, gone: isRoomGoneError(e), error: String((e as Error).message ?? e) };
           }
         }

@@ -609,7 +609,7 @@ export class RoomClient {
     const fail = (e: unknown): RoomEvent[] => {
       this.lastError = String((e as Error)?.message ?? e);
       noteFailure('net');
-      noteNetFailure(false);
+      noteNetFailure(false, 'rooms');
       return [];
     };
     // A pull answers `since=from` honestly only if its events are contiguous
@@ -651,7 +651,7 @@ export class RoomClient {
     }
     if (!usable(pull, from)) return fail(new Error('room store returned a malformed pull'));
     this.lastError = null;
-    noteNetFailure(true);
+    noteNetFailure(true, 'rooms');
     // The log shrank under our cursor (store reset/recreated, room replaced):
     // history we hold is from a log that no longer exists. Recover whenever
     // it happens: drop `seen`, re-pull the whole (shorter) log, take it as
@@ -771,12 +771,12 @@ export class RoomClient {
         this.seen.sort((a, b) => a.seq - b.seq);
       }
       this.lastError = null;
-      noteNetFailure(true);
+      noteNetFailure(true, 'rooms');
       return { ok: true };
     } catch (e) {
       this.lastError = String((e as Error).message ?? e);
       noteFailure('net');
-      noteNetFailure(false);
+      noteNetFailure(false, 'rooms');
       return { ok: false, reason: this.lastError };
     }
   }

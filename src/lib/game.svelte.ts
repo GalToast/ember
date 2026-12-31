@@ -192,11 +192,24 @@ export function load(): Persisted {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw) as Partial<Persisted>;
+      // Overflow: ember.v1 used to carry a duplicate of the custom deck
+      // (save() wrote persisted.custom into it) that went stale the moment
+      // CustomDeck edited ember.custom — deleted card text lingered in
+      // ember.v1 and exports. ember.custom is the one home now; a legacy
+      // v1-only copy is migrated ONCE, only when ember.custom is absent
+      // entirely (present-but-empty means the couple deleted them all —
+      // the stale duplicate must never resurrect those).
+      let custom = loadCustom();
+      if (!custom.length && Array.isArray(p.custom) && p.custom.length
+        && localStorage.getItem('ember.custom') === null) {
+        custom = sanitizeCustomCards(p.custom);
+        if (custom.length) saveCustom(custom);
+      }
       return {
         names: { a: typeof p.names?.a === 'string' ? p.names.a : '', b: typeof p.names?.b === 'string' ? p.names.b : '' },
         nights: Array.isArray(p.nights) ? p.nights.filter((n) => n && typeof n === 'object') : [],
         retired: Array.isArray(p.retired) ? p.retired.filter((x) => typeof x === 'string') : [],
-        custom: loadCustom(),
+        custom,
       };
     }
   } catch { /* fresh start: private mode or corrupt JSON — defaults, no state change */ }
@@ -204,7 +217,11 @@ export function load(): Persisted {
 }
 
 export function save(p: Persisted) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); noteWrite(true, KEY); } catch { noteWrite(false, KEY); }
+  // Never write the custom deck into ember.v1: ember.custom owns it, and a
+  // second copy here is exactly the stale duplicate load() migrates away.
+  const rest = { ...p };
+  delete rest.custom;
+  try { localStorage.setItem(KEY, JSON.stringify(rest)); noteWrite(true, KEY); } catch { noteWrite(false, KEY); }
 }
 
 // ---- live night state (persisted every mutation so interruptions never lose a night) ----

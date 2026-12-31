@@ -375,7 +375,7 @@
   let running = $state(false);
   let interval: ReturnType<typeof setInterval> | undefined;
 
-  import { chime, tick as tickSound, deal as dealSound, bomb as bombSound, whoosh as whooshSound, heartbeat as heartbeatSound } from '../lib/audio.svelte';
+  import { chime, tick as tickSound, dealOnce, whoosh as whooshSound, heartbeat as heartbeatSound } from '../lib/audio.svelte';
   let lastTick = $state(-1);
   let lastTimebox: number | undefined;
   let timerDeadline = 0;
@@ -444,23 +444,15 @@
     });
   });
 
-  // deal + bomb sounds fire once per freshly drawn card
-  let soundedFor = $state('');
-  $effect(() => {
-    const id = shown.id + (isSoft ? ':soft' : '');
-    if (soundedFor === id) return;
-    soundedFor = id;
-    haptics.deal();
-    if (shown.bomb && !isSoft) { bombSound(); heartbeatSound(0.85); }
-    else dealSound();
-  });
-
-  // haptics: double 10ms pulse when a fresh spice bomb is dealt
-  let bombPulsed = $state(false);
+  // Deal + bomb sound/haptics fire once per freshly drawn card. The guard
+  // is module-level (audio.dealOnce), not component-local: remounting the
+  // same card (back from a game, gate prompt, pause) used to re-deal
+  // audibly, and toggling soften re-sounded via the ':soft' key suffix.
   $effect(() => {
     const isBomb = shown.bomb && !isSoft;
-    if (isBomb && !bombPulsed) { haptics.bomb(); bombPulsed = true; }
-    if (!isBomb) bombPulsed = false;
+    if (!dealOnce(shown.id, isBomb)) return;
+    haptics.deal();
+    if (isBomb) haptics.bomb();
   });
 
   const ringStyle = $derived(

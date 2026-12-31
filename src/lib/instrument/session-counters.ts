@@ -111,10 +111,10 @@ export function recordSessionStart(_now: number, state: State): State {
 export function serialize(state: State): string {
 	try {
 		const s = JSON.stringify(state);
-		noteNetFailure(true);
+		noteNetFailure(true, 'counters');
 		return s;
 	} catch {
-		noteNetFailure(false);
+		noteNetFailure(false, 'counters');
 		return '{}'; // JSON serialize fallback: never throws, returns '{}' on corruption
 	}
 }
