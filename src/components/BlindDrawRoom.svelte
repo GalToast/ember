@@ -22,6 +22,7 @@
   } from '../lib/net/games/blind-draw-room';
   import { isValidStroke, type Point, type Stroke } from '../lib/minigames/blind-draw';
   import { RoomClient } from '../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import { roomSeed, type Seat } from '../lib/net/room';
   import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
   import EmberThread from './EmberThread.svelte';
@@ -40,6 +41,7 @@
   let cueTimer: ReturnType<typeof setTimeout> | null = null;
   let partnerLastAt = $state(0);
   let seenResetSeq = -1;
+  let draftKey = '';
   const clearCueTimer = () => { if (cueTimer) { clearTimeout(cueTimer); cueTimer = null; } };
   const showCue = (text: string, fade: boolean) => { clearCueTimer(); resyncCue = text; if (fade) cueTimer = setTimeout(() => (resyncCue = ''), 2600); };
   const relTime = (at: number): string => { const sec = Math.floor((Date.now() - at) / 1000); if (sec < 45) return 'just now'; const m = Math.floor(sec / 60); if (m < 60) return `${m}m ago`; const h = Math.floor(m / 60); return h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`; };
@@ -60,6 +62,14 @@
     view = project(client.events, seat, roomSeed(code, 'blind-draw'), Date.now());
     const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
     if (resetSeq !== seenResetSeq) { seenResetSeq = resetSeq; revealRetried = {}; draft = []; kpen = false; }
+    // The draft belongs to one round+role (fix300 #94): an ack-lost send
+    // that actually landed advances the round while the draft survives,
+    // and Done would submit last round's line as this round's shape/copy.
+    const key = `${resetSeq}:${view.roundIndex}:${view.phase}`;
+    if ((view.phase === 'draw' || view.phase === 'copy') && draftKey && draftKey !== key) {
+      draft = []; kpen = false;
+    }
+    if (view.phase === 'draw' || view.phase === 'copy') draftKey = key;
     void syncRoomTurn(code, view.mine, seat);
     if (opts.cue) showCue('up to date', true);
   };
@@ -84,15 +94,17 @@
     if (!res.ok) throw new Error(res.reason);
   };
 
-  const act = async (fn: () => Promise<unknown>) => {
-    if (busy) return;
+  const act = async (fn: () => Promise<unknown>): Promise<boolean> => {
+    if (busy) return false;
     busy = true;
     error = '';
     try {
       await fn();
       await refresh();
+      return true;
     } catch (e) {
       error = String((e as Error).message ?? e);
+      return false;
     } finally {
       busy = false;
     }
@@ -174,7 +186,13 @@
       const wire = downsampleStroke(draft);
       if (!isSendableStroke(wire)) return;
       if (view.phase === 'draw') {
-        for (const send of setShape(view.roundIndex, wire)) await sendOrThrow(send);
+        const [marker, secret] = setShape(view.roundIndex, wire);
+        // Attempt the secret even if the identical marker is refused
+        // (retry budget spent), or the round bricks marker-only (#81).
+        let markerError: unknown = null;
+        try { await sendOrThrow(marker); } catch (e) { markerError = e; }
+        await sendOrThrow(secret);
+        void markerError;
       } else if (view.phase === 'copy') {
         await sendOrThrow(sendCopy(view.roundIndex, wire));
       }
@@ -221,6 +239,10 @@
     const round = owed.index;
     void act(async () => {
       await sendOrThrow(judgeCopy(round, owed.band as Band, shape)[1]);
+    }).then((ok) => {
+      // One failed attempt must not strand the reveal forever (#85):
+      // clear the mark after a pause so a later refresh retries.
+      if (!ok) setTimeout(() => { revealRetried = { ...revealRetried, [round]: false }; }, 3000);
     });
   });
 </script>
@@ -327,6 +349,16 @@
       {/each}
     </ol>
     <p class="score mg-score" data-testid="blind-draw-room-score">your band total {view.total}</p>
+  {/if}
+
+
+  {#if !view.done}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="blind-draw-room-error">{error}</p>{/if}

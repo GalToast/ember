@@ -27,6 +27,7 @@
   } from '../lib/net/games/trade-room';
   import { PROMPTS, ROUNDS } from '../lib/minigames/trade';
   import { RoomClient } from '../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import { syncRoomTurn, syncPartnerLastAt, isRoomGoneError } from '../lib/net/session';
   import { roomSeed, type Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
@@ -166,7 +167,14 @@
   });
 
   const commitPick = (id: string) => act(async () => {
-    for (const send of sendPick(view.roundIndex, id)) await sendOrThrow(send);
+    const [marker, secret] = sendPick(view.roundIndex, id);
+    // The secret is the send that recovers a marker-only round: attempt
+    // it even when the identical marker is refused (retry budget spent),
+    // or the refusal bricks the round before the secret is tried (#81).
+    let markerError: unknown = null;
+    try { await sendOrThrow(marker); } catch (e) { markerError = e; }
+    await sendOrThrow(secret);
+    void markerError;
   });
 
   const publish = () => act(async () => {
@@ -174,8 +182,8 @@
     await sendOrThrow(publishPickAs(seat, view.roundIndex, view.round.myPick));
   });
 
-  // The publish has been withheld past the claim window: settle the round as
-  // agreed on my pick instead of waiting forever.
+  // The publish/secret has been withheld past the claim window: claim the
+  // round — only the claimer scores it — instead of waiting forever.
   const claim = () => act(async () => {
     if (!view.round.myPick) return;
     await sendOrThrow(claimForfeit(view.roundIndex, view.round.myPick));
@@ -264,21 +272,25 @@
     <p class="sub">Both picks are in. {iAmFirst ? 'You are the one who opens it this round.' : 'They open theirs first this round.'}</p>
     <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-publish" onclick={publish}>Show my pick</button>
   {:else if view.phase === 'resolved'}
-    <p class="outcome" data-testid="trade-room-outcome">{view.round.outcome === 'agreed' ? `settled on ${textFor(view.round.agreedPick ?? view.round.myPick ?? '')}` : 'you chose different things — nothing scored'}</p>
+    <p class="outcome" data-testid="trade-room-outcome">{view.round.outcome === 'agreed' ? `settled on ${textFor(view.round.agreedPick ?? view.round.myPick ?? '')}` : view.round.outcome === 'forfeit' ? (view.round.forfeitedBy === seat ? 'you claimed that round' : 'they claimed that round') : 'you chose different things — nothing scored'}</p>
     <p class="sub" data-testid="trade-room-picks">
       you chose {view.round.myPick ? textFor(view.round.myPick) : '—'} · they chose {view.round.theirPick ? textFor(view.round.theirPick) : 'never opened theirs'}
     </p>
-    {#if view.round.outcome === 'agreed' && view.round.myValue}
+    {#if view.round.myValue}
       <p class="worth" data-testid="trade-room-worth">that was worth {view.round.myValue} to you</p>
     {/if}
-    <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-next" onclick={next}>
-      {view.roundIndex + 1 < ROUNDS ? 'Next round' : 'Finish the run'}
-    </button>
+    {#if view.iTurned}
+      <p class="sub" data-testid="trade-room-turned-waiting">waiting for them to see the result too</p>
+    {:else}
+      <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-next" onclick={next}>
+        {view.roundIndex + 1 < ROUNDS ? 'Next round' : 'Finish the run'}
+      </button>
+    {/if}
   {:else if view.phase === 'end'}
     <div class="panel" data-testid="trade-room-end">
       <p class="outcome" data-testid="trade-room-end-outcome">{tradeOutcome(view) === 'won' ? 'You did it' : 'Not this time'}</p>
       <p class="line" data-testid="trade-room-end-goal-line">{tradeGoalLine(view)}</p>
-      <p class="tally" data-testid="trade-room-end-tally">{tradeTally(view).agreed} agreed · {tradeTally(view).expired} ran out · {tradeTally(view).free} not yet played</p>
+      <p class="tally" data-testid="trade-room-end-tally">{tradeTally(view).agreed} agreed · {tradeTally(view).expired} ran out · {tradeTally(view).forfeited} claimed · {tradeTally(view).free} not yet played</p>
       <p class="score mg-score" data-testid="trade-room-end-score">your total {view.mineTotal}</p>
       <p class="sub" data-testid="trade-room-end-their-total">their total is their own secret — it never crossed the wire</p>
       <div class="actions">
@@ -288,7 +300,7 @@
   {:else}
     <p class="sub" data-testid="trade-room-waiting">waiting on them</p>
     {#if view.canClaimForfeit}
-      <p class="sub">They have not opened their pick in over a day. Claim the round as agreed on yours?</p>
+      <p class="sub">They have not opened their pick in over a day. Claim the round — only you score it?</p>
       <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="trade-room-claim" onclick={claim}>Claim the round</button>
     {/if}
     <button class="ghost mg-room-ghost" type="button" disabled={busy} data-testid="trade-room-refresh" onclick={() => void refresh()}>Check again</button>
@@ -305,6 +317,16 @@
       {/each}
     </ol>
     <p class="score mg-score" data-testid="trade-room-score">your total {view.mineTotal}</p>
+  {/if}
+
+
+  {#if !view.done}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="trade-room-error">{error}</p>{/if}

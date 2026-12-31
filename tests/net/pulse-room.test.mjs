@@ -3,7 +3,7 @@
  * Uses check(name, cond) style with pass/fail counters.
  * Events are RoomEvent-like {seq, seat, type:'move', payload, at}.
  */
-import { clickAtFor, beatDeadlineFor, projectPulse, pushSend, validatePulseEvent, MAX_BEATS, PULSE_RESOLVE_GRACE_MS } from '../../src/lib/net/games/pulse-room.ts';
+import { clickAtFor, beatDeadlineFor, projectPulse, pushSend, validatePulseEvent, MAX_BEATS, PULSE_RESOLVE_GRACE_MS, PULSE_LEAD_IN_MS } from '../../src/lib/net/games/pulse-room.ts';
 import { BEAT_TOLERANCE_MS, PAIR_TOLERANCE_MS, PUSH_INTERVAL_MULT, PUSH_SLIP_COST, PUSH_STREAK_GAIN } from '../../src/lib/minigames/pulse.ts';
 import { beginPulse, initPulse, tap as rTap, tick as rTick, push as rPush, beatMs, actForBeat } from '../../src/lib/minigames/pulse.ts';
 import { probeOffset } from '../../src/lib/net/beat.ts';
@@ -28,11 +28,11 @@ async function makeClient() {
 // ---- Test 1: clickAtFor / beatDeadlineFor ----
 {
   const origin = 1000;
-  check('clickAtFor origin 1000 beat 0', clickAtFor(origin, 0) === 1750, clickAtFor(origin, 0));
+  check('clickAtFor origin 1000 beat 0 includes lead-in (fix300 #91)', clickAtFor(origin, 0) === 1000 + PULSE_LEAD_IN_MS + 750, clickAtFor(origin, 0));
   check('clickAtFor origin 1000 beat 8 is reasonable', clickAtFor(origin, 8) > 5000, clickAtFor(origin, 8));
   check('clickAtFor origin 1000 beat 16 is reasonable', clickAtFor(origin, 16) > 10000, clickAtFor(origin, 16));
   const deadline0 = beatDeadlineFor(origin, 0);
-  check('beatDeadlineFor origin 1000 beat 0 includes tolerance+grace', deadline0 === 1750 + BEAT_TOLERANCE_MS + 300, deadline0);
+  check('beatDeadlineFor origin 1000 beat 0 includes tolerance+grace', deadline0 === clickAtFor(origin, 0) + BEAT_TOLERANCE_MS + 300, deadline0);
 }
 
 // ---- Test 2: Empty log ----
@@ -46,14 +46,14 @@ async function makeClient() {
 
 // ---- Test 3: Start event at store at 1000 ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const events = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
   const now = origin;
   const view = projectPulse(events, 'a', now);
   check('start at now=1000: phase is run', view.phase === 'run', view.phase);
   check('start at now=1000: beat 0', view.beat === 0, view.beat);
   check('start at now=1000: needStart false', view.needStart === false, view.needStart);
-  check('start at now=1000: origin 1000', view.origin === 1000, view.origin);
+  check('start: origin is start stamp', view.origin === origin, view.origin);
   check('start at now=1000: clickAt 1750', view.clickAt === 1750, view.clickAt);
   const expectedBeatLeftMs = 2140 - now;
   check('start at now=1000: beatLeftMs ~1140', Math.abs(view.beatLeftMs - expectedBeatLeftMs) < 5, view.beatLeftMs, expectedBeatLeftMs);
@@ -63,7 +63,7 @@ async function makeClient() {
 
 // ---- Test 4: Together ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const events = [
     { seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin },
     { seq: 2, seat: 'a', type: 'move', payload: { beat: 0, kind: 'tap', tappedAt: 1750 }, at: 1800 },
@@ -82,7 +82,7 @@ async function makeClient() {
 
 // ---- Test 5: Slip and Skipped ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const events = [
     { seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin },
     { seq: 2, seat: 'a', type: 'move', payload: { beat: 0, kind: 'tap', tappedAt: 1750 }, at: 1800 },
@@ -104,7 +104,7 @@ async function makeClient() {
 
 // ---- Test 6: Off-beat/late-but-present tap ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const events = [
     { seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin },
     { seq: 2, seat: 'a', type: 'move', payload: { beat: 0, kind: 'tap', tappedAt: 1850 }, at: 1800 },
@@ -121,7 +121,7 @@ async function makeClient() {
 
 // ---- Test 7: Abandon ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const click1 = clickAtFor(origin, 1);
   const events = [
     { seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin },
@@ -140,7 +140,7 @@ async function makeClient() {
 
 // ---- Test 8: One miss then present ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const click1 = clickAtFor(origin, 1);
   const events = [
     { seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin },
@@ -157,7 +157,7 @@ async function makeClient() {
 
 // ---- Test 9: Act change ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const click8 = clickAtFor(origin, 8);
   check('act change: clickAt at beat 8 is a number', typeof click8 === 'number', click8);
   check('act change: clickAt at beat 8 matches schedule', click8 > 0, click8);
@@ -165,7 +165,7 @@ async function makeClient() {
 
 // ---- Test 10: MAX_BEATS ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const events = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
   const now = beatDeadlineFor(origin, 47) + 1;
   const view = projectPulse(events, 'a', now);
@@ -247,7 +247,7 @@ async function makeClient() {
 
 // ---- Test 12: the push protocol (double-or-nothing on a beat) ----
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const T = BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS; // the judgment window after a click
   const base0 = beatMs(actForBeat(0).bpm); // 750
 
@@ -425,7 +425,7 @@ async function makeClient() {
 
 // ---- #57/#58: armed push survives a pending slip; duplicate pushes refused ------------
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const T = BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
   const base0 = beatMs(actForBeat(0).bpm);
   const ev = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
@@ -461,7 +461,7 @@ async function makeClient() {
 
 // ---- fix200 #34/#33: pushed act-3 click lands before the previous beat resolves --------
 {
-  const origin = 1000;
+  const origin = 1000 - PULSE_LEAD_IN_MS; // beat 0 click at 1750
   const ev = [{ seq: 1, seat: 'a', type: 'move', payload: { kind: 'start' }, at: origin }];
   let seq = 2;
   const skip = new Set([2, 5, 8, 11]);

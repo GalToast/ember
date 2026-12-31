@@ -155,6 +155,8 @@ const sends = (seat, list) => list.map((s) => ev(seat, s.type, s.payload));
   const room = t.get(code);
   check('store: rejected events never entered the log', room.log.length === 1, room.log.length);
   check('validate: mid-game reset refused for either seat (fix300 #96)', !validateGameEvent(room, 'b', 'reset', {}, Date.now()).ok && !validateGameEvent(room, 'a', 'reset', {}, Date.now()).ok);
+  const proposed = { ...room, log: [...room.log, { seq: room.log.length, seat: 'a', type: 'move', payload: { kind: 'reset-propose' }, at: Date.now() }] };
+  check('validate: reset legal after partner proposal', validateGameEvent(proposed, 'b', 'reset', {}, Date.now()).ok);
   check('validate: unknown games keep generic rules', validateGameEvent({ ...room, game: 'unknown' }, 'a', 'state', {}, Date.now()).ok);
 }
 

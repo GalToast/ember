@@ -5,7 +5,7 @@
   // partner gets a ping. Both seats replay the same log through the same engine.
   import { onDestroy } from 'svelte';
   import {
-    acceptedRoomLog, appendMove,
+    acceptedRoomLog, appendMove, shouldAcceptServerLog,
     replayAsync,
     pendingTurn,
     parseLog,
@@ -18,6 +18,7 @@
   import { bumpTowerEvent } from '../../lib/instrument/session-counters';
   import type { TowerRoomEvent } from '../../lib/minigames/tower-room';
   import type { RoomClient } from '../../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../../lib/net/games/payoff-claim';
   import sparkDeck from '../../../content/decks/spark.json';
 
   let {
@@ -58,6 +59,7 @@
   let holding = $state(false);
   let tremble = $state(0);
   let notice = $state('');
+  let hydrated = false; // first client refresh trusts server over local blob (#84)
   let holdInt: ReturnType<typeof setInterval> | null = null;
   let holdStart = 0;
   let peakTremble = 0;
@@ -82,6 +84,11 @@
   const selected = $derived(tower.layers.flat().find((b) => b.id === selectedId) ?? null);
   const selectedFace = $derived(selected ? faceForId(selected.id) : null);
   const canAct = $derived(tower.phase !== 'summit' && tower.phase !== 'exhausted' && myTurn && !holding);
+  // Steady/cool/pause are either-seat verbs in the protocol (the partner
+  // steadies — that asymmetry is the game); gating them on myTurn made
+  // them UI-dead for the non-turn seat while a crafted client could send
+  // them (fix300 #90). Pulls stay turn-gated via canAct.
+  const canVerb = $derived(tower.phase === 'build' && !holding && log.length > 0);
   const lastMove = $derived(log[log.length - 1]);
   const canAdmit = $derived(lastMove?.by === seat && lastMove.ev.type === 'pull');
 
@@ -137,10 +144,14 @@
       }
       notice = client.lastError ?? '';
       const moves: AsyncLog = acceptedRoomLog(client.events);
-      // A stale in-flight refresh (its pull was served before send() landed the
-      // event) must never shrink the log: the log only grows by moves, and the
-      // one legitimate rollback (send refusal) passes force=true.
-      if (!force && moves.length < log.length) return;
+      // A stale in-flight refresh (its pull was served before send() landed
+      // the event) returns a strict prefix and must not shrink the log.
+      // Any other shorter server log is a different history — reset, a
+      // reused room code, a stale localStorage tower — and wins, or the
+      // stale tower never reconciles (fix300 #84). First refresh in
+      // client mode always trusts the server over the local blob.
+      if (!force && hydrated && !shouldAcceptServerLog(log, moves)) return;
+      hydrated = true;
       log = moves;
       return;
     }
@@ -248,10 +259,10 @@
             <button
               type="button"
               class="block {heatClass(block.heat)}"
-              class:legal={legal.has(block.id) && canAct}
+              class:legal={legal.has(block.id) && (canAct || canVerb)}
               class:selected={selectedId === block.id}
               class:held={holding && selectedId === block.id}
-              disabled={!canAct}
+              disabled={!canAct && !canVerb}
               aria-pressed={selectedId === block.id}
               aria-label={`Block heat ${block.heat}${legal.has(block.id) ? ', pullable' : ''}`}
               onclick={() => (selectedId = selectedId === block.id ? null : block.id)}
@@ -319,16 +330,16 @@
       </button>
       <button
         type="button"
-        disabled={!selected || !canAct || tower.tokens[seat] <= 0}
+        disabled={!selected || !canVerb || tower.tokens[seat] <= 0}
         onclick={() => selectedId && void act({ type: 'cool', blockId: selectedId, by: seat })}
       >
         Cool it down ({tower.tokens[seat]} left)
       </button>
-      <button type="button" disabled={!canAct || tower.tokens[seat] <= 0} onclick={() => void act({ type: 'steady', by: seat })}>
+      <button type="button" disabled={!canVerb || tower.tokens[seat] <= 0} onclick={() => void act({ type: 'steady', by: seat })}>
         Steady ({tower.tokens[seat]} left)
       </button>
       {#if tower.phase === 'build'}
-        <button type="button" class="ghost" disabled={!canAct} onclick={() => void act({ type: 'pause' })}>Pause &amp; check in</button>
+        <button type="button" class="ghost" disabled={!canVerb} onclick={() => void act({ type: 'pause' })}>Pause &amp; check in</button>
       {/if}
       {#if tower.phase === 'repair' || tower.phase === 'fallen'}
         <button type="button" onclick={() => void act({ type: 'resume' })}>Back to the tower</button>
@@ -351,6 +362,14 @@
     </div>
   {/if}
 
+  {#if client && log.length && !isDone}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="notice" data-testid="reset-proposed">They want to restart this tower.</p>
+      <button type="button" class="ghost" data-testid="reset-consent" onclick={async () => { const r = await client.send('reset', {}); if (!r.ok) notice = r.reason ?? 'reset refused'; await refresh(true); }}>Restart together</button>
+    {:else}
+      <button type="button" class="ghost" data-testid="reset-propose" onclick={async () => { const snd = resetProposeSend(); const r = await client.send(snd.type, snd.payload); if (!r.ok) notice = r.reason ?? 'proposal refused'; await refresh(); }}>Propose restart</button>
+    {/if}
+  {/if}
   {#if notice}<p class="notice" role="status">{notice}</p>{/if}
   <p class="hint">
     {client

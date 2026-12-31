@@ -5,9 +5,10 @@
    * Renders a pure projection of the shared room log. The store's start stamp fixes the click schedule, so both
    * phones count the same beats and resolve them at the same deadline.
    */
-  import { projectPulse, startSend, tapSend, pushSend, type PulseRoomView } from '../lib/net/games/pulse-room';
+  import { projectPulse, startSend, readySend, tapSend, pushSend, type PulseRoomView } from '../lib/net/games/pulse-room';
   import { GOAL_STREAK, MAX_SLIPS, PUSH_INTERVAL_MULT, PUSH_SLIP_COST, PUSH_STREAK_GAIN } from '../lib/minigames/pulse';
   import { RoomClient } from '../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import type { Seat } from '../lib/net/room';
   import { syncPartnerLastAt } from '../lib/net/session';
   import { tick as tickSound } from '../lib/audio.svelte';
@@ -26,6 +27,7 @@
   // The click schedule starts at the start event, so starting solo burns the
   // whole run before the code can even be shared (Cascade gates the same way).
   let partnerHere = $state(false);
+  let hydrated = $state(false); // first pull done: intro view is real, not initial
 
   const recompute = () => {
     nowMs = client.storeNow();
@@ -43,6 +45,7 @@
     }
     error = client.lastError ?? '';
     await syncPartnerLastAt(code, seat, fresh);
+    hydrated = true;
     recompute();
   };
 
@@ -51,15 +54,17 @@
     if (!res.ok) throw new Error(res.reason);
   };
 
-  const act = async (fn: () => Promise<unknown>) => {
-    if (busy) return;
+  const act = async (fn: () => Promise<unknown>): Promise<boolean> => {
+    if (busy) return false;
     busy = true;
     error = '';
     try {
       await fn();
       await refresh();
+      return true;
     } catch (e) {
       error = String((e as Error).message ?? e);
+      return false;
     } finally {
       busy = false;
     }
@@ -67,10 +72,20 @@
 
   const start = () =>
     act(async () => {
-      if (!client.bothSeated) return; // never burn the run solo
+      if (!client.bothSeated || !view.bothReady) return; // never burn the run against an absent partner (#91)
       const send = startSend();
       await sendOrThrow(send);
     });
+
+  // Presence handshake: announce I'm in the room screen once per run
+  // segment; the start stays locked until both phones have (#91).
+  let readySentFor = $state(-2);
+  $effect(() => {
+    const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
+    if (!hydrated || view.phase !== 'intro' || view.ready[seat] || readySentFor === resetSeq || busy) return;
+    readySentFor = resetSeq;
+    void act(async () => { await sendOrThrow(readySend()); }).then((ok) => { if (!ok) readySentFor = -2; });
+  });
 
   // Again is a fresh run on the SAME room code (reset marker), not an exit:
   // exiting left a dead room neither phone could restart.
@@ -194,10 +209,10 @@
 
   {#if view.phase === 'intro'}
     <p class="hint mg-hint-center">Tap together on each click. {GOAL_STREAK} togethers in a row wins; {MAX_SLIPS} slips ends it.</p>
-    {#if partnerHere}
+    {#if partnerHere && view.bothReady}
       <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="pulse-room-start" onclick={start}>Start the pulse</button>
     {:else}
-      <p class="waiting" data-testid="pulse-room-waiting-partner">waiting for them to join — share the code {code}. The pulse starts once you are both here.</p>
+      <p class="waiting" data-testid="pulse-room-waiting-partner">{partnerHere ? 'waiting for them to open the room — the pulse starts once you are both here.' : `waiting for them to join — share the code ${code}. The pulse starts once you are both here.`}</p>
       <button class="primary mg-primary-ink" type="button" disabled data-testid="pulse-room-start">Start the pulse</button>
     {/if}
   {:else if view.phase === 'run'}
@@ -223,6 +238,16 @@
     {/if}
     <p class="result" data-testid="pulse-room-result">{view.line}</p>
     <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="pulse-room-again" onclick={again}>Again</button>
+  {/if}
+
+
+  {#if view.phase === 'run'}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}

@@ -112,15 +112,17 @@ const post = (base, path, body, token) => fetch(`${base}${path}`, {
   const ms = Date.now() - t0;
   check('#96 tower candidate validation bounded on 20k history', ok === true && ms < 500, { ok, ms, n: events.length });
 
-  // acceptedRoomLog is O(n): 20k pause/resume in one segment caps at 160.
+  // acceptedRoomLog is O(n) over 20k events. Pause/resume cycling no
+  // longer fills the segment (fix300 #14): only init+pause+resume accept,
+  // every later pause (no real move since resume) is refused.
   const spam = [{ seq: 0, seat: 'a', type: 'move', payload: { tower: { by: 'a', ev: { type: 'init', seed: 7 } } }, at: 0 }];
   for (let i = 1; i < 20000; i++) {
     spam.push({ seq: i, seat: 'a', type: 'move', payload: { tower: { by: 'a', ev: { type: i % 2 ? 'pause' : 'resume' } } }, at: i });
   }
   const t1 = Date.now();
   const accepted = acceptedRoomLog(spam);
-  check('#96 acceptedRoomLog incremental (20k events, segment cap)',
-    accepted.length === 160 && Date.now() - t1 < 2000, { len: accepted.length, ms: Date.now() - t1 });
+  check('#96/#14 acceptedRoomLog incremental (20k events, pause-cycle refused)',
+    accepted.length === 3 && Date.now() - t1 < 2000, { len: accepted.length, ms: Date.now() - t1 });
   // Bounded replayAsync agrees with naive full replay on a redealt log.
   const log = acceptedRoomLog(events.slice(0, 30));
   check('#96 bounded replayAsync matches full replay',

@@ -19,6 +19,7 @@
   } from '../lib/net/games/hot-cold-room';
   import { DIFFICULTIES, MAX_TAPS, ROUNDS, radiusFor, rewardFor, type Difficulty, type Point } from '../lib/minigames/hot-cold';
   import { RoomClient } from '../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import { syncRoomTurn } from '../lib/net/session';
   import type { Seat } from '../lib/net/room';
   import EmberThread from './EmberThread.svelte';
@@ -69,15 +70,17 @@
     if (!res.ok) throw new Error(res.reason);
   };
 
-  const act = async (fn: () => Promise<unknown>) => {
-    if (busy) return;
+  const act = async (fn: () => Promise<unknown>): Promise<boolean> => {
+    if (busy) return false;
     busy = true;
     error = '';
     try {
       await fn();
       await refresh();
+      return true;
     } catch (e) {
       error = String((e as Error).message ?? e);
+      return false;
     } finally {
       busy = false;
     }
@@ -122,7 +125,13 @@
       // (an identical marker is accepted idempotently) — a fresh rung choice
       // would bounce off the landed marker and the spot would never send.
       const landedRung = view.round.difficulty ?? rung;
-      for (const send of setSpot(view.roundIndex, landedRung, draft)) await sendOrThrow(send);
+      const [marker, secret] = setSpot(view.roundIndex, landedRung, draft);
+      // Attempt the secret even if the identical marker is refused
+      // (retry budget spent), or the round bricks marker-only (#81).
+      let markerError: unknown = null;
+      try { await sendOrThrow(marker); } catch (e) { markerError = e; }
+      await sendOrThrow(secret);
+      void markerError;
       draft = null;
     });
 
@@ -156,6 +165,18 @@
       const send = endRound(view.roundIndex, spot);
       await sendOrThrow(send);
     });
+
+  // A forfeited round's spot can still be published late (#95).
+  let lateRevealSent = $state<Record<number, boolean>>({});
+  $effect(() => {
+    const owed = view.rounds.find((r) => r.forfeited && !r.revealed && r.hider === seat && r.point);
+    if (!owed?.point || lateRevealSent[owed.index] || busy) return;
+    lateRevealSent = { ...lateRevealSent, [owed.index]: true };
+    const point = owed.point;
+    void act(async () => { await sendOrThrow(endRound(owed.index, point)); }).then((ok) => {
+      if (!ok) setTimeout(() => { lateRevealSent = { ...lateRevealSent, [owed.index]: false }; }, 3000);
+    });
+  });
 
   const iAmHider = $derived(view.round.hider === seat);
   const lastBand = $derived(view.round.guesses[view.round.guesses.length - 1]?.band);
@@ -252,6 +273,16 @@
       {/each}
     </ol>
     <p class="score mg-score" data-testid="hot-cold-room-score">you {view.score[seat]} · them {view.score[seat === 'a' ? 'b' : 'a']}</p>
+  {/if}
+
+
+  {#if !view.done}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}<p class="err" role="alert" data-testid="hot-cold-room-error">{error}</p>{/if}

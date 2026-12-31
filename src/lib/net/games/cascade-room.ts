@@ -51,6 +51,13 @@ export function openSend(round: number): CascadeSend {
   return { type: 'move', payload: { round, kind: 'open' } };
 }
 
+/** Presence handshake (fix300 #91): round 0 opens only after both seats
+ * announced themselves in the room screen — bothSeated alone let the
+ * auto-open burn rounds against a seated-but-absent partner. */
+export function readySend(): CascadeSend {
+  return { type: 'move', payload: { kind: 'ready' } };
+}
+
 /**
  * A tap is a SECRET, not a public move: as a move, the partner's choice sat in
  * both logs before the other seat tapped (UI-only concealment). The choice is
@@ -104,10 +111,17 @@ export interface CascadeRoomView {
   divergences: string[];
   needOpen: boolean;
   line: string;
+  ready: { a: boolean; b: boolean };
+  bothReady: boolean;
 }
 
 const TAP_EARLY_MS = 120;
 const ARRIVAL_GRACE_MS = 500;
+/** A tappedAt claim may sit at most this far behind store arrival
+ * (fix300 #83: 750ms let a tap arriving 400ms after the deadline claim
+ * it tapped exactly on it — 400ms of extra thinking). */
+export const TAP_CLAIM_BACK_MS = 250;
+export const TAP_CLAIM_FWD_MS = 100;
 
 const objectPayload = (p: unknown): Record<string, unknown> | null =>
   p && typeof p === 'object' ? (p as Record<string, unknown>) : null;
@@ -151,7 +165,7 @@ function openFor(events: TimedEvent[], round: number): TimedEvent | null {
   for (const e of events) {
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const p = objectPayload(e.payload);
-    if (!p || p.kind !== 'open' || p.round !== round || !Number.isFinite(e.at)) continue;
+    if (!p || p.kind !== 'open' || p.round !== round || Object.keys(p).length !== 2 || !Number.isFinite(e.at)) continue;
     return e; // first open by seq wins; taps cannot start a round
   }
   return null;
@@ -171,6 +185,8 @@ function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number,
     }
     const p = objectPayload(e.payload);
     if (!p || p.kind !== 'tap' || p.round !== round) continue;
+    // Exact shapes (fix300 #86): junk fields never enter via projection.
+    if (Object.keys(p).length !== (e.type === 'reveal' ? 5 : 4)) continue;
     if (p.choice !== 0 && p.choice !== 1) continue;
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
     if (tappedAt === null) continue;
@@ -179,7 +195,7 @@ function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number,
       // A reveal publishes the earlier commitment; it must match it exactly.
       if (!commit || commit.revealed) continue;
       if (commit.choice !== null && (commit.choice !== p.choice || commit.tappedAt !== tappedAt)) continue;
-      if (commit.choice === null && (tappedAt < commit.at - 750 || tappedAt > commit.at + 300)) continue;
+      if (commit.choice === null && (tappedAt < commit.at - TAP_CLAIM_BACK_MS || tappedAt > commit.at + TAP_CLAIM_FWD_MS)) continue;
       commit = { choice: p.choice, tappedAt, at: commit.at, revealed: true, revealAt: e.at };
       continue;
     }
@@ -187,7 +203,7 @@ function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number,
     if (commit) continue; // first valid commitment wins
     if (!Number.isFinite(e.at) || e.at > deadline + ARRIVAL_GRACE_MS) continue;
     // Bounded claim: tappedAt must sit near its store arrival, not be backdated into the window.
-    if (tappedAt < e.at - 750 || tappedAt > e.at + 300) continue;
+    if (tappedAt < e.at - TAP_CLAIM_BACK_MS || tappedAt > e.at + TAP_CLAIM_FWD_MS) continue;
     // Legacy public move taps are already published; secret taps are not,
     // even when this phone can read its own (or a post-reveal unredacted) copy.
     const revealed = e.type === 'move';
@@ -198,6 +214,16 @@ function tapFor(events: TimedEvent[], round: number, seat: Seat, origin: number,
 
 export function projectCascade(events: RoomEvent[], seat: Seat, now: number, seed: number): CascadeRoomView {
   const ordered = orderedEvents(events);
+  // Again re-deals (fix300 #20): offset the deal seed by the reset count,
+  // like Trade/Signal/BlindDraw — the same code dealt the identical deck.
+  if (seed) seed += events.filter((e) => e.type === 'reset').length * 104729;
+  const ready = { a: false, b: false };
+  for (const e of ordered) {
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
+    const p = objectPayload(e.payload);
+    if (p?.kind === 'open') break;
+    if (p?.kind === 'ready' && Object.keys(p).length === 1) ready[e.seat] = true;
+  }
 
   let chain = 0;
   let thread = START_THREAD;
@@ -371,6 +397,8 @@ export function projectCascade(events: RoomEvent[], seat: Seat, now: number, see
     divergences,
     needOpen,
     line: resultLine({ best } as CascadeState, []),
+    ready,
+    bothReady: ready.a && ready.b,
   };
 }
 
@@ -402,10 +430,16 @@ export function revealDue(events: RoomEvent[], seat: Seat, now: number, seed: nu
 export function validateCascadeEvent(events: RoomEvent[], candidate: RoomEvent, seed: number): boolean {
   if (candidate.seat !== 'a' && candidate.seat !== 'b') return false;
   const p = objectPayload(candidate.payload);
-  if (!p || typeof p.round !== 'number' || !Number.isInteger(p.round) || p.round < 0) return false;
+  if (!p) return false;
   const view = projectCascade(events, candidate.seat, candidate.at, seed);
+  if (p.kind === 'ready') {
+    return candidate.type === 'move' && Object.keys(p).length === 1 &&
+      view.phase === 'open' && view.round === 0 && !view.ready[candidate.seat];
+  }
+  if (typeof p.round !== 'number' || !Number.isInteger(p.round) || p.round < 0) return false;
   if (p.kind === 'open') {
-    return candidate.type === 'move' && view.phase === 'open' && view.needOpen && view.round === p.round;
+    return candidate.type === 'move' && Object.keys(p).length === 2 && view.phase === 'open' && view.needOpen &&
+      view.round === p.round && (p.round > 0 || view.bothReady);
   }
   if (p.kind !== 'tap' || view.phase !== 'run' || view.round !== p.round) return false;
   if (view.origin === null || view.deadline === null) return false;

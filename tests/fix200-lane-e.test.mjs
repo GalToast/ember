@@ -129,7 +129,9 @@ const ok = (name, cond, detail = '') => { if (cond) { pass++; console.log('ok   
     const r = appendMove(spam, 'a', { type: i % 2 ? 'resume' : 'pause' });
     if (!r.ok) refused = r; else spam = r.log;
   }
-  ok('#56 pause/resume spam hits the segment cap', refused?.reason === 'log-full' && spam.length <= MAX_SEGMENT_MOVES + 1, `${refused?.reason} len=${spam.length}`);
+  // fix300 #14 supersedes the cap path: a pause right after resume (no real
+  // move between) is refused as no-op, so cycling never fills the segment.
+  ok('#56/#14 pause/resume spam refused before the segment cap', refused?.reason === 'no-op' && spam.length === 3 && spam.length <= MAX_SEGMENT_MOVES + 1, `${refused?.reason} len=${spam.length}`);
 }
 
 // ---- #50 + #51 Signal pricing / run counts ----

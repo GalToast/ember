@@ -25,10 +25,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let room = join(join(createRoom('VAL1', 'signal'), 'a', 'alice').room, 'b', 'bob').room;
   check('#19 reset on empty log is a no-op success', validateGameEvent(room, 'a', 'reset', {}, 0).noop === true);
   room = { ...room, log: [{ seq: 0, seat: 'a', type: 'move', payload: {}, at: 0 }] };
-  // fix300 #96: a unilateral mid-game reset is refused (Again is end-of-run only).
+  // fix300 #96: a unilateral mid-game reset is refused; restart needs both
+  // seats — partner proposal first, then this reset is the consent.
+  const refused = validateGameEvent(room, 'b', 'reset', { junk: 'x'.repeat(1000) }, 0);
+  check('#96 mid-game unilateral reset refused', !refused.ok, refused);
+  room = { ...room, log: [...room.log,
+    { seq: 1, seat: 'a', type: 'move', payload: { kind: 'reset-propose' }, at: 0 }] };
   const live = validateGameEvent(room, 'b', 'reset', { junk: 'x'.repeat(1000) }, 0);
-  check('#96 mid-game reset refused', !live.ok, live);
-  room = { ...room, log: [...room.log, { seq: 1, seat: 'b', type: 'reset', payload: {}, at: 1 }] };
+  check('#19/#96 reset after partner proposal appends, payload normalized', live.ok && !live.noop && JSON.stringify(live.payload) === '{}', live);
+  room = { ...room, log: [...room.log, { seq: 2, seat: 'b', type: 'reset', payload: {}, at: 1 }] };
   check('#19 second consecutive reset coalesces', validateGameEvent(room, 'a', 'reset', {}, 0).noop === true);
   check('#22 unknown game accepts no moves',
     !validateGameEvent({ ...room, game: 'unknown-x' }, 'a', 'move', {}, 0).ok);

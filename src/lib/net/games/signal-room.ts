@@ -108,6 +108,9 @@ export interface SignalView {
   done: boolean;
   /** the reveal is withheld past the claim window and this seat may claim the forfeit */
   canClaimForfeit: boolean;
+  /** a forfeited round whose target this seat (the psychic) can still
+   * publish late, so the guesser eventually sees the payoff (fix300 #95) */
+  lateRevealOwed: { round: number; target: Readings } | null;
 }
 
 interface RoundState {
@@ -130,6 +133,9 @@ interface RoundState {
   lastGivenAt?: number;
   /** store stamp of the last accepted secret (identical-retry spacing) */
   lastSecretAt?: number;
+  /** identical retries accepted per slot (bounded: fix300 #19) */
+  givenRetries: number;
+  secretRetries: number;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
@@ -150,6 +156,13 @@ const MAX_GIVES = 4;
  * round bricked permanently. A minimum spacing bounds log growth the
  * same way without ever closing the recovery path for good. */
 export const IDENTICAL_RETRY_MIN_MS = 1000;
+/** Identical retries are also COUNT-capped (fix300 #19): spacing alone
+ * let a crafted client append one retry a second for ~3h until the
+ * room log filled and the room died. The cap cannot brick recovery —
+ * the surface sends the secret even when the identical given is
+ * refused, and an identical secret retry means the secret already
+ * landed. */
+export const MAX_IDENTICAL_RETRIES = 8;
 const retrySpaced = (lastAt: number | undefined, at: number) =>
   typeof lastAt === 'number' && Number.isFinite(lastAt) && Number.isFinite(at) && at - lastAt >= IDENTICAL_RETRY_MIN_MS;
 const validGiven = (round: number, v: unknown): v is Partial<Record<Dial, number>> => {
@@ -196,11 +209,32 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
   let current = 0;
   const at = (r: number): RoundState => {
     let s = rounds.get(r);
-    if (!s) { s = { givenCount: 0 }; rounds.set(r, s); }
+    if (!s) { s = { givenCount: 0, givenRetries: 0, secretRetries: 0 }; rounds.set(r, s); }
     return s;
   };
 
   for (const e of ordered) {
+    // Late reveal for a forfeited round (fix300 #95): the claim settled
+    // the score, but the payoff — seeing the target — must still be
+    // publishable. Bound to the secret exactly like a live reveal;
+    // scoring stays at the forfeit terms.
+    if (e.type === 'reveal' && isRecord(e.payload) && typeof e.payload.round === 'number' && e.payload.round < current) {
+      const r = e.payload.round;
+      const acc = rounds.get(r);
+      const target = e.payload.target;
+      if (
+        acc?.forfeited && !acc.revealed && e.seat === psychicSeat(r) && e.payload.seat === e.seat &&
+        exactKeys(e.payload, ['seat', 'round', 'target']) && validReadings(target) &&
+        hintsForRound(r).every((d) => target[d] === acc.given?.[d]) &&
+        (!acc.secretTarget || sameReadings(target, acc.secretTarget))
+      ) {
+        acc.target = target;
+        acc.revealed = true;
+        revealed.add(r);
+        accepted.add(e.seq);
+      }
+      continue;
+    }
     if (current >= ROUNDS) break;
     const psychic = psychicSeat(current);
     const guesser: Seat = psychic === 'a' ? 'b' : 'a';
@@ -223,8 +257,10 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
       const given = payload.given;
       const identical = Boolean(state.given) && hintsForRound(current).every((d) => given[d] === state.given?.[d]);
       if (identical) {
-        // The ack-lost retry shape: spaced, not count-capped (see above).
+        // The ack-lost retry shape: spaced AND count-capped (see above).
         if (!retrySpaced(state.lastGivenAt, e.at)) continue;
+        if (state.givenRetries >= MAX_IDENTICAL_RETRIES) continue;
+        state.givenRetries += 1;
       } else {
         // A superseding give: only before the secret exists (frozen after),
         // and bounded so the told dials cannot churn forever.
@@ -242,6 +278,8 @@ function reduceSignal(events: RoomEvent[], viewer: Seat | null): { rounds: Map<n
       if (state.secretSeen) {
         if (!state.secretTarget || !sameReadings(target, state.secretTarget)) continue;
         if (!retrySpaced(state.lastSecretAt, e.at)) continue;
+        if (state.secretRetries >= MAX_IDENTICAL_RETRIES) continue;
+        state.secretRetries += 1;
         state.lastSecretAt = e.at;
         accepted.add(e.seq);
         continue;
@@ -316,7 +354,10 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
       }
     }
     if (s.revealed && s.target) prevTarget = s.target;
-    else if (s.forfeited) prevTarget = null; // target never published; no meaning to repeat
+    // A forfeit does NOT clear the repeat cap (fix300 #89): clearing it
+    // let the pre-forfeit target repeat two rounds later at full marks,
+    // so withholding laundered the anti-convention cap. The last
+    // REVEALED meaning stays the comparison until another is revealed.
     filled.push({
       promptIndex: promptIndexFor(seed, r),
       psychic: psychicSeat(r),
@@ -396,6 +437,15 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
     canClaimForfeit: Boolean(
       !iAmPsychic && state.guess && !state.revealed && !state.forfeited && claimDue(state.guessAt, now),
     ),
+    lateRevealOwed: (() => {
+      for (const r of [...rounds.keys()].sort((a, b) => a - b)) {
+        const s = rounds.get(r)!;
+        if (s.forfeited && !s.revealed && psychicSeat(r) === seat && s.target) {
+          return { round: r, target: s.target };
+        }
+      }
+      return null;
+    })(),
   };
 }
 

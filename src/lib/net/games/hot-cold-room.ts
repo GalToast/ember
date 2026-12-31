@@ -138,13 +138,13 @@ interface Acc {
   /** store stamp of the latest guess (band due) and latest band (reveal due), for claim timing */
   lastGuessAt?: number;
   lastBandAt?: number;
-  /** identical marker/secret retries accepted so far (idempotent re-sends, capped) */
-  retries: number;
+  /** identical retries accepted so far, PER KIND (fix300 #81) */
+  retries: Record<string, number>;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
 const validPoint = (v: unknown): v is Point =>
-  isRecord(v) && typeof v.x === 'number' && typeof v.y === 'number' &&
+  isRecord(v) && Object.keys(v).length === 2 && typeof v.x === 'number' && typeof v.y === 'number' &&
   Number.isFinite(v.x) && Number.isFinite(v.y) && v.x >= 0 && v.x <= 1 && v.y >= 0 && v.y <= 1;
 const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 const BAND_WORDS = new Set(['found', 'hot', 'warm', 'cool', 'cold', 'freezing']);
@@ -154,6 +154,11 @@ const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
 /** Identical re-sends of the marker/secret pair are accepted (a dropped ack must not brick the
  * round), but only a bounded number — idempotency is a retry path, not a spam channel. */
 const MAX_RETRIES = 4;
+const retryOk = (acc: Acc, kind: string): boolean => {
+  if ((acc.retries[kind] ?? 0) >= MAX_RETRIES) return false;
+  acc.retries[kind] = (acc.retries[kind] ?? 0) + 1;
+  return true;
+};
 
 /**
  * First valid event per seat/phase slot wins. Only the earliest unfinished
@@ -182,7 +187,7 @@ function reduceHotCold(events: RoomEvent[], viewer: Seat | null): { rounds: Map<
   let current = 0;
   const accFor = (r: number): Acc => {
     let a = rounds.get(r);
-    if (!a) { a = { hider: hiderSeat(r), guesses: [], retries: 0 }; rounds.set(r, a); }
+    if (!a) { a = { hider: hiderSeat(r), guesses: [], retries: {} }; rounds.set(r, a); }
     return a;
   };
   const settled = (a: Acc) => Boolean(a.revealed || a.forfeited);
@@ -193,16 +198,20 @@ function reduceHotCold(events: RoomEvent[], viewer: Seat | null): { rounds: Map<
     );
 
   for (const e of ordered) {
-    // Idempotent duplicate reveal for an already-settled round (ack lost):
-    // identical point only, bounded like the other retries.
+    // Reveal for an already-settled round: an idempotent duplicate (ack
+    // lost, bounded) or the FIRST reveal after a forfeit claim — the
+    // score settled on the claim, but the spot payoff must still be
+    // publishable (fix300 #95). Bound to the secret either way.
     if (e.type === 'reveal' && isRecord(e.payload) && typeof e.payload.round === 'number' && e.payload.round < current) {
       const prev = rounds.get(e.payload.round);
       if (
-        prev?.revealed && e.seat === prev.hider && e.payload.seat === e.seat &&
+        prev && (prev.revealed || prev.forfeited) && e.seat === prev.hider && e.payload.seat === e.seat &&
         exactKeys(e.payload, ['seat', 'round', 'point']) && validPoint(e.payload.point) &&
-        prev.secretPoint && samePoint(e.payload.point, prev.secretPoint) && prev.retries < MAX_RETRIES
+        prev.secretPoint && samePoint(e.payload.point, prev.secretPoint) &&
+        (prev.revealed ? retryOk(prev, 'reveal') : true)
       ) {
-        prev.retries += 1;
+        prev.point = e.payload.point;
+        prev.revealed = true;
         accepted.add(e.seq);
       }
       continue;
@@ -230,8 +239,7 @@ function reduceHotCold(events: RoomEvent[], viewer: Seat | null): { rounds: Map<
       if (!DIFFICULTIES.some((d) => d.id === payload.difficulty)) continue;
       if (acc.difficulty) {
         // identical marker re-sent on retry: accept, change nothing
-        if (payload.difficulty !== acc.difficulty || acc.retries >= MAX_RETRIES) continue;
-        acc.retries += 1;
+        if (payload.difficulty !== acc.difficulty || !retryOk(acc, 'difficulty')) continue;
         accepted.add(e.seq);
         continue;
       }
@@ -240,8 +248,7 @@ function reduceHotCold(events: RoomEvent[], viewer: Seat | null): { rounds: Map<
     } else if (e.type === 'secret' && 'point' in payload) {
       if (e.seat !== hider || !acc.difficulty || !exactKeys(payload, ['round', 'point']) || !validPoint(payload.point)) continue;
       if (acc.secretSeen) {
-        if (!acc.secretPoint || !samePoint(payload.point, acc.secretPoint) || acc.retries >= MAX_RETRIES) continue;
-        acc.retries += 1;
+        if (!acc.secretPoint || !samePoint(payload.point, acc.secretPoint) || !retryOk(acc, 'secret')) continue;
         accepted.add(e.seq);
         continue;
       }
@@ -262,8 +269,7 @@ function reduceHotCold(events: RoomEvent[], viewer: Seat | null): { rounds: Map<
       if (typeof payload.band !== 'string' || !BAND_WORDS.has(payload.band)) continue;
       if (!last) continue;
       if (last.band) {
-        if (payload.band !== last.band || acc.retries >= MAX_RETRIES) continue;
-        acc.retries += 1;
+        if (payload.band !== last.band || !retryOk(acc, 'band')) continue;
         accepted.add(e.seq);
         continue;
       }
@@ -310,7 +316,7 @@ export function project(events: RoomEvent[], seat: Seat, now: number = Date.now(
   const { rounds } = reduceHotCold(events, seat);
 
   const build = (r: number): RoundView => {
-    const a = rounds.get(r) ?? { hider: hiderSeat(r), guesses: [], retries: 0 };
+    const a = rounds.get(r) ?? { hider: hiderSeat(r), guesses: [], retries: {} };
     const radius = radiusFor(a.difficulty);
     const found = Boolean(
       a.forfeitFound ||

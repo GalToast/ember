@@ -43,6 +43,14 @@ export function startSend(): PulseSend {
   return { type: 'move', payload: { kind: 'start' } };
 }
 
+/** Presence handshake (fix300 #91): both seats must be IN the room screen
+ * (ready sent on mount) before a start is accepted — bothSeated only says
+ * a seat was claimed sometime, so starting against a seated-but-absent
+ * partner burned the whole run on abandon. */
+export function readySend(): PulseSend {
+  return { type: 'move', payload: { kind: 'ready' } };
+}
+
 export function tapSend(beat: number, tappedAt: number): PulseSend {
   return { type: 'move', payload: { beat, kind: 'tap', tappedAt } };
 }
@@ -55,6 +63,19 @@ export function pushSend(beat: number): PulseSend {
 
 export const PULSE_RESOLVE_GRACE_MS = 300;
 export const MAX_BEATS = 48;
+/** Count-in before beat 0 (fix300 #91): the starter knew the origin the
+ * instant they tapped Start; the partner learned it a network hop later
+ * and had that much less of the first interval to prepare. */
+export const PULSE_LEAD_IN_MS = 2000;
+/** How far behind its store arrival a tappedAt claim may sit (fix300
+ * #18): claims are clamped to [at-150, at+25] — honest latency up to
+ * ~240ms still lands on-beat, but arrivals 600ms apart can no longer
+ * both claim the click and score perfect. */
+export const TAP_CLAIM_BACK_MS = 150;
+export const TAP_CLAIM_FWD_MS = 25;
+export function clampTapClaim(tappedAt: number, at: number): number {
+  return Math.min(at + TAP_CLAIM_FWD_MS, Math.max(at - TAP_CLAIM_BACK_MS, tappedAt));
+}
 
 export interface PulseRoomView {
   phase: 'intro' | 'run' | 'result';
@@ -89,6 +110,9 @@ export interface PulseRoomView {
   closingBeat: number | null;
   closingClickAt: number | null;
   closingMyTap: boolean;
+  /** presence handshake: who is in the room screen this run segment */
+  ready: { a: boolean; b: boolean };
+  bothReady: boolean;
 }
 
 const objectPayload = (p: unknown): Record<string, unknown> | null =>
@@ -106,7 +130,7 @@ function orderedEvents(events: RoomEvent[]): RoomEvent[] {
 /** When the click for beat `beat` lands on the UNPUSHED schedule, measured from the start event's store stamp.
  * Reference closed form: with no pushes it equals the sequential schedule beat-for-beat. */
 export function clickAtFor(origin: number, beat: number): number {
-  let t = origin + beatMs(actForBeat(0).bpm);
+  let t = origin + PULSE_LEAD_IN_MS + beatMs(actForBeat(0).bpm);
   for (let i = 1; i <= beat; i++) t += beatMs(actForBeat(i).bpm);
   return t;
 }
@@ -124,9 +148,11 @@ function tapFor(events: RoomEvent[], beat: number, seat: Seat, deadline: number,
     const tappedAt = typeof p.tappedAt === 'number' && Number.isFinite(p.tappedAt) ? p.tappedAt : null;
     if (tappedAt === null) continue;
     if (!Number.isFinite(e.at) || e.at > deadline) continue;
-    // Bounded claim: tappedAt must sit near its store arrival, not be forged onto the click.
-    if (tappedAt < e.at - 300 || tappedAt > e.at + 300) continue;
-    return tappedAt;
+    // Bounded claim: far-off claims are junk; near claims are CLAMPED to
+    // the arrival window, so latency still counts but forgery cannot
+    // move a tap more than TAP_CLAIM_BACK_MS (fix300 #18).
+    if (tappedAt < e.at - 1000 || tappedAt > e.at + 1000) continue;
+    return clampTapClaim(tappedAt, e.at);
   }
   return null;
 }
@@ -184,11 +210,20 @@ function introView(): PulseRoomView {
     closingBeat: null,
     closingClickAt: null,
     closingMyTap: false,
+    ready: { a: false, b: false },
+    bothReady: false,
   };
 }
 
 export function projectPulse(events: RoomEvent[], seat: Seat, now: number): PulseRoomView {
   const ordered = orderedEvents(events);
+  const ready = { a: false, b: false };
+  for (const e of ordered) {
+    if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
+    const p = objectPayload(e.payload);
+    if (p?.kind === 'start') break; // handshake only counts before the start
+    if (p?.kind === 'ready' && Object.keys(p).length === 1) ready[e.seat] = true;
+  }
 
   let origin: number | null = null;
   let startSeq = -1;
@@ -201,7 +236,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     startSeq = e.seq;
     break;
   }
-  if (origin === null) return introView();
+  if (origin === null) return { ...introView(), ready, bothReady: ready.a && ready.b };
 
   let streak = 0;
   let best = 0;
@@ -228,7 +263,7 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   let closingTapA: number | null = null;
   let closingTapB: number | null = null;
 
-  let prevClick = origin; // beat n's unpushed click sits on prevClick + full beat; a landed push moves it in
+  let prevClick = origin + PULSE_LEAD_IN_MS; // count-in, then beat intervals (see PULSE_LEAD_IN_MS)
   let prevEnteringStreak = 0; // streak entering beat n-1 — when a push on beat n is armed
 
   for (let n = 0; n < MAX_BEATS; n++) {
@@ -261,7 +296,17 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
       // still counts, see validatePulseEvent) while the surface moves on.
       // At most one beat can be closing: the shortest interval (328ms)
       // still exceeds the grace (300ms).
-      if (now >= click + BEAT_TOLERANCE_MS && n + 1 < MAX_BEATS) {
+      // Input advances past a closing beat only when that beat cannot
+      // end the run (fix300 #88): a tap accepted for beat n+1 was
+      // discarded when beat n's resolution ended the run — history
+      // showed only beat n. When it could end, input stays on the
+      // closing beat until its deadline (the next click's tolerance
+      // window still leaves room to tap it after).
+      const couldEnd =
+        streak + (pushed ? PUSH_STREAK_GAIN : 1) >= GOAL_STREAK ||
+        slips + (pushed ? PUSH_SLIP_COST : 1) >= MAX_SLIPS ||
+        missStreak.a >= 1 || missStreak.b >= 1;
+      if (now >= click + BEAT_TOLERANCE_MS && n + 1 < MAX_BEATS && !couldEnd) {
         closingBeat = n;
         closingClickAt = click;
         closingTapA = tapA;
@@ -363,7 +408,9 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
   // resolves (still during the pending beat — the deadline lands before
   // the pending click at every unpushed tempo, and the push targets the
   // beat after, so no opportunity is lost).
-  const pushWindow = phase === 'run' && closingBeat === null && streak >= 3 && !pushUsedView;
+  const pushWindow =
+    phase === 'run' && closingBeat === null && streak >= 3 && !pushUsedView &&
+    !(runTaps.a && runTaps.b); // both taps in = outcome known; no betting after (#92)
 
   return {
     phase,
@@ -393,6 +440,8 @@ export function projectPulse(events: RoomEvent[], seat: Seat, now: number): Puls
     closingBeat: phase === 'run' ? closingBeat : null,
     closingClickAt: phase === 'run' ? closingClickAt : null,
     closingMyTap: phase === 'run' && (seat === 'a' ? closingTapA : closingTapB) !== null,
+    ready,
+    bothReady: ready.a && ready.b,
   };
 }
 
@@ -403,9 +452,12 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
   const p = objectPayload(candidate.payload);
   if (!p) return false;
   const view = projectPulse(events, candidate.seat, candidate.at);
-  if (p.kind === 'start') return view.phase === 'intro' && view.needStart;
+  const keys = Object.keys(p).length;
+  if (p.kind === 'ready') return keys === 1 && view.phase === 'intro' && !view.ready[candidate.seat];
+  if (p.kind === 'start') return keys === 1 && view.phase === 'intro' && view.needStart && view.bothReady;
   if (view.phase !== 'run') return false;
   if (p.kind === 'tap') {
+    if (keys !== 3 || typeof p.tappedAt !== 'number') return false;
     // The pending beat, or the closing beat whose arrival grace is still
     // running (input advanced at click+tolerance; its late on-beat tap
     // must still land or the grace would be a lie).
@@ -416,10 +468,11 @@ export function validatePulseEvent(events: RoomEvent[], candidate: RoomEvent): b
     const clickAt = closing ? view.closingClickAt : view.clickAt;
     if (!start || clickAt === null) return false;
     const deadline = clickAt + BEAT_TOLERANCE_MS + PULSE_RESOLVE_GRACE_MS;
-    return tapFor(ordered, p.beat as number, candidate.seat, deadline, start.seq) === p.tappedAt;
+    return tapFor(ordered, p.beat as number, candidate.seat, deadline, start.seq) ===
+      clampTapClaim(p.tappedAt, candidate.at);
   }
   if (p.kind === 'push') {
-    if (p.beat !== view.beat + 1 || !view.pushWindow || view.pushUsed) return false;
+    if (keys !== 2 || p.beat !== view.beat + 1 || !view.pushWindow || view.pushUsed) return false;
     // One push per run, enforced at the store: a second push for the same
     // target beat (either seat, all window long) is refused, not logged.
     // view.pushUsed already reflects an armed push; this is belt and braces

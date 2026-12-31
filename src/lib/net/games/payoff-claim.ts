@@ -35,3 +35,28 @@ export function claimForfeitSend(roundIndex: number, extra: Record<string, unkno
 export function claimDue(dueAt: number | null | undefined, now: number): boolean {
   return typeof dueAt === 'number' && Number.isFinite(dueAt) && now >= dueAt + PAYOFF_CLAIM_AFTER_MS;
 }
+
+/** Mid-game restart needs both seats (fix300 #96): one proposes, the
+ * partner's reset consents. Finished games reset unilaterally (Again). */
+export function resetProposeSend(): PayoffClaimSend {
+  return { type: 'move', payload: { kind: 'reset-propose' } };
+}
+
+/** Has the partner proposed a restart with no game move since? */
+export function partnerResetProposed(
+  events: readonly { seat: string; type: string; payload: unknown }[],
+  seat: 'a' | 'b',
+): boolean {
+  const other = seat === 'a' ? 'b' : 'a';
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.type === 'reset') return false;
+    const p = e.payload as { kind?: unknown } | null;
+    if (e.type === 'move' && p && typeof p === 'object' && p.kind === 'reset-propose') {
+      if (e.seat === other) return true;
+      continue;
+    }
+    return false;
+  }
+  return false;
+}

@@ -6,9 +6,10 @@
    * abandon moment from the store's stamps, so no phone has to tell the other it gave up. The partner's choice
    * stays hidden until the beat.
    */
-  import { codeSeed, openSend, tapSend, revealDue, projectCascade, retryDelayMs, type CascadeRoomView } from '../lib/net/games/cascade-room';
+  import { codeSeed, openSend, readySend, tapSend, revealDue, projectCascade, retryDelayMs, type CascadeRoomView } from '../lib/net/games/cascade-room';
   import { GOAL_CHAIN, START_THREAD } from '../lib/minigames/cascade';
   import { RoomClient } from '../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import type { Seat } from '../lib/net/room';
   import { getIdentity, rememberRoom, syncPartnerLastAt } from '../lib/net/session';
 
@@ -153,9 +154,20 @@
 
   // Auto-open once per projected round. Keep the round marked after a successful
   // send until the projection advances; clear it on failure so a later refresh retries.
+  // Presence handshake (#91): announce I'm here once per run segment;
+  // round 0 auto-opens only once both phones have.
+  let readySentFor = $state(-2);
+  $effect(() => {
+    if (!ready || busy || view.phase !== 'open' || view.round !== 0 || view.ready[seat]) return;
+    if (readySentFor === seenResetSeq) return;
+    readySentFor = seenResetSeq;
+    void act(async () => { await sendOrThrow(readySend()); }).then((ok) => { if (!ok) readySentFor = -2; });
+  });
+
   $effect(() => {
     // nowMs is read so the backoff gate re-evaluates on the recompute tick.
     if (!ready || !partnerHere || !view.needOpen || busy || openInFlight === view.round || nowMs < openRetryAt) return;
+    if (view.round === 0 && !view.bothReady) return; // seated-but-absent partner: do not burn the run
     const round = view.round;
     openInFlight = round;
     void openRound(round).then(async (ok) => {
@@ -236,7 +248,7 @@
   </div>
 
   {#if view.phase === 'open'}
-    <p class="waiting" data-testid="cascade-room-waiting">{partnerHere ? 'opening the round…' : 'waiting for them to join — share the code above. The clock starts when they arrive.'}</p>
+    <p class="waiting" data-testid="cascade-room-waiting">{partnerHere && view.bothReady ? 'opening the round…' : partnerHere ? 'waiting for them to open the room — the clock starts when you are both here.' : 'waiting for them to join — share the code above. The clock starts when they arrive.'}</p>
   {:else if view.phase === 'run'}
     <p class="prompt mg-prompt" data-testid="cascade-room-event">{view.event?.text ?? ''}</p>
     {#if view.event}
@@ -264,6 +276,16 @@
     {/if}
     <p class="result" data-testid="cascade-room-result">{view.line}</p>
     <button class="primary mg-primary-ink" type="button" disabled={busy} data-testid="cascade-room-again" onclick={again}>Again</button>
+  {/if}
+
+
+  {#if view.phase === 'run' || view.phase === 'beat'}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}

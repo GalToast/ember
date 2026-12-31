@@ -117,6 +117,11 @@ function checkMove(
       break; // either seat may steady (actor spends own token) — the ask is the partner's verb
     case 'pause':
       if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase' };
+      // Pause/resume cycling filled the 160-move segment and bricked the
+      // deal (fix300 #14): a fresh pause needs a real move (pull, token
+      // spend, admit) since the last resume. The first pause of a segment
+      // is always available, and stopping play never needs this event.
+      if (prev?.ev.type === 'resume') return { ok: false, reason: 'no-op' };
       break;
     case 'resume':
       if (state.phase !== 'repair' && state.phase !== 'fallen')
@@ -233,10 +238,10 @@ const towerEvOf = (e: RoomEventLike): TowerRoomEvent | null => {
  * the accepted prefix. Forged/out-of-phase/duplicate moves are dropped, so a bad
  * event cannot poison replay or burn a turn.
  *
- * Incremental: state/segment/prev are maintained as the walk proceeds, so
- * this is O(n) applies — it used to call appendMove per event, each replaying
- * the whole accepted prefix (O(n^2), seconds at the 20k room cap). A log
- * already in seq order (the store's own) is not re-sorted.
+ * Incremental (fix300 #96): state/segment/prev are maintained as the walk
+ * proceeds, so this is O(n) applies — it used to call appendMove per event,
+ * each replaying the whole accepted prefix (O(n^2), seconds at the 20k room
+ * cap). A log already in seq order (the store's own) is not re-sorted.
  */
 export function acceptedRoomLog(events: readonly RoomEventLike[]): AsyncLog {
   let ordered: readonly RoomEventLike[] = events;
@@ -331,4 +336,25 @@ export function towerRoomState(events: readonly RoomEventLike[]): {
 export function validateRoomTowerMove(events: readonly RoomEventLike[], seat: Seat, ev: TowerRoomEvent): boolean {
   const { state, accepted, prev, segment } = towerRoomState(events);
   return checkMove(state, accepted, prev, segment, seat, ev).ok;
+}
+
+/**
+ * Should a refresh accept a SHORTER server log over the local one
+ * (fix300 #84)? A stale in-flight pull returns a strict prefix of the
+ * local log (the optimistic append has not landed in that snapshot) —
+ * keep local. Anything else shorter is a different history (reset,
+ * reused room code, stale localStorage from another run) and the
+ * server wins, or the stale tower never reconciles. Store-stamped
+ * fields (roll/seed/constsV) may differ on the shared prefix, so the
+ * prefix test compares move kind/actor/target, not stamped values.
+ */
+export function shouldAcceptServerLog(local: AsyncLog, server: AsyncLog): boolean {
+  if (server.length >= local.length) return true;
+  if (server.length === 0) return true; // reset/reused code: no tower on server
+  const sameMove = (x: LoggedMove, y: LoggedMove): boolean => {
+    if (x.by !== y.by || x.ev.type !== y.ev.type) return false;
+    const a = x.ev as { blockId?: string }; const b = y.ev as { blockId?: string };
+    return a.blockId === b.blockId;
+  };
+  return !server.every((m, i) => sameMove(m, local[i]));
 }

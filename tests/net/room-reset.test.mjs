@@ -107,6 +107,7 @@ for (const x of sendPick(0, 'p05')) await CB.send(x.type, x.payload);
 await CA.send(...Object.values(publishPickAs('a', 0, 'p01')));
 await CB.send(...Object.values(publishPickAs('b', 0, 'p05')));
 await CA.send(...Object.values(turnPage(0)));
+await CB.send(...Object.values(turnPage(0))); // both turn (fix300 #93)
 await sync();
 let viewA = tradeProject(CA.events, 'a');
 check('the pre-reset game is in progress', viewA.roundIndex === 1 && !viewA.done, { idx: viewA.roundIndex, done: viewA.done });
