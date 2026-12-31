@@ -81,19 +81,32 @@ export function deviceId(random = Math.random): string {
   return s;
 }
 
+/**
+ * Bounds for a parsed identity (overflow audit): an imported identity used
+ * to keep a 100k-char id (sent as senderId on every room call) and 5,000
+ * room records (home list + resync pulls each). Ember mints 16-hex ids;
+ * 64 leaves room for a future format. The room bound is parse-side only
+ * and far above any real couple's list — upsertRoom still never silently
+ * drops a credential in normal use; only a crafted/corrupt blob carrying
+ * more than MAX_STORED_ROOMS records is trimmed, newest first.
+ */
+export const MAX_ID_CHARS = 64;
+export const MAX_STORED_ROOMS = 500;
+
 /** Parse defensively: a corrupt or half-written value must never stop the app booting. */
 export function parseIdentity(raw: string | null): Identity {
   if (!raw) return newIdentity();
   try {
     const parsed = JSON.parse(raw) as Partial<Identity>;
     if (!parsed || typeof parsed !== 'object') return newIdentity();
-    const id = typeof parsed.id === 'string' && parsed.id.length >= 8 ? parsed.id : deviceId();
+    const id = typeof parsed.id === 'string' && parsed.id.length >= 8 && parsed.id.length <= MAX_ID_CHARS ? parsed.id : deviceId();
     const name = typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim().slice(0, 40) : suggestName();
     // Dedupe by code (first wins = newest first): a duplicated record would
     // shadow the real credential and resync would pull the room twice.
     const seenCodes = new Set<string>();
     const rooms = (Array.isArray(parsed.rooms) ? parsed.rooms.filter(isStoredRoom).map(sanitizeRoom) : [])
-      .filter((r) => (seenCodes.has(r.code) ? false : (seenCodes.add(r.code), true)));
+      .filter((r) => (seenCodes.has(r.code) ? false : (seenCodes.add(r.code), true)))
+      .slice(0, MAX_STORED_ROOMS);
     return { id, name, rooms };
   } catch {
     return newIdentity(); // defensive parse: corrupt or half-written identity never stops app booting
@@ -105,7 +118,7 @@ export function parseIdentity(raw: string | null): Identity {
 function isStoredRoom(r: unknown): r is StoredRoom {
   if (!r || typeof r !== 'object') return false;
   const o = r as Partial<StoredRoom>;
-  return typeof o.code === 'string' && (o.seat === 'a' || o.seat === 'b');
+  return typeof o.code === 'string' && o.code.trim().length > 0 && (o.seat === 'a' || o.seat === 'b');
 }
 
 function sanitizeRoom(r: StoredRoom): StoredRoom {

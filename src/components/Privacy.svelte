@@ -6,7 +6,7 @@
   import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
-  import { parseImportPayload, importSafetyWarnings } from '../lib/privacy-import';
+  import { parseImportPayload, importSafetyWarnings, applyStagedImport, MAX_IMPORT_CHARS } from '../lib/privacy-import';
   import { unsubscribePush } from '../lib/push';
   import { bumpDataEpoch, exportableData, fetchWithTimeout, installLink } from '../lib/privacy-ops';
   import { isLoopback } from '../lib/net/session';
@@ -217,6 +217,13 @@
     const file = input.files?.[0];
     input.value = '';
     if (!file || busy) return;
+    // Overflow audit: bound the file BEFORE reading it — the parser's caps
+    // used to run only after the whole file was in memory and parsed.
+    if (file.size > MAX_IMPORT_CHARS) {
+      pendingImport = null;
+      message = 'That file could not be imported (that file is too large to be an Ember export) — nothing was changed.';
+      return;
+    }
     busy = 'import';
     let staged: StagedImport | string;
     try {
@@ -247,35 +254,18 @@
   function confirmImport() {
     const p = pendingImport;
     if (!p || busy) return;
-    let writeFailed = false;
-    try {
-      for (const [key, value] of Object.entries(p.incoming)) localStorage.setItem(key, value);
-      // Verify every write round-tripped before trusting the import — a quota failure
-      // can land halfway through the loop.
-      for (const [key, value] of Object.entries(p.incoming)) {
-        if (localStorage.getItem(key) !== value) throw new Error(`write lost: ${key}`);
-      }
-    } catch {
-      writeFailed = true;
+    // Overflow audit: applyStagedImport snapshots at confirm time and
+    // rolls back only the keys this import touches. The staging-time
+    // backup (p.backup) is for the diff/warnings only — rolling back to
+    // it reverted anything written while the confirm sat open.
+    const result = applyStagedImport(localStorage, p.incoming);
+    if (!result.ok) {
       noteStorageWrite(false);
       noteFailure('privacy');
-    }
-    if (writeFailed) {
-      // Roll back: a partially-landed write must not leave imported data behind.
-      // Keys this import added never existed pre-import, so each one is removed;
-      // every pre-existing key goes to its exact pre-import value. A removal or
-      // restore that itself fails counts into `lost` and is said out loud below.
-      let lost = 0;
-      for (const key of p.added) {
-        try { localStorage.removeItem(key); } catch { lost++; }
-      }
-      for (const [key, value] of Object.entries(p.backup)) {
-        try { localStorage.setItem(key, value); } catch { lost++; }
-      }
       refreshInventory();
       pendingImport = null;
-      message = lost
-        ? `The import failed and ${lost} key(s) could not be rolled back — check this phone's storage.`
+      message = result.lost
+        ? `The import failed and ${result.lost} key(s) could not be rolled back — check this phone's storage.`
         : 'The import failed and your previous data was restored — free up storage, or try a smaller export.';
       return;
     }
@@ -288,8 +278,8 @@
     themeRecord = loadThemes();
     refreshInventory();
     pendingImport = null;
-    message = (p.added.length + p.updated.length
-      ? `Imported — ${p.added.length} new key(s), ${p.updated.length} updated. Close this screen to use the restored data.`
+    message = (result.added + result.updated
+      ? `Imported — ${result.added} new key(s), ${result.updated} updated. Close this screen to use the restored data.`
       : 'Import checked — this phone already had all of it, nothing needed changing.')
       + (p.serverRooms || p.serverRoomsMissing
         ? ` The file's ${p.serverRooms + p.serverRoomsMissing} server-room record(s) cannot be recreated on the server; your seat tokens were restored, so rooms that still exist there can be rejoined.`

@@ -161,5 +161,20 @@ const room = (over = {}) => ({
   check('the partner name is kept', parseIdentity(s1).rooms[0].partner === 'Wren');
 }
 
+
+// ---- overflow audit: imported identity bounds --------------------------------------
+{
+  const huge = parseIdentity(JSON.stringify({ id: 'x'.repeat(100000), name: 'Sam', rooms: [] }));
+  check('a 100k-char imported id is replaced, not kept', huge.id.length <= 64 && huge.id !== 'x'.repeat(100000), huge.id.length);
+  const rooms = Array.from({ length: 5000 }, (_, i) => room({ code: `R${i}` }));
+  const bounded = parseIdentity(JSON.stringify({ id: '0123456789abcdef', name: 'Sam', rooms }));
+  check('5000 imported rooms are bounded at parse', bounded.rooms.length === 500, bounded.rooms.length);
+  check('the newest rooms survive the bound', bounded.rooms[0].code === 'R0' && bounded.rooms[499].code === 'R499');
+  const dupes = parseIdentity(JSON.stringify({ id: '0123456789abcdef', name: 'Sam', rooms: Array.from({ length: 5000 }, () => room()) }));
+  check('5000 duplicate rooms still dedupe to one', dupes.rooms.length === 1, dupes.rooms.length);
+  const blank = parseIdentity(JSON.stringify({ id: '0123456789abcdef', name: 'Sam', rooms: [room({ code: '   ' }), room()] }));
+  check('a blank-code room is dropped', blank.rooms.length === 1, blank.rooms.length);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
