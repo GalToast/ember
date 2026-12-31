@@ -161,7 +161,10 @@ export const APK_BUDGETS = {
   // Ratcheted 2026-12-30 fix300 S23 build: APK index measured 407,513B /
   // total JS 1,799,418B at 6695ac3 (staged-art manifest at 1,609 frames +
   // fix300/pacing eager growth; PWA index 253,843B). Caps keep ~2% headroom.
-  indexBytesMax: 416_000,
+  // Ratcheted 2026-12-30 card/juice/bend/flicker/art merges S23 build:
+  // APK index measured 417,510B / total JS 1,816,749B at 425af61
+  // (staged-art manifest at 1,689 frames). Caps keep ~1% headroom.
+  indexBytesMax: 422_000,
   totalJsBytesMax: 1_836_000,
 };
 
