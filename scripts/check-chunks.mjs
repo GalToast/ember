@@ -136,7 +136,9 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 merging card-design (gilded plate/medallion/
   // cartouche) + juice + bend v2 crease/shadow + flicker composed
   // animations onto fix300: measured 251,863B CSS.
-  totalCssBytesMax: 252_500,
+  // Ratcheted 2026-12-31 grade fix (Browse art band + DeckPlate band variant +
+  // seal tick ring + warm Browse/Privacy backdrop): measured 253,217B CSS.
+  totalCssBytesMax: 253_900,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

@@ -17,8 +17,11 @@ export const DECK_MOTIFS: Partial<Record<DeckId, string>> = {
   // Spark: scattered starbursts — easy laughs, light touches
   spark: 'M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8',
 
-  // Closer: interlocking circles — connection, conversation
-  closer: 'M8 12a4 4 0 1 1 8 0 4 4 0 1 1-8 0ZM12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8Z',
+  // Closer: interlocking circles — connection, conversation. Two r5.5 rings
+  // centred (9,12)/(15,12) filling the viewBox like every other motif; the old
+  // pair were near-concentric r4 rings that read as one tiny empty circle in
+  // the DeckPlate medallion (grade 2026-12-31).
+  closer: 'M3.5 12a5.5 5.5 0 1 1 11 0 5.5 5.5 0 1 1-11 0ZM9.5 12a5.5 5.5 0 1 1 11 0 5.5 5.5 0 1 1-11 0Z',
 
   // Slow Burn: flame wisps — sensual, building tension
   slowburn: 'M12 3c1 3-2 4.5-2 8a2 2 0 0 0 4 .2C14 8 16 9.5 15.5 13A4.5 4.5 0 0 1 6.6 12C6 7.5 10 6 12 3Z',
