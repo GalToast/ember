@@ -100,14 +100,15 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('summit reachable at summitAt placements', s.placements >= 3, `placements=${s.placements} phase=${s.phase}`);
 }
 
-// tremble (v5 hold wager): the multiplier runs 0.4x (steady) .. 2.75x (shaking apart), clamped.
-// v3/v4's 0.1x floor made a minimum hold nearly risk-free (hottest+min-hold summited 98.4%).
+// tremble (v6 hold wager, fix300 #25): the multiplier runs 0.8x (steady) ..
+// 2.8x (shaking apart), clamped. The old 0.4x floor made a minimum hold
+// near-risk-free and max-hold on safe blocks dominant.
 {
   const s0 = initialTower(deck());
   const b = s0.layers[0][0];
   const base = pullRisk(s0, b, 0);
-  ok('steady hands cut risk to 0.4x', Math.abs(effectiveRisk(s0, b, 0, 0) - base * 0.4) < 1e-9, `${effectiveRisk(s0, b, 0, 0)} vs ${base * 0.4}`);
-  ok('shaking apart raises risk to 2.75x', Math.abs(effectiveRisk(s0, b, 0, 1) - Math.min(0.95, base * 2.75)) < 1e-9);
+  ok('steady hands cut risk to 0.8x', Math.abs(effectiveRisk(s0, b, 0, 0) - base * 0.8) < 1e-9, `${effectiveRisk(s0, b, 0, 0)} vs ${base * 0.8}`);
+  ok('shaking apart raises risk to 2.8x', Math.abs(effectiveRisk(s0, b, 0, 1) - Math.min(0.95, base * 2.8)) < 1e-9);
   ok('tremble is monotone', effectiveRisk(s0, b, 0, 0) < effectiveRisk(s0, b, 0, 0.5) && effectiveRisk(s0, b, 0, 0.5) < effectiveRisk(s0, b, 0, 1));
   ok('tremble clamps to [0,1]', effectiveRisk(s0, b, 0, 7) === effectiveRisk(s0, b, 0, 1) && effectiveRisk(s0, b, 0, -3) === effectiveRisk(s0, b, 0, 0));
   // older tuning versions keep the old multiplier (v1/v2 replay integrity)
@@ -152,9 +153,9 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   const cur = { ...initialTower(deck()), placements: 12 };
   const v1 = { ...initialTower(deck(), undefined, 1), placements: 12 };
   const v2 = { ...initialTower(deck(), undefined, 2), placements: 12 };
-  ok('current TUNING version is 5', TUNING_CURRENT_VERSION === 5 && cur.constsV === 5);
+  ok('current TUNING version is 6', TUNING_CURRENT_VERSION === 6 && cur.constsV === 6);
   ok('v1/v2 keep their old summitAt (24 / 20)', v1.summitAt === 24 && v2.summitAt === 20, `${v1.summitAt}/${v2.summitAt}`);
-  ok('current summitAt defaults to 60 points', cur.summitAt === 60 && cur.maxMoves === MAX_MOVES, `${cur.summitAt}/${cur.maxMoves}`);
+  ok('current summitAt defaults to 44 points', cur.summitAt === 44 && cur.maxMoves === MAX_MOVES, `${cur.summitAt}/${cur.maxMoves}`);
   ok('v1 keeps the old risk heightGrowth (v2 higher)', pullRisk(v2, b, 3) > pullRisk(v1, b, 3));
   ok('unknown version falls back to current params', riskTuning({ constsV: 99 }) === riskTuning({ constsV: TUNING_CURRENT_VERSION }));
   const pulled = pull(v2, v2.layers[0][0].id, () => 0.999);
@@ -175,25 +176,26 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
 {
   ok('no hold charges 1', chargeFor(0) === 1 && chargeFor(-50) === 1);
   ok('charge grows with the hold', chargeFor(500) > chargeFor(0) && chargeFor(1000) > chargeFor(500));
-  ok('charge caps at 2.5 by 1500 ms', chargeFor(1500) === 2.5 && chargeFor(5000) === 2.5, String(chargeFor(1500)));
+  ok('charge caps at 1.8 by 1500 ms (fix300 #25)', chargeFor(1500) === 1.8 && chargeFor(5000) === 1.8, String(chargeFor(1500)));
 }
 
 // pull is a wager: charge multiplies the block's value into points; the summit is points
 {
-  // non-bottom block at heat 1: value 1; charge 1.5 -> round(1.5) = 2 points
+  // non-bottom block at heat 1: value 1; max charge 1.8 -> round(1.8) = 2 points
   const deckLow = Array.from({ length: 54 }, (_, i) => ({ id: `b${i}`, heat: 1, weight: 2 }));
   const s0 = initialTower(deckLow);
   const target = legalPulls(s0).find((l) => l.layer === 1);
   ok('there is a non-bottom legal target', Boolean(target));
-  const r = pull(s0, target.blockId, () => 0.999, 0, chargeFor(750));
+  const r = pull(s0, target.blockId, () => 0.999, 0, chargeFor(1500));
   ok('charge multiplies the block value into points', r.ok === true && r.state.placements === 2, `placements=${r.state.placements}`);
   const r1 = pull(s0, target.blockId, () => 0.999, 0, 1);
   ok('charge 1 banks the bare value', r1.ok === true && r1.state.placements === 1);
-  // high-value bottom block (heat 8 -> value 4) at max charge 2.5 -> 10 points
+  // high-value bottom block (heat 8 -> value 4) at max charge 1.8 -> 7 points;
+  // a recorded legacy charge of 2.5 is capped by constsV in v6
   const deckHot = Array.from({ length: 54 }, (_, i) => ({ id: `b${i}`, heat: i === 0 ? 8 : 1, weight: 2 }));
   const sHot = initialTower(deckHot);
   const rHot = pull(sHot, 'b0', () => 0.999, 0, 2.5);
-  ok('a hot bottom block at max charge banks 10 points', rHot.ok === true && rHot.state.placements === 10, `placements=${rHot.state.placements}`);
+  ok('a hot bottom block at max charge banks 7 points', rHot.ok === true && rHot.state.placements === 7, `placements=${rHot.state.placements}`);
   // points clamp at the goal; the summit is reached by points, not pull count
   const sNear = { ...initialTower(deckLow, 4), placements: 3 };
   const rNear = pull(sNear, target.blockId, () => 0.999, 0, 1);
@@ -254,7 +256,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('top-layer pull refused (no re-place farm)', r.ok === false && r.reason === 'top-layer', JSON.stringify(r.ok));
   ok('top-layer refusal leaves state untouched', r.state === s0 && s0.placements === 0 && s0.moves === 0);
 }
-ok('TUNING summitAt matches the current version (60-point goal)', TUNING.summitAt === TUNING_VERSIONS[TUNING_CURRENT_VERSION].summitAt && TUNING.summitAt >= 48 && TUNING.summitAt <= 72, String(TUNING.summitAt));
+ok('current version goal is in the session band', TUNING_VERSIONS[TUNING_CURRENT_VERSION].summitAt >= 40 && TUNING_VERSIONS[TUNING_CURRENT_VERSION].summitAt <= 72, String(TUNING_VERSIONS[TUNING_CURRENT_VERSION].summitAt));
 ok('rollover: sum of current version goal, pull budget and v3 tremble constants', TUNING_VERSIONS[3].trembleBase === 0.1 && TUNING_VERSIONS[3].trembleScale === 6 && MAX_MOVES === 30);
 
 

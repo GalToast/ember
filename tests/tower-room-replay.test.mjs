@@ -208,7 +208,7 @@ const check = (name, ok, detail) => {
   check('applyEvent pull banks the block value as points', afterPull.placements === expectedGain && afterPull.turn === 'b', `placements=${afterPull.placements} expected=${expectedGain}`);
   // the hold charge in the event multiplies the gain; absent charge replays as 1 (legacy logs)
   const afterCharged = applyEvent(afterInit, makePull(realId, 0.999, 0.05, 2));
-  check('applyEvent pull uses the charge wager', afterCharged.placements === Math.max(1, Math.round(expectedGain * 2)), `placements=${afterCharged.placements} expected=${Math.round(expectedGain * 2)}`);
+  check('applyEvent pull uses the charge wager (v6 cap 1.8)', afterCharged.placements === Math.max(1, Math.round(expectedGain * 1.8)), `placements=${afterCharged.placements} expected=${Math.round(expectedGain * 1.8)}`);
   // steady
   const afterSteady = applyEvent(afterPull, makeSteady());
   check('applyEvent steady works', afterSteady.phase !== undefined);
@@ -228,7 +228,7 @@ const check = (name, ok, detail) => {
   const s2 = replay([{ type: 'init', seed: 42, constsV: 2 }]);
   check('init constsV=2 lands on state (legacy summitAt 20)', s2.constsV === 2 && s2.summitAt === 20);
   const s1 = replay([{ type: 'init', seed: 42 }]);
-  check('init without constsV defaults to the current v5 tuning (60 points)', s1.constsV === 5 && s1.summitAt === 60);
+  check('init without constsV defaults to the current v6 tuning (44 points)', s1.constsV === 6 && s1.summitAt === 44);
 }
 
 // ---- summary ---------------------------------------------------------------

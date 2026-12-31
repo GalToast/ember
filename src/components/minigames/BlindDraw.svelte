@@ -15,6 +15,7 @@
     submitDraw,
     submitCopy,
     isValidStroke,
+    isRepeatShape,
     retry,
     warmthAt,
     toSvgPoints,
@@ -226,8 +227,9 @@
       <polyline class="ink" points={path} />
     </svg>
     {#if locked}<p class="mg-hint" data-testid="blind-draw-locked">Locked — that is your line.</p>
-    {:else if draft.length >= 2}<p class="mg-hint" data-testid="blind-draw-too-small">That is too small to copy — draw it bigger.</p>{/if}
-    <button class="primary mg-primary" type="button" data-testid="blind-draw-done-draw" disabled={!isValidStroke(draft)} onclick={doneDraw}>Done</button>
+    {:else if draft.length >= 2 && isValidStroke(draft) && isRepeatShape(round, draft)}<p class="mg-hint" data-testid="blind-draw-repeat">That shape has already been shown — draw a different one.</p>
+    {:else if draft.length >= 2}<p class="mg-hint" data-testid="blind-draw-too-small">Too small or too straight to copy — draw a shape with a bend in it.</p>{/if}
+    <button class="primary mg-primary" type="button" data-testid="blind-draw-done-draw" disabled={!isValidStroke(draft) || isRepeatShape(round, draft)} onclick={doneDraw}>Done</button>
   {:else if round.phase === 'veil'}
     <div class="panel mg-panel">
       <p class="mg-who">Pass the phone</p>

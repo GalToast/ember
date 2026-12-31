@@ -24,11 +24,12 @@ const run = (s, steps) => { for (let i = 0; i < steps; i++) stepPhysics(s, 1 / 6
   ok('keyboard spawns do not share one x', b2.x !== b.x, `${b.x} vs ${b2.x}`);
 }
 
-// keyboard-style stack: 5 drops stack, rest, stay up, height grows
+// aimed stack: 5 drops placed over the centre stack, rest, stay up, height
+// grows (fix300 #26: unaimed spawn offsets now topple blind stacks)
 {
   const s = createState({ groundY: 340 });
   const kinds = ['light', 'mid', 'heavy', 'mid', 'light'];
-  for (const k of kinds) { s.blocks.push(spawnBlock(s, k)); run(s, 240); }
+  for (const k of kinds) { const b = spawnBlock(s, k); b.x = 300; s.blocks.push(b); run(s, 240); }
   ok('5-high stack all resting', s.blocks.every((b) => b.resting), JSON.stringify(s.blocks.map((b) => [b.id, Math.round(b.y), b.resting])));
   ok('5-high stack has not toppled', !hasToppled(s));
   ok('tower height is the stack height', towerHeight(s) > 100, `h=${towerHeight(s)}`);

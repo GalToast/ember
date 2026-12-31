@@ -19,7 +19,7 @@ import type { State, Screen, Event, Turn, Tokens, ReleaseState } from './machine
 import { dueSeeds, seedToCard, seedStruck, type Seed } from './seeds';
 import { makeRound, ANCHOR_ID } from './closer';
 import { firstNightDrawOpts, isFirstNight } from './first-night';
-import { WHEEL_SEGMENTS, eligibleSegments, pickSegment } from './wheel';
+import { WHEEL_SEGMENTS, WHEEL_MAX_DECLINES, eligibleSegments, pickSegment } from './wheel';
 import type { WheelSegment } from './wheel';
 
 // ---- Transition helpers ----
@@ -460,6 +460,8 @@ export function reducer(state: State, event: Event): State {
             keeper: null,
             landing: false,
             awardsDealt: 0,
+            wheelDeclines: 0,
+            wheelDeclinesAtCount: 0,
             lastAwardCardId: undefined,
             lastType: undefined,
             typeRun: undefined,
@@ -960,6 +962,11 @@ export function reducer(state: State, event: Event): State {
     case 'WHEEL_START': {
       // fix300 #2: same entry guard as SHOOT_START.
       if (gameDealBlocked(state, event.returnTo)) return state;
+      // Reroll lock (fix300 #29): after WHEEL_MAX_DECLINES declines at this
+      // card count, the wheel does not spin again until a card is dealt.
+      // Fishing for Golden (~36 free spins) now costs the night its pace.
+      if ((state.night.wheelDeclines ?? 0) >= WHEEL_MAX_DECLINES
+        && (state.night.wheelDeclinesAtCount ?? -1) === state.night.count) return state;
       const base = eligibleSegments({
         heatCeiling: state.night.heatCeiling ?? 6,
         adultUnlocked: (state.night.adultConsent ?? false)
@@ -994,9 +1001,11 @@ export function reducer(state: State, event: Event): State {
       const landedId = state.screen.landedId;
       const seg = WHEEL_SEGMENTS.find((s) => s.id === landedId);
       if (!seg) return { ...state, screen: state.screen.returnTo };
+      // Taking the segment resets the reroll count (fix300 #29).
+      const accepted = { ...state, night: { ...state.night, wheelDeclines: 0, wheelDeclinesAtCount: state.night.count } };
       const softened = event.softenNext
-        ? { ...state, night: { ...state.night, softenNext: true } }
-        : state;
+        ? { ...accepted, night: { ...accepted.night, softenNext: true } }
+        : accepted;
       if (seg.category === 'card') {
         // The payoff is a REAL card through the same path NEXT uses, so the night's
         // count, seen list, turn and warm landing stay honest. Counted here
@@ -1062,15 +1071,25 @@ export function reducer(state: State, event: Event): State {
       }
     }
 
-    case 'WHEEL_SKIP': {
-      // Skipping the wheel costs nothing: no card was dealt, so no token is spent.
-      if (state.screen.type !== 'wheel') return state;
-      return { ...state, screen: state.screen.returnTo };
-    }
-
+    case 'WHEEL_SKIP':
     case 'WHEEL_EXIT': {
       if (state.screen.type !== 'wheel') return state;
-      return { ...state, screen: state.screen.returnTo };
+      // Leaving after the wheel has LANDED is a decline (fix300 #29): it
+      // spends a skip token and counts toward the reroll lock. Leaving
+      // mid-spin (nothing seen yet) stays free — nobody is trapped, but
+      // nobody fishes for free either. Accepting resets the count.
+      if (state.screen.stage !== 'landed') return { ...state, screen: state.screen.returnTo };
+      const atSameCount = (state.night.wheelDeclinesAtCount ?? -1) === state.night.count;
+      return {
+        ...state,
+        night: {
+          ...state.night,
+          skips: Math.max(0, state.night.skips - 1),
+          wheelDeclines: (atSameCount ? (state.night.wheelDeclines ?? 0) : 0) + 1,
+          wheelDeclinesAtCount: state.night.count,
+        },
+        screen: state.screen.returnTo,
+      };
     }
 
     case 'HOME':

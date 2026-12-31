@@ -247,6 +247,11 @@ export interface NightState {
    *  in the reducer so a 30-second minigame cannot farm the deck. Optional so
    *  persisted nights default to 0. */
   awardsDealt?: number;
+  /** fix300 #29: wheel declines (skip/exit after landing) since the last card
+   *  was dealt, and the count they were spent at. At WHEEL_MAX_DECLINES the
+   *  wheel locks until count moves — rerolls are no longer free/unlimited. */
+  wheelDeclines?: number;
+  wheelDeclinesAtCount?: number;
   /** cardId of the most recent award deal — Card shows the quiet framing line
    *  on exactly this card (D2 copy, team-ruled 2026-12-16). */
   lastAwardCardId?: string;
@@ -459,6 +464,8 @@ export function sanitizeNight(n: unknown): NightState | null {
     // into single letters and silently un-strike everything.
     strikeOut,
     awardsDealt: num(o.awardsDealt, 0, 0, 2),
+    wheelDeclines: num(o.wheelDeclines, 0, 0, 3),
+    wheelDeclinesAtCount: num(o.wheelDeclinesAtCount, 0, 0, count),
     ...(typeof o.lastAwardCardId === 'string' && seenIds.includes(o.lastAwardCardId) ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
     adultConsent,
     ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),

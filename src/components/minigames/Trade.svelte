@@ -21,6 +21,7 @@
     goalLine,
     outcomeOf,
     actForRound,
+    presentationFor,
     EACH_GOAL,
     PROMPTS_BY_ID,
     NEGOTIATE_MS,
@@ -113,7 +114,7 @@
     </ol>
 
     {#if round}
-      {@const left = round.deal.filter((id) => !g.draft.includes(id))}
+      {@const left = presentationFor(g.seed, g.roundIndex, g.ranker).filter((id) => !g.draft.includes(id))}
       {#if left.length}
         <p class="mg-hint">Still to place:</p>
         <div class="rack">

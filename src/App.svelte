@@ -17,6 +17,7 @@
 import { GAMES } from './lib/closer';
   import { roomFromUrl } from './lib/net/deeplink';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
+  import { WHEEL_MAX_DECLINES } from './lib/wheel';
   import { reducer } from './lib/reducer';
   import { createNightLifecycle } from './lib/engine/night-lifecycle.svelte';
   import { buildScreenState, planWrites } from './lib/engine/screen-adapter';
@@ -1294,6 +1295,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     landedId={wheelState.landedId}
     promise={wheelPromise()}
     controls={!wheelPick && !wheelEndArmed}
+    declinesLeft={Math.max(0, WHEEL_MAX_DECLINES - ((night.wheelDeclinesAtCount ?? -1) === night.count ? (night.wheelDeclines ?? 0) : 0))}
     onlanded={(id: WheelSegmentId) => { haptics.landed(); dispatch({ type: 'WHEEL_LANDED', id }); }}
     onaccept={() => wheelAccept()}
     onskip={() => dispatch({ type: 'WHEEL_SKIP' })}

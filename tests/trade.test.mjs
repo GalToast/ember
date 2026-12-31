@@ -73,6 +73,7 @@ const check = (name, ok, detail) => {
 {
   let g = beginTrade(initTrade(), 5);
   const d = g.rounds[0].deal;
+  g = rank(g, d[0], 0);
   g = commitRank(g);
   check('player one committing hands over', g.phase === 'veil', g.phase);
   check('player two has not ranked yet', g.rounds[0].b === null);
@@ -223,8 +224,9 @@ const check = (name, ok, detail) => {
   g = rank(g, d[2], 1); // same top, genuinely different underneath
   g = commitRank(g);
   g = openNegotiation(g);
-  // same top = at most one swap apart = echo-priced (see anti-convention below)
-  check('a shared top pick is echo-priced 2 and 2', g.rounds[0].scored?.a === 2 && g.rounds[0].scored?.b === 2, g.rounds[0].scored);
+  // agreement pays full (fix300 #23: the echo discount made identical
+  // honest rankings a guaranteed loss)
+  check('a shared top pick pays full 3 and 3', g.rounds[0].scored?.a === 3 && g.rounds[0].scored?.b === 3, g.rounds[0].scored);
 }
 
 // ---- determinism ------------------------------------------------------------------------------
@@ -236,7 +238,7 @@ const check = (name, ok, detail) => {
 
 // ---- the run: goal, acts, win/lose (2026-12-17 restructure) ------------------------------------
 {
-  check('each player has a bar to clear', EACH_GOAL === 7 && initTrade().goal === EACH_GOAL);
+  check('each player has a bar to clear', EACH_GOAL === 8 && initTrade().goal === EACH_GOAL);
   check('three acts announced with shrinking clocks', ACTS.map((a) => a.label).join(' < ') === 'Warm-up < Pressure < Edge' && clockForRound(0) > clockForRound(1) && clockForRound(1) > clockForRound(2), ACTS);
   check('the clock for a round is the act clock', clockForRound(0) === CLOCK_BY_ROUND[0] && clockForRound(2) === CLOCK_BY_ROUND[2]);
   check('begin resets the run outcome', beginTrade(initTrade(), 5).won === null && beginTrade(initTrade(), 5).decidedBy === null);
@@ -305,60 +307,52 @@ const check = (name, ok, detail) => {
   const compromise = winRate((a, b) => [0,1,2].sort((x,y) => Math.min(3-a.indexOf(y),3-b.indexOf(y)) - Math.min(3-a.indexOf(x),3-b.indexOf(x)))[0]);
   check('random picks rarely win', random < 0.25, random);
   check('always taking one partner\'s top pick usually loses', sacrifice < 0.5, sacrifice);
-  check('honest compromise usually wins', compromise > 0.75, compromise);
+  check('honest compromise beats random and sacrifice (goal 8, fix300 #23)', compromise > 0.3 && compromise > random && compromise > sacrifice, compromise);
 }
 
 
-// ---- anti-convention: ranking nothing (deal order both sides) cannot win -----------------
+// ---- anti-convention: ranking nothing cannot manufacture agreement (fix300 #23) ----
+// Untouched drafts follow each seat's own presentation order, so they differ;
+// identical rankings now mean both players actually ranked the same way.
 {
-  let g = beginTrade(initTrade(), 7);
-  for (let r = 0; r < ROUNDS; r++) {
-    g = commitRank(g); g = passVeil(g); g = commitRank(g); g = openNegotiation(g); g = playRound(g);
+  let agree = 0;
+  for (let seed = 0; seed < 200; seed++) {
+    let g = beginTrade(initTrade(), seed);
+    g = commitRank(g); g = passVeil(g); g = commitRank(g);
+    if (g.rounds[0].a.join() === g.rounds[0].b.join()) agree++;
   }
-  const p = goalProgress(g);
-  check('deal-order rankings bank 6 each, under the goal', p.a === 6 && p.b === 6 && !p.hit, p);
+  check('untouched drafts never agree by construction', agree === 0, agree);
 }
 
-// ---- anti-convention: manufactured disagreement (deal order vs swap 2nd/3rd) cannot win --
-// One side ranks deal order, the other swaps 2nd/3rd: same top, auto-settles
-// with zero negotiation. That used to bank 3+3 x3 = 9/9; near-identical
-// rankings (one adjacent swap apart) are echo-priced like identical ones.
+// ---- honest agreement and compromise clear the goal (fix300 #23) -------------
 {
+  // identical honest rankings: 3+3 x3 = 9/9, over the goal of 8
   let g = beginTrade(initTrade(), 7);
   for (let r = 0; r < ROUNDS; r++) {
     const d = g.rounds[g.roundIndex].deal;
-    g = commitRank(g); // A: deal order, untouched
-    g = passVeil(g);
-    g = rank(g, d[0], 0);
-    g = rank(g, d[2], 1); // B: [d0, d2, d1] — manufactured disagreement
-    g = commitRank(g);
-    g = openNegotiation(g);
-    check(`manufactured round ${r + 1} auto-settles echo-priced`, g.rounds[g.roundIndex].scored?.a === 2 && g.rounds[g.roundIndex].scored?.b === 2, g.rounds[g.roundIndex].scored);
-    g = playRound(g);
+    for (const id of d) g = rank(g, id, g.draft.length);
+    g = commitRank(g); g = passVeil(g);
+    for (const id of d) g = rank(g, id, g.draft.length);
+    g = commitRank(g); g = playRound(g);
   }
   const p = goalProgress(g);
-  check('manufactured disagreement banks 6 each, under the goal', p.a === 6 && p.b === 6 && !p.hit && g.won === false, p);
-}
+  check('identical honest rankings bank 9 each and win', p.a === 9 && p.b === 9 && p.hit && g.won === true, p);
 
-// ---- honest differing tops + compromise still clears the goal -----------------------------
-{
-  let g = beginTrade(initTrade(), 7);
-  const picks = [1, 0, 1]; // settle B's top, then A's top, then B's top: 2+3 / 3+2 / 2+3
+  // fabricated distance-2 rankings alternating the beneficiary: 8/7, loses
+  let f = beginTrade(initTrade(), 7);
   for (let r = 0; r < ROUNDS; r++) {
-    const d = g.rounds[g.roundIndex].deal;
-    g = commitRank(g); // A: [d0, d1, d2]
-    g = passVeil(g);
-    g = rank(g, d[1], 0);
-    g = rank(g, d[2], 1); // B: [d1, d2, d0] — genuinely different order (distance 2)
-    g = commitRank(g);
-    g = openNegotiation(g);
-    check(`honest round ${r + 1} needs negotiation`, g.phase === 'negotiate', g.phase);
-    g = settle(g, d[picks[r]], 0);
-    g = settle(g, d[picks[r]], 1);
-    g = playRound(g);
+    const d = f.rounds[f.roundIndex].deal;
+    const ra = r % 2 ? [d[1], d[0], d[2]] : [d[0], d[2], d[1]];
+    const rb = r % 2 ? [d[0], d[2], d[1]] : [d[1], d[0], d[2]];
+    for (const id of ra) f = rank(f, id, f.draft.length);
+    f = commitRank(f); f = passVeil(f);
+    for (const id of rb) f = rank(f, id, f.draft.length);
+    f = commitRank(f);
+    f = settle(f, d[0], 0); f = settle(f, d[0], 1);
+    f = playRound(f);
   }
-  const p = goalProgress(g);
-  check('honest compromise banks 7 each and wins', p.a === 7 && p.b === 7 && p.hit && g.won === true, p);
+  const fp = goalProgress(f);
+  check('fabricated alternating rankings bank 8/7 and lose', fp.a === 8 && fp.b === 7 && !fp.hit && f.won === false, fp);
 }
 
 // ---- regression: clock starts at reveal; shared top settles unseen (#37) ----

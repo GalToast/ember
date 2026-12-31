@@ -2,12 +2,14 @@
   // The naughty wheel.
   //
   // GEOMETRY CONTRACT (the thing that makes this honest): every segment's BISECTOR
-  // is measured clockwise from the pointer at 12 o'clock. A segment i owns the wedge
-  // [i*step, (i+1)*step); its bisector sits at i*step + step/2. The spin's final
-  // rotation is `turns*360 - bisector(target)`, so the wedge the reducer chose lands
+  // is measured clockwise from the pointer at 12 o'clock. A segment owns the wedge
+  // [span.start, span.end) from segmentSpans(), whose width is exactly the
+  // segment's weight share — the wedge IS the odds (fix300 #30: equal wedges
+  // over weights 2..18 lied). The spin's final rotation is
+  // `turns*360 - bisector(target)`, so the wedge the reducer chose lands
   // EXACTLY under the pointer. The couple sees the segment that takes effect, and
   // onlanded() reports that same segment - the reducer still owns the truth.
-  import type { WheelSegment, WheelSegmentId } from '../lib/wheel';
+  import { segmentSpans, type WheelSegment, type WheelSegmentId } from '../lib/wheel';
   import { onDestroy, tick } from 'svelte';
 
   let {
@@ -17,6 +19,7 @@
     landedId = null,
     promise = '',
     controls = true,
+    declinesLeft = null,
     onlanded,
     onaccept,
     onskip,
@@ -29,6 +32,8 @@
     landedId?: WheelSegmentId | null;
     promise?: string;
     controls?: boolean;
+    /** rerolls left before the wheel locks until the next card (fix300 #29) */
+    declinesLeft?: number | null;
     onlanded: (id: WheelSegmentId) => void;
     onaccept: () => void;
     onskip: () => void;
@@ -52,8 +57,7 @@
   /** plain (untracked) so the spin effect never re-enters itself */
   let wasSpinning = false;
 
-  const n = $derived(segments.length);
-  const step = $derived(n > 0 ? 360 / n : 0);
+  const spans = $derived(segmentSpans(segments));
 
   const landedSegment = $derived(segments.find((s) => s.id === landedId) ?? null);
 
@@ -63,19 +67,18 @@
     return { x: CX + radius * Math.sin(rad), y: CY - radius * Math.cos(rad) };
   }
 
-  /** the wedge path for segment i: [i*step, (i+1)*step) clockwise from the top */
+  /** the wedge path for segment i: its weighted span, clockwise from the top */
   function wedgePath(i: number): string {
-    const a = point(i * step, R);
-    const b = point((i + 1) * step, R);
-    const large = step > 180 ? 1 : 0;
+    const span = spans[i];
+    const a = point(span.start, R);
+    const b = point(span.end, R);
+    const large = span.end - span.start > 180 ? 1 : 0;
     return `M${CX} ${CY} L${a.x.toFixed(2)} ${a.y.toFixed(2)} A${R} ${R} 0 ${large} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)} Z`;
   }
 
   /** where a segment's middle sits, clockwise from the pointer */
   function bisector(id: WheelSegmentId): number {
-    const i = segments.findIndex((s) => s.id === id);
-    if (i < 0) return 0;
-    return i * step + step / 2;
+    return spans.find((s) => s.id === id)?.bisector ?? 0;
   }
 
   function applyRotation(deg: number): void {
@@ -206,8 +209,8 @@
           fill={segment.category === 'card' ? 'url(#wg-card)' : 'url(#wg-move)'}
           data-segment={segment.id}
         />
-        {@const mid = point(i * step + step / 2, LABEL_R)}
-        {@const stud = point(i * step, R - 11)}
+        {@const mid = point(spans[i].bisector, LABEL_R)}
+        {@const stud = point(spans[i].start, R - 11)}
         <circle class="stud" cx={stud.x.toFixed(1)} cy={stud.y.toFixed(1)} r="3" />
         <text class="num {segment.category}" x={mid.x.toFixed(2)} y={mid.y.toFixed(2)} aria-hidden="true">{i + 1}</text>
       {/each}
@@ -239,7 +242,7 @@
 
   <ol class="wheel-legend" data-testid="wheel-legend">
     {#each segments as segment, i (segment.id)}
-      <li class:won={landed && segment.id === landedId}>{i + 1} · {segment.label}</li>
+      <li class:won={landed && segment.id === landedId}>{i + 1} · {segment.label} · {Math.round(spans[i].share * 100)}%</li>
     {/each}
   </ol>
 
@@ -249,7 +252,7 @@
         Take it
       </button>
       <button class="btn btn-ghost" onclick={() => onskip?.()} data-testid="wheel-skip">
-        Skip
+        Skip{declinesLeft !== null ? ` (${declinesLeft} rerolls)` : ''}
       </button>
       <button class="btn btn-ghost" onclick={() => onsoften?.()} data-testid="wheel-soften">
         Soften next

@@ -85,14 +85,44 @@ export function pickSegment(segments: WheelSegment[], rng?: () => number): Wheel
 	return segments[segments.length - 1];
 }
 
-/* ---- segmentAngle: degrees from top (0 = pointing up), clockwise ---- */
-export function segmentAngle(id: WheelSegmentId, segments?: WheelSegment[]): number {
-	const segs = segments ?? WHEEL_SEGMENTS;
-	const index = segs.findIndex((s) => s.id === id);
-	if (index === -1) return 0;
-	const anglePerSegment = 360 / segs.length;
-	return index * anglePerSegment; // 0 = pointing up, segments increase clockwise
+/* ---- segmentSpans: the wheel's honest geometry (fix300 #30) ----
+ * Wedges used to be EQUAL while weights ran 2..18: Truth or Dare showed a
+ * 7.1% wedge and landed 16.8% of spins; End the Night showed 7.1% and
+ * landed 1.9%. A wedge now spans exactly its weight's share of the circle,
+ * so what the couple sees is the odds they are spinning. */
+export interface SegmentSpan {
+	id: WheelSegmentId;
+	/** degrees clockwise from the pointer where the wedge starts */
+	start: number;
+	/** degrees clockwise from the pointer where the wedge ends */
+	end: number;
+	/** wedge middle — where the label sits and the pointer lands */
+	bisector: number;
+	/** weight share of the pool, 0..1 — the true landing probability */
+	share: number;
 }
+
+export function segmentSpans(segments?: WheelSegment[]): SegmentSpan[] {
+	const segs = segments ?? WHEEL_SEGMENTS;
+	const total = segs.reduce((sum, s) => sum + s.weight, 0) || 1;
+	let acc = 0;
+	return segs.map((s) => {
+		const start = (acc / total) * 360;
+		acc += s.weight;
+		const end = (acc / total) * 360;
+		return { id: s.id, start, end, bisector: (start + end) / 2, share: s.weight / total };
+	});
+}
+
+/* ---- segmentAngle: the segment's bisector, degrees from top, clockwise ---- */
+export function segmentAngle(id: WheelSegmentId, segments?: WheelSegment[]): number {
+	return segmentSpans(segments).find((s) => s.id === id)?.bisector ?? 0;
+}
+
+/** Declines (skip/exit after landing) allowed before the wheel locks until
+ *  the next card is dealt (fix300 #29): free unlimited rerolls let a couple
+ *  fish for Golden (2.8%, ~36 spins) at no cost. */
+export const WHEEL_MAX_DECLINES = 3;
 
 /* ---- spinDurationMs: honour prefers-reduced-motion ---- */
 export function spinDurationMs(reducedMotion?: boolean): number {

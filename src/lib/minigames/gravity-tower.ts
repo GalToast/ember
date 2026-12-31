@@ -19,6 +19,23 @@
 
 export type BlockKind = 'light' | 'mid' | 'heavy';
 
+/**
+ * Mass by kind (fix300 #26): mass used to be unused — heavy was just a
+ * narrower mid, strictly dominated. Mass now prices the gust (accel / mass),
+ * landing impact (a heavy block landing on a light one shoves it), and slide
+ * friction, so heavy is the base you want and the top you fear.
+ */
+export const BLOCK_MASS: Record<BlockKind, number> = { light: 1, mid: 2, heavy: 4 };
+export const blockMass = (kind: BlockKind): number => BLOCK_MASS[kind];
+
+/** The run's target and budget (fix300 #26): there was no goal and no end —
+ *  keyboard drops stacked to 2500px over 100 blocks without toppling. */
+export const GOAL_HEIGHT = 240;
+export const BLOCK_BUDGET = 16;
+/** Gusts per run: the gust was a free conveyor belt, spammable forever. */
+export const GUSTS_PER_RUN = 3;
+export const ARENA_W = 600;
+
 export interface Block {
   id: string;
   kind: BlockKind;
@@ -60,6 +77,8 @@ export interface GravityState {
   substeps: number;
   /** next block id generator */
   nextId: number;
+  /** seconds simulated — drives the high-tower sway deterministically */
+  time: number;
 }
 
 export function createState(opts: {
@@ -79,6 +98,7 @@ export function createState(opts: {
     dtSub: opts.dtSub ?? 1 / 60,
     substeps: opts.substeps ?? 4,
     nextId: 1,
+    time: 0,
   };
 }
 
@@ -102,15 +122,18 @@ function stackTopY(state: GravityState): number {
 }
 
 /**
- * Spawn a new block above the stack (keyboard/tray default drop).
- * The x cycles through three near-centre slots so repeated keyboard drops
- * stack instead of fusing at one identical point.
+ * Spawn a new block above the stack (the unaimed default drop).
+ * The x is a deterministic hash offset in ±22px (fix300 #26): the old
+ * three near-centre slots (±8px) let blind keyboard drops stack forever —
+ * 100 drops, 2500px, never a topple. An unaimed drop now lands where it
+ * lands; aiming (drag, or keyboard arrows on the ghost) is the skill.
  */
 export function spawnBlock(state: GravityState, kind: BlockKind): Block {
   const n = state.nextId++;
   const w = kind === 'light' ? 60 : kind === 'mid' ? 50 : 40;
   const h = kind === 'light' ? 20 : 25;
-  const offset = ((n % 3) - 1) * 8;
+  const hash = ((n * 2654435761) >>> 0) / 4294967296;
+  const offset = Math.round((hash * 2 - 1) * 22);
   return {
     id: `b${n}`,
     kind,
@@ -152,6 +175,7 @@ function supportFor(state: GravityState, b: Block): { below: Block; min: number;
 /** Perform one physics step with fixed-dt substeps. */
 export function stepPhysics(state: GravityState, dt: number): void {
   if (state.blocks.length === 0) return;
+  state.time = (state.time ?? 0) + (dt ?? state.dtSub);
   const stepSize = (dt ?? state.dtSub) / state.substeps;
 
   for (let s = 0; s < state.substeps; s++) {
@@ -171,13 +195,23 @@ export function stepPhysics(state: GravityState, dt: number): void {
           if (Math.abs(b.angleVa) > 0.12) b.resting = false; // committed to the fall
           continue;
         }
+        // High-tower sway (fix300 #26): above ~150px a resting stacked block
+        // feels a slow deterministic sway, phase-shifted by height so layers
+        // drift against each other. A perfectly centred tower is stable low
+        // and increasingly alive high — finishing is a decision, not a
+        // formality. Mass resists: heavy layers barely move.
+        if (support && state.groundY - topOf(b) > 150) {
+          const sway = Math.sin(state.time * 1.3 + b.y * 0.02) * 26;
+          b.vx += (sway / blockMass(b.kind)) * stepSize;
+        }
         // Settled, but a resting block with real horizontal velocity SLIDES:
         // friction bleeds it, it does not vanish. Zeroing vx every substep
         // made the gust decoration — it could add at most ~2.3 px/s per frame
         // against a 25 px/s un-rest threshold that was never reached.
+        // Slide friction is mass-scaled: heavy keeps its momentum longer.
         if (Math.abs(b.vx) > 0.5) {
           b.x += b.vx * stepSize;
-          b.vx *= Math.max(0, 1 - state.friction * 6 * stepSize);
+          b.vx *= Math.max(0, 1 - (state.friction * 6 * stepSize) / Math.sqrt(blockMass(b.kind)));
           if (Math.abs(b.vx) <= 0.5) b.vx = 0;
         } else {
           b.vx = 0;
@@ -235,6 +269,11 @@ export function stepPhysics(state: GravityState, dt: number): void {
         if (b.vy > 160) {
           b.vy = -b.vy * state.restitution * 0.4; // small bounce on a hard landing
         } else {
+          // Mass landing (fix300 #26): a much heavier block landing on a
+          // lighter support shoves it — heavy belongs at the base.
+          if (blockMass(b.kind) >= 2 * blockMass(o.kind) && o.resting) {
+            o.vx += (b.x < o.x ? -1 : 1) * 14 + b.vx * 0.5;
+          }
           b.vy = 0;
           b.vx *= 1 - state.friction;
           if (Math.abs(b.vx) < 4) b.vx = 0;
@@ -267,6 +306,46 @@ export function stepPhysics(state: GravityState, dt: number): void {
 /** Tower height in px above the ground (0 when empty). */
 export function towerHeight(state: GravityState): number {
   return Math.max(0, state.groundY - stackTopY(state));
+}
+
+/**
+ * One frame of wind (fix300 #26). The old gust fed every block the same
+ * vx — a conveyor belt that carried the whole tower sideways, spammable
+ * forever. Wind now prices mass and height: accel is divided by mass,
+ * scaled by how high the block sits, and blocks resting on the ground
+ * (the base) barely feel it. The surface limits gusts to GUSTS_PER_RUN.
+ */
+export function applyGust(state: GravityState, dir: 1 | -1, dt: number, strength = 150): void {
+  for (const b of state.blocks) {
+    const heightFrac = Math.max(0, Math.min(1, (state.groundY - bottomOf(b)) / Math.max(1, state.groundY)));
+    const baseFactor = bottomOf(b) >= state.groundY - 0.5 ? 0.15 : 0.35 + heightFrac;
+    b.vx += (dir * strength * baseFactor * dt) / blockMass(b.kind);
+  }
+}
+
+/**
+ * Where a dragged block may be released (fix300 #26): inside the arena and
+ * never below the ground line — releasing under the plank used to teleport
+ * the block up onto it via ground-contact resolution.
+ */
+export function clampDrop(state: GravityState, kind: BlockKind, x: number, y: number): { x: number; y: number } {
+  const w = kind === 'light' ? 60 : kind === 'mid' ? 50 : 40;
+  const h = kind === 'light' ? 20 : 25;
+  return {
+    x: Math.max(w / 2, Math.min(ARENA_W - w / 2, x)),
+    y: Math.max(h / 2, Math.min(state.groundY - h / 2, y)),
+  };
+}
+
+/** The run is won: goal height reached, settled, standing, within budget. */
+export function hasWon(state: GravityState): boolean {
+  return (
+    state.blocks.length > 0 &&
+    state.blocks.length <= BLOCK_BUDGET &&
+    towerHeight(state) >= GOAL_HEIGHT &&
+    state.blocks.every((b) => b.resting) &&
+    !hasToppled(state)
+  );
 }
 
 /**

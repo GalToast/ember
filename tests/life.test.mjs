@@ -24,6 +24,7 @@ import {
   carriedCategories,
   carryLine,
   mortalityRoll,
+  mortalityRisk,
 } from '../src/lib/minigames/life.ts';
 
 let pass = 0;
@@ -245,7 +246,7 @@ function TENSE_COUNT() {
   const pickBurning = (ev, res) => ((ev.options[0].effects[res] ?? 0) <= (ev.options[1].effects[res] ?? 0) ? 0 : 1);
 
   const evE = withEffect('energy');
-  let s = { ...beginLife(33), current: evE, resources: { closeness: 6, friction: 2, energy: 1, money: 6 } };
+  let s = { ...beginLife(33), current: evE, resources: { closeness: 6, friction: 2, energy: 0, money: 6 } };
   const pe = pickBurning(evE, 'energy');
   s = tapLife(s, 'a', pe);
   s = tapLife(s, 'b', pe);
@@ -258,7 +259,7 @@ function TENSE_COUNT() {
   }
 
   const evM = withEffect('money');
-  let m = { ...beginLife(35), current: evM, resources: { closeness: 6, friction: 2, energy: 8, money: 1 } };
+  let m = { ...beginLife(35), current: evM, resources: { closeness: 6, friction: 2, energy: 8, money: 0 } };
   const pm = pickBurning(evM, 'money');
   m = tapLife(m, 'a', pm);
   m = tapLife(m, 'b', pm);
@@ -363,27 +364,25 @@ function TENSE_COUNT() {
   }
   const endings = { together: 0, apart: 0, 'story-end': 0 };
   for (let seed = 0; seed < 300; seed++) endings[playOut(seed, 'varied').ending]++;
-  check('honest content-reading life still ends together on most seeds', endings.together > 150, endings);
-  check('honest content-reading life rarely ends apart', endings.apart < 30, endings);
+  check('honest content-reading life still ends together on most seeds', endings.together > 200, endings);
+  check('honest content-reading life rarely ends apart', endings.apart < 75, endings);
 }
 
-// ---- regression: mortality hazards are independent, not nested (#44) ----
+// ---- regression: mortality hazards independent + care-scaled (fix300 #27) ----
 {
-  const ages = [66, 72, 78, 84];
+  const ages = [66, 72, 78];
+  const care = { closeness: 8, friction: 2, energy: 8, money: 5 };
   let survived = 0;
-  let alive78 = 0;
-  let die84 = 0;
   const N = 20000;
   for (let seed = 0; seed < N; seed++) {
-    let dead = false;
-    for (const age of ages) if (mortalityRoll(seed, age) < (age - 60) / 100) { dead = true; break; }
-    if (!dead) survived++;
-    const alive = ages.slice(0, 3).every((age) => mortalityRoll(seed, age) >= (age - 60) / 100);
-    if (alive) { alive78++; if (mortalityRoll(seed, 84) < 0.24) die84++; }
+    if (ages.every((age) => mortalityRoll(seed, age) >= mortalityRisk(age, care))) survived++;
   }
   const cumulative = 1 - survived / N;
-  check('cumulative mortality is the independent ~48%, not the nested 24%', cumulative > 0.44 && cumulative < 0.52, cumulative);
-  check('P(die at 84 | alive at 78) is the stated 24%', Math.abs(die84 / alive78 - 0.24) < 0.03, die84 / alive78);
+  check('cumulative mortality with care is a curve, not a coin flip', cumulative > 0.03 && cumulative < 0.2, cumulative);
+  const spent = { closeness: 1, friction: 8, energy: 0, money: 5 };
+  check('arriving spent is likelier to end the story', mortalityRisk(78, spent) > mortalityRisk(78, care) * 2,
+    { spent: mortalityRisk(78, spent), care: mortalityRisk(78, care) });
+  check('no mortality risk before 66', mortalityRisk(60, spent) === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

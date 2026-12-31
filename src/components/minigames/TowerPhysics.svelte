@@ -11,6 +11,12 @@
     spawnBlock,
     stepPhysics,
     hasToppled,
+    hasWon,
+    applyGust,
+    clampDrop,
+    GOAL_HEIGHT,
+    BLOCK_BUDGET,
+    GUSTS_PER_RUN,
     type Block,
     type BlockKind,
     type GravityState,
@@ -27,6 +33,10 @@
   let trayIndex = $state(0);
   let turn = $state<'a' | 'b'>('a');
   let gameOver = $state(false);
+  let won = $state(false);
+  let gustsLeft = $state(GUSTS_PER_RUN);
+  let gustDir: 1 | -1 = 1;
+  let aiming = $state(false);
   let heightPx = $state(0);
   let canvas: HTMLCanvasElement | undefined = $state();
   let rafId: number | null = null;
@@ -144,12 +154,14 @@
     const dt = Math.min(0.05, (t - lastT) / 1000 || 1 / 60);
     lastT = t;
     if (performance.now() < gustUntil) {
-      // The engine slides resting blocks under horizontal velocity (friction
-      // bleeds it), so the gust just feeds vx and the tower actually moves.
-      for (const b of phys.blocks) { b.vx += 140 * dt; }
+      // Wind prices mass and height (applyGust): the base barely moves,
+      // light blocks up high take it. No more conveyor belt.
+      applyGust(phys, gustDir, dt);
     }
     stepPhysics(phys, Math.min(dt, 1 / 60));
-    if (!gameOver && hasToppled(phys)) gameOver = true;
+    if (!gameOver && hasWon(phys)) { won = true; gameOver = true; }
+    else if (!gameOver && hasToppled(phys)) gameOver = true;
+    else if (!gameOver && phys.blocks.length >= BLOCK_BUDGET && phys.blocks.every((b) => b.resting)) gameOver = true;
     render();
   }
 
@@ -160,6 +172,10 @@
     trayIndex = 0;
     turn = 'a';
     gameOver = false;
+    won = false;
+    gustsLeft = GUSTS_PER_RUN;
+    aiming = false;
+    dragKind = null;
     heightPx = 0;
     render();
   }
@@ -174,7 +190,10 @@
   }
 
   function onTrayDown(e: PointerEvent, kind: BlockKind) {
-    if (gameOver || dragPointerId !== null) return;
+    // The tray cycles light -> mid -> heavy and only the next block is
+    // playable: choosing light forever was the dominant line, and heavy
+    // (now mass-priced) has to be placed somewhere.
+    if (gameOver || dragPointerId !== null || kind !== trayKinds[trayIndex] || phys.blocks.length >= BLOCK_BUDGET) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     dragPointerId = e.pointerId;
     dragKind = kind;
@@ -206,8 +225,9 @@
     const p = toArena(e.clientX, e.clientY);
     if (p.x < 0 || p.x > ARENA_W || p.y < 0 || p.y > ARENA_H) return; // released outside arena: cancel
     const block = spawnBlock(phys, kind);
-    block.x = p.x;
-    block.y = p.y;
+    const clamped = clampDrop(phys, kind, p.x, p.y);
+    block.x = clamped.x;
+    block.y = clamped.y;
     block.vx = dragVx * 0.25;
     phys.blocks.push(block);
     trayIndex = (trayIndex + 1) % trayKinds.length;
@@ -216,7 +236,49 @@
   }
 
   function gust() {
+    if (gustsLeft <= 0 || performance.now() < gustUntil) return;
+    gustsLeft -= 1;
+    gustDir = gustDir === 1 ? -1 : 1;
     gustUntil = performance.now() + 650;
+  }
+
+  // Keyboard aim: Enter picks the next block up as a ghost over the stack,
+  // arrows move it, Enter drops it there, Escape puts it back. Blind
+  // Enter-Enter drops at the unaimed spawn offset and topple — aiming is
+  // the keyboard skill, same as dragging is the pointer skill.
+  function onTrayKey(e: KeyboardEvent, kind: BlockKind) {
+    if (gameOver || kind !== trayKinds[trayIndex] || phys.blocks.length >= BLOCK_BUDGET) return;
+    if (!aiming) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        aiming = true;
+        dragKind = kind;
+        dragX = ARENA_W / 2;
+        dragY = Math.max(20, topmostY() - 30);
+      }
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      dragX = Math.max(20, Math.min(ARENA_W - 20, dragX + (e.key === 'ArrowLeft' ? -6 : 6)));
+      render();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const block = spawnBlock(phys, kind);
+      const clamped = clampDrop(phys, kind, dragX, dragY);
+      block.x = clamped.x;
+      block.y = clamped.y;
+      phys.blocks.push(block);
+      aiming = false;
+      dragKind = null;
+      trayIndex = (trayIndex + 1) % trayKinds.length;
+      turn = turn === 'a' ? 'b' : 'a';
+      render();
+    } else if (e.key === 'Escape') {
+      aiming = false;
+      dragKind = null;
+      render();
+    }
   }
 
   $effect(() => {
@@ -242,15 +304,19 @@
 <section class="tower-physics mg-shell" aria-label="Gravity Tower physics sandbox">
   <header class="mg-top">
     <button type="button" class="mg-exit" onclick={onclose}>Back</button>
-    <span class="mg-meta">gravity keeps the score</span>
+    <span class="mg-meta">{heightPx} / {GOAL_HEIGHT} high · {phys.blocks.length} / {BLOCK_BUDGET} blocks</span>
   </header>
   <h2>Gravity Tower</h2>
 
   <p class="turn-line" aria-live="polite">
-    {#if gameOver}
-      It came down. That's physics — rebuild when ready.
+    {#if won}
+      {GOAL_HEIGHT} high and standing. You built it together.
+    {:else if gameOver}
+      It came down, or the blocks ran out. That's physics — rebuild when ready.
+    {:else if aiming}
+      Aim with the arrow keys, Enter to drop.
     {:else}
-      {turn === 'a' ? 'Player A' : 'Player B'} — drag a block in and let go.
+      {turn === 'a' ? 'Player A' : 'Player B'} — drag the {trayKinds[trayIndex]} block in and let go.
     {/if}
   </p>
 
@@ -274,16 +340,7 @@
         onpointermove={onTrayMove}
         onpointerup={onTrayUp}
         onpointercancel={(e) => { if (e.pointerId === dragPointerId) { dragKind = null; dragPointerId = null; } }}
-        onkeydown={(e) => {
-          if (gameOver || dragKind) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            const b = spawnBlock(phys, kind);
-            phys.blocks.push(b);
-            trayIndex = (trayIndex + 1) % trayKinds.length;
-            turn = turn === 'a' ? 'b' : 'a';
-          }
-        }}
+        onkeydown={(e) => onTrayKey(e, kind)}
       >
         <span class="tray-name" aria-hidden="true">{kind}</span>
       </div>
@@ -292,14 +349,14 @@
 
   <div class="actions mg-actions">
     {#if !gameOver}
-      <button type="button" class="mg-ghost" onclick={gust} disabled={!phys.blocks.length}>Wind gust ↓</button>
+      <button type="button" class="mg-ghost" onclick={gust} disabled={!phys.blocks.length || gustsLeft <= 0}>Wind gust ({gustsLeft} left)</button>
     {:else}
       <button type="button" class="mg-primary" onclick={resetGame}>Rebuild the tower</button>
     {/if}
     <button type="button" class="mg-ghost" onclick={resetGame}>Start over</button>
   </div>
 
-  <p class="mg-hint">Light, mid, heavy. Stack high, stack square — gravity keeps the score.</p>
+  <p class="mg-hint">Reach {GOAL_HEIGHT} high within {BLOCK_BUDGET} blocks. Light, mid, heavy in turn — heavy is a base, not a hat. Keyboard: Enter aims, arrows move, Enter drops.</p>
 </section>
 
 <style>
