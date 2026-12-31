@@ -748,7 +748,6 @@
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     border: 1px solid var(--edge);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(6px);
   }
   .dock-panel.open { display: flex; }
   .dock-panel .browse-btn {

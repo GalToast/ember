@@ -6,7 +6,7 @@
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
   import { dragTransform, rubberBand, springStep, springSettled, clamp } from '../lib/card-juice';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
   // Card-face v4 (Fred GO 2026-12-26): hybrid material is a pure function of (deck, level) —
@@ -89,23 +89,37 @@
           sheetOver: over(cardEl!.querySelector('.sheet')),
         };
       }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
+      const prevFit = cardEl.style.getPropertyValue('--fit');
       cardEl.style.setProperty('--fit', String(k));
-      // The fit change resizes the prompt/speak panels without a window resize:
-      // tell CardText to re-evaluate its overflow fades against the final --fit.
-      cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
+      // Only wake CardText when the fit actually changed (flicker churn).
+      if (prevFit !== String(k)) cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
     };
     run();
     // fonts land after first paint; re-run so the fit reflects the real metrics
-    document.fonts?.ready.then(() => { if (!dead) run(); });
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      document.fonts.ready.then(() => { if (!dead) run(); });
+    }
+    // Art arriving swaps plate->art geometry without resizing the card:
+    // refit against the staged-art floor instead of staying art-less-fit.
+    const onArt = () => run();
+    window.addEventListener('ember:art-ready', onArt);
     // S24 device capture 2026-12-22: rotation changes the card zone and the fit floor, but the
     // effect's dependencies (card copy) do not change - re-fit on resize so the card uses the
     // landscape type sizes instead of keeping its portrait --fit.
     window.addEventListener('resize', run);
     // Chrome appearing/disappearing (undo bar, coach) resizes the card zone
     // without a window resize — refit so prompt text never clips mid-line.
-    const ro = new ResizeObserver(() => run());
+    let lastW = 0, lastH = 0;
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (!r) return;
+      // RO fires once on observe and on sub-pixel churn; only real resizes refit.
+      if (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1) return;
+      lastW = r.width; lastH = r.height;
+      run();
+    });
     ro.observe(el);
-    return () => { dead = true; window.removeEventListener('resize', run); ro.disconnect(); };
+    return () => { dead = true; window.removeEventListener('resize', run); window.removeEventListener('ember:art-ready', onArt); ro.disconnect(); };
   });
 
   const sizeClass = $derived.by(() => {
@@ -329,6 +343,10 @@
     const nextTotal = shown.timebox ?? 0;
     const cardId = shown.id;
     const isPaused = paused || stagePeek.artStageOpen;
+    // Flicker/churn fix: remaining/remainingSeconds/total are read+written
+    // below; tracked, every 1s tick tore down and recreated the interval
+    // and re-ran reseeding. Only card/timebox/pause should re-run this.
+    return untrack(() => {
     if (lastTimebox === undefined) { lastCardId = cardId;
       lastTimebox = nextTotal;
       total = nextTotal;
@@ -380,6 +398,7 @@
       }, 250);
     }
     return () => { if (interval) clearInterval(interval); };
+    });
   });
 
   // deal + bomb sounds fire once per freshly drawn card
@@ -835,7 +854,10 @@
   .card[data-type="topic"] :global(.type) { color: rgba(180, 150, 220, 0.7); }
 
   /* ---- soften cooling sweep: blue tint when switching to the softer variant ---- */
-  .card.soft { animation: coolSweep 0.6s ease-out both; }
+  /* Flicker fix: compose with deal — equal-specificity single-animation
+     rules meant toggling soft/bomb/command changed animation-name and
+     replayed deal from opacity 0 (full-card blink on Back-up). */
+  .card.deal.soft { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both; }
   @keyframes coolSweep {
     0% { box-shadow: var(--shadow-card); }
     30% { box-shadow: var(--shadow-card), 0 0 60px rgba(74, 158, 255, 0.15); }
@@ -843,7 +865,7 @@
   }
 
   /* ---- spice bomb screen-edge pulse: the room reacts when a bomb is drawn ---- */
-  .card.bomb { animation: bombPulse 1.2s ease-out both; }
+  .card.deal.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, bombPulse 1.2s ease-out both; }
   @keyframes bombPulse {
     0% { box-shadow: var(--shadow-card); }
     15% { box-shadow: var(--shadow-card), 0 0 80px rgba(255, 107, 53, 0.3), inset 0 0 60px rgba(255, 107, 53, 0.08); }
@@ -851,7 +873,7 @@
   }
 
   /* ---- command golden flash: the token's power made visible ---- */
-  .card.command { animation: commandFlash 1s ease-out both; }
+  .card.deal.command { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, commandFlash 1s ease-out both; }
   @keyframes commandFlash {
     0% { box-shadow: var(--shadow-card); }
     20% { box-shadow: var(--shadow-card), 0 0 60px rgba(212, 165, 116, 0.4), inset 0 0 40px rgba(212, 165, 116, 0.1); }
@@ -874,5 +896,8 @@
     animation: none;
     box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35);
   }
+  .card.deal.soft.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both, bombPulse 1.2s ease-out both; }
+  .card.deal.command.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, commandFlash 1s ease-out both, bombPulse 1.2s ease-out both; }
+  .card.deal.soft.command { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both, commandFlash 1s ease-out both; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>

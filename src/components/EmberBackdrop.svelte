@@ -22,7 +22,7 @@
 </script>
 
 <div class="hero-bg" class:calm data-vibe={vibe} style="--hero-heat: {heat}" aria-hidden="true">
-  <img src={`${import.meta.env.BASE_URL}hero-entry.webp`} alt="" style="opacity: {strength}" />
+  <img src={`${import.meta.env.BASE_URL}hero-entry.webp`} alt="" style="opacity: {strength}" decoding="async" fetchpriority="high" />
   {#if calm}
     <span class="sparks"><i></i><i></i><i></i><i></i></span>
   {/if}
@@ -109,11 +109,14 @@
     mask-image: linear-gradient(#000 68%, transparent 100%);
     transform-origin: 50% 20%;
     animation: hero-drift 26s ease-in-out infinite alternate;
-    transition: filter 0.9s ease, object-position 0.9s ease;
+    transition: filter 0.9s ease, object-position 0.9s ease, scale 0.9s ease;
+    /* Flicker fix: vibe zoom rides the standalone `scale` property with a
+       transition; inside keyframes it snapped 1.03->1.22 on a vibe tap. */
+    scale: var(--hero-zoom);
   }
   @keyframes hero-drift {
-    from { transform: scale(var(--hero-zoom)) translateY(0); }
-    to { transform: scale(calc(var(--hero-zoom) + 0.05)) translateY(-1.6%); }
+    from { transform: scale(1) translateY(0); }
+    to { transform: scale(1.05) translateY(-1.6%); }
   }
   .hero-bg.calm::after {
     background:
@@ -140,7 +143,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .hero-bg.calm img { animation: none; }
-    .hero-bg.calm img { transform: scale(var(--hero-zoom)); }
+    .hero-bg.calm img { transform: none; }
     .sparks { display: none; }
   }
 </style>

@@ -373,6 +373,7 @@
     box-shadow: 0 0 0 3px rgba(255, 217, 168, 0.55), 0 0 20px rgba(255, 122, 61, 0.9);
   }
   .mx-plane {
+    transition: left 0.18s ease;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -388,6 +389,7 @@
     filter: blur(1px);
   }
   .mx-edge {
+    transition: left 0.18s ease;
     position: absolute;
     top: 0;
     bottom: 0;

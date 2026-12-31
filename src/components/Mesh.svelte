@@ -1,26 +1,13 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   /** Celebration screen: the orange orb competed with the recap, so it fades back (Ballot #1 Q3 A). */
   let { dim = false }: { dim?: boolean } = $props();
   // animated aurora mesh — the 2030 floor. Blue + red orbs drifting, meeting in ember light.
-  let hue1 = $state(Math.random() * 360);
-  let hue2 = $state(Math.random() * 360);
-  // B11 (audit 2026-12-13): this interval used to start at module scope and never
-  // stop — it outlived the component for the app's lifetime. Start on mount, clear on
-  // destroy; and hold still for reduced motion (the hue drift is decoration).
-  onMount(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => {
-      hue1 = (hue1 + 137) % 360;
-      hue2 = (hue2 + 89) % 360;
-    }, 9000);
-    return () => clearInterval(id);
-  });
+  // Flicker fix: removed a 9s interval rewriting --h vars no CSS consumed.
 </script>
 
 <div class="mesh" class:dim aria-hidden="true">
-  <div class="orb blue" style="--h:{hue1}"></div>
-  <div class="orb red" style="--h:{hue2}"></div>
+  <div class="orb blue"></div>
+  <div class="orb red"></div>
   <div class="grain"></div>
 </div>
 

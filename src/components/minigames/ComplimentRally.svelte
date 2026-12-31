@@ -218,7 +218,7 @@
         </div>
       {/if}
 
-      <div class="cr-timer" data-testid="cr-timer" style="--progress: {progress}">
+      <div class="cr-timer" data-testid="cr-timer" style="--progress: {progress * 100}%">
         <span>{secondsLeft}s</span>
       </div>
     </div>

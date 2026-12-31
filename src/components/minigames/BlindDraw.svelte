@@ -168,8 +168,11 @@
   };
 
   // the glimpse clock lives in the reducer; this only feeds it, so a flash can be tested without a browser
+  const flashing = $derived(round.flashMs > 0);
   $effect(() => {
-    if (round.flashMs <= 0) return;
+    // Gate on the boolean: reading flashMs directly recreated the interval
+    // every 50ms tick (effect reran on its own writes).
+    if (!flashing) return;
     const id = setInterval(() => (round = tick(round, 50)), 50);
     return () => clearInterval(id);
   });

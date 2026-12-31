@@ -7,6 +7,15 @@
      art after decode() settles. Bounded: a night touches far fewer than 64 cards;
      oldest entries evict first. */
   const artCache = new Map<string, Promise<string | null>>();
+  /* Flicker fix: resolved URLs are also kept synchronously so a remount
+     (gate/pause/games return, same card) paints art on the FIRST frame.
+     Promise-only cache still flashed DeckPlate for a frame on every
+     remount, because .then always lands after first paint. */
+  const resolvedArt = new Map<string, string>();
+  const flippedArt = new Set<string>();
+  export function peekCardArt(cardId: string): string | null {
+    return resolvedArt.get(cardId) ?? null;
+  }
   export function preloadCardArt(cardId: string): Promise<string | null> {
     const hit = artCache.get(cardId);
     if (hit) return hit;
@@ -18,7 +27,11 @@
       }
       return url;
     });
-    if (artCache.size >= 64) artCache.delete(artCache.keys().next().value as string);
+    if (artCache.size >= 64) {
+      const oldest = artCache.keys().next().value as string;
+      artCache.delete(oldest); resolvedArt.delete(oldest);
+    }
+    void pending.then((u) => { if (u) resolvedArt.set(cardId, u); }, () => undefined);
     artCache.set(cardId, pending);
     // A transient failure must not poison the cache for the session:
     // evict null/rejected results so the next mount retries.
@@ -63,16 +76,21 @@
   // Owner ruling 2026-12-25: keeper frames serve BOTH APK and PWA (supersedes board 5864).
   // `artUrl` resolves lazily per card via the build's @art-manifest (dist/art static files in PWA,
   // glob in APK); any failure falls back to the procedural band below rather than breaking the card.
-  let artSrc = $state<string | null>(null);
+  let loadedArt = $state<{ id: string; src: string } | null>(null);
+  const artSrc = $derived(
+    loadedArt && loadedArt.id === cardId ? loadedArt.src : peekCardArt(cardId),
+  );
   $effect(() => {
     const id = cardId;
+    if (!id || peekCardArt(id)) return;
     let cancelled = false;
-    artSrc = null;
-    if (id) {
-      preloadCardArt(id).then((u) => {
-        if (!cancelled) artSrc = u;
-      }).catch(() => undefined);
-    }
+    preloadCardArt(id).then((u) => {
+      if (!cancelled && u) {
+        loadedArt = { id, src: u };
+        // Card's fit loop ran art-less; tell it the geometry changed.
+        window.dispatchEvent(new CustomEvent('ember:art-ready', { detail: id }));
+      }
+    }).catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -145,9 +163,9 @@
   <div bind:this={bandEl} onpointermove={track} onpointerleave={untrack} onpointerup={untrack} class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
-    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="eager" decoding="async" />
     {#if !stagePeek.stageMode}
-    <div class="art-flip">
+    <div class="art-flip" class:no-deal={flippedArt.has(cardId)} onanimationend={() => flippedArt.add(cardId)}>
       <button
         type="button"
         class="art-frame"
@@ -262,6 +280,7 @@
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
+  .art-flip.no-deal { animation: none; }
   @keyframes art-deal {
     from { transform: rotateY(88deg) translateY(26px) scale(0.94); opacity: 0; }
   }

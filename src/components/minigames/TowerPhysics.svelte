@@ -22,7 +22,10 @@
   const ARENA_H = 400;
   const GROUND_Y = 340;
 
-  let phys: GravityState = $state(createState({ groundY: GROUND_Y }));
+  // Flicker fix: NOT $state — deep reactivity subscribed the canvas-setup
+  // effect to every block field render() reads, so physics mutations reran
+  // it, resetting canvas.width (bitmap clear) potentially every frame.
+  let phys: GravityState = createState({ groundY: GROUND_Y });
   let trayKinds: BlockKind[] = ['light', 'mid', 'heavy'];
   let trayIndex = $state(0);
   let turn = $state<'a' | 'b'>('a');

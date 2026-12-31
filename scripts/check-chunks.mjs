@@ -66,7 +66,8 @@ export const BUDGETS = {
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H merged:
   // consent/privacy/rooms/room-games/local-games/engine-UI/build/content):
   // measured 241,732B index.
-  indexBytesMax: 242_500,
+  // Ratcheted 2026-12-30 flicker fixes (sync art cache, idle lazy preload): measured 242,585B.
+  indexBytesMax: 243_000,
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -120,7 +121,8 @@ export const BUDGETS = {
   // against the 233,000 cap): measured 246,181B CSS.
   // Ratcheted 2026-12-30 for the second 100-bug fix (fix200 lanes A-H):
   // measured 247,264B CSS.
-  totalCssBytesMax: 247_800,
+  // Ratcheted 2026-12-30 flicker fixes (composed card animations): measured 248,067B CSS.
+  totalCssBytesMax: 248_400,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

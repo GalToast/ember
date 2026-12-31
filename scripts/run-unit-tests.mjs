@@ -166,6 +166,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/repo-root-hygiene.test.mjs'],
   ['tests/copy-lint.test.mjs'],
   ['tests/art-loading.test.mjs'],
+  ['tests/flicker.test.mjs'],
   ['tests/pwa-art-hard-gate.test.mjs'],
   ['tests/build-gates.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
