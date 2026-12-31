@@ -523,7 +523,15 @@
      The lead states the privacy fact; the diagnostics below are supporting detail. */
   .privacy-lead { font-family: var(--font-display, Georgia, serif); font-size: 19px; line-height: 1.45; color: var(--ink); margin: 0; }
 
-  .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); padding-top: calc(var(--safe-top) + clamp(18px, 4vmin, 42px)); overflow-y: auto; z-index: 1; }
+  /* Grade 2026-12-31: Privacy sat directly on the global Mesh aurora, whose
+     blue orb read navy/off-palette here (setup/games/play cover it with the
+     felt tabletop). Local warm opaque backdrop — same ember-glow language,
+     Mesh itself untouched (Browse shares that source). */
+  .wrap { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 4vmin, 42px); padding-top: calc(var(--safe-top) + clamp(18px, 4vmin, 42px)); overflow-y: auto; z-index: 1;
+    background:
+      radial-gradient(90% 38% at 50% -4%, color-mix(in srgb, var(--ember) 15%, transparent), transparent 66%),
+      radial-gradient(85% 34% at 50% 106%, color-mix(in srgb, var(--p2) 9%, transparent), transparent 70%),
+      linear-gradient(180deg, #1a110b, var(--bg) 58%); }
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--ember-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
   h1 { margin: 8px 0 0; font-size: clamp(30px, 5vmin, 52px); }

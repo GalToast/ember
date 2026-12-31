@@ -292,10 +292,17 @@
   @keyframes rise{from{opacity:0;transform:translateY(8px)}}
   .wheel-legend{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin:0;padding:13px 16px 11px;list-style:none;font-size:13px;color:var(--ink-dim);text-align:left;border:1px solid color-mix(in srgb, var(--gold) 30%, transparent);border-radius:var(--r-md);background:var(--glass);box-shadow:inset 0 1px 0 color-mix(in srgb, var(--ember-soft) 9%, transparent);max-width:430px;width:min(92vw,430px)}
   .wheel-legend::before{content:'';position:absolute;top:-4.5px;left:50%;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:var(--ember);border:1px solid var(--ember-soft);box-shadow:0 0 9px color-mix(in srgb, var(--ember) 70%, transparent)}
-  .wheel-legend li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:2px}
+  /* Grade 2026-12-31: nowrap+ellipsis truncated 'Intimacy Challenge · 1…' —
+     legend entries wrap in full instead of clipping the odds. */
+  .wheel-legend li{white-space:normal;overflow-wrap:break-word;line-height:1.35;padding-block:2px}
   .wheel-legend li.won{color:var(--ember-soft);font-weight:700;text-shadow:0 0 12px color-mix(in srgb, var(--ember) 55%, transparent)}
-  .wheel-actions{display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;width:min(94vw,430px)}
-  .wheel-actions .btn{flex:1 1 0;min-width:0;min-height:48px;padding-inline:6px;white-space:nowrap}
+  /* Grade 2026-12-31: four buttons in one row clipped 'Skip (3 rerol…' and
+     'Soften next'. Take it owns row one; the three secondary actions share
+     row two at ~1/3 width each, where every label (reroll count included)
+     fits unclipped. */
+  .wheel-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(94vw,430px)}
+  .wheel-actions .btn{min-width:0;min-height:52px;padding-inline:10px;white-space:nowrap}
+  .wheel-actions .btn-primary{grid-column:1/-1}
   /* Short phones (320x568 / 360x640, audit #28): thread + disc + landed +
      promise + legend + actions measured ~662px in a centred non-scrolling
      column, clipping Take it/Skip/Done off-screen. Shrink the disc and the
