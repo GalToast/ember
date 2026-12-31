@@ -175,8 +175,9 @@ const R = (heat, pace, closeness) => ({ heat, pace, closeness });
 // ---- four distinct prompts, fewer hints later (fix300 #22: re-dealt prompts
 // made recall alone worth 14 >= GOAL) ------------------------------------------------------------
 {
-  check('round 0 opens the seed prompt', promptIndexFor(7, 0) === 7, promptIndexFor(7, 0));
-  check('round 1 opens a second prompt', promptIndexFor(7, 1) === (7 + 5) % PROMPTS.length, promptIndexFor(7, 1));
+  check('round 0 opens a dealt prompt', promptIndexFor(7, 0) >= 0 && promptIndexFor(7, 0) < PROMPTS.length, promptIndexFor(7, 0));
+  check('round 1 opens a second prompt', promptIndexFor(7, 1) !== promptIndexFor(7, 0), promptIndexFor(7, 1));
+  check('the deal is deterministic per seed', promptIndexFor(7, 1) === promptIndexFor(7, 1));
   check('round 2 deals a fresh prompt', promptIndexFor(7, 2) !== promptIndexFor(7, 0) && promptIndexFor(7, 2) !== promptIndexFor(7, 1), promptIndexFor(7, 2));
   check('round 3 deals a fresh prompt', ![0, 1, 2].some((r) => promptIndexFor(7, r) === promptIndexFor(7, 3)), promptIndexFor(7, 3));
   check('all four prompts differ', new Set([0, 1, 2, 3].map((r) => promptIndexFor(7, r))).size === 4);

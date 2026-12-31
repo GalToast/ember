@@ -1114,6 +1114,10 @@ export interface LifeState {
   carriedIn: Category[];
   /** a chapter that arrives because a resource ran out, not because you picked it */
   forcedNext: 'burnout' | 'broke' | null;
+  /** the CURRENT chapter arrived forced (overflow: nextChapter cleared
+   *  forcedNext on entry, so the decide-phase forced banner could never
+   *  show — the chapter arrived with no explanation on screen) */
+  forcedCurrent?: 'burnout' | 'broke' | null;
   ending: Ending | null;
   /** the line that closes the story */
   epilogue: string | null;
@@ -1483,7 +1487,13 @@ export function resolveChapter(state: LifeState, seed = 0): LifeState {
 
 export function nextChapter(state: LifeState, seed = 0): LifeState {
   if (state.phase !== 'chapter') return state;
-  return { ...state, phase: 'decide', current: eventForState(state, seed), forcedNext: null };
+  return {
+    ...state,
+    phase: 'decide',
+    current: eventForState(state, seed),
+    forcedCurrent: state.forcedNext,
+    forcedNext: null,
+  };
 }
 
 // -----------------------------------------------------------------------------------

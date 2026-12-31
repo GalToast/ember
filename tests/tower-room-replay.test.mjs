@@ -228,7 +228,7 @@ const check = (name, ok, detail) => {
   const s2 = replay([{ type: 'init', seed: 42, constsV: 2 }]);
   check('init constsV=2 lands on state (legacy summitAt 20)', s2.constsV === 2 && s2.summitAt === 20);
   const s1 = replay([{ type: 'init', seed: 42 }]);
-  check('init without constsV defaults to the current v6 tuning (44 points)', s1.constsV === 6 && s1.summitAt === 44);
+  check('init without constsV defaults to the current v7 tuning (44 points)', s1.constsV === 7 && s1.summitAt === 44);
 }
 
 // ---- summary ---------------------------------------------------------------

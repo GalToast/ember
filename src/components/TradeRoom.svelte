@@ -104,7 +104,17 @@
     // are not on this table is re-dealt.
     const dealt = view.round.promptSet.map((p) => p.id);
     const resetSeq = client.events.reduce((m, e) => (e.type === 'reset' ? Math.max(m, e.seq) : m), -1);
-    if (!order.length || orderRound !== view.roundIndex || orderResetSeq !== resetSeq
+    // A committed ranking is in the projection (myRanking): on reload the
+    // draft used to fall back to the DEALT order, so the pick list and its
+    // worth labels described an order nobody ranked. Restore mine.
+    const mine = view.round.myRanking;
+    const restored = mine.length === dealt.length && mine.every((id) => dealt.includes(id)) ? mine : null;
+    if (restored && (orderRound !== view.roundIndex || orderResetSeq !== resetSeq
+        || order.some((id, i) => id !== restored[i]))) {
+      order = restored.slice();
+      orderRound = view.roundIndex;
+      orderResetSeq = resetSeq;
+    } else if (!order.length || orderRound !== view.roundIndex || orderResetSeq !== resetSeq
         || order.length !== dealt.length || order.some((id) => !dealt.includes(id))) {
       order = dealt;
       orderRound = view.roundIndex;

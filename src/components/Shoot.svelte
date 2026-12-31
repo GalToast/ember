@@ -435,6 +435,10 @@
         {:else}
           <Icon name="target" size={target.r * 0.7} />
         {/if}
+        <!-- The prompt is VISIBLE (overflow: it lived only in aria-label,
+             so sighted players shot generic icons with no instruction).
+             Each target carries its own prompt; you shoot the one you mean. -->
+        <span class="shoot-prompt" data-testid="shoot-prompt">{target.prompt}</span>
       </button>
     {/each}
   </div>
@@ -446,7 +450,7 @@
       <div class="shot-counter" data-testid="shot-counter" role="status" aria-live="polite">
         <span>{shotCount}</span> / <span>{shotsToRoundEnd(mode)}</span>
       </div>
-      <p class="hud-hint">tap a target to shoot</p>
+      <p class="hud-hint">shoot the prompt you mean</p>
     </div>
   {:else if stage !== 'card'}
     <div class="shoot-round-end" data-testid="shoot-round-end">
@@ -482,6 +486,7 @@
   .shoot-overlay{position:absolute;inset:0;z-index:1;pointer-events:none}
   /* Gem targets: --c token per kind drives facet, rim, hairline, glow. */
   .shoot-target{--c:var(--ember-soft);position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;z-index:2;color:var(--c);background:radial-gradient(circle at 32% 26%,color-mix(in srgb, var(--ink) 30%, transparent),transparent 42%),radial-gradient(circle at 50% 55%,color-mix(in srgb, var(--c) 30%, transparent),color-mix(in srgb, var(--c) 07%, transparent) 72%);border:1.5px solid color-mix(in srgb, var(--c) 62%, transparent);box-shadow:0 0 22px color-mix(in srgb, var(--c) 26%, transparent),inset 0 1px 1px color-mix(in srgb, var(--ink) 35%, transparent),inset 0 -10px 18px color-mix(in srgb, var(--bg) 42%, transparent);transition:transform .15s,filter .15s;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both,breathe 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--i,0)*70ms),calc(var(--i,0)*70ms)}
+  .shoot-prompt{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:132px;padding:3px 7px;border-radius:999px;background:color-mix(in srgb, var(--bg) 82%, transparent);border:1px solid color-mix(in srgb, var(--c) 40%, transparent);color:var(--ink);font-size:11px;line-height:1.25;text-align:center;pointer-events:none}
   .shoot-target.heart{--c:var(--p2)}
   .shoot-target.shape{--c:var(--p1)}
   .shoot-target::before{content:'';position:absolute;inset:7px;border:1px solid color-mix(in srgb, var(--c) 42%, transparent);border-radius:50%;pointer-events:none}

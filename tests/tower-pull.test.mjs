@@ -153,7 +153,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   const cur = { ...initialTower(deck()), placements: 12 };
   const v1 = { ...initialTower(deck(), undefined, 1), placements: 12 };
   const v2 = { ...initialTower(deck(), undefined, 2), placements: 12 };
-  ok('current TUNING version is 6', TUNING_CURRENT_VERSION === 6 && cur.constsV === 6);
+  ok('current TUNING version is 7 (admit priced)', TUNING_CURRENT_VERSION === 7 && cur.constsV === 7);
   ok('v1/v2 keep their old summitAt (24 / 20)', v1.summitAt === 24 && v2.summitAt === 20, `${v1.summitAt}/${v2.summitAt}`);
   ok('current summitAt defaults to 44 points', cur.summitAt === 44 && cur.maxMoves === MAX_MOVES, `${cur.summitAt}/${cur.maxMoves}`);
   ok('v1 keeps the old risk heightGrowth (v2 higher)', pullRisk(v2, b, 3) > pullRisk(v1, b, 3));

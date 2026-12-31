@@ -98,7 +98,7 @@ export interface RiskTuning {
    * carries everything above it). Absent in v1-v3, which priced height. */
   bottomLoad?: number;
 }
-export const TUNING_CURRENT_VERSION = 6;
+export const TUNING_CURRENT_VERSION = 7;
 export const TUNING_VERSIONS: Record<number, RiskTuning> = {
   1: { baseRisk: 0.012, heightGrowth: 1.2, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 24, trembleBase: 0.4, trembleScale: 1.2 },
   2: { baseRisk: 0.012, heightGrowth: 1.5, heatFactor: 0.9, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 20, trembleBase: 0.4, trembleScale: 1.2 },
@@ -128,6 +128,10 @@ export const TUNING_VERSIONS: Record<number, RiskTuning> = {
    *  heat-adaptive holds — see
    *  tests/games-degenerate-300.test.mjs for the asserted bands. */
   6: { baseRisk: 0.022, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 44, trembleBase: 0.8, trembleScale: 2.0, bottomLoad: 3.5 },
+  /** v7 (overflow): admit is priced. Same risk curve as v6; the version
+   *  bump exists so admit() can charge a token in new runs while old
+   *  async logs replay their free admits bit-exact. */
+  7: { baseRisk: 0.022, heightGrowth: 1.2, heatFactor: 1.7, wobbleInheritance: 1.0, hollowFactor: 1.2, summitAt: 44, trembleBase: 0.8, trembleScale: 2.0, bottomLoad: 3.5 },
 };
 export function riskTuning(state: Pick<TowerState, 'constsV'>): RiskTuning {
   return TUNING_VERSIONS[state.constsV] ?? TUNING_VERSIONS[TUNING_CURRENT_VERSION];
@@ -359,10 +363,36 @@ export function scrapeAbort(state: TowerState): TowerState {
 }
 
 /** Post-pull admit: the puller names their shake; the partner's next pull
- *  runs steadier (tremble x0.85 inside pull()). Build phase only. */
+ *  runs steadier (tremble x0.85 inside pull()). Build phase only.
+ *
+ *  PRICED (overflow, v7+): admit was free and repeatable after every
+ *  pull, so the eased pull was simply always on. It now spends one of
+ *  the admitter's steady tokens — naming the shake is a real verb with
+ *  a real cost, competing with steady/cool for the same tokens. Pre-v7
+ *  states keep the free admit so old async logs replay unchanged. */
 export function admit(state: TowerState, by: 'a' | 'b'): TowerState {
   if (state.phase !== 'build') return state;
+  if (state.constsV >= 7) {
+    if (state.tokens[by] <= 0) return state;
+    return {
+      ...state,
+      tokens: { ...state.tokens, [by]: state.tokens[by] - 1 },
+      easedNext: by === 'a' ? 'b' : 'a',
+    };
+  }
   return { ...state, easedNext: by === 'a' ? 'b' : 'a' };
+}
+
+/**
+ * Does a solo journal entry steady the pull? Naming the tension is the
+ * drill, so the entry must actually name something: at least three
+ * distinct words. Overflow: any non-empty text steadied (0.7x tremble),
+ * including "x" — and the partner prompt was prefilled into the box, so
+ * the bonus applied with no typing at all.
+ */
+export function journalSteadies(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}\p{M}']+/gu) ?? [];
+  return new Set(words).size >= 3;
 }
 
 export function steady(state: TowerState, by: 'a' | 'b'): TowerState {

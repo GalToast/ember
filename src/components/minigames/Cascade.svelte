@@ -59,6 +59,10 @@
   let seed = $state(1);
 
   let savedRun = $state(-1);
+  // Anchors from the save effect's merge. The result view must not merge
+  // again from the already-saved record: that double-counted this run's
+  // splits (and would now double-decay everything else).
+  let mergedAnchors = $state<Category[] | null>(null);
 
   const progress = $derived(run.current ? Math.min(1, run.eventAge / windowMs(run.chain)) : 0);
 
@@ -83,6 +87,7 @@
     savedRun = seed;
     recordFinishedRun(run); // D1: counts-only theme record (never answer text)
     const merged = mergeRecord(loadRecord(), run);
+    mergedAnchors = merged.anchors;
     try {
       localStorage.setItem(RECORD_KEY, JSON.stringify(merged.record));
       noteStorageWrite(true, RECORD_KEY);
@@ -101,6 +106,7 @@
   });
 
   const start = () => {
+    mergedAnchors = null;
     seed = Math.floor(Math.random() * 1e6);
     run = begin(initRun(), seed, anchors);
   };
@@ -116,8 +122,8 @@
   // The result view needs the anchors INCLUDING this run's, so it recomputes from the live record.
   const finish = $derived.by(() => {
     if (run.phase !== 'result') return null;
-    const merged = mergeRecord(loadRecord(), run);
-    return { line: resultLine(run, merged.anchors), anchors: merged.anchors };
+    const anchorsNow = mergedAnchors ?? mergeRecord(loadRecord(), run).anchors;
+    return { line: resultLine(run, anchorsNow), anchors: anchorsNow };
   });
 
   // fix200 #79: timed choices were invisible to screen readers — the event

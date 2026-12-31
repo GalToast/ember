@@ -445,16 +445,36 @@ export function anchorsFromRecord(record: unknown): Category[] {
   return CATEGORIES.filter((cat) => (byCategory.get(cat) ?? 0) >= 2);
 }
 
-/** Merge this run's fragments into the soul's record; returns the new record and the anchors. */
+/**
+ * Merge this run's fragments into the soul's record; returns the new
+ * record and the anchors.
+ *
+ * ANCHORS DECAY (overflow): counts only ever grew, so a category split
+ * twice once anchored forever — the game kept coming back to a split the
+ * pair had long since stopped having, and the anchor line's "always" was
+ * a lie about the present. Each finished run now fades every fragment
+ * the run did NOT split on by one (dropping at zero), and counts cap at
+ * ANCHOR_COUNT_CAP so a farmed category still fades within a few quiet
+ * runs. An anchor is a current pattern, not a life sentence.
+ */
+export const ANCHOR_COUNT_CAP = 4;
 export function mergeRecord(
   record: Record<string, number>,
   run: CascadeState,
 ): { record: Record<string, number>; anchors: Category[] } {
-  const next = sanitizeRecord(record);
+  const fresh = new Set<string>();
   for (const key of run.divergences) {
     const [cat, choice] = key.split(':');
-    if (!CATEGORIES.includes(cat as Category) || (choice !== '0' && choice !== '1')) continue;
-    next[key] = Math.min(MAX_RECORD_COUNT, (next[key] ?? 0) + 1);
+    if (CATEGORIES.includes(cat as Category) && (choice === '0' || choice === '1')) fresh.add(key);
+  }
+  const next: Record<string, number> = {};
+  for (const [key, n] of Object.entries(sanitizeRecord(record))) {
+    const faded = fresh.has(key) ? Math.min(n, ANCHOR_COUNT_CAP) : Math.min(n, ANCHOR_COUNT_CAP) - 1;
+    if (faded > 0) next[key] = faded;
+  }
+  for (const key of run.divergences) {
+    if (!fresh.has(key)) continue;
+    next[key] = Math.min(ANCHOR_COUNT_CAP, (next[key] ?? 0) + 1);
   }
   return { record: next, anchors: anchorsFromRecord(next) };
 }

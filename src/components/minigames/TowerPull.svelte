@@ -32,6 +32,7 @@
     heatSpread,
     blockValue,
     chargeFor,
+    journalSteadies,
     MIN_HOLD_MS,
     DRAG_FREE_MS,
     type TowerState,
@@ -87,7 +88,9 @@
   $effect(() => {
     const initial = solo ? drawablePrompts(loadPromptsFromStorage()) : [];
     prompts = initial;
-    journal = initial[0]?.skill === 'name-the-tension' ? initial[0].text : '';
+    // The prompt is shown in its banner; it must NOT prefill the journal —
+    // a prefilled box steadied every pull with no naming done (overflow).
+    journal = '';
   });
   const activePrompt = $derived(prompts[0] ?? null);
 
@@ -202,7 +205,7 @@
     holdStart = performance.now();
     holdCharge = chargeFor(0);
     const heat = selected.heat;
-    const journalScale = solo && journal.trim() ? 0.7 : 1;
+    const journalScale = solo && journalSteadies(journal) ? 0.7 : 1;
     const steadyScale = solo && steadierNext ? 0.85 : 1;
     if (solo) steadierNext = false;
     holdInt = setInterval(() => {
@@ -307,7 +310,7 @@
     dragPeakSpeed = 0;
     dragDx = 0;
     dragDy = 0;
-    const jScale = solo && journal.trim() ? 0.7 : 1;
+    const jScale = solo && journalSteadies(journal) ? 0.7 : 1;
     const sScale = solo && steadierNext ? 0.85 : 1;
     if (solo) steadierNext = false;
     dragScale = jScale * sScale;
@@ -547,7 +550,7 @@
 
   {#if solo && tower.phase === 'build' && selected}
     <div class="journal-row">
-      <label for="tower-journal">Name the tension (optional — steadies this pull)</label>
+      <label for="tower-journal">Name the tension in three words or more (optional — steadies this pull)</label>
       <input
         id="tower-journal"
         data-testid="tower-journal"
@@ -641,13 +644,17 @@
       <button
         type="button"
         class="ghost"
+        disabled={tower.tokens[solo ? 'a' : lastPuller] <= 0}
         onclick={() => {
-          if (solo) steadierNext = true;
-          else tower = admit(tower, lastPuller);
+          if (solo) {
+            // priced like the duo admit: a steady token for the easier pull
+            tower = { ...tower, tokens: { ...tower.tokens, a: tower.tokens.a - 1 } };
+            steadierNext = true;
+          } else tower = admit(tower, lastPuller);
           admitPrompt = false;
         }}
       >
-        That was shaky
+        That was shaky (1 token · {tower.tokens[solo ? 'a' : lastPuller]} left)
       </button>
     {/if}
     <button type="button" class="ghost" onclick={redeal}>Redeal</button>
