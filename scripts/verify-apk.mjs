@@ -107,7 +107,13 @@ const distFiles = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p);
-    else distFiles.push({ rel: relative(distDir, p).replaceAll('\\', '/'), size: statSync(p).size, abs: p });
+    else {
+      const rel = relative(distDir, p).replaceAll('\\', '/');
+      // Gradle ignoreAssetsPattern strips dotfiles from the APK, so
+      // .build-info.json can never be present — requiring it made the gate
+      // unpassable on master (fix300 S23 build).
+      if (rel !== '.build-info.json') distFiles.push({ rel, size: statSync(p).size, abs: p });
+    }
   }
 })(distDir);
 const problems = [];

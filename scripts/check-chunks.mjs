@@ -153,8 +153,11 @@ export const APK_BUDGETS = {
      build 12 pre-rebase; +2.3k from wave-2). APK budget had never been re-run on master-era
      code before build 13 â€” this is the first APK gate on the rebased tree, not a regression
      introduced tonight. */
-  indexBytesMax: 350_000,
-  totalJsBytesMax: 1_700_000,
+  // Ratcheted 2026-12-30 fix300 S23 build: APK index measured 407,513B /
+  // total JS 1,799,418B at 6695ac3 (staged-art manifest at 1,609 frames +
+  // fix300/pacing eager growth; PWA index 253,843B). Caps keep ~2% headroom.
+  indexBytesMax: 416_000,
+  totalJsBytesMax: 1_836_000,
 };
 
 export function measureChunks(dir = ASSETS) {
