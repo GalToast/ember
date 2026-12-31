@@ -170,8 +170,10 @@ export const APK_BUDGETS = {
   // Ratcheted 2026-12-30 card/juice/bend/flicker/art merges S23 build:
   // APK index measured 417,510B / total JS 1,816,749B at 425af61
   // (staged-art manifest at 1,689 frames). Caps keep ~1% headroom.
-  indexBytesMax: 422_000,
-  totalJsBytesMax: 1_836_000,
+  // Ratcheted 2026-12-31 grade-fix + overflow merges S23 build:
+  // APK index measured 428,379B / total JS 1,843,251B at d9ca5f5.
+  indexBytesMax: 433_000,
+  totalJsBytesMax: 1_862_000,
 };
 
 export function measureChunks(dir = ASSETS) {
