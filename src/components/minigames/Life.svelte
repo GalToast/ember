@@ -48,6 +48,14 @@
       /* a failed removal resurrects cleared carry next session — storage health */
       noteStorageWrite(false);
     }
+    // Clearing must change THIS life, not just the next reload (overflow):
+    // the life on screen was already dealt against the carry — carried
+    // categories weighted in, objectives dealt against that deck. Re-deal
+    // the same seed with no carry and restart the objective veils, since
+    // the objectives themselves may change.
+    life = beginLife(seed, {});
+    veil = 'a';
+    choiceVeil = false;
   };
 
   type Veil = 'a' | 'b' | 'open';
@@ -181,7 +189,7 @@
     <div class="decide">
     <p class="chapter-eye">{life.chapter + 1} of 14</p>
     <p class="event" data-testid="life-event">{life.current.text}</p>
-    {#if life.forcedNext}
+    {#if life.forcedCurrent}
       <p class="forced" data-testid="life-forced">This chapter was not a choice — you ran out.</p>
     {/if}
 

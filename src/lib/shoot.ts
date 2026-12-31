@@ -63,11 +63,32 @@ function makeId(): string {
 }
 
 /**
- * Pick a random prompt for a kind.
+ * Prompts for a round, one per target, DISTINCT (overflow: prompts were
+ * picked independently per target, so a round could deal the same prompt
+ * twice — and they were invisible anyway, aria-label only). Each kind's
+ * catalogue is shuffled and dealt without replacement; kinds cycle, so
+ * no kind is asked for more prompts than its catalogue holds at the
+ * shipped shot counts, and the wrap is only a guard.
  */
-function pickPrompt(kind: Target['kind']): string {
-  const arr = PROMPTS[kind]!; // PROMPTS has all Target['kind'] keys by construction
-  return arr[Math.floor(Math.random() * arr.length)]!;
+function promptDeck(count: number): string[] {
+  const kinds: Target['kind'][] = ['heart', 'shape', 'object'];
+  const decks = new Map<Target['kind'], string[]>();
+  for (const kind of kinds) {
+    const deck = [...PROMPTS[kind]];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    decks.set(kind, deck);
+  }
+  const used = new Map<Target['kind'], number>();
+  return Array.from({ length: count }, (_, i) => {
+    const kind = kinds[i % kinds.length];
+    const deck = decks.get(kind)!;
+    const at = used.get(kind) ?? 0;
+    used.set(kind, at + 1);
+    return deck[at % deck.length];
+  });
 }
 
 /**
@@ -84,6 +105,7 @@ export function makeTargets(
 ): Target[] {
   const targets: Target[] = [];
   const kinds: Target['kind'][] = ['heart', 'shape', 'object'];
+  const prompts = promptDeck(count);
 
   // Safe area margins — keep targets away from notches and system UI
   const safeX = Math.max(40, viewport.width * 0.08);
@@ -116,7 +138,7 @@ export function makeTargets(
       x,
       y,
       r,
-      prompt: pickPrompt(kind),
+      prompt: prompts[i],
       kind,
       id: makeId(),
     });

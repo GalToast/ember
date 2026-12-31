@@ -55,6 +55,18 @@ export const PROMPTS: string[] = [
   'Money that is tighter than you said out loud.',
   'The first time you said it.',
   'A party where you only know each other.',
+  'The kitchen at midnight, both of you still awake.',
+  'A gift you have not given yet.',
+  'The song that was playing when you met.',
+  'A bill neither of you expected.',
+  'Your partner asleep on the couch, mid-film.',
+  'The last message you sent each other.',
+  'A door you keep meaning to fix.',
+  'The photograph you would save from a fire.',
+  'Breakfast after a night neither of you slept.',
+  'A secret you have not told anyone else.',
+  'The drive to see family at the holidays.',
+  'An empty house for one whole weekend.',
 ];
 
 export const ROUNDS = 4;
@@ -136,14 +148,31 @@ export function psychicFor(roundIndex: number): Who {
  * both meanings — scoring zero for the first half and simply recalling the
  * revealed dials on the re-deal banked 14, over GOAL, without reading
  * anyone. A fresh prompt every round means every point is a read, not a
- * memory test. Offsets 0/5/2/7 mod 12 are pairwise distinct for any seed.
+ * memory test.
+ *
+ * Overflow: the old deal was base + fixed offsets [0,5,2,7] mod 12, so
+ * there were exactly TWELVE possible runs — see one prompt and the other
+ * three were determined. The pool is now shuffled by the seed (mulberry32,
+ * same as Cascade's deck) and rounds take the first four: distinct by
+ * construction, and no prompt predicts its run-mates.
  */
 export function promptIndexFor(seed: number, roundIndex: number): number {
   const n = PROMPTS.length;
-  const base = Math.abs(Math.floor(seed)) % n;
-  const offsets = [0, 5, 2, 7];
+  const order = Array.from({ length: n }, (_, i) => i);
+  let a = (Math.floor(seed) * 2654435761) >>> 0;
+  const rng = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
   const r = Math.max(0, Math.min(ROUNDS - 1, Math.floor(roundIndex)));
-  return (base + offsets[r]) % n;
+  return order[r];
 }
 
 export function beginSignal(state: SignalState, seed = 0): SignalState {

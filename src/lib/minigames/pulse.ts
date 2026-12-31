@@ -5,8 +5,9 @@
  * within 70 ms of each other is a TOGETHER; one of you and not the other is a SLIP; nobody tapping is a
  * SKIPPED beat and slips too — abstaining used to be free forever, so withholding both thumbs never ended
  * the run and dodged every slip. Three
- * slips and the run is over. Twelve togethers in a row is the goal — and the tempo climbs in three acts, so the
- * later beats are physically harder to hold.
+ * slips and the run is over. Twelve togethers in a row is the goal — and the tempo climbs in three acts of
+ * four beats, so a perfect run spends its last third at the fastest tempo (overflow: acts of eight meant a
+ * perfect twelve ended in act 2 and act 3 only ever arrived after slips).
  *
  * Once a run holds a 3-streak, one window opens: the PUSH. A push is a double-or-nothing bet on the NEXT beat —
  * that beat arrives PUSH_INTERVAL_MULT times sooner (30% sooner), a pushed together adds PUSH_STREAK_GAIN to the
@@ -109,10 +110,13 @@ export function beatMs(bpm: number): number {
   return 60000 / bpm;
 }
 
-/** The act for a given beat index: the tempo climbs every eight beats. */
+/** Beats per act. Four, so the 12-streak goal spans all three acts. */
+export const BEATS_PER_ACT = 4;
+
+/** The act for a given beat index: the tempo climbs every BEATS_PER_ACT beats. */
 export function actForBeat(beatIndex: number): Act {
-  if (beatIndex >= 16) return ACTS[2];
-  if (beatIndex >= 8) return ACTS[1];
+  if (beatIndex >= BEATS_PER_ACT * 2) return ACTS[2];
+  if (beatIndex >= BEATS_PER_ACT) return ACTS[1];
   return ACTS[0];
 }
 
@@ -189,7 +193,12 @@ export function tick(state: PulseState, dtMs: number): PulseState {
 
   // resolve any beat whose click has passed (a long dt could cross one; not two, but the loop is cheap)
   let guard = 0;
-  while (next.t >= next.beatAt && guard++ < 4) {
+  // LATE WINDOW (overflow): a beat is judged only once its full tolerance
+  // window has closed (click + BEAT_TOLERANCE_MS). Judging at the click
+  // itself made every late-but-on-beat tap (+1..+90ms) impossible — the
+  // beat had already resolved as skipped/slip before the thumb landed,
+  // so the advertised +/-90ms window was really -90..0.
+  while (next.t >= next.beatAt + BEAT_TOLERANCE_MS && guard++ < 4) {
     const verdict = judgeBeat(next.beatAt, next.taps.a, next.taps.b);
     const record: BeatRecord = {
       index: next.beatIndex,

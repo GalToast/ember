@@ -443,14 +443,34 @@ export interface ScoreParts {
   score: number;
 }
 
+/**
+ * Scoring work is BOUNDED (overflow: a 500-point zigzag froze scoring for
+ * ~9s, 1000 points ~45s — arc samples grew with arc length and each was
+ * measured against every raw segment, O(length^2)). Both the samples and
+ * the target polyline are capped: the sampling step grows once a stroke
+ * is longer than SCORE_MAX_SAMPLES steps, and the target is measured as
+ * its own capped arc-sample polyline instead of the raw points. Honest
+ * strokes (arc length under ~4 canvas widths) sample at the original
+ * 0.01 step and score exactly as before; a canvas-filling scribble is
+ * measured coarsely, which is all its excess-line penalty needs.
+ */
+export const SCORE_MAX_SAMPLES = 400;
+function boundedSamples(stroke: Stroke): Stroke {
+  const len = strokeLength(stroke);
+  const step = Math.max(SCORE_SAMPLE_STEP, len / SCORE_MAX_SAMPLES);
+  return arcSamples(stroke, step);
+}
+
 export function scoreParts(a: Stroke, b: Stroke): ScoreParts {
   if (!a.length || !b.length) return { precision: 0, coverage: 0, score: 0 };
-  const aSamples = arcSamples(a);
-  const bSamples = arcSamples(b);
+  const aSamples = boundedSamples(a);
+  const bSamples = boundedSamples(b);
   const near = (samples: Stroke, target: Stroke) =>
     samples.filter((p) => distanceToStroke(p, target) <= HIT_RADIUS).length / samples.length;
-  const precision = near(bSamples, a);
-  const coverage = near(aSamples, b);
+  // measured against the capped sample polylines, not the raw strokes:
+  // 400x400 segment checks worst case, whatever was drawn or imported
+  const precision = near(bSamples, aSamples);
+  const coverage = near(aSamples, bSamples);
   const f1 = precision + coverage === 0 ? 0 : (2 * precision * coverage) / (precision + coverage);
   // EXCESS-LINE penalty: a serpentine grid scribbled over the whole canvas
   // covers any shape (coverage 1) with enough of its line near the shape to
@@ -486,7 +506,11 @@ export function scoreStroke(a: Stroke, b: Stroke): number {
  */
 export function warmthAt(a: Stroke, p: Point): number {
   if (!a.length) return 0;
-  const d = distanceToStroke(p, a);
+  // bounded like scoring: warmth runs per pointermove, so a very long
+  // stroke is strided down to ~SCORE_MAX_SAMPLES points before measuring
+  const stride = Math.max(1, Math.ceil(a.length / SCORE_MAX_SAMPLES));
+  const measured = stride === 1 ? a : a.filter((_, i) => i % stride === 0 || i === a.length - 1);
+  const d = distanceToStroke(p, measured);
   const span = HIT_RADIUS * 2;
   return Math.max(0, Math.min(1, 1 - d / span));
 }

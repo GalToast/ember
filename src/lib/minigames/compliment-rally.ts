@@ -30,6 +30,9 @@ export interface Compliment {
   call: Heat;
   /** true when the call matched the rating (+1 bonus point) */
   bonus: boolean;
+  /** what the line actually scored: heat + bonus, or 1 for an echo.
+   *  The log used to print heat, which lied on bonus and echo lines. */
+  points: number;
   /** who wrote the line */
   by: Seat;
   /** who rated it — always the other player */
@@ -346,7 +349,7 @@ export function rateCompliment(state: RallyState, heat: Heat): RallyState {
   });
   const bonus = !echo && pending.call === heat;
   const points = echo ? 1 : heat + (bonus ? 1 : 0);
-  const compliment: Compliment = { ...pending, heat, bonus, ratedBy };
+  const compliment: Compliment = { ...pending, heat, bonus, points, ratedBy };
   const compliments = [...state.compliments, compliment];
   const score = state.score + points;
   const lastRating: LastRating = { text: pending.text, by: pending.by, ratedBy, heat, call: pending.call, bonus, points };

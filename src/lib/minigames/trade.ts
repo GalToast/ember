@@ -170,9 +170,14 @@ const shuffle = (ids: PromptId[], seed: number): PromptId[] => {
 
 /** A deal: DEAL_SIZE distinct prompts, deterministic per seed + round. */
 export function deal(seed: number, roundIndex: number): PromptId[] {
+  // WITHOUT REPLACEMENT across the run (overflow): each round used to
+  // shuffle the full 24 independently, so 87% of runs repeated a prompt
+  // across rounds. One shuffle per run, rounds take consecutive slices —
+  // nine distinct prompts, every run.
   const all = PROMPTS.map((p) => p.id);
-  const mixed = shuffle(all, seed + roundIndex * 977);
-  return mixed.slice(0, DEAL_SIZE);
+  const mixed = shuffle(all, seed);
+  const r = Math.max(0, Math.min(ROUNDS - 1, Math.floor(roundIndex)));
+  return mixed.slice(r * DEAL_SIZE, r * DEAL_SIZE + DEAL_SIZE);
 }
 
 /**

@@ -9,6 +9,7 @@
     beginRally,
     addCompliment,
     complimentRefusal,
+    complimentWords,
     confirmPass,
     rateCompliment,
     tick,
@@ -91,6 +92,9 @@
     refusal = '';
     g = next;
     draft = '';
+    // The call is hidden information: leaving the writer's preset selected
+    // handed it to the next writer (and anchored their call). Reset it.
+    call = 2;
   };
 
   const rate = (heat: Heat) => {
@@ -199,7 +203,7 @@
           {#if refusal}
             <p class="cr-refusal" role="alert" data-testid="cr-refusal">{refusal}</p>
           {/if}
-          <button class="primary mg-primary" type="button" data-testid="cr-submit" onclick={submit} disabled={draft.trim().split(/\s+/).filter(Boolean).length < 3}>
+          <button class="primary mg-primary" type="button" data-testid="cr-submit" onclick={submit} disabled={new Set(complimentWords(draft)).size < 3}>
             Pass it over to rate
           </button>
         </div>
@@ -211,7 +215,7 @@
           {#each g.compliments.slice().reverse() as c (c.atMs + '-' + c.by)}
             <div class="cr-entry" data-testid="cr-entry-{c.atMs}-{c.by}">
               <span class="cr-by">{nameOf(c.by)} · rated by {nameOf(c.ratedBy)}</span>
-              <span class="cr-heat" style="--heat-level: {c.heat}">{HEAT_LABELS[c.heat]} (+{c.heat})</span>
+              <span class="cr-heat" style="--heat-level: {c.heat}">{HEAT_LABELS[c.heat]} (+{c.points}){#if c.bonus} · called it{/if}</span>
               <span class="cr-text">"{c.text}"</span>
             </div>
           {/each}

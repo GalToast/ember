@@ -288,7 +288,7 @@ async function makeClient() {
     const done = projectPulse(ev, 'a', pushedClick3 + T + 1);
     check('pushed together gives +2 streak', done.streak === 3 + PUSH_STREAK_GAIN, done.streak);
     check('the pushed together is recorded', done.history[3] && done.history[3].verdict === 'together' && done.history[3].a === 0 && done.history[3].b === 3, done.history[3]);
-    check('the beat AFTER the pushed one runs at normal tempo', done.clickAt === pushedClick3 + base0, { clickAt: done.clickAt, expected: pushedClick3 + base0 });
+    check('the beat AFTER the pushed one runs at normal tempo', done.clickAt === pushedClick3 + beatMs(actForBeat(4).bpm), { clickAt: done.clickAt, expected: pushedClick3 + beatMs(actForBeat(4).bpm) });
     check('both seats see the same pushed streak', projectPulse(ev, 'b', pushedClick3 + T + 1).streak === 3 + PUSH_STREAK_GAIN);
   }
 
@@ -349,16 +349,16 @@ async function makeClient() {
     ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { kind: 'push', beat: 3 }, at: 3550 }); // first admissible push by seq wins; this one is ignored
     ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 }, at: c3 + 50 });
     ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 + 2 }, at: c3 + 60 });
-    const c4 = c3 + base0; // beat 4: unpushed normal interval
+    const c4 = c3 + beatMs(actForBeat(4).bpm); // beat 4: unpushed normal interval (act 2 tempo)
     ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 4, kind: 'tap', tappedAt: c4 }, at: c4 + 50 });
     ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: 4, kind: 'tap', tappedAt: c4 + 2 }, at: c4 + 60 });
     ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { kind: 'push', beat: 5 }, at: c4 + 100 }); // the run already used its push
-    const c5 = c4 + base0;
+    const c5 = c4 + beatMs(actForBeat(5).bpm);
     ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 5, kind: 'tap', tappedAt: c5 }, at: c5 + 50 });
     ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: 5, kind: 'tap', tappedAt: c5 + 2 }, at: c5 + 60 });
     const view = projectPulse(ev, 'a', c5 + T + 1);
     check('the second push on the same beat is ignored (+2 once, not twice)', view.streak === 3 + PUSH_STREAK_GAIN + 1 + 1, view.streak);
-    check('the push on the later beat is inadmissible: beat 5 kept the unpushed click', view.clickAt === c5 + base0, { clickAt: view.clickAt, expected: c5 + base0 });
+    check('the push on the later beat is inadmissible: beat 5 kept the unpushed click', view.clickAt === c5 + beatMs(actForBeat(6).bpm), { clickAt: view.clickAt, expected: c5 + beatMs(actForBeat(6).bpm) });
     check('pushUsed stays true for the rest of the run', view.pushUsed === true && view.pushWindow === false);
   }
 
@@ -372,7 +372,7 @@ async function makeClient() {
     ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 }, at: c3 + 50 });
     ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 + 3 }, at: c3 + 60 });
     const view = projectPulse(ev, 'a', c3 + T + 1);
-    check('a late push does not shorten the beat', view.clickAt === c3 + base0 && view.streak === 4 && view.pushUsed === false, { clickAt: view.clickAt, streak: view.streak });
+    check('a late push does not shorten the beat', view.clickAt === c3 + beatMs(actForBeat(4).bpm) && view.streak === 4 && view.pushUsed === false, { clickAt: view.clickAt, streak: view.streak });
   }
 
   // (h) PARITY: the same scripted scenario through pulse.ts and through projectPulse ends with the same
@@ -385,7 +385,7 @@ async function makeClient() {
     let [tg, seq] = togetherEvents(2, 3);
     ev = ev.concat(tg);
     const c3 = clickAtFor(origin, 3);
-    const c4 = withPush ? c3 + base0 * PUSH_INTERVAL_MULT : c3 + base0;
+    const c4 = c3 + beatMs(actForBeat(4).bpm) * (withPush ? PUSH_INTERVAL_MULT : 1);
     if (withPush) ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { kind: 'push', beat: 4 }, at: 3500 });
     ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 }, at: c3 + 50 });
     ev.push({ seq: seq++, seat: 'b', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 + 2 }, at: c3 + 60 });
@@ -397,14 +397,14 @@ async function makeClient() {
       r = { ...r, t: r.beatAt };
       r = rTap(r, 'a', r.beatAt);
       r = rTap(r, 'b', r.beatAt);
-      r = rTick(r, 2);
+      r = rTick(r, BEAT_TOLERANCE_MS + 2);
     }
     if (withPush) r = rPush(r, 'a'); // on the pending beat 3: targets beat 4
     r = rTap(r, 'a', r.beatAt);
     r = rTap(r, 'b', r.beatAt);
-    r = rTick(r, r.beatAt - r.t + 2); // pending beat 3: together (+1 -> 4)
+    r = rTick(r, r.beatAt + BEAT_TOLERANCE_MS - r.t + 2); // pending beat 3: together (+1 -> 4)
     r = rTap(r, 'a', r.beatAt);
-    r = rTick(r, r.beatAt - r.t + 2); // beat 4: slip (pushed when withPush: +2 slips)
+    r = rTick(r, r.beatAt + BEAT_TOLERANCE_MS - r.t + 2); // beat 4: slip (pushed when withPush: +2 slips)
     const same =
       room.streak === r.streak && room.slips === r.slips && room.won === r.won && room.phase === r.phase && room.best === r.best;
     check(
@@ -414,7 +414,7 @@ async function makeClient() {
     );
     check(
       `parity (push ${withPush ? 'on' : 'off'}): the pushed-beat math lines up`,
-      withPush ? room.slips === PUSH_SLIP_COST && c4 === c3 + base0 * PUSH_INTERVAL_MULT : room.slips === 1 && c4 === c3 + base0,
+      withPush ? room.slips === PUSH_SLIP_COST && c4 === c3 + beatMs(actForBeat(4).bpm) * PUSH_INTERVAL_MULT : room.slips === 1 && c4 === c3 + beatMs(actForBeat(4).bpm),
       { roomSlips: room.slips, c4, c3, base0 },
     );
   };
@@ -446,7 +446,7 @@ async function makeClient() {
   // beat 3 slips (only a taps) — the armed push must NOT evaporate
   const c3 = clickAtFor(origin, 3);
   ev.push({ seq: seq++, seat: 'a', type: 'move', payload: { beat: 3, kind: 'tap', tappedAt: c3 }, at: c3 + 50 });
-  const pushedClick4 = c3 + base0 * PUSH_INTERVAL_MULT;
+  const pushedClick4 = c3 + beatMs(actForBeat(4).bpm) * PUSH_INTERVAL_MULT;
   const pending4 = projectPulse(ev, 'a', c3 + T + 1);
   check('#57 push survives the pending slip: beat 4 is pushed', pending4.pushed === true, pending4);
   check('#57 pushed beat keeps the fast click', pending4.clickAt === pushedClick4, pending4.clickAt);
