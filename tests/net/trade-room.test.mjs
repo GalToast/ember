@@ -79,11 +79,16 @@ check('and the other phone sees it too, in the same round', vb.roundIndex === 0 
 check('the result names both picks — and only the picks', va.round.myPick === 'p01' && va.round.theirPick === 'p08', { mine: va.round.myPick, theirs: va.round.theirPick });
 check('neither phone has the other ranking', va.rounds[0].theirValue === null && vb.rounds[0].theirValue === null);
 
-// either phone can turn the page, and the move is on the wire so both advance together
+// each phone turns its OWN page (fix300 #93): one Next must not destroy
+// the partner's payoff screen; both turning advances the round
 await B.send(...Object.values(turnPage(0)));
 await sync();
 va = project(A.events, 'a');
-check('turning the page advances BOTH phones', va.roundIndex === 1, va.roundIndex);
+check('partner turning does not advance my phone', va.roundIndex === 0 && va.phase === 'resolved', va.roundIndex);
+await A.send(...Object.values(turnPage(0)));
+await sync();
+va = project(A.events, 'a');
+check('both turning advances both phones', va.roundIndex === 1, va.roundIndex);
 
 // ---- agreement scores from YOUR OWN values ---------------------------------------------
 await A.send(...Object.values(sendRanking(1, rankA)));
@@ -117,6 +122,7 @@ check('the game is three rounds', ROUNDS === 3);
   // round 0 expired (p01 vs p08), round 1 agreed (p05) but its result is still showing;
   // turn the page to reach round 2 before playing it
   await A.send(...Object.values(turnPage(1)));
+  await B.send(...Object.values(turnPage(1)));
   await sync();
   va = project(A.events, 'a');
   vb = project(B.events, 'b');
@@ -146,6 +152,7 @@ check('the game is three rounds', ROUNDS === 3);
 
   // turn the page on the last round -> the run is done
   await A.send(...Object.values(turnPage(2)));
+  await B.send(...Object.values(turnPage(2)));
   await sync();
   va = project(A.events, 'a');
   vb = project(B.events, 'b');
@@ -155,7 +162,7 @@ check('the game is three rounds', ROUNDS === 3);
   check('tradeOutcome derived per seat', tradeOutcome(va) === 'lost' && tradeOutcome(vb) === 'lost', { a: tradeOutcome(va), b: tradeOutcome(vb) });
   check('your total exposed', va.mineTotal === 14 && vb.mineTotal === 6, { a: va.mineTotal, b: vb.mineTotal });
   check('goal line names total and goal', tradeGoalLine(va).includes('14 of 16') && tradeGoalLine(vb).includes('6 of 16'), { a: tradeGoalLine(va), b: tradeGoalLine(vb) });
-  check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, free: 0 }), JSON.stringify(tradeTally(va)));
+  check('tally counts the played run', JSON.stringify(tradeTally(va)) === JSON.stringify({ agreed: 2, expired: 1, forfeited: 0, free: 0 }), JSON.stringify(tradeTally(va)));
 }
 
 // ---- reset: the again button — both seats fresh, same room, game actually playable
@@ -247,9 +254,9 @@ check('the game is three rounds', ROUNDS === 3);
   check('#46 withheld first publish: claim accepted', validateTradeEvent(base, claim) === true);
   const vb2 = project([...base, claim], 'b', 0, claim.at);
   const va2 = project([...base, claim], 'a', 0, claim.at);
-  check('#46 forfeit settles agreed on the claimer pick', vb2.round.outcome === 'agreed' && va2.round.outcome === 'agreed');
-  check('#46 each phone values the forfeit prompt from its own ranking',
-    vb2.round.myValue === pointsFor(rankB, 'p08') && va2.round.myValue === pointsFor(rankA, 'p08'),
+  check('#46/#17 forfeit outcome, only claimer scores', vb2.round.outcome === 'forfeit' && va2.round.outcome === 'forfeit');
+  check('#46/#17 claimer values own pick, withholder scores 0',
+    vb2.round.myValue === pointsFor(rankB, 'p08') && va2.round.myValue === 0,
     { a: va2.round.myValue, b: vb2.round.myValue });
   check('#46 the result can be turned past', validateTradeEvent([...base, claim], ev(7, 'a', 'move', { round: 0, turned: true }, claim.at + 1)) === true);
   check('#46 canClaimForfeit surfaces for the waiting seat only',
@@ -262,8 +269,8 @@ check('the game is three rounds', ROUNDS === 3);
   const claim2 = ev(7, 'a', 'move', { round: 0, forfeit: true, pick: 'p01' }, 100 + PAYOFF_CLAIM_AFTER_MS);
   check('#46 withheld second publish: claim accepted', validateTradeEvent(published, claim2) === true);
   const va3 = project([...published, claim2], 'a', 0, claim2.at);
-  check('#46 second-withhold settles agreed on the published pick',
-    va3.round.outcome === 'agreed' && va3.round.myValue === pointsFor(rankA, 'p01'), va3.round);
+  check('#46/#17 second-withhold forfeits to the claimer',
+    va3.round.outcome === 'forfeit' && va3.round.myValue === pointsFor(rankA, 'p01'), va3.round);
 }
 
 
@@ -281,13 +288,13 @@ check('the game is three rounds', ROUNDS === 3);
   const claim = evAt(7, 'b', 'move', { round: 0, forfeit: true, pick: 'p01' }, 15 + PAYOFF_CLAIM_AFTER_MS);
   check('#37 forfeit claim accepted', validateTradeEvent(log, claim) === true);
   const vaF = project([...log, claim], 'a', 0, claim.at);
-  check('#37 the withholder sees the settled pick, not their own',
-    vaF.round.myPick === 'p06' && vaF.round.agreedPick === 'p01' && vaF.round.theirPick === 'p01', vaF.round);
-  check('#37 the withholder is scored on the settled pick',
-    vaF.round.myValue === pointsFor(rankA, 'p01'), vaF.round);
+  check('#37/#17 the withholder sees the claimed pick, not their own',
+    vaF.round.myPick === 'p06' && vaF.round.agreedPick === null && vaF.round.theirPick === 'p01' && vaF.round.forfeitedBy === 'b', vaF.round);
+  check('#37/#17 the withholder scores 0 on a forfeit',
+    vaF.round.myValue === 0, vaF.round);
   const vbF = project([...log, claim], 'b', 0, claim.at);
   check('#41 the claimer sees both picks (theirs unopened)',
-    vbF.round.myPick === 'p01' && vbF.round.agreedPick === 'p01' && vbF.round.theirPick === null, vbF.round);
+    vbF.round.myPick === 'p01' && vbF.round.theirPick === null && vbF.round.myValue === pointsFor(rankB, 'p01'), vbF.round);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

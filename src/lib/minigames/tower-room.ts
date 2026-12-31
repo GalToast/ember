@@ -104,11 +104,10 @@ export function applyEvent(state: TowerState, ev: TowerRoomEvent): TowerState {
       // build only: a crafted pause must not resurrect a finished tower
       // into 'repair' (appendMove gates this too; replay defends itself)
       if (state.phase !== 'build') return state;
-      return {
-        ...state,
-        phase: 'repair',
-        wobble: 0.2, // frozen wobble
-      };
+      // Wobble preserved exactly: setting it to a fixed 0.2 made
+      // pause/resume a free Steady (either seat, no token) whenever the
+      // tower was shakier than that (fix300 #14).
+      return { ...state, phase: 'repair' };
 
     case 'resume':
       return resumeBuild(state);

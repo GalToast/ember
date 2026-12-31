@@ -57,13 +57,26 @@ export function nextSeq(log: AsyncLog): number {
  * the second append sees a seq-gap and must rebase on the fresh log.
  */
 export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendResult {
+  let segment = 0;
+  for (let i = log.length - 1; i >= 0; i--) {
+    segment++;
+    if (log[i].ev.type === 'init' || log[i].ev.type === 'redeal') break;
+  }
+  const out = appendMoveAgainst(log, replayAsync(log), segment, by, ev);
+  return out.ok ? { ok: true, log: out.log } : out;
+}
+
+type AppendAgainstResult =
+  | { ok: true; log: AsyncLog; state: TowerState; segment: number }
+  | { ok: false; reason: Exclude<AppendResult, { ok: true }>['reason']; log: AsyncLog };
+
+function appendMoveAgainst(log: AsyncLog, state: TowerState, segment: number, by: Seat, ev: TowerRoomEvent): AppendAgainstResult {
   const expected = nextSeq(log);
   if (ev.type === 'init') {
     if (log.length > 0) return { ok: false, reason: 'bad-init', log };
   } else if (log.length === 0) {
     return { ok: false, reason: 'empty-log', log };
   }
-  const state = replayAsync(log);
   switch (ev.type) {
     case 'init':
       if (ev.constsV !== undefined && !(ev.constsV in TUNING_VERSIONS)) {
@@ -83,9 +96,16 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
       if (state.phase === 'summit' || state.phase === 'exhausted') return { ok: false, reason: 'wrong-phase', log };
       if (ev.by !== by) return { ok: false, reason: 'wrong-seat', log };
       break; // either seat may steady (actor spends own token) — the ask is the partner's verb
-    case 'pause':
+    case 'pause': {
       if (state.phase !== 'build') return { ok: false, reason: 'wrong-phase', log };
+      // Pause/resume cycling filled the 160-move segment and bricked the
+      // deal (fix300 #14): a fresh pause needs a real move (pull, token
+      // spend, admit) since the last resume. The first pause of a segment
+      // is always available, and stopping play never needs this event.
+      const prev = log[log.length - 1];
+      if (prev?.ev.type === 'resume') return { ok: false, reason: 'no-op', log };
       break;
+    }
     case 'resume':
       if (state.phase !== 'repair' && state.phase !== 'fallen')
         return { ok: false, reason: 'wrong-phase', log };
@@ -111,21 +131,22 @@ export function appendMove(log: AsyncLog, by: Seat, ev: TowerRoomEvent): AppendR
     default:
       return { ok: false, reason: 'wrong-phase', log };
   }
-  // Segment cap (see MAX_SEGMENT_MOVES): count back to the last init/redeal.
-  let segment = 0;
-  for (let i = log.length - 1; i >= 0; i--) {
-    segment++;
-    if (log[i].ev.type === 'init' || log[i].ev.type === 'redeal') break;
-  }
+  // Segment cap (see MAX_SEGMENT_MOVES): moves since the last init/redeal.
   if (ev.type !== 'redeal' && segment >= MAX_SEGMENT_MOVES) return { ok: false, reason: 'log-full', log };
   // No-op moves never enter the log: a cool on a nonexistent/heat-1 block,
   // a steady with no tokens, a duplicate admit — each used to append fine,
   // growing the replayed log (O(n^2) validation) while changing nothing.
   // The engine is pure, so "did it change the state" is decidable here.
-  if (ev.type !== 'init' && JSON.stringify(applyEvent(state, ev)) === JSON.stringify(state)) {
+  const nextState = applyEvent(state, ev);
+  if (ev.type !== 'init' && JSON.stringify(nextState) === JSON.stringify(state)) {
     return { ok: false, reason: 'no-op', log };
   }
-  return { ok: true, log: [...log, { seq: expected, by, ev }] };
+  return {
+    ok: true,
+    log: [...log, { seq: expected, by, ev }],
+    state: nextState,
+    segment: ev.type === 'init' || ev.type === 'redeal' ? 1 : segment + 1,
+  };
 }
 
 /** Wire-form integrity: seq 0..n-1 monotonic, exactly one init at seq 0. */
@@ -178,21 +199,49 @@ export { applyEvent };
  * payload.by must match it, and every move must pass appendMove against the
  * accepted prefix. Forged/out-of-phase/duplicate moves are dropped, so a bad
  * event cannot poison replay or burn a turn.
+ *
+ * Incremental (fix300 #96): the replayed state and segment length are
+ * carried across events, so projecting an N-event log is O(N) state steps,
+ * not N full replays. appendMoveAgainst is the shared core; appendMove
+ * (single candidate, caller-held log) replays once to seed it.
  */
 export function acceptedRoomLog(
   events: readonly { seq: number; seat: Seat; type: string; payload: unknown }[],
 ): AsyncLog {
   let log: AsyncLog = [];
+  let state: TowerState = replayAsync([]);
+  let segment = 0;
   const seenSeq = new Set<number>();
   for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
     if (seenSeq.has(e.seq)) continue;
     seenSeq.add(e.seq);
-    if (e.type === 'reset') { log = []; continue; }
+    if (e.type === 'reset') { log = []; state = replayAsync([]); segment = 0; continue; }
     if (e.type !== 'move' || (e.seat !== 'a' && e.seat !== 'b')) continue;
     const tower = (e.payload as { tower?: { by?: unknown; ev?: TowerRoomEvent } } | null)?.tower;
     if (!tower?.ev || tower.by !== e.seat) continue;
-    const out = appendMove(log, e.seat, tower.ev);
-    if (out.ok) log = out.log;
+    const out = appendMoveAgainst(log, state, segment, e.seat, tower.ev);
+    if (out.ok) { log = out.log; state = out.state; segment = out.segment; }
   }
   return log;
+}
+
+/**
+ * Should a refresh accept a SHORTER server log over the local one
+ * (fix300 #84)? A stale in-flight pull returns a strict prefix of the
+ * local log (the optimistic append has not landed in that snapshot) —
+ * keep local. Anything else shorter is a different history (reset,
+ * reused room code, stale localStorage from another run) and the
+ * server wins, or the stale tower never reconciles. Store-stamped
+ * fields (roll/seed/constsV) may differ on the shared prefix, so the
+ * prefix test compares move kind/actor/target, not stamped values.
+ */
+export function shouldAcceptServerLog(local: AsyncLog, server: AsyncLog): boolean {
+  if (server.length >= local.length) return true;
+  if (server.length === 0) return true; // reset/reused code: no tower on server
+  const sameMove = (x: LoggedMove, y: LoggedMove): boolean => {
+    if (x.by !== y.by || x.ev.type !== y.ev.type) return false;
+    const a = x.ev as { blockId?: string }; const b = y.ev as { blockId?: string };
+    return a.blockId === b.blockId;
+  };
+  return !server.every((m, i) => sameMove(m, local[i]));
 }

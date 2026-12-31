@@ -20,6 +20,7 @@
   } from '../lib/net/games/signal-room';
   import { DIAL_ORDER, DIALS, ROUNDS, type Dial, type Readings } from '../lib/minigames/signal';
   import { RoomClient } from '../lib/net/transport';
+  import { resetProposeSend, partnerResetProposed } from '../lib/net/games/payoff-claim';
   import { roomSeed, type Seat } from '../lib/net/room';
   import { rememberRoom, getIdentity, syncPartnerLastAt } from '../lib/net/session';
   import EmberThread from './EmberThread.svelte';
@@ -98,8 +99,8 @@
     if (!res.ok) throw new Error(res.reason);
   };
 
-  const act = async (fn: () => Promise<unknown>) => {
-    if (busy) return;
+  const act = async (fn: () => Promise<unknown>): Promise<boolean> => {
+    if (busy) return false;
     busy = true;
     error = '';
     try {
@@ -112,9 +113,11 @@
       const shown = error;
       await refresh();
       if (!error) error = shown;
+      return false;
     } finally {
       busy = false;
     }
+    return true;
   };
 
   const sendTarget = () =>
@@ -165,6 +168,21 @@
     act(async () => {
       await sendOrThrow(claimForfeit(view.roundIndex));
     });
+
+  // A forfeited round's target can still be published late (#95): send it
+  // once when I next open the room; a failure clears the mark after a
+  // pause so a later refresh retries instead of stranding it.
+  let lateRevealSent = $state<Record<number, boolean>>({});
+  $effect(() => {
+    const owed = view.lateRevealOwed;
+    if (!owed || lateRevealSent[owed.round] || busy) return;
+    lateRevealSent = { ...lateRevealSent, [owed.round]: true };
+    void act(async () => {
+      await sendOrThrow(revealTarget(seat, owed.round, owed.target));
+    }).then((ok) => {
+      if (!ok) setTimeout(() => { lateRevealSent = { ...lateRevealSent, [owed.round]: false }; }, 3000);
+    });
+  });
 
   const isPsychic = $derived(view.psychic === seat);
   const who = $derived(isPsychic ? 'you' : 'they');
@@ -266,6 +284,16 @@
         </li>
       {/each}
     </ol>
+  {/if}
+
+
+  {#if !view.done}
+    {#if partnerResetProposed(client.events, seat)}
+      <p class="sub" data-testid="reset-proposed">They want to restart this run.</p>
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-consent" onclick={() => void act(async () => { await sendOrThrow({ type: 'reset', payload: {} }); })}>Restart together</button>
+    {:else}
+      <button class="ghost" type="button" disabled={busy} data-testid="reset-propose" onclick={() => void act(async () => { const snd = resetProposeSend(); await sendOrThrow(snd); })}>Propose restart</button>
+    {/if}
   {/if}
 
   {#if error}

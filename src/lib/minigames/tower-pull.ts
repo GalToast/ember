@@ -355,10 +355,28 @@ export function steady(state: TowerState, by: 'a' | 'b'): TowerState {
   };
 }
 
-/** Safeword pause: freeze to the repair beat at mid-wobble, never a fail. */
+/** Safeword pause: freeze to the repair beat, never a fail — and never a
+ * free Steady: wobble is preserved exactly, so pause/resume cannot be
+ * cycled to bleed instability the tokens are priced to remove. */
 export function safewordPause(state: TowerState): TowerState {
   if (state.phase === 'summit' || state.phase === 'exhausted') return state;
-  return { ...state, phase: 'repair', wobble: 0.2 };
+  return { ...state, phase: 'repair' };
+}
+
+/**
+ * Minimum tremble a pull with this charge on a block of this heat can
+ * honestly report. The hold that earns charge c lasts ~(c-1)s, and the
+ * surface's tremble drift over that hold is ~(0.1 + heat*0.055)/s; the
+ * floor is 80% of that drift (sim: forged max-charge/hottest summit
+ * 99.9% under the old flat floor, ~45% under this one). The store stamps
+ * max(reported, floor), so a forged max-charge/zero-tremble pull is
+ * priced like the long hold it claims to be (fix300 #16: the old flat
+ * 0.12*(charge-1) floor let max charge summit ~always).
+ */
+export function trembleFloor(charge: number, heat: number): number {
+  const heldSec = Math.min(CHARGE_MAX, Math.max(1, Number.isFinite(charge) ? charge : 1)) - 1;
+  const h = Math.min(10, Math.max(1, Number.isFinite(heat) ? heat : 5));
+  return Math.min(0.85, Math.max(0.12 * heldSec, heldSec * (0.1 + h * 0.055) * 0.8));
 }
 
 /**

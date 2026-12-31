@@ -79,7 +79,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
 {
   const s0 = initialTower(deck());
   const paused = safewordPause(s0);
-  ok('safeword pauses to repair phase', paused.phase === 'repair' && paused.wobble === 0.2);
+  ok('safeword pauses to repair, wobble preserved (fix300 #14)', paused.phase === 'repair' && paused.wobble === s0.wobble);
   const r = pull(paused, paused.layers[0][0].id, mulberry32(1));
   ok('no pulls during repair pause', r.ok === false);
   const resumed = resumeBuild(paused);
@@ -143,7 +143,7 @@ const totalBlocks = (s) => s.layers.flat().length + s.fallen.length;
   ok('scrape adds +0.05 wobble in build', Math.abs(s1.wobble - 0.05) < 1e-9);
   ok('scrape is free (no token, no move consumed)', s1.tokens.a === s0.tokens.a && s1.moves === s0.moves && s1.placements === s0.placements);
   ok('scrape caps at 1', scrapeAbort({ ...s0, wobble: 0.99 }).wobble === 1);
-  ok('scrape no-op outside build phase', scrapeAbort(safewordPause(s0)).phase === 'repair' && scrapeAbort(safewordPause(s0)).wobble === 0.2);
+  ok('scrape no-op outside build phase', scrapeAbort(safewordPause(s0)).phase === 'repair' && scrapeAbort(safewordPause(s0)).wobble === s0.wobble);
 }
 
 // consts versioning: v3 is the current points/hold-wager tuning, v1/v2 preserved, unknown -> current

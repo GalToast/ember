@@ -182,8 +182,9 @@ interface Acc {
   band?: Band;
   forfeited?: boolean;
   revealed?: boolean;
-  /** identical marker/secret retries accepted so far (idempotent re-sends, capped) */
-  retries: number;
+  /** identical retries accepted so far, PER KIND (fix300 #81: a shared
+   * budget let marker retries eat the secret's and brick the round) */
+  retries: Record<string, number>;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
@@ -193,7 +194,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && type
 // be redrawn bigger — the component gates Done on the same predicate.
 const validStroke = (v: unknown): v is Stroke =>
   Array.isArray(v) && v.length >= 2 && v.length <= 4096 &&
-  v.every((pt) => isRecord(pt) && typeof pt.x === 'number' && typeof pt.y === 'number' &&
+  v.every((pt) => isRecord(pt) && Object.keys(pt).length === 2 && typeof pt.x === 'number' && typeof pt.y === 'number' &&
     Number.isFinite(pt.x) && Number.isFinite(pt.y) && pt.x >= 0 && pt.x <= 1 && pt.y >= 0 && pt.y <= 1) &&
   isValidStroke(v as Stroke);
 /** The exact gate the store applies to a stroke (bounds [0,1] included) — the
@@ -208,6 +209,11 @@ const exactKeys = (payload: Record<string, unknown>, keys: string[]) =>
 /** Identical re-sends of the marker/secret pair are accepted (a dropped ack must not brick the
  * round), but only a bounded number — idempotency is a retry path, not a spam channel. */
 const MAX_RETRIES = 4;
+const retryOk = (acc: Acc, kind: string): boolean => {
+  if ((acc.retries[kind] ?? 0) >= MAX_RETRIES) return false;
+  acc.retries[kind] = (acc.retries[kind] ?? 0) + 1;
+  return true;
+};
 
 /**
  * First valid event per seat/phase slot wins. Drawer alone marks/draws/judges/
@@ -228,11 +234,25 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
   let current = 0;
   const at = (r: number): Acc => {
     let a = rounds.get(r);
-    if (!a) { a = { drawer: drawerSeat(r), retries: 0 }; rounds.set(r, a); }
+    if (!a) { a = { drawer: drawerSeat(r), retries: {} }; rounds.set(r, a); }
     return a;
   };
 
   for (const e of ordered) {
+    // Identical band re-sent after its ack was lost (fix300 #85): the
+    // judge pair is band-then-reveal, and a rejected duplicate band
+    // threw before the reveal was ever attempted, stranding the shape.
+    if (e.type === 'move' && isRecord(e.payload) && typeof e.payload.round === 'number' && 'band' in e.payload) {
+      const acc = rounds.get(e.payload.round);
+      if (
+        acc?.band && !acc.forfeited && acc.band === e.payload.band && e.seat === acc.drawer &&
+        exactKeys(e.payload, ['round', 'band']) && retryOk(acc, 'band')
+      ) {
+        accepted.add(e.seq);
+        continue;
+      }
+      if (e.payload.round < current) continue;
+    }
     // Late reveal for an already-judged round: the only out-of-current event.
     if (e.type === 'reveal' && isRecord(e.payload) && typeof e.payload.round === 'number') {
       const r = e.payload.round;
@@ -243,8 +263,7 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
       ) {
         if (acc.revealed) {
           // identical reveal re-sent after its ack was lost
-          if (acc.boundStroke && sameStroke(e.payload.stroke, acc.boundStroke) && acc.retries < MAX_RETRIES) {
-            acc.retries += 1;
+          if (acc.boundStroke && sameStroke(e.payload.stroke, acc.boundStroke) && retryOk(acc, 'reveal')) {
             accepted.add(e.seq);
             continue;
           }
@@ -274,8 +293,7 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
     if (e.type === 'move' && payload.drew === true) {
       if (e.seat !== drawer || !exactKeys(payload, ['round', 'drew'])) continue;
       if (acc.drew) {
-        if (acc.retries >= MAX_RETRIES) continue;
-        acc.retries += 1;
+        if (!retryOk(acc, 'drew')) continue;
         accepted.add(e.seq);
         continue;
       }
@@ -284,8 +302,7 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
     } else if (e.type === 'secret' && 'stroke' in payload) {
       if (e.seat !== drawer || !acc.drew || !exactKeys(payload, ['round', 'stroke']) || !validStroke(payload.stroke)) continue;
       if (acc.secretSeen) {
-        if (!acc.boundStroke || !sameStroke(payload.stroke, acc.boundStroke) || acc.retries >= MAX_RETRIES) continue;
-        acc.retries += 1;
+        if (!acc.boundStroke || !sameStroke(payload.stroke, acc.boundStroke) || !retryOk(acc, 'secret')) continue;
         accepted.add(e.seq);
         continue;
       }
@@ -296,8 +313,7 @@ function reduceBlindDraw(events: RoomEvent[], viewer: Seat | null): { rounds: Ma
     } else if (e.type === 'move' && 'stroke' in payload) {
       if (e.seat !== copier || !acc.drew || !acc.secretSeen || !exactKeys(payload, ['round', 'stroke']) || !validStroke(payload.stroke)) continue;
       if (acc.copy) {
-        if (!sameStroke(payload.stroke, acc.copy) || acc.retries >= MAX_RETRIES) continue;
-        acc.retries += 1;
+        if (!sameStroke(payload.stroke, acc.copy) || !retryOk(acc, 'copy')) continue;
         accepted.add(e.seq);
         continue;
       }
@@ -332,7 +348,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
   const { rounds } = reduceBlindDraw(events, seat);
 
   const build = (r: number): RoundView => {
-    const a = rounds.get(r) ?? { drawer: drawerSeat(r), retries: 0 };
+    const a = rounds.get(r) ?? { drawer: drawerSeat(r), retries: {} };
     return {
       index: r,
       word: wordFor(r, seed),

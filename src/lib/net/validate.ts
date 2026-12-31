@@ -17,14 +17,15 @@
  * reset with nothing live to reset is a no-op success that appends NOTHING,
  * so reset spam (or both phones tapping Again) cannot grow the log.
  */
-import { acceptedRoomLog, appendMove } from '../minigames/tower-async.ts';
+import { acceptedRoomLog, appendMove, replayAsync } from '../minigames/tower-async.ts';
+import { TUNING_CURRENT_VERSION, trembleFloor } from '../minigames/tower-pull.ts';
 import type { TowerRoomEvent } from '../minigames/tower-room.ts';
-import { validateBlindDrawEvent } from './games/blind-draw-room.ts';
-import { codeSeed, validateCascadeEvent } from './games/cascade-room.ts';
-import { validateHotColdEvent } from './games/hot-cold-room.ts';
-import { validatePulseEvent } from './games/pulse-room.ts';
-import { validateSignalEvent } from './games/signal-room.ts';
-import { validateTradeEvent } from './games/trade-room.ts';
+import { project as projectBlindDraw, validateBlindDrawEvent } from './games/blind-draw-room.ts';
+import { codeSeed, projectCascade, validateCascadeEvent } from './games/cascade-room.ts';
+import { project as projectHotCold, validateHotColdEvent } from './games/hot-cold-room.ts';
+import { projectPulse, validatePulseEvent } from './games/pulse-room.ts';
+import { project as projectSignal, validateSignalEvent } from './games/signal-room.ts';
+import { project as projectTrade, validateTradeEvent } from './games/trade-room.ts';
 import { KNOWN_ROOM_GAMES, liveEvents, roomSeed, type EventType, type Room, type RoomEvent, type Seat } from './room.ts';
 
 /**
@@ -44,6 +45,28 @@ export const MAX_ROOM_LOG = 20_000;
 /** Generic ('unknown') rooms have no game validator to bound payloads, so the envelope bounds them. */
 const MAX_GENERIC_PAYLOAD_BYTES = 8192;
 
+const isResetProposal = (e: RoomEvent): boolean =>
+  e.type === 'move' && Boolean(e.payload) && typeof e.payload === 'object' &&
+  (e.payload as { kind?: unknown }).kind === 'reset-propose' &&
+  Object.keys(e.payload as object).length === 1;
+
+/** Is the current run finished, so Again is a unilateral reset? */
+function gameFinished(room: Room, at: number): boolean {
+  switch (room.game) {
+    case 'signal': return projectSignal(room.log, 'a', roomSeed(room.code, 'signal'), at).done;
+    case 'trade': return projectTrade(room.log, 'a', roomSeed(room.code, 'trade'), at).done;
+    case 'blind-draw': return projectBlindDraw(room.log, 'a', roomSeed(room.code, 'blind-draw'), at).done;
+    case 'hot-cold': return projectHotCold(room.log, 'a', at).done;
+    case 'cascade': return projectCascade(room.log, 'a', at, codeSeed(room.code)).phase === 'result';
+    case 'pulse': return projectPulse(room.log, 'a', at).phase === 'result';
+    case 'tower-async': {
+      const phase = replayAsync(acceptedRoomLog(room.log)).phase;
+      return phase === 'summit' || phase === 'exhausted';
+    }
+    default: return true;
+  }
+}
+
 export function validateGameEvent(
   room: Room,
   seat: Seat,
@@ -57,9 +80,33 @@ export function validateGameEvent(
     // Nothing live since the last reset (or ever): coalesce. Both phones
     // tapping Again, a double-tap, and a reset-spam loop all land here —
     // success, but no marker appended and no whole-room rewrite.
-    const live = liveEvents(room.log).some((e) => e.type !== 'reset');
+    const live = liveEvents(room.log).filter((e) => e.type !== 'reset');
+    if (!live.length) return { ok: true, payload: {}, noop: true };
+    // Mid-game reset needs BOTH seats (fix300 #96): either seat could
+    // unilaterally erase the partner's run with a crafted send. A reset
+    // is unilateral only when the game is finished (Again), the partner
+    // seat is empty, the room is generic, or the partner proposed a
+    // restart and no game move has landed since their proposal.
+    const other: Seat = seat === 'a' ? 'b' : 'a';
+    const partnerProposed = (() => {
+      for (let i = live.length - 1; i >= 0; i--) {
+        const e = live[i];
+        if (isResetProposal(e)) {
+          if (e.seat === other) return true;
+          continue;
+        }
+        return false; // a game move after any proposal voids it
+      }
+      return false;
+    })();
+    if (
+      KNOWN.has(room.game) && room.seats[other] && !partnerProposed &&
+      !gameFinished(room, at)
+    ) {
+      return { ok: false, reason: 'restart needs both of you — propose it and let them agree' };
+    }
     // Normalize the payload too: a reset marker must not be a 64KB junk carrier.
-    return live ? { ok: true, payload: {} } : { ok: true, payload: {}, noop: true };
+    return { ok: true, payload: {} };
   }
   if (room.log.length >= MAX_ROOM_LOG) return { ok: false, reason: 'room log is full — start a new room' };
   if (!KNOWN.has(room.game)) {
@@ -70,6 +117,15 @@ export function validateGameEvent(
     return { ok: true };
   }
 
+  if (type === 'move' && isResetProposal({ type, payload } as RoomEvent)) {
+    // One live proposal per seat; a repeat coalesces instead of growing
+    // the log. Proposals are room-level, handled before game validators.
+    const live = liveEvents(room.log);
+    const already = live.some((e) => e.seat === seat && isResetProposal(e) &&
+      !live.slice(live.indexOf(e) + 1).some((x) => x.type !== 'reset' && !isResetProposal(x)));
+    return already ? { ok: true, payload: { kind: 'reset-propose' }, noop: true }
+      : { ok: true, payload: { kind: 'reset-propose' } };
+  }
   const candidate: RoomEvent = { seq: room.log.length, seat, type, payload, at };
   let ok = false;
   switch (room.game) {
@@ -100,14 +156,52 @@ export function validateGameEvent(
       // charge:max summit, or a seed-shopped init/redeal, cannot enter the log.
       // Charge is a hold-length wager, so it also floors tremble: max charge
       // needs a long hold, and a long hold cannot be tremble-free.
-      let ev: TowerRoomEvent = tower.ev;
-      if (ev.type === 'pull') {
-        const charge = Math.min(2.5, Math.max(1, Number.isFinite(ev.charge) ? ev.charge! : 1));
-        const tremble = Math.min(1, Math.max(Number.isFinite(ev.tremble) ? ev.tremble! : 0.5, 0.12 * (charge - 1)));
-        ev = { ...ev, roll: Math.random(), tremble, charge };
-      } else if (ev.type === 'init' || ev.type === 'redeal') {
-        ev = { ...ev, seed: Math.floor(Math.random() * 2147483647) };
+      // Exact shapes only (fix300 #86): the event is REBUILT from known
+      // fields, so junk keys (50-60KB of them) never enter the log the
+      // partner must replay. Unknown kinds are refused outright.
+      const raw = tower.ev as unknown as Record<string, unknown>;
+      let ev: TowerRoomEvent;
+      switch (raw.type) {
+        case 'init':
+          // Tuning version is the store's, never the client's (fix300
+          // #15): a client-picked constsV:2 dealt a 20-point summit
+          // under old tuning and redeal preserved it forever.
+          ev = { type: 'init', seed: Math.floor(Math.random() * 2147483647), constsV: TUNING_CURRENT_VERSION };
+          break;
+        case 'redeal':
+          ev = { type: 'redeal', seed: Math.floor(Math.random() * 2147483647) };
+          break;
+        case 'pull': {
+          if (typeof raw.blockId !== 'string') break;
+          const charge = Math.min(2.5, Math.max(1, Number.isFinite(raw.charge) ? (raw.charge as number) : 1));
+          // Tremble floor prices the claimed hold against the block's
+          // heat (fix300 #16); heat comes from the replayed tower.
+          const heat = replayAsync(acceptedRoomLog(room.log)).layers.flat()
+            .find((b) => b.id === raw.blockId)?.heat ?? 5;
+          const tremble = Math.min(1, Math.max(
+            Number.isFinite(raw.tremble) ? (raw.tremble as number) : 0.5,
+            trembleFloor(charge, heat),
+          ));
+          ev = { type: 'pull', blockId: raw.blockId, roll: Math.random(), tremble, charge };
+          break;
+        }
+        case 'steady':
+        case 'admit':
+          if (raw.by !== seat) break;
+          ev = { type: raw.type, by: seat };
+          break;
+        case 'cool':
+          if (raw.by !== seat || typeof raw.blockId !== 'string') break;
+          ev = { type: 'cool', blockId: raw.blockId, by: seat };
+          break;
+        case 'pause':
+        case 'resume':
+          ev = { type: raw.type };
+          break;
+        default:
+          break;
       }
+      if (!ev!) break;
       const out = appendMove(acceptedRoomLog(room.log), seat, ev);
       if (!out.ok) break;
       return { ok: true, payload: { tower: { by: seat, ev } } };

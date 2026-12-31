@@ -31,7 +31,7 @@ const ev = (seq, type, seat, at, payload) => ({ seq, type, seat, at, payload });
 }
 // Pulse: forged tappedAt exactly on the click but arriving at the deadline is rejected.
 {
-  const click = 1000 + 750; // 80bpm beat
+  const click = 1000 + 2000 + 750; // lead-in (fix300 #91) + 80bpm beat
   const events = [
     ev(1, 'move', 'a', 1000, { kind: 'start' }),
     ev(2, 'move', 'a', click + 390, { kind: 'tap', beat: 0, tappedAt: click }),
@@ -42,7 +42,7 @@ const ev = (seq, type, seat, at, payload) => ({ seq, type, seat, at, payload });
 }
 // Pulse: honest taps near arrival still count together.
 {
-  const click = 1750;
+  const click = 1000 + 2000 + 750;
   const events = [
     ev(1, 'move', 'a', 1000, { kind: 'start' }),
     ev(2, 'move', 'a', click + 80, { kind: 'tap', beat: 0, tappedAt: click }),
