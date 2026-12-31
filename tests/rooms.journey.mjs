@@ -156,6 +156,9 @@ const roomTestId = await page.locator('[data-testid^="room-leave-"]').first().ge
 if (roomTestId) {
   const code = roomTestId.replace('room-leave-', '');
   await page.getByTestId(roomTestId).click();
+  // leaving is armed now (overflow UI): one tap must NOT drop the seat
+  check('one tap on leave only arms the confirm', (await page.getByTestId(`room-open-${code}`).count()) === 1);
+  await page.getByTestId(`room-leave-confirm-${code}`).click();
 await page.waitForFunction((c) => document.querySelectorAll(`[data-testid="room-open-${c}"]`).length === 0, code, { timeout: 8000 }).catch(() => {});
   check('leaving removes that room from the list', (await page.getByTestId(`room-open-${code}`).count()) === 0);
 }

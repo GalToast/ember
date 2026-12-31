@@ -634,7 +634,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function onKey(e: KeyboardEvent) {
     if (screen !== 'play' || !card || night.gatedCard || paused || dockMoreOpen || relOpen || endArmed || stagePeek.artStageOpen || e.repeat) return;
     const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    // Overflow UI: arrows must not hijack a focused control (button, link,
+    // select, slider, or a tabindex scroll region like the card text) —
+    // those own Left/Right natively. Only the bare play surface swipes.
+    if (t && (t.isContentEditable || t.closest('input, textarea, select, button, a, [role="slider"], [tabindex]'))) return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); skip(); }
@@ -1147,7 +1150,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
         <span class="tokens-lbl">Requests</span>
         {#each (['a', 'b'] as const) as who (who)}
-          <span class="tk {who}" class:cur={night.turn === who} aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).split(' ')[0].slice(0, 9)}</span>{night.tokens[who]}</span>
+          <span class="tk {who}" class:cur={night.turn === who} role="img" aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).split(' ')[0].slice(0, 9)}</span>{night.tokens[who]}</span>
         {/each}
         {#if night.release && night.release.state !== 'spent'}
           <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release — {(night.release.holder === 'a' ? names.a : names.b) || 'held'} holds it" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">{(night.release.holder === 'a' ? names.a : names.b) || 'release'}</span></button>
@@ -1157,15 +1160,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <p class="econ-hint" data-testid="economy-coach">Spend a request, they pick next. ✦ release ends tonight. Skips are free. <button type="button" onclick={dismissCoach} aria-label="Got it">Got it</button></p>
       {/if}
       <span class="turn-ind {night.turn}" data-testid="whose-turn">{night.turn === 'a' ? (names.a ? `${names.a}’s turn` : 'Your turn') : (names.b ? `${names.b}’s turn` : 'Their turn')}</span>
-      <span class="skips" data-testid="skips" title="skips left: {skips} of 6">
-        <span class="skips-lbl">Skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
-        {#each Array(skips) as _}<i></i>{/each}
-        {#if skips === 0}<span class="skips-none">none</span>{/if}
+      <span class="skips" data-testid="skips" title="skips left: {skips} of 6" role="img" aria-label="Skips: {skips} of 6 left">
+        <span class="skips-lbl" aria-hidden="true">Skips</span><span class="skips-n" aria-hidden="true">{skips}</span>
+        {#each Array(skips) as _}<i aria-hidden="true"></i>{/each}
+        {#if skips === 0}<span class="skips-none" aria-hidden="true">none</span>{/if}
       </span>
       <span class="icon-cluster">
         <button class="icon-btn" onclick={goFullscreen} title="fullscreen for the TV" aria-label="Fullscreen"><Icon name="expand" /><span class="ib-lbl">TV</span></button>
         <button class="icon-btn" onclick={togglePause} title={paused ? 'resume the night' : 'pause the night'} data-testid="pause" aria-label={paused ? 'Resume' : 'Pause'}><Icon name={paused ? 'play' : 'pause'} size={17} /><span class="ib-lbl">{paused ? 'play' : 'pause'}</span></button>
-        <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'sound off' : 'sound on'} data-testid="mute" aria-label={isMuted() ? 'Sound on' : 'Sound off'}><Icon name={isMuted() ? 'volume-x' : 'volume'} size={17} /><span class="ib-lbl">{isMuted() ? 'unmute' : 'mute'}</span></button>
+        <button class="icon-btn" onclick={() => { setMuted(!isMuted()); }} title={isMuted() ? 'unmute sound' : 'mute sound'} data-testid="mute" aria-label={isMuted() ? 'Unmute sound' : 'Mute sound'} aria-pressed={isMuted()}><Icon name={isMuted() ? 'volume-x' : 'volume'} size={17} /><span class="ib-lbl">{isMuted() ? 'unmute' : 'mute'}</span></button>
         {#if !landing && !commanding && !retiredUndo && !gateCardNow}
           <button class="icon-btn" onclick={() => { gamesFrom = 'play'; screen = 'games'; }} data-testid="games-open" title="play a game instead of a card" aria-label="Play a game"><Icon name="challenge" size={17} /><span class="ib-lbl">games</span></button>
         {/if}

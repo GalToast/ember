@@ -40,6 +40,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/tower-async-core.test.mjs'],
   ['tests/session-counters.test.mjs'],
   ['tests/icon-button-names.test.mjs'],
+  [...STRIP, 'tests/overflow-ui-a11y.test.mjs'],
   [...STRIP, 'tests/net/rooms-ttl-sweep.test.mjs'],
   // room.ts (room model: code/seat/redaction) is pure - no store needed, unlike the rest of tests/net.
   [...STRIP, 'tests/net/room.test.mjs'],

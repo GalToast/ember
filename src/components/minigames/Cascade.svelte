@@ -106,7 +106,7 @@
   };
 
   const press = (who: 'a' | 'b', option: 0 | 1) => {
-    if (run.phase !== 'run') return;
+    if (run.phase !== 'run' || run.taps[who] !== null) return;
     const next = tap(run, who, option);
     // Both picks in: resolve NOW. Waiting out the window only gave the second tapper time to
     // read the first pick off the shared screen and copy it.
@@ -157,7 +157,7 @@
     <div class="meters">
       <span class="act" data-testid="cascade-act">{actFor(run.chain).label}</span>
       <span class="chain" data-testid="cascade-chain">chain <b>{run.chain}</b> / {GOAL_CHAIN}</span>
-      <span class="thread" aria-label={`thread ${run.thread} of ${START_THREAD}`}>
+      <span class="thread" role="meter" aria-label="Threads left" aria-valuemin="0" aria-valuemax={START_THREAD} aria-valuenow={run.thread} aria-valuetext={`${run.thread} of ${START_THREAD}`}>
         {#each Array(START_THREAD) as _, i}
           <i class="bead" class:on={i < run.thread}></i>
         {/each}
@@ -194,7 +194,7 @@
             <button
               class="opt"
               class:locked={run.taps[who] !== null}
-              disabled={run.taps[who] !== null}
+              aria-disabled={run.taps[who] !== null}
               type="button"
               data-testid="cascade-{who}-{opt}"
               aria-label={`${who === 'a' ? (names.a || 'Player one') : (names.b || 'Player two')}: ${run.current?.options[opt]}${run.current?.stakes[opt] === 'bold' ? ', bold' : ''}`}

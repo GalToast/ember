@@ -106,8 +106,8 @@
           <span class="num">{i + 1}</span>
           <span class="text">{PROMPTS_BY_ID[id].text}<em class="worth" data-testid="trade-worth-{id}">worth {3 - i} to you</em></span>
           <span class="moves">
-            <button type="button" class="mv" data-testid="trade-up-{id}" disabled={i === 0} onclick={() => move(id, -1)} aria-label="move up">↑</button>
-            <button type="button" class="mv" data-testid="trade-down-{id}" disabled={i === g.draft.length - 1} onclick={() => move(id, 1)} aria-label="move down">↓</button>
+            <button type="button" class="mv" class:mv-off={i === 0} data-testid="trade-up-{id}" aria-disabled={i === 0} onclick={() => move(id, -1)} aria-label={`Move up: ${PROMPTS_BY_ID[id].text} (rank ${i + 1} of ${g.draft.length})`}>↑</button>
+            <button type="button" class="mv" class:mv-off={i === g.draft.length - 1} data-testid="trade-down-{id}" aria-disabled={i === g.draft.length - 1} onclick={() => move(id, 1)} aria-label={`Move down: ${PROMPTS_BY_ID[id].text} (rank ${i + 1} of ${g.draft.length})`}>↓</button>
           </span>
         </li>
       {/each}
@@ -160,7 +160,7 @@
     </div>
 
       <p class="mg-hint" data-testid="trade-proposer">{proposer === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} proposes — tap to switch
-        <button type="button" class="mv" data-testid="trade-switch" onclick={() => (proposer = proposer === 0 ? 1 : 0)} aria-label="switch proposer">⇄</button></p>
+        <button type="button" class="mv" data-testid="trade-switch" onclick={() => (proposer = proposer === 0 ? 1 : 0)} aria-label={`Switch proposer to ${proposer === 0 ? (names.b || 'player two') : (names.a || 'player one')}`}>⇄</button></p>
       {#if round.proposal}
         <p class="mg-hint" role="status" data-testid="trade-proposal">{round.proposal.by === 0 ? (names.a || 'Player one') : (names.b || 'Player two')} proposed “{PROMPTS_BY_ID[round.proposal.id].text}” — {round.proposal.by === 0 ? (names.b || 'player two') : (names.a || 'player one')}, tap it to agree, or propose another.</p>
       {/if}
@@ -212,7 +212,7 @@
   .text { font-size: 14px; line-height: 1.3; }
   .moves { display: flex; gap: 6px; }
   .mv { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--edge-strong); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-  .mv:disabled { opacity: 0.3; cursor: default; }
+  .mv:disabled, .mv.mv-off { opacity: 0.3; cursor: default; }
 
   .rack { display: flex; flex-direction: column; gap: 8px; }
   .worth { display: inline-block; margin-left: 8px; font-size: 12px; font-style: normal; letter-spacing: 0.06em;

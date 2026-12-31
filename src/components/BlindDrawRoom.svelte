@@ -15,6 +15,7 @@
     isSendableStroke,
     downsampleStroke,
     waitingLine,
+    blindDrawGoalLine,
     ROUNDS,
     BANDS,
     type BlindDrawView,
@@ -315,7 +316,7 @@
       {/each}
     </div>
   {:else if view.done}
-    <p class="sub mg-hint-center" data-testid="blind-draw-room-waiting">that is the run</p>
+    <p class="sub mg-hint-center" data-testid="blind-draw-room-verdict" role="status">{blindDrawGoalLine(view)}</p>
     <button class="primary mg-primary-flush" type="button" disabled={busy} data-testid="blind-draw-room-again" onclick={again}>Again</button>
   {:else}
     <p class="sub mg-hint-center" data-testid="blind-draw-room-waiting">nothing to do on this phone yet</p>
@@ -329,7 +330,7 @@
   {#if lastJudged?.shape && lastJudged.copy}
     <div class="payoff" data-testid="blind-draw-room-payoff">
       <p class="sub mg-hint-center">round {lastJudged.index + 1} — {lastJudged.word}: their line against the copy · {lastJudged.band}</p>
-      <div class="canvas show payoff-canvas" aria-label="the revealed shape against the copy">
+      <div class="canvas show payoff-canvas" role="img" aria-label="the revealed shape against the copy">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <polyline class="ink theirs" points={toPath(lastJudged.shape)} />
           <polyline class="ink yours" points={toPath(lastJudged.copy)} />

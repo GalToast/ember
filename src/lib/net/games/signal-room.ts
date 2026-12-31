@@ -92,6 +92,8 @@ export function claimForfeit(roundIndex: number): SignalSend {
 export type Phase = 'psychic' | 'guess' | 'waiting-on-them' | 'reveal' | 'end';
 
 export interface SignalView {
+  /** the seat this projection is for — waiting copy depends on it */
+  seat: Seat;
   roundIndex: number;
   prompt: string;
   psychic: Seat;
@@ -104,7 +106,7 @@ export interface SignalView {
   given: Partial<Record<Dial, number>>;
   hints: Dial[];
   hidden: Dial[];
-  rounds: SignalRound[];
+  rounds: (SignalRound & { round: number })[];
   points: number;
   done: boolean;
   /** the reveal is withheld past the claim window and this seat may claim the forfeit */
@@ -329,7 +331,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
   seed = runSeed(events, seed);
   const { rounds, revealed } = reduceSignal(events, seat);
 
-  const filled: SignalRound[] = [];
+  const filled: (SignalRound & { round: number })[] = [];
   let points = 0;
   const prevTargets: Readings[] = [];
   for (const r of [...rounds.keys()].sort((a, b) => a - b)) {
@@ -365,6 +367,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
     // so withholding laundered the anti-convention cap. The last
     // REVEALED meaning stays the comparison until another is revealed.
     filled.push({
+      round: r,
       promptIndex: promptIndexFor(seed, r),
       psychic: psychicSeat(r),
       target: s.target ?? null,
@@ -428,6 +431,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
   }
 
   return {
+    seat,
     roundIndex: current,
     prompt: promptFor(seed, current),
     psychic,
@@ -459,7 +463,11 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
 export function waitingLine(view: SignalView): string | null {
   switch (view.phase) {
     case 'waiting-on-them':
-      return view.psychic === (view.roundIndex % 2 === 0 ? 'a' : 'b')
+      // Overflow: this compared view.psychic to psychicSeat(roundIndex),
+      // which is how psychic is derived — a tautology that always said
+      // "waiting for them to read you", even to the guesser still waiting
+      // for a meaning to be set. The viewer's own seat decides.
+      return view.seat === view.psychic
         ? 'waiting for them to read you'
         : 'they have not set it yet';
     case 'guess': {
