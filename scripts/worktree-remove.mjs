@@ -18,6 +18,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 /** Find junction/symlink entries at depth 1-2 of a worktree (fast, no full walk). */
 export function findLinks(root, maxDepth = 2) {
@@ -44,9 +45,7 @@ export function listWorktrees(repoRoot) {
   return out.split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice('worktree '.length).trim());
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const args = process.argv.slice(2);

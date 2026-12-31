@@ -36,7 +36,8 @@ const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const keystoreDir = VALUE('--keystore-dir', join(repoRoot, 'android'));
 const buildTools = process.env.BUILD_TOOLS_VERSION || '36.0.0';
 const USER_HOME = process.env.UserProfile || process.env.HOME || homedir();
-const keytool = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'keytool.exe') : 'keytool';
+const EXE = process.platform === 'win32' ? '.exe' : '';
+const keytool = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', `keytool${EXE}`) : 'keytool';
 
 // ANDROID_SDK_HOME=C:\Android is set box-wide but points at the USER_HOME dir,
 // not the SDK, so trusting it produced "ENOENT apksigner". Only accept a path
@@ -77,16 +78,22 @@ function exec(cmd, argv) {
 }
 
 function apksignerCert(apk) {
-  const out = exec(join(sdk, 'build-tools', buildTools, 'apksigner.bat'), ['verify', '--print-certs', apk]);
+  const out = exec(join(sdk, 'build-tools', buildTools, process.platform === 'win32' ? 'apksigner.bat' : 'apksigner'), ['verify', '--print-certs', apk]);
   const m = /Signer #1 certificate SHA-1 digest:\s*([0-9a-fA-F]{40})/.exec(out);
   return m ? m[1].toLowerCase() : null;
 }
 
 // keytool prints `SHA1: <hex>` with a space after the colon, so a hex-only
 // character class rejects every real store. Measured, 2026-11-10.
-function storeCert(store, storePassword) {
-  const out = exec(keytool, ['-v', '-list', '-keystore', store,
-    '-storepass', storePassword, '-keypass', storePassword]);
+function storeCert(store, storePassword, keyAlias, keyPassword) {
+  // -alias matters: without it keytool lists EVERY entry and the first SHA1
+  // in the output may belong to a different key than the one that signs.
+  // keyPassword is separate from storePassword in keystore.properties;
+  // passing the store password as -keypass fails/misreads when they differ.
+  const argv = ['-v', '-list', '-keystore', store, '-storepass', storePassword];
+  if (keyAlias) argv.push('-alias', keyAlias);
+  if (keyPassword) argv.push('-keypass', keyPassword);
+  const out = exec(keytool, argv);
   const m = /\bSHA1:\s*([0-9a-fA-F][0-9a-fA-F](?::[0-9a-fA-F][0-9a-fA-F]){19})/i.exec(out);
   return m ? m[1].split(':').map((h) => h.padStart(2, '0')).join('').toLowerCase() : null;
 }
@@ -120,8 +127,10 @@ function candidates() {
     push(join(process.env.ANDROID_USER_HOME, 'debug.keystore'), 'ANDROID_USER_HOME');
   }
   push(join(USER_HOME, '.android', 'debug.keystore'), '~/.android');
-  push(join('C:', 'Android', '.android', 'debug.keystore'), 'C:/Android/.android');
-  push(join('C:', 'Android', 'debug.keystore'), 'C:/Android');
+  if (process.platform === 'win32') {
+    push(join('C:', 'Android', '.android', 'debug.keystore'), 'C:/Android/.android');
+    push(join('C:', 'Android', 'debug.keystore'), 'C:/Android');
+  }
   return list;
 }
 
@@ -143,7 +152,7 @@ function main() {
     if (props) {
       const store = storePath(keystoreDir, props.storeFile);
       let cert = null;
-      try { cert = existsSync(store) ? storeCert(store, props.storePassword) : null; } catch { cert = null; }
+      try { cert = existsSync(store) ? storeCert(store, props.storePassword, props.keyAlias, props.keyPassword || props.storePassword) : null; } catch { cert = null; }
       console.log(`${cert || '(unreadable)'}  ${existsSync(store) ? 'present' : 'absent'}  release (${props.storeFile})`);
     }
     return;
@@ -159,7 +168,7 @@ function main() {
       console.error(`signing-verify: keystore ${store} named in ${join(keystoreDir, 'keystore.properties')} is MISSING`);
       process.exit(1);
     }
-    requiredCert = storeCert(store, releaseProps.storePassword);
+    requiredCert = storeCert(store, releaseProps.storePassword, releaseProps.keyAlias, releaseProps.keyPassword || releaseProps.storePassword);
     if (!requiredCert) {
       console.error('signing-verify: could not read a cert from the release keystore — check storePassword.');
       process.exit(1);

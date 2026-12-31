@@ -40,6 +40,10 @@ const argOf = (flag, dflt) => {
 const has = (flag) => process.argv.includes(flag);
 
 const PORT = Number(argOf('--port', '4195'));
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error(`preview: --port ${JSON.stringify(argOf('--port', '4195'))} is not a port in 1..65535`);
+  process.exit(2);
+}
 const CHECK_ONLY = has('--check');
 const STOP = has('--stop');
 const RECORD = has('--record');
@@ -110,8 +114,38 @@ const servedIndex = async () => {
   }
 };
 
-const stopOnPort = () => {
-  // exact-pid stop only, matched by command line, never by name
+const stopOnPort = async () => {
+  // exact-pid stop only, matched by command line, never by name.
+  // Returns true only when the port is actually free afterwards: the old
+  // Windows-only version caught every failure, printed it, and exited 0,
+  // so callers believed a stale preview was gone when it was still serving.
+  if (process.platform !== 'win32') {
+    try {
+      const { readdirSync: rd, readFileSync: rf } = await import('node:fs');
+      const pids = [];
+      for (const entry of rd('/proc')) {
+        if (!/^\d+$/.test(entry) || Number(entry) === process.pid) continue;
+        let cmd = '';
+        try { cmd = rf(`/proc/${entry}/cmdline`, 'utf8').split('\0').join(' '); } catch { continue; }
+        if (/vite/.test(cmd) && /preview/.test(cmd) && new RegExp(`--port[= ]${PORT}(\\s|$)`).test(cmd)) pids.push(Number(entry));
+      }
+      if (pids.length === 0) {
+        if (await listening()) {
+          console.error(`preview: something listens on :${PORT} but no vite preview pid matched — not stopping a stranger`);
+          return false;
+        }
+        console.log(`preview: nothing on :${PORT} to stop`);
+        return true;
+      }
+      for (const pid of pids) { process.kill(pid, 'SIGTERM'); console.log(`preview: stopped pid ${pid} (:${PORT})`); }
+      for (let i = 0; i < 20 && (await listening()); i++) await new Promise((r) => setTimeout(r, 250));
+      if (await listening()) { console.error(`preview: :${PORT} still listening after stop`); return false; }
+      return true;
+    } catch (e) {
+      console.error(`preview: stop failed — ${String(e.message || e).slice(0, 100)}`);
+      return false;
+    }
+  }
   try {
     const out = execFileSync(
       'powershell.exe',
@@ -125,14 +159,16 @@ const stopOnPort = () => {
     const pids = out.split(/\s+/).filter(Boolean);
     if (pids.length === 0) {
       console.log(`preview: nothing on :${PORT} to stop`);
-      return;
+      return true;
     }
     for (const pid of pids) {
       execFileSync('taskkill', ['/PID', pid, '/F']);
       console.log(`preview: stopped pid ${pid} (:${PORT})`);
     }
+    return true;
   } catch (e) {
-    console.log(`preview: stop failed — ${String(e.message || e).slice(0, 100)}`);
+    console.error(`preview: stop failed — ${String(e.message || e).slice(0, 100)}`);
+    return false;
   }
 };
 
@@ -163,8 +199,7 @@ if (RECORD) {
 // ---------------------------------------------------------------- stop
 
 if (STOP) {
-  stopOnPort();
-  process.exit(0);
+  process.exit((await stopOnPort()) ? 0 : 1);
 }
 
 // ---------------------------------------------------------------- reuse or start
@@ -262,6 +297,13 @@ if (nowDirty > 0 && !ALLOW_DIRTY) {
       'A green gate then describes uncommitted work, not the commit. Use --allow-dirty if that is intentional.',
   );
   process.exit(8);
+}
+if (servedCss !== want.css) {
+  console.error(
+    `preview: STALE CSS — served css=${servedCss ?? 'n/a'} but dist has css=${want.css ?? 'n/a'}. ` +
+    'A CSS-only rebuild was never checked, so gates graded the old stylesheet as fresh.',
+  );
+  process.exit(6);
 }
 if (servedJs !== want.js) {
   console.error(

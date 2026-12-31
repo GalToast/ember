@@ -20,6 +20,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const VITE_BIN = 'node_modules/vite/bin/vite.js';
@@ -80,9 +81,7 @@ function killPreview(pid) {
   }
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const t0 = Date.now();

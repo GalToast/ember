@@ -9,9 +9,27 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const LEDGER_PATH = process.env.LEDGER_PATH || resolve('docs', 'suite-runtime-budgets.json');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// --check-ledger <path> was documented but never parsed: the checker always
+// read the default ledger, so pointing it at another ledger silently
+// validated the wrong file and reported green.
+const argv = process.argv.slice(2);
+let ledgerArg = null;
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--check-ledger') {
+    if (!argv[i + 1]) { console.error('FAIL: --check-ledger needs a path'); process.exit(2); }
+    ledgerArg = argv[++i];
+  } else {
+    console.error(`FAIL: unknown argument ${argv[i]}`);
+    process.exit(2);
+  }
+}
+const LEDGER_PATH = ledgerArg
+  ? path.resolve(ledgerArg)
+  : process.env.LEDGER_PATH || path.join(ROOT, 'docs', 'suite-runtime-budgets.json');
 
 function roundUp(x) { return Math.floor(x) === x ? x : Math.floor(x) + 1; }
 

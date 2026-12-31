@@ -17,6 +17,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const FLOOR_GB = Number(process.env.DISK_FLOOR_GB || 8);
+// An unvalidated floor is a silent off-switch: DISK_FLOOR_GB=-5 made every
+// free-space value pass, and =abc made FLOOR_BYTES NaN so every comparison
+// failed and builds blocked for no stated reason. Refuse both, loudly.
+if (!Number.isFinite(FLOOR_GB) || FLOOR_GB <= 0 || FLOOR_GB > 1024) {
+  console.error(`disk-guard: DISK_FLOOR_GB=${JSON.stringify(process.env.DISK_FLOOR_GB)} is not a floor in (0, 1024] GiB — refusing to guess.`);
+  process.exit(1);
+}
 const FLOOR_BYTES = FLOOR_GB * 1024 * 1024 * 1024;
 
 export function freeBytesStatfs(root) {

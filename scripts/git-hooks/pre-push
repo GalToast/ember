@@ -8,29 +8,36 @@
 # landings, and more followed on docs/STATUS.md markers. The deploy gate is the
 # authority, but a 10-minute CI round trip is a slow way to learn a one-line drift.
 #
-# A dirty tree has in-flight files that are not part of the push, so a mismatch
-# there is not attributable to these commits: stay silent and let CI judge.
-# Otherwise this hook FAILS CLOSED - an error running a check is a failure, not a pass.
+# FAILS CLOSED: an error running a check (or finding the repo/scripts) is a
+# failure, not a pass. The old hook exited 0 when cd failed, when the count
+# script was missing, and whenever the tree was dirty — and it ignored the
+# refs git handed it on stdin, always judging HEAD vs origin/master, so
+# pushing any other branch/commit was checked against the wrong tree (or a
+# dirty tree skipped the check for a clean pushed commit entirely).
+# Now each pushed commit is checked in its own clean temp worktree, so
+# dirtiness of the working tree is irrelevant and the judged tree is the
+# pushed tree.
 
-cd "$(git rev-parse --show-toplevel)" || exit 0
-[ -f scripts/count-registry.mjs ] || exit 0
+cd "$(git rev-parse --show-toplevel)" || { echo "pre-push: cannot find repo root — BLOCKED"; exit 1; }
+[ -f scripts/count-registry.mjs ] || { echo "pre-push: scripts/count-registry.mjs missing in this checkout — BLOCKED (install from a current checkout)"; exit 1; }
 
-if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
-  echo "pre-push: dirty tree - skipping measured-truth checks (CI runs them on the clean checkout)"
-  exit 0
+# git feeds "<local ref> <local sha> <remote ref> <remote sha>" lines on
+# stdin. No lines (manual run) judges HEAD.
+refs=$(cat)
+if [ -z "$refs" ]; then
+  refs="HEAD $(git rev-parse HEAD) HEAD 0000000000000000000000000000000000000000"
 fi
 
 log="$(mktemp 2>/dev/null || echo /tmp/ember-pre-push.$$)"
-fail=0
-run() {
-  name=$1
-  shift
-  if "$@" >"$log" 2>&1; then
+run_in() {
+  dir=$1; name=$2; shift 2
+  if (cd "$dir" && "$@") >"$log" 2>&1; then
     echo "pre-push: ok   $name"
+    return 0
   else
     echo "pre-push: FAIL $name"
     sed -n '1,20p' "$log"
-    fail=1
+    return 1
   fi
 }
 
@@ -44,15 +51,36 @@ counts_core() {
     if (bad.length) { console.error("counts drift in " + bad.join(", ") + " - regenerate with npm run counts, then commit"); process.exit(1); }
     console.log("counts core matches (tests, decks)");'
 }
-run counts-core counts_core
-run status-md   node scripts/check-status.mjs
-run unit-list   node scripts/run-unit-tests.mjs --check
-if git rev-parse --verify -q origin/master >/dev/null 2>&1; then
-  run diff-check git -c core.whitespace=cr-at-eol diff --check origin/master..HEAD
-fi
 
+echo "$refs" | while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "$local_sha" ] || continue
+  case "$local_sha" in *[!0]*) ;; *) echo "pre-push: $local_ref is a deletion — nothing to check"; continue ;; esac
+  tmp=$(mktemp -d 2>/dev/null) || { echo "pre-push: mktemp failed — BLOCKED"; exit 1; }
+  if ! git worktree add --detach -q "$tmp/tree" "$local_sha" 2>"$log"; then
+    echo "pre-push: FAIL cannot materialize pushed commit $local_sha"
+    sed -n '1,20p' "$log"
+    rm -rf "$tmp"
+    exit 1
+  fi
+  echo "pre-push: checking $local_ref ($local_sha)"
+  subfail=0
+  run_in "$tmp/tree" counts-core counts_core || subfail=1
+  run_in "$tmp/tree" status-md node scripts/check-status.mjs || subfail=1
+  run_in "$tmp/tree" unit-list node scripts/run-unit-tests.mjs --check || subfail=1
+  case "$remote_sha" in
+    *[!0]*)
+      if git cat-file -e "$remote_sha" 2>/dev/null; then
+        run_in "$tmp/tree" diff-check git -c core.whitespace=cr-at-eol diff --check "$remote_sha..$local_sha" || subfail=1
+      fi
+      ;;
+  esac
+  git worktree remove --force "$tmp/tree" 2>/dev/null
+  rm -rf "$tmp"
+  [ "$subfail" -eq 0 ] || exit 1
+done
+rc=$?
 rm -f "$log"
-if [ "$fail" -ne 0 ]; then
+if [ "$rc" -ne 0 ]; then
   echo "pre-push: push BLOCKED - regenerate counts (npm run counts) and STATUS markers/prose, then commit."
   exit 1
 fi

@@ -21,7 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STRIP = ['--experimental-strip-types', '--no-warnings'];
@@ -172,6 +172,7 @@ export const UNIT_TESTS = [
   ['tests/flicker.test.mjs'],
   ['tests/pwa-art-hard-gate.test.mjs'],
   ['tests/build-gates.test.mjs'],
+  ['tests/overflow-build.test.mjs'],
   [...STRIP, 'tests/minigame-coach.test.mjs'],
   [...STRIP, 'tests/icon-haptics.test.mjs'],
   [...STRIP, 'tests/first-night.test.mjs'],
@@ -205,9 +206,7 @@ export function findOrphans(listed = UNIT_TESTS) {
   return onDisk.filter((f) => !listedFiles.has(f)).sort();
 }
 
-const isMain = (() => {
-  try { return import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href; } catch { return false; }
-})();
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (!isMain) {
   // imported by tests/run-unit-tests.test.mjs — export the list/helpers only
 } else {
