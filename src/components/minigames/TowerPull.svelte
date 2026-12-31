@@ -464,7 +464,7 @@
     </div>
     <div class="meter grow" aria-label={`Points ${tower.placements} of ${tower.summitAt}`}>
       <span>Points</span>
-      <div class="bar"><div class="bar-fill" style="width:{progress}%"></div></div>
+      <div class="bar"><div class="bar-fill" style="transform: scaleX({progress / 100})"></div></div>
       <span>{tower.placements}/{tower.summitAt}</span>
     </div>
   </div>
@@ -706,7 +706,9 @@
   .bar-fill {
     height: 100%;
     background: #e8873a;
-    transition: width 300ms ease-out;
+    width: 100%;
+    transform-origin: left;
+    transition: transform 300ms var(--spring);
   }
   .pip {
     width: 0.55em;
