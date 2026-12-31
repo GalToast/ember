@@ -168,14 +168,8 @@ const waitRelease = (page, want, timeout = WAIT) =>
   check('spent state persisted', night3.release?.state === 'spent', JSON.stringify(night3.release));
   check('release star hidden after spend', await page.getByTestId('release').count() === 0);
 
-  // 6. end the night → celebration names it
-  // UX-2 arm-to-confirm: first tap arms, second tap (confirm) ends
-  await page.getByTestId('dock-more').click();
-  const endBtn = page.locator('.icon-btn.end');
-  await endBtn.waitFor({ timeout: WAIT }).catch(() => {});
-  await endBtn.click();
-  await waitTestId(page, 'end-confirm-yes');
-  await page.getByTestId('end-confirm-yes').click();
+  // 6. spending the release ends the night warm (fix300 #38): the warm
+  // landing (or celebration) is already up — finish from there.
   await finishToCelebration(page, { timeout: WAIT }).catch(() => {});
   check('celebration reached', await page.getByTestId('celebration').count() === 1);
   const relLine = await page.getByTestId('release-line').textContent() || '';

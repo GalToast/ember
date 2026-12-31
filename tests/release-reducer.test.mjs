@@ -67,7 +67,8 @@ ok('spending with no release is a no-op', spendNoRelease.night.release === null)
 // GIFT
 const gifted = reducer(state(held), { type: 'RELEASE_GIFT' });
 ok('gift moves it to the other player', gifted.night.release.holder === 'b', JSON.stringify(gifted.night.release));
-ok('gift keeps it held so the receiver can use it', gifted.night.release.state === 'held');
+ok('gift marks it gifted so the finale line can fire (fix300 #38)', gifted.night.release.state === 'gifted' && gifted.night.release.gifted === true);
+ok('gifted release stays spendable by the receiver (fix300 #38)', reducer(gifted, { type: 'RELEASE_SPEND' }).night.release.state === 'spent');
 const giftedBack = reducer(gifted, { type: 'RELEASE_GIFT' });
 ok('gifting twice returns it to the first player', giftedBack.night.release.holder === 'a');
 const giftSpent = reducer(reducer(state(held), { type: 'RELEASE_SPEND' }), { type: 'RELEASE_GIFT' });

@@ -238,6 +238,14 @@ export interface NightState {
    *  in the reducer so a 30-second minigame cannot farm the deck. Optional so
    *  persisted nights default to 0. */
   awardsDealt?: number;
+  /** fix300 #37: a GAME_AWARD deal held at the safeword gate. The cap is
+   *  burned and the framing stamped only when the card actually deals
+   *  (SET_SAFEWORD / GATE_STAY_UNDER), never on the previous card. */
+  pendingAward?: boolean;
+  /** fix300 #35: cross-tab revision. saveNight stamps rev+1 on every write
+   *  and refuses a write whose rev no longer matches storage — a stale
+   *  tab's timer persist cannot clobber the live tab's night. */
+  rev?: number;
   /** cardId of the most recent award deal — Card shows the quiet framing line
    *  on exactly this card (D2 copy, team-ruled 2026-12-16). */
   lastAwardCardId?: string;
@@ -265,7 +273,7 @@ export interface NightState {
   /** pass-the-phone night: private cards + handoff flow; resume must respect privacy */
   ptp?: boolean;
   /** release token: ONE per night, held by the current turn player; 'held'|'spent'|'gifted' */
-  release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' };
+  release?: { holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted'; gifted?: boolean };
   /** last draw's card type (truth/topic/dare/challenge) — pacing cap: never 3 same-type in a row */
   lastType?: string;
   /** consecutive same-type draws so far */
@@ -438,6 +446,8 @@ export function sanitizeNight(n: unknown): NightState | null {
     // into single letters and silently un-strike everything.
     strikeOut: sanitizeBoundaryTags(o.strikeOut),
     awardsDealt: num(o.awardsDealt, 0, 0, 2),
+    pendingAward: o.pendingAward === true && !!gatedCard,
+    rev: num(o.rev, 0, 0, 1000000000),
     ...(typeof o.lastAwardCardId === 'string' && seenIds.includes(o.lastAwardCardId) ? { lastAwardCardId: o.lastAwardCardId.slice(0, 80) } : {}),
     adultConsent: o.adultConsent === true,
     ...(typeof o.timeRemaining === 'number' && Number.isFinite(o.timeRemaining) ? { timeRemaining: Math.min(3600, Math.max(0, o.timeRemaining)) } : {}),
@@ -450,6 +460,9 @@ export function sanitizeNight(n: unknown): NightState | null {
     release: {
       holder: release.holder === 'b' ? 'b' : 'a',
       state: release.state === 'spent' || release.state === 'gifted' ? release.state : 'held',
+      // fix300 #38: a gifted release stays usable by its new holder; the
+      // flag (not the state alone) carries "changed hands" to the finale.
+      gifted: release.gifted === true || release.state === 'gifted',
     },
     ...(typeof o.lastType === 'string' && CARD_TYPES.has(o.lastType) ? { lastType: o.lastType } : {}),
     // A same-type run cannot exceed the draws that produced it.
@@ -471,15 +484,51 @@ export function loadNight(): NightState | null {
   return null;
 }
 
-export function saveNight(n: NightState) {
-  try { localStorage.setItem(NIGHT_KEY, JSON.stringify(n)); noteWrite(true, NIGHT_KEY); } catch { noteWrite(false, NIGHT_KEY); }
+export function saveNight(n: NightState): boolean {
+  try {
+    // fix300 #35 cross-tab guard: storage carries a revision; a tab whose
+    // night rev no longer matches it is stale (another tab dealt/retired/
+    // finished since) and its whole-night persist — e.g. the timed-card
+    // per-second write — must not overwrite the live night. A night with
+    // no rev yet (fresh/legacy caller) adopts the stored revision.
+    const raw = localStorage.getItem(NIGHT_KEY);
+    let storedRev = 0;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as { rev?: unknown };
+        if (typeof parsed?.rev === 'number' && Number.isFinite(parsed.rev)) storedRev = parsed.rev;
+      } catch { /* corrupt stored night: overwriting it is the repair */ }
+    }
+    if (storedRev > 0 && typeof n.rev === 'number' && n.rev > 0 && n.rev !== storedRev) {
+      noteWrite(false, NIGHT_KEY);
+      return false;
+    }
+    const rev = Math.max(storedRev, n.rev ?? 0) + 1;
+    localStorage.setItem(NIGHT_KEY, JSON.stringify({ ...n, rev }));
+    n.rev = rev;
+    noteWrite(true, NIGHT_KEY);
+    return true;
+  } catch { noteWrite(false, NIGHT_KEY); return false; }
 }
 
-export function clearNight() {
+export function clearNight(expectedRev?: number) {
   // State-changing remove: a failed removal leaves the finished night in
   // storage and it resurrects as a resumable night next session — surface
   // it like every other write (B5), never swallow it bare.
-  try { localStorage.removeItem(NIGHT_KEY); noteWrite(true, NIGHT_KEY); } catch { noteWrite(false, NIGHT_KEY); }
+  // fix300 #35: when the caller names the revision it finished, a stale
+  // tab finishing its copy must not delete the live tab's newer night.
+  try {
+    if (typeof expectedRev === 'number' && expectedRev > 0) {
+      const raw = localStorage.getItem(NIGHT_KEY);
+      if (raw) {
+        try {
+          const storedRev = (JSON.parse(raw) as { rev?: unknown })?.rev;
+          if (typeof storedRev === 'number' && storedRev > 0 && storedRev !== expectedRev) return;
+        } catch { /* corrupt stored night: clearing it is the repair */ }
+      }
+    }
+    localStorage.removeItem(NIGHT_KEY); noteWrite(true, NIGHT_KEY);
+  } catch { noteWrite(false, NIGHT_KEY); }
 }
 
 // ---- custom cards ("Our Deck") — written by the couple, stored in localStorage ----
@@ -536,8 +585,8 @@ const seen = new Set<string>();
 // Cross-night seen memory (top50-v2 #4): the per-night `seen` above resets every
 // night, so couples re-met the same warm cards constantly. `recent` is a bounded
 // rolling window of the last RECENT_CAP card ids drawn, persisted across nights.
-// Draw excludes it like `seen`; on pool exhaustion the retries shed it (night
-// memory first, then recent) so a small pool can never starve to null.
+// Draw excludes it like `seen`; on pool exhaustion the retries shed recent
+// before repeating tonight (fix300 #34) so a small pool can never starve to null.
 const RECENT_KEY = 'ember.seen.v1';
 const RECENT_CAP = 800;
 const recent = new Set<string>();
@@ -795,13 +844,27 @@ export function draw(mode: Mode, decks: DeckId[], retired: string[], ns: NightSt
     return reset[0] ?? null;
   }
   if (pool.length === 0) {
-    // deck exhausted: reset tonight's seen and retry still honouring the rolling
-    // window; only if THAT is empty too do we shed recent (small pools must not starve)
-    seen.clear();
-    pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !recent.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+    // Exhaustion tiers (fix300 #34): shed the cross-night window BEFORE
+    // repeating a card from tonight. The old order cleared tonight's seen
+    // first, so a card dealt an hour ago could repeat while cards unseen
+    // tonight (only recent-blocked) sat undealt.
+    // Tier 2: unseen tonight, recent shed.
+    const all = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool);
+    // Tonight's seen list is the authority here (not the module set, which
+    // also holds deals a caller has not folded into the night yet).
+    pool = all.filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && !nightSeen.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
     if (pool.length === 0) {
-      pool = decks.flatMap((id) => (DECKS[id] ? DECKS[id].cards : [])).concat(customPool).filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c));
+      // Tier 3: every drawable card was dealt tonight — repeat, oldest
+      // tonight first (never echo the card just played when a choice exists).
+      const tonightOrder = ns.seen ?? [];
+      pool = all
+        .filter((c) => c.id !== except?.id && !retiredSet.has(c.id) && notStruck(c) && clampLevel(c.level) <= ceiling && fits(c))
+        .sort((a, b) => tonightOrder.indexOf(a.id) - tonightOrder.indexOf(b.id));
       if (pool.length === 0) return null;
+      // Keep the repeat choice to the oldest slice; the weighted pick below
+      // would otherwise re-deal the freshest cards as often as the oldest.
+      pool = pool.slice(0, Math.max(3, Math.ceil(pool.length / 3)));
+      seen.clear();
     }
   }
   // love-language balancing: half the time, prefer the least-served love language

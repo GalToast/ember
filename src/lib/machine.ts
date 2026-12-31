@@ -126,10 +126,13 @@ export interface Tokens {
   b: number;
 }
 
-export type ReleaseState =
-  | { holder: Turn; state: 'held' }
-  | { holder: Turn; state: 'spent' }
-  | { holder: Turn; state: 'gifted' };
+export type ReleaseState = {
+  holder: Turn;
+  state: 'held' | 'spent' | 'gifted';
+  /** fix300 #38: changed hands at least once; a gifted release stays
+   *  spendable by its new holder until it is spent. */
+  gifted?: boolean;
+};
 
 // ---- Full application state ----
 

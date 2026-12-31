@@ -3,7 +3,7 @@
   import Setup from './components/Setup.svelte';
   import { ageConfirmed, setAgeConfirmed } from './lib/age';
   import CardView from './components/Card.svelte';
-  import { loadSeeds, saveSeeds, seedCardById, type Seed } from './lib/seeds';
+  import { loadSeeds, saveSeeds, clearSeeds, seedCardById, type Seed } from './lib/seeds';
   import Icon from './components/Icon.svelte';
   import { tick } from 'svelte';
   import { dialogFocus } from './lib/app-focus';
@@ -17,13 +17,14 @@
 import { GAMES } from './lib/closer';
   import { roomFromUrl } from './lib/net/deeplink';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
+  import { poolAvailability } from './lib/wheel';
   import { reducer } from './lib/reducer';
   import { createNightLifecycle } from './lib/engine/night-lifecycle.svelte';
   import { buildScreenState, planWrites } from './lib/engine/screen-adapter';
   import { stagePeek, peekChrome, onEnterStage, onExitStage } from './lib/engine/stage-peek.svelte';
 import { isMuted, setMuted, loadMuted, unlockAudio } from './lib/audio.svelte';
 import { haptics } from './lib/haptics';
-  import { parse as parseCounters, serialize as serializeCounters, recordCardSeen, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
+  import { parse as parseCounters, serialize as serializeCounters, recordCardSeen, recordNightEnd, summarize as summarizeCounters, bumpComprehension } from './lib/instrument/session-counters';
 import { noteStorageWrite, storageHealth } from './lib/storage-health';
 import { parse as parseBook, append as appendBook, serialize as serializeBook } from './lib/record/book';
   import type { Card, DeckId, HeatLevel } from './lib/schema';
@@ -44,6 +45,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // independently revertable. (Adapter extracted #18 — the write-back
   // field-completeness contract lives in src/lib/engine/screen-adapter.ts.)
   function dispatch(event: Event) {
+    const prevScreen = screen;
     const screenState = buildScreenState(screen, { card, soft, landing, keepPlaying, shootState, closerState, closerNeedsReveal, wheelState });
     const state: State = { screen: screenState, night, persisted, stageMode: stagePeek.stageMode };
     const next = reducer(state, event);
@@ -66,6 +68,29 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     if (plan.persisted) Object.assign(persisted, plan.persisted);
     if (plan.persistNight) persistNight();
     stagePeek.stageMode = plan.stageMode;
+    // fix300 #38: a fresh night never inherits last night's release line.
+    if (event.type === 'START_NIGHT') releaseUsed = null;
+    // fix300 #32: ONE finish hook for every path into Celebration
+    // (END, exhaustion NEXT/SKIP/RETIRE, closing ritual, GAME_AWARD,
+    // wheel/shoot payoff, release spend). Before, only lifecycle end()
+    // booked the night / bumped counters / cleared resume / released the
+    // wake lock, so a dry-pool finish skipped all four.
+    if (prevScreen !== 'celebrate' && plan.screen === 'celebrate') {
+      releaseUsed = night.release ?? releaseUsed;
+      commanding = null;
+      // fix300 #35: if storage still holds a NEWER night revision, this
+      // tab was stale — the live tab owns booking/clearing, not this one.
+      const stored = loadNight();
+      const staleTab = !!stored && (stored.rev ?? 0) > 0 && (night.rev ?? 0) > 0
+        && stored.rev !== night.rev;
+      if (!staleTab) {
+        keep('night', 'A night of cards', { cards: count });
+        countNow((s) => recordNightEnd('completed', s));
+        clearNight(night.rev);
+        resumeAvailable = null;
+      }
+      void wakeLock.unlock();
+    }
   }
   let names = $state(persisted.names);
   // Names are captured once and must outlive a reload the way the night does.
@@ -79,6 +104,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   $effect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === DATA_EPOCH_KEY && e.newValue !== dataEpoch) restoreData();
+      // fix300 #35: another tab is playing the night — refresh the resume
+      // offer here; saveNight's revision guard stops this tab's stale
+      // persists from clobbering theirs in the meantime.
+      else if (e.key === 'ember.night' && screen === 'setup') resumeAvailable = loadNight();
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -233,7 +262,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      path advanceNight uses, so the button never promises a card that does not exist. */
   let keepPlaying = $state(false);
   let commanding = $state<'a' | 'b' | null>(null); // who made the current card's request
-  let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted' } | null>(null); // celebration line
+  let releaseUsed = $state<{ holder: 'a' | 'b'; state: 'held' | 'spent' | 'gifted'; gifted?: boolean } | null>(null); // celebration line
   let relOpen = $state(false); // release popover
   let relStar = $state<HTMLButtonElement | null>(null);
   // W4 (top50-v2 #7): first-deal economy coach - one dim line under the topbar on the
@@ -401,7 +430,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     night.soft = soft;
     night.tokens = night.tokens ?? { a: 3, b: 3 };
     night.turn = night.turn ?? 'a';
-    saveNight(night);
+    const saved = saveNight(night);
+    // fix300 #31: planted seeds clear only once a REAL night (a card has
+    // dealt) carrying them is stored. A silent Wheel/Shoot ghost night
+    // (count 0) keeps them planted, so skip/exit/reload cannot lose them.
+    if (saved && count > 0 && lifecycle.state.pendingSeeds.length > 0
+      && (night.seeds?.length ?? 0) >= lifecycle.state.pendingSeeds.length) {
+      clearSeeds();
+      lifecycle.state.pendingSeeds = [];
+    }
   }
   function keep(kind: 'night' | 'game' | 'life', title: string, counts: { [k: string]: number }) {
     try {
@@ -560,28 +597,35 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     // spend the CURRENT player's token: their next card is a request they issue —
     // the draw engine serves it, and the card plays with request framing while skip/soften stay available.
     const who = night.turn;
-    if ((night.tokens?.[who] ?? 0) <= 0) return;
+    const before = night.tokens?.[who] ?? 0;
+    if (before <= 0) return;
     dispatch({ type: 'COMMAND' });
-    commanding = who; // AFTER dispatch — advance clears it; this card is now the command
-    bannerDismissed = false;
+    // fix300 #40: gated/landing deals refund the token in the reducer —
+    // only frame the card as a request when the token was really spent.
+    commanding = (night.tokens?.[who] ?? 0) < before ? who : null;
+    bannerDismissed = commanding === null;
     persistNight();
   }
 
   // ---- release token: one per night, spend or gift (transfer is implicit in gifting) ----
   function spendRelease() {
-    if (!night.release || night.release.state !== 'held') return;
+    if (!night.release || night.release.state === 'spent') return;
     clearSwipeUndo();
     // RELEASE_SPEND is reducer truth now; App mirrors the result for the celebration read.
     // dispatch() is VOID: it mirrors the reducer's night itself, so read night.release afterwards.
     dispatch({ type: 'RELEASE_SPEND' });
-    persistNight();
+    relOpen = false;
     releaseUsed = night.release;
+    // Spending ends the night warm (reducer); on the landing the night is
+    // still live and must persist, into Celebration it must not resurrect.
+    if (screen !== 'celebrate') persistNight();
   }
   function giftRelease() {
-    if (!night.release || night.release.state !== 'held') return;
+    if (!night.release || night.release.state === 'spent') return;
     clearSwipeUndo();
     // gifted = the OTHER player now holds it; the reducer decides who
     dispatch({ type: 'RELEASE_GIFT' });
+    releaseUsed = night.release;
     persistNight();
   }
 
@@ -723,7 +767,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       gatedCard: null, gatedFrom: null, seeds: [], strikeOut: [],
       adultConsent: false, heatCeiling: DEFAULT_HEAT_CEILING, keeper: null,
       outcomes: undefined, ptp: false, lastType: undefined, typeRun: undefined,
-      awardsDealt: 0, lastAwardCardId: undefined, timeRemaining: undefined,
+      awardsDealt: 0, pendingAward: false, rev: undefined, lastAwardCardId: undefined, timeRemaining: undefined,
       softenNext: false, soft: false,
     }, restoredNight);
     mode = restoredNight.mode;
@@ -776,10 +820,19 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
    * couple sees is exactly what can land.
    */
   function wheelPool(): WheelSegment[] {
+    // fix300 #33/#39: the visible wheel only offers segments tonight's
+    // decks/pool can deliver (same eligibility the reducer picks from).
+    const ceiling = night.heatCeiling ?? heatCeiling;
+    const poolCards = night.decks
+      .flatMap((id) => DECKS_MAP[id]?.cards ?? [])
+      .concat(loadCustom());
     return wheelPoolFor({
-      heatCeiling: night.heatCeiling ?? heatCeiling,
+      heatCeiling: ceiling,
       adultUnlocked: (night.adultConsent ?? adultConsent) && hasAdultDeck(night.decks),
       live: nightLive(),
+      decks: night.decks,
+      available: poolAvailability(poolCards, ceiling),
+      lastType: night.lastType,
     });
   }
 
@@ -788,6 +841,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   function wheelPromise(): string { return wheelPromiseFor(wheelState?.landedId); }
 
   let wheelAccepting = false;
+  // fix300 #36/#39: wheel failures (deck load, promised kind exhausted)
+  // say so on the wheel instead of a silent dead tap / plain-card degrade.
+  let wheelNotice = $state('');
   // fix200 #61: "Soften next" on a wildcard/your-call segment opens the kind
   // picker first; the soften intent must survive until the pick deals.
   let wheelSoftenPending = false;
@@ -822,6 +878,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           await loadDecks(decksForMode(nextMode));
         } catch {
           wheelAccepting = false;
+          wheelNotice = 'Could not load those decks — tonight is unchanged. Tap again to retry.';
           return;
         }
         wheelAccepting = false;
@@ -848,7 +905,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       }
     }
     wheelSoftenPending = false;
+    wheelNotice = '';
     dispatch({ type: 'WHEEL_ACCEPT', types, softenNext: soften || undefined });
+    // Strict accept (fix300 #39): still on the wheel means the promised
+    // kind/level/deck has no card left tonight — say so, never degrade.
+    if (screen === 'wheel') {
+      wheelNotice = 'No card like that is left tonight — skip this one, or exit the wheel.';
+    }
   }
 
   function setMode(m: Mode) {
@@ -936,6 +999,9 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         // setup instead of clearing the saved night and phantom-landing.
         if (!ptpStartPoolOk()) return;
         clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); startPtp();
+      } catch {
+        // fix300 #36: surface deck-load failure instead of a dead tap.
+        lifecycle.state.startError = 'Could not load the decks — your saved night is untouched. Try again.';
       } finally { lifecycle.state.starting = false; }
     }}
   />
@@ -1004,7 +1070,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         {#each (['a', 'b'] as const) as who (who)}
           <span class="tk {who}" class:cur={night.turn === who} aria-label="{(names[who] || (who === 'a' ? 'You' : 'Them'))}: {night.tokens[who]} requests left"><span class="tk-who" aria-hidden="true">{(names[who] || (who === 'a' ? 'You' : 'Them')).split(' ')[0].slice(0, 9)}</span>{night.tokens[who]}</span>
         {/each}
-        {#if night.release && night.release.state === 'held'}
+        {#if night.release && night.release.state !== 'spent'}
           <button class="rel" data-testid="release" bind:this={relStar} aria-haspopup="dialog" aria-expanded={relOpen} aria-controls="release-pop" aria-label="Release — {(night.release.holder === 'a' ? names.a : names.b) || 'held'} holds it" onclick={() => (relOpen = !relOpen)} title="the release — {(night.release.holder === 'a' ? names.a : names.b) || 'current holder'} decides who finishes tonight">✦<span class="rel-lbl">{(night.release.holder === 'a' ? names.a : names.b) || 'release'}</span></button>
         {/if}
       </span>
@@ -1093,7 +1159,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
         <button class="btn btn-ghost" onclick={skip} disabled={skips <= 0} data-testid="skip" aria-label="Skip">
           <Icon name="skip" /> <span class="lbl">Skip</span>
         </button>
-        {#if relOpen && night.release && night.release.state === 'held'}
+        {#if relOpen && night.release && night.release.state !== 'spent'}
           <div class="rel-pop" id="release-pop" data-testid="release-pop" role="dialog" aria-modal="true" aria-label="The release — who decides" use:dialogFocus={{ close: () => (relOpen = false), restore: () => relStar?.focus() }}>
             <p class="rel-h dim">{(night.release.holder === 'a' ? names.a : names.b) || 'They'} hold{names.a || names.b ? 's' : ''} the release</p>
             {#if night.release.holder === night.turn}
@@ -1186,6 +1252,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           await loadDecksForMode(mode); await loadDecks(decks);
           if (!canBeginNight()) { screen = 'setup'; return; }
           clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight();
+        } catch {
+          lifecycle.state.startError = 'Could not load the decks — your saved night is untouched. Try again.';
+          screen = 'setup';
+          return;
         } finally { lifecycle.state.starting = false; }
       }
       dispatch({ type: 'SHOOT_START', mode: 'target', returnTo: gamesReturnTo() });
@@ -1203,9 +1273,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
           await loadDecksForMode(mode); await loadDecks(decks);
           if (!canBeginNight()) { screen = 'setup'; return; }
           clearNight(); unlockAudio(); void wakeLock.lock(); begin(true); persistNight();
+        } catch {
+          lifecycle.state.startError = 'Could not load the decks — your saved night is untouched. Try again.';
+          screen = 'setup';
+          return;
         } finally { lifecycle.state.starting = false; }
       }
       wheelPick = null;
+      wheelNotice = '';
       dispatch({ type: 'WHEEL_START', returnTo: gamesReturnTo(), segments: wheelPool().map((s) => s.id) });
     }}
   />{:else}{@render lazyFallback('games')}{/if}
@@ -1265,6 +1340,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     onsoften={() => wheelAccept(undefined, true)}
     onexit={() => dispatch({ type: 'WHEEL_EXIT' })}
   />{:else}{@render lazyFallback('wheel')}{/if}
+  {#if wheelNotice}<p class="wheel-notice" role="status" data-testid="wheel-notice">{wheelNotice}</p>{/if}
   {#if wheelPick}
     <div class="wheel-pick" data-testid="wheel-pick" role="dialog" aria-modal="true" aria-labelledby="wheel-pick-title" use:dialogFocus={{ close: () => (wheelPick = null), initial: '[data-testid="wheel-pick-truth"]', restore: () => { void tick().then(() => document.querySelector<HTMLElement>('[data-testid="wheel-accept"]')?.focus()); } }}>
       <p id="wheel-pick-title">{wheelPick === 'wildcard' ? 'You pick the kind of card.' : 'The other player picks the kind of card.'}</p>
@@ -1316,6 +1392,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     z-index: 2;
   }
   .wheel-pick p { margin: 0; color: var(--ink); font-size: 1rem; }
+  .wheel-notice { margin: 0; padding: 10px 16px; text-align: center; color: var(--ember-soft); font-size: 0.95rem; }
   .wheel-pick-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .safeword-gate { display: flex; flex-direction: column; gap: 14px; align-items: stretch; text-align: center; padding: clamp(20px, 4vmin, 36px); border-radius: 20px; }
   .safeword-gate h2 { margin: 0; font-size: clamp(22px, 4vmin, 34px); }

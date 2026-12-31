@@ -17,7 +17,7 @@ import { draw, trackLove, loadNight, hasAdultDeck, DEFAULT_HEAT_CEILING, seedSee
 import { loadSeeds, clearSeeds, seedCardById, dueSeed, seedToCard, seedBoundaryTags, type Seed } from '../seeds';
 import { NEGOTIATION_GATE, clampLevel, type Card } from '../schema';
 import { swell } from '../audio.svelte';
-import { recordCardSeen, recordNightEnd, recordNightStart, recordSessionStart } from '../instrument/session-counters';
+import { recordCardSeen, recordNightStart, recordSessionStart } from '../instrument/session-counters';
 import type { Event } from '../machine';
 import type { Mode, NightState, Persisted, DeckId } from '../game.svelte';
 import type { HeatLevel } from '../schema';
@@ -56,7 +56,7 @@ export interface NightHost {
 }
 
 export function createNightLifecycle(host: NightHost) {
-  const { dispatch, persistNight, lockScreen, unlockScreen, unlockAudio, countNow, keep } = host;
+  const { dispatch, persistNight, lockScreen, unlockAudio, countNow } = host;
   const night = host.night;
   const persisted = host.persisted;
   void persisted;
@@ -180,7 +180,13 @@ export function createNightLifecycle(host: NightHost) {
         seen: nextSeen,
         boost: cascadeBoost.length ? cascadeBoost : undefined,
       });
-      if (nextSeeds.length) {
+      if (nextSeeds.length && silent) {
+        // fix300 #31: a silent begin (Wheel/Shoot opening a night) is a
+        // count-0 ghost — sanitizeNight drops it on reload, so erasing the
+        // planted seeds here lost the wishes if the couple skipped/exited
+        // before a card dealt. They stay planted until persistNight sees
+        // a real (count>0) night carrying them and clears them there.
+      } else if (nextSeeds.length) {
         // dispatch persisted the night (planWrites); verify the stored copy
         // really carries the seeds before erasing their pre-night home. On
         // any doubt keep them planted — a replanted wish next night beats a
@@ -197,7 +203,7 @@ export function createNightLifecycle(host: NightHost) {
           clearSeeds();
           st.pendingSeeds = [];
         }
-      } else {
+      } else if (!silent) {
         st.pendingSeeds = [];
       }
     }
@@ -317,7 +323,16 @@ export function createNightLifecycle(host: NightHost) {
       } else {
         host.resumeConsentPending = false;
       }
-      await loadDecks(savedDecks);
+      try {
+        await loadDecks(savedDecks);
+      } catch {
+        // fix300 #36: a failed deck chunk used to reject out of resume()
+        // as a silent dead tap. Surface it on setup; the saved night is
+        // untouched and Resume can be tapped again.
+        st.startError = 'Could not load the decks — your saved night is untouched. Try again.';
+        host.screen = 'setup';
+        return;
+      }
       unlockAudio();
       void lockScreen();
       host.mode = n.mode;
@@ -350,6 +365,10 @@ export function createNightLifecycle(host: NightHost) {
       night.outcomes = n.outcomes;
       night.keeper = n.keeper ?? null;
       night.awardsDealt = n.awardsDealt ?? 0;
+      night.pendingAward = n.pendingAward ?? false;
+      // fix300 #35: adopt the stored revision so this tab's writes are the
+      // live ones (and a stale tab's are refused by saveNight).
+      night.rev = n.rev;
       night.lastAwardCardId = n.lastAwardCardId;
       night.lastType = n.lastType;
       night.typeRun = n.typeRun;
@@ -457,22 +476,11 @@ export function createNightLifecycle(host: NightHost) {
       // 2026-12-22 #3). The warm landing is a nicety; ending is not.
       try { await loadDecks(['spark', 'closer']); } catch { /* end without the landing card */ }
       dispatch({ type: 'END' });
-      // One book entry per finished night: log it when the night really completes
-      // (Celebration), not on the landing step that only precedes it — a night that
-      // passes through the warm landing (or Keep-plays once) is booked exactly once.
-      // A finished night must stop being resumable (it resurrected via Pass/Games),
-      // and it is a COMPLETED night for the counters - recordNightEnd had no caller.
-      // Both now fire at that same real completion.
-      if (host.screen === 'celebrate') {
-        keep('night', 'A night of cards', { cards: host.count });
-        countNow((s) => recordNightEnd('completed', s));
-        clearNight();
-        host.resumeAvailable = null;
-        // fix200 #70: only release the wake lock when the night actually
-        // finished — END that deals the warm landing left the landing card
-        // on a screen free to sleep.
-        void unlockScreen();
-      }
+      // fix300 #32: finish side-effects (book, counters, resume-clear,
+      // wake-lock) live in App's dispatch celebrate transition, so EVERY
+      // path into Celebration — exhaustion NEXT, closing ritual, award,
+      // wheel, release spend — books the night exactly once, not only
+      // this END path.
       swell();
       } finally {
         st.ending = false;
