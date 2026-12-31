@@ -457,12 +457,15 @@ export function validateCascadeEvent(events: RoomEvent[], candidate: RoomEvent, 
   const open = openFor(ordered, p.round);
   if (!open) return false;
   if (candidate.type === 'secret') {
+    // Exact shape: junk fields are log bloat the partner must replay.
+    if (Object.keys(p).length !== 4) return false;
     if (view.myTap !== null) return false;
     const withCandidate = orderedEvents([...events, candidate]);
     const tap = tapFor(withCandidate, p.round, candidate.seat, view.origin, view.deadline, open.seq);
     return tap !== null && tap.choice === p.choice && tap.tappedAt === p.tappedAt && !tap.revealed;
   }
   if (candidate.type === 'reveal') {
+    if (Object.keys(p).length !== 5) return false;
     if (p.seat !== candidate.seat) return false;
     const mine = tapFor(ordered, p.round, candidate.seat, view.origin, view.deadline, open.seq);
     if (!mine || mine.revealed || mine.choice !== p.choice || mine.tappedAt !== p.tappedAt) return false;

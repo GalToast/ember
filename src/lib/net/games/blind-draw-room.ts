@@ -105,9 +105,15 @@ export function downsampleStroke(stroke: Stroke, maxPoints: number = MAX_WIRE_PO
     if (pt.y > stroke[maxY].y) maxY = i;
   });
   for (const i of [minX, maxX, minY, maxY]) keep.add(i);
-  const step = (stroke.length - 1) / (maxPoints - 1);
-  for (let i = 0; i < maxPoints; i++) keep.add(Math.round(i * step));
-  return [...keep].sort((a, b) => a - b).map((i) => round4(stroke[i]));
+  // The extremes are part of the budget, not on top of it: sampling a full
+  // maxPoints evenly-spaced set AND adding up to 4 extremes returned 516
+  // points for a 512 cap. Sample only the slots the extremes did not take.
+  const slots = Math.max(0, maxPoints - keep.size);
+  if (slots > 0) {
+    const step = (stroke.length - 1) / (slots + 1);
+    for (let i = 1; i <= slots; i++) keep.add(Math.round(i * step));
+  }
+  return [...keep].sort((a, b) => a - b).slice(0, Math.max(0, maxPoints)).map((i) => round4(stroke[i]));
 }
 
 /**

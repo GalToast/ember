@@ -7,7 +7,9 @@
  *
  *   - for every seat, viewFor(room, seat) replaces every OTHER seat's secret payload with
  *     REDACTED unless a reveal from that seat landed AFTER that secret in the current
- *     reset-round (a reveal never publishes the seat's future secrets), and the secret
+ *     reset-round AND names that secret's round (a no-round reveal opens only no-round
+ *     secrets — it used to wildcard-publish every round secret; a reveal never
+ *     publishes the seat's future secrets), and the secret
  *     token never appears anywhere in the serialized view or in watch();
  *   - a seat's own secrets stay visible to it in full;
  *   - only the authoring seat may reveal itself (a partner cannot unlock the other seat's
@@ -257,9 +259,10 @@ for (let seed = 1; seed <= SEEDS; seed++) {
   const revealTokens = []; // { index, seat, token } — payload-carrying reveals only
   const revealTokenByIndex = new Map();
   const revealed = new Set(); // seats validly revealed in the current round (revealedSeats model)
-  const revealIndices = { a: [], b: [] }; // log indices of accepted reveals, for per-secret visibility
+  const revealRecords = []; // { index, seat, round } of accepted reveals, for per-secret visibility
   const secretVisible = (rec) =>
-    rec.index > roundBoundary && revealIndices[rec.seat].some((j) => j > rec.index && j > roundBoundary);
+    rec.index > roundBoundary &&
+    revealRecords.some((r) => r.seat === rec.seat && r.index > rec.index && r.index > roundBoundary && r.round === rec.round);
   let roundBoundary = -1; // index of the last reset marker; secrets with index > this are current-round
   let tokenCounter = 0;
   let roundNumber = 0;
@@ -301,12 +304,12 @@ for (let seed = 1; seed <= SEEDS; seed++) {
       // secret with a unique, nested token
       const seat = SEATS[Math.floor(rnd() * 2)];
       const token = newToken(seat);
-      out = appendAt(room, seat, 'secret', { token, nested: { token } }, step, seat === 'a' ? A : B);
+      out = appendAt(room, seat, 'secret', { round: roundNumber, token, nested: { token } }, step, seat === 'a' ? A : B);
       if (!out.ok) v.outcome.push(`step ${step}: secret by ${seat} was refused: ${out.reason}`);
       else {
         accepted = true;
         const index = out.room.log.length - 1;
-        const rec = { index, seat, token };
+        const rec = { index, seat, token, round: roundNumber };
         tokens.push(rec);
         tokenByIndex.set(index, rec);
         coverage.secrets++;
@@ -327,7 +330,7 @@ for (let seed = 1; seed <= SEEDS; seed++) {
       if (out.ok) {
         accepted = true;
         revealed.add(seat);
-        revealIndices[seat].push(out.room.log.length - 1);
+        revealRecords.push({ index: out.room.log.length - 1, seat, round: typeof payload.round === 'number' ? payload.round : null });
         coverage.reveals++;
         if (payload.target) {
           const index = out.room.log.length - 1;
@@ -349,7 +352,7 @@ for (let seed = 1; seed <= SEEDS; seed++) {
         // keep simulating from the server's actual state so later invariants still get checked
         accepted = true;
         revealed.add(target);
-        revealIndices[target].push(out.room.log.length - 1);
+        revealRecords.push({ index: out.room.log.length - 1, seat: target, round: null });
       } else if (!out.ok) {
         if (out.room !== undefined) v.outcome.push(`step ${step}: refused outcome must not carry a room`);
       }

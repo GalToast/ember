@@ -160,8 +160,10 @@ export function upsertRoom(identity: Identity, room: StoredRoom): Identity {
     cursor: Math.max(existing.cursor, next.cursor),
     joinedAt: existing.joinedAt || next.joinedAt,
     partner: next.partner ?? existing.partner,
-    // A patch that does not carry a token must not erase the stored credential.
-    token: next.token ?? existing.token,
+    // A patch that does not carry a token must not erase the stored credential —
+    // UNLESS the seat changed: the old seat's token presented for the new
+    // seat is a dead credential that 401s and evicts itself as seat-lost.
+    token: next.token ?? (next.seat === existing.seat ? existing.token : undefined),
     // partnerLastAt only moves forward (new syncs only increase it)
     partnerLastAt: Math.max(existing.partnerLastAt ?? 0, next.partnerLastAt ?? 0) || undefined,
   };
