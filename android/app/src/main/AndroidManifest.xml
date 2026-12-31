@@ -32,4 +32,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- fix300 #10: navigator.vibrate is a silent no-op without VIBRATE, and
+         Shoot's getUserMedia is auto-denied without CAMERA. Camera hardware
+         stays optional so camera-less devices can still install (Shoot has
+         a tap-the-shape fallback). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

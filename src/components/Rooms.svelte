@@ -23,6 +23,7 @@
   import { noteFailure } from '../lib/diagnostics';
   import { noteStorageWrite } from '../lib/storage-health';
   import { roomUrl } from '../lib/net/deeplink';
+  import { reconcilePush, registerPushForRooms, withPushTimeout } from '../lib/push';
   import { tick } from 'svelte';
 
   let {
@@ -202,12 +203,44 @@
   let pushOn = $state(false);
   let pushBusy = $state(false);
   let pushMsg = $state('');
+  // fix300 #46: a rotated subscription (pushsubscriptionchange) used to kill
+  // alerts silently — the browser minted a new endpoint, the store kept the
+  // dead one, and this toggle claimed "on" from the mere existence of a
+  // subscription. Now mount (and every SW rotation notice) re-registers the
+  // current subscription for every room, and "on" means a registration the
+  // store actually accepted.
+  let pushReconciled = false;
+  const reconcileAlerts = async () => {
+    if (!pushSupported) return;
+    try {
+      const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+      const { subscription, registered } = await reconcilePush(
+        { ready: navigator.serviceWorker.ready, roomsBase: base, senderId: identity.id },
+        identity.rooms,
+      );
+      pushOn = registered > 0;
+      if (subscription && registered === 0) {
+        pushMsg = identity.rooms.some((r) => r.token)
+          ? 'Alerts could not be re-registered for your room — toggle them off and on when the room store is reachable.'
+          : 'Create or join a room first — alerts register for a room.';
+      }
+    } catch {
+      pushOn = false;
+      noteFailure('net');
+    }
+  };
+  $effect(() => {
+    if (!pushSupported || !ready || pushReconciled) return;
+    pushReconciled = true;
+    void reconcileAlerts();
+  });
   $effect(() => {
     if (!pushSupported) return;
-    void navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((s) => { pushOn = Boolean(s); })
-      .catch(() => noteFailure('net'));
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === 'ember:pushsubscriptionchange') void reconcileAlerts();
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   });
   function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
     const padding = '='.repeat((4 - (base64.length % 4)) % 4);
@@ -317,17 +350,17 @@
     const room = identity.rooms.find((r) => r.code === code);
     if (!room?.token) return;
     try {
-      const reg = await navigator.serviceWorker.ready;
+      // fix300 #46: serviceWorker.ready awaited bare could hang forever.
+      const reg = await withPushTimeout(navigator.serviceWorker.ready, 5000, 'service worker ready');
       const sub = await reg.pushManager.getSubscription();
       if (!sub) return;
       const base = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
-      const res = await fetch(storeUrl(base, `/room/${code}/subscribe`), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-room-token': room.token },
-        body: JSON.stringify({ seat: room.seat, senderId: identity.id, subscription: sub.toJSON() }),
-        signal: AbortSignal.timeout(5000),
-      }).catch(() => null);
-      if (!res?.ok) noteFailure('net');
+      const registered = await registerPushForRooms(
+        { ready: navigator.serviceWorker.ready, roomsBase: base, senderId: identity.id },
+        [room],
+        sub,
+      );
+      if (registered === 0) noteFailure('net');
     } catch { noteFailure('net'); }
   }
 

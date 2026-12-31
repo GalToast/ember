@@ -31,3 +31,22 @@ export function roomUrl(code: string, base: string): string {
   url.searchParams.set('room', code.trim().toUpperCase());
   return url.toString();
 }
+
+/**
+ * The same URL with the room code removed (fix300 #50), or null when there
+ * is no room param to scrub. The code is a bearer credential for the seat:
+ * left in the address bar it rides into history, screenshots and every
+ * reload (which reopens the room). Read it once at boot, then replaceState
+ * to this. Other params and the hash are preserved — they are not ours to
+ * drop.
+ */
+export function scrubRoomFromUrl(href: string): string | null {
+  try {
+    const url = new URL(href);
+    if (!url.searchParams.has('room')) return null;
+    url.searchParams.delete('room');
+    return url.toString();
+  } catch {
+    return null;
+  }
+}

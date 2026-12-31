@@ -193,3 +193,21 @@ self.addEventListener('notificationclick', (e) => {
     }),
   );
 });
+
+// fix300 #46: the push service can rotate/expire a subscription. Without
+// this handler the browser dropped the old endpoint, the room store kept
+// pinging a dead address, and alerts stopped while the toggle claimed on.
+// Re-subscribe with the old options, then tell any open client to
+// re-register the new endpoint for its rooms (the SW holds no seat tokens,
+// so registration itself is the client's job; Rooms also reconciles on
+// mount, covering rotations that happen with no client open).
+self.addEventListener('pushsubscriptionchange', (e) => {
+  e.waitUntil((async () => {
+    const options = e.oldSubscription && e.oldSubscription.options;
+    if (options) {
+      try { await self.registration.pushManager.subscribe(options); } catch { /* permission gone: client reconcile will say so */ }
+    }
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) c.postMessage({ type: 'ember:pushsubscriptionchange' });
+  })());
+});

@@ -20,8 +20,8 @@ ok('current after reload captures new epoch', !dataEpochStale(ls.getItem(DATA_EP
 store.delete(DATA_EPOCH_KEY); // bump write failed / key removed
 ok('missing epoch after bump is stale (fail closed)', dataEpochStale('anything', ls));
 
-// #14 export carries only importable keys (+ age, dropped on import), so
-// Ember's own export always re-imports.
+// #14 export carries only importable keys, so Ember's own export always
+// re-imports. fix300 #49: the age timestamp is NOT exported either.
 const exported = exportableData({
   'ember.v1': '{"names":{"a":"A","b":"B"}}',
   'ember.muted': '1',
@@ -31,7 +31,7 @@ const exported = exportableData({
   'ember.data-epoch': 'xyz',
   'ember.night': null,
 });
-ok('export drops transient/test/epoch keys', !('ember.diag.probe' in exported) && !('ember.focusCustom' in exported) && !('ember.data-epoch' in exported) && !('ember.night' in exported));
+ok('export drops transient/test/epoch/age keys', !('ember.diag.probe' in exported) && !('ember.focusCustom' in exported) && !('ember.data-epoch' in exported) && !('ember.night' in exported) && !('ember.age.v1' in exported));
 const roundTrip = parseImportPayload(JSON.stringify({ version: 1, data: exported }));
 ok('own export re-imports', roundTrip.ok && roundTrip.incoming['ember.muted'] === '1' && !('ember.age.v1' in roundTrip.incoming), JSON.stringify(roundTrip));
 

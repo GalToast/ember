@@ -6,7 +6,8 @@
   import { bumpComprehension } from '../lib/instrument/session-counters';
   import { loadThemes, clearThemes, themeLines, type ThemeRecord } from '../lib/themes';
   import { scanEmberInventory, summarizeInventory, type InventoryItem } from '../lib/privacy-inventory';
-  import { parseImportPayload } from '../lib/privacy-import';
+  import { parseImportPayload, importSafetyWarnings } from '../lib/privacy-import';
+  import { unsubscribePush } from '../lib/push';
   import { bumpDataEpoch, exportableData, fetchWithTimeout, installLink } from '../lib/privacy-ops';
   import { isLoopback } from '../lib/net/session';
   import { storeUrl } from '../lib/net/transport';
@@ -46,6 +47,13 @@
   // mid-import. One busy flag disables every data control and each handler
   // re-checks it on entry.
   let busy = $state<'export' | 'import' | 'delete' | null>(null);
+  // fix300 #47: App's hardware-back handler routes privacy -> setup; it must
+  // not do so mid-operation either. Publish a probe it can check.
+  $effect(() => {
+    const w = window as unknown as { __emberPrivacyBusy?: () => boolean };
+    w.__emberPrivacyBusy = () => busy !== null;
+    return () => { delete w.__emberPrivacyBusy; };
+  });
   // Install path: the deferred prompt is captured in main.ts at boot (it fires
   // once, possibly before this screen mounts). The button is enabled ONLY by
   // that real event — never fake-enabled for a nicer-looking screen.
@@ -100,11 +108,14 @@
     ? 'Two-phone rooms live on the room server while you play. This phone keeps only the room codes that let you rejoin; Export everything includes the rooms you hold, and Delete everything removes them there too.'
     : 'No room server is set up, so rooms live only on this phone. Export/Delete everything covers this phone only.';
 
+  async function storeIdentity() {
+    const localStore = { get: (k: string) => localStorage.getItem(k), set: (k: string, v: string) => localStorage.setItem(k, v) };
+    return loadIdentity(localStore);
+  }
+
   async function storeRooms() {
     if (isLoopback() || !roomsBase) return [];
-    const localStore = { get: (k: string) => localStorage.getItem(k), set: (k: string, v: string) => localStorage.setItem(k, v) };
-    const identity = await loadIdentity(localStore);
-    return identity.rooms;
+    return (await storeIdentity()).rooms;
   }
 
   async function exportAll() {
@@ -170,6 +181,8 @@
     leftAlone: number;
     serverRooms: number;
     serverRoomsMissing: number;
+    /** fix300 #48: weakening safety-flag changes, named in plain words. */
+    warnings: string[];
   };
   let pendingImport = $state<StagedImport | null>(null);
   let importCancelBtn = $state<HTMLButtonElement | undefined>(undefined);
@@ -196,7 +209,7 @@
       else unchanged++;
     }
     const leftAlone = Object.keys(backup).filter((k) => !(k in incoming)).length;
-    return { fileName, incoming, backup, added, updated, unchanged, leftAlone, serverRooms: parsed.serverRooms, serverRoomsMissing: parsed.serverRoomsMissing };
+    return { fileName, incoming, backup, added, updated, unchanged, leftAlone, serverRooms: parsed.serverRooms, serverRoomsMissing: parsed.serverRoomsMissing, warnings: importSafetyWarnings(backup, incoming) };
   }
 
   async function importAll(event: Event) {
@@ -314,6 +327,10 @@
       // Capture seat tokens BEFORE the local delete wipes identity; the
       // server loop below still needs them.
       const rooms = await storeRooms();
+      // fix300 #42: identity id too — delete-all must also unsubscribe Web
+      // Push, or the server keeps pinging a phone that deleted everything
+      // and Rooms remounts claiming alerts are on.
+      const senderId = (await storeIdentity().catch(() => null))?.id ?? '';
       // Local delete FIRST (#13): a hung room server must never block
       // deleting the data on this phone.
       for (const key of Object.keys(localStorage)) {
@@ -330,6 +347,18 @@
       armed = false;
       secure = false;
       onRestore();
+      // Unsubscribe BEFORE the server-room deletes below (the unsubscribe
+      // endpoint needs the room + token), but AFTER the local delete, so a
+      // hung push/server path can never block wiping this phone. Runs even
+      // without a configured store: a subscription from an earlier
+      // configuration still has to die locally.
+      let pushOff = false;
+      if ('serviceWorker' in navigator) {
+        pushOff = await unsubscribePush(
+          { ready: navigator.serviceWorker.getRegistration().then((r) => r ?? null), roomsBase, senderId },
+          rooms,
+        ).catch(() => false);
+      }
       let storeDeleted = 0;
       let storeFailed = 0;
       for (const r of rooms) {
@@ -344,11 +373,12 @@
           storeFailed++;
         }
       }
-      message = storeFailed
+      message = (storeFailed
         ? `All Ember data was deleted from this device; ${storeFailed} room(s) could not be deleted on the server and may still exist there.`
         : storeDeleted
           ? `All Ember data was deleted from this device and from ${storeDeleted} room(s) on the server.`
-          : 'All Ember data was deleted from this device.';
+          : 'All Ember data was deleted from this device.')
+        + (pushOff ? ' Move alerts are off.' : '');
     } finally {
       busy = null;
     }
@@ -363,7 +393,11 @@
       <div class="brand"><Icon name="heart" size={18} /> Ember</div>
       <h1 class="display">Privacy & data.</h1>
     </div>
-    <button class="back" onclick={onClose} data-testid="privacy-close"><Icon name="skip" /> Back</button>
+    <!-- fix300 #47: Back stayed live during busy export/delete — leaving
+         mid-operation let a second screen start a concurrent delete/import,
+         and a pre-delete export could finish downloading deleted data.
+         Disabled (and handler-guarded) until the operation settles. -->
+    <button class="back" onclick={() => { if (!busy) onClose(); }} disabled={!!busy} data-testid="privacy-close"><Icon name="skip" /> Back</button>
   </header>
 
   <div class="panel glass">
@@ -416,6 +450,9 @@
           A backup is kept, so a failed import rolls back.
           {#if pendingImport.serverRooms || pendingImport.serverRoomsMissing}This file also holds {pendingImport.serverRooms + pendingImport.serverRoomsMissing} server-room record(s) that cannot be recreated on the server — importing restores this phone's data and seat tokens, so rooms still on the server can be rejoined, but the records themselves are not restored.{/if}
         </p>
+        {#each pendingImport.warnings as warning}
+          <p class="storage-warning" role="alert" data-testid="privacy-import-warning">{warning}</p>
+        {/each}
         {#if pendingImport.added.length || pendingImport.updated.length}
           <p class="dim keys" data-testid="privacy-import-keys">
             {#if pendingImport.added.length}Adds: {pendingImport.added.join(', ')} · {/if}{#if pendingImport.updated.length}Updates: {pendingImport.updated.join(', ')}{/if}
@@ -490,6 +527,7 @@
   .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; width: min(100%, 720px); margin-inline: auto; }
   .brand { display: flex; align-items: center; gap: 8px; color: var(--ember-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
   h1 { margin: 8px 0 0; font-size: clamp(30px, 5vmin, 52px); }
+  .back:disabled { opacity: 0.45; cursor: not-allowed; }
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--glass); border: 1px solid var(--edge); color: var(--ink-dim); }
   .panel { width: min(100%, 720px); margin-inline: auto; padding: 0; display: flex; flex-direction: column; gap: 14px; background: none; border: 0; box-shadow: none; }
   .sec, .diagnostics { padding:20px; border: 1px solid var(--edge); border-radius: var(--r-surface);

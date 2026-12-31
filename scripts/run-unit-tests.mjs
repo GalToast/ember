@@ -173,6 +173,7 @@ export const UNIT_TESTS = [
   [...STRIP, 'tests/first-night.test.mjs'],
   [...STRIP, 'tests/fresh-night-reducer.test.mjs'],
   ['tests/fix200-lane-f.test.mjs'],
+  [...STRIP, 'tests/fix300-lane-g.test.mjs'],
 ];
 
 /**

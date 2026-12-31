@@ -15,7 +15,7 @@
   import { createInitialState, type Screen, type Turn, type Tokens, type ReleaseState, type State, type Event, type ShootMode, type ShootStage, type WheelStage } from './lib/machine';
   import type { GameId, CloserStage, CloserRound } from './lib/closer';
 import { GAMES } from './lib/closer';
-  import { roomFromUrl } from './lib/net/deeplink';
+  import { roomFromUrl, scrubRoomFromUrl } from './lib/net/deeplink';
   import type { WheelSegment, WheelSegmentId } from './lib/wheel';
   import { reducer } from './lib/reducer';
   import { createNightLifecycle } from './lib/engine/night-lifecycle.svelte';
@@ -120,6 +120,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      * the splash never appears over it. A couple texting each other a four-letter code is the whole point of one.
      */
     let bootRoom = $state<string | null>(roomFromUrl(typeof location !== 'undefined' ? location.search : ''));
+    // fix300 #50: read once, then scrub. The code is a seat credential —
+    // left in the URL it lived in history/screenshots and every reload
+    // reopened the room. replaceState keeps the bootRoom value in memory
+    // for this load only; other params/hash survive.
+    if (typeof location !== 'undefined' && typeof history !== 'undefined') {
+      const scrubbed = scrubRoomFromUrl(location.href);
+      if (scrubbed) { try { history.replaceState(history.state, '', scrubbed); } catch { /* sandboxed frame: code stays, boot still works */ } }
+    }
     // Splash only when there is NOTHING in progress: a resumable night, or
     // first-night setup already begun (names persisted on edit, line ~193),
     // boots straight to setup — reloading mid-first-night-setup must not
@@ -472,6 +480,8 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       if (now - lastBackAt < 250) return;
       lastBackAt = now;
       if (closeTopModal(true)) return;
+      // fix300 #47: hardware Back must not leave Privacy mid export/delete.
+      if (screen === 'privacy' && (window as unknown as { __emberPrivacyBusy?: () => boolean }).__emberPrivacyBusy?.()) return;
       if (['play','private','handoff','closer','wheel','shoot','games'].includes(screen)) { handleGuardedBack(); return; }
       if (screen !== 'setup' && screen !== 'splash') screen = 'setup';
       else capApp?.exitApp?.();
