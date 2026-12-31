@@ -18,14 +18,26 @@
  *
  * Usage:
  *   node scripts/lint-art.mjs <file.svg> [more.svg ...]
- *   node scripts/lint-art.mjs --dir content/art
+ *   node scripts/lint-art.mjs --dir public/deck-faces --max-elements 600
  *   node scripts/lint-art.mjs --html page.html   # lint the <svg> blocks inside an HTML preview
+ *
+ * --max-elements raises the element cap for a named profile only. The default
+ * 400 is the generated-scene contract (hundreds of scenes in one bundle).
+ * The deck plates are static engravings loaded one-per-card via <img>; their
+ * h9 tier measures 577 elements, so `npm run lint:art` checks them at 600 —
+ * a ratchet just above measured reality, not an open door.
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const MAX_BYTES = 120 * 1024;
 const MAX_ELEMENTS = 400;
+const maxElementsArg = process.argv.indexOf('--max-elements');
+const MAX_ELEMENTS_OVERRIDE = maxElementsArg >= 0 ? Number(process.argv[maxElementsArg + 1]) : null;
+if (maxElementsArg >= 0 && (!Number.isInteger(MAX_ELEMENTS_OVERRIDE) || MAX_ELEMENTS_OVERRIDE <= 0)) {
+  console.error('lint-art: --max-elements needs a positive integer');
+  process.exit(1);
+}
 const ALLOWED_ANIMATED = new Set(['transform', 'opacity']);
 
 const LAYOUT_PROPS = new Set([
@@ -87,12 +99,16 @@ function lintSvg(source, label) {
   if (/<script[\s>]/i.test(source)) errs.push('<script> present');
   if (/\son[a-z]+\s*=/i.test(source)) errs.push('inline event handler present');
   if (/<animate[\s>]|<set[\s>]|<animateTransform[\s>]/i.test(source)) errs.push('SMIL animation present (use CSS keyframes)');
-  if (/https?:\/\/|\burl\(\s*["']?(https?:)?\/\//i.test(source)) errs.push('external reference (art must render offline)');
+  // xmlns="http://www.w3.org/2000/svg" is a namespace name, never fetched —
+  // every plate failed this rule on that string alone (overflow 30/30).
+  const fetchable = source.replace(/\sxmlns(?::[\w-]+)?\s*=\s*["'][^"']*["']/gi, '');
+  if (/https?:\/\/|\burl\(\s*["']?(https?:)?\/\//i.test(fetchable)) errs.push('external reference (art must render offline)');
   if (/filter\s*:/.test(source)) errs.push('CSS filter (expensive paint)');
   if (/will-change\s*:/.test(source)) warns.push('will-change present (transform/opacity are already composited)');
 
   const elements = (source.match(/<[a-zA-Z][\w:-]*/g) || []).length;
-  if (elements > MAX_ELEMENTS) errs.push(`${elements} elements exceeds the ${MAX_ELEMENTS} cap`);
+  const cap = MAX_ELEMENTS_OVERRIDE ?? MAX_ELEMENTS;
+  if (elements > cap) errs.push(`${elements} elements exceeds the ${cap} cap`);
 
   const styleBlocks = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
   const frames = keyframeBodies(styleBlocks);
@@ -158,7 +174,7 @@ if (args.includes('--dir')) {
     process.exit(1);
   }
 } else {
-  const files = args.filter((a) => !a.startsWith('--'));
+  const files = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--max-elements');
   if (files.length === 0) {
     console.error('usage: node scripts/lint-art.mjs <file.svg|--dir DIR|--html PAGE.html>');
     process.exit(1);

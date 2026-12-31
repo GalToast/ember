@@ -120,6 +120,15 @@ if (!process.argv.includes('--allow-shrink') && existsSync(OUT)) {
   const shrinks = [];
   if (staged.length < priorStaged) shrinks.push(`staged ${priorStaged} -> ${staged.length}`);
   if (corpusCards.size < priorCorpus) shrinks.push(`corpus ${priorCorpus} -> ${corpusCards.size}`);
+  // Identity, not just length (overflow): a same-length set that swaps real
+  // ids for orphans (ZZZ-999) passed the length-only guard and silently
+  // dropped staged frames from the registry. Any prior id that disappears
+  // is a shrink, whatever the new total says.
+  const lost = (priorIds, nextSet) => (Array.isArray(priorIds) ? priorIds.filter((id) => !nextSet.has(id)) : []);
+  const lostStaged = lost(prior?.staged, stagedSet);
+  const lostCorpus = lost(prior?.corpus, corpusCards);
+  if (lostStaged.length) shrinks.push(`staged loses ${lostStaged.length} prior id(s): ${lostStaged.slice(0, 10).join(', ')}`);
+  if (lostCorpus.length) shrinks.push(`corpus loses ${lostCorpus.length} prior id(s): ${lostCorpus.slice(0, 10).join(', ')}`);
   if (shrinks.length) {
     console.error(`art-registry: REFUSING to shrink (${shrinks.join(', ')}) — art-local/corpus inputs are probably absent in this checkout. Registry left untouched. Pass --allow-shrink only for a deliberate reviewed removal.`);
     process.exit(1);
