@@ -141,7 +141,9 @@ export const BUDGETS = {
   // animations onto fix300: measured 251,863B CSS.
   // Ratcheted 2026-12-31 setup grade fix (see index note): measured
   // 254,854B CSS.
-  totalCssBytesMax: 255_000,
+  // Ratcheted 2026-12-31 merging grade-fix lanes (setup/decks +
+  // browse/card + wheel/sheet/misc): measured 257,297B CSS.
+  totalCssBytesMax: 258_000,
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).
