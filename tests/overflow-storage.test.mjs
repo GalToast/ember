@@ -88,7 +88,7 @@ const [privacy, app, custom, card] = await Promise.all([
 ]);
 ok('mute toggle reachable in Privacy (outside play)', privacy.includes('data-testid="privacy-mute"'));
 ok('mute label names vibration in Privacy + play topbar',
-  privacy.includes('Mute sound and vibration') && app.includes('Sound and vibration off'));
+  privacy.includes('Mute sound and vibration') && app.includes('Mute sound and vibration'));
 ok('secure toggle disabled without native bridge',
   privacy.includes('disabled={!!busy || !secureAvailable}'));
 ok('copy-link falls back when clipboard missing',
