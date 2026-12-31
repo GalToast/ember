@@ -20,7 +20,7 @@ const app = src('src/App.svelte');
 // topbar economy SR-readable: role on token chips + skips, mute action label
 ok('token chips carry role=img so their aria-label is read', /class="tk \{who\}"[^>]*role="img"/.test(app));
 ok('skips carry role=img + spoken count', /class="skips"[^>]*role="img" aria-label="Skips: \{skips\} of 6 left"/.test(app));
-ok('mute label is the action, not the opposite state', app.includes("aria-label={isMuted() ? 'Unmute sound' : 'Mute sound'}") && !app.includes("'Sound on' : 'Sound off'"));
+ok('mute label is the action, not the opposite state', app.includes("aria-label={isMuted() ? 'Unmute sound and vibration' : 'Mute sound and vibration'}") && !app.includes("'Sound on' : 'Sound off'"));
 // arrow keys do not hijack focused controls
 ok('arrow handler yields to focused controls', app.includes("closest('input, textarea, select, button, a, [role=\"slider\"], [tabindex]')"));
 
