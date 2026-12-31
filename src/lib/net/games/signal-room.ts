@@ -95,6 +95,8 @@ export interface SignalView {
   roundIndex: number;
   prompt: string;
   psychic: Seat;
+  /** the seat this view was projected for */
+  seat: Seat;
   /** true when this seat owes an action right now */
   mine: boolean;
   phase: Phase;
@@ -431,6 +433,7 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
     roundIndex: current,
     prompt: promptFor(seed, current),
     psychic,
+    seat,
     mine,
     phase,
     target: state.target ?? null,
@@ -459,8 +462,14 @@ export function project(events: RoomEvent[], seat: Seat, seed = 0, now: number =
 export function waitingLine(view: SignalView): string | null {
   switch (view.phase) {
     case 'waiting-on-them':
-      return view.psychic === (view.roundIndex % 2 === 0 ? 'a' : 'b')
-        ? 'waiting for them to read you'
+      // Was a tautology: psychic is BY DEFINITION the parity seat, so the
+      // 'they have not set it yet' branch was unreachable and a guesser
+      // waiting on the psychic to set was told they were being read. The
+      // viewer's own seat is the discriminator. A guesser whose guess is
+      // in (target still hidden) is waiting on the reveal, not the set.
+      if (view.seat === view.psychic) return 'waiting for them to read you';
+      return view.rounds[view.roundIndex]?.guess
+        ? 'waiting for them to open their meaning'
         : 'they have not set it yet';
     case 'guess': {
       // Round-aware (2026-12-22): rounds 2-3 hand over ONE dial, not two - the old copy always said two.

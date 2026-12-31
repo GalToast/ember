@@ -276,9 +276,9 @@
 
   {#if view.rounds.length}
     <ol class="history" data-testid="signal-room-history">
-      {#each view.rounds as r}
+      {#each view.rounds as r, i}
         <li class="hrow" class:scored={Boolean(r.score)}>
-          <span class="hn">round {r.promptIndex + 1}</span>
+          <span class="hn">round {i + 1}</span>
           <span class="hv">{r.target ? `${r.target.heat}·${r.target.pace}·${r.target.closeness}` : '—'} vs {r.guess ? `${r.guess.heat}·${r.guess.pace}·${r.guess.closeness}` : '—'}</span>
           <span class="hs">{r.score ? Object.values(r.score).reduce((a, b) => a + (b ?? 0), 0) : '—'}</span>
         </li>

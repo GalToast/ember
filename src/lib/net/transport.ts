@@ -48,7 +48,7 @@ export interface Transport {
    *  follow-up join can take seat 'a' and lock the creator out of their own room. */
   create(game?: string, senderId?: SeatId): Promise<string>;
   join(code: string, seat: Seat, senderId: SeatId): Promise<Room>;
-  send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number; at?: number }>;
+  send(code: string, senderId: SeatId, event: RoomEvent): Promise<{ seq: number; head: number; at?: number; noop?: boolean }>;
   /** Everything after the cursor, already redacted for this seat. */
   pull(code: string, seat: Seat, cursor: Cursor): Promise<Pull>;
   /** Round-trip clock probe for realtime games: echoes `clientAt` and adds the store's clock. */
@@ -147,9 +147,13 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       let code = '';
       do code = randomCode(); while (rooms.has(code));
       let room = createRoom(code, game);
-      if (senderId) {
+      if (senderId !== undefined) {
+        if (typeof senderId !== 'string' || senderId.length < 1 || senderId.length > 64) {
+          throw new Error('senderId required (max 64 chars)');
+        }
         const out = joinSeat(room, 'a', senderId);
-        if (out.ok) room = out.room;
+        if (!out.ok) throw new Error(out.reason);
+        room = out.room;
       }
       rooms.set(code, room);
       save();
@@ -173,6 +177,9 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
       return enqueue(code, async () => {
         const room = rooms.get(code);
         if (!room) throw new Error('no such room');
+        if (typeof senderId !== 'string' || senderId.length < 1 || senderId.length > 64) {
+          throw new Error('senderId required (max 64 chars)');
+        }
         // the store owns the position and the clock stamp: a phone out of the loop for two days must not have to
         // guess either. The event's `at` is ignored so loopback and the real store behave the same way.
         const at = Date.now();
@@ -183,7 +190,9 @@ export function loopbackTransport(opts: { persistKey?: string } = {}): Transport
         if (!valid.ok) throw new Error(valid.reason);
         if (valid.noop) {
           // Coalesced reset: success without appending (see validate.ts).
-          return { seq: room.log.length - 1, head: room.log.length, at: room.log[room.log.length - 1]?.at ?? at };
+          // noop flag matters: on an empty log seq is -1, and a client that
+          // recorded it invented a phantom reset (seed offset shifted).
+          return { seq: room.log.length - 1, head: room.log.length, at: room.log[room.log.length - 1]?.at ?? at, noop: true };
         }
         // Store-stamped payload (e.g. Tower roll/seed) replaces the client's.
         const out = appendAt(room, event.seat, event.type, clone(valid.payload ?? event.payload), at, senderId);
@@ -457,6 +466,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
         seq: data.seq as number,
         head: data.head as number,
         at: typeof data.at === 'number' ? (data.at as number) : undefined,
+        noop: data.noop === true,
       };
     },
     async probe(code, seat, clientAt) {
@@ -479,7 +489,7 @@ export function httpTransport(opts: HttpTransportOptions): Transport {
     },
     async pull(code, seat, cursor) {
       const presented = tokenForSeat(code, seat);
-      const { ok, status, data, jsonOk } = await fetchJson(url(`/room/${code}`, `seat=${seat}&since=${cursor}`), {
+      const { ok, status, data, jsonOk } = await fetchJson(url(`/room/${code}`, `seat=${seat}&since=${Number.isFinite(cursor) ? Math.max(0, Math.floor(cursor)) : 0}`), {
         headers: presented ? { 'x-room-token': presented } : {},
       });
       if (!ok) {
@@ -583,7 +593,7 @@ export class RoomClient {
   lastError: string | null = null;
   /** store clock minus local clock, measured by syncClock(); 0 until a probe answers */
   clockOffset = 0;
-  private unsubscribe: (() => void) | null = null;
+  private unsubscribes = new Set<() => void>();
 
   constructor(transport: Transport, code: string, seat: Seat, senderId: SeatId, cursor: Cursor = 0) {
     this.transport = transport;
@@ -723,15 +733,15 @@ export class RoomClient {
 
   /** Realtime: be told when there is news, and catch up. Returns an unsubscribe. */
   listen(onNews: () => void): () => void {
-    this.unsubscribe?.();
+    // Every listen() is its own subscription: a second listen used to
+    // unsubscribe the first (and its stale unsubscribe then killed the
+    // second), so two surfaces sharing a client silently deafened each
+    // other. Unsubscribing removes only itself.
     const unsub = this.transport.subscribe(this.code, this.seat, onNews);
-    this.unsubscribe = unsub;
+    this.unsubscribes.add(unsub);
     return () => {
-      // Identity-checked: a stale unsubscribe from an earlier listen() must
-      // not kill the subscription that replaced it.
-      if (this.unsubscribe !== unsub) return;
+      if (!this.unsubscribes.delete(unsub)) return;
       unsub();
-      this.unsubscribe = null;
     };
   }
 
@@ -753,7 +763,10 @@ export class RoomClient {
       // send was in flight; pushing blindly duplicated the seq in `seen` and
       // projections saw the move twice. The pulled copy is authoritative
       // (store-stamped), so keep it and insert only when absent.
-      if (!this.seen.some((e) => e.seq === out.seq)) {
+      // A coalesced noop appended nothing: recording it invented a phantom
+      // event — on an empty log a reset at seq -1, shifting this phone's
+      // reset seed offset away from the partner's. seq < 0 is never real.
+      if (!out.noop && out.seq >= 0 && !this.seen.some((e) => e.seq === out.seq)) {
         this.seen.push({ seq: out.seq, seat: this.seat, type, payload, at });
         this.seen.sort((a, b) => a.seq - b.seq);
       }
