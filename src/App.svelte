@@ -1155,7 +1155,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            This one lives outside the chrome and actually shows. -->
       <button class="icon-btn stage-exit" onclick={goFullscreen} aria-label="Fullscreen">×</button>
     {/if}
-    <div class="topbar" inert={chromeHidden} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
+    <div class="topbar" inert={chromeHidden || gateCardNow} class:landing-econ={landing} class:econ-quiet={coachShown || persisted.nights.length > 0}>
       <span class="modetag">{landing ? 'the landing' : MODES.find((m) => m.id === mode)?.name}</span>
       <span class="tokens" data-testid="tokens" title="request tokens — {names.a || 'you'}: {night.tokens.a}, {names.b || 'them'}: {night.tokens.b}">
         <span class="tokens-lbl">Requests</span>
@@ -1224,7 +1224,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            only dimmed the dock's own rectangle. As a stage sibling it covers the whole screen. -->
       <div class="sheet-scrim" data-dialog-exempt aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
     {/if}
-    <nav class="dock glass" class:more-open={dockMoreOpen} data-testid="dock" inert={chromeHidden}>
+    <nav class="dock glass" class:more-open={dockMoreOpen} data-testid="dock" inert={chromeHidden || gateCardNow}>
       {#if landing}
         <span class="landing-dock">
           {#if keepPlaying}

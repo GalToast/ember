@@ -63,7 +63,12 @@ const dlPath = await download.path();
 let exported = null;
 try { exported = JSON.parse(readFileSync(dlPath, 'utf8')); } catch { /* checked below */ }
 check('export is valid JSON with local data', !!exported && exported.app === 'ember' && !!exported.localStorage);
-check('export includes ember.night + sentinel', /recovery-test/.test(exported?.localStorage?.['ember.night'] || '') && exported?.localStorage?.['ember.recovery.sentinel'] === 'keep-me');
+// The export is the Privacy-IMPORT allowlist (fix300 #44): only keys an import
+// accepts travel in the file. 'ember.recovery.sentinel' is a journey sentinel, not
+// app data — it is correctly excluded from the export and checked in localStorage
+// (the next check does exactly that). Assert the two real contracts separately:
+check('export includes ember.night', /recovery-test/.test(exported?.localStorage?.['ember.night'] || ''));
+check('export excludes non-importable sentinel (import-allowlist contract)', exported?.localStorage?.['ember.recovery.sentinel'] === undefined);
 check('export status is announced', /saved ember-recovery-data\.json/i.test((await page.getByTestId('recovery-status').textContent().catch(() => '')) || ''));
 
 // Reload: page reloads and the app mounts clean (recovery is in-memory only).
