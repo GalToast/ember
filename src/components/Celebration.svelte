@@ -194,7 +194,7 @@
                per-player remainder ('unspent' kept for the tokens.journey pin). -->
           {tokens.a + tokens.b} request token{tokens.a + tokens.b === 1 ? '' : 's'} unspent.
           {#if tokens.a > 0 && tokens.b > 0}
-            {names.a || 'You'} hold {tokens.a} · {names.b || 'They'} hold {tokens.b} — name one unspent request together, or simply let it go.
+            {names.a ? `${names.a} holds` : 'You hold'} {tokens.a} · {names.b ? `${names.b} holds` : 'they hold'} {tokens.b} — name one unspent request together, or simply let it go.
           {:else if tokens.a > 0}
             {names.a || 'You'} still hold {tokens.a} — an invitation for next time, never a debt.
           {:else}
