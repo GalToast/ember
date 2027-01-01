@@ -875,24 +875,23 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       {#key card.id}
         <CardView {card} playerColor={cardPlayer === 'a' ? 'p1' : 'p2'} {soft} names={names} safeword={safeword} {landing} command={!!commanding} hideBadge={mode === 'inferno'} award={night.lastAwardCardId != null && night.lastAwardCardId === card.id} paused={paused} remainingSeconds={night.timeRemaining} onRemaining={(seconds) => { night.timeRemaining = seconds; persistNight(); }} onSwipe={(dir) => (dir === 'next' ? next() : skip())} onprogress={(p) => (swipeProgress = p)} />
       {/key}
+      {#if retiredUndo}
+        <!-- S23 play-test defect 3: mis-tap recovery for the irreversible retire action. -->
+        <div class="undobar" data-testid="retire-undo" role="status">
+          <!-- UX-3 (audit 2026-11-10): echo the retired card's own words — in a dark room
+               you can't tell whether you nuked the card you loved without its text. -->
+          <span>Never showing “{retiredUndo?.text}” again.</span>
+          <button class="undobtn" onclick={undoRetire} data-testid="retire-undo-btn">Undo</button>
+        </div>
+      {/if}
+      {#if swipeUndo}
+        <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
+        <div class="undobar" data-testid="swipe-undo" role="status">
+          <span>{swipeUndo.label}.</span>
+          <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
+        </div>
+      {/if}
     </div>
-    {/if}
-
-    {#if retiredUndo}
-      <!-- S23 play-test defect 3: mis-tap recovery for the irreversible retire action. -->
-      <div class="undobar" data-testid="retire-undo" role="status">
-        <!-- UX-3 (audit 2026-11-10): echo the retired card's own words — in a dark room
-             you can't tell whether you nuked the card you loved without its text. -->
-        <span>Never showing “{retiredUndo?.text}” again.</span>
-        <button class="undobtn" onclick={undoRetire} data-testid="retire-undo-btn">Undo</button>
-      </div>
-    {/if}
-    {#if swipeUndo}
-      <!-- One-step undo for a swipe, same quiet-bar language as the retire undo. -->
-      <div class="undobar" data-testid="swipe-undo" role="status">
-        <span>{swipeUndo.label}.</span>
-        <button class="undobtn" onclick={undoSwipe} data-testid="swipe-undo-btn">Undo</button>
-      </div>
     {/if}
 
     <!-- The floating games fab is gone (UI audit 2026-12-10 #15): it sat ON the card's right edge,
@@ -1439,10 +1438,13 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      real Undo button catches the mis-tap without demanding a decision. Kept >=48dp so the
      recovery control is not itself hard to hit in the dark. */
   .undobar {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    /* device-walk 2026-12-25: at bottom:96px the undo pill sat ON the card prompt (walk shot
-       p14). Transient status belongs under the topbar, never over the words you're reading. */
-    top: calc(58px + env(safe-area-inset-top));
+    /* Card 10/10 pass (ported 2027-01-01): the undo pill rides the TOP of the card zone
+       (a child of .cardzone, 8px down) over the art crown — never over the token row /
+       turn line / icon cluster (S23 2.9.40: Skipped/Undo covered the tokens and
+       FRED'S TURN) and never over the prompt (2.9.38 defect). Still absolute: the
+       card geometry never moves (flicker pin). */
+    position: absolute; left: 50%; transform: translateX(-50%);
+    top: 8px;
     z-index: 40;
     display: flex; align-items: center; gap: 14px;
     padding: 12px 14px 12px 18px; border-radius: var(--r-pill);
@@ -1451,6 +1453,11 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink);
     max-width: min(92vw, 460px);
+  }
+  /* Two-panel desktop card (CardFace >=1024x700): the sheet owns the right half, so the undo
+     pill rides the art panel (left half) instead of covering the sheet's meta row. */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .undobar { left: calc(50% - min(21.12vw, 235.2px)); }
   }
   .undobtn {
     flex: 0 0 auto; min-height: 48px; padding: 0 18px; border-radius: var(--r-pill);
