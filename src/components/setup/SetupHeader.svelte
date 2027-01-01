@@ -242,9 +242,9 @@
   .fc-yes { color: var(--ember-soft); font-weight: 700; }
   .fresh-form-toggle { display: inline-flex; align-items: center; justify-content: center;
     min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill);
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-    border: 1px solid var(--edge); color: var(--ink); font-size: 13px; font-weight: 600; }
-  .resume-or { margin: 0; color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; line-height: 1.4; }
+    background: none;
+    border: none; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); font-size: 13px; font-weight: 600; } /* 2.9.37: de-framed secondary (link, not a box) */
+  .resume-or { margin: 0; color: var(--ink); background: none; padding: 4px 10px; font-size: 12.5px; text-align: center; line-height: 1.4; /* 2.9.37: de-framed - reassurance sits on the sheet, no plate */ }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;
