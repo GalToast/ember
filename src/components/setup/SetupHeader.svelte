@@ -180,10 +180,11 @@
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     width: min(92vw, 460px); max-width: 100%;
     padding: clamp(18px, 4vmin, 28px) clamp(14px, 4vw, 24px);
-    border-radius: 22px;
-    background: color-mix(in srgb, var(--bg) 94%, var(--ember) 6%);
-    border: 1px solid color-mix(in srgb, var(--ember-soft) 35%, transparent);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+    /* 2.9.32: flatten — resume content sits directly on the sheet (no nested card-in-card
+       border/bg/shadow). Fred: one homogenous surface, not a card inside a panel. */
+    background: none;
+    border: 0;
+    box-shadow: none;
   }
   /* Consent P0 (device 2026-12-25): when a saved adult night lacks mutual consent,
      only the 18+ consent row below is the real action. De-emphasize the resume CTA
@@ -197,7 +198,9 @@
     letter-spacing: .22em; text-transform: uppercase; color: var(--ember-soft);
   }
   .return-title { font-size: clamp(24px, 5.2vmin, 40px); margin: 0; }
-  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink-dim); }
+  /* 2.9.35: names sat at --ink-dim over the hero artwork -> ~1.48:1 contrast (panel r6).
+     Brighten to --ink + soft shadow so the welcoming names stay legible over the art. */
+  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink); text-shadow: 0 1px 3px rgba(0,0,0,.55); }
   .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
   .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding: 13px 18px; font-size: clamp(14px, 1.9vmin, 16px); }
@@ -223,9 +226,9 @@
   .fc-yes { color: var(--ember-soft); font-weight: 700; }
   .fresh-form-toggle { display: inline-flex; align-items: center; justify-content: center;
     min-height: 44px; padding: 8px 18px; border-radius: var(--r-pill);
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-    border: 1px solid var(--edge); color: var(--ink); font-size: 13px; font-weight: 600; }
-  .resume-or { margin: 0; color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: var(--r-sm); font-size: 12.5px; text-align: center; line-height: 1.4; }
+    background: none;
+    border: none; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); font-size: 13px; font-weight: 600; } /* 2.9.37: de-framed secondary (link, not a box) */
+  .resume-or { margin: 0; color: var(--ink); background: none; padding: 4px 10px; font-size: 12.5px; text-align: center; line-height: 1.4; /* 2.9.37: de-framed - reassurance sits on the sheet, no plate */ }
   /* UX-12: quiet link-style discard for a stale night */
   .fresh {
     display: block; margin: 8px auto 0; padding: 6px 14px;
@@ -252,8 +255,11 @@
        it a deliberate gap at the text instead of striking through 'Player one/two'. */
     align-self: flex-start; padding: 1px 5px; border-radius: 6px;
     background: color-mix(in srgb, var(--bg) 82%, transparent); }
-  .plabel.p1 { color: color-mix(in srgb, var(--p1) 55%, var(--ink)); }
-  .plabel.p2 { color: color-mix(in srgb, var(--p2) 55%, var(--ink)); justify-content: flex-end; align-self: flex-end; }
+  /* 2026-12-30 ruling (muse-vm 8108): bright labels win — full --p1/--p2 tokens,
+     not a muted 55% mix. Plate stays the page-colour dark fill (P0 6308) — the
+     cream #efe3cc plate fights the dark/homogenous sheet (2.9.25 + dark felt 12-30). */
+  .plabel.p1 { color: var(--p1); }
+  .plabel.p2 { color: var(--p2); justify-content: flex-end; align-self: flex-end; }
   /* font-scale 1.3: player names must never silently truncate — wrapping to a
      second line beats losing whose name it is. */
   .pname { overflow: hidden; text-overflow: ellipsis; white-space: normal; }

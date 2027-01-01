@@ -1799,12 +1799,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      real Undo button catches the mis-tap without demanding a decision. Kept >=48dp so the
      recovery control is not itself hard to hit in the dark. */
   .undobar {
-    /* Overlay above the dock, out of flow (flicker fix 2026-12-30): in-flow
-       shrank the card ~52px on every deal and expanded it 3s later, refitting
-       type twice per card. Absolute over the card's bottom edge instead —
-       transient, opaque, and the card geometry never moves. */
+    /* Out of flow (flicker fix 2026-12-30): in-flow shrank the card ~52px on every deal
+       and expanded it 3s later, refitting type twice per card; card geometry never moves.
+       Card 10/10 pass (card lane, S23 2.9.40): the pill rides the TOP of the card zone
+       (8px down) over the art crown — never over the token row / turn line / icon cluster
+       and never over the prompt. Two-panel desktop card (>=1024x700): the sheet owns the
+       right half, so the pill rides the art panel (left half). */
     position: absolute; left: 50%; transform: translateX(-50%);
-    bottom: calc(clamp(12px, 2.4vmin, 28px) + 76px);
+    top: 8px;
     z-index: 40;
     display: flex; align-items: center; gap: 12px;
     padding: 4px 6px 4px 16px; border-radius: var(--r-pill);
@@ -1813,6 +1815,10 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
     font-size: clamp(13px, 1.8vmin, 15px); color: var(--ink);
     max-width: min(92vw, 460px);
+  }
+  /* Two-panel desktop card (CardFace >=1024x700): pill over the art panel, not the sheet. */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .undobar { left: calc(50% - min(21.12vw, 235.2px)); }
   }
   .undobtn {
     flex: 0 0 auto; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill);

@@ -106,6 +106,8 @@ function noiseBurst(c: AudioContext, dur: number, freq: number, q: number, gainV
   bp.Q.value = q;
   const g = c.createGain();
   const t = c.currentTime + when;
+  // optional bandpass sweep (whoosh direction/velocity, deal lift) — ported with Card
+  if (sweepTo) bp.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gainV, t + dur * 0.3);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -218,4 +220,41 @@ export function heartbeat(intensity = 0.6) { play((c) => {
     tone(c, 62, 0.16, g, 0, 'sine', 40);
     tone(c, 54, 0.13, g * 0.72, 0.19, 'sine', 38);
   }, true);
+}
+
+/**
+ * Deal once per card key (ported with Card 10/10): the card's sounded-for guard
+ * used to be component-local, so remounting the SAME card re-dealt audibly.
+ * Same card remounted = silent; a new card sounds. Returns whether it sounded.
+ */
+let lastDealKey = '';
+export function dealOnce(key: string, bombCard = false): boolean {
+  if (!key || key === lastDealKey) return false;
+  lastDealKey = key;
+  if (bombCard) { bomb(); heartbeat(0.85); } else deal();
+  return true;
+}
+
+/** card whoosh: air swept by the fling. Direction flips the sweep; velocity
+ * (px/ms, clamped) sets brightness + level so a hard throw sounds thrown. */
+export function whoosh(dir: 'right' | 'left' = 'right', velocity = 0.6) {
+  if (muted) return;
+  const c = ac(); if (!c) return;
+  try {
+    const v = Math.min(2.2, Math.abs(velocity) || 0.6);
+    const dur = 0.34 - Math.min(0.14, v * 0.05);
+    const [from, to] = dir === 'right' ? [420, 2100] : [2100, 420];
+    noiseBurst(c, dur, from, 0.65, 0.035 + v * 0.022, 0, to);
+  } catch { noteFailure('audio'); }
+}
+
+/** heartbeat: lub-dub, felt more than heard. intensity 0..1 (heat / urgency). */
+export function heartbeat(intensity = 0.6) {
+  if (muted) return;
+  const c = ac(); if (!c) return;
+  try {
+    const g = 0.05 + Math.min(1, intensity) * 0.09;
+    tone(c, 62, 0.16, g, 0, 'sine', 40);
+    tone(c, 54, 0.13, g * 0.72, 0.19, 'sine', 38);
+  } catch { noteFailure('audio'); }
 }

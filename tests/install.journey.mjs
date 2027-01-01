@@ -41,7 +41,11 @@ function check(name, cond, detail = '') {
   check('install section present on Privacy', (await page.getByTestId('install-section').count()) === 1);
   const guide = (await page.getByTestId('install-guide').textContent()) || '';
   check('guide covers Add to Home Screen (manual path)', /add to home screen/i.test(guide));
-  check('guide is honest about the APK (sideload, no store)', /sideload/i.test(guide));
+  // 2026-12-30 (pi-main, #481): the shipped copy (Privacy.svelte:385) reads "installed directly
+  // by the makers, not from a store" — same honesty, different wording than the bare token
+  // "sideload". Accept either phrasing; the assertion's intent (APK honesty) is unchanged.
+  check('guide is honest about the APK (sideload, no store)',
+    /sideload|makers, not from a store|not from a store/i.test(guide));
 
   const btn = page.getByTestId('install-pwa');
   check('install button exists', (await btn.count()) === 1);

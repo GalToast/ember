@@ -156,13 +156,16 @@
   .text.sm { font-size: calc(clamp(20px, 4vmin, 36px) * var(--fit, 1)); line-height: 1.3; }
   .text.xs { font-size: calc(clamp(17px, 3.2vmin, 28px) * var(--fit, 1)); line-height: 1.3; }
 
-  /* Wide-screen type caps (moved from Card.svelte): same values, scoped copy. */
+  /* Wide-screen type (Card 10/10 pass): the desktop card is now a two-panel object with the
+     prompt in a half-width sheet, so the old 43-84px display sizes overflowed the column. Tamed
+     to a print-like 20-48px scale that fits the right-hand plate. */
   @media (min-width: 1024px) and (min-height: 700px) {
-    .text.xl { font-size: calc(clamp(30px, 5.4vmin, 84px) * var(--fit, 1)); }
-    .text.lg { font-size: calc(clamp(28px, 4.8vmin, 72px) * var(--fit, 1)); }
-    .text.md { font-size: calc(clamp(25px, 4.1vmin, 58px) * var(--fit, 1)); }
-    .text.sm { font-size: calc(clamp(23px, 3.6vmin, 48px) * var(--fit, 1)); }
-    .text.xs { font-size: calc(clamp(20px, 3vmin, 38px) * var(--fit, 1)); }
+    .text.xl { font-size: calc(clamp(28px, 3.2vmin, 48px) * var(--fit, 1)); }
+    .text.lg { font-size: calc(clamp(26px, 2.9vmin, 44px) * var(--fit, 1)); }
+    .text.md { font-size: calc(clamp(24px, 2.6vmin, 40px) * var(--fit, 1)); }
+    .text.sm { font-size: calc(clamp(22px, 2.4vmin, 36px) * var(--fit, 1)); }
+    .text.xs { font-size: calc(clamp(20px, 2.2vmin, 32px) * var(--fit, 1)); }
+    .speak p { font-size: calc(clamp(17px, 2.2vmin, 22px) * var(--fit, 1)); }
   }
 
   .speak {

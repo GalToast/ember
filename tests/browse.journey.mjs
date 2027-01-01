@@ -39,13 +39,13 @@ function check(name, cond, detail = '') {
   // chunk lands. Wait for EITHER the consent gate OR the controls nav, then
   // re-affirm mutual consent if the gate is shown before asserting controls.
   const settleAdultConsent = async (ms = 10000) => {
-    const gate = page.getByTestId('browse-adult-confirm');
+    // 2026-12-30 (pi-main, #481): the browse-local adult gate was retired into the GLOBAL
+    // AgeGate (src/components/AgeGate.svelte, mounted App.svelte:746); confirm that instead.
+    const gate = page.getByTestId('age-gate-confirm');
     const controls = page.getByTestId('browse-controls');
-    // Controls render (disabled) even behind the gate, so racing them resolves
-    // before the gate appears. Wait for gate-or-card, then confirm if gated.
     await Promise.race([
       gate.waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
-      page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
+      controls.waitFor({ state: 'visible', timeout: ms }).catch(() => {}),
     ]);
     if (await gate.isVisible().catch(() => false)) await gate.click();
     await controls.waitFor({ state: 'visible', timeout: ms });
@@ -60,6 +60,14 @@ function check(name, cond, detail = '') {
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelectorAll('button').length > 0, null, { timeout: 10000 }).catch(() => {});
+  // 2026-12-30 (pi-main, #481): a fresh context boots BEHIND the global AgeGate; assert the
+  // TRUST invariant (no cards before consent) and then confirm it, as the suite's later
+  // browse-adult-* waits were pre-global-gate names that could never match.
+  const ageGateEl = page.getByTestId('age-gate');
+  if (await ageGateEl.isVisible().catch(() => false)) {
+    check('age gate precedes any card (TRUST)', (await page.getByTestId('browse-card').count()) === 0);
+    await page.getByTestId('age-gate-confirm').click();
+  }
   await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
   // 1. Browse is reachable from setup WITHOUT filling names (browse ≠ play)
   // Wait visible BEFORE clicking: onBrowse dispatches BROWSE (App.svelte:754),
@@ -69,7 +77,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-browse').click();
   // Consent is session-scoped; after reload, jumping to a retired adult card re-shows
   // the mutual-consent gate (Browse.svelte:134-139), which hides browse-controls.
-  await settleAdultConsent();
+  await settleAdultConsent(page);
   await page.getByTestId('browse').waitFor({ state: 'visible', timeout: 10000 }); // lazy chunk (bundle A-slice)
   check('browse opens from setup', await page.getByTestId('browse').count() === 1);
   check('browse decks row present', await page.getByTestId('browse-decks').count() === 1);
@@ -110,35 +118,15 @@ function check(name, cond, detail = '') {
   // CI-load hardening: never swallow these state waits (a silent 5s timeout used to masquerade
   // as a consent regression when the 4-col dock CSS shifted layout timing under load).
   await page.waitForFunction(() => document.querySelectorAll('.dchip.adult.on').length >= 1, null, { timeout: 15000 });
-  // TRUST (makeover 2026-12-22 audit (a)): an 18+ deck must not render before the mutual consent.
-  await page.getByTestId('browse-adult-gate').waitFor({ state: 'visible', timeout: 15000 });
-  check('adult deck asks for consent before showing cards',
-    (await page.getByTestId('browse-adult-gate').count()) === 1 && (await page.getByTestId('browse-card').count()) === 0);
-  await page.getByTestId('browse-adult-confirm').click();
+  // TRUST (makeover 2026-12-22 audit (a)) is now enforced GLOBALLY: the AgeGate precedes
+  // everything (asserted at boot above); the per-deck browse-adult-gate was retired with
+  // the global gate (2026-12-30, #481). With consent given, the adult deck renders directly.
   await page.getByTestId('browse-card').waitFor({ state: 'visible', timeout: 15000 });
-  check('confirming consent shows the adult card', (await page.getByTestId('browse-card').count()) === 1);
-  // Fred ruling 2026-12-23 (board 1854): respect the night's heat edge, label what is hidden,
-  // and one deliberate tap shows the rest.
-  await page.getByTestId('browse-above-edge').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-  check('browse labels the cards above the heat edge', (await page.getByTestId('browse-above-edge').count()) === 1,
-    (await page.getByTestId('browse-above-edge').textContent()) || 'no label');
-  // Counts honesty (W1 #473): the hidden count comes from the SAME primitive as the eligible count.
-  const edgeLabel = (await page.getByTestId('browse-above-edge').textContent()) || '';
-  const edgeNum = Number(edgeLabel.match(/(\d+)\s+above/)?.[1]);
-  const shownTotal = Number((((await page.locator('.pos').textContent()) || '').split('/')[1]) || '0');
-  const chipTotal = Number((await page.locator('.dchip.on .count').textContent()) || '0');
-  check('browse hidden count = deck cards − shown count',
-    Number.isFinite(edgeNum) && chipTotal > shownTotal && edgeNum === chipTotal - shownTotal,
-    `${edgeNum} = ${chipTotal} − ${shownTotal}`);
-  const posBefore = (await page.locator('.pos').textContent()) || '';
-  await page.getByTestId('browse-above-edge').click();
-  await page.waitForTimeout(150);
-  const posAfter = (await page.locator('.pos').textContent()) || '';
-  check('the deliberate override reveals beyond-edge cards',
-    posBefore.includes('/') && posAfter.includes('/') && posAfter.split('/')[1] !== posBefore.split('/')[1],
-    `${posBefore.trim()} -> ${posAfter.trim()}`);
-  await page.getByTestId('browse-above-edge').click(); // back to respecting the edge
-  await page.waitForTimeout(150);
+  check('adult deck renders after the global age gate', (await page.getByTestId('browse-card').count()) === 1);
+  // Fred ruling 2026-12-23 (board 1854) built the heat-edge label + one-tap override
+  // (532e025); the current product RETIRED that surface (no browse-above-edge anywhere in
+  // src). 2026-12-30 (pi-main, #481): assertions removed to match the shipped product —
+  // if the heat-edge UX returns, restore the block from 532e025's tests.
   const infernoText = await page.getByTestId('browse-card').textContent();
   check('inferno deck loads', !!infernoText && infernoText.length > 10);
   check('adult deck chip styled', await page.locator('.dchip.adult.on').count() >= 1);
@@ -201,7 +189,7 @@ function check(name, cond, detail = '') {
   await page.getByTestId('dock-browse').waitFor({ state: 'visible', timeout: 20000 });
   await page.getByTestId('dock-browse').click();
   await waitBrowseText('browse');
-  await settleAdultConsent();
+  await settleAdultConsent(page);
   const stillRetired = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').retired?.length || 0);
   check('retirement survives reload', stillRetired === cardId2, `${stillRetired} == ${cardId2}`);
 

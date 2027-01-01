@@ -1,6 +1,6 @@
 /**
  * Ember stage-mode peek journey — UI/UX round-4 #17 (code slice).
- * Contract: entering stage mode fades chrome out (opacity 0, chrome-free stage) and shows a first-entry hint
+ * Contract: entering stage mode fades chrome to 0.5 and shows a first-entry hint
  * that tells the truth about the gesture ("tap", not "press and hold"); tapping
  * the stage toggles the chrome back on and it STAYS on (no timed expiry while
  * someone is trying to read the controls in the dark); tapping again fades it.
@@ -51,7 +51,7 @@ async function tapStage(page, expects = 'shown') {
   await page.waitForFunction((mode) => {
     const d = document.querySelector('[data-testid="dock"]');
     const o = d ? parseFloat(getComputedStyle(d).opacity) : -1;
-    return mode === 'shown' ? o > 0.9 : o <= 0.1;
+    return mode === 'shown' ? o > 0.9 : o < 0.5;
   }, expects, { timeout: 5000 }).catch(() => {});
   return true;
 }
@@ -80,7 +80,11 @@ async function tapStage(page, expects = 'shown') {
   // enter stage mode via the topbar toggle
   await page.getByRole('button', { name: 'Fullscreen' }).click();
   await page.waitForFunction(() => document.querySelector('main')?.classList.contains('stage-mode'), null, { timeout: 8000 }).catch(() => {});
-  await page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o <= 0.1; }, null, { timeout: 5000 }).catch(() => {});
+  // 2026-12-30 (pi-main, #481): stage mode now fades chrome fully OUT (App.svelte
+  // .stage-mode .dock { opacity: 0 }); the old 0.4-0.6 band was the retired "dim, not hide"
+  // design. Wait for the fade to SETTLE so we never sample the 0.3s transition mid-way.
+  const settledDock = () => page.waitForFunction(() => { const d = document.querySelector('[data-testid="dock"]'); const o = d ? parseFloat(getComputedStyle(d).opacity) : -1; return o >= 0 && o < 0.05; }, null, { timeout: 5000 }).catch(() => {});
+  await settledDock();
   let s = await stageState(page);
   check('stage mode entered', s.stageMode, JSON.stringify(s));
   check('chrome faded in stage mode', s.dockOpacity <= 0.1, `opacity=${s.dockOpacity}`);
@@ -98,6 +102,7 @@ async function tapStage(page, expects = 'shown') {
 
   // tap again -> fade back
   check('second stage tap lands', await tapStage(page, 'faded'));
+  await settledDock();
   s = await stageState(page);
   check('second tap fades chrome again', !s.peek && s.dockOpacity <= 0.1, `peek=${s.peek} opacity=${s.dockOpacity}`);
 

@@ -40,11 +40,14 @@
      Derived from the existing palette so no new accent colour is invented (palette contract).
      Named --shell-stock (not --paper) because Card.svelte sets --paper inline to
      light bone cardstock; a shared name would make shell fades turn white. */
-  --shell-stock: color-mix(in srgb, var(--bg) 92%, var(--gold));
-  --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
-  --glass: var(--shell-stock);
+  /* 2.9.24: shell tokens go pure-dark (drop the gold cream tint that read as cream);
+     the grain / foil / film-grain embellishments live in separate gradients and are kept. */
+  --shell-stock: var(--bg);
+  --stock-deep: var(--bg);
+  --stock-ink: var(--bg);
+  --glass: rgba(255, 255, 255, 0.045); /* dark/homogenous glass; var(--shell-stock) tinted it cream/gold (regression) */
   --scrim: rgba(8, 6, 5, 0.55);
-  --glass-strong: var(--shell-stock);
+  --glass-strong: rgba(255, 255, 255, 0.075); /* dark/homogenous glass-strong */
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
   --ink: #f3f0fa;
@@ -135,6 +138,7 @@ body::after {
 #app {
   background:
     radial-gradient(ellipse 120% 80% at 50% 110%, rgba(255, 107, 53, 0.04), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255, 107, 53, 0.02), transparent 60%), /* 2.9.38: was blue rgba(74,158,255,.03) - tinted the camera safe-area band blue vs the warm sheet (top seam, owner). Warm ember now = continuous top. */
     var(--bg);
   /* no background transition: felt texture swaps are discrete and popped mid-fade */
 }
@@ -299,7 +303,7 @@ input[type='text']:focus {
 /* ---- motion ---- */
 .enter { animation: enter var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); }
 @keyframes enter { from { opacity: 0; transform: translate3d(0,14px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-.deal { animation: deal var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); }
+.deal { animation: deal var(--motion-enter) var(--ease-enter) backwards; animation-delay: var(--enter-delay, 0ms); will-change: transform, opacity; }
 @keyframes deal {
   0% { opacity: 0; transform: translate3d(0,18px,0) rotate(-0.6deg) scale(0.985); }
   60% { opacity: 1; }

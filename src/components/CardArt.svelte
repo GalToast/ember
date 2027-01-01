@@ -203,6 +203,12 @@
 {/if}
 <style>
   .plate-live { position: absolute; inset: 0; }
+  /* Art-less plates keep the card's paper-rag tooth (moved here 2.9.43 when .bleed rose above
+     .card::before so the tooth could stop multiplying over staged art). Same texture, same
+     0.32 multiply as Card.svelte's ::before: art-less cards look unchanged. */
+  .plate-live::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    opacity: .32; mix-blend-mode: multiply;
+    background-image: url('../textures/paper-rag.webp'); background-size: 180px 180px; }
   .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }
@@ -249,7 +255,9 @@
     max-height: 59%;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    /* 4px (2.9.43): the eyebrow-row + gap above the frame cost ~14px of visible art on short
+       phones; the frame is the hero, so the chrome tightens. */
+    gap: 4px;
   }
   /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
   .art-treatment:not(:has(.art-flip)) { height: 62%; }
@@ -275,8 +283,10 @@
        All journey-pinned affordances stay: data-testid, 2px border + offset outline,
        real aspect, tilt, click -> fullscreen stage. */
     justify-content: center;
-    /* Reserved timer row; narrower sides widen the frame. Heat reads once, in the sheet meta. */
-    padding: 24px 6px 4px;
+    /* No reserved timer row (2.9.43): the countdown moved into the sheet plate in 2.9.41, so
+       the old 24px top pad only pushed the keeper frame down and shrank the visible art.
+       Narrower sides widen the frame. Heat reads once, in the sheet meta. */
+    padding: 4px 6px 4px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
@@ -311,7 +321,7 @@
       inset 0 0 0 1px #ffe1a4,
       inset 0 0 0 4px rgba(28,16,12,.85),
       inset 0 0 0 5px rgba(212,164,90,.55),
-      inset 0 0 22px rgba(0, 0, 0, 0.55);
+      inset 0 0 22px rgba(0, 0, 0, 0.45);
     cursor: zoom-in;
     transform: rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 10deg));
     animation: art-glow calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate;
@@ -335,17 +345,15 @@
     translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
     animation: art-kenburns 12s ease-in-out infinite alternate;
   }
-  /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
-  /* Printed-plate finish: genuine fractal paper tooth + warm vignette, NO digital scanlines. */
-  .art-frame::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
-    background-image: url('../textures/paper-fiber.webp'),
-      radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
-    background-size: 160px 160px, 100% 100%;
-    opacity: .28; mix-blend-mode: multiply; }
+  /* r6 P1#1 (2.9.43): the 28% multiply paper-fiber + vignette layer that sat over the staged
+     frame was removed. It was a second dim layer on top of the card tooth — the same keeper
+     art is shown with the shared filter only (sepia .14 / contrast 1.06 / saturate .94) on the
+     Browse art band, so the play card now matches that brightness. The foil frame's own bevel
+     rings stay; the inner dark vignette is lowered to Browse's 0.45. */
   @keyframes art-glow {
     to { box-shadow: 0 1px 0 rgba(60,30,15,.35), inset 0 0 0 1px #ffe1a4,
       inset 0 0 0 4px rgba(28,16,12,.85), inset 0 0 0 5px rgba(212,164,90,.55),
-      inset 0 0 22px rgba(0,0,0,.55),
+      inset 0 0 22px rgba(0,0,0,.45),
       0 0 calc(14px + var(--level, .3) * 30px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--level, .3) * 34%), transparent); }
   }
   @keyframes art-kenburns {
@@ -405,7 +413,7 @@
     text-shadow: 0 1px 3px rgba(0,0,0,.8);
     text-transform: uppercase;
     padding: 5px 16px;
-    margin-top: 8px;
+    margin-top: 4px;
     align-self: center;
     border: 1px solid color-mix(in srgb, #d4a45a 62%, transparent);
     border-radius: 3px;
@@ -413,6 +421,13 @@
     box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 4px 12px -4px rgba(0,0,0,.65);
     position: relative;
     z-index: 2;
+  }
+  /* Heat 7+ cards carry the safeword pill at the card's top-left (Card.svelte .safeword).
+     Right-align the deck eyebrow on those cards so the pill cannot cover the deck name
+     (S23 2.9.40: starter pill hid the "M" of MINDFUCK). */
+  :global(.card:has(.safeword)) .art-eyebrow {
+    align-self: flex-end;
+    margin-right: 12px;
   }
   .art-eyebrow::before, .art-eyebrow::after {
     content: "";

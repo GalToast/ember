@@ -6,6 +6,7 @@
    * behaviour around it - swipe physics, the fit loop, safeword strip, timer - and PrivateCard /
    * Browse already compose CardMeta + CardText the same way.
    */
+  import type { Snippet } from 'svelte';
   import type { Card } from '../lib/schema';
   import type { IconName } from './Icon.svelte';
   import DeckWatermark from './DeckWatermark.svelte';
@@ -24,6 +25,7 @@
     landing = false,
     award = false,
     variant = 'play',
+    timer,
   }: {
     /** `shown` from Card: text is already filled and may be absent on odd payloads. */
     card: Omit<Card, 'text'> & { text?: string };
@@ -36,6 +38,8 @@
     award?: boolean;
     /** 'play' keeps the play chrome (hairline, watermark, art band); the private and browse faces are meta + prompt only. */
     variant?: 'play' | 'private' | 'browse';
+    /** Play-only: the countdown row rendered as the top line of the sheet plate. */
+    timer?: Snippet;
   } = $props();
 </script>
 
@@ -46,7 +50,7 @@
     <CardArt deck={card.deck} cardId={card.id ?? ''} level={card.level} deckLabel={card.deck === 'custom' ? 'Custom' : DECK_META[card.deck].name} compact={sizeClass === 'sm' || sizeClass === 'xs'} />
   </div>
   <div class="sheet glass">
-    <div class="v4-head" aria-hidden="true"><DeckWatermark deck={card.deck} mark /></div>
+    {#if timer}{@render timer()}{/if}
     <div class="hairline" aria-hidden="true"></div>
     <CardMeta {typeIcon} {typeName} {isSoft} level={card.level} bomb={card.bomb} {hideBadge} {landing} {award} together={card.together} />
     <CardText text={card.text ?? ''} {sizeClass} level={card.level} speak={!isSoft ? card.speak : undefined} />
@@ -59,7 +63,13 @@
 <style>
   /* Option 3: full-bleed art + floating frosted sheet. Sheet reuses .glass; card is already
      positioned and DOM order stacks the sheet above the bleed, so no extra positioning needed. */
-  .bleed { position: absolute; inset: 0; overflow: hidden; }
+  /* z-index 1 (2.9.43, r6 P1#1): the card's paper-rag tooth (.card::before) sits at z-index 1
+     and used to multiply a 32% grain OVER the staged art (bleed was z0) — the play-card art
+     read half-bright next to the same keeper frame elsewhere. The bleed is later in DOM order,
+     so at the same level it paints above the tooth; .sheet stays z2 and .card::after (rim,
+     DOM-last) still paints above. Art-less plates carry their own tooth
+     (CardArt .plate-live::after), so those cards look unchanged. */
+  .bleed { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
   /* On art-less cards the DeckPlate now carries deck identity as the upper panel, so the giant
      top-band watermark is turned OFF (Qwen4 local-vision gap: "faint watermark key top-left reads
      as placeholder"). The element stays in the DOM (card-fit journey pins its band geometry and
@@ -79,7 +89,16 @@
        Art shows as a margin on three sides, so the object reads as layered stock
        with depth while the prompt keeps a solid, legible ground. The 46% floor
        keeps the prompt hero-sized instead of fit-shrinking it under the plate. */
-    position: absolute; inset: auto 10px 10px; padding: 12px 20px 16px; max-height: 74%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
+    /* max-height 72% (2.9.43, r6 P1#1): at the old 74% cap a long prompt on a short phone
+       (S23 @ font_scale 1.3) left only ~26px of the keeper frame visible above the sheet in
+       the 1.3 emulation. 72% + trimmed chrome (padding 12/16 -> 10/12; the art eyebrow/gap
+       lost 8px) keeps the 360x640 @1.3 strict pin green (slowburn-091 fits at the 0.54 floor)
+       and still hands the art band ~60-90px more visible frame than before. */
+    position: absolute; inset: auto 10px 10px; padding: 10px 20px 12px; max-height: 72%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
+    /* Card 10/10 pass: the staged art frame is 3D-transformed (perspective + rotate), which made
+       it composite ABOVE the later sheet sibling — it painted over the timer row / meta row at the
+       seam. An explicit level keeps the opaque sheet plate on top of the art, as designed. */
+    z-index: 2;
     background:
       radial-gradient(120% 58% at 50% 0%,
         color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
@@ -95,6 +114,13 @@
       inset 0 1px 0 rgba(255, 232, 188, 0.24),
       inset 0 -1px 0 rgba(0, 0, 0, 0.45);
   }
+  /* Taller phones (S23 is 360x780 CSS, 390x844, 412x915): the card is tall enough that a long
+     prompt still fits at a comfortable size inside a 66% sheet, so the keeper-frame band gets
+     the extra 6% (~+30px of visible art on the S23). Short phones (<=700px, e.g. 360x640 /
+     320x568) keep the 72% cap above so the prompt never falls below the 0.54 fit floor
+     (fontscale13 360x640 strict pin). Placed before the landscape/desktop sheet rules so
+     those keep their own overrides. */
+  @media (min-height: 700px) { .sheet { max-height: 66%; } }
   /* Inner printed frame: a second, quieter gilded rule inside the plate edge —
      the double-rule border of a real playing card. Sits inside the padding, so
      it never crosses type. */
@@ -108,18 +134,11 @@
 
   @media (orientation: landscape) and (max-height: 500px) { .bleed { inset: 0 52% 0 0; } .sheet { inset: 10px 10px 10px auto; width: calc(52% - 10px); max-height: calc(100% - 20px); min-height: 0; } }
   .sheet :global(.badge-badge), .sheet :global(header.meta) { flex: none; }
-  /* Deck seal as a struck medallion: the mark sits in a gilded ring instead of
-     floating loose above the meta row. */
-  .v4-head {
-    flex: none; align-self: center;
-    width: 34px; height: 34px; margin-bottom: 2px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    border: 1px solid color-mix(in srgb, #d4a45a 38%, transparent);
-    background: radial-gradient(120% 120% at 50% 18%,
-      color-mix(in srgb, var(--tint, var(--ember)) 22%, transparent), rgba(0,0,0,0.22) 72%);
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 4px 10px -4px rgba(0,0,0,.6);
-  }
+  /* Card 10/10 pass: the 34px deck-seal medallion that sat on the sheet's top seam read as a
+     stray "o" dot on every card and was deleted. The timer now lives INSIDE the sheet as its
+     top row (Card.svelte's scoped .timer rules draw the row + its progress rule). */
+  .sheet :global(.timer) { flex: none; margin: 0 0 8px; }
+  .sheet:has(:global(.timer)) .hairline { display: none; }
   .hairline {
     height: 1px;
     flex: none;
@@ -131,5 +150,12 @@
   :global(.card[data-level="10"]) .hairline { opacity: 1; background: linear-gradient(90deg, transparent, var(--p2), var(--ember), transparent); }
   @media (max-height: 480px) {
     .hairline { display: none; }
+  }
+  /* Desktop / TV-width: the card becomes a wide two-panel object — art plate on the left,
+     prompt sheet on the right — instead of a phone card scaled up (huge 43px prompt, empty
+     side margins in the art band). Type caps are tamed in CardText's wide-screen block. */
+  @media (min-width: 1024px) and (min-height: 700px) {
+    .bleed { inset: 0 52% 0 0; display: flex; align-items: center; }
+    .sheet { inset: 12px 12px 12px auto; width: calc(52% - 12px); max-height: calc(100% - 24px); min-height: 0; }
   }
 </style>

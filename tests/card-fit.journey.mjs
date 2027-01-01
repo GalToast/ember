@@ -130,9 +130,12 @@ await page.waitForFunction(() => {
   });
   check('.speak has position: relative', speakPos === 'relative', speakPos);
 
-  // next-50 A13 (round-5 #16): watermark confined to the header/edge band — never behind prompt text
+  // next-50 A13 (round-5 #16): watermark confined to the header/edge band — never behind prompt text.
+  // 2026-12-30 (pi-main, #481): the v4 card (CardFace.svelte:45+50) renders TWO watermarks by
+  // design (decorative bleed motif + head mark), so "rendered" is >=1; the three geometry
+  // checks below carry A13's real intent and are unchanged.
   const wmCount = await page.locator('.deck-watermark').count();
-  check('deck watermark rendered', wmCount === 1, String(wmCount));
+  check('deck watermark rendered', wmCount >= 1, String(wmCount));
   const wmBoxes = await page.evaluate(() => {
     const card = document.querySelector('[data-testid="card"]')?.getBoundingClientRect();
     const wm = document.querySelector('.deck-watermark')?.getBoundingClientRect();
@@ -185,10 +188,10 @@ await page.waitForFunction(() => {
     return { h: r.height, w: r.width, cardW: card ? card.clientWidth : 0, sat: max ? (max - min) / max : 0, timerFont: parseFloat(getComputedStyle(inner).fontSize), promptFont: parseFloat(getComputedStyle(txt).fontSize) };
   });
   check('ring timer present', !!ringMetrics);
-  // UI-upgrade pass: the ring becomes a slim hairline (full-width on art-less cards);
-  // 2026-12-26 staged-art cards put a compact pill to the RIGHT of the art heat pips,
-  // because Option 3 full-bleed art makes CardFace absolute and the old full-width bar
-  // cut through the deck eyebrow and crowded the pips. Both forms stay <=30px tall.
+  // UI-upgrade pass: the ring becomes a slim hairline (full-width on art-less cards).
+  // Card 10/10 port (2027-01-01): the timer is now the top line of the sheet plate and
+  // the heat-dots strip is deduped away (heat lives in the meta cartouche + art pips),
+  // so a staged-art card must show a compact timer (<=30px) with no second pips strip.
   const stagedArt = await page.locator('[data-testid="card-art-treatment"]').count();
   const pipsCount = await page.locator('[data-testid="card-art-pips"]').count();
   const timerBox = await page.locator('.timer').boundingBox();

@@ -64,23 +64,26 @@
      not a second headline competing with the card type. */
   /* Heat as an engraved cartouche opposite the type: the two facts of the card
      balance the row instead of huddling at the left edge. */
-  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.7vmin, 14px);
-    font-weight: 700; letter-spacing: 0.16em; color: #f3dfba;
-    padding: 3px 12px 4px; border-radius: var(--r-pill);
+  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.55vmin, 14px);
+    font-weight: 700; letter-spacing: 0.04em; color: #f3dfba;
+    padding: 3px 8px 4px; border-radius: var(--r-pill);
     border: 1px solid color-mix(in srgb, #d4a45a 34%, transparent);
     background: color-mix(in srgb, var(--tint, var(--ember)) 12%, rgba(0,0,0,.18));
     box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
     text-shadow: 0 1px 0 rgba(0,0,0,.35); white-space: nowrap; }
   .meta {
-    display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--ink-dim); flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; color: var(--ink-dim); flex-wrap: wrap;
     border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
     padding-bottom: 10px;
   }
   .type {
-    display: inline-flex; align-items: center; gap: 8px;
+    display: inline-flex; align-items: center; gap: 5px;
     font-family: var(--font-display); font-variant: small-caps;
-    font-size: clamp(12px, 1.5vmin, 13px); font-weight: 650;
-    letter-spacing: 0.28em; text-transform: uppercase;
+    font-size: clamp(11px, 1.4vmin, 13px); font-weight: 650;
+    /* 360px phones: CHALLENGE + the HEAT cartouche must share one row, also at the
+       S23's Android font_scale 1.3 (2.9.40 wrapped at 0.28em tracking; 2.9.41 still
+       wrapped at 1.3 with 0.19em/0.08em + 12px gap). Measured 360x691 @1.3. */
+    letter-spacing: 0.12em; text-transform: uppercase;
     color: color-mix(in srgb, var(--ink) 86%, var(--tint, var(--ember)));
   }
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary

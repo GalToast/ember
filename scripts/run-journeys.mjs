@@ -244,7 +244,13 @@ const anchor = (() => {
   const n = dirty.status === 0 ? (dirty.stdout || '').split('\n').filter(Boolean).length : -1;
   const repo = repoHead ? `HEAD ${repoHead}${n >= 0 ? ` (${n} dirty file${n === 1 ? '' : 's'})` : ''}` : 'HEAD unknown';
   if (!dist) return `${repo} · dist provenance unknown (no dist/.build-info.json)`;
-  const built = `dist from ${dist.head ?? '?'}${dist.dirty != null ? `+${dist.dirty}dirty` : ''} js=${dist.js ?? '?'}`;
+  // 2026-12-29 (pi-main, task 478): write-build-info.mjs emits commit/dirty_files/entry, NOT
+  // head/dirty/js — the old keys made the anchor print "dist from ? js=?" and left dist.js
+  // undefined, which silently disabled the stale-preview refusal below. Accept both shapes.
+  const head = dist.head ?? dist.commit ?? '?';
+  const dirtyN = dist.dirty ?? dist.dirty_files;
+  const jsName = dist.js ?? dist.entry ?? '?';
+  const built = `dist from ${head}${dirtyN != null ? `+${dirtyN}dirty` : ''} js=${jsName}`;
   const headMismatch = repoHead && dist.head && dist.head !== repoHead ? '  !! DIST IS NOT THIS HEAD' : '';
   const serving = listOnly
     ? ''
@@ -267,9 +273,9 @@ if (!listOnly && !args.includes('--allow-stale')) {
       console.error(`JOURNEY REFUSED: no preview answering at ${BASE_URL} — start one (npm run build && npm run preview) or set BASE.`);
       process.exit(2);
     }
-  } else if (dist?.js && servedBundle !== dist.js) {
+  } else if ((dist?.js ?? dist?.entry) && servedBundle !== (dist.js ?? dist.entry)) {
     if (!isVerifiableReuse) {
-      console.error(`JOURNEY REFUSED: ${BASE_URL} is serving ${servedBundle}, dist was built as ${dist.js} — stale preview would test the wrong bundle. Rebuild + restart the preview (node scripts/preview.mjs); pass --allow-stale only when testing a foreign bundle on purpose.`);
+      console.error(`JOURNEY REFUSED: ${BASE_URL} is serving ${servedBundle}, dist was built as ${dist.js ?? dist.entry} — stale preview would test the wrong bundle. Rebuild + restart the preview (node scripts/preview.mjs); pass --allow-stale only when testing a foreign bundle on purpose.`);
       process.exit(2);
     }
   }

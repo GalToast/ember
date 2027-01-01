@@ -9,7 +9,14 @@
 
   $effect(() => {
     const onError = (event: ErrorEvent) => {
-      if (event.error || event.message) fatal = event.error ?? new Error(event.message);
+      // A ResizeObserver loop notification is a benign browser warning (the observer
+      // callbacks settled the layout one frame late), not an app crash. The browser
+      // reports it as a window ErrorEvent with no `error` object, so without this
+      // guard a normal card refit/dock reflow replaced the whole night with the
+      // recovery screen (ported from ebe0a81; S23 2.9.39 hit it on the first card).
+      const msg = event.message || '';
+      if (/ResizeObserver loop/i.test(msg)) return;
+      if (event.error || msg) fatal = event.error ?? new Error(msg);
     };
     const onRejection = (event: PromiseRejectionEvent) => {
       fatal = event.reason ?? new Error('Unhandled promise rejection');
