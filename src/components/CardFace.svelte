@@ -114,13 +114,16 @@
       inset 0 1px 0 rgba(255, 232, 188, 0.24),
       inset 0 -1px 0 rgba(0, 0, 0, 0.45);
   }
-  /* Taller phones (S23 is 360x780 CSS, 390x844, 412x915): the card is tall enough that a long
-     prompt still fits at a comfortable size inside a 66% sheet, so the keeper-frame band gets
-     the extra 6% (~+30px of visible art on the S23). Short phones (<=700px, e.g. 360x640 /
-     320x568) keep the 72% cap above so the prompt never falls below the 0.54 fit floor
-     (fontscale13 360x640 strict pin). Placed before the landscape/desktop sheet rules so
-     those keep their own overrides. */
-  @media (min-height: 700px) { .sheet { max-height: 66%; } }
+  /* Taller phones (S23 is 360x780 CSS, 390x844, 412x915): 2.9.46 layout pass (Fred: "still not
+     10/10, layout needs work" on the S23 @ font_scale 1.3). At the 66% cap the 1.3 prompt took
+     the whole sheet (66%) and the keeper-frame band collapsed to ~120px, cutting the art at the
+     faces. 56% caps the text slab: the fit loop settles ~0.88 (prompt still ~15% larger than
+     the 1.0 design) and the art window holds ~170px (vs 119px at 66%). At 1.0 the sheet is
+     content-sized (<=52% for a 7-line prompt), so the default layout is unchanged. Short
+     phones (<=700px, e.g. 360x640 / 320x568) keep the 72% cap above so the prompt never falls
+     below the 0.54 fit floor (fontscale13 360x640 strict pin). Placed before the
+     landscape/desktop sheet rules so those keep their own overrides. */
+  @media (min-height: 700px) { .sheet { max-height: 56%; } }
   /* Inner printed frame: a second, quieter gilded rule inside the plate edge —
      the double-rule border of a real playing card. Sits inside the padding, so
      it never crosses type. */

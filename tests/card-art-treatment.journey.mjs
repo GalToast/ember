@@ -386,6 +386,36 @@ async function enterCard(page, night) {
   });
   check('reduced motion: art renders, deal/Ken Burns/motes off, frame untransformed', !!rm && rm.anim === 'none' && rm.flip === 'none' && rm.motes === 'none' && rm.frameTx === 'none', rm ? JSON.stringify(rm) : 'no img');
 
+  // Font scale 1.3 (2.9.46 layout pass): at the old 66% tall-phone sheet cap the 1.3 prompt
+  // slab filled the whole sheet and the keeper-frame band collapsed to ~120px (cut at the
+  // faces on the S23). The 56% cap must hold a real art window above the floating sheet.
+  const fs13 = await browser.newContext({ viewport: { width: 360, height: 780 } });
+  const fp = await fs13.newPage();
+  fp.on('pageerror', (e) => errors.push('fs13 pageerror: ' + e.message));
+  await enterCard(fp, artNight);
+  await fp.evaluate(() => {
+    const plan = [];
+    for (const el of document.querySelectorAll('*')) {
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs > 0) plan.push([el, fs]);
+    }
+    for (const [el, fs] of plan) el.style.setProperty('font-size', (fs * 1.3) + 'px', 'important');
+  });
+  await fp.waitForTimeout(600);
+  const f13 = await fp.evaluate(() => {
+    const R = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { y: b.y, bottom: b.bottom, h: b.height }; };
+    const card = R(document.querySelector('[data-testid="card"]'));
+    const frame = R(document.querySelector('.art-frame'));
+    const sheet = R(document.querySelector('[data-testid="card"] .sheet'));
+    return card && frame && sheet
+      ? { strip: sheet.y - frame.y, sheetPct: sheet.h / card.h, frameH: frame.h, docOver: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+      : null;
+  });
+  check('font scale 1.3: art strip above the sheet holds >= 150px (360x780)', !!f13 && f13.strip >= 150, f13 ? `strip ${Math.round(f13.strip)}px of frame ${Math.round(f13.frameH)}px (sheet ${Math.round(f13.sheetPct * 100)}%)` : 'missing rects');
+  check('font scale 1.3: sheet stays <= 58% of the card', !!f13 && f13.sheetPct <= 0.58, f13 ? `sheet ${Math.round(f13.sheetPct * 100)}%` : 'missing rects');
+  check('font scale 1.3: no horizontal overflow', !!f13 && f13.docOver <= 1, f13 ? `overflow=${f13.docOver}px` : 'missing rects');
+  await fs13.close();
+
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   await browser.close();
