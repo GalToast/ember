@@ -147,7 +147,8 @@ ok('#10 camera feature not required (camera-less devices install)',
 {
   const stats = { nightsStarted: 3, returningSessions: 2, lastCardReached: 12 };
   const book = [
-    { at: Date.UTC(2026, 0, 2), kind: 'night', title: 'SECRET TITLE', counts: {}, note: '2026-01-02T00:00:00.000Z: SECRET NOTE' },
+    // Local midnight keeps day() stable in every timezone (was Date.UTC — failed off UTC)
+    { at: new Date(2026, 0, 2).getTime(), kind: 'night', title: 'SECRET TITLE', counts: {}, note: '2026-01-02T00:00:00.000Z: SECRET NOTE' },
   ];
   const lines = buildRecapLines(stats, book);
   const blob = JSON.stringify(lines);
