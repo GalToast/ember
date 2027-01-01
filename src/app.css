@@ -62,6 +62,7 @@
 
   /* radii */
   --r-sm: 14px; --r-md: 22px; --r-lg: 30px; --r-pill: 999px;
+  --r-surface: 26px; /* card sheet corner (ported with Card 10/10) */
 
   /* elevation */
   /* M4 (2026-12-28 material pass): contact + ambient shadow (tight contact line under the

@@ -21,7 +21,7 @@
   import { DECK_META } from '../lib/game.svelte';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
 
-  let { deck, level = 3, deckLabel = '', compact = false }: { deck: DeckId; level?: number; deckLabel?: string; compact?: boolean } = $props();
+  let { deck, level = 3, deckLabel = '', compact = false, band = false }: { deck: DeckId; level?: number; deckLabel?: string; compact?: boolean; band?: boolean } = $props();
 
   const lit = $derived(Math.max(0, Math.min(10, level)));
   const heatNorm = $derived(lit / 10);
@@ -31,20 +31,26 @@
   /* v12 10/10 no-art lab: three authored engraved plates (202/301/594 paths) carry the
      heat progression in the ARTWORK itself, not just a colour wash. Pure (level). */
   const plateTier = $derived(lit <= 4 ? 2 : lit <= 7 ? 6 : 9);
+  /* Custom has no plate of its own: plate-custom-*.svg were byte-identical
+     copies of spark's (111KB shipped twice). Fall back to spark, same as the
+     motif fallback above. */
+  const plateDeck = $derived(deck === 'custom' ? 'spark' : deck);
 </script>
 
-<div class="deck-plate" class:compact data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
+<!-- Dark world for every deck: the plate sits on the same espresso felt as
+     setup/play/games; deck identity rides --tint + motif, not a pale paper island. -->
+<div class="deck-plate dark" class:compact class:band data-level={lit} style="--heat:{heatNorm}" aria-hidden="true">
   <div class="plate-panel">
     <img
       class="heat-engraving"
-      src="deck-faces/authored-curious-v12-h{plateTier}.svg"
+      src="deck-faces/plate-{plateDeck}-h{plateTier}.svg"
       alt=""
       aria-hidden="true"
-      loading="lazy"
+      loading="eager"
       decoding="async"
     />
     <div class="plate-seal">
-      <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg class="plate-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d={motif} />
       </svg>
     </div>
@@ -56,6 +62,7 @@
       <span class="plate-rule"></span>
     </div>
   </div>
+  <span class="plate-light" aria-hidden="true"></span><span class="plate-motes" aria-hidden="true"></span>
 </div>
 
 <style>
@@ -64,67 +71,116 @@
     overflow: hidden;
     pointer-events: none;
     -webkit-mask-image: none; mask-image: none;
-    background:
-      radial-gradient(100% 64% at 50% 30%, color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 28%), transparent 55%), transparent 100%),
-      var(--paper, transparent);
+    /* Warm espresso felt, deck-tinted (grade 2026-12-31: the plum base + blue
+       Closer tint read indigo against the app's warm palette), so the strip
+       between panel and sheet reads as the dark table, not a dead band. */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 14%, #211410), color-mix(in srgb, var(--tint, var(--ember)) 7%, #140c0a));
   }
   /* Universal heat ornament (202/301/594 paths at h2/h6/h9): the engraving carries heat
      while .plate-mark (DECK_MOTIFS[deck]) + --tint carry deck identity, so no per-deck plate. */
   .heat-engraving { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    opacity: calc(.26 + var(--heat) * .44); filter: invert(1) sepia(.85) saturate(1.3);
-    mix-blend-mode: screen; pointer-events: none; }
+    /* Refined, not scratchy: lower opacity/contrast, near-natural scale, and a radial
+       mask that clears the engraving's own big centre outline from behind the seal
+       medallion (two competing glyphs read as a mess) and fades the leaf motifs at
+       the card edges instead of cropping them hard. */
+    opacity: calc(.40 + var(--heat) * .20); filter: sepia(.55) saturate(1.15) brightness(.62) contrast(1.22); transform: scale(1.03);
+    -webkit-mask-image: radial-gradient(ellipse 92% 84% at 50% 34%, transparent 0 25%, black 44%, black 74%, transparent 102%);
+    mask-image: radial-gradient(ellipse 92% 84% at 50% 34%, transparent 0 25%, black 44%, black 74%, transparent 102%);
+    mix-blend-mode: multiply; pointer-events: none; }
   .plate-panel {
     position: absolute;
+    /* The sheet is content-height over the lower card; on speak cards its top
+       edge sits ~57% down the card. A 70% panel + space-evenly stranded the
+       pips pill BEHIND the sheet (only its top edge showed), while a 54%
+       panel left a dead lavender band above short sheets. So: panel fills
+       72% (background/engraving run down behind the sheet, no dead band),
+       but the composition is top-anchored with fixed gaps — seal→name→pips
+       always end in the safe upper field, whatever the sheet height. */
     top: 0; left: 0; right: 0;
-    bottom: 34%;
+    height: 72%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    padding: clamp(14px, 3.4vmin, 26px) clamp(14px, 4vmin, 28px) clamp(10px, 2.4vmin, 20px);
-    gap: clamp(8px, 2vmin, 16px);
+    justify-content: flex-start;
+    padding: clamp(30px, 7vmin, 48px) clamp(14px, 4vmin, 28px) clamp(8px, 2vmin, 16px);
+    gap: clamp(12px, 3vmin, 22px);
     /* Deck material + heat-intensifying wash + fine etched hatch. Pure (deck, level). */
     background:
       radial-gradient(84% 90% at 50% 8%,
-        color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--heat) * 42%), transparent), transparent 76%),
+        color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 16%), transparent), transparent 78%),
+      linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 15%), transparent)),
       repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.024) 0 2px, transparent 2px 7px),
-      var(--paper, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(38% + var(--heat) * 36%), transparent);
+      linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 11%, #261610), #170e0b);
     box-shadow:
       0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
-      inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(12% + var(--heat) * 32%), transparent);
+      inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 42%, #2e1608),
+      inset 0 0 0 7px rgba(255, 217, 160, 0.07),
+      inset 0 0 0 8px color-mix(in srgb, var(--tint, var(--ember)) 30%, transparent),
+      inset 0 0 calc(30px + var(--heat) * 52px) color-mix(in srgb, var(--tint, var(--ember)) calc(8% + var(--heat) * 18%), transparent);
   }
   /* Signature seal: the deck motif as an engraved medallion, not a generic small icon. */
   .plate-seal {
+    position: relative;
     display: grid;
     place-items: center;
-    width: clamp(84px, 22vmin, 116px);
-    height: clamp(84px, 22vmin, 116px);
+    flex: none;
+    width: clamp(148px, 38vmin, 196px);
+    height: clamp(148px, 38vmin, 196px);
     border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--tint, var(--ember)) calc(52% + var(--heat) * 38%), transparent);
-    background: radial-gradient(circle at 50% 40%,
-      color-mix(in srgb, var(--tint, var(--ember)) calc(22% + var(--heat) * 34%), transparent), transparent 72%);
+    border: 2px solid color-mix(in srgb, var(--tint, var(--ember)) 55%, #b8862f);
+    background: radial-gradient(circle at 50% 36%,
+      color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 22%), #3a2018),
+      color-mix(in srgb, var(--tint, var(--ember)) 18%, #211410) 74%);
     box-shadow:
-      0 0 calc(8px + var(--heat) * 22px) color-mix(in srgb, var(--tint, var(--ember)) calc(30% + var(--heat) * 40%), transparent),
-      inset 0 0 0 4px color-mix(in srgb, var(--tint, var(--ember)) 10%, transparent);
+      0 14px 30px -10px rgba(29, 15, 28, 0.55),
+      0 0 calc(10px + var(--heat) * 26px) color-mix(in srgb, var(--tint, var(--ember)) calc(42% + var(--heat) * 42%), transparent),
+      inset 0 0 0 5px rgba(255, 233, 196, 0.16),
+      inset 0 0 0 6px color-mix(in srgb, var(--tint, var(--ember)) 45%, #b8862f);
+  }
+  /* Struck tick ring between rim and dashed ring (grade 2026-12-31: the seal
+     read as an empty circle, esp. Closer's small motif). 60 engraved ticks via
+     a conic mask — designed metalwork, no extra DOM. */
+  .plate-seal::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgba(255, 217, 160, 0.5) 0deg 1.2deg, transparent 1.2deg 6deg);
+    -webkit-mask-image: radial-gradient(closest-side, transparent 78%, black 79%, black 88%, transparent 89%);
+    mask-image: radial-gradient(closest-side, transparent 78%, black 79%, black 88%, transparent 89%);
+    pointer-events: none;
+  }
+  /* Engraved dashed inner ring: makes the medallion read as a struck seal. */
+  .plate-seal::after {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 217, 160, 0.45);
+    pointer-events: none;
   }
   .plate-mark {
-    width: 62%;
-    height: 62%;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 94%, #ffd9a0);
-    filter: drop-shadow(0 0 calc(4px + var(--heat) * 16px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
+    /* Smaller + finer stroke: at 62%/1.9 the flame motif filled the medallion
+       and its inner curl read as a letterform, not a flame. */
+    width: 50%;
+    height: 58%;
+    color: #ffe9c4;
+    filter: drop-shadow(0 0 calc(2px + var(--heat) * 6px) color-mix(in srgb, var(--tint, var(--ember)) calc(50% + var(--heat) * 42%), transparent));
   }
   .plate-name {
     font-family: var(--font-display);
     font-style: italic;
     font-variation-settings: 'SOFT' 55, 'opsz' 72;
-    font-size: clamp(15px, 4.6vmin, 24px);
+    font-size: clamp(24px, 7vmin, 36px);
+    font-weight: 700;
     letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 86%, #ffd9a0);
+    color: color-mix(in srgb, var(--tint, var(--ember-soft)) 34%, #2e1608);
+    text-shadow: 0 1px 0 rgba(255,248,234,.65);
     padding-left: 0.3em;
   }
   .plate-foot {
+    margin-top: clamp(8px, 2.4vmin, 18px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -132,17 +188,24 @@
     width: 100%;
   }
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
-  .plate-pips { display: flex; gap: clamp(4px, 1.1vmin, 7px); }
+  .plate-pips { display: flex; gap: clamp(6px, 1.6vmin, 10px); padding: 9px 16px; border-radius: 999px;
+    background: color-mix(in srgb, var(--tint, var(--ember)) 16%, rgba(18,8,20,.62));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 45%, rgba(255,217,160,.28)), 0 4px 14px -6px rgba(0,0,0,.6); }
   .pip {
-    width: calc(6px + var(--heat) * 3px);
-    height: calc(6px + var(--heat) * 3px);
+    width: calc(10px + var(--heat) * 3px);
+    height: calc(10px + var(--heat) * 3px);
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.16);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    /* Bone paper: unlit pips must read as etched rings, not white-on-cream. */
+    background: rgba(90, 50, 30, 0.20);
+    box-shadow: inset 0 0 0 1.5px rgba(70, 38, 22, 0.62);
+  }
+  .deck-plate.dark .pip {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
   }
   .pip.on {
-    background: color-mix(in srgb, var(--tint, var(--ember)) 96%, #ffd9a0);
-    box-shadow: 0 0 calc(4px + var(--heat) * 10px) color-mix(in srgb, var(--tint, var(--ember)) calc(48% + var(--heat) * 44%), transparent);
+    background: color-mix(in srgb, var(--tint, var(--ember)) 62%, #7a2d12);
+    box-shadow: 0 0 0 1.5px rgba(255,233,196,.85), 0 0 calc(6px + var(--heat) * 12px) color-mix(in srgb, var(--tint, var(--ember)) calc(55% + var(--heat) * 40%), transparent);
   }
   .pip.on { animation: pip-draw 560ms ease-out both; animation-delay: calc(var(--i) * 38ms); }
   @keyframes pip-draw { from { opacity: 0.12; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
@@ -153,13 +216,70 @@
       color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent), transparent);
   }
 
-  .deck-plate.compact .plate-panel { bottom: 46%; padding: 8px 10px; gap: 4px; }
-  .deck-plate.compact .plate-seal { width: 40px; height: 40px; }
-  .deck-plate.compact .plate-name { font-size: 11px; letter-spacing: 0.26em; }
+  .deck-plate.compact .plate-panel { padding: 42px 10px 8px; gap: 16px; }
+  .deck-plate.compact .plate-seal { width: 132px; height: 132px; }
+  .deck-plate.compact .plate-name { font-size: 23px; letter-spacing: 0.24em; }
   .deck-plate.compact .plate-foot { gap: 4px; }
-  .deck-plate.compact .pip { width: 4px; height: 4px; }
+  .deck-plate.compact .pip { width: 10px; height: 10px; }
 
+
+  /* Living plate (2026-12-30): no-art cards get staged art's treatment —
+     engraving counter-moves, seal drifts/tilts toward pointer, name/pips
+     at shallower depths, seal glow + engraving breathe on heat tempo,
+     reactive light + rising motes. Vars lerped by CardArt; idle = centre. */
+  .heat-engraving { translate: calc(var(--px,0)*-8px) calc(var(--py,0)*-6px);
+    animation: plate-breathe calc(9s - var(--heat)*4s) ease-in-out infinite alternate; }
+  @keyframes plate-breathe { to { opacity: calc(.52 + var(--heat)*.24); } }
+  .plate-seal { translate: calc(var(--px,0)*6px) calc(var(--py,0)*5px);
+    transform: rotateX(calc(var(--py,0)*-6deg)) rotateY(calc(var(--px,0)*8deg));
+    animation: seal-breathe calc(9s - var(--heat)*4s) ease-in-out infinite alternate; }
+  @keyframes seal-breathe { to { scale: 1.025;
+    box-shadow: 0 14px 30px -10px rgba(29,15,28,.55),
+      0 0 calc(22px + var(--heat)*44px) color-mix(in srgb, var(--tint,var(--ember)) calc(50% + var(--heat)*42%), transparent),
+      inset 0 0 0 5px rgba(255,233,196,.16),
+      inset 0 0 0 6px color-mix(in srgb, var(--tint,var(--ember)) 45%, #b8862f); } }
+  .plate-mark { translate: calc(var(--px,0)*-3px) calc(var(--py,0)*-2px); }
+  .plate-name { translate: calc(var(--px,0)*3px) calc(var(--py,0)*2px); }
+  .plate-foot { translate: calc(var(--px,0)*4px) calc(var(--py,0)*3px); }
+  .plate-light { position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(46% 38% at var(--lx,50%) var(--ly,42%),
+      rgba(255,214,160,calc(.30 + var(--heat)*.32)), transparent 70%);
+    mix-blend-mode: soft-light; }
+  .plate-motes { position:absolute; inset:0; pointer-events:none;
+    background-image:
+      radial-gradient(1.6px 1.6px at 18% 62%, rgba(255,190,120,.9), transparent 70%),
+      radial-gradient(1.2px 1.2px at 64% 72%, rgba(255,170,100,.8), transparent 70%),
+      radial-gradient(1.4px 1.4px at 82% 54%, rgba(255,205,140,.85), transparent 70%),
+      radial-gradient(1px 1px at 38% 76%, rgba(255,180,110,.7), transparent 70%),
+      radial-gradient(1.3px 1.3px at 50% 58%, rgba(255,195,130,.8), transparent 70%);
+    background-size:100% 190%; opacity:calc(.22 + var(--heat)*.68);
+    animation: plate-motes calc(11s - var(--heat)*5s) linear infinite; }
+  @keyframes plate-motes { to { background-position:6px -190%,-4px -190%,3px -190%,-6px -190%,5px -190%; } }
   @media (prefers-reduced-motion: reduce) {
-    .pip.on { animation: none; }
+    .heat-engraving,.plate-seal,.plate-motes { animation:none !important; }
+    .heat-engraving,.plate-seal,.plate-mark,.plate-name,.plate-foot { translate:none; }
+    .plate-seal { transform:none; } .plate-light { display:none; }
   }
-</style>
+
+  /* Band variant (Browse art slot, grade 2026-12-31): same medallion plate
+     composed into a fixed-height band instead of the full card face — seal,
+     name and pips all inside the band, nothing stranded behind a sheet. */
+  .deck-plate.band .plate-panel { height: 100%; padding: 14px 12px 12px; gap: 8px; justify-content: center; }
+  .deck-plate.band .plate-seal { width: 108px; height: 108px; }
+  /* Browse's card header already names the deck above the band; repeating it
+     inside the plate read as a duplicate label in the grade-fix shot. */
+  .deck-plate.band .plate-name { display: none; }
+  .deck-plate.band .plate-foot { margin-top: 2px; gap: 6px; }
+  .deck-plate.band .plate-pips { padding: 6px 12px; }
+  .deck-plate.band .pip { width: 8px; height: 8px; }
+
+  /* Landscape: sheet moves to the right half, plate owns the full left height —
+     the 54% portrait confinement would squash the composition there. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .plate-panel, .deck-plate.compact .plate-panel { height: 100%; padding-top: 12px; }
+    .plate-seal, .deck-plate.compact .plate-seal { width: 96px; height: 96px; }
+    .plate-name, .deck-plate.compact .plate-name { font-size: 19px; }
+  }
+
+.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.3);mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4;text-shadow:0 2px 14px rgba(0,0,0,.6)}.deck-plate.dark .pip.on{background:color-mix(in srgb,var(--tint,var(--ember)) 88%,#ffd9a0)}</style>
+

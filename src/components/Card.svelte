@@ -5,9 +5,18 @@
   import { haptics } from '../lib/haptics';
   import { DECK_META } from '../lib/game.svelte';
   import { computeFitScale, fitFloorForHeight } from '../lib/card-fit';
+  import { softenTimebox } from '../lib/card-timebox';
+  import { dragTransform, flyTransform, rubberBand, smoothToward, springStep, springSettled, clamp } from '../lib/card-juice';
+  import { onDestroy, untrack } from 'svelte';
+  import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
   // Card-face v4 (Fred GO 2026-12-26): hybrid material is a pure function of (deck, level) —
   // never text or seed, preserving Tier-1 seed indistinguishability.
+  // Grade 2026-12-31: bone decks' --paper was cream (hsl 94%), but the art-less
+  // DeckPlate covers the whole card dark — so the SAME deck flipped cream/dark
+  // between deals depending only on staged-art availability. All three stocks
+  // are now dark warm (bone = warm brown, heat-deepened); deck identity rides
+  // --tint, never a pale frame.
   const BONE_DECKS = new Set(['spark', 'closer', 'slowburn']);
   const INK_DECKS = new Set(['extreme', 'mindfuck']);
 
@@ -51,8 +60,11 @@
     onprogress?: (p: number) => void;
   } = $props();
 
-  const isSoft = $derived(soft === true);
-  const raw = $derived(isSoft && card.soften ? { ...card, text: card.soften, speak: undefined, timebox: undefined } : card);
+  const isSoft = $derived(soft === true && !!card.soften);
+  // fix300 #68: the soft take keeps a timer — the soften's own stated
+  // duration when it states one, otherwise the card's timebox. Clearing it
+  // made 151 duration-stating softens render timerless.
+  const raw = $derived(isSoft && card.soften ? { ...card, text: card.soften, speak: undefined, timebox: softenTimebox(card) } : card);
 
 
   /**
@@ -74,6 +86,17 @@
     if (!el) return;
     let dead = false;
     const over = (node: Element | null) => (node ? node.scrollHeight - node.clientHeight : 0);
+    // A speak panel that has reached its own max-height cap is designed to scroll ("Cap tighter
+    // and let it scroll; the fade applies when more content remains" — CardText.css). Shrinking
+    // the prompt cannot un-clip a capped panel, and counting that overflow dragged --fit to the
+    // 0.54 floor on short portrait (S23 Chrome 360x691: prompt measured 10.8px although the
+    // prompt alone fits at 1.0). Only uncapped speak overflow should shrink the prompt.
+    const speakOverflow = (node: Element | null) => {
+      const gap = over(node);
+      if (gap <= 0 || !node) return Math.max(0, gap);
+      const cap = parseFloat(getComputedStyle(node).maxHeight);
+      return Number.isFinite(cap) && node.getBoundingClientRect().height >= cap - 1.5 ? 0 : gap;
+    };
     const run = () => {
       if (dead || !cardEl) return;
       // Decision logic lives in lib/card-fit (unit-tested); this component
@@ -82,22 +105,57 @@
         cardEl!.style.setProperty('--fit', String(scale));
         return {
           textOver: over(cardEl!.querySelector('.textscroll')),
-          speakOver: over(cardEl!.querySelector('.speak')),
+          speakOver: speakOverflow(cardEl!.querySelector('.speak')),
+          sheetOver: over(cardEl!.querySelector('.sheet')),
         };
       }, fitFloorForHeight(innerHeight, !!cardEl!.querySelector('[data-testid="card-art-treatment"]')));
+      const prevFit = cardEl.style.getPropertyValue('--fit');
       cardEl.style.setProperty('--fit', String(k));
-      // The fit change resizes the prompt/speak panels without a window resize:
-      // tell CardText to re-evaluate its overflow fades against the final --fit.
-      cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
+      // Only wake CardText when the fit actually changed (flicker churn).
+      if (prevFit !== String(k)) cardEl.dispatchEvent(new CustomEvent('ember:card-fit'));
     };
     run();
-    // fonts land after first paint; re-run so the fit reflects the real metrics
-    document.fonts?.ready.then(() => { if (!dead) run(); });
+    // Deal-in reveal (CardText): .text / .speak animate translateY(8px) for ~380ms. scrollHeight
+    // counts a transformed child's overflow, so every in-window measure saw a phantom 8px and
+    // over-shrank (measured 2026-12-31: timed+speak cards kept --fit 0.68-0.92 where 1.0 fits;
+    // the phantom was constant 8px across every scale). Re-measure when the reveal finishes
+    // (animationend bubbles from .text/.speak; infinite loops never fire it).
+    const onRevealEnd = () => { if (!dead) run(); };
+    el.addEventListener('animationend', onRevealEnd);
+    // Fonts land after first paint; re-run so the fit reflects the real metrics. The old
+    // `status !== 'loaded'` guard missed the face THIS card first requests (the status was
+    // already 'loaded' before the display face was asked for, so the promise was never
+    // attached and the card kept a fallback-font fit: measured 0.72-0.92 where 1.0 fits).
+    // Always attach ready (resolves at once when idle) AND re-run on each loadingdone.
+    const onFonts = () => { if (!dead) run(); };
+    document.fonts?.ready.then(onFonts);
+    document.fonts?.addEventListener?.('loadingdone', onFonts);
+    // Art arriving swaps plate->art geometry without resizing the card:
+    // refit against the staged-art floor instead of staying art-less-fit.
+    const onArt = () => run();
+    window.addEventListener('ember:art-ready', onArt);
     // S24 device capture 2026-12-22: rotation changes the card zone and the fit floor, but the
     // effect's dependencies (card copy) do not change - re-fit on resize so the card uses the
     // landscape type sizes instead of keeping its portrait --fit.
     window.addEventListener('resize', run);
-    return () => { dead = true; window.removeEventListener('resize', run); };
+    // Chrome appearing/disappearing (undo bar, coach) resizes the card zone
+    // without a window resize — refit so prompt text never clips mid-line.
+    let lastW = 0, lastH = 0;
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (!r) return;
+      // RO fires once on observe and on sub-pixel churn; only real resizes refit.
+      if (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1) return;
+      lastW = r.width; lastH = r.height;
+      run();
+    });
+    ro.observe(el);
+    // NOTE (2026-12-31): do NOT observe the sheet here. run() sets --fit, which resizes the
+    // sheet, so a sheet ResizeObserver that calls run() synchronously inside its own callback
+    // fires "ResizeObserver loop completed with undelivered notifications" — the S23 app's
+    // global error handler caught that as a fatal crash on the first card ("Something broke
+    // mid-night"). The reveal animationend + fonts re-runs above cover the late-settle case.
+    return () => { dead = true; window.removeEventListener('resize', run); window.removeEventListener('ember:art-ready', onArt); el.removeEventListener('animationend', onRevealEnd); document.fonts?.removeEventListener?.('loadingdone', onFonts); ro.disconnect(); };
   });
 
   const sizeClass = $derived.by(() => {
@@ -123,39 +181,118 @@
   const typeIcon = $derived(shown.type as 'truth' | 'dare' | 'challenge' | 'ice' | 'topic');
   const typeName = $derived(shown.type.toUpperCase());
 
-  // ---- swipe physics ----
+  // ---- swipe physics + juice (bend / tilt / spring / overshoot) ----
+  // Math lives in lib/card-juice (unit-tested); this component owns events + rAF.
+  // The card pivots under the finger, its leading edge curls (perspective bend),
+  // it squashes under tension, and a sub-threshold release springs home with a
+  // real overshoot wobble. All transform-only on its own compositor layer, and
+  // every angle is capped — uncapped rotation re-rasterised the prompt under a
+  // finger (the old "text glitch").
+  const reducedMotion = () =>
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let dragging = $state(false);
+  // dx/dy are the RENDERED pose; tx/ty are the pointer target. The rAF loop
+  // low-passes rendered toward target (smoothToward) so irregular pointer
+  // timing can't jitter the bend, and the body trails the finger like paper.
   let dx = $state(0);
+  let dy = $state(0);
+  let tx = 0;
+  let ty = 0;
+  let poseRaf = 0;
   let fly = $state<'none' | 'right' | 'left'>('none');
+  let settling = $state(false);
+  let grabX = $state(0);
+  let grabY = $state(0);
+  let vxSmooth = $state(0); // px/ms, decayed + smoothed in move()
   const THRESHOLD = 96;
-  const flyStyle = $derived.by(() => {
-    if (fly === 'right') return 'transform: translateX(130%) rotate(14deg); opacity: 0;';
-    if (fly === 'left') return 'transform: translateX(-130%) rotate(-14deg); opacity: 0;';
-    return '';
-  });
-  // Capped rotation + 3d transform: rotating text at dx/20deg re-rasterised the
-  // prompt every pointermove (the "text glitch" under a finger). A capped angle on
-  // its own compositor layer stays smooth.
-  const rot = $derived(Math.max(-9, Math.min(9, dx / 30)));
+  // Exit pose shares dragTransform's function list/pivot/bend vars, so the
+  // transition interpolates from the exact held pose (no origin snap).
+  const flyStyle = $derived(fly === 'none' ? '' : flyTransform(fly, grabX, grabY));
   const dragStyle = $derived(
-    dragging
-      ? `transform: translate3d(${dx}px, 0, 0) rotate(${rot}deg); transition: none; will-change: transform;`
+    dragging || settling
+      ? `${dragTransform({ dx, dy, vx: vxSmooth, grabX, grabY }).css} transition: none; will-change: transform;`
       : '',
   );
-  // Spring-back when a drag is released under threshold (was an instant snap).
-  let settling = $state(false);
-  const settleStyle = $derived(settling ? 'transition: transform 260ms cubic-bezier(.2,.9,.25,1.15);' : '');
+  const settleStyle = '';
   const hint = $derived.by(() => {
-    if (!dragging || Math.abs(dx) < 36) return '';
-    return dx > 0 ? 'next' : 'skip';
+    if (!dragging || Math.abs(tx) < 36) return '';
+    return tx > 0 ? 'next' : 'skip';
   });
 
   let startX = 0;
   let startY = 0;
   let lastX = 0;
   let lastT = 0;
-  let vx = 0;
   let crossed = false;
+  let springRaf = 0;
+
+  function cancelSpring() {
+    if (springRaf) cancelAnimationFrame(springRaf);
+    springRaf = 0;
+    settling = false;
+  }
+  let flyTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => { cancelSpring(); cancelPose(); if (flyTimer) clearTimeout(flyTimer); });
+
+  function cancelPose() {
+    if (poseRaf) cancelAnimationFrame(poseRaf);
+    poseRaf = 0;
+  }
+  // Rendered-pose follower: runs only while dragging. Velocity lean decays
+  // here too, so holding still mid-bend relaxes the curl instead of freezing
+  // yesterday's velocity into the pose until the next pointermove.
+  function startPose() {
+    cancelPose();
+    if (reducedMotion()) { dx = tx; dy = ty; return; }
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      dx = smoothToward(dx, tx, dt);
+      dy = smoothToward(dy, ty, dt);
+      if (now - lastT > 60) vxSmooth *= Math.exp(-dt / 0.09);
+      if (!dragging) { poseRaf = 0; return; }
+      poseRaf = requestAnimationFrame(step);
+    };
+    poseRaf = requestAnimationFrame(step);
+  }
+
+  // Sub-threshold release: underdamped spring home. It crosses rest, overshoots
+  // to the other side and wobbles in — release velocity feeds the overshoot, so
+  // a flick back toward centre bounces harder than a dead drop. Reduced motion
+  // (and the global transition kill) gets an instant, still return.
+  function startSpring() {
+    cancelPose();
+    if (reducedMotion() || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) {
+      dx = 0; dy = 0; tx = 0; ty = 0; settling = false; onprogress?.(0);
+      return;
+    }
+    settling = true;
+    let sx = { x: dx, v: clamp(vxSmooth, -1.6, 1.6) * 1000 };
+    let sy = { x: dy, v: 0 };
+    let last = performance.now();
+    const step = (now: number) => {
+      // Substep so low-fps frames advance real time instead of slow-motion.
+      let dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      while (dt > 0) { const h = Math.min(dt, 1 / 60); sx = springStep(sx, h); sy = springStep(sy, h); dt -= h; }
+      dx = sx.x;
+      dy = sy.x;
+      tx = sx.x; ty = sy.x;
+      // Bend follows the spring's live velocity — v1 kept the release
+      // vxSmooth frozen through the whole wobble, so the curl leaned the
+      // wrong way on the overshoot half of the swing.
+      vxSmooth = clamp(sx.v / 1000, -2.5, 2.5);
+      onprogress?.(clamp(dx / (innerWidth * 0.6), -1, 1));
+      if (springSettled(sx) && springSettled(sy)) {
+        dx = 0; dy = 0; tx = 0; ty = 0; vxSmooth = 0; settling = false; springRaf = 0; onprogress?.(0);
+        return;
+      }
+      springRaf = requestAnimationFrame(step);
+    };
+    springRaf = requestAnimationFrame(step);
+  }
+
   let activePointer: number | null = null;
   let startT = 0;
 
@@ -169,69 +306,94 @@
     // mid-swipe used to hijack the coordinates.
     if (activePointer !== null) return;
     activePointer = e.pointerId;
+    cancelSpring();
     dragging = true;
-    settling = false;
-    crossed = false;
-    startX = e.clientX;
-    startY = e.clientY;
+    crossed = Math.abs(tx) >= THRESHOLD;
+    // Anchor the gesture to the CURRENT rendered pose: grabbing mid-spring
+    // (or mid-deal, whose animation .dragging now cancels) continues from
+    // where the card is instead of snapping it to rest under the finger.
+    startX = e.clientX - tx;
+    startY = e.clientY - (ty / 0.32);
     lastX = e.clientX;
     lastT = 0;
     startT = performance.now();
-    vx = 0;
-    dx = 0;
+    vxSmooth = 0;
+    startPose();
+    // Pivot under the finger: where the card was grabbed decides its torque.
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    grabX = rect.width ? clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1) : 0;
+    grabY = rect.height ? clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1) : 0;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
     if (!dragging || e.pointerId !== activePointer) return;
-    const raw = e.clientX - startX;
-    const ny = e.clientY - startY;
-    // vertical intent → hand the gesture back to native scrolling
-    if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14) {
+    // Latest coalesced sample: bursts of queued moves otherwise replay
+    // stale positions and the bend stutters behind the finger.
+    const samples = e.getCoalescedEvents?.() ?? [];
+    const pt = samples.length ? samples[samples.length - 1] : e;
+    const raw = pt.clientX - startX;
+    const ny = pt.clientY - startY;
+    // vertical intent → hand the gesture back to native scrolling; the card
+    // springs home instead of teleporting to rest (v1 zeroed dx/dy here).
+    if (Math.abs(ny) > Math.abs(raw) && Math.abs(ny) > 14 && Math.abs(tx) < THRESHOLD) {
       dragging = false;
-      dx = 0;
-      activePointer = null;
-      return;
+      startSpring();
+      return; // keep activePointer until up/cancel: no second-finger hijack
     }
     // Rubber-band past 60% of the viewport: the drag resists instead of following
     // 1:1, so the fling reads as released tension rather than a slide.
     const limit = innerWidth * 0.6;
-    const nx = Math.abs(raw) <= limit ? raw : Math.sign(raw) * (limit + (Math.abs(raw) - limit) * 0.35);
+    const nx = rubberBand(raw, limit);
     const now = performance.now();
-    if (lastT) vx = (e.clientX - lastX) / Math.max(1, now - lastT);
-    lastX = e.clientX;
+    if (lastT) {
+      // Decay-then-blend: a held-still finger must not keep yesterday's lean.
+      const inst = (pt.clientX - lastX) / Math.max(1, now - lastT);
+      vxSmooth = clamp(vxSmooth * Math.exp(-(now - lastT) / 90) * 0.65 + inst * 0.35, -2.5, 2.5);
+    }
+    lastX = pt.clientX;
     lastT = now;
-    dx = nx;
+    tx = nx;
+    // The card follows the finger vertically too, damped and capped, so a
+    // diagonal pull arcs instead of railing along one axis.
+    ty = clamp(ny * 0.32, -30, 30);
+    if (reducedMotion()) { dx = tx; dy = ty; }
     onprogress?.(Math.max(-1, Math.min(1, nx / (innerWidth * 0.6))));
     // one light tick when the swipe becomes a real decision
     if (!crossed && Math.abs(nx) >= THRESHOLD) { crossed = true; haptics.tap(); }
   }
   function up(e?: PointerEvent) {
-    if (!dragging) return;
+    if (!dragging) { if (!e || e.pointerId === activePointer) activePointer = null; return; }
     if (e && e.pointerId !== activePointer) return;
     dragging = false;
     activePointer = null;
     // Average velocity over the drag, not the last event pair: a single
     // jittery pointer event could spike vx and fling a card that was being
     // dragged slowly (measured: the same gesture flung on some runs only).
-    const avgV = dx / Math.max(1, performance.now() - startT);
-    const fling = Math.abs(avgV) > 0.5 && Math.abs(dx) > 40;
-    if (dx > THRESHOLD || (fling && avgV > 0)) flyCard('right');
-    else if (dx < -THRESHOLD || (fling && avgV < 0)) flyCard('left');
-    else { settling = true; dx = 0; setTimeout(() => (settling = false), 280); }
-    vx = 0;
-    onprogress?.(0);
+    const avgV = tx / Math.max(1, performance.now() - startT);
+    const fling = Math.abs(avgV) > 0.5 && Math.abs(tx) > 40;
+    if (performance.now() - lastT > 80) vxSmooth = 0; // held still, then let go
+    if (tx > THRESHOLD || (fling && avgV > 0)) flyCard('right');
+    else if (tx < -THRESHOLD || (fling && avgV < 0)) flyCard('left');
+    else startSpring(); // overshoot wobble home (instant under reduced motion)
+    if (fly !== 'none') onprogress?.(0);
   }
   function flyCard(dir: 'right' | 'left') {
+    cancelSpring();
+    cancelPose();
     fly = dir;
+    whooshSound(dir, Math.abs(vxSmooth) || 0.6);
     // No haptic here (B4/haptics census 2026-12-15): App's next()/skip() already
     // buzzes once via haptic() on the onSwipe dispatch, with the mute guard.
     // Firing here too double-buzzed every swipe (12/8ms + 10/14ms) and bypassed mute.
-    // 230ms, not 190: the .flying fly-out transition runs 220ms; resetting at 190ms
-    // yanked the card back mid-fly-out (visible snap/flicker). Let it finish first.
-    setTimeout(() => {
+    const flyCardId = shown.id;
+    flyTimer = setTimeout(() => {
       fly = 'none';
-      if (!landing) onSwipe?.(dir === 'right' ? 'next' : 'skip');
-    }, 230);
+      // If dock/keyboard already advanced during the flight, this swipe's
+      // card is gone — firing now would skip the fresh card unseen.
+      if (!landing && shown.id === flyCardId) onSwipe?.(dir === 'right' ? 'next' : 'skip');
+      // 290ms, not 190: `.card.flying` runs a 270ms transform transition; resetting
+      // at 190ms yanked the card back mid-fly-out (snap/flicker; ported b184cca).
+    }, reducedMotion() ? 60 : 290);
   }
 
   // ---- timer ----
@@ -247,104 +409,142 @@
   let running = $state(false);
   let interval: ReturnType<typeof setInterval> | undefined;
 
-  import { chime, tick as tickSound, deal as dealSound, bomb as bombSound } from '../lib/audio.svelte';
+  import { chime, tick as tickSound, dealOnce, whoosh as whooshSound, heartbeat as heartbeatSound } from '../lib/audio.svelte';
   let lastTick = $state(-1);
   let lastTimebox: number | undefined;
+  let timerDeadline = 0;
+  let timerLeftMs: number | null = null;
+  let lastCardId: string | undefined;
 
   $effect(() => {
     const nextTotal = shown.timebox ?? 0;
-    const isPaused = paused;
-    if (lastTimebox === undefined) {
+    const cardId = shown.id;
+    const isPaused = paused || stagePeek.artStageOpen;
+    // Flicker/churn fix: remaining/remainingSeconds/total are read+written
+    // below; tracked, every 1s tick tore down and recreated the interval
+    // and re-ran reseeding. Only card/timebox/pause should re-run this.
+    return untrack(() => {
+    if (lastTimebox === undefined) { lastCardId = cardId;
       lastTimebox = nextTotal;
       total = nextTotal;
-    } else if (nextTotal !== lastTimebox) {
-      remaining = nextTotal;
+    } else if (nextTotal !== lastTimebox || cardId !== lastCardId) {
+      const sameCard = cardId === lastCardId;
+      lastCardId = cardId;
+      timerDeadline = 0; timerLeftMs = null;
+      // fix200 #62: a soft toggle on the SAME card changes timebox
+      // (soft hides it) — preserve the countdown instead of resetting it
+      // to full on "Back up" (or zeroing it on Soften). A genuinely new
+      // card seeds from the night's persisted remaining or its timebox.
+      remaining = sameCard && nextTotal === 0
+        ? remaining
+        : remainingSeconds !== undefined
+          ? Math.min(remainingSeconds, nextTotal)
+          : nextTotal;
       lastTick = -1;
       lastTimebox = nextTotal;
       total = nextTotal;
     }
-    running = total > 0 && !isPaused;
+    running = total > 0 && !isPaused && remaining > 0;
     if (interval) clearInterval(interval);
-    if (total > 0 && !isPaused) {
+    if (isPaused && timerDeadline) { timerLeftMs = Math.max(0, timerDeadline - Date.now()); timerDeadline = 0; }
+    if (total > 0 && !isPaused && remaining > 0) {
+      // Wall-clock deadline kept OUTSIDE the effect's reactive reads: this
+      // effect re-runs on every `remaining` tick, and recomputing
+      // Date.now()+remaining*1000 each run granted up to +250ms per second
+      // (pause-spam could freeze the countdown entirely). The deadline is
+      // set once per card/resume from the exact ms left, never re-granted.
+      if (!timerDeadline) timerDeadline = Date.now() + (timerLeftMs ?? remaining * 1000);
+      timerLeftMs = null;
+      const deadline = timerDeadline;
       interval = setInterval(() => {
-        if (running && remaining > 0) {
-          remaining -= 1;
+        if (!running) return;
+        const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (next !== remaining) {
+          remaining = next;
           onRemaining?.(remaining);
+          if (remaining <= 10 && remaining > 0 && lastTick !== remaining) {
+            lastTick = remaining;
+            tickSound();
+            if (remaining <= 3) heartbeatSound(0.45 + (3 - remaining) * 0.2);
+          }
+          if (remaining === 0) {
+            running = false;
+            chime();
+          }
         }
-        if (remaining <= 10 && remaining > 0 && running && lastTick !== remaining) {
-          lastTick = remaining;
-          tickSound();
-        }
-        if (remaining === 0 && running) {
-          running = false;
-          chime();
-        }
-      }, 1000);
+      }, 250);
     }
     return () => { if (interval) clearInterval(interval); };
+    });
   });
 
-  // deal + bomb sounds fire once per freshly drawn card
-  let soundedFor = $state('');
-  $effect(() => {
-    const id = shown.id + (isSoft ? ':soft' : '');
-    if (soundedFor === id) return;
-    soundedFor = id;
-    haptics.deal();
-    if (shown.bomb && !isSoft) bombSound();
-    else dealSound();
-  });
-
-  // haptics: double 10ms pulse when a fresh spice bomb is dealt
-  let bombPulsed = $state(false);
+  // Deal + bomb sound/haptics fire once per freshly drawn card. The guard
+  // is module-level (audio.dealOnce), not component-local: remounting the
+  // same card (back from a game, gate prompt, pause) used to re-deal
+  // audibly, and toggling soften re-sounded via the ':soft' key suffix.
   $effect(() => {
     const isBomb = shown.bomb && !isSoft;
-    if (isBomb && !bombPulsed) { haptics.bomb(); bombPulsed = true; }
-    if (!isBomb) bombPulsed = false;
+    if (!dealOnce(shown.id, isBomb)) return;
+    haptics.deal();
+    if (isBomb) haptics.bomb();
   });
 
-  const ringStyle = $derived(
-    total > 0
-      ? /* device-walk 2026-12-25: the fill used currentColor, and the timer's TEXT color is a
-           desaturated ember-soft/ink-dim mix = a pale tan slab that read as a frozen loading bar.
-           Fill is now ember; the digits keep their scrim + color for legibility on any art. */
-          `background: linear-gradient(to right, var(--ember) ${(remaining / Math.max(total, 1)) * 100}%, rgba(255,255,255,0.07) ${(remaining / Math.max(total, 1)) * 100}%);`
-      : '',
-  );
+  // Card 10/10 pass: the timer is ONE form everywhere — the top row of the sheet: a hairline
+  // progress rule with the countdown right-aligned above it. The old inline "always a pill"
+  // style (true ? ... : ringStyle) floated a dark capsule over the art frame/card corner, and
+  // the staged-art CSS override was dead against it. `--p` feeds the ::after progress rule.
+  const timerPct = $derived(total > 0 ? `${Math.min(100, Math.max(0, (remaining / Math.max(total, 1)) * 100)).toFixed(1)}%` : '100%');
   /**
-   * Text-heavy cards (sm/xs) get a compact timer. The ring is 112px of decoration on a 618px card;
-   * taking it back is what lets a long prompt FIT instead of scrolling behind a dimming fade. The
-   * number is the information, the ring is not - so an inline style is used here because ringStyle
-   * above is inline and would otherwise win over a class.
+   * Text-heavy cards keep the `texty` class (fit/height budget pins read it); the compact timer
+   * form is now the same sheet row for every card, so no separate pill style is needed.
    */
   const texty = $derived(sizeClass === 'sm' || sizeClass === 'xs' || (shown.speak && (shown.timebox ?? 0) > 0));
-  const timerStyle = $derived(
-    texty
-      ? 'background: rgba(255,179,92,0.10); border: 1px solid rgba(255,179,92,0.28); padding: 5px 14px; width: auto; height: auto; aspect-ratio: auto; border-radius: 999px;'
-      : ringStyle,
-  );
+
+  // Play-only countdown row handed to CardFace, which renders it as the sheet's top line.
+  const timerBar = $derived.by(() => {
+    if (total <= 0) return null;
+    const left = remaining;
+    const label = left === 0 ? 'time up' : `${left} seconds left`;
+    const mm = Math.floor(left / 60);
+    const ss = String(left % 60).padStart(2, '0');
+    return { left, label, mm, ss };
+  });
 </script>
+
+{#snippet timerRow()}
+  {#if timerBar}
+    <div class="timer" role="timer" aria-label={timerBar.label} class:done={remaining === 0} class:urgent={remaining <= 10 && remaining > 0} style="--p:{timerPct}">
+      <div class="timer-inner">
+        {#if remaining === 0}
+          <span>take your time anyway</span>
+        {:else}
+          <span class="timer-lbl">time left</span>{timerBar.mm}:{timerBar.ss}
+        {/if}
+      </div>
+    </div>
+  {/if}
+{/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={cardEl}
-  class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''} {BONE_DECKS.has(shown.deck) ? 'bone' : INK_DECKS.has(shown.deck) ? 'ink' : 'velvet'}"
+  class="card deal {playerColor} {isSoft ? 'soft' : ''} {shown.bomb ? 'bomb' : ''} {heatBand(shown.level)} {texty ? 'texty' : ''} {fly !== 'none' ? 'flying' : ''} {command ? 'command' : ''} {BONE_DECKS.has(shown.deck) ? 'bone' : INK_DECKS.has(shown.deck) ? 'ink' : 'velvet'} {dragging ? 'dragging' : ''} {settling ? 'settling' : ''}"
   data-level={shown.level}
   data-deck={shown.deck}
   data-type={shown.type}
-  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(30 42% ${(94 - (shown.level ?? 1) * 0.8).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#130d1a' : '#221629'}"
+  style="{dragStyle} {flyStyle} {settleStyle} --tint:var(--deck-{shown.deck}, var(--ember));--heat-a:{(8 + 18 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--heat-b:{(6 + 16 * ((shown.level ?? 1) / 10)).toFixed(1)}%;--paper:{BONE_DECKS.has(shown.deck) ? `hsl(22 36% ${(15 - (shown.level ?? 1) * 0.4).toFixed(1)}%)` : INK_DECKS.has(shown.deck) ? '#170e14' : '#20131b'}"
   data-testid="card"
   role="group"
   aria-label={`${isSoft ? 'Softer take' : typeName} card, heat level ${shown.level} of 10`}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={up}
-  onpointercancel={up}
+  onpointercancel={(e) => { if (e.pointerId === activePointer) { const wasDragging = dragging; dragging=false; activePointer=null; if (wasDragging) startSpring(); } }}
 >
 
 
   {#if hint}
-    <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(dx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
+    <div class="swipe-hint {hint}" aria-hidden="true" style="--p:{Math.min(1, Math.abs(tx) / THRESHOLD).toFixed(2)}">{hint === 'next' ? 'NEXT' : 'SKIP'}</div>
   {/if}
 
   <CardFace
@@ -356,22 +556,16 @@
     {hideBadge}
     {landing}
     {award}
+    timer={timerRow}
   />
 
-  {#if safeword && shown.level >= 7 && !isSoft}
-    <div class="safeword">safe word <strong>{safeword}</strong> — say it anytime, no questions</div>
-  {/if}
+  <!-- Bend light: specular crease + leading highlight / trailing shade,
+       driven by --flex vars from lib/card-juice. This shading is what sells
+       paper flex over a rigid tilt; transform-only, no layout, AT-hidden. -->
+  <div class="bend-light" aria-hidden="true"></div>
 
-  {#if total > 0}
-    <div class="timer" class:done={remaining === 0} class:urgent={remaining <= 10 && remaining > 0} style={timerStyle}>
-      <div class="timer-inner">
-        {#if remaining === 0}
-          <span>take your time anyway</span>
-        {:else}
-          <span class="timer-lbl">time left</span>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
-        {/if}
-      </div>
-    </div>
+  {#if safeword && shown.level >= 7}
+    <div class="safeword">safe word <strong>{safeword}</strong></div>
   {/if}
 
 </div>
@@ -395,7 +589,7 @@
     user-select: none;
     -webkit-user-select: none;
     padding: clamp(22px, 4vmin, 44px) clamp(20px, 3.6vmin, 40px);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-surface);
     display: flex;
     flex-direction: column;
     gap: clamp(14px, 2.4vmin, 26px);
@@ -417,13 +611,32 @@
     scrollbar-width: thin;
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
-  .card.flying { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
+  .card.flying { transition: transform 0.27s cubic-bezier(0.32, 0.02, 0.64, 0.28), opacity 0.24s ease-in; animation: none; }
+  /* Deal-in with squash-and-overshoot. Fill BACKWARDS only: app.css .deal fills
+     both, and a finished fill-forwards animation at identity transform overrides
+     the inline drag/fly transform forever — measured computed matrix identity
+     while style.transform said translate3d(65px). That silently killed the
+     swipe's visual movement; backwards fill ends clean and hands transform back. */
+  .card.deal { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @keyframes card-deal-juice {
+    0% { opacity: 0; transform: translateY(30px) rotate(-2deg) scale(0.96, 0.98); }
+    55% { opacity: 1; transform: translateY(-6px) rotate(0.7deg) scale(1.012, 0.992); }
+    78% { transform: translateY(2px) rotate(-0.3deg) scale(0.997, 1.004); }
+    100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1, 1); }
+  }
+  /* Held card lifts off the table: deeper throw shadow while dragging/settling.
+     Transform itself is inline (lib/card-juice); this is only the light. */
+  .card { cursor: grab; }
+  /* Grabbing mid-deal: the running deal animation overrides the inline drag
+     transform, so the card ignored the finger for up to 420ms then snapped
+     to it. Held/settling/flying cards take their transform from juice only. */
+  .card.dragging, .card.settling { animation: none; cursor: grabbing; }
   /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
      Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
   .card.bone {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(90,50,30,.018) 0 2px, transparent 2px 6px), var(--paper);
-    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(120,70,40,.14);
+      repeating-linear-gradient(112deg, rgba(255,240,210,.016) 0 2px, transparent 2px 6px), var(--paper);
+    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(212,164,90,.22);
   }
   /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre map
      in soft-light, replacing the synthetic feTurbulence SVG. */
@@ -443,13 +656,9 @@
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
       repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px), var(--paper);
   }
-  .card.bone .sheet {
-    background: color-mix(in srgb, var(--paper) 88%, #fff);
-    border-color: rgba(120,70,40,.22);
-    color: #2b1c16;
-  }
-  .card.bone :global(.prompt), .card.bone :global(.speak), .card.bone :global(.card-meta) { color: #2b1c16; }
-  .card.bone :global(.dim), .card.bone :global(.tiny) { color: #6d4c3b; }
+  /* Bone stock is dark warm now (grade 2026-12-31): the old cream-sheet /
+     espresso-ink overrides are gone — every deck's sheet is the same dark
+     gilded plate in CardFace, so deals never flip light/dark. */
   /* T1 posture: Fraunces italic at the product's existing edge (heat >= 6). */
   .card[data-level="6"] :global(.prompt),
   .card[data-level="7"] :global(.prompt),
@@ -513,12 +722,12 @@
        top-right corner of the meta row instead: out of flow, no row, signal kept. */
     .card :global(div.badge-badge) {
       position: absolute; top: 7px; right: 12px;
-      padding: 2px 8px; font-size: 10px;
+      padding: 2px 8px; font-size: 11px;
     }
     /* The decorative band (motif glyph / staged art) is a flex-column block; in this
        two-column grid it has no cell of its own and painted over the prompt ("Door locks"
        overlap, S21 landscape capture 2026-12-22). Landscape is text-only. */
-    .card :global(.band), .card :global(.art-treatment) { display: none; }
+    .card :global(.band) { display: none; }
     .card {
       /* width follows the long axis here: the base min(92vw, 68vmin) strangles the card to
          ~245px on a 780x360 phone (vmin is height-derived), collapsing both columns. */
@@ -546,12 +755,12 @@
      band, tighter padding/gaps. The prompt keeps the freed height. */
   @media (max-height: 700px) and (orientation: portrait) {
     .card { padding: 6px 10px; gap: 3px; }
-    .card :global(.speak) { max-height: 64px; }
+    /* Art stays on short portrait (Fred 2026-12-31: "where's our art on the cards???" — the
+       64px speak cap was removed and a hiding rule for .band/.art-treatment/.decksk deleted:
+       S23 Chrome 360x691 showed a bare text plate, and the capped speak panel had dragged
+       --fit to the 0.54 floor with 10.8px prompt type). The sheet floats over the bleed art
+       again like every other phone size. */
     .card :global(header.meta) { padding-bottom: 2px; }
-    /* Short-screen layout: the prompt is the product. Drop the motif/art band and closed-deck
-       stamp entirely (they cost 48-72px + a gap), as proposed in pi-main's card audit addendum 2
-       (2026-12-23); the badge stays in flow so it never covers the meta row. */
-    .card :global(.band), .card :global(.art-treatment), .card :global(.decksk) { display: none !important; }
     /* At font_scale 1.3 the meta row (CHALLENGE + Heat 6 of 10 + dots) is wider than a
        218px card; nowrap clipped both ends ("HALLENGE"). Let it wrap and center instead. */
     .card :global(header.meta) { flex-wrap: wrap; justify-content: center; row-gap: 2px; column-gap: 8px; padding-bottom: 4px; }
@@ -563,11 +772,12 @@
      the display face never read like print. Widen the card AND raise the type caps:
      the card is the product, let it breathe. Pure CSS, no new DOM. */
   @media (min-width: 1024px) and (min-height: 700px) {
-    .card { width: min(88vw, 880px); }
+    /* Card 10/10 pass: wide two-panel card (art left / sheet right, see CardFace) */
+    .card { width: min(88vw, 980px); }
   }
 
   .safeword {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+    position: absolute; top: 10px; left: 12px; right: 190px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; background: rgba(10,6,8,.72); padding: 6px 10px; border-radius: 999px;
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
@@ -580,56 +790,28 @@
   }
 
   .timer {
-    /* UI-upgrade pass (from next-50 A12): the ring — even shrunk/desaturated — kept
-       reading as a clock object competing with the prompt. It is now a slim full-width
-       hairline progress bar: the fill drains left→right, the number sits at the right
-       end. Height stays in the layout budget the old 112px ring blew (S23 defect 6).
-       The texty pill form (.card.texty .timer) is unchanged. Measured by card-fit phase 2. */
+    /* Card 10/10 pass: ONE timer form everywhere — the top row of the sheet plate. The countdown
+       sits right-aligned above a 2px hairline progress rule whose ember fill drains left→right
+       (--p from the component). No floating pill over the art frame, no absolute corner chip, no
+       duplicate staged-art override. Height stays <= 30px (card-fit phase-2 pin) and width is
+       the full sheet column (>= 72% of the card on phones). Desaturated text keeps the timer
+       secondary to the prompt (card-fit sat <= 0.45). */
+    position: relative;
     width: 100%;
-    border-radius: 2px;
     display: flex; align-items: center; justify-content: flex-end;
-    /* Stamped ink hairline, desaturated (card-fit sat <= 0.45): no glowing orange capsule. */
     color: color-mix(in srgb, var(--bg) 62%, var(--ember-soft));
-    border-bottom: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+    border: 0;
     text-shadow: none;
-    padding: 3px 12px;
-    flex: 0 1 auto;
+    padding: 0 2px 6px;
+    flex: none;
     min-height: 0;
   }
-  /* Whole-app re-grade 2026-12-26: Option 3 (full-bleed art + floating glass sheet) made
-     CardFace absolute, leaving the static .timer as the only in-flow child at the top of the
-     card — its orange hairline cut through the deck eyebrow and crowded the art heat pips.
-     On staged-art cards place the countdown as a compact dark pill to the RIGHT of the pips,
-     on the same row (pips end ~200px at 390, pill starts ~230px). Art-less cards keep the
-     full-width hairline contract pinned by card-fit.journey.mjs. */
-  .card:has(:global([data-art="staged"])) .timer {
-    position: absolute;
-    /* Above .art-treatment (position:relative + cream background) - P1-2 timer visibility. */
-    z-index: 5;
-    top: clamp(52px, 7.2vmin, 62px);
-    right: clamp(20px, 3.8vmin, 32px);
-    width: auto;
-    padding: 3px 10px;
-    /* Ink-stamped countdown pressed directly into the cardstock: no floating pill,
-       no box, no glow — a hairline rule and desaturated letterpress numerals. */
-    border: 0;
-    border-bottom: 1px solid color-mix(in srgb, #8a5a32 48%, transparent);
-    border-radius: 0;
-    box-shadow: none;
-    /* ringStyle is an inline `background` shorthand; !important overrides only on staged art. */
-    background: transparent !important;
-    color: #2e2623;
-    text-shadow: 0 1px 0 rgba(255,248,232,.65);
-    font-family: var(--font-display);
-    font-variant: small-caps;
-    letter-spacing: 0.08em;
+  .timer::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 2px; border-radius: 2px;
+    background: linear-gradient(to right, var(--ember) var(--p, 100%), rgba(212, 164, 90, 0.22) var(--p, 100%));
   }
-  /* Dark art treatments (ink/velvet) need ivory letterpress instead of dark ink. */
-  .card:has(:global([data-art="staged"][data-paper="ink"])) .timer,
-  .card:has(:global([data-art="staged"][data-paper="velvet"])) .timer {
-    color: #f7e5c8;
-    text-shadow: 0 1px 3px rgba(0,0,0,.85);
-  }
+  .timer.done::after { background: rgba(212, 164, 90, 0.22); }
   .timer-lbl { margin-right: 7px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
   .timer.done { color: var(--ink-dim); }
   .timer.urgent { animation: pulse 1s ease-in-out infinite; }
@@ -717,7 +899,10 @@
   .card[data-type="topic"] :global(.type) { color: rgba(180, 150, 220, 0.7); }
 
   /* ---- soften cooling sweep: blue tint when switching to the softer variant ---- */
-  .card.soft { animation: coolSweep 0.6s ease-out both; }
+  /* Flicker fix: compose with deal — equal-specificity single-animation
+     rules meant toggling soft/bomb/command changed animation-name and
+     replayed deal from opacity 0 (full-card blink on Back-up). */
+  .card.deal.soft { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both; }
   @keyframes coolSweep {
     0% { box-shadow: var(--shadow-card); }
     30% { box-shadow: var(--shadow-card), 0 0 60px rgba(74, 158, 255, 0.15); }
@@ -725,7 +910,7 @@
   }
 
   /* ---- spice bomb screen-edge pulse: the room reacts when a bomb is drawn ---- */
-  .card.bomb { animation: bombPulse 1.2s ease-out both; }
+  .card.deal.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, bombPulse 1.2s ease-out both; }
   @keyframes bombPulse {
     0% { box-shadow: var(--shadow-card); }
     15% { box-shadow: var(--shadow-card), 0 0 80px rgba(255, 107, 53, 0.3), inset 0 0 60px rgba(255, 107, 53, 0.08); }
@@ -733,7 +918,7 @@
   }
 
   /* ---- command golden flash: the token's power made visible ---- */
-  .card.command { animation: commandFlash 1s ease-out both; }
+  .card.deal.command { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, commandFlash 1s ease-out both; }
   @keyframes commandFlash {
     0% { box-shadow: var(--shadow-card); }
     20% { box-shadow: var(--shadow-card), 0 0 60px rgba(212, 165, 116, 0.4), inset 0 0 40px rgba(212, 165, 116, 0.1); }
@@ -756,4 +941,38 @@
     animation: none;
     box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.35);
   }
+  /* ---- bend light + throw shadow (flex vars from lib/card-juice) ---- */
+  .bend-light {
+    position: absolute; inset: 0; border-radius: inherit;
+    pointer-events: none; z-index: 4;
+    opacity: var(--flex-abs, 0);
+    /* Trailing shade -> specular crease (travels with --crease) -> leading
+       edge highlight. Direction flips with --flex sign via the crease
+       position and the two edge gradients' relative strength below. */
+    background:
+      linear-gradient(90deg,
+        rgba(0,0,0, calc(0.24 * max(0, var(--flex, 0)))) 0%,
+        transparent 34%,
+        rgba(255,244,220, 0.20) var(--crease, 50%),
+        transparent 72%,
+        rgba(0,0,0, calc(0.24 * max(0, calc(-1 * var(--flex, 0))))) 100%),
+      linear-gradient(90deg,
+        rgba(255,246,226, calc(0.15 * max(0, calc(-1 * var(--flex, 0))))) 0%,
+        transparent 12%,
+        transparent 88%,
+        rgba(255,246,226, calc(0.15 * max(0, var(--flex, 0)))) 100%);
+  }
+  /* Held card lifts off the table: shadow slides opposite the drag and
+     deepens with lift. Doubled class beats the heat-band shadows below in
+     source order (they used to override the dragging shadow entirely). */
+  .card.dragging.dragging, .card.settling.settling, .card.flying.flying {
+    box-shadow:
+      var(--shadow-x, 0px) calc(10px + var(--lift, 0px)) 22px -8px rgba(0,0,0,0.55),
+      calc(var(--shadow-x, 0px) * 1.8) calc(34px + var(--lift, 0px) * 2.2) 58px -18px rgba(0,0,0,0.66),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .card.deal.soft.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both, bombPulse 1.2s ease-out both; }
+  .card.deal.command.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, commandFlash 1s ease-out both, bombPulse 1.2s ease-out both; }
+  .card.deal.soft.command { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both, commandFlash 1s ease-out both; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .bend-light { display: none; } }
 </style>

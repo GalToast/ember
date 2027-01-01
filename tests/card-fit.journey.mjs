@@ -188,17 +188,17 @@ await page.waitForFunction(() => {
     return { h: r.height, w: r.width, cardW: card ? card.clientWidth : 0, sat: max ? (max - min) / max : 0, timerFont: parseFloat(getComputedStyle(inner).fontSize), promptFont: parseFloat(getComputedStyle(txt).fontSize) };
   });
   check('ring timer present', !!ringMetrics);
-  // UI-upgrade pass: the ring becomes a slim hairline (full-width on art-less cards);
-  // 2026-12-26 staged-art cards put a compact pill to the RIGHT of the art heat pips,
-  // because Option 3 full-bleed art makes CardFace absolute and the old full-width bar
-  // cut through the deck eyebrow and crowded the pips. Both forms stay <=30px tall.
-  const stagedArt = await page.locator('[data-testid="card-art-pips"]').count();
-  const pipsBox = stagedArt ? await page.locator('[data-testid="card-art-pips"]').boundingBox() : null;
+  // UI-upgrade pass: the ring becomes a slim hairline (full-width on art-less cards).
+  // Card 10/10 port (2027-01-01): the timer is now the top line of the sheet plate and
+  // the heat-dots strip is deduped away (heat lives in the meta cartouche + art pips),
+  // so a staged-art card must show a compact timer (<=30px) with no second pips strip.
+  const stagedArt = await page.locator('[data-testid="card-art-treatment"]').count();
+  const pipsCount = await page.locator('[data-testid="card-art-pips"]').count();
   const timerBox = await page.locator('.timer').boundingBox();
-  if (stagedArt && pipsBox && timerBox) {
-    check('staged-art timer is a compact pill clearing the heat pips',
-      ringMetrics.h <= 30 && timerBox.x >= pipsBox.x + pipsBox.width + 8 && Math.abs((timerBox.y + timerBox.height / 2) - (pipsBox.y + pipsBox.height / 2)) <= 14,
-      `timerX=${Math.round(timerBox.x)} pipsRight=${Math.round(pipsBox.x + pipsBox.width)} timerH=${ringMetrics.h}`);
+  if (stagedArt && timerBox) {
+    check('staged-art timer is a compact pill, heat pips strip deduped away',
+      ringMetrics.h <= 30 && pipsCount === 0,
+      `timerX=${Math.round(timerBox.x)} pips=${pipsCount} timerH=${ringMetrics.h}`);
   } else {
     check('timer is a slim hairline (height <= 30px, width >= 72% of card)', !!ringMetrics && ringMetrics.h <= 30 && ringMetrics.w >= ringMetrics.cardW * 0.72, ringMetrics ? `timer=${Math.round(ringMetrics.w)}x${Math.round(ringMetrics.h)} cardW=${Math.round(ringMetrics.cardW)}` : '');
   }

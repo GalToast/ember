@@ -1,6 +1,5 @@
 <script lang="ts">
   import Icon, { type IconName } from './Icon.svelte';
-  import { heatDots } from '../lib/heat';
 
   interface Props {
     /** Card type for the label icon + word (truth/dare/challenge/ice/topic). */
@@ -19,9 +18,11 @@
     landing?: boolean;
     /** D2: this card was dealt as a minigame award — quiet framing line under the meta row. */
     award?: boolean;
+    /** Both partners actively play at once (fix300 #67: was dead metadata). */
+    together?: boolean;
   }
 
-  let { typeIcon, typeName, isSoft = false, level, bomb = false, hideBadge = false, landing = false, award = false }: Props = $props();
+  let { typeIcon, typeName, isSoft = false, level, bomb = false, hideBadge = false, landing = false, award = false, together = false }: Props = $props();
 </script>
 
 {#if bomb && !isSoft && !hideBadge}
@@ -33,11 +34,7 @@
 <header class="meta" class:bombtype={bomb}>
   <span class="type"><Icon name={typeIcon} size={16} /> {isSoft ? 'Softer take' : typeName}</span>{' '}
   <span class="lvl" data-testid="heat-level">Heat {level} of 10</span>
-  <span class="dots" aria-hidden="true" title="heat level {level} of 10">
-    {#each heatDots(level) as state, i (i)}
-      <i class:on={state === 'on'} class:half={state === 'half'}></i>
-    {/each}
-  </span>
+  {#if together}<span class="together" data-testid="together-chip">Together</span>{/if}
 </header>
 
 {#if award}
@@ -46,8 +43,11 @@
 
 <style>
   .badge-badge {
+    /* Sheet is a flex column, which blockifies inline-flex children to full
+       width — the red slab. Pin the badge to its content, left-aligned. */
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 13px;
+    align-self: center; width: fit-content; margin-bottom: 8px; max-width: 100%;
+    padding: 5px 12px;
     border-radius: var(--r-pill);
     font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
   }
@@ -62,35 +62,37 @@
      kind of card; rim + hairline = which deck. */
   /* One clear hierarchy: the wax pips own heat; the label is a quiet engraved caption,
      not a second headline competing with the card type. */
+  /* Heat as an engraved cartouche opposite the type: the two facts of the card
+     balance the row instead of huddling at the left edge. */
   .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.7vmin, 14px);
-    font-weight: 600; letter-spacing: 0.16em; color: var(--ink-dim);
-    text-shadow: 0 1px 0 rgba(255,248,232,.12); }
+    font-weight: 700; letter-spacing: 0.16em; color: #f3dfba;
+    padding: 3px 12px 4px; border-radius: var(--r-pill);
+    border: 1px solid color-mix(in srgb, #d4a45a 34%, transparent);
+    background: color-mix(in srgb, var(--tint, var(--ember)) 12%, rgba(0,0,0,.18));
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
+    text-shadow: 0 1px 0 rgba(0,0,0,.35); white-space: nowrap; }
   .meta {
-    display: flex; align-items: center; gap: 12px; color: var(--ink-dim); flex-wrap: nowrap;
-    white-space: nowrap;
-    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
-    padding-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--ink-dim); flex-wrap: wrap;
+    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
+    padding-bottom: 10px;
   }
   .type {
-    display: inline-flex; align-items: center; gap: 7px;
+    display: inline-flex; align-items: center; gap: 8px;
     font-family: var(--font-display); font-variant: small-caps;
-    font-size: clamp(10px, 1.3vmin, 12px); font-weight: 600;
-    letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-dim);
+    font-size: clamp(12px, 1.5vmin, 13px); font-weight: 650;
+    letter-spacing: 0.28em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink) 86%, var(--tint, var(--ember)));
   }
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
+  .together {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ember-soft); border: 1px solid color-mix(in oklab, var(--ember-soft) 45%, transparent);
+    border-radius: var(--r-pill); padding: 2px 8px;
+  }
   .award-line {
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;
     color: var(--ink-dim); font-style: italic;
-  }
-  .dots { display: inline-flex; gap: 4px; }
-  .dots i { width: 7px; height: 10px; border-radius: 50%; background: rgba(36,16,8,.28); box-shadow: inset 0 0 0 1px rgba(255,220,180,.22); }
-  .dots i.on { background: radial-gradient(circle at 35% 30%,#ffe8bc,#b33618 55%,#3a1208); box-shadow: 0 0 6px var(--ember); }
-  /* 10-level scale on 5 dots: a half-lit dot marks the odd level inside a 2-level step, so 4 vs 5
-     (and 9 vs 10) stay distinguishable without shrinking dots below legibility in a dark room. */
-  .dots i.half {
-    background: linear-gradient(90deg, currentColor 50%, rgba(255, 255, 255, 0.18) 50%);
-    box-shadow: 0 0 4px currentColor;
   }
 </style>

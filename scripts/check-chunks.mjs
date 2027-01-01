@@ -39,7 +39,11 @@ export const BUDGETS = {
   // with focus management, ARIA and outside-click/escape dismissal): measured 207,567B.
   // Ratcheted 2026-12-25 (consent P0 device fix: de-emphasize competing resume CTA
   // while saved adult night awaits 18+ consent): measured 208,075B.
-  indexBytesMax: 210_100, // P1-2/3 land on local-calendar-day master: measured 210,030B
+  // Ratcheted 2027-01-01 (buffy): ported the Card 10/10 pass from ebe0a81 into this line
+  // (Card/CardFace/CardMeta + card-juice bend/spring math, card-timebox soften timer, timer
+  // row in the sheet, sheet-over flow in the fit loop, together chip): measured 214,272B.
+  // Legitimate first-paint growth for the card fixes the owner asked to land; no new deps.
+  indexBytesMax: 216_000, // was 210,100; ported card 10/10 pass measured 214,272B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
@@ -65,7 +69,10 @@ export const BUDGETS = {
   // measured 216,236B.
   // Ratcheted 2026-12-28 for the camera notch housing + topbar cutout clearance (felt stays
   // edge-to-edge): measured 218,510B with the notch at its first refined size.
-  totalCssBytesMax: 219_000, // notch housing + clearance: measured 218,510B (was 218,000)
+  // Ratcheted 2027-01-01 (buffy): ported the Card 10/10 pass from ebe0a81 into this line
+  // (card sheet layout, bend-light shading, timer row, two-panel desktop rules, art frame):
+  // measured 219,928B. Same commit as the index ratchet above.
+  totalCssBytesMax: 221_000, // was 219,000; ported card 10/10 pass measured 219,928B
 };
 
 // APK mode (--apk): `vite build --mode apk` maps @art-manifest to art.apk.ts,

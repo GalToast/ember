@@ -36,6 +36,15 @@
     if (t !== overflowing) overflowing = t;
     const s = moreBelow(speakWrap);
     if (s !== speakOverflowing) speakOverflowing = s;
+    // The fit loop / chrome resize can grow the box after this read in the
+    // same frame; re-check next frame so the fade never stays stale-true
+    // against a fitted prompt (card-fit journey: more=true, gap=0).
+    requestAnimationFrame(() => {
+      const t2 = moreBelow(textWrap);
+      if (t2 !== overflowing) overflowing = t2;
+      const s2 = moreBelow(speakWrap);
+      if (s2 !== speakOverflowing) speakOverflowing = s2;
+    });
   }
   $effect(() => {
     // re-evaluate whenever the card content or its size class changes, and on resize/rotation
@@ -65,14 +74,14 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable prompt region: keyboard scroll needs focus (deliberate) -->
-<div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" aria-label="Card prompt"
+<div class="textscroll" class:more={overflowing} bind:this={textWrap} tabindex="0" role="region" aria-label="Card prompt"
      style="--heat-wght:{heatWeight}" onscroll={syncOverflow}>
   <p class="text {sizeClass}">{text}</p>
 </div>
 
 {#if speak}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollable speak region: keyboard scroll needs focus (deliberate) -->
-  <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" aria-label="Say this while it happens" onscroll={syncOverflow}>
+  <aside class="speak" class:more={speakOverflowing} bind:this={speakWrap} tabindex="0" role="region" aria-label="Say this while it happens" onscroll={syncOverflow}>
     <div class="speak-label"><Icon name="truth" size={13} /> say this while it happens</div>
     <p>{speak}</p>
   </aside>
@@ -86,9 +95,14 @@
     /* Letterpress impression: the type is pressed INTO the stock - dark wall above,
        lit lip below - instead of floating on it with a single soft highlight. */
     text-shadow: 0 1px 1px rgba(10, 4, 2, 0.6), 0 -1px 0 rgba(255, 242, 214, 0.22);
-    letter-spacing: -0.01em;
-    line-height: 1.16;
-    text-wrap: pretty;
+    letter-spacing: 0;
+    line-height: 1.24;
+    /* Warm ivory ink on the dark plate, balanced rag: the prompt is the
+       card's voice, set like a printed line rather than UI body text. */
+    color: #f8eeda;
+    text-wrap: balance;
+    max-width: 34ch;
+    margin-inline: auto;
     overflow-wrap: break-word;
     /* Prefer real hyphenation opportunities over an arbitrary mid-word break
        (device 2026-12-22: "thunderstorm-and-candles" split as "thunderstor|m-and-"). */
@@ -122,8 +136,10 @@
   .textscroll::-webkit-scrollbar { display: none; }
   .textscroll.more::after {
     content: '';
-    position: absolute;
+    /* sticky, not absolute: absolute inside the scroller scrolls with content */
+    position: sticky;
     bottom: 0; left: 0; right: 0;
+    flex: none; margin-top: -20px;
     height: 20px;
     pointer-events: none;
     /* Match the printed ink sheet, not --bg: a 40px pure-black fade blacked out
@@ -140,13 +156,16 @@
   .text.sm { font-size: calc(clamp(20px, 4vmin, 36px) * var(--fit, 1)); line-height: 1.3; }
   .text.xs { font-size: calc(clamp(17px, 3.2vmin, 28px) * var(--fit, 1)); line-height: 1.3; }
 
-  /* Wide-screen type caps (moved from Card.svelte): same values, scoped copy. */
+  /* Wide-screen type (Card 10/10 pass): the desktop card is now a two-panel object with the
+     prompt in a half-width sheet, so the old 43-84px display sizes overflowed the column. Tamed
+     to a print-like 20-48px scale that fits the right-hand plate. */
   @media (min-width: 1024px) and (min-height: 700px) {
-    .text.xl { font-size: calc(clamp(30px, 5.4vmin, 84px) * var(--fit, 1)); }
-    .text.lg { font-size: calc(clamp(28px, 4.8vmin, 72px) * var(--fit, 1)); }
-    .text.md { font-size: calc(clamp(25px, 4.1vmin, 58px) * var(--fit, 1)); }
-    .text.sm { font-size: calc(clamp(23px, 3.6vmin, 48px) * var(--fit, 1)); }
-    .text.xs { font-size: calc(clamp(20px, 3vmin, 38px) * var(--fit, 1)); }
+    .text.xl { font-size: calc(clamp(28px, 3.2vmin, 48px) * var(--fit, 1)); }
+    .text.lg { font-size: calc(clamp(26px, 2.9vmin, 44px) * var(--fit, 1)); }
+    .text.md { font-size: calc(clamp(24px, 2.6vmin, 40px) * var(--fit, 1)); }
+    .text.sm { font-size: calc(clamp(22px, 2.4vmin, 36px) * var(--fit, 1)); }
+    .text.xs { font-size: calc(clamp(20px, 2.2vmin, 32px) * var(--fit, 1)); }
+    .speak p { font-size: calc(clamp(17px, 2.2vmin, 22px) * var(--fit, 1)); }
   }
 
   .speak {
@@ -168,6 +187,10 @@
        so the space comes from here rather than from weakening the ≤4px no-clip assertion. */
     max-height: 34%;
     overflow-y: auto;
+    /* fix300 #54: .card sets touch-action:none for swipe capture; without
+       pan-y here (the prompt pane already has it) a touch drag on the speak
+       panel moved the card instead of scrolling the panel. */
+    touch-action: pan-y;
     overscroll-behavior: contain;
     scrollbar-width: none;
     position: relative;
@@ -176,8 +199,10 @@
   /* Bottom fade affordance on speak: dark-to-transparent gradient at bottom when content overflows. */
   .speak.more::after {
     content: '';
-    position: absolute;
+    position: sticky;
+    display: block;
     bottom: 0; left: 0; right: 0;
+    margin-top: -18px;
     height: 18px;
     pointer-events: none;
     background: linear-gradient(to top, var(--shell-stock), transparent);
@@ -216,9 +241,12 @@
 
   /* ---- speak block: "whisper" (scoped copy of the parent's late override) ---- */
   .speak {
-    background: rgba(255, 179, 92, 0.04);
+    background: linear-gradient(180deg, rgba(255, 179, 92, 0.07), rgba(255, 122, 61, 0.03));
+    border: 1px solid color-mix(in srgb, #d4a45a 22%, transparent);
     border-left: 2px solid var(--ember);
-    box-shadow: inset 3px 0 0 rgba(255, 122, 61, 0.35);
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.10);
+    margin-top: 10px;
   }
   .speak-label {
     font-size: clamp(9px, 1.2vmin, 11px);

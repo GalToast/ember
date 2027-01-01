@@ -13,7 +13,7 @@
  * clipped on-device while passing headless). See Card.svelte effect comment.
  */
 
-export type FitMeasurer = (scale: number) => { textOver: number; speakOver: number };
+export type FitMeasurer = (scale: number) => { textOver: number; speakOver: number; sheetOver?: number };
 
 export const FIT_STEP = 0.04;
 export const FIT_TOLERANCE_PX = 2;
@@ -39,8 +39,8 @@ export function fitFloorForHeight(innerHeightPx: number, hasArt = false): number
 export function computeFitScale(measure: FitMeasurer, floor: number): number {
   let k = 1;
   for (let i = 0; i < FIT_MAX_STEPS; i++) {
-    const { textOver, speakOver } = measure(k);
-    if (textOver <= FIT_TOLERANCE_PX && speakOver <= FIT_TOLERANCE_PX) return k;
+    const { textOver, speakOver, sheetOver = 0 } = measure(k);
+    if (textOver <= FIT_TOLERANCE_PX && speakOver <= FIT_TOLERANCE_PX && sheetOver <= FIT_TOLERANCE_PX) return k;
     if (k - FIT_STEP < floor) return floor;
     k -= FIT_STEP;
   }

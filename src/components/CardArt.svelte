@@ -1,3 +1,45 @@
+<script module lang="ts">
+  import { artUrl } from '../lib/art';
+
+  /* Art preload cache (2026-12-29): resolved URL + decoded bitmap, shared across
+     CardArt remounts (gate/pause/back re-key the card), so art paints on the first
+     frame instead of flashing DeckPlate then popping in. The plate only swaps to
+     art after decode() settles. Bounded: a night touches far fewer than 64 cards;
+     oldest entries evict first. */
+  const artCache = new Map<string, Promise<string | null>>();
+  /* Flicker fix: resolved URLs are also kept synchronously so a remount
+     (gate/pause/games return, same card) paints art on the FIRST frame.
+     Promise-only cache still flashed DeckPlate for a frame on every
+     remount, because .then always lands after first paint. */
+  const resolvedArt = new Map<string, string>();
+  const flippedArt = new Set<string>();
+  export function peekCardArt(cardId: string): string | null {
+    return resolvedArt.get(cardId) ?? null;
+  }
+  export function preloadCardArt(cardId: string): Promise<string | null> {
+    const hit = artCache.get(cardId);
+    if (hit) return hit;
+    const pending = artUrl(cardId).then(async (url) => {
+      if (url && typeof Image !== 'undefined') {
+        const img = new Image();
+        img.src = url;
+        await img.decode().catch(() => undefined);
+      }
+      return url;
+    });
+    if (artCache.size >= 64) {
+      const oldest = artCache.keys().next().value as string;
+      artCache.delete(oldest); resolvedArt.delete(oldest);
+    }
+    void pending.then((u) => { if (u) resolvedArt.set(cardId, u); }, () => undefined);
+    artCache.set(cardId, pending);
+    // A transient failure must not poison the cache for the session:
+    // evict null/rejected results so the next mount retries.
+    void pending.then((u) => { if (!u && artCache.get(cardId) === pending) artCache.delete(cardId); },
+      () => { if (artCache.get(cardId) === pending) artCache.delete(cardId); });
+    return pending;
+  }
+</script>
 <script lang="ts">
   /**
    * CardArt — the card's illustration band (step 5 / visual-ambition slice 1).
@@ -22,7 +64,6 @@
    */
   import type { DeckId } from '../lib/schema';
   import DeckPlate from './DeckPlate.svelte';
-  import { artUrl } from '../lib/art';
   import { DECK_MOTIFS } from '../lib/deck-motifs';
   import { stagePeek } from '../lib/engine/stage-peek.svelte';
 
@@ -31,20 +72,27 @@
   /* v12/v19 10/10 lab: three authored engraved plates (202/301/594 paths) layered over the
      staged frame so heat transforms the artwork itself. Pure (level). */
   const plateTier = $derived(level <= 4 ? 2 : level <= 7 ? 6 : 9);
+  /* plate-custom-*.svg duplicated spark byte-for-byte; custom uses spark's. */
+  const plateDeck = $derived(deck === 'custom' ? 'spark' : deck);
 
   // Owner ruling 2026-12-25: keeper frames serve BOTH APK and PWA (supersedes board 5864).
   // `artUrl` resolves lazily per card via the build's @art-manifest (dist/art static files in PWA,
   // glob in APK); any failure falls back to the procedural band below rather than breaking the card.
-  let artSrc = $state<string | null>(null);
+  let loadedArt = $state<{ id: string; src: string } | null>(null);
+  const artSrc = $derived(
+    loadedArt && loadedArt.id === cardId ? loadedArt.src : peekCardArt(cardId),
+  );
   $effect(() => {
     const id = cardId;
+    if (!id || peekCardArt(id)) return;
     let cancelled = false;
-    artSrc = null;
-    if (id) {
-      artUrl(id).then((u) => {
-        if (!cancelled) artSrc = u;
-      });
-    }
+    preloadCardArt(id).then((u) => {
+      if (!cancelled && u) {
+        loadedArt = { id, src: u };
+        // Card's fit loop ran art-less; tell it the geometry changed.
+        window.dispatchEvent(new CustomEvent('ember:art-ready', { detail: id }));
+      }
+    }).catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -53,7 +101,7 @@
 
   /* Explicit-adult art set (extreme-ingest-wiring gate 11/11): adult decks must never fall
      back to the gentle `spark` motif. Pure (deck), no explicit art assets in this PWA build. */
-  const ADULT_DECKS = new Set<DeckId>(['extreme', 'inferno']);
+  const ADULT_DECKS = new Set<DeckId>(['extreme', 'inferno', 'mindfuck']);
   const isAdultDeck = $derived(ADULT_DECKS.has(deck));
 
   // Same motif vocabulary as DeckWatermark (kept in sync deliberately - if you add a deck
@@ -61,36 +109,44 @@
   // Partial for the same reason as DeckWatermark: `motifs[deck] ?? motifs.spark` already falls back, and
   // 'custom' has no motif. As a complete Record it was a baselined type error that 'extreme' only widened.
 
-  // ── card-art treatment (board #8280, staged art only) ─────────────────
-  // FNV-1a over the card id -> stable 32-bit int. Cheap, no deps, deterministic.
-  function hash(s: string): number {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    return h >>> 0;
-  }
-
-  const h = $derived(hash(cardId || deck));
-
-  // Deterministic rising embers derived from the same card hash: position,
-  // duration and delay repeat per card, across reloads and devices.
-  const embers = $derived(
-    Array.from({ length: 12 }, (_, i) => ({
-      x: ((h >>> (i * 2 + 1)) % 97) + 1,
-      dur: 3 + ((h >>> (i + 3)) % 5),
-      delay: -((h >>> (i + 7)) % 6),
-    })),
-  );
-
   let stageOpen = $state(false);
   let stageEl = $state<HTMLDialogElement | null>(null);
-  let tiltX = $state(0);
-  let tiltY = $state(0);
+  /* Living art (2026-12-30): pointer over the whole band drives layered
+     parallax (engraving counter-moves, frame tilts, image drifts with),
+     a reactive light source at the pointer, and heat-scaled glow — all
+     through CSS vars lerped in rAF so motion is butter, not stepped.
+     rAF runs only while settling; breathing/motes are pure CSS. Idle
+     eases back to centre and the CSS breath takes over. */
+  let bandEl = $state<HTMLElement | null>(null);
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+  const reduced = () =>
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function settle() {
+    cx += (tx - cx) * 0.08;
+    cy += (ty - cy) * 0.08;
+    if (bandEl) {
+      bandEl.style.setProperty('--px', cx.toFixed(3));
+      bandEl.style.setProperty('--py', cy.toFixed(3));
+      bandEl.style.setProperty('--lx', `${(50 + cx * 46).toFixed(1)}%`);
+      bandEl.style.setProperty('--ly', `${(42 + cy * 40).toFixed(1)}%`);
+    }
+    raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002 ? requestAnimationFrame(settle) : 0;
+  }
+  function wake() { if (!raf && !reduced()) raf = requestAnimationFrame(settle); }
+  function track(e: PointerEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+    ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    wake();
+  }
+  function untrack() { tx = 0; ty = 0; wake(); }
+  $effect(() => () => { if (raf) cancelAnimationFrame(raf); });
 
   $effect(() => {
     if (stageOpen && stageEl && !stageEl.open) stageEl.showModal();
+    stagePeek.artStageOpen = stageOpen;
+    return () => { if (stageOpen) stagePeek.artStageOpen = false; };
   });
   function openStage() {
     stageOpen = true;
@@ -98,54 +154,30 @@
   function closeStage() {
     stageEl?.close();
   }
-  function tilt(e: PointerEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const px = (e.clientX - r.left) / r.width - 0.5;
-    const py = (e.clientY - r.top) / r.height - 0.5;
-    tiltY = Math.round(px * 22 * 10) / 10;
-    tiltX = Math.round(-py * 16 * 10) / 10;
-  }
-  function resetTilt() {
-    tiltX = 0;
-    tiltY = 0;
-  }
 </script>
 
 {#if artSrc}
   <!-- Staged keeper art (APK + PWA since owner ruling 2026-12-25).
-       Full-width at its real aspect (no cover-crop), gold double frame, heat pips
-       on the art, deck eyebrow below; tap opens the fullscreen stage. The tilt
+       Full-width at its real aspect (no cover-crop), gold double frame, deck eyebrow below; tap opens the fullscreen stage. The tilt
        handlers deliberately do NOT stop propagation: the card's swipe drag still
        owns horizontal travel, and a real swipe captures the pointer to the card
        root so the click below never fires after a drag. -->
-  <div class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
+  <div bind:this={bandEl} onpointermove={track} onpointerleave={untrack} onpointerup={untrack} class="art-treatment" data-testid="card-art-treatment" data-art="staged" data-paper={['spark', 'closer', 'slowburn'].includes(deck) ? 'bone' : ['extreme', 'mindfuck'].includes(deck) ? 'ink' : 'velvet'} data-adult={isAdultDeck ? 'true' : undefined} style="--level:{level / 10}">
     <!-- Authored card face is the HERO: the per-deck heat-tiered engraving covers the whole
          card surface; the staged anime is a small foil-matted keepsake inset (tap to enlarge). -->
-    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{deck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-    <span class="art-pips" data-testid="card-art-pips" data-level={level} aria-hidden="true">
-      {#each Array(10) as _pip, i}<i class:on={i < level}></i>{/each}
-    </span>
+    <img class="heat-engraving hero-engraving" src="deck-faces/plate-{plateDeck}-h{plateTier}.svg" alt="" aria-hidden="true" loading="eager" decoding="async" />
     {#if !stagePeek.stageMode}
-    <div class="art-flip">
+    <div class="art-flip" class:no-deal={flippedArt.has(cardId)} onanimationend={() => flippedArt.add(cardId)}>
       <button
         type="button"
         class="art-frame"
         data-testid="card-art-open"
         aria-label="Open card art fullscreen"
-        style="--tilt-x:{tiltX}deg;--tilt-y:{tiltY}deg"
         onclick={openStage}
-        onpointermove={tilt}
-        onpointerup={resetTilt}
-        onpointerleave={resetTilt}
       >
-        <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <img class="art-img" src={artSrc} alt="" aria-hidden="true" loading="eager" fetchpriority="high" decoding="async" />
         <!-- engraving moved to .art-treatment (full card face) -->
-        <span class="art-fold" aria-hidden="true"></span>
-        <span class="art-shine" aria-hidden="true"></span>
-        {#each embers as e}
-          <span class="art-ember" aria-hidden="true" style="--x:{e.x}%;--dur:{e.dur}s;--delay:{e.delay}s"></span>
-        {/each}
+        <span class="art-light" aria-hidden="true"></span><span class="art-motes" aria-hidden="true"></span><span class="art-shine" aria-hidden="true"></span>
       </button>
     </div>
     {/if}
@@ -164,9 +196,13 @@
   </div>
 {:else}
   <!-- Card-face v4 (Qwen4 local-vision grade 6/10, composition=0 "empty upper panel"): the authored DeckPlate replaces BOTH the subtle AdultMotion and the decksk strip with one focal object � deck mark + name + expressive heat pips � so every art-less deck reads as a crafted card, never a flat void. Pure (deck, level). -->
-  <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
+  <!-- Living plate: same lerped pointer vars as staged art, inherited by DeckPlate layers. -->
+  <div bind:this={bandEl} onpointermove={track} onpointerleave={untrack} onpointerup={untrack} class="plate-live">
+    <DeckPlate {deck} {level} {compact} deckLabel={eyebrow} />
+  </div>
 {/if}
 <style>
+  .plate-live { position: absolute; inset: 0; }
   .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
     mix-blend-mode: screen; pointer-events: none; }
@@ -208,36 +244,43 @@
     /* @1.3 S23 fix: .bleed is absolute over the whole card, so without a cap the
        treatment's bottom paints into .sheet's HEAT/meta row. Scale the cap with
        --fit so it always stays above the lower printed sheet. */
-    max-height: 32%;
+    /* 59%: art bottom meets the sheet, no blank band. */
+    height: 59%;
+    max-height: 59%;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
   .art-treatment:not(:has(.art-flip)) { height: 62%; }
-  .hero-engraving { z-index: 0; opacity: calc(.34 + var(--level, .3) * .56);
-    filter: invert(1) sepia(.85) saturate(1.4); }
-  /* Bone cardstock is light: invert would make the engraving white-on-cream (invisible).
-     Etch it as dark sepia ink in multiply instead; dark decks keep luminous foil in screen. */
-  .art-treatment[data-paper="bone"] .hero-engraving {
-    filter: sepia(.9) saturate(1.6) brightness(.38) contrast(1.35);
-    mix-blend-mode: multiply; opacity: calc(.62 + var(--level, .3) * .30); }
+  .hero-engraving { z-index: 0; opacity: calc(.16 + var(--level, .3) * .22);
+    filter: invert(1) sepia(.85) saturate(1.4);
+    translate: calc(var(--px, 0) * -7px) calc(var(--py, 0) * -5px);
+    animation: art-breathe calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate; }
+  @keyframes art-breathe { to { opacity: calc(.22 + var(--level, .3) * .3); } }
+  /* Bone stock is dark warm like every deck (grade 2026-12-31: the cream
+     frame flipped against the dark DeckPlate between deals), so its engraving
+     is luminous foil in screen, same as ink/velvet. No data-paper variant. */
   .art-flip {
     width: 100%;
     min-height: 0;
     position: relative;
     z-index: 1;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    flex: 1 1 auto;
+    container-type: size;
     /* M6 option A (2026-12-28): the authored engraving is the card face's hero; the staged
        keeper frame is a keepsake medallion tucked into the lower corner, not a window.
        All journey-pinned affordances stay: data-testid, 2px border + offset outline,
        real aspect, tilt, click -> fullscreen stage. */
-    justify-content: flex-end;
-    padding: 0 4px 6px 0;
+    justify-content: center;
+    /* Reserved timer row; narrower sides widen the frame. Heat reads once, in the sheet meta. */
+    padding: 24px 6px 4px;
     perspective: 1000px;
     animation: art-deal 0.8s cubic-bezier(0.2, 1.35, 0.3, 1) both;
   }
+  .art-flip.no-deal { animation: none; }
   @keyframes art-deal {
     from { transform: rotateY(88deg) translateY(26px) scale(0.94); opacity: 0; }
   }
@@ -250,9 +293,9 @@
        the mount is now a flush letterpress inlay (contact line only, no floating throw). */
     height: auto;
     max-height: 100%;
-    aspect-ratio: 1.15;
+    aspect-ratio: auto;
     width: auto;
-    max-width: 26%;
+    max-width: 100%;
     margin-top: 0;
     margin: 0;
     padding: 0;
@@ -270,8 +313,8 @@
       inset 0 0 0 5px rgba(212,164,90,.55),
       inset 0 0 22px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
-    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-    transition: transform 0.18s ease-out;
+    transform: rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 10deg));
+    animation: art-glow calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate;
     transform-style: preserve-3d;
   }
   .art-img {
@@ -283,12 +326,13 @@
        FAIL 2026-12-15). Frame height is definite via the cap chain above. */
     width: auto;
     height: auto;
-    max-width: 100%;
-    max-height: 100%;
+    max-width: 100cqw;
+    max-height: 100cqh;
     margin-inline: auto;
     display: block;
     object-fit: contain;
     filter: sepia(.14) contrast(1.06) saturate(.94);
+    translate: calc(var(--px, 0) * 5px) calc(var(--py, 0) * 4px);
     animation: art-kenburns 12s ease-in-out infinite alternate;
   }
   /* Analog print grain + paper tooth over the staged frame (CSS-only, no art replacement). */
@@ -298,46 +342,35 @@
       radial-gradient(ellipse at 50% 42%, transparent 45%, rgba(26,10,4,.22) 100%);
     background-size: 160px 160px, 100% 100%;
     opacity: .28; mix-blend-mode: multiply; }
+  @keyframes art-glow {
+    to { box-shadow: 0 1px 0 rgba(60,30,15,.35), inset 0 0 0 1px #ffe1a4,
+      inset 0 0 0 4px rgba(28,16,12,.85), inset 0 0 0 5px rgba(212,164,90,.55),
+      inset 0 0 22px rgba(0,0,0,.55),
+      0 0 calc(14px + var(--level, .3) * 30px) color-mix(in srgb, var(--tint, var(--ember)) calc(18% + var(--level, .3) * 34%), transparent); }
+  }
   @keyframes art-kenburns {
     to { transform: scale(1.08) translate(-1.5%, 1%); }
   }
-  /* One stamped heat meter on the frame: high-contrast pips on a tinted backing, so the
-     level reads at a glance instead of floating as an unlabeled dot strip. */
-  .art-pips {
-    position: absolute;
-    /* Same row as the ink-stamped timer, just below the foil deck cartouche
-       (card-fit.journey.mjs requires <=14px vertical center delta). */
-    top: 55px;
-    left: 68px;
-    display: flex;
-    gap: 4px;
-    /* Stamped gauge: the pips sit ON a pressed strip, not floating on the plate. */
-    padding: 3px 6px;
-    border: 0;
-    border-radius: 3px;
-    background: linear-gradient(180deg, rgba(255,232,188,.10), rgba(20,8,4,.18));
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), inset 0 -1px 0 rgba(0,0,0,.35), 0 1px 0 rgba(255,245,230,.10);
-    z-index: 4;
-    pointer-events: none;
-  }
-  /* Die-cut embossed ember beads: solid pressed wax, not hollow digital health-bar dots. */
-  .art-pips i { width: 6px; height: 6px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #4a3328, #1e120e 70%);
-    box-shadow: inset 0 1px 1px rgba(0,0,0,.7), 0 1px 0 rgba(255,220,170,.12); }
-  .art-pips i.on { background: radial-gradient(circle at 35% 30%, #ffe8bc, #b33618 55%, #3a1208);
-    box-shadow: inset 0 1px 0 rgba(255,240,200,.55), 0 1px 2px rgba(0,0,0,.6); }
-  /* Turned corner: a tactile fold edge on the frame so the art reads as an object. */
-  .art-fold {
-    position: absolute;
-    right: 0; bottom: 0;
-    width: 26px; height: 26px;
-    background: linear-gradient(135deg, transparent 50%,
-      color-mix(in srgb, var(--tint, var(--ember)) 62%, #ffd9a0) 50%);
-    border-bottom-right-radius: 14px;
-    opacity: 0.9;
-    pointer-events: none;
-    z-index: 3;
-  }
+  /* Reactive light: a warm source that follows the pointer across the
+     print (soft-light so it lights the art, never washes it); idle it
+     rests upper-centre. Intensity rises with heat. */
+  .art-light { position: absolute; inset: -12%; pointer-events: none; z-index: 1;
+    background: radial-gradient(46% 46% at var(--lx, 50%) var(--ly, 42%),
+      rgba(255, 214, 160, calc(.34 + var(--level, .3) * .3)), transparent 70%);
+    mix-blend-mode: soft-light; }
+  /* Ember motes rising through the frame — two dot fields drifting up at
+     different rates; denser/brighter as heat climbs. */
+  .art-motes { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background-image:
+      radial-gradient(1.6px 1.6px at 18% 82%, rgba(255,190,120,.9), transparent 70%),
+      radial-gradient(1.2px 1.2px at 64% 92%, rgba(255,170,100,.8), transparent 70%),
+      radial-gradient(1.4px 1.4px at 82% 70%, rgba(255,205,140,.85), transparent 70%),
+      radial-gradient(1px 1px at 38% 96%, rgba(255,180,110,.7), transparent 70%),
+      radial-gradient(1.3px 1.3px at 50% 76%, rgba(255,195,130,.8), transparent 70%);
+    background-size: 100% 190%;
+    opacity: calc(.25 + var(--level, .3) * .65);
+    animation: art-motes calc(11s - var(--level, .3) * 5s) linear infinite; }
+  @keyframes art-motes { to { background-position: 6px -190%, -4px -190%, 3px -190%, -6px -190%, 5px -190%; } }
   .art-shine {
     position: absolute;
     inset: 0;
@@ -348,21 +381,6 @@
   }
   @keyframes art-shine {
     55%, 100% { transform: translateX(120%); }
-  }
-  .art-ember {
-    position: absolute;
-    bottom: -6px;
-    left: var(--x, 50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #ffb060;
-    animation: art-rise var(--dur, 5s) linear infinite;
-    animation-delay: var(--delay, 0s);
-    pointer-events: none;
-  }
-  @keyframes art-rise {
-    to { transform: translateY(-360px) translateX(22px); opacity: 0; }
   }
   /* UX rescue 2026-12-25: with Option 3's floating sheet, an eyebrow below the art
      landed right on top of the meta/prompt and read as a collision. Place the deck
@@ -383,16 +401,16 @@
     letter-spacing: 0.24em;
     /* M4 (2026-12-28): deck name reads as letterpress ink (espresso-dominant) with only a
        hint of deck tint — the old 58% tint made SLOW BURN lavender on cream. */
-    color: color-mix(in srgb, var(--tint, var(--ember)) 16%, #3a1d0e);
-    text-shadow: 0 1px 0 rgba(255,248,232,.65), 0 -0.5px 0 rgba(74,36,18,.35);
+    color: color-mix(in srgb, var(--tint, var(--ember)) 22%, #ffe1a4);
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
     text-transform: uppercase;
     padding: 5px 16px;
     margin-top: 8px;
     align-self: center;
     border: 1px solid color-mix(in srgb, #d4a45a 62%, transparent);
     border-radius: 3px;
-    background: linear-gradient(180deg, rgba(255,246,226,.72), rgba(236,214,178,.52));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 1px 3px rgba(60,30,12,.14);
+    background: linear-gradient(180deg, rgba(46,28,24,.92), rgba(28,16,18,.92));
+    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 4px 12px -4px rgba(0,0,0,.65);
     position: relative;
     z-index: 2;
   }
@@ -408,8 +426,8 @@
     width: 16px;
     height: 16px;
     flex: none;
-    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #3a1d0e);
-    filter: drop-shadow(0 1px 0 rgba(255, 248, 232, 0.55));
+    color: color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffe1a4);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
   }
   /* Etched material band closing the space between the art frame and the floating sheet. */
   .art-treatment::after {
@@ -472,13 +490,8 @@
     line-height: 1;
     cursor: pointer;
   }
-  /* draw-on: one stroke, one gesture, on deal */
-  @keyframes draw {
-    to { stroke-dashoffset: 0; }
-  }
   @media (prefers-reduced-motion: reduce) {
-      .art-flip, .art-img, .art-shine, .art-ember { animation: none !important; }
-    .art-ember { display: none; }
-    .art-frame { transition: none; transform: none !important; }
+      .art-flip, .art-img, .art-shine, .art-frame, .art-motes, .hero-engraving { animation: none !important; }
+    .art-frame { transform: none !important; } .art-img, .hero-engraving { translate: none; } .art-light { display: none; }
   }
-</style>
+</style>
