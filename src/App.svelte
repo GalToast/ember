@@ -1527,43 +1527,76 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
       0 18px 30px -12px rgba(0, 0, 0, 0.62),
       0 2px 4px rgba(0, 0, 0, 0.5);
   }
-  /* Baked hot-stamp foil medallion: real bevel geometry + directional specular
-     edge catching (normal -> Lambert + Blinn-Phong), not a CSS radial gradient. */
+  /* r11 blind-deboss medallion: jurors read the baked brass coin as a "fantasy game
+     UI / digital bevel"; the seal is now pressed into the same dark stock (a blind
+     emboss with a warm top lip, deep lower wall and a struck keyhole), no coin gloss. */
   .stage.stage-mode :global(.plate-seal) {
-    background: url('./textures/seal-foil.webp') center / contain no-repeat;
+    background:
+      radial-gradient(circle at 38% 30%, rgba(255, 236, 200, 0.10) 0%, transparent 46%),
+      radial-gradient(circle at 50% 55%, #2b1a13 0 58%, #20120d 82%, #170d09 100%);
     border: 0;
-    box-shadow: none;
+    box-shadow:
+      inset 0 2px 3px rgba(255, 228, 190, 0.16),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.7),
+      0 2px 0 rgba(255, 220, 170, 0.10),
+      0 10px 22px -10px rgba(0, 0, 0, 0.7);
   }
-  .stage.stage-mode :global(.plate-mark) { filter: none; }
+  .stage.stage-mode :global(.plate-seal)::before {
+    background: repeating-conic-gradient(rgba(226, 186, 122, 0.32) 0deg 1.1deg, transparent 1.1deg 6deg);
+  }
+  .stage.stage-mode :global(.plate-seal)::after { border-color: rgba(226, 186, 122, 0.36); }
+  /* r11: the seal mark is STRUCK into the foil seal (dark recessed keyhole with a lit
+     lower lip), not a crisp white icon printed on top. */
+  .stage.stage-mode :global(.plate-mark) {
+    color: color-mix(in srgb, #c99b56 62%, #2a1409);
+    opacity: 1; mix-blend-mode: normal;
+    filter: drop-shadow(0 1px 0 rgba(255, 228, 186, 0.30)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.72));
+  }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
   /* Tier-1 no roach motel: exit-stage button stays clickable AND visible even
      with chrome hidden — it lives outside the inert topbar (fix300 #52). */
   .icon-btn.stage-exit {
-    /* r10 bookmark ribbon: the stage close control is a matte cloth ribbon tab with a
-       V-cut tail and an engraved ×, hanging from the top edge of the tabletop — physical
-       table furniture instead of a floating modal button. Jurors named the bare ×, the
-       glossy gold tile AND the brass ring as "standard app UI", so the control is no longer
-       a button shape at all. 44px hit target kept; full opacity (hover rule stays 1). */
-    position: fixed; top: var(--safe-top, 0px); right: 14px; z-index: 6;
-    width: 44px; height: 64px; min-width: 44px; padding: 0 0 12px; margin: 0;
+    /* r11 wax seal: the stage close control is a blob of crimson sealing wax stamped with
+       an ×, pressed onto the tabletop corner — a physical object, not a button shape.
+       (Jurors named the bare ×, the gold tile, the brass ring, the ribbon and its "flat
+       digital X" as standard UI.) 44px hit target kept; irregular blob outline so no
+       rectangle/vector icon reads as chrome. */
+    position: fixed; top: calc(var(--safe-top, 0px) + 8px); right: 14px; z-index: 6;
+    width: 46px; height: 46px; min-width: 44px; padding: 0; margin: 0;
     display: grid; place-items: center; flex-direction: row;
-    border-radius: 0; border: 0; border-bottom: 0;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+    border-radius: 48% 52% 55% 45% / 45% 55% 45% 55%; border: 0; border-bottom: 0;
+    clip-path: none;
+    /* r11b matte oxblood wax: the first wax pass read as a glossy red button; the sheen
+       is now a low warm lift, the body dead-matte sealing wax with a wax lobe. */
     background:
-      repeating-linear-gradient(0deg, rgba(255, 232, 188, 0.03) 0 2px, transparent 2px 5px),
-      linear-gradient(180deg, #52182a, #34101c 62%, #250b13);
-    color: #f0cf9b;
+      radial-gradient(circle at 22% 86%, #5c1925 0 15%, transparent 17%),
+      radial-gradient(circle at 30% 24%, rgba(255, 196, 170, 0.07) 0%, transparent 44%),
+      radial-gradient(circle at 50% 54%, #72202d 0 40%, #5a1823 62%, #421019 84%, #2a0a10 100%);
+    color: #e9c793;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 18px; line-height: 1; font-weight: 400;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 -0.5px 0 rgba(255, 232, 188, 0.22);
-    box-shadow: none;
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+    font-size: 16px; line-height: 1; font-weight: 400;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95), 0 -1px 0 rgba(255, 224, 190, 0.22);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 200, 175, 0.18),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.62),
+      inset 0 0 0 1px rgba(0, 0, 0, 0.38),
+      0 3px 5px -1px rgba(0, 0, 0, 0.64),
+      0 1px 1px rgba(0, 0, 0, 0.5);
+    filter: none;
     opacity: 1;
+    transform: rotate(-5deg);
     transition: opacity 0.25s ease, transform 0.2s var(--spring);
   }
-  .icon-btn.stage-exit:active { transform: translateY(1px) scale(0.96); }
+  /* stamped inner ring of the wax impression */
+  .icon-btn.stage-exit::before {
+    content: ''; position: absolute; inset: 6px; border-radius: inherit;
+    border: 2px solid rgba(255, 196, 166, 0.13);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 222, 190, 0.14);
+    pointer-events: none;
+  }
+  .icon-btn.stage-exit:active { transform: rotate(-5deg) translateY(1px) scale(0.96); }
   /* The inert topbar's own Fullscreen button must not duplicate the whisper
      exit in the accessibility tree / role queries while chrome is hidden. */
   .stage-mode:not(.chrome-peek) .topbar [aria-label="Fullscreen"] { display: none; }

@@ -109,7 +109,6 @@
       radial-gradient(84% 90% at 50% 8%,
         color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 16%), transparent), transparent 78%),
       linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--tint, var(--ember)) calc(9% + var(--heat) * 15%), transparent)),
-      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.024) 0 2px, transparent 2px 7px),
       linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--ember)) 11%, #261610), #170e0b);
     box-shadow:
       0 16px 38px -18px color-mix(in srgb, var(--tint, var(--ember)) calc(44% + var(--heat) * 40%), transparent),
@@ -198,13 +197,15 @@
     border-radius: 50%;
     /* r10 brass eyelet (jurors: "flat UI pips"): unlit = a recessed foil hole — brass ring
        with a dark bore, lit = an ember-filled eyelet with a foil rim (see .pip.on). */
-    background: radial-gradient(circle at 50% 50%, #0b0605 0 42%, #2a1a12 46%, #c9a05e 62%, #7a5a2e 78%, #3a2618 100%);
-    box-shadow: inset 0 1px 1px rgba(255, 236, 196, 0.28), inset 0 -1px 2px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 232, 188, 0.10), 0 2px 3px rgba(0, 0, 0, 0.6);
+    /* r11 punched hole: a dark bore sunk in the stock with one warm lower lip — no brass ring. */
+    background: radial-gradient(circle at 50% 44%, #050303 0 44%, #170d09 62%, #3a271a 80%, #55402a 92%);
+    box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.92), inset 0 -1px 1px rgba(255, 220, 180, 0.14), 0 1px 0 rgba(255, 228, 186, 0.10);
   }
   .pip.on {
     /* Lit = ember-filled eyelet: foil rim, glowing core, ember halo. */
-    background: radial-gradient(circle at 38% 32%, #fff1d6 0%, color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffb072) 28%, color-mix(in srgb, var(--tint, var(--ember)) 72%, #8a3a18) 68%, #4a1c0e 100%);
-    box-shadow: inset 0 0 0 1.5px #d8b070, inset 0 0 0 2.5px rgba(20, 10, 8, 0.75), inset 0 1px 1px rgba(255, 246, 224, 0.5), 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 calc(4px + var(--heat) * 8px) color-mix(in srgb, var(--tint, var(--ember)) calc(40% + var(--heat) * 36%), transparent);
+    /* r11 lit = ember wax bead pressed into the hole (soft body, warm core, no hard foil ring). */
+    background: radial-gradient(circle at 42% 36%, #ee9f58 0%, #cf6a2c 42%, #9c401b 76%, #5e2410 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 226, 186, 0.26), inset 0 -1px 2px rgba(0, 0, 0, 0.6), 0 0 5px rgba(255, 130, 60, 0.30), 0 1px 0 rgba(0, 0, 0, 0.55);
   }
   .pip.on { animation: pip-draw 560ms ease-out both; animation-delay: calc(var(--i) * 38ms); }
   @keyframes pip-draw { from { opacity: 0.12; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }

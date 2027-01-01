@@ -207,8 +207,10 @@
      .card::before so the tooth could stop multiplying over staged art). Same texture, same
      0.32 multiply as Card.svelte's ::before: art-less cards look unchanged. */
   .plate-live::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-    opacity: .32; mix-blend-mode: multiply;
-    background-image: url('../textures/paper-rag.webp'); background-size: 180px 180px; }
+    /* r11: the 180px rag lattice was a visible regular grid on the plate (jurors:
+       "grid pattern / cross-hatch screen texture reads digital"). Organic tooth now. */
+    opacity: .5; mix-blend-mode: soft-light;
+    background-image: url('../textures/paper-tooth.webp'); background-size: 256px 256px; }
   .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
     opacity: calc(.2 + var(--level, .3) * .6);
     /* r10 pressed-foil groove: a lit under-lip + dark upper wall turn flat line art into
@@ -431,17 +433,12 @@
     border-radius: 4px 6px 4px 5px;
     /* r10 debossed deck plate: fibre-blended stock, rim + groove as inset shadows (no 1px
        vector border); padding keeps the old border-box geometry. */
-    background-color: #1a0f11;
-    background-image:
-      linear-gradient(180deg, rgba(255, 232, 188, 0.05), rgba(0, 0, 0, 0.22)),
-      url('../textures/paper-fiber.webp');
-    background-size: auto, 110px 110px;
-    background-blend-mode: normal, soft-light;
-    box-shadow:
-      inset 0 0 0 1px rgba(212, 164, 90, 0.26),
-      inset 0 1px 1px rgba(0, 0, 0, 0.70),
-      inset 0 -1px 0 rgba(255, 232, 188, 0.14),
-      0 2px 4px rgba(0, 0, 0, 0.50);
+    /* r11: unboxed hot-stamped deck caption. Jurors called the boxed plate "a thin vector
+       border / UI chip"; the name is now foil-pressed straight into the stock between two
+       fading foil rules (the motif + text carry the deck, no rectangle). */
+    background: none;
+    box-shadow: none;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.82), 0 -1px 0 rgba(255, 232, 188, 0.14);
     position: relative;
     z-index: 2;
   }

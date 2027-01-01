@@ -601,7 +601,6 @@
        where no staged art exists; the fine diagonal grain reads as velvet/paper, not flat glass. */
     background:
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.014) 0 2px, transparent 2px 6px),
       linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015)),
       var(--paper, #1a1216);
     /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
@@ -642,8 +641,7 @@
   /* V4 hybrid material: deck sets the body (bone / velvet / ink), heat modulates within its band.
      Pure (deck, level) — see BONE_DECKS / INK_DECKS and --paper inline above. */
   .card.bone {
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255,240,210,.016) 0 2px, transparent 2px 6px), var(--paper);
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%), var(--paper);
     box-shadow: var(--card-lip), inset 0 0 0 1px rgba(212,164,90,.22);
   }
   /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre +
@@ -656,7 +654,7 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    opacity: .8;
+    opacity: .92;
     mix-blend-mode: soft-light;
     /* r10 (jurors: "dot-matrix / flat noise"): organic fibre + large soft-grain noise +
        two low-frequency mottling washes. The regular rag-weave grid is gone — the stock
@@ -665,13 +663,12 @@
       radial-gradient(64% 42% at 20% 16%, rgba(255, 238, 210, 0.10), transparent 70%),
       radial-gradient(52% 38% at 82% 80%, rgba(0, 0, 0, 0.24), transparent 72%),
       url('../textures/paper-fiber.webp'),
-      url('../textures/paper-soft.webp');
-    background-size: auto, auto, 128px 128px, 512px 512px;
+      url('../textures/paper-tooth.webp');
+    background-size: auto, auto, 128px 128px, 448px 448px;
     background-blend-mode: normal, normal, soft-light, soft-light;
   }
   .card.ink {
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px), var(--paper);
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%), var(--paper);
   }
   /* Bone stock is dark warm now (grade 2026-12-31): the old cream-sheet /
      espresso-ink overrides are gone — every deck's sheet is the same dark
@@ -897,7 +894,6 @@
     background:
       radial-gradient(120% 70% at 50% 0%, rgba(255, 122, 61, 0.16), transparent 62%),
       radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
-      repeating-linear-gradient(112deg, rgba(255, 240, 210, 0.014) 0 2px, transparent 2px 6px),
       var(--paper, #1a1216);
     border-color: rgba(255, 122, 61, 0.35);
     box-shadow: var(--card-lip), 0 0 44px rgba(255, 122, 61, 0.10);

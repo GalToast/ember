@@ -153,7 +153,7 @@ body::after {
   padding-top: 0;
   background:
     url('./textures/paper-fiber.webp') center / 192px 192px,
-    url('./textures/paper-soft.webp') center / 640px 640px,
+    url('./textures/paper-tooth.webp') center / 512px 512px,
     url('./textures/felt-espresso.webp') center / 256px 256px,
     #24161a;
   background-blend-mode: overlay, soft-light, normal;
@@ -166,7 +166,7 @@ body::after {
      Mesh blue orb painted naked navy over --bg and broke the warm palette. */
   background:
     url('./textures/paper-fiber.webp') center / 192px 192px,
-    url('./textures/paper-soft.webp') center / 640px 640px,
+    url('./textures/paper-tooth.webp') center / 512px 512px,
     url('./textures/felt-espresso.webp') center / 256px 256px,
     #24161a;
   background-blend-mode: overlay, soft-light, normal;
@@ -238,8 +238,8 @@ body::after {
    strict jury. Same class name, opaque pressed cardstock, no backdrop-filter. */
 .glass {
   background-color: var(--shell-stock);
-  background-image: url('./textures/paper-soft.webp');
-  background-size: 110px 110px;
+  background-image: url('./textures/paper-tooth.webp');
+  background-size: 160px 160px;
   background-blend-mode: soft-light;
   border: 1px solid var(--edge);
   border-radius: var(--r-surface);

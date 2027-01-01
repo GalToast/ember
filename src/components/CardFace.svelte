@@ -102,9 +102,11 @@
     background:
       radial-gradient(120% 58% at 50% 0%,
         color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 16%), transparent), transparent 70%),
-      radial-gradient(90% 46% at 50% 108%, rgba(255, 154, 92, 0.10), transparent 70%),
-      repeating-linear-gradient(112deg, rgba(255,240,210,.014) 0 1px, transparent 1px 5px),
-      linear-gradient(180deg, #21141a, #140c10 62%, #10090d);
+      radial-gradient(90% 46% at 50% 108%, rgba(255, 154, 92, 0.08), transparent 70%),
+      url('../textures/paper-tooth.webp'),
+      linear-gradient(180deg, #24161c, #170e12 62%, #120b0e);
+    background-size: auto, auto, 230px 230px, auto;
+    background-blend-mode: normal, normal, soft-light, normal;
     border: 0;
     /* r10 die-cut plate: organic corner variance + a pressed rim (lit top lip, dark bottom
        sink, gold hairline, contact shadow) instead of a uniform 1px vector border. */
@@ -127,8 +129,10 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: url('../textures/paper-fiber.webp') 0 0 / 120px 120px;
-    opacity: .42;
+    background:
+      url('../textures/paper-fiber.webp') 0 0 / 120px 120px,
+      url('../textures/paper-tooth.webp') 0 0 / 230px 230px;
+    opacity: .8;
     mix-blend-mode: soft-light;
   }
   /* Taller phones (S23 is 360x780 CSS, 390x844, 412x915): 2.9.46 layout pass (Fred: "still not
