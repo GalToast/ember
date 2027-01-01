@@ -1889,10 +1889,21 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     margin: 0 0 4px; text-align: center;
     font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim);
   }
-  /* Audit 2026-12-22 #22: full-width labeled row (icon beside the label, never on top of it). */
+  /* Audit 2026-12-22 #22: full-width labeled row (icon beside the label, never on top of it).
+     10/10 design call (owner-delegated; pi-main consolidation 2027-01-01, board 1798180798284):
+     r6#7 — the destructive "End the night" read at the same muted gray as the benign rows. THIS is
+     the rule that wins the cascade for the sheet's End row (ties .icon-btn.end on specificity and
+     comes later in source order — the base .icon-btn.end tint is overridden by it), so the warm-danger
+     tint lives here. WARM-DANGER, not cold error-red: the palette is ember/pink only (no rust token,
+     app.css:19-31) and ember (#ff6b35) is the PRIMARY CTA color (the "End it" confirm), so the row
+     gets a muted warm-ember tint — distinct from the gray Request/Never-again siblings, deliberately
+     not as bright as the ember confirm, so it never reads as a primary action. Two-tap arm + ember
+     confirm dialog stay untouched (trust invariant). Reversible; hue verified by the before/after
+     screenshot A/B + computed-color probe (C:/tmp/ember-q1-ab). */
   .more-sheet .icon-btn.end {
     width: 100%; height: 48px; min-height: 48px; margin: 2px 0 0; padding: 0 14px;
-    flex-direction: row; gap: 8px; border-radius: 999px; color: var(--ink-dim);
+    flex-direction: row; gap: 8px; border-radius: 999px;
+    color: color-mix(in srgb, var(--ember) 42%, var(--ink-dim));
     font-size: clamp(13px, 1.7vmin, 16px);
   }
   .more-sheet .icon-btn.end .lbl { letter-spacing: 0.02em; }
