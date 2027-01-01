@@ -363,7 +363,12 @@
   }
   @media (max-width: 480px) {
     .modes > * { order: 0; }
-    .modes > .mode { flex: 0 0 calc((100% - 24px - 72px) / 4); }
+    /* 2026-12-31 merge repair (fontscale13-small 320x568@1.3): the 4-col basis (50.5px at
+       320) cannot hold 'Mindfuck' (73px at font-scale 1.3) - the label painted outside its
+       tile and over its neighbour at 320/360/390@1.3 (measured). min-width: min-content lets
+       a tile grow only to its longest word; at 1.0 the first-row names fit the basis, so
+       the grade-fix 4-across row is unchanged and off-strip masses scroll unclipped. */
+    .modes > .mode { flex: 0 0 calc((100% - 24px - 72px) / 4); min-width: min-content; }
     .modes > .mode .m-name { font-size: 13px; letter-spacing: 0; line-height: 1.18; overflow-wrap: break-word; }
     .vibe-more { flex: 0 0 72px; }
     .vibe-more span { font-size: 12px; white-space: normal; }
