@@ -362,7 +362,8 @@
        sheet-on-felt craft (inset rule, enter animation) without the cream. */
     background: linear-gradient(180deg, color-mix(in srgb, #171019 72%, transparent), color-mix(in srgb, #120c18 72%, transparent) 62%, color-mix(in srgb, #0a0609 78%, transparent)); /* 2.9.30: translucent so the EmberBackdrop hero artwork reads through behind resume content (it was hidden under an opaque sheet) */
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 22%, transparent);
-    :global(.hero-bg) { display: none; }
+    /* 2.9.31: .hero-bg (the EmberBackdrop hero artwork) was display:none here — that is
+       why the image never showed on the resume screen. Restored so the artwork reads. */
     display: flex; flex-direction: column; justify-content: safe center; align-items: center;
     /* ITEM 1: tightened 14px -> 12px. The screen grew a teaching line and a safety-rails
        panel, and the measurement showed the Start button pushed to y=809..863 in an
