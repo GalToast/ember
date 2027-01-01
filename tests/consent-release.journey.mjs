@@ -329,7 +329,13 @@ const timedCard = [{
   });
   check('human words: no browser/local-storage jargon in "What leaves this phone"',
     leaves.length > 0 && !/local storage|browser|encrypted at rest/i.test(leaves), leaves.slice(0, 200));
-  check('human words: names the two-phone exception', /two-phone room/i.test(leaves));
+    // N-sweep privacy copy audit (2027-01-01): the two-phone exception is only
+  // named when a room server is actually configured (roomsCopy); without one
+  // the copy must not over-promise.
+  const roomsCopy = (await page.getByTestId('privacy-rooms-copy').textContent().catch(() => '')) || '';
+  check('human words: names the two-phone exception only when a room server is configured',
+    roomsCopy.includes('Two-phone rooms live on the room server') ? /two-phone room/i.test(leaves) : !/two-phone room/i.test(leaves),
+    JSON.stringify({ roomsCopy: roomsCopy.slice(0, 80), leaves: leaves.slice(0, 120) }));
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('privacy-export').click()]);
   const exportPath = await download.path();
   const exported = JSON.parse(readFileSync(exportPath, 'utf8'));
@@ -349,6 +355,10 @@ const timedCard = [{
   const restoredNames = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.v1') || '{}').names);
   check('import restores private data', restoredNames.a === 'Fred' && restoredNames.b === 'Christen', JSON.stringify(restoredNames));
   check('import preserves raw scalar stores', await page.evaluate(() => localStorage.getItem('ember.muted') === '1' && localStorage.getItem('ember.secure') === '1'));
+  // N-sweep (2027-01-01): the import confirm re-homes the app (restored night
+  // present), so re-open the Privacy screen before the delete steps.
+  await (await dockOpen(page, 'privacy-open')).click();
+  await page.getByTestId('privacy-screen').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await page.getByTestId('privacy-delete').click();
   // next-50 A3: the armed state names the full scope, its irreversibility, and the export-first way back
   const armedText = await page.locator('.danger').textContent() || '';
