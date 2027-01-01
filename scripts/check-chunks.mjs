@@ -140,7 +140,7 @@ export const BUDGETS = {
   // animations onto fix300: measured 251,863B CSS.
   // Ratcheted 2026-12-31 merging grade-fix lanes: measured 257,297B CSS.
   // Overflow local-games CSS measured 252,588B on its own base.
-  totalCssBytesMax: 259_100, // Ratcheted 2027-01-01 round-6 UX fixes (privacy stored-list, landscape vibe cue): measured 259,022B
+  totalCssBytesMax: 259_300, // Ratcheted 2027-01-01 round-6/8 P2s (disabled-Start step-down + compact heat-stem hide): measured 259,253B (was 259,022B at round-6)
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

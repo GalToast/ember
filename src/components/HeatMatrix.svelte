@@ -561,6 +561,13 @@
     height: 44px;
   }
   .mx.compact .mx-legend { display: none; }
+  /* ROUND-6 #12 (r6-02, 2027-01-01): compact has NO cell region (deck rows are
+     disclosure chips), so the .mx-edge vertical rule marked nothing — yet its
+     top:0/bottom:0 tail was measured 9px BELOW the handle bottom (zoom-slider.png
+     probe), showing as a thin red "drop stem" under the thumb. Plane + edge hidden
+     in compact; handle position + rail fill carry the value. Non-compact kept. */
+  .mx.compact .mx-plane,
+  .mx.compact .mx-edge { display: none; }
   /* Deck rows in the disclosure are two-line: name + status own the full width
      (status right), cells span below. The old 74px label column clipped
      "Slow Burn off" / "After Dark off" (Fred screenshot 2026-12-30). */

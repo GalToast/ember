@@ -406,6 +406,11 @@
   .tag-chip.on { box-shadow: 0 4px 16px -6px rgba(255, 122, 61, 0.7); }
   .start-btn:disabled { background: color-mix(in srgb, var(--ink) 12%, transparent);
     border-color: var(--edge); color: var(--ink-dim); box-shadow: none; }
+  /* ROUND-6 #11 (r6-02, 2027-01-01): disabled Start was the largest element on
+     setup, inviting the dead tap. It steps DOWN (44px/13px/dim label) instead of
+     fading — full opacity kept per the 2026-12-23 disabled-CTA decision.
+     Enabled state untouched: 52px + breathe stay the wake-up affordance. */
+  .start-btn:disabled { height: 44px; font-size: 13px; letter-spacing: 0.16em; color: var(--ink-dim); }
   /* Final polish 2026-12-30: empty chip column + gap inset Start 8px from the
      column edge every other section shares; gap moves onto the chip itself. */
   .go-row { column-gap: 0; }
