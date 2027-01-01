@@ -15,7 +15,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const SW = `${PW_ROOT}/dist/sw.js`;
 let fail = 0;
 function check(name, cond, detail = '') {

@@ -21,7 +21,9 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));
@@ -160,8 +162,10 @@ async function threadGeometry(page) {
       dot2: getComputedStyle(document.querySelector('label[for="name-b"] .dot.p2')).backgroundColor,
     };
   });
-  check('player one label uses the muted blue identity colour', labelColors.p1 === labelColors.mix1 && labelColors.p1 !== labelColors.p2, `${labelColors.p1} vs ${labelColors.mix1}`);
-  check('player two label uses the muted pink identity colour', labelColors.p2 === labelColors.mix2, `${labelColors.p2} vs ${labelColors.mix2}`);
+  // 2026-12-30 ruling (muse-vm 8108): bright labels win — the player label carries the
+  // FULL --p1/--p2 identity token (the old 55% muted mix pin predates the ruling).
+  check('player one label uses the full blue identity token', labelColors.p1 === 'rgb(74, 158, 255)', labelColors.p1);
+  check('player two label uses the full pink identity token', labelColors.p2 === 'rgb(255, 61, 110)', labelColors.p2);
   check('player dots keep the raw blue/pink tokens', labelColors.dot1 === 'rgb(74, 158, 255)' && labelColors.dot2 === 'rgb(255, 61, 110)', `${labelColors.dot1} / ${labelColors.dot2}`);
   const nameA = await page.getByTestId('name-a').evaluate((el) => el.getAttribute('aria-label') || '');
   const nameB = await page.getByTestId('name-b').evaluate((el) => el.getAttribute('aria-label') || '');

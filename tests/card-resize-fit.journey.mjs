@@ -6,7 +6,9 @@ import { createRequire } from 'node:module';
 import { stepThroughSplash } from './lib/splash.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('../node_modules/playwright/index.js');
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 const check = (name, cond, detail) => {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));

@@ -11,7 +11,9 @@ import { finishToCelebration } from './lib/closing.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));

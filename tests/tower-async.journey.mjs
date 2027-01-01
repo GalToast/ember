@@ -8,7 +8,9 @@ import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:5221';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const browser = await chromium.launch({ args: ['--mute-audio', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
 // Loaded CI root cause (#479): startTower() uses Date.now() and endHold() uses

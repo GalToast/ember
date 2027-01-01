@@ -21,7 +21,9 @@ import { chromium } from 'playwright';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { acceptAdultConsent } from './lib/consent.mjs';
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log((cond ? 'ok   ' : 'FAIL ') + name + (detail ? ` — ${detail}` : ''));

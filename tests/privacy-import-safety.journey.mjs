@@ -13,7 +13,9 @@ import path from 'node:path';
 import { stepThroughSplash } from './lib/splash.mjs';
 import { dockOpen } from './lib/dock.mjs';
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const b = await chromium.launch({ args: ['--mute-audio', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();

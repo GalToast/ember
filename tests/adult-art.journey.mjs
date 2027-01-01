@@ -10,7 +10,9 @@ import { join } from 'node:path';
 const require = createRequire(import.meta.url);
 const { chromium } = require((process.env.PW_ROOT || process.cwd()) + '/node_modules/playwright/index.js');
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4402';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 
 /**
  * This suite is written for its own build on :4402 (see the header). When that preview is not running, say so and

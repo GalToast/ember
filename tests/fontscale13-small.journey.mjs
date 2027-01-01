@@ -16,7 +16,9 @@ const require = createRequire(import.meta.url);
 const PW_ROOT = process.env.PW_ROOT || process.cwd();
 const { chromium } = require(PW_ROOT + '/node_modules/playwright/index.js');
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4181';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 const SCALE = 1.3;
 const VW = 320, VH = 568;
 let fail = 0;

@@ -15,7 +15,9 @@ import { acceptAdultConsent } from './lib/consent.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
+import { assertBase } from './lib/base-guard.mjs';
 const BASE = process.env.BASE || 'http://127.0.0.1:4192';
+await assertBase(BASE); // N4: never silently test a foreign/stale dist
 let fail = 0;
 function check(name, cond, detail = '') {
   console.log(`${cond ? 'ok' : 'FAIL'}  ${name}` + (detail ? ` — ${detail}` : ''));
