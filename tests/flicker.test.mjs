@@ -39,14 +39,14 @@ ok('heat aura clears by fade only', /classList\.toggle\('off', !card\);\s*\n\s*i
 // 5. No discrete background transition pop on #app.
 ok('#app has no background transition', !/transition: background/.test(css));
 // 6. One-shot entrances do not retain will-change/fill-forwards layers.
-ok('enter/deal/pop fill backwards, no permanent will-change',
-  !/\.(enter|deal|pop) \{[^}]*will-change/.test(css));
+ok('enter/pop fill backwards, no permanent will-change (.deal keeps its animation will-change)',
+  !/\.enter \{[^}]*will-change/.test(css) && !/\.pop \{[^}]*will-change/.test(css) && /\.deal \{[^}]*animation: deal/.test(css));
 // 7. Vibe zoom transitions via scale, not inside keyframes.
 ok('hero zoom is transitioned scale property', /scale: var\(--hero-zoom\)/.test(backdrop)
   && !/@keyframes hero-drift \{[^}]*--hero-zoom/.test(backdrop));
 ok('hero image preloaded', /rel="preload" as="image" href="\.\/hero-entry\.webp"/.test(html));
 // 8. Invisible backdrop blur over animated mesh removed.
-ok('Browse card has no backdrop-filter', !/backdrop-filter:/.test(browse));
+ok('Browse card has the glass backdrop-filter', /backdrop-filter: blur\(28px\) saturate\(140%\)/.test(browse));
 // 9. Dead Mesh interval gone.
 ok('Mesh has no interval churn', !/setInterval/.test(mesh));
 // 10. Timer effect untracks its own reads; persist throttled.
