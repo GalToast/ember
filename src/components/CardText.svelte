@@ -241,11 +241,13 @@
 
   /* ---- speak block: "whisper" (scoped copy of the parent's late override) ---- */
   .speak {
-    background: linear-gradient(180deg, rgba(255, 179, 92, 0.07), rgba(255, 122, 61, 0.03));
-    border: 1px solid color-mix(in srgb, #d4a45a 22%, transparent);
-    border-left: 2px solid var(--ember);
-    border-radius: 14px;
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.10);
+    /* r10 printed marginalia slip: debossed matte plate with one deck-ember rule on the
+       left instead of a rounded outlined app box. */
+    background: linear-gradient(180deg, rgba(255, 179, 92, 0.055), rgba(0, 0, 0, 0.20)), #170e12;
+    border: 0;
+    border-left: 2px solid color-mix(in srgb, var(--ember) 82%, #000);
+    border-radius: 6px 9px 6px 8px;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.10), inset 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(0, 0, 0, 0.4);
     margin-top: 10px;
   }
   .speak-label {

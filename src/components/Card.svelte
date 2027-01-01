@@ -589,7 +589,8 @@
     user-select: none;
     -webkit-user-select: none;
     padding: clamp(22px, 4vmin, 44px) clamp(20px, 3.6vmin, 40px);
-    border-radius: var(--r-surface);
+    /* r10 die-cut edge: organic corner variance instead of one geometric radius. */
+    border-radius: 27px 23px 25px 22px / 24px 26px 23px 25px;
     display: flex;
     flex-direction: column;
     gap: clamp(14px, 2.4vmin, 26px);
@@ -606,8 +607,15 @@
     /* Printed cardstock, not frosted glass (live 10/10 pass): opaque body with a
        pressed bevel edge; blur made the card read as a mobile UI sheet. */
     border: 0;
-    box-shadow: var(--shadow-card), inset 0 0 0 1px color-mix(in srgb, #d4a45a 32%, transparent);
-    box-shadow: var(--shadow-card);
+    /* r10 stacked-deck lip + contact shadow: the card rests as the top card of a deck on
+       the felt (worn foil edge, dark under-lip, soft throw) instead of a floating UI sheet. */
+    --card-lip:
+      0 3px 0 -1px #0d0709,
+      0 4px 0 0 rgba(212, 164, 90, 0.26),
+      0 6px 0 -1px rgba(8, 4, 6, 0.7),
+      0 18px 30px -12px rgba(0, 0, 0, 0.62),
+      0 2px 4px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--card-lip);
     scrollbar-width: thin;
     transition: transform 0.3s var(--spring), opacity 0.3s ease, box-shadow 0.4s ease;
   }
@@ -636,10 +644,11 @@
   .card.bone {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
       repeating-linear-gradient(112deg, rgba(255,240,210,.016) 0 2px, transparent 2px 6px), var(--paper);
-    box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(212,164,90,.22);
+    box-shadow: var(--card-lip), inset 0 0 0 1px rgba(212,164,90,.22);
   }
-  /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre map
-     in soft-light, replacing the synthetic feTurbulence SVG. */
+  /* Real cotton-rag paper tooth across every cardstock (bone + ink): raster fibre +
+     rag-weave maps in soft-light (r10: multiply was invisible on near-black stock, so the
+     card read as a smooth digital panel; soft-light fibre + weave makes it printed board). */
   .card::before {
     content: "";
     position: absolute;
@@ -647,10 +656,18 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    opacity: .32;
-    mix-blend-mode: multiply;
-    background-image: url('../textures/paper-rag.webp');
-    background-size: 180px 180px;
+    opacity: .8;
+    mix-blend-mode: soft-light;
+    /* r10 (jurors: "dot-matrix / flat noise"): organic fibre + large soft-grain noise +
+       two low-frequency mottling washes. The regular rag-weave grid is gone — the stock
+       now varies like real cotton board instead of tiling a dot pattern. */
+    background-image:
+      radial-gradient(64% 42% at 20% 16%, rgba(255, 238, 210, 0.10), transparent 70%),
+      radial-gradient(52% 38% at 82% 80%, rgba(0, 0, 0, 0.24), transparent 72%),
+      url('../textures/paper-fiber.webp'),
+      url('../textures/paper-soft.webp');
+    background-size: auto, auto, 128px 128px, 512px 512px;
+    background-blend-mode: normal, normal, soft-light, soft-light;
   }
   .card.ink {
     background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tint) var(--heat-a), transparent), transparent 72%),
@@ -698,7 +715,18 @@
     border-radius: inherit;
     pointer-events: none;
     z-index: 1;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tint, var(--ember)) 38%, transparent);
+    /* r10 worn foil nicks along the upper-left die-cut edge (sparse, irregular) + pressed
+       rim: a lit top lip, a dark bottom sink and the deck-tinted border hairline. */
+    background:
+      radial-gradient(38% 2px at 8% 0%, rgba(255, 230, 180, 0.34), transparent 70%),
+      radial-gradient(22% 1.5px at 46% 0%, rgba(255, 230, 180, 0.20), transparent 70%),
+      radial-gradient(30% 1.5px at 86% 0%, rgba(255, 230, 180, 0.16), transparent 70%),
+      radial-gradient(24% 1.5px at 100% 46%, rgba(255, 230, 180, 0.14), transparent 70%);
+    box-shadow:
+      inset 0 0 0 1px rgba(212, 164, 90, 0.26),
+      inset 0 1px 0 rgba(255, 232, 188, 0.20),
+      inset 1px 0 0 rgba(255, 232, 188, 0.08),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.62);
   }
 
   /* Affordance for hidden content: a fade at the BOTTOM edge only while more text remains below.
@@ -781,7 +809,13 @@
        sheet in 2.9.41, so the leftover reserve stretched the pill to 129px and dragged it over the
        deck eyebrow cartouche (measured 38.6px overlap at 360x780, ~72px emulated @1.3, visible on
        the S23 as FFFF covering the cartouche border). Shrink-wrap to the text; cap at the card. */
-    position: absolute; top: 10px; left: 12px; right: auto; max-width: calc(100% - 24px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; background: rgba(10,6,8,.72); padding: 6px 10px; border-radius: 999px;
+    position: absolute; top: 8px; left: 10px; right: auto; max-width: calc(100% - 24px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start;
+    /* r10 stamped tab instead of a floating pill over the frame corner: matte dark stock,
+       gold hairline, debossed. Same geometry pins (clears the deck eyebrow >= 4px). */
+    background: color-mix(in srgb, var(--ember) 8%, #150c0f); padding: 5px 10px;
+    border: 1px solid color-mix(in srgb, #d4a45a 38%, transparent);
+    border-radius: 4px 6px 4px 5px;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.12);
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
@@ -858,11 +892,15 @@
 
   /* ---- heat styling: level-4 / spice bomb ---- */
   .card.bomb {
+    /* Keep the deck stock + wash; the bomb adds a warm ember wash instead of replacing
+       the card body with translucent glass (r10). */
     background:
-      linear-gradient(180deg, rgba(255, 122, 61, 0.10), rgba(255, 82, 115, 0.06)),
-      var(--glass-strong);
+      radial-gradient(120% 70% at 50% 0%, rgba(255, 122, 61, 0.16), transparent 62%),
+      radial-gradient(120% 66% at 50% 0%, color-mix(in srgb, var(--tint, var(--ember)) var(--heat-a, 14%), transparent), transparent 72%),
+      repeating-linear-gradient(112deg, rgba(255, 240, 210, 0.014) 0 2px, transparent 2px 6px),
+      var(--paper, #1a1216);
     border-color: rgba(255, 122, 61, 0.35);
-    box-shadow: var(--shadow-card), 0 0 44px rgba(255, 122, 61, 0.10);
+    box-shadow: var(--card-lip), 0 0 44px rgba(255, 122, 61, 0.10);
   }
   .card.bomb::before {
     content: '';
@@ -874,24 +912,24 @@
   .card.bomb :global(.dots) { color: var(--ember-soft); }
   .card.l4 {
     border-color: rgba(255, 122, 61, 0.3);
-    box-shadow: var(--shadow-card), 0 0 24px rgba(255, 122, 61, 0.06);
+    box-shadow: var(--card-lip), 0 0 24px rgba(255, 122, 61, 0.06);
   }
   /* Heat bands for the 10-level scale. Deep = negotiation territory, Reserve = the floor of the
      drawer. The visual weight should say "this is serious" without shouting - the content shouts. */
   .card.heat-deep {
     border-color: rgba(255, 82, 115, 0.42);
-    box-shadow: var(--shadow-card), 0 0 28px rgba(255, 82, 115, 0.10);
+    box-shadow: var(--card-lip), 0 0 28px rgba(255, 82, 115, 0.10);
   }
   .card.heat-reserve {
     border-color: rgba(220, 40, 70, 0.58);
-    box-shadow: var(--shadow-card), 0 0 34px rgba(220, 40, 70, 0.16);
+    box-shadow: var(--card-lip), 0 0 34px rgba(220, 40, 70, 0.16);
   }
 
   /* heat-responsive glow: the card's ambient light intensifies with the level */
   .card[data-level="7"],
-  .card[data-level="8"] { box-shadow: var(--shadow-card), 0 0 32px rgba(255, 82, 115, 0.12); }
+  .card[data-level="8"] { box-shadow: var(--card-lip), 0 0 32px rgba(255, 82, 115, 0.12); }
   .card[data-level="9"],
-  .card[data-level="10"] { box-shadow: var(--shadow-card), 0 0 48px rgba(255, 61, 110, 0.18); }
+  .card[data-level="10"] { box-shadow: var(--card-lip), 0 0 48px rgba(255, 61, 110, 0.18); }
 
   /* ---- card-type accents: each type has a visual personality ---- */
   /* TRUTH: clean, trustworthy — cool blue left border */
@@ -915,25 +953,25 @@
      replayed deal from opacity 0 (full-card blink on Back-up). */
   .card.deal.soft { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, coolSweep 0.6s ease-out both; }
   @keyframes coolSweep {
-    0% { box-shadow: var(--shadow-card); }
-    30% { box-shadow: var(--shadow-card), 0 0 60px rgba(74, 158, 255, 0.15); }
-    100% { box-shadow: var(--shadow-card); }
+    0% { box-shadow: var(--card-lip); }
+    30% { box-shadow: var(--card-lip), 0 0 60px rgba(74, 158, 255, 0.15); }
+    100% { box-shadow: var(--card-lip); }
   }
 
   /* ---- spice bomb screen-edge pulse: the room reacts when a bomb is drawn ---- */
   .card.deal.bomb { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, bombPulse 1.2s ease-out both; }
   @keyframes bombPulse {
-    0% { box-shadow: var(--shadow-card); }
-    15% { box-shadow: var(--shadow-card), 0 0 80px rgba(255, 107, 53, 0.3), inset 0 0 60px rgba(255, 107, 53, 0.08); }
-    100% { box-shadow: var(--shadow-card), 0 0 44px rgba(255, 122, 61, 0.10); }
+    0% { box-shadow: var(--card-lip); }
+    15% { box-shadow: var(--card-lip), 0 0 80px rgba(255, 107, 53, 0.3), inset 0 0 60px rgba(255, 107, 53, 0.08); }
+    100% { box-shadow: var(--card-lip), 0 0 44px rgba(255, 122, 61, 0.10); }
   }
 
   /* ---- command golden flash: the token's power made visible ---- */
   .card.deal.command { animation: card-deal-juice 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, commandFlash 1s ease-out both; }
   @keyframes commandFlash {
-    0% { box-shadow: var(--shadow-card); }
-    20% { box-shadow: var(--shadow-card), 0 0 60px rgba(212, 165, 116, 0.4), inset 0 0 40px rgba(212, 165, 116, 0.1); }
-    100% { box-shadow: var(--shadow-card), 0 0 44px rgba(255, 122, 61, 0.10); }
+    0% { box-shadow: var(--card-lip); }
+    20% { box-shadow: var(--card-lip), 0 0 60px rgba(212, 165, 116, 0.4), inset 0 0 40px rgba(212, 165, 116, 0.1); }
+    100% { box-shadow: var(--card-lip), 0 0 44px rgba(255, 122, 61, 0.10); }
   }
   .card.command .hairline { opacity: 1; background: linear-gradient(90deg, transparent, var(--gold), var(--ember), transparent); }
 

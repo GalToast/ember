@@ -140,7 +140,9 @@ export const BUDGETS = {
   // animations onto fix300: measured 251,863B CSS.
   // Ratcheted 2026-12-31 merging grade-fix lanes: measured 257,297B CSS.
   // Overflow local-games CSS measured 252,588B on its own base.
-  totalCssBytesMax: 259_300, // Ratcheted 2027-01-01 round-6/8 P2s (disabled-Start step-down + compact heat-stem hide): measured 259,253B (was 259,022B at round-6)
+  // Ratcheted 2027-01-01 r10 card polish r2 (fibre/rag tabletop + stock mottling, wax bead
+  // pips, brass bezel close, debossed stamps/tag): measured 262,673B.
+  totalCssBytesMax: 263_400, // Ratcheted 2027-01-01 r10 card polish r2: measured 262,673B (was 259,253B at round-6/8)
   // #93: public/ ships verbatim into dist, but only dist/assets was
   // budgeted — 9.1MB of unreferenced deck-faces-v3b plates rode along
   // invisibly (moved to content/art-source/, preserved, not shipped).

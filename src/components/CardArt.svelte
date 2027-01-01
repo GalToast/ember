@@ -210,7 +210,12 @@
     opacity: .32; mix-blend-mode: multiply;
     background-image: url('../textures/paper-rag.webp'); background-size: 180px 180px; }
   .heat-engraving { position: absolute; inset: 0; bottom: -79px; width: 100%; height: auto; object-fit: cover; object-position: 50% 0%;
-    opacity: calc(.2 + var(--level, .3) * .6); filter: invert(1) sepia(.85) saturate(1.3);
+    opacity: calc(.2 + var(--level, .3) * .6);
+    /* r10 pressed-foil groove: a lit under-lip + dark upper wall turn flat line art into
+       engraved foil in the stock. */
+    filter: invert(1) sepia(.85) saturate(1.3)
+      drop-shadow(0 1px 0 rgba(255, 228, 176, 0.32))
+      drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.72));
     mix-blend-mode: screen; pointer-events: none; }
   /* the keeper-frame variant: fills the letterbox instead of floating a motif inside it */
   /* no-art cards: the motif is a hint, not a third of the card (round-4 #5) */
@@ -261,8 +266,14 @@
   }
   /* Stage-mode authored face: .art-flip is omitted, so give the upper band explicit height. */
   .art-treatment:not(:has(.art-flip)) { height: 62%; }
-  .hero-engraving { z-index: 0; opacity: calc(.16 + var(--level, .3) * .22);
-    filter: invert(1) sepia(.85) saturate(1.4);
+  .hero-engraving { z-index: 0; opacity: calc(.22 + var(--level, .3) * .26);
+    /* r10: the hero plate fills the treatment and runs down behind the sheet (kills the
+       dead band between the artwork and the prompt plate in stage mode); debossed groove
+       filter so the engraving reads pressed into the stock. */
+    inset: 0 0 0 0; height: 100%; object-fit: cover; object-position: 50% 0%;
+    filter: invert(1) sepia(.85) saturate(1.4)
+      drop-shadow(0 1px 0 rgba(255, 228, 176, 0.30))
+      drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.70));
     translate: calc(var(--px, 0) * -7px) calc(var(--py, 0) * -5px);
     animation: art-breathe calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate; }
   @keyframes art-breathe { to { opacity: calc(.22 + var(--level, .3) * .3); } }
@@ -309,19 +320,20 @@
     margin-top: 0;
     margin: 0;
     padding: 0;
-    border: 2px solid #d4a45a;
-    outline: 1px solid rgba(212, 164, 90, 0.6);
+    border: 2px solid #cfa05a;
+    outline: 1px solid rgba(212, 164, 90, 0.55);
     outline-offset: 3px;
-    border-radius: 16px;
+    border-radius: 15px 12px 14px 11px / 12px 15px 11px 14px;
     overflow: hidden;
     background: #0a0609;
     /* Foil-stamped printed plate: matte bevel + double gold edge, not a glowing screen. */
     box-shadow:
-      0 1px 0 rgba(60, 30, 15, 0.35),
-      inset 0 0 0 1px #ffe1a4,
-      inset 0 0 0 4px rgba(28,16,12,.85),
-      inset 0 0 0 5px rgba(212,164,90,.55),
-      inset 0 0 22px rgba(0, 0, 0, 0.45);
+      0 1px 0 rgba(255, 226, 176, 0.10),
+      inset 0 1px 0 rgba(255, 236, 196, 0.34),
+      inset 0 0 0 1px #e6c083,
+      inset 0 0 0 3px rgba(28, 16, 12, 0.88),
+      inset 0 0 0 5px rgba(170, 120, 60, 0.42),
+      inset 0 0 26px rgba(0, 0, 0, 0.55);
     cursor: zoom-in;
     transform: rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 10deg));
     animation: art-glow calc(9s - var(--level, .3) * 4s) ease-in-out infinite alternate;
@@ -412,13 +424,24 @@
     color: color-mix(in srgb, var(--tint, var(--ember)) 22%, #ffe1a4);
     text-shadow: 0 1px 3px rgba(0,0,0,.8);
     text-transform: uppercase;
-    padding: 5px 16px;
-    margin-top: 4px;
+    padding: 6px 17px;
+    margin-top: 10px;
     align-self: center;
-    border: 1px solid color-mix(in srgb, #d4a45a 62%, transparent);
-    border-radius: 3px;
-    background: linear-gradient(180deg, rgba(46,28,24,.92), rgba(28,16,18,.92));
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.22), 0 4px 12px -4px rgba(0,0,0,.65);
+    border: 0;
+    border-radius: 4px 6px 4px 5px;
+    /* r10 debossed deck plate: fibre-blended stock, rim + groove as inset shadows (no 1px
+       vector border); padding keeps the old border-box geometry. */
+    background-color: #1a0f11;
+    background-image:
+      linear-gradient(180deg, rgba(255, 232, 188, 0.05), rgba(0, 0, 0, 0.22)),
+      url('../textures/paper-fiber.webp');
+    background-size: auto, 110px 110px;
+    background-blend-mode: normal, soft-light;
+    box-shadow:
+      inset 0 0 0 1px rgba(212, 164, 90, 0.26),
+      inset 0 1px 1px rgba(0, 0, 0, 0.70),
+      inset 0 -1px 0 rgba(255, 232, 188, 0.14),
+      0 2px 4px rgba(0, 0, 0, 0.50);
     position: relative;
     z-index: 2;
   }

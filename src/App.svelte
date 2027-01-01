@@ -1517,13 +1517,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   /* Only the interactive exit control clears the S23 punch-hole, not the tabletop. */
   .stage.stage-mode .topbar { padding-top: var(--safe-top); }
   .stage.stage-mode :global(.card) {
-    border-radius: 6px;
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--gold) 22%, transparent), 0 3px 0 color-mix(in srgb, var(--bg) 85%, transparent), 0 12px 26px color-mix(in srgb, var(--bg) 65%, transparent), inset 0 0 0 1px rgba(120,70,40,.18);
-  }
-  .stage.stage-mode :global(.sheet)::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: url('./textures/paper-soft.webp') 0 0 / 120px 120px;
-    opacity: .35; mix-blend-mode: soft-light;
+    /* r10 die-cut tabletop card: slight organic corner variance, pressed foil rim lip and a
+       stacked-deck under-lip on the felt (same material system as play, sharper corners). */
+    border-radius: 11px 8px 10px 9px / 9px 11px 8px 10px;
+    box-shadow:
+      0 3px 0 -1px #0a0607,
+      0 4px 0 0 rgba(212, 164, 90, 0.30),
+      0 6px 0 -1px rgba(6, 3, 4, 0.72),
+      0 18px 30px -12px rgba(0, 0, 0, 0.62),
+      0 2px 4px rgba(0, 0, 0, 0.5);
   }
   /* Baked hot-stamp foil medallion: real bevel geometry + directional specular
      edge catching (normal -> Lambert + Blinn-Phong), not a CSS radial gradient. */
@@ -1533,20 +1535,35 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     box-shadow: none;
   }
   .stage.stage-mode :global(.plate-mark) { filter: none; }
-  /* Matte debossed ink stamp instead of a glowing orange pill in stage mode. */
-  .stage.stage-mode :global(.badge-badge) {
-    background: var(--stock-ink);
-    border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--edge));
-    border-radius: 2px;
-    color: var(--ember-soft);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent);
-  }
   .stage.stage-mode .topbar,
   .stage.stage-mode .dock { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
   .stage.stage-mode.chrome-peek .topbar, .stage.stage-mode.chrome-peek .dock { opacity: 1; pointer-events: auto; }
   /* Tier-1 no roach motel: exit-stage button stays clickable AND visible even
      with chrome hidden — it lives outside the inert topbar (fix300 #52). */
-  .stage-exit { position: fixed; top: calc(var(--safe-top) + 10px); right: 12px; z-index: 6; opacity: 0.35; }
+  .icon-btn.stage-exit {
+    /* r10 bookmark ribbon: the stage close control is a matte cloth ribbon tab with a
+       V-cut tail and an engraved ×, hanging from the top edge of the tabletop — physical
+       table furniture instead of a floating modal button. Jurors named the bare ×, the
+       glossy gold tile AND the brass ring as "standard app UI", so the control is no longer
+       a button shape at all. 44px hit target kept; full opacity (hover rule stays 1). */
+    position: fixed; top: var(--safe-top, 0px); right: 14px; z-index: 6;
+    width: 44px; height: 64px; min-width: 44px; padding: 0 0 12px; margin: 0;
+    display: grid; place-items: center; flex-direction: row;
+    border-radius: 0; border: 0; border-bottom: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 232, 188, 0.03) 0 2px, transparent 2px 5px),
+      linear-gradient(180deg, #52182a, #34101c 62%, #250b13);
+    color: #f0cf9b;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 18px; line-height: 1; font-weight: 400;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 -0.5px 0 rgba(255, 232, 188, 0.22);
+    box-shadow: none;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+    opacity: 1;
+    transition: opacity 0.25s ease, transform 0.2s var(--spring);
+  }
+  .icon-btn.stage-exit:active { transform: translateY(1px) scale(0.96); }
   /* The inert topbar's own Fullscreen button must not duplicate the whisper
      exit in the accessibility tree / role queries while chrome is hidden. */
   .stage-mode:not(.chrome-peek) .topbar [aria-label="Fullscreen"] { display: none; }
@@ -1578,7 +1595,15 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
      Same fix as the release star: glyph stays inline, the hit area expands invisibly. */
   .econ-hint button { position: relative; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255, 196, 107, 0.12); color: var(--ember-soft); white-space: nowrap; flex: none; font: inherit; font-weight: 700; cursor: pointer; }
   .econ-hint button::after { content: ''; position: absolute; inset: -14px -12px; }
-  .stage-hint { position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 10px 18px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--edge-strong); color: var(--ink); font-size: 13px; text-align: center; pointer-events: none; }
+  .stage-hint {
+    /* r10 matte stock note instead of a translucent glass pill. */
+    position: absolute; top: calc(var(--safe-top, 34px) + 8px); left: 50%; transform: translateX(-50%); z-index: 5; margin: 0; padding: 9px 16px;
+    border-radius: 5px 7px 5px 6px;
+    background: color-mix(in srgb, var(--bg) 92%, #2a1610);
+    border: 1px solid color-mix(in srgb, #d4a45a 30%, transparent);
+    color: var(--ink-dim); font-size: 12px; letter-spacing: 0.02em; text-align: center; pointer-events: none;
+    box-shadow: inset 0 1px 0 rgba(255, 232, 188, 0.08), 0 6px 14px rgba(0, 0, 0, 0.5);
+  }
   .stage.stage-mode .topbar { margin-top: calc(-1 * clamp(4px, 0.8vmin, 10px)); }
   @media (min-width: 1024px) {
     .stage.stage-mode .cardzone :global(.card) { width: min(90vw, 1120px); }

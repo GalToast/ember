@@ -46,13 +46,35 @@
     /* Sheet is a flex column, which blockifies inline-flex children to full
        width — the red slab. Pin the badge to its content, left-aligned. */
     display: inline-flex; align-items: center; gap: 6px;
-    align-self: center; width: fit-content; margin-bottom: 8px; max-width: 100%;
-    padding: 5px 12px;
+    align-self: center; width: fit-content; margin-bottom: 6px; max-width: 100%;
+    padding: 4px 12px;
     border-radius: var(--r-pill);
     font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
   }
-  .badge-badge { color: #ffd9a0; background: linear-gradient(135deg, #b3451f, #8f1d3a); box-shadow: 0 8px 24px rgba(179, 69, 31, 0.45); }
-  .badge-badge.landing { background: linear-gradient(135deg, #5a4a7a, #8f1d3a); color: #efe6ff; }
+  /* r10 debossed ink-stamp badge: a seal pressed into the stock (same treatment in play
+     and stage mode) instead of a glossy red-orange SaaS pill. The fibre map is BLENDED over
+     the stamp colour (soft-light), never laid opaque on top of it. */
+  .badge-badge {
+    color: #ffd9a0;
+    background-color: #4a1418;
+    background-image:
+      linear-gradient(180deg, rgba(255, 232, 188, 0.10), rgba(0, 0, 0, 0.28)),
+      url('../textures/paper-fiber.webp');
+    background-size: auto, 110px 110px;
+    background-blend-mode: normal, soft-light;
+    border-radius: 4px 6px 4px 5px;
+    /* Rim + groove are inset shadows (no border): reads stamped, adds no layout height
+       (the font_scale 1.3 strict pin has no spare px inside the sheet). */
+    box-shadow:
+      inset 0 0 0 1px rgba(212, 164, 90, 0.30),
+      inset 0 1px 0 rgba(255, 232, 188, 0.18),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.68),
+      0 1px 0 rgba(255, 232, 188, 0.05),
+      0 2px 4px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+    transform: rotate(-0.9deg);
+  }
+  .badge-badge.landing { background-color: #2e1f3e; color: #efe6ff; }
 
   /* R-DECK (owner brief: erotic, authored by deck): the deck is felt before it is read.
      The tint runs the label, the hairline under the meta row, and the card's own rim — structural,
@@ -66,15 +88,32 @@
      balance the row instead of huddling at the left edge. */
   .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.55vmin, 14px);
     font-weight: 700; letter-spacing: 0.04em; color: #f3dfba;
-    padding: 3px 8px 4px; border-radius: var(--r-pill);
-    border: 1px solid color-mix(in srgb, #d4a45a 34%, transparent);
-    background: color-mix(in srgb, var(--tint, var(--ember)) 12%, rgba(0,0,0,.18));
-    box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
-    text-shadow: 0 1px 0 rgba(0,0,0,.35); white-space: nowrap; }
+    /* r10 debossed cartouche (was a glossy pill): fibre-blended stock, rim + groove as
+       inset shadows instead of a 1px vector border; padding keeps the exact old box size. */
+    padding: 4px 11px 5px 17px; border-radius: 0; transform: rotate(-1.4deg);
+    /* r10 punched paper tag: chamfered corners + punched hole + cast shadow (clip-path +
+       drop-shadow), still tilted like a hand-stamped ticket rather than a UI pill. */
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+    background-color: color-mix(in srgb, var(--tint, var(--ember)) 8%, #1d1115);
+    background-image:
+      radial-gradient(circle at 8px 50%, #0c0708 0 1.7px, rgba(255, 232, 188, 0.20) 2.2px, transparent 2.6px),
+      linear-gradient(180deg, rgba(255, 232, 188, 0.06), rgba(0, 0, 0, 0.24)),
+      url('../textures/paper-fiber.webp');
+    background-size: auto, auto, 110px 110px;
+    background-blend-mode: normal, normal, soft-light;
+    box-shadow:
+      inset 0 0 0 1px rgba(212, 164, 90, 0.24),
+      inset 0 1px 1px rgba(0, 0, 0, 0.72),
+      inset 0 -1px 0 rgba(255, 232, 188, 0.13),
+      0 1px 0 rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 0 rgba(0,0,0,.55); white-space: nowrap; }
   .meta {
     display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; color: var(--ink-dim); flex-wrap: wrap;
-    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 26%, transparent);
-    padding-bottom: 10px;
+    border-bottom: 1px solid color-mix(in oklab, var(--tint, var(--ember)) 22%, transparent);
+    /* Pressed divider: dark groove with a faint lit lip under it. */
+    box-shadow: 0 1px 0 rgba(255, 232, 188, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    padding-bottom: 8px;
   }
   .type {
     display: inline-flex; align-items: center; gap: 5px;
@@ -85,14 +124,18 @@
        wrapped at 1.3 with 0.19em/0.08em + 12px gap). Measured 360x691 @1.3. */
     letter-spacing: 0.12em; text-transform: uppercase;
     color: color-mix(in srgb, var(--ink) 86%, var(--tint, var(--ember)));
+    /* r10 letterpress ink: lit lip + dark groove so the caption reads stamped into stock. */
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(255, 232, 188, 0.10);
   }
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary
      (svelte-check css_unused_selector); bomb now arrives as a prop instead. */
   .meta.bombtype .type { color: var(--ember-soft); }
   .together {
     font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-    color: var(--ember-soft); border: 1px solid color-mix(in oklab, var(--ember-soft) 45%, transparent);
-    border-radius: var(--r-pill); padding: 2px 8px;
+    color: #ffd9a0; border: 1px solid color-mix(in srgb, #d4a45a 34%, transparent);
+    border-radius: 3px 5px 3px 4px; padding: 2px 8px;
+    background: color-mix(in srgb, var(--ember) 8%, #140b0f);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 232, 188, 0.12);
   }
   .award-line {
     margin: 0; text-align: center; font-size: 11px; letter-spacing: 0.06em;

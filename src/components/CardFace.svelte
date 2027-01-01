@@ -94,7 +94,7 @@
        the 1.3 emulation. 72% + trimmed chrome (padding 12/16 -> 10/12; the art eyebrow/gap
        lost 8px) keeps the 360x640 @1.3 strict pin green (slowburn-091 fits at the 0.54 floor)
        and still hands the art band ~60-90px more visible frame than before. */
-    position: absolute; inset: auto 10px 10px; padding: 10px 20px 12px; max-height: 72%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
+    position: absolute; inset: auto 10px 10px; padding: 8px 20px 10px; max-height: 72%; min-height: 46%; display: flex; flex-direction: column; overflow: hidden;
     /* Card 10/10 pass: the staged art frame is 3D-transformed (perspective + rotate), which made
        it composite ABOVE the later sheet sibling — it painted over the timer row / meta row at the
        seam. An explicit level keeps the opaque sheet plate on top of the art, as designed. */
@@ -105,35 +105,46 @@
       radial-gradient(90% 46% at 50% 108%, rgba(255, 154, 92, 0.10), transparent 70%),
       repeating-linear-gradient(112deg, rgba(255,240,210,.014) 0 1px, transparent 1px 5px),
       linear-gradient(180deg, #21141a, #140c10 62%, #10090d);
-    border: 1px solid color-mix(in srgb, #d4a45a 42%, transparent);
-    border-radius: 20px;
+    border: 0;
+    /* r10 die-cut plate: organic corner variance + a pressed rim (lit top lip, dark bottom
+       sink, gold hairline, contact shadow) instead of a uniform 1px vector border. */
+    border-radius: 17px 20px 16px 19px / 19px 16px 20px 17px;
     backdrop-filter: none;
     box-shadow:
-      0 20px 40px -18px rgba(0, 0, 0, 0.78),
+      0 22px 44px -20px rgba(0, 0, 0, 0.80),
       0 4px 14px -6px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 232, 188, 0.24),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+      0 1px 0 rgba(10, 5, 6, 0.7),
+      inset 0 0 0 1px rgba(212, 164, 90, 0.24),
+      inset 0 2px 3px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 232, 188, 0.20),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  }
+  /* Cotton-rag tooth on the sheet plate (moved out of the stage-only override so every play
+     card reads as printed stock, not a smooth digital panel). */
+  .sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: url('../textures/paper-fiber.webp') 0 0 / 120px 120px;
+    opacity: .42;
+    mix-blend-mode: soft-light;
   }
   /* Taller phones (S23 is 360x780 CSS, 390x844, 412x915): 2.9.46 layout pass (Fred: "still not
      10/10, layout needs work" on the S23 @ font_scale 1.3). At the 66% cap the 1.3 prompt took
      the whole sheet (66%) and the keeper-frame band collapsed to ~120px, cutting the art at the
-     faces. 56% caps the text slab: the fit loop settles ~0.88 (prompt still ~15% larger than
-     the 1.0 design) and the art window holds ~170px (vs 119px at 66%). At 1.0 the sheet is
+     faces. 57% caps the text slab: the fit loop settles ~0.88 (prompt still ~15% larger than
+     the 1.0 design) and the art window holds ~164px (vs 119px at 66%). At 1.0 the sheet is
      content-sized (<=52% for a 7-line prompt), so the default layout is unchanged. Short
      phones (<=700px, e.g. 360x640 / 320x568) keep the 72% cap above so the prompt never falls
      below the 0.54 fit floor (fontscale13 360x640 strict pin). Placed before the
      landscape/desktop sheet rules so those keep their own overrides. */
-  @media (min-height: 700px) { .sheet { max-height: 56%; } }
-  /* Inner printed frame: a second, quieter gilded rule inside the plate edge —
-     the double-rule border of a real playing card. Sits inside the padding, so
-     it never crosses type. */
-  .sheet::before {
-    content: '';
-    position: absolute; inset: 7px;
-    border: 1px solid color-mix(in srgb, #d4a45a 16%, transparent);
-    border-radius: 14px;
-    pointer-events: none;
-  }
+  @media (min-height: 700px) { .sheet { max-height: 57%; } } /* r10: 57% + 8/10 padding keeps the 390x844 @1.3 strict pin green (was gap 11px at frozen 20.8px type) */
+  /* r10 round 2: the inner foil rule (.sheet::before) is DELETED. Jurors across two rounds
+     called it a digital vector stroke; the sheet edge now reads only through material cues
+     (pressed rim shadow, gold hairline, fibre grain, die-cut radius) — fewer lines, more
+     stock. */
 
   @media (orientation: landscape) and (max-height: 500px) { .bleed { inset: 0 52% 0 0; } .sheet { inset: 10px 10px 10px auto; width: calc(52% - 10px); max-height: calc(100% - 20px); min-height: 0; } }
   .sheet :global(.badge-badge), .sheet :global(header.meta) { flex: none; }

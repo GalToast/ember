@@ -188,24 +188,23 @@
     width: 100%;
   }
   /* Hero heat row: 10 pips lit to level, glowing — the card's primary heat read. */
-  .plate-pips { display: flex; gap: clamp(6px, 1.6vmin, 10px); padding: 9px 16px; border-radius: 999px;
-    background: color-mix(in srgb, var(--tint, var(--ember)) 16%, rgba(18,8,20,.62));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--ember)) 45%, rgba(255,217,160,.28)), 0 4px 14px -6px rgba(0,0,0,.6); }
+  .plate-pips { display: flex; gap: clamp(7px, 1.8vmin, 11px); padding: 9px 6px;
+    /* r10 wax beads sit straight on the plate: no tracker strip / capsule container. */
+    background: transparent;
+    box-shadow: none; }
   .pip {
     width: calc(10px + var(--heat) * 3px);
     height: calc(10px + var(--heat) * 3px);
     border-radius: 50%;
-    /* Bone paper: unlit pips must read as etched rings, not white-on-cream. */
-    background: rgba(90, 50, 30, 0.20);
-    box-shadow: inset 0 0 0 1.5px rgba(70, 38, 22, 0.62);
-  }
-  .deck-plate.dark .pip {
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+    /* r10 brass eyelet (jurors: "flat UI pips"): unlit = a recessed foil hole — brass ring
+       with a dark bore, lit = an ember-filled eyelet with a foil rim (see .pip.on). */
+    background: radial-gradient(circle at 50% 50%, #0b0605 0 42%, #2a1a12 46%, #c9a05e 62%, #7a5a2e 78%, #3a2618 100%);
+    box-shadow: inset 0 1px 1px rgba(255, 236, 196, 0.28), inset 0 -1px 2px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 232, 188, 0.10), 0 2px 3px rgba(0, 0, 0, 0.6);
   }
   .pip.on {
-    background: color-mix(in srgb, var(--tint, var(--ember)) 62%, #7a2d12);
-    box-shadow: 0 0 0 1.5px rgba(255,233,196,.85), 0 0 calc(6px + var(--heat) * 12px) color-mix(in srgb, var(--tint, var(--ember)) calc(55% + var(--heat) * 40%), transparent);
+    /* Lit = ember-filled eyelet: foil rim, glowing core, ember halo. */
+    background: radial-gradient(circle at 38% 32%, #fff1d6 0%, color-mix(in srgb, var(--tint, var(--ember)) 45%, #ffb072) 28%, color-mix(in srgb, var(--tint, var(--ember)) 72%, #8a3a18) 68%, #4a1c0e 100%);
+    box-shadow: inset 0 0 0 1.5px #d8b070, inset 0 0 0 2.5px rgba(20, 10, 8, 0.75), inset 0 1px 1px rgba(255, 246, 224, 0.5), 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 calc(4px + var(--heat) * 8px) color-mix(in srgb, var(--tint, var(--ember)) calc(40% + var(--heat) * 36%), transparent);
   }
   .pip.on { animation: pip-draw 560ms ease-out both; animation-delay: calc(var(--i) * 38ms); }
   @keyframes pip-draw { from { opacity: 0.12; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
@@ -281,5 +280,5 @@
     .plate-name, .deck-plate.compact .plate-name { font-size: 19px; }
   }
 
-.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.3);mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4;text-shadow:0 2px 14px rgba(0,0,0,.6)}.deck-plate.dark .pip.on{background:color-mix(in srgb,var(--tint,var(--ember)) 88%,#ffd9a0)}</style>
+.deck-plate.dark .heat-engraving{filter:invert(1) sepia(.85) saturate(1.35) drop-shadow(0 1px 0 rgba(255,228,176,.34)) drop-shadow(0 -1px 0 rgba(0,0,0,.75)) drop-shadow(0 3px 2px rgba(0,0,0,.45));mix-blend-mode:screen}.deck-plate.dark .plate-name{color:#ffe1a4;text-shadow:0 2px 14px rgba(0,0,0,.6)}</style>
 
