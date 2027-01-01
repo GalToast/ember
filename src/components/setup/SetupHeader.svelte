@@ -196,10 +196,11 @@
     display: flex; flex-direction: column; align-items: center; gap: 10px;
     width: min(92vw, 460px); max-width: 100%;
     padding: clamp(18px, 4vmin, 28px) clamp(14px, 4vw, 24px);
-    border-radius: 22px;
-    background: color-mix(in srgb, var(--bg) 94%, var(--ember) 6%);
-    border: 1px solid color-mix(in srgb, var(--ember-soft) 35%, transparent);
-    box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+    /* 2.9.32: flatten — resume content sits directly on the sheet (no nested card-in-card
+       border/bg/shadow). Fred: one homogenous surface, not a card inside a panel. */
+    background: none;
+    border: 0;
+    box-shadow: none;
   }
   /* Consent P0 (device 2026-12-25): when a saved adult night lacks mutual consent,
      only the 18+ consent row below is the real action. De-emphasize the resume CTA
