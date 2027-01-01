@@ -379,6 +379,12 @@
        a tile grow only to its longest word; at 1.0 the first-row names fit the basis, so
        the grade-fix 4-across row is unchanged and off-strip masses scroll unclipped. */
     .modes > .mode { flex: 0 0 calc((100% - 24px - 72px) / 4); min-width: min-content; }
+    /* r11: the check beside the selected name inflated the tile's min-content at font scale 1.3
+       on 360 (name+gap+check = 74px), growing the first four tiles and pushing the 72px cue
+       off the right edge ("Mor / 3 vibes"). The selected tile already reads by its ember
+       underline + diamond + bright name; drop the check on phone width so tiles stay at
+       their basis and the cue stays whole. Off-strip names still grow via min-content. */
+    .modes > .mode .m-check { display: none; }
     .modes > .mode .m-name { font-size: 13px; letter-spacing: 0; line-height: 1.18; overflow-wrap: break-word; }
     .vibe-more { flex: 0 0 72px; }
     .vibe-more span { font-size: 12px; white-space: normal; }
