@@ -45,8 +45,8 @@ const src = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 ok('#4 games topbar hidden while safeword-gated', src('src/App.svelte').includes('!retiredUndo && !gateCardNow'));
 ok('#6 renewal edits captured and re-applied', /renewalEdits/.test(src('src/lib/engine/night-lifecycle.svelte.ts')) && /night\.strikeOut = \[\.\.\.renewalEdits\.strikeOut\]/.test(src('src/lib/engine/night-lifecycle.svelte.ts')));
 ok('#7 SeedSetup carries only session-sealed seeds', src('src/components/SeedSetup.svelte').includes('const seeds = $state<Seed[]>([]);'));
-ok('#8 Browse custom last-retired settles initialization', src('src/components/Browse.svelte').includes("if (!(ALL_DECKS as string[]).includes(d)) { initialized = true; return; }"));
-ok('#8 Browse retire closes the mount-jump window', /function toggleRetire\(\) \{\s*interacted = true;/.test(src('src/components/Browse.svelte')));
+ok('#8 Browse custom last-retired settles initialization', src('src/components/Browse.svelte').includes('const rid = retired[retired.length - 1];') && src('src/components/Browse.svelte').includes('if (i < 0) return;'));
+ok('#8 Browse retire closes the mount-jump window', /function toggleRetire\(\) \{\s*if \(!card\) return;/.test(src('src/components/Browse.svelte')));
 ok('#1 lint-decks pins DECK_META adult sync', src('scripts/lint-decks.mjs').includes('metaAdult'));
 
 // ---- reducer + deck meta (#1/#4/#5) via esbuild bundle ----

@@ -120,8 +120,13 @@
   /* The privacy promise covers the room store too, not just this phone. When a store is
      configured, export/delete reach it with the seat tokens this device already holds. */
   const roomsBase = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ROOMS_URL;
+  // N-sweep privacy copy audit (2027-01-01): single source of truth for
+  // "is a room server configured?" — roomsBase and isLoopback() read the same
+  // build-time constant, so every copy branch on roomsConfigured instead of
+  // re-deriving the same conjunction twice (and drifting).
+  const roomsConfigured = !!roomsBase;
   // Human words first (audit #8): the technical room mode is printed in Diagnostics below.
-  const roomsCopy = roomsBase && !isLoopback()
+  const roomsCopy = roomsConfigured
     ? 'Two-phone rooms live on the room server while you play. This phone keeps only the room codes that let you rejoin; Export everything includes the rooms you hold, and Delete everything removes them there too.'
     : 'No room server is set up, so rooms live only on this phone. Export/Delete everything covers this phone only.';
 
@@ -439,7 +444,7 @@
     <section class="sec"><h2 class="sec-h">On this phone</h2>
     <!-- Two-phone rooms sync through the room server when one is configured (see roomsCopy below),
          so the lead must not promise that nothing is ever uploaded. -->
-    <p class="privacy-lead" data-testid="privacy-lead">{roomsBase && !isLoopback()
+    <p class="privacy-lead" data-testid="privacy-lead">{roomsConfigured
       ? 'Everything stays on this phone except two-phone rooms. Nothing else is uploaded, and there is no account.'
       : 'Everything stays on this phone. Nothing is uploaded, and there is no account.'}</p></section>
     <section class="sec"><h2 class="sec-h">What's stored</h2>
@@ -452,7 +457,9 @@
       <li><strong>Boundaries</strong> — your safeword, the tags you struck out, and the things you said yes and no to.</li>
       <li><strong>What you made</strong> — cards you wrote, wishes, kept notes, and the record of finished nights.</li>
       <li><strong>Game counts</strong> — themes and counters counted from your games, and what A Life carries between lives.</li>
-      <li><strong>Age confirmation</strong> — and, for two-phone rooms, the room codes and seat tokens that let this phone rejoin.</li>
+      <li><strong>Age confirmation</strong>{roomsConfigured
+        ? ' \u2014 and, for two-phone rooms, the room codes and seat tokens that let this phone rejoin.'
+        : ' \u2014 nothing else; no room codes or seat tokens exist.'}</li>
     </ul>
     <p class="dim">It all stays in this app's private storage on this phone.</p>
     <p class="dim" data-testid="privacy-rooms-copy">{roomsCopy}</p>
@@ -466,7 +473,11 @@
       </div>
     {/if}
     </section><section class="sec"><h2 class="sec-h">What leaves this phone</h2>
+    {#if roomsConfigured}
     <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone, except a two-phone room: the move you make goes through the room server to your partner's phone, and if you turn on move alerts, that server also holds this phone's push address so it can ping you when it's your turn. Delete everything below removes both. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
+    {:else}
+    <p class="dim">Everything Ember knows about the two of you — names, nights, cards you wrote, wishes, boundaries, and the night in progress — stays in this phone's private app storage, nowhere else. No account, no cloud, nothing sent to anyone. Delete everything below removes this phone's copy. That storage is private to Ember, but it is not encrypted against the phone itself: hand an unlocked phone to someone and they can open it.</p>
+    {/if}
     </section><section class="sec"><h2 class="sec-h">Controls</h2>
     <!-- Overflow: mute was only reachable from the play topbar, and it also
          silences vibration without saying so. It lives here too (setup ->
@@ -543,7 +554,7 @@
         {:else}
           <p class="dim">{inventoryRows.map((row) => `${row.label}: ${row.count} (${row.keys.join(', ')})`).join(' · ')}</p>
         {/if}
-        <p class="dim" data-testid="privacy-room-mode">Room server: {roomsBase && !isLoopback() ? 'configured — two-phone rooms sync through it' : 'none — rooms stay on this phone'}.</p>
+        <p class="dim" data-testid="privacy-room-mode">Room server: {roomsConfigured ? 'configured — two-phone rooms sync through it' : 'none — rooms stay on this phone'}.</p>
         <p class="dim">Screenshots and recents previews are blocked on Android with the FLAG_SECURE flag.</p>
         <p class="dim" data-testid="privacy-health">Sound: {$audioHealth.failed ? 'the audio engine reported a problem this session' : 'ok'} · Rooms/record: {$netHealth.failed ? `last failure in ${$netHealth.sources.join(', ')}` : 'ok'}.</p>
       </div>
