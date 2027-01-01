@@ -43,9 +43,9 @@
   --shell-stock: color-mix(in srgb, var(--bg) 92%, var(--gold));
   --stock-deep: color-mix(in srgb, var(--bg) 95%, var(--gold));
   --stock-ink: color-mix(in srgb, var(--bg) 90%, var(--gold));
-  --glass: var(--shell-stock);
+  --glass: rgba(255, 255, 255, 0.045); /* dark/homogenous glass; var(--shell-stock) tinted it cream/gold (regression) */
   --scrim: rgba(8, 6, 5, 0.55);
-  --glass-strong: var(--shell-stock);
+  --glass-strong: rgba(255, 255, 255, 0.075); /* dark/homogenous glass-strong */
   --edge: rgba(255, 255, 255, 0.12);
   --edge-strong: rgba(255, 255, 255, 0.18);
   --ink: #f3f0fa;
@@ -266,7 +266,9 @@ input[type='text']:focus {
 /* ---- motion ---- */
 .enter { animation: enter 0.42s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
 @keyframes enter { from { opacity: 0; transform: translate3d(0,14px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-.deal { animation: deal 0.42s cubic-bezier(0.22,1,0.36,1) both; will-change: transform, opacity; }
+/* backwards, NOT both: a forwards-filled deal animation pins transform:none over the
+   inline swipe/fly transform, so the card never bends or flies on swipe. */
+.deal { animation: deal 0.42s cubic-bezier(0.22,1,0.36,1) backwards; will-change: transform, opacity; }
 @keyframes deal {
   0% { opacity: 0; transform: translate3d(0,18px,0) scale(0.985); }
   60% { opacity: 1; }

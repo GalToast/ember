@@ -226,10 +226,12 @@
     // No haptic here (B4/haptics census 2026-12-15): App's next()/skip() already
     // buzzes once via haptic() on the onSwipe dispatch, with the mute guard.
     // Firing here too double-buzzed every swipe (12/8ms + 10/14ms) and bypassed mute.
+    // 230ms, not 190: the .flying fly-out transition runs 220ms; resetting at 190ms
+    // yanked the card back mid-fly-out (visible snap/flicker). Let it finish first.
     setTimeout(() => {
       fly = 'none';
       if (!landing) onSwipe?.(dir === 'right' ? 'next' : 'skip');
-    }, 190);
+    }, 230);
   }
 
   // ---- timer ----

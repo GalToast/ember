@@ -3,7 +3,7 @@ apply plugin: 'com.android.application'
 // Single source of truth for version: package.json. versionCode = versionMajor*1000 + versionMinor*100 + versionPatch.
 def pkg = new groovy.json.JsonSlurper().parseText(file('../../package.json').text)
 def (maj, min, pat) = pkg.version.tokenize('.').collect { it.toInteger() }
-def vCode = maj * 1000 + min * 100 + pat
+def vCode = maj * 10000 + min * 100 + pat
 
 // Release keystore: android/keystore.properties (gitignored, never committed).
 def keystorePropertiesFile = rootProject.file('keystore.properties')
