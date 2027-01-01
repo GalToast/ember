@@ -781,6 +781,13 @@
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
+  /* Q3 (2.9.44): the portrait pill's right:190px (clear of the timer) stretched it across the
+     whole card in landscape (measured 526.8px at 780x360) and its z5 painted the dark band OVER
+     the sheet's top-left (type label dimmed). Landscape: shrink-wrap inside the art panel. Kept
+     AFTER the base .safeword rule above — same specificity, so source order decides. */
+  @media (max-height: 480px) {
+    .safeword { right: auto; max-width: calc(52% - 24px); }
+  }
 
   /* The timer RING is 112px of decoration. On a text-heavy card (sizeClass sm/xs) that is the
      single biggest non-essential consumer, and taking it back is what lets the prompt fit instead of

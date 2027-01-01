@@ -505,6 +505,22 @@
     line-height: 1;
     cursor: pointer;
   }
+  /* Landscape phones (orientation: landscape + max-height: 500px; Q3 / r6 #6, 2.9.44):
+     CardFace splits the card into bleed (left 48%) + sheet (right 52%) in this mode, but
+     .art-treatment kept height:59% of the short card, collapsing the keeper frame to ~80x57
+     inside the plate void (r6-12). In landscape the band owns the whole left panel and the
+     eyebrow tightens so the 4:3 frame takes the full column height; art-less cards keep the
+     DeckPlate as the fallback (same box). */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .art-treatment { height: 100%; max-height: 100%; gap: 2px; }
+    .art-treatment:not(:has(.art-flip)) { height: 100%; }
+    .art-flip { padding: 2px 10px; }
+    .art-eyebrow { margin-top: 2px; padding: 2px 12px; font-size: calc(12px * var(--fit, 1)); }
+    /* The 48%-wide art panel cannot hold the safeword pill + the eyebrow's ornament rules
+       at font_scale 1.3 (measured 191.8px wide, left edge 171px vs pill right ~183px):
+       drop the two decorative rules in landscape so the eyebrow clears the pill. */
+    .art-eyebrow::before, .art-eyebrow::after { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
       .art-flip, .art-img, .art-shine, .art-frame, .art-motes, .hero-engraving { animation: none !important; }
     .art-frame { transform: none !important; } .art-img, .hero-engraving { translate: none; } .art-light { display: none; }
