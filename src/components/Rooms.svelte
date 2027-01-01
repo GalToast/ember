@@ -839,7 +839,7 @@
     border: 1px solid var(--cta-border); background: var(--cta-bg); color: var(--cta-ink);
     box-shadow: var(--cta-shadow); font-weight: 700; }
   .ghost { flex: 1; min-height: 48px; padding: 0 16px; }
-  .gamepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gamepick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .gamepick .dim { grid-column: 1 / -1; }
   .gamebtn { width: 100%; min-height: 52px; font-size: 13.5px; }
   .gamebtn.picked { border-color: var(--ember); background: var(--panel-tint); }

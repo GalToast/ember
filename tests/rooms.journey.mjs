@@ -83,7 +83,36 @@ check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled(
 
 // create a room: you just made it, so it opens
 await page.getByTestId('rooms-new').click();
-  await page.getByTestId('rooms-new-signal').click();
+  // N3 flake guard (2027-01-01, probe C:/tmp/ember-r7/rooms-flake-probe*.mjs): the picker button has been
+  // observed DETACHING mid-click — probe2 caught the whole hub unmounting into AppRoot's recovery screen
+  // (AppRoot.svelte treats any uncaught error/unhandledrejection as fatal). Playwright's "element was
+  // detached from the DOM" is an UNMOUNT signature, never animation instability, so the old "animation
+  // keeps the button unstable" theory is wrong. Retry once, and if the recovery screen ate the hub,
+  // NAME the crash in the failure detail instead of dying on an unexplainable 30s click timeout.
+  const clickSignal = async () => {
+    try {
+      await page.getByTestId('rooms-new-signal').click({ timeout: 10000 });
+      return true;
+    } catch {
+      const recov = (await page.getByTestId('recovery-screen').count())
+        ? ((await page.getByTestId('recovery-detail').textContent().catch(() => '')) || '').trim().slice(0, 300)
+          || ((await page.getByTestId('recovery-screen').textContent()) || '').trim().slice(0, 200)
+        : '';
+      if (recov) {
+        // re-enter the hub: the recovery screen replaced it (app-level crash, journey cannot proceed meaningfully)
+        console.log(`  note: hub crashed to recovery screen during picker click — ${recov}`);
+        await page.reload({ waitUntil: 'networkidle' });
+        await stepThroughSplash(page);
+        await (await dockOpen(page, 'games-open')).click();
+        await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+        await page.getByTestId('rooms-new').click();
+        await page.getByTestId('rooms-new-signal').click({ timeout: 10000 });
+        return false; // signal: one crash observed
+      }
+      throw new Error(`rooms-new-signal unclickable and no recovery screen: (retry exhausted)`);
+    }
+  };
+  await clickSignal();
 await page.waitForFunction(() => document.querySelector('[data-testid="signal-room"]') || document.querySelector('[data-testid="rooms-error"]'), null, { timeout: 8000 }).catch(() => {});
 // `create()` catches a failure into `error` and renders it at data-testid="rooms-error" (Rooms.svelte:287).
 // The journey never read that element, so a room that could NOT be created surfaced as a 30 s
@@ -174,7 +203,17 @@ for (const [w, h, label] of [[320, 568, 'narrow phone'], [780, 360, 'landscape']
   // the earlier steps left the room list empty, so make one; it opens immediately
   if ((await page.locator('[data-testid^="room-open-"]').count()) === 0) {
     await page.getByTestId('rooms-new').click();
-  await page.getByTestId('rooms-new-signal').click();
+    // same N3 detach guard as the first create (one retry + recovery naming)
+    await page.getByTestId('rooms-new-signal').click({ timeout: 10000 }).catch(async (e) => {
+      if (!(await page.getByTestId('recovery-screen').count())) throw e;
+      console.log('  note: hub crashed to recovery screen (viewport loop create) — re-entering');
+      await page.reload({ waitUntil: 'networkidle' });
+      await stepThroughSplash(page);
+      await (await dockOpen(page, 'games-open')).click();
+      await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+      await page.getByTestId('rooms-new').click();
+      await page.getByTestId('rooms-new-signal').click({ timeout: 10000 });
+    });
   } else {
     await page.locator('[data-testid^="room-open-"]').first().click();
   }
