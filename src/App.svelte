@@ -532,7 +532,16 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
   // keyboard path must never deal past a held level-7+ card (safeword-gate journey).
   function next() { if (gateCardNow) return; if (landing && !keepPlaying) return; if (screen === 'play') armSwipeUndo('Next card'); haptics.next(); dispatch({ type: 'NEXT' }); }
 
-  function togglePause() { paused = !paused; }
+  function togglePause() {
+    paused = !paused;
+    // N6 fix (round-10, 2027-01-01): the tick's persistNight() is throttled to
+    // every 10th second, so a pause could leave the last ~9s unpersisted — a
+    // reload after pause restored time the couple had already spent (the timer
+    // SHOWED less than storage held; consent-release's 'survives reload' pin
+    // compared against `resumed`, which is why it never caught this). Pausing
+    // is a boundary: persist the exact remaining immediately, both directions.
+    if (screen === 'play' && nightLive()) persistNight();
+  }
 
   $effect(() => {
     const recheckRooms = () => {
@@ -870,6 +879,14 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     reloadRecent();
     seedSeen(restoredNight.seen ?? []);
     ageOk = ageConfirmed();
+    // N-sweep fix (round-10, 2027-01-01): delete-all wipes ember.age.v1 with
+    // everything else, so ageConfirmed() flips false here AND the current screen
+    // (privacy) just unmounted itself — leaving the AgeGate floating over the Mesh
+    // with NO screen beneath (measured: #app children = mesh + age-gate only, blank
+    // screen for the couple). The restore boundary must also re-home: setup is the
+    // neutral surface (names cleared, fresh form). A deliberate delete is a
+    // "start clean" action, not a screen to keep staring at.
+    screen = 'setup';
     cancelEndArm();
     clearRetiredUndo();
   }

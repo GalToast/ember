@@ -19,17 +19,40 @@ const check = (name, ok, detail) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && detail !== undefined ? ` — ${JSON.stringify(detail)}` : ''}`);
 };
 
-const draw = async (sel, dy = 0) => {
+const draw = async (sel, dy = 0, forceVariant = null) => {
   const box = await page.locator(sel).boundingBox();
   const x0 = box.x + box.width * 0.15;
   const y0 = box.y + box.height * (0.4 + dy);
+  // d3806d8 added isValidStroke (bend min deviation 0.045) AND isRepeatShape:
+  // the old sine wiggle measured deviation 0.026 — "too small or too straight"
+  // BY DESIGN, so Done stayed disabled (vis-E-blind-draw.png shows the hint).
+  // Shapes must also DIFFER per round (repeat rejection is a feature), so this
+  // helper alternates two very different valid strokes: a checkmark (dev 0.42)
+  // and a spiral-ish S-curve — never similar enough to trip the repeat gate.
+  const variant = forceVariant ?? drawVariant++ % 3;
   await page.mouse.move(x0, y0);
   await page.mouse.down();
-  for (let i = 1; i <= 12; i++) {
-    await page.mouse.move(x0 + (box.width * 0.7 * i) / 12, y0 + Math.sin(i / 2) * 12);
+  const pts = [];
+  if (variant === 0) {
+    // checkmark-ish: down-stroke then up-stroke, deviation 0.42
+    for (let i = 0; i <= 6; i++) pts.push([0.15 + 0.35 * (i / 6), 0.75 - 0.45 * (i / 6)]);
+    for (let i = 1; i <= 6; i++) pts.push([0.5 + 0.35 * (i / 6), 0.30 + 0.40 * (i / 6)]);
+  } else if (variant === 1) {
+    // S-curve: two opposing arcs, wide extent, big deviation from its chord
+    for (let i = 0; i <= 8; i++) pts.push([0.15 + 0.5 * (i / 8), 0.35 + 0.25 * Math.sin((i / 8) * Math.PI)]);
+    for (let i = 1; i <= 8; i++) pts.push([0.65 + 0.2 * (i / 8), 0.60 - 0.35 * Math.sin((i / 8) * Math.PI * 0.8)]);
+  } else {
+    // big arch: rises steeply then falls — distinct chord deviation from both
+    for (let i = 0; i <= 10; i++) pts.push([0.15 + 0.7 * (i / 10), 0.70 - 0.55 * Math.sin((i / 10) * Math.PI)]);
+  }
+  // RUN_ROUNDS = 3 shapes and isRepeatShape rejects a prior shape, so two variants
+  // are not enough — rotate three (third: a big arch, clearly unlike both).
+  for (const [fx, fy] of pts) {
+    await page.mouse.move(x0 + (fx - 0.15) * box.width, y0 + (fy - 0.4) * box.height, { steps: 2 });
   }
   await page.mouse.up();
 };
+let drawVariant = 0;
 
 await page.goto(`${BASE}/?nodemo&staticDev=1`, { waitUntil: 'networkidle' });
 await stepThroughSplash(page); // splash-first boot: fresh context lands on the splash
@@ -46,7 +69,7 @@ check('begin moves to the draw stage', (await page.getByTestId('blind-draw').get
 check('Done is disabled before a stroke exists', await page.getByTestId('blind-draw-done-draw').isDisabled());
 
 // ---- shape 1 ----
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', 0, 0);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 1 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 // THE ASSERTION THAT MATTERS: A's stroke is not in the DOM while B draws.
@@ -80,7 +103,7 @@ check('shape 1 line carries a number', /\d/.test((await page.getByTestId('blind-
 // ---- shape 2 ----
 await page.getByTestId('blind-draw-next').click();
 check('advances to shape 2 draw phase', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', 0, 1);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 2 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 await page.getByTestId('blind-draw-veil').click();
@@ -97,7 +120,7 @@ check('shape 2 line carries a number', /\d/.test((await page.getByTestId('blind-
 // ---- shape 3 ----
 await page.getByTestId('blind-draw-next').click();
 check('advances to shape 3 draw phase', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'draw', await page.getByTestId('blind-draw').getAttribute('data-phase'));
-await draw('[data-testid="blind-draw-canvas"]');
+await draw('[data-testid="blind-draw-canvas"]', 0, 2);
 await page.getByTestId('blind-draw-done-draw').click();
 check('shape 3 moves to veil', (await page.getByTestId('blind-draw').getAttribute('data-phase')) === 'veil');
 await page.getByTestId('blind-draw-veil').click();

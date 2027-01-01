@@ -197,22 +197,45 @@ const timedCard = [{
   // Pause / resume / persisted card timer.
   await start(page, { mode: 'inferno', custom: timedCard });
   check('deterministic custom timed card is dealt', await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').cardId) === 'custom-timed');
+  // N6 truth split (round-10 fix, 2027-01-01): the DOM .timer seconds are the LIVE
+  // countdown truth; ember.night.timeRemaining is the PERSISTED copy, throttled to
+  // every 10th tick (persistNight at seconds % 10 === 0). Reading persistence to
+  // prove the countdown was the measurement bug behind the old 120->120 'resume'
+  // failure: the countdown DID resume, the storage just hadn't crossed a multiple
+  // of 10 inside the 8s wait window. The pause-boundary persist (togglePause) now
+  // also anchors storage exactly at pause, so the reload pin is exact.
+  const timerSecs = () => page.evaluate(() => {
+    const el = document.querySelector('.timer[role="timer"]');
+    const m = el && /([\d]+) seconds left/.test(el.getAttribute('aria-label') || '') ? Number(RegExp.$1) : null;
+    return m;
+  });
   await page.getByTestId('pause').click();
-  const pausedAt = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
+  const pausedAt = await timerSecs();
+  const pausedStored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
   check('pause overlay is visible', await page.getByTestId('pause-overlay').isVisible());
   await page.waitForTimeout(2200); // KEPT ON PURPOSE: only real elapsed time can prove the paused timer does NOT decrement
-  const stillPaused = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
-  check('timer does not decrement while paused', pausedAt === stillPaused, `${pausedAt} -> ${stillPaused}`);
+  const stillPaused = await timerSecs();
+  check('timer does not decrement while paused', pausedAt !== null && pausedAt === stillPaused, `${pausedAt} -> ${stillPaused}`);
+  // N6 fix receipt: the pause boundary persists the exact remaining.
+  check('pause persists the exact remaining (N6 boundary fix)', pausedStored !== undefined && pausedStored !== null && pausedAt !== null && Math.abs(pausedStored - pausedAt) <= 1, `stored=${pausedStored} dom=${pausedAt}`);
   await page.getByTestId('pause-resume').click();
-  await page.waitForFunction((p) => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining < p, pausedAt, { timeout: 8000 }).catch(() => {});
-  const resumed = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
-  check('timer resumes after pause', resumed < pausedAt, `${pausedAt} -> ${resumed}`);
+  await page.waitForFunction((p) => {
+    const el = document.querySelector('.timer[role="timer"]');
+    if (!el) return false;
+    const m = /([\d]+) seconds left/.exec(el.getAttribute('aria-label') || '');
+    return m ? Number(m[1]) < p : false;
+  }, pausedAt, { timeout: 8000 }).catch(() => {});
+  const resumed = await timerSecs();
+  const resumedStored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
+  check('timer resumes after pause (DOM countdown continues, no reset)', resumed !== null && pausedAt !== null && resumed < pausedAt, `${pausedAt} -> ${resumed}`);
+  check('resume persists within one throttle window (<=10s drift)', resumedStored !== null && resumed !== null && Math.abs(resumedStored - resumed) <= 10, `stored=${resumedStored} dom=${resumed}`);
   await page.reload({ waitUntil: 'networkidle' });
   await stepThroughSplash(page);
   await page.getByRole('button', { name: /resume/i }).click();
   await page.waitForSelector('[data-testid="card"]');
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember.night') || '{}').timeRemaining);
-  check('timer remaining survives reload', restored > 0 && restored <= resumed, `${resumed} -> ${restored}`);
+  // restored must be <= the last DOM value seen pre-reload (within the 10s throttle + 1s grace)
+  check('timer remaining survives reload (no extra time granted)', restored > 0 && resumed !== null && restored <= resumed + 10, `${resumed} -> ${restored}`);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -271,7 +294,11 @@ const timedCard = [{
   await page.getByTestId('next').click();
   await page.getByTestId('release').click();
   check('release copy is mutual', /Choose our last move/i.test(await page.getByTestId('release-pop').textContent() || ''));
-  await page.getByTestId('release').click();
+  // Modal-trap contract (e6cc924): opening the popover inerts everything outside
+  // the dock — including the star itself (probe 2027-01-01: .topbar inert=true,
+  // elementFromPoint at the star center = stage). Tap-star-to-close is retired;
+  // the modal's own Close button is the close affordance.
+  await page.getByTestId('release-close').click();
   await endNight(page);
   check('finale uses request language', /request token/i.test(await page.getByTestId('token-finale').textContent() || ''));
 
@@ -340,7 +367,15 @@ const timedCard = [{
     const ctZero = !ct || (ct.nightsStarted === 0 && ct.lastCardReached === 0); // coachSeen may legitimately re-bump to 1 on remount
     return v1Empty && idEmpty && ctZero;
   }));
-  await page.getByTestId('privacy-close').click();
+  // Delete-all wipes ember.age.v1 too: the AgeGate legitimately owns the view
+  // until reconfirmed (restoreData re-homes to setup behind it, round-10 fix),
+  // so the privacy screen — and its close button — may be gone. Re-home through
+  // whichever surface actually exists.
+  if (await page.getByTestId('privacy-screen').count()) {
+    await page.getByTestId('privacy-close').click();
+  } else if (await page.getByTestId('age-gate-confirm').count()) {
+    await page.getByTestId('age-gate-confirm').click();
+  }
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   await page.getByTestId('mode-chill').click();

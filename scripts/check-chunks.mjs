@@ -78,7 +78,7 @@ export const BUDGETS = {
   // gap211-registry onto fix300: measured 255,839B index.
   // Ratcheted 2026-12-31 setup grade fix: measured 257,045B index.
   // Ratcheted 2026-12-31 overflow integration, all 8 lanes: measured 263,555B.
-  indexBytesMax: 265_600, // Ratcheted 2027-01-01 (card-lane merge 8f35a39): measured 265,570B (was 264,840B at the 12-31 ratchet; +730B = Card 10/10 port JS)
+  indexBytesMax: 265_700, // Ratcheted 2027-01-01 (N-sweep: pause-persist + restore re-home): measured 265,609B
   // Ratcheted 2026-12-16 (next-50 #38): measured total JS 1,336,884B +
   // ~16% headroom (was 2.1M â€” a cap so loose it could never fire).
   totalJsBytesMax: 1_550_000,
