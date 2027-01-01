@@ -312,6 +312,29 @@ async function enterCard(page, night) {
   check('card without staged art keeps the text card (no treatment)', (await page.getByTestId('card-art-treatment').count()) === 0);
   check('no-art card still renders prompt text', /./.test((await page.locator('[data-testid="card"] .text').first().textContent()) || ''));
 
+  // Landscape (Q3 / r6 #6, 2.9.44): the keeper frame owns the left bleed panel beside the
+  // sheet instead of collapsing to the ~80x57 thumbnail the plate void showed in r6-12.
+  const land = await browser.newContext({ viewport: { width: 780, height: 360 } });
+  const lp = await land.newPage();
+  lp.on('pageerror', (e) => errors.push('landscape pageerror: ' + e.message));
+  await enterCard(lp, artNight);
+  const lm = await lp.evaluate(() => {
+    const R = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, right: b.right, bottom: b.bottom }; };
+    const card = R(document.querySelector('[data-testid="card"]'));
+    const frame = R(document.querySelector('.art-frame'));
+    const sheet = R(document.querySelector('[data-testid="card"] .sheet'));
+    const eye = R(document.querySelector('[data-testid="card-art-eyebrow"]'));
+    const art = R(document.querySelector('[data-testid="card-art-treatment"]'));
+    return card && frame && sheet && eye && art
+      ? { card, frame, sheet, eye, art, docOver: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+      : null;
+  });
+  check('landscape: art band fills the left panel (height >= 90% of card)', !!lm && lm.art.h >= lm.card.h * 0.9, lm ? `art ${Math.round(lm.art.h)} card ${Math.round(lm.card.h)}` : 'missing');
+  check('landscape: keeper frame gets real size (>= 110px tall, 4:3 ratio)', !!lm && lm.frame.h >= 110 && lm.frame.w / lm.frame.h >= 1.25 && lm.frame.w / lm.frame.h <= 1.45, lm ? `frame ${Math.round(lm.frame.w)}x${Math.round(lm.frame.h)} ratio ${(lm.frame.w / lm.frame.h).toFixed(2)}` : 'missing');
+  check('landscape: frame sits left of the sheet (no overlap)', !!lm && lm.frame.right <= lm.sheet.x + 2, lm ? `frame right ${Math.round(lm.frame.right)} sheet left ${Math.round(lm.sheet.x)}` : 'missing');
+  check('landscape: no horizontal overflow', !!lm && lm.docOver <= 1, lm ? `overflow=${lm.docOver}px` : 'missing');
+  await land.close();
+
   // Reduced motion: loops off, art still rendered.
   const reduced = await browser.newContext({ viewport: { width: 360, height: 780 }, reducedMotion: 'reduce' });
   const rp = await reduced.newPage();
