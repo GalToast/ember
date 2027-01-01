@@ -74,20 +74,25 @@ console.log(`NOTE emulation: root fontSize 130% ${moved ? 'MOVED geometry (pin b
 
 // ---- CSS contracts the 1.3 fix relies on ----
 // Measured semantics (2026-12-15 salvage): .pname was the only true truncate-loss
-// (player names). .mx-line already wraps. .mx-chip is nowrap but flex-auto-grow
-// (chips widen/wrap — no truncation, no overflow:hidden). .edge-line is DEAD CSS
+// (player names). .mx-line already wraps. The compact deck chips were removed
+// 2026-12-18 (matrix rows are the single override surface); the setup heat
+// control is now the rail — pin its 44px floor instead of the dead chip, exactly
+// as the master line's fontScale journey did. .edge-line is DEAD CSS
 // (no element carries the class — verified by grep) so no contract. .resume-row
 // only renders with a resumed night (absent after clear) and its nowrap is a
 // measured tradeoff (107px wrap cost) left intact by design.
 check('.pname wraps (names never silently truncate)', (await wsOf('.pname')) === 'normal', await wsOf('.pname'));
 check('.mx-line wraps by default (edge summary never truncated)', (await wsOf('.mx-line')) !== 'nowrap', await wsOf('.mx-line'));
+// 2026-12-31 (pi-main, #481): the .mx-chip contract died with the 2026-12-18 chip
+// removal — querySelector('.mx-chip') was null on this surface. Assert the successor
+// contract master pins: the heat rail keeps its 44px floor and no fixed truncation.
 const chip = await page.evaluate(() => {
-  const el = document.querySelector('.mx-chip');
+  const el = document.querySelector('[data-testid="heat-matrix-track"]');
   if (!el) return null;
   const cs = getComputedStyle(el);
-  return { ws: cs.whiteSpace, minH: cs.minHeight, overflow: cs.overflow };
+  return { h: el.getBoundingClientRect().height, overflow: cs.overflow };
 });
-check('.mx-chip grows/wraps instead of truncating (min-height floor intact)', !!chip && chip.minH === '44px' && chip.overflow !== 'hidden', JSON.stringify(chip));
+check('heat rail keeps 44px floor, no truncation (chip contract successor)', !!chip && chip.h >= 44 && chip.overflow !== 'hidden', JSON.stringify(chip));
 const unnamed = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.getAttribute('aria-label') && !(b.textContent || '').trim()).length);
 check('every button has an accessible name', unnamed === 0, `${unnamed} unnamed`);
 check('zero page errors', Errors.length === 0, Errors[0] || '');
