@@ -64,9 +64,9 @@
      not a second headline competing with the card type. */
   /* Heat as an engraved cartouche opposite the type: the two facts of the card
      balance the row instead of huddling at the left edge. */
-  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.7vmin, 14px);
-    font-weight: 700; letter-spacing: 0.16em; color: #f3dfba;
-    padding: 3px 12px 4px; border-radius: var(--r-pill);
+  .lvl { font-family: var(--font-display); font-variant: small-caps; font-size: clamp(12px, 1.55vmin, 14px);
+    font-weight: 700; letter-spacing: 0.08em; color: #f3dfba;
+    padding: 3px 9px 4px; border-radius: var(--r-pill);
     border: 1px solid color-mix(in srgb, #d4a45a 34%, transparent);
     background: color-mix(in srgb, var(--tint, var(--ember)) 12%, rgba(0,0,0,.18));
     box-shadow: inset 0 1px 0 rgba(255,232,188,.16);
@@ -77,10 +77,12 @@
     padding-bottom: 10px;
   }
   .type {
-    display: inline-flex; align-items: center; gap: 8px;
+    display: inline-flex; align-items: center; gap: 7px;
     font-family: var(--font-display); font-variant: small-caps;
-    font-size: clamp(12px, 1.5vmin, 13px); font-weight: 650;
-    letter-spacing: 0.28em; text-transform: uppercase;
+    font-size: clamp(11px, 1.4vmin, 13px); font-weight: 650;
+    /* 360px phones: CHALLENGE + the HEAT cartouche must share one row (S23 2.9.40
+       wrapped the cartouche to a second line at 0.28em tracking). */
+    letter-spacing: 0.19em; text-transform: uppercase;
     color: color-mix(in srgb, var(--ink) 86%, var(--tint, var(--ember)));
   }
   /* Was `.card.bomb .type` in Card.svelte — dead across the component boundary

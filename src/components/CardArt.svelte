@@ -414,6 +414,13 @@
     position: relative;
     z-index: 2;
   }
+  /* Heat 7+ cards carry the safeword pill at the card's top-left (Card.svelte .safeword).
+     Right-align the deck eyebrow on those cards so the pill cannot cover the deck name
+     (S23 2.9.40: starter pill hid the "M" of MINDFUCK). */
+  :global(.card:has(.safeword)) .art-eyebrow {
+    align-self: flex-end;
+    margin-right: 12px;
+  }
   .art-eyebrow::before, .art-eyebrow::after {
     content: "";
     display: block;
