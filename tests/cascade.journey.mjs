@@ -58,7 +58,9 @@ check('Begin starts the run', (await phase()) === 'run');
 
 // ---- the structure: an act, a goal, a stake mark -----------------------------------------
 check('the act is announced', /warm-up|pressure|edge/i.test((await page.getByTestId('cascade-act').textContent()) || ''), await page.getByTestId('cascade-act').textContent());
-check('the goal is on screen, not just a chain count', /\/\s*8/.test(await chainText()), await chainText());
+// GOAL_CHAIN is 10 since the fix300 lane-e rebalance (eee0c5d: "goal 10, always-bold
+// 961/1000 -> 0"); this pin still said 8 and failed on every run. Tripwire kept exact.
+check('the goal is on screen, not just a chain count', /\/\s*10/.test(await chainText()), await chainText());
 check('at least one option is marked bold', (await page.locator('[data-testid^="cascade-bold-"]').count()) >= 1);
 check('the event is on screen', ((await page.getByTestId('cascade-event').textContent()) || '').length > 5);
 
