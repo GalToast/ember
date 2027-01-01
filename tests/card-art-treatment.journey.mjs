@@ -267,6 +267,15 @@ async function enterCard(page, night) {
     // r6 P1#1 (2.9.43): a readable art strip stays visible above the floating sheet on the
     // phone viewport (was 26px at 360x691 @1.3 before the 64% sheet cap + padding trim).
     check('art strip above the sheet is at least 40px (visible keeper frame)', !!layout && layout.sheetTop - layout.frameTop >= 40, layout ? `strip ${Math.round(layout.sheetTop - layout.frameTop)}px (frame top ${Math.round(layout.frameTop)} sheet top ${Math.round(layout.sheetTop)})` : 'missing rects');
+    // 2.9.45 (S23 2.9.44 audit): the safeword pill used to overlap the deck eyebrow cartouche
+    // (38.6px at 360x780 @1.0; FFFF covered the cartouche border on the S23 @1.3).
+    const pillClear = await page.evaluate(() => {
+      const pill = document.querySelector('.safeword')?.getBoundingClientRect();
+      const eye = document.querySelector('[data-testid="card-art-eyebrow"]')?.getBoundingClientRect();
+      if (!pill || !eye) return null;
+      return { pillRight: pill.right, eyeLeft: eye.left, gap: eye.left - pill.right };
+    });
+    check('safeword pill clears the deck eyebrow (portrait)', !!pillClear && pillClear.gap >= 4, pillClear ? `pill right ${Math.round(pillClear.pillRight)} eyebrow left ${Math.round(pillClear.eyeLeft)} gap ${pillClear.gap.toFixed(1)}` : 'missing rects');
     check('deal-in flip + Ken Burns + shine + motes present', !!m && /art-deal/.test(m.flipAnim) && /art-kenburns/.test(m.kbAnim) && m.shine && m.motes >= 1, m ? `flip=${m.flipAnim} kb=${m.kbAnim} shine=${m.shine} motes=${m.motes}` : '');
 
     // Living art (2026-12-30): pointer over the band drives --px/--py (lerped in rAF) and the
@@ -305,6 +314,29 @@ async function enterCard(page, night) {
     const skipBox = await page.getByTestId('skip').boundingBox();
     check('dock Next/Done is thumb-height (>=44px)', !!nextBox && nextBox.height >= 44, nextBox ? `${Math.round(nextBox.height)}px` : 'no box');
     check('dock Skip is thumb-height (>=44px)', !!skipBox && skipBox.height >= 44, skipBox ? `${Math.round(skipBox.height)}px` : 'no box');
+
+    // 2.9.45: the dock More button is a full ghost tile (same border/radius as Skip, not the topbar
+    // underline stamp); and while the More sheet is open the dock action tiles de-press (r6#7).
+    const moreChrome = await page.evaluate(() => {
+      const m = document.querySelector('[data-testid="dock-more"]');
+      const s = document.querySelector('[data-testid="skip"]');
+      if (!m || !s) return null;
+      const a = getComputedStyle(m), b = getComputedStyle(s);
+      return { mTop: a.borderTopWidth, mBot: a.borderBottomWidth, sTop: b.borderTopWidth, mRadius: a.borderTopLeftRadius, sRadius: b.borderTopLeftRadius };
+    });
+    check('dock More is a full ghost tile like Skip (border + radius match)', !!moreChrome && moreChrome.mTop !== '0px' && moreChrome.mBot !== '0px' && moreChrome.mTop === moreChrome.sTop && moreChrome.mRadius === moreChrome.sRadius, moreChrome ? JSON.stringify(moreChrome) : 'missing');
+    await page.getByTestId('dock-more').click();
+    await page.getByTestId('dock-sheet').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+    // .btn transitions opacity, so wait for the de-press to settle rather than reading on frame 1.
+    await page.waitForFunction(() => { const n = document.querySelector('[data-testid="next"]'); return !!n && +getComputedStyle(n).opacity < 0.6; }, null, { timeout: 3000 }).catch(() => {});
+    const dim = await page.evaluate(() => {
+      const n = document.querySelector('[data-testid="next"]');
+      const m = document.querySelector('[data-testid="dock-more"]');
+      return n && m ? { next: +getComputedStyle(n).opacity, more: +getComputedStyle(m).opacity } : null;
+    });
+    check('dock action tiles de-press while the More sheet is open', !!dim && dim.next < 0.6 && dim.more === 1, dim ? JSON.stringify(dim) : 'missing');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('[data-testid="dock-sheet"]'), null, { timeout: 5000 }).catch(() => {});
 
     await page.screenshot({ path: join(SHOT_DIR, 'card-art-treatment.png') });
   }

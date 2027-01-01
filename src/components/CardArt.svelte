@@ -429,6 +429,20 @@
     align-self: flex-end;
     margin-right: 12px;
   }
+  /* 2.9.45 (S23 2.9.44 audit): on phones the safeword pill and the right-aligned eyebrow
+     cartouche collided — 38.6px overlap at 360x780 @1.0, worse at font scale 1.3 where the
+     device showed FFFF covering the cartouche's left border. Phones: trim the ornaments and
+     tighten the cartouche so both read; wide screens keep the full ornamented cartouche. */
+  @media (max-width: 600px) {
+    :global(.card:has(.safeword)) .art-eyebrow {
+      font-size: calc(12px * var(--fit, 1));
+      letter-spacing: 0.12em;
+      gap: 5px;
+      padding: 4px 10px;
+    }
+    :global(.card:has(.safeword)) .art-eyebrow::before,
+    :global(.card:has(.safeword)) .art-eyebrow::after { display: none; }
+  }
   .art-eyebrow::before, .art-eyebrow::after {
     content: "";
     display: block;

@@ -1224,7 +1224,7 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
            only dimmed the dock's own rectangle. As a stage sibling it covers the whole screen. -->
       <div class="sheet-scrim" data-dialog-exempt aria-hidden="true" onclick={() => (dockMoreOpen = false)}></div>
     {/if}
-    <nav class="dock glass" data-testid="dock" inert={chromeHidden}>
+    <nav class="dock glass" class:more-open={dockMoreOpen} data-testid="dock" inert={chromeHidden}>
       {#if landing}
         <span class="landing-dock">
           {#if keepPlaying}
@@ -1907,9 +1907,17 @@ import { parse as parseBook, append as appendBook, serialize as serializeBook } 
     font-size: clamp(13px, 1.7vmin, 16px);
   }
   .more-sheet .icon-btn.end .lbl { letter-spacing: 0.02em; }
-  .dock .icon-btn.more { font-size: 20px; line-height: 1; flex-direction: column; gap: 1px; min-width: 48px; min-height: 52px; padding: 4px 6px; }
+  /* 2.9.45 (S23 2.9.44 audit): the More button inherited .icon-btn's underline stamp (border 0 +
+     border-bottom only) and read as a half-drawn box beside the bordered Soften/Skip tiles. Give it
+     the same carved ghost-tile chrome as .btn-ghost; size + 48px target unchanged. */
+  .dock .icon-btn.more { font-size: 20px; line-height: 1; flex-direction: column; gap: 1px; min-width: 48px; min-height: 52px; padding: 4px 6px; background: var(--shell-stock); border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--edge)); border-radius: var(--cta-radius); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--gold) 38%, transparent), inset -1px -2px 0 color-mix(in srgb, var(--bg) 85%, transparent); }
   .dock .more-lbl { font-size: 11px; line-height: 1.1; letter-spacing: 0.01em; }
   .dock .icon-btn.more.open { color: var(--ink); border-color: var(--edge-strong); position: relative; z-index: 32; }
+  /* r6#7 leftover (2.9.45): while the More sheet is open the scrim dims the card and topbar, but the
+     dock (z2 over the scrim) kept its full-color action tiles — they look live although the modal
+     trap has inerted them. De-press Soften/Skip/Next while the sheet is open; More stays lit (the
+     sheet's anchor is itself inert while open, so nothing here is clickable either way). */
+  .dock.more-open > .btn-ghost, .dock.more-open > .btn-primary { opacity: 0.38; filter: saturate(0.5); }
   /* S23 play-test defect 3, layout half (2026-11-10): 'Never again' sat 153px from 'Skip' at
      identical size, so thumb drift between two adjacent buttons could silently retire a card.
      The undo bar makes that recoverable; this makes it LESS LIKELY in the first place.

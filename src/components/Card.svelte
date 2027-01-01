@@ -777,14 +777,18 @@
   }
 
   .safeword {
-    position: absolute; top: 10px; left: 12px; right: 190px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; background: rgba(10,6,8,.72); padding: 6px 10px; border-radius: 999px;
+    /* 2.9.45 (S23 2.9.44 audit): right:190px was the old timer reserve — the timer moved into the
+       sheet in 2.9.41, so the leftover reserve stretched the pill to 129px and dragged it over the
+       deck eyebrow cartouche (measured 38.6px overlap at 360x780, ~72px emulated @1.3, visible on
+       the S23 as FFFF covering the cartouche border). Shrink-wrap to the text; cap at the card. */
+    position: absolute; top: 10px; left: 12px; right: auto; max-width: calc(100% - 24px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; background: rgba(10,6,8,.72); padding: 6px 10px; border-radius: 999px;
     font-size: clamp(11px, 1.4vmin, 13px); color: var(--ink-dim);
   }
   .safeword strong { color: var(--ember-soft); letter-spacing: 0.1em; text-transform: uppercase; }
-  /* Q3 (2.9.44): the portrait pill's right:190px (clear of the timer) stretched it across the
-     whole card in landscape (measured 526.8px at 780x360) and its z5 painted the dark band OVER
-     the sheet's top-left (type label dimmed). Landscape: shrink-wrap inside the art panel. Kept
-     AFTER the base .safeword rule above — same specificity, so source order decides. */
+  /* Q3 (2.9.44): the old right:190px timer reserve stretched the pill across the whole card in
+     landscape (measured 526.8px at 780x360) and its z5 painted the dark band OVER the sheet's
+     top-left (type label dimmed). Landscape: cap it inside the art panel. Kept AFTER the base
+     .safeword rule above — same specificity, so source order decides. */
   @media (max-height: 480px) {
     .safeword { right: auto; max-width: calc(52% - 24px); }
   }
