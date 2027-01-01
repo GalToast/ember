@@ -40,3 +40,9 @@ A capture is 10/10 when both `cardcraft` and `tabletop-shell` clear **9.5 on bot
 3. **Non-CSS couple-impact verification** — S23 @1.3 device verification of the shipped delta, and two-phone live smoke on the deployed URL.
 
 Engineering gates are green: 129/129 unit suites, 74 journeys (store-bound journeys with live store), `check:types` 0 new, `check:svelte` 0/0, chunk budgets OK, `sw-cache` and `games-frame-contract` PASS, live two-phone rooms verified end-to-end.
+
+## 2027-01-01 re-measure (live 2.9.47) and r10 finishing lab
+
+- Live capture `C:/tmp/r10-scorecard/base.png` (2.9.47, curious night resumed in stage mode, 360x780 @2x; the resumed night deals a level-3 ICE card): `cardcraft` **7.5 / 8.0**, `tabletop-shell` **7.0 / 7.0** (`C:/tmp/ember-scorecard-cal-r10-base.md`). The jurors now name the bare stage-exit x, the glossy HEAT pill, flat border/divider strokes and the digital-looking background vignette.
+- Finishing lab `docs/labs/card-finishing-r10-20270101.html` (+ `.md`): a CSS-only slice (die-cut corner variance + stacked-deck lip, pressed-foil inner rule, matte debossed HEAT cartouche, etched exit chip, debossed engraving filter) injected into the same live capture scored `tabletop-shell` **9.0 / 9.0** (+2.0 on both jurors) and `cardcraft` 7.5 / 7.5 (flat) — gate still NOT MET (`C:/tmp/ember-scorecard-cal-r10-diecut.md`). Not landed: owner call, wash restoration, and `cardcraft` still needs real metallic/pressed geometry.
+
