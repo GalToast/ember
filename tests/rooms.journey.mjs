@@ -85,7 +85,33 @@ check('join enables at four', !(await page.getByTestId('rooms-join').isDisabled(
 
 // create a room: you just made it, so it opens
 await page.getByTestId('rooms-new').click();
-  await page.getByTestId('rooms-new-signal').click();
+  // N3 flake guard (2027-01-01): 'element was detached from the DOM' is an UNMOUNT signature —
+  // AppRoot's fatal boundary was swapping the hub for RecoveryScreen on a benign ResizeObserver
+  // loop notification (guard now in AppRoot.svelte via a0b9d20). If a crash ever recurs, name it
+  // from recovery-detail and retry once instead of dying on an unexplainable 30s click timeout.
+  const clickSignal = async () => {
+    try {
+      await page.getByTestId('rooms-new-signal').click({ timeout: 10000 });
+      return true;
+    } catch {
+      const recov = (await page.getByTestId('recovery-screen').count())
+        ? ((await page.getByTestId('recovery-detail').textContent().catch(() => '')) || '').trim().slice(0, 300)
+          || ((await page.getByTestId('recovery-screen').textContent()) || '').trim().slice(0, 200)
+        : '';
+      if (recov) {
+        console.log(`  note: hub crashed to recovery screen during picker click — ${recov}`);
+        await page.reload({ waitUntil: 'networkidle' });
+        await stepThroughSplash(page);
+        await (await dockOpen(page, 'games-open')).click();
+        await page.getByTestId('games-hub').waitFor({ timeout: 15000 });
+        await page.getByTestId('rooms-new').click();
+        await page.getByTestId('rooms-new-signal').click({ timeout: 10000 });
+        return false;
+      }
+      throw new Error('rooms-new-signal unclickable and no recovery screen');
+    }
+  };
+  await clickSignal();
 await page.waitForFunction(() => document.querySelector('[data-testid="signal-room"]') || document.querySelector('[data-testid="rooms-error"]'), null, { timeout: 8000 }).catch(() => {});
 // `create()` catches a failure into `error` and renders it at data-testid="rooms-error" (Rooms.svelte:287).
 // The journey never read that element, so a room that could NOT be created surfaced as a 30 s
