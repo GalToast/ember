@@ -391,7 +391,9 @@
       // If dock/keyboard already advanced during the flight, this swipe's
       // card is gone — firing now would skip the fresh card unseen.
       if (!landing && shown.id === flyCardId) onSwipe?.(dir === 'right' ? 'next' : 'skip');
-    }, reducedMotion() ? 60 : 190);
+      // 290ms, not 190: `.card.flying` runs a 270ms transform transition; resetting
+      // at 190ms yanked the card back mid-fly-out (snap/flicker; ported b184cca).
+    }, reducedMotion() ? 60 : 290);
   }
 
   // ---- timer ----
