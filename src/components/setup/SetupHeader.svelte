@@ -214,7 +214,9 @@
     letter-spacing: .22em; text-transform: uppercase; color: var(--ember-soft);
   }
   .return-title { font-size: clamp(24px, 5.2vmin, 40px); margin: 0; }
-  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink-dim); }
+  /* 2.9.35: names sat at --ink-dim over the hero artwork -> ~1.48:1 contrast (panel r6).
+     Brighten to --ink + soft shadow so the welcoming names stay legible over the art. */
+  .return-names { font-size: .62em; display: block; margin-top: 2px; color: var(--ink); text-shadow: 0 1px 3px rgba(0,0,0,.55); }
   .resume-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
   .resume-row .resume { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding: 13px 18px; font-size: clamp(14px, 1.9vmin, 16px); }
