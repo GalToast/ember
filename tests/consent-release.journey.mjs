@@ -354,7 +354,15 @@ const timedCard = [{
     const ctZero = !ct || (ct.nightsStarted === 0 && ct.lastCardReached === 0); // coachSeen may legitimately re-bump to 1 on remount
     return v1Empty && idEmpty && ctZero;
   }));
-  await page.getByTestId('privacy-close').click();
+  // Delete-all also clears the 18+ confirmation (da52fd5 restoreData re-reads
+  // ageOk), so the age gate reappears over Privacy. Re-confirm it, then close
+  // Privacy (and step through the splash if setup is splash-first again).
+  // Ported from pi-main's p0-guards line (f45fc6c~1), hidden behind N6.
+  await stepThroughSplash(page);
+  if (await page.getByTestId('privacy-close').isVisible().catch(() => false)) {
+    await page.getByTestId('privacy-close').click();
+  }
+  await stepThroughSplash(page);
   await page.getByTestId('name-a').fill('Fred');
   await page.getByTestId('name-b').fill('Christen');
   await page.getByTestId('mode-chill').click();
