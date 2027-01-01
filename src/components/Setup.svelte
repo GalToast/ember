@@ -354,7 +354,7 @@
     /* Direction C (stationery, 2026-12-28): the setup is a printed sheet on the felt, on B's type.
        `color: var(--ink)` is the load-bearing line - body text inherits the light root colour
        even when --ink is overridden here, which is what sank the first attempt. */
-    margin: 30px 8px 10px;
+    margin: 0 8px 10px; /* 2.9.28: top margin removed so the sheet meets the camera-safe padding seamlessly (no band / no gap) */
     color: var(--ink);
     /* 2.9.25: the setup sheet goes dark/homogenous. The old "Direction C stationery"
        printed a light cream sheet (#f6ecdc→#e4d3b7) with dark-brown ink — off-brand
