@@ -62,7 +62,8 @@ async function main() {
   // dueSeed
   const s2 = [{ who: 'a', wish: 'w1', boundary: '' }, { who: 'b', wish: 'w2', boundary: '' }];
   ok('dueSeed undefined seeds -> undefined', seeds.dueSeed(undefined, 3) === undefined);
-  ok('dueSeed off-card -> undefined', seeds.dueSeed(s2, 4) === undefined);
+  // c87ecf6 (12-30, #7 deferral): dueSeed is plant-first — an unplanted seed's slot is the EARLIEST it may arrive, not the only card. Two unplanted seeds both sit at SEED_AT[0]=3, so card 4 is still due.
+  ok('dueSeed off-card (card 4, seed deferred from 3) -> still due', seeds.dueSeed(s2, 4)?.who === 'a');
   ok('dueSeed card 3 -> first un-at', seeds.dueSeed(s2, 3)?.who === 'a');
   const marked = s2.map((s) => ({ ...s, at: 3 }));
   ok('dueSeed all dealt -> undefined', seeds.dueSeed(marked, 3) === undefined);
@@ -70,7 +71,8 @@ async function main() {
 
   // seedToCard
   const card = seeds.seedToCard({ who: 'b', wish: 'slow mornings', boundary: '' }, 7);
-  ok('seedToCard id/shape/no-author-badge', card.id === 'seed-b-7' && card.deck === 'custom' && card.text.includes('slow mornings') && !/b wrote/i.test(card.text), JSON.stringify(card).slice(0, 120));
+  // fix200 #69: the id carries a hash of the wish (seed-<who>-<slot>-<hash>) so retiring one seed card no longer retires every future wish in the same slot.
+  ok('seedToCard id/shape/no-author-badge', /^seed-b-7-[0-9a-z]+$/.test(card.id) && card.deck === 'custom' && card.text.includes('slow mornings') && !/b wrote/i.test(card.text), JSON.stringify(card).slice(0, 120));
 
   // seedCardById
   ok('seedCardById null id -> null', seeds.seedCardById(null, s2) === null);

@@ -56,9 +56,22 @@
   // Overflow UI: a returning user's selected vibe (e.g. Extreme/Mindfuck)
   // sat off-strip with no cue it was chosen. Bring it into view on mount,
   // instantly (never a smooth glide, reduced-motion or not).
+  // N-sweep fix (round-10, 2027-01-01): scroll ONLY when the selection is
+  // actually behind the cue. 91826d6's unconditional scroll fought the
+  // FRED-PICK-B contract (2026-12-26: 3 full tiles + cue): Mixup — the
+  // default, second tile — is already fully visible in the first row, but
+  // the mount effect scrolled the strip right anyway, pushing Chill off-frame
+  // and pulling Inferno/Extreme/Mindfuck INTO the initial frame with hard
+  // cuts at the strip edge (measured: chill left=-55, inferno left=305 at
+  // 390px; vibe-strip journey red 3/3 widths on clean base too).
   $effect(() => {
     const el = strip?.querySelector<HTMLElement>('.mode.on');
-    if (el && strip) strip.scrollLeft = Math.max(0, el.offsetLeft - 2);
+    if (!el || !strip) return;
+    const cue = strip.querySelector<HTMLElement>('.vibe-more');
+    const visibleWidth = cue ? cue.offsetLeft : strip.clientWidth;
+    if (el.offsetLeft + el.offsetWidth > strip.scrollLeft + visibleWidth || el.offsetLeft < strip.scrollLeft) {
+      strip.scrollLeft = Math.max(0, el.offsetLeft - 2);
+    }
   });
 </script>
 
